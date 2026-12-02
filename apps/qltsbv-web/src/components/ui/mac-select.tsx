@@ -1,0 +1,259 @@
+'use client';
+
+import * as Popover from '@radix-ui/react-popover';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Check, Search } from '@/components/icons/qltsbv-icons';
+import { cn } from '@/lib/utils';
+
+export interface MacSelectOption {
+  value: string;
+  label: string;
+  meta?: string;
+}
+
+function boDauTiengViet(str: string): string {
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase();
+}
+
+export function MacSelect({
+  value,
+  onChange,
+  options,
+  placeholder = 'Chọn...',
+  ariaLabel,
+  searchable,
+  searchPlaceholder = 'Tìm nhanh...',
+  size = 'md',
+  align = 'start',
+  className,
+  contentClassName,
+  disabled = false,
+}: {
+  value: string;
+  onChange: (nextValue: string) => void;
+  options: MacSelectOption[];
+  placeholder?: string;
+  ariaLabel?: string;
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  size?: 'sm' | 'md';
+  align?: 'start' | 'center' | 'end';
+  className?: string;
+  contentClassName?: string;
+  disabled?: boolean;
+}) {
+  const listboxId = useId();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [activeIdx, setActiveIdx] = useState(0);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const showSearch = searchable ?? options.length >= 9;
+
+  const selectedOption = useMemo(
+    () => options.find((opt) => opt.value === value) ?? null,
+    [options, value],
+  );
+
+  const filteredOptions = useMemo(() => {
+    const q = boDauTiengViet(query.trim());
+    if (!q) return options;
+    return options.filter(
+      (opt) =>
+        boDauTiengViet(opt.label).includes(q) ||
+        (opt.meta ? boDauTiengViet(opt.meta).includes(q) : false),
+    );
+  }, [options, query]);
+
+  const safeActiveIdx =
+    filteredOptions.length === 0 ? 0 : Math.min(activeIdx, filteredOptions.length - 1);
+
+  useEffect(() => {
+    if (!open) return;
+    if (showSearch) {
+      const t = setTimeout(() => searchInputRef.current?.focus(), 30);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [open, showSearch]);
+
+  useEffect(() => {
+    if (!open) return;
+    const el = itemRefs.current[safeActiveIdx];
+    el?.scrollIntoView({ block: 'nearest' });
+  }, [open, safeActiveIdx]);
+
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen);
+    if (nextOpen) {
+      setQuery('');
+      const idx = options.findIndex((o) => o.value === value);
+      setActiveIdx(idx >= 0 ? idx : 0);
+    }
+  }
+
+  function handleSelect(val: string) {
+    onChange(val);
+    setOpen(false);
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent) {
+    if (filteredOptions.length === 0) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIdx((prev) => (prev + 1) % filteredOptions.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIdx((prev) => (prev - 1 + filteredOptions.length) % filteredOptions.length);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setActiveIdx(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setActiveIdx(filteredOptions.length - 1);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const target = filteredOptions[safeActiveIdx];
+      if (target) handleSelect(target.value);
+    }
+  }
+
+  return (
+    <Popover.Root open={open} onOpenChange={handleOpenChange} modal={false}>
+      <Popover.Trigger asChild>
+        <button
+          type="button"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listboxId}
+          aria-label={ariaLabel}
+          disabled={disabled}
+          className={cn(
+            'mac-btn-glass-press inline-flex min-w-0 max-w-full items-center justify-between gap-2 bg-[var(--bg-surface)] text-left text-[var(--text-primary)] shadow-[var(--shadow-subtle)] transition-[background-color,box-shadow,transform] duration-200 ease-[var(--ease-apple)] hover:bg-[var(--bg-surface-elevated)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
+            size === 'sm'
+              ? 'min-h-[34px] rounded-full px-3.5 text-xs font-medium'
+              : 'min-h-[38px] rounded-[var(--radius-6)] px-3.5 text-sm',
+            className,
+          )}
+        >
+          <span className="truncate">
+            {selectedOption ? selectedOption.label : placeholder}
+          </span>
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className={cn(
+              'h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-300 ease-[var(--ease-spring-snappy)]',
+              open && 'rotate-180',
+            )}
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      </Popover.Trigger>
+
+      <Popover.Portal>
+        <Popover.Content
+          align={align}
+          sideOffset={6}
+          collisionPadding={12}
+          onKeyDown={handleKeyDown}
+          onOpenAutoFocus={(e) => {
+            if (!showSearch) e.preventDefault();
+          }}
+          className={cn(
+            'mac-glass-popup mac-select-popover z-[80] min-w-[max(210px,var(--radix-popover-trigger-width))] max-w-[min(360px,calc(100vw-24px))] overflow-hidden p-1.5 text-[var(--text-primary)] outline-none',
+            contentClassName,
+          )}
+        >
+          {showSearch ? (
+            <div className="relative mb-1.5 px-1 pt-0.5">
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
+                aria-hidden="true"
+              />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setActiveIdx(0);
+                }}
+                placeholder={searchPlaceholder}
+                aria-label={searchPlaceholder}
+                className="h-8 w-full rounded-[11px] bg-black/[0.045] pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:ring-2 focus:ring-[var(--primary)]/35 dark:bg-white/[0.07]"
+              />
+            </div>
+          ) : null}
+
+          <div
+            id={listboxId}
+            role="listbox"
+            aria-label={ariaLabel}
+            className="mac-scroll-clean max-h-[280px] overflow-y-auto space-y-0.5 p-0.5"
+          >
+            {filteredOptions.length === 0 ? (
+              <p className="px-3 py-5 text-center text-xs text-[var(--text-muted)]">
+                Không tìm thấy kết quả
+              </p>
+            ) : (
+              filteredOptions.map((opt, idx) => {
+                const isSelected = opt.value === value;
+                const isHighlighted = idx === safeActiveIdx;
+                return (
+                  <button
+                    key={`${opt.value}-${idx}`}
+                    ref={(el) => {
+                      itemRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onMouseEnter={() => setActiveIdx(idx)}
+                    onClick={() => handleSelect(opt.value)}
+                    className={cn(
+                      'flex w-full items-center justify-between gap-2.5 rounded-[14px] px-3 py-2 text-left text-[13px] text-[var(--text-primary)] transition-[background-color,transform] duration-150 ease-[var(--ease-apple)] active:scale-[0.985] cursor-pointer',
+                      isSelected
+                        ? 'bg-[var(--primary-soft)] font-semibold'
+                        : isHighlighted
+                          ? 'bg-black/[0.055] dark:bg-white/[0.09]'
+                          : 'bg-transparent',
+                    )}
+                  >
+                    <span className="min-w-0 flex-1 truncate">{opt.label}</span>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      {opt.meta ? (
+                        <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                          {opt.meta}
+                        </span>
+                      ) : null}
+                      {isSelected ? (
+                        <Check className="h-3.5 w-3.5 text-[var(--primary)]" strokeWidth={2.4} />
+                      ) : (
+                        <span className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}

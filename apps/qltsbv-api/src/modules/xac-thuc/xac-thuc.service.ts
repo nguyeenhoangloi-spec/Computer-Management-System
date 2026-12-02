@@ -1,0 +1,450 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
+import { KetQuaNhatKy } from '@prisma/client';
+import type { NguoiDungHienTai, PhamViDuLieu } from '@qltsbv/types';
+import { randomUUID } from 'node:crypto';
+import { authenticator } from 'otplib';
+import { AuditLogService } from '../../common/audit/audit-log.service';
+import { EncryptionService } from '../../common/security/encryption.service';
+import { PasswordService } from '../../common/security/password.service';
+import { XacThucRepository } from './xac-thuc.repository';
+
+export interface KetQuaCapPhatToken {
+  accessToken: string;
+  refreshToken: string;
+  csrfToken: string;
+  ghiNho: boolean;
+  nguoiDung: NguoiDungHienTai;
+}
+
+const THOI_HAN_GHI_NHO_NGAY = 30;
+const THOI_HAN_PHIEN_NGAN_NGAY = 1;
+
+@Injectable()
+export class XacThucService {
+  constructor(
+    private readonly repo: XacThucRepository,
+    private readonly passwordService: PasswordService,
+    private readonly encryptionService: EncryptionService,
+    private readonly jwtService: JwtService,
+    private readonly configService: ConfigService,
+    private readonly auditLog: AuditLogService,
+  ) {}
+
+  private layAccessSecret(): string {
+    const s = this.configService.get<string>('JWT_ACCESS_SECRET') ?? '';
+    if (s.length < 32) throw new Error('JWT_ACCESS_SECRET toi thieu 32 ky tu');
+    return s;
+  }
+
+  private layRefreshSecret(): string {
+    const s = this.configService.get<string>('JWT_REFRESH_SECRET') ?? '';
+    if (s.length < 32) throw new Error('JWT_REFRESH_SECRET toi thieu 32 ky tu');
+    return s;
+  }
+
+  private mapNguoiDung(user: NonNullable<Awaited<ReturnType<XacThucRepository['timNguoiDungTheoId']>>>): NguoiDungHienTai {
+    const quyenSet = new Set<string>();
+    const vaiTro = user.vaiTro.map((uv) => {
+      for (const vq of uv.vaiTro.quyen) {
+        quyenSet.add(vq.quyen.maQuyen);
+      }
+      return {
+        id: uv.vaiTro.id,
+        maVaiTro: uv.vaiTro.maVaiTro,
+        tenVaiTro: uv.vaiTro.tenVaiTro,
+      };
+    });
+
+    const khoaPhongPhamVi = user.phamViKhoaPhong
+      .map((pv) => pv.khoaPhong)
+      .filter((k): k is { id: string; maKhoaPhong: string; tenKhoaPhong: string } => Boolean(k));
+
+    return {
+      id: user.id,
+      tenDangNhap: user.tenDangNhap,
+      hoTen: user.hoTen,
+      email: user.email,
+      chucDanh: user.chucDanh,
+      mfaDaBat: user.mfaDaBat,
+      phamViDuLieu: user.phamViDuLieu as PhamViDuLieu,
+      vaiTro,
+      quyen: [...quyenSet],
+      khoaPhongPhamVi,
+    };
+  }
+
+  async dangNhap(
+    input: { tenDangNhap: string; matKhau: string; ghiNho?: boolean; maMfa?: string },
+    context: { ip: string | null; userAgent: string | null; requestId: string | null },
+  ): Promise<KetQuaCapPhatToken> {
+    const user = await this.repo.timNguoiDungTheoTenDangNhap(input.tenDangNhap.trim());
+    if (!user || !user.dangHoatDong || user.ngayLuuTru !== null) {
+      await this.auditLog.ghi({
+        tenNguoiThucHien: input.tenDangNhap,
+        hanhDong: 'DANG_NHAP_THAT_BAI',
+        doiTuong: 'XAC_THUC',
+        ketQua: KetQuaNhatKy.THAT_BAI,
+        diaChiIp: context.ip,
+        requestId: context.requestId,
+        duLieuSau: { lyDo: 'TAI_KHOAN_KHONG_TON_TAI_HOAC_VO_HIEU' },
+      });
+      throw new UnauthorizedException('Tên đăng nhập hoặc mật khẩu không chính xác.');
+    }
+
+    if (user.daKhoa) {
+      if (user.khoaDenLuc && user.khoaDenLuc > new Date()) {
+        throw new ForbiddenException(
+          'Tài khoản đang tạm khóa do đăng nhập sai nhiều lần. Vui lòng thử lại sau.',
+        );
+      }
+      if (!user.khoaDenLuc) {
+        throw new ForbiddenException('Tài khoản đã bị khóa bởi quản trị viên.');
+      }
+    }
+
+    const matKhauHopLe = await this.passwordService.kiemTraMatKhau(
+      input.matKhau,
+      user.matKhauHash,
+    );
+
+    if (!matKhauHopLe) {
+      const dbMaxAttempts =
+        typeof this.repo.layGiaTriCauHinhSo === 'function'
+          ? await this.repo.layGiaTriCauHinhSo('KHOA_TAI_KHOAN_SO_LAN_SAI')
+          : null;
+      const maxAttempts =
+        dbMaxAttempts ?? Number(this.configService.get('AUTH_LOCKOUT_MAX_ATTEMPTS') ?? 5);
+      const lockoutMinutes = Number(this.configService.get('AUTH_LOCKOUT_MINUTES') ?? 15);
+      const soLanMoi = user.soLanDangNhapSai + 1;
+      const biKhoa = soLanMoi >= maxAttempts;
+      const khoaDen = biKhoa ? new Date(Date.now() + lockoutMinutes * 60_000) : null;
+
+      await this.repo.capNhatDangNhapSai(user.id, soLanMoi, biKhoa, khoaDen);
+      await this.auditLog.ghi({
+        nguoiThucHienId: user.id,
+        tenNguoiThucHien: user.tenDangNhap,
+        hanhDong: biKhoa ? 'KHOA_TAI_KHOAN_TU_DONG' : 'DANG_NHAP_THAT_BAI',
+        doiTuong: 'NGUOI_DUNG',
+        doiTuongId: user.id,
+        ketQua: KetQuaNhatKy.THAT_BAI,
+        diaChiIp: context.ip,
+        requestId: context.requestId,
+        duLieuSau: { soLanSai: soLanMoi, daKhoa: biKhoa },
+      });
+
+      if (biKhoa) {
+        throw new ForbiddenException(
+          `Tài khoản bị tạm khóa ${lockoutMinutes} phút do nhập sai mật khẩu quá ${maxAttempts} lần.`,
+        );
+      }
+      throw new UnauthorizedException('Tên đăng nhập hoặc mật khẩu không chính xác.');
+    }
+
+    if (user.mfaDaBat) {
+      if (!input.maMfa) {
+        throw new UnauthorizedException({
+          maLoi: 'YEU_CAU_MFA',
+          thongDiep: 'Tài khoản đã bật xác thực hai lớp. Vui lòng nhập mã TOTP 6 chữ số.',
+        });
+      }
+      const secret = user.mfaBiMatMaHoa ? this.encryptionService.giaiMa(user.mfaBiMatMaHoa) : '';
+      if (!secret || !authenticator.check(input.maMfa, secret)) {
+        await this.auditLog.ghi({
+          nguoiThucHienId: user.id,
+          tenNguoiThucHien: user.tenDangNhap,
+          hanhDong: 'XAC_THUC_MFA_THAT_BAI',
+          doiTuong: 'NGUOI_DUNG',
+          doiTuongId: user.id,
+          ketQua: KetQuaNhatKy.THAT_BAI,
+          diaChiIp: context.ip,
+          requestId: context.requestId,
+        });
+        throw new UnauthorizedException('Mã xác thực hai lớp (MFA) không hợp lệ.');
+      }
+    }
+
+    const ghiNho = Boolean(input.ghiNho);
+    const phienId = randomUUID();
+    const soNgayHetHan = ghiNho ? THOI_HAN_GHI_NHO_NGAY : THOI_HAN_PHIEN_NGAN_NGAY;
+    const ngayHetHan = new Date(Date.now() + soNgayHetHan * 24 * 60 * 60_000);
+
+    const [accessToken, refreshToken] = await Promise.all([
+      this.jwtService.signAsync(
+        { sub: user.id, sid: phienId, typ: 'access' },
+        { secret: this.layAccessSecret(), expiresIn: '15m' },
+      ),
+      this.jwtService.signAsync(
+        { sub: user.id, sid: phienId, typ: 'refresh', jti: randomUUID() },
+        { secret: this.layRefreshSecret(), expiresIn: ghiNho ? '30d' : '1d' },
+      ),
+    ]);
+
+    await this.repo.taoPhien({
+      id: phienId,
+      nguoiDungId: user.id,
+      refreshTokenHash: this.passwordService.bamTokenSha256(refreshToken),
+      userAgent: context.userAgent,
+      diaChiIp: context.ip,
+      ghiNho,
+      hetHanLuc: ngayHetHan,
+    });
+    await this.repo.capNhatDangNhapThanhCong(user.id, context.ip);
+
+    await this.auditLog.ghi({
+      nguoiThucHienId: user.id,
+      tenNguoiThucHien: user.tenDangNhap,
+      hanhDong: 'DANG_NHAP_THANH_CONG',
+      doiTuong: 'PHIEN_DANG_NHAP',
+      doiTuongId: phienId,
+      ketQua: KetQuaNhatKy.THANH_CONG,
+      diaChiIp: context.ip,
+      requestId: context.requestId,
+      duLieuSau: { ghiNho },
+    });
+
+    return {
+      accessToken,
+      refreshToken,
+      csrfToken: this.passwordService.taoChuoiNgauNhien(24),
+      ghiNho,
+      nguoiDung: this.mapNguoiDung(user),
+    };
+  }
+
+  async lamMoiPhien(
+    refreshToken: string,
+    context: { ip: string | null; requestId: string | null },
+  ): Promise<KetQuaCapPhatToken> {
+    let payload: { sub: string; sid: string; typ: string };
+    try {
+      payload = await this.jwtService.verifyAsync(refreshToken, {
+        secret: this.layRefreshSecret(),
+      });
+    } catch {
+      throw new UnauthorizedException('Phiên làm mới không hợp lệ hoặc đã hết hạn.');
+    }
+
+    if (payload.typ !== 'refresh' || !payload.sub || !payload.sid) {
+      throw new UnauthorizedException('Refresh token không hợp lệ.');
+    }
+
+    const phien = await this.repo.timPhienTheoId(payload.sid);
+    if (!phien || phien.nguoiDungId !== payload.sub) {
+      throw new UnauthorizedException('Phiên đăng nhập không tồn tại.');
+    }
+
+    const incomingHash = this.passwordService.bamTokenSha256(refreshToken);
+    if (phien.daThuHoiLuc !== null || phien.refreshTokenHash !== incomingHash) {
+      // Phat hien tai su dung refresh token -> thu hoi toan bo phien cua tai khoan
+      await this.repo.thuHoiTatCaPhienCuaNguoiDung(
+        payload.sub,
+        'PHAT_HIEN_TAI_SU_DUNG_REFRESH_TOKEN',
+      );
+      await this.auditLog.ghi({
+        nguoiThucHienId: payload.sub,
+        tenNguoiThucHien: payload.sub,
+        hanhDong: 'CANH_BAO_TAI_SU_DUNG_TOKEN',
+        doiTuong: 'PHIEN_DANG_NHAP',
+        doiTuongId: phien.id,
+        ketQua: KetQuaNhatKy.TU_CHOI,
+        diaChiIp: context.ip,
+        requestId: context.requestId,
+      });
+      throw new UnauthorizedException(
+        'Phiên đã bị thu hồi do phát hiện bất thường. Vui lòng đăng nhập lại.',
+      );
+    }
+
+    if (phien.hetHanLuc <= new Date()) {
+      throw new UnauthorizedException('Phiên đăng nhập đã hết hạn.');
+    }
+
+    const user = await this.repo.timNguoiDungTheoId(payload.sub);
+    if (!user || !user.dangHoatDong || user.daKhoa) {
+      throw new UnauthorizedException('Tài khoản hiện không khả dụng.');
+    }
+
+    const soNgayHetHan = phien.ghiNho ? THOI_HAN_GHI_NHO_NGAY : THOI_HAN_PHIEN_NGAN_NGAY;
+    const ngayHetHanMoi = new Date(Date.now() + soNgayHetHan * 24 * 60 * 60_000);
+    const [newAccessToken, newRefreshToken] = await Promise.all([
+      this.jwtService.signAsync(
+        { sub: user.id, sid: phien.id, typ: 'access' },
+        { secret: this.layAccessSecret(), expiresIn: '15m' },
+      ),
+      this.jwtService.signAsync(
+        { sub: user.id, sid: phien.id, typ: 'refresh', jti: randomUUID() },
+        { secret: this.layRefreshSecret(), expiresIn: phien.ghiNho ? '30d' : '1d' },
+      ),
+    ]);
+
+    await this.repo.capNhatXoayVongRefreshToken(
+      phien.id,
+      this.passwordService.bamTokenSha256(newRefreshToken),
+      ngayHetHanMoi,
+    );
+
+    return {
+      accessToken: newAccessToken,
+      refreshToken: newRefreshToken,
+      csrfToken: this.passwordService.taoChuoiNgauNhien(24),
+      ghiNho: phien.ghiNho,
+      nguoiDung: this.mapNguoiDung(user),
+    };
+  }
+
+  async dangXuat(
+    nguoiDungId: string,
+    tenDangNhap: string,
+    phienId: string,
+    context: { ip: string | null; requestId: string | null },
+  ): Promise<void> {
+    await this.repo.thuHoiPhien(phienId, 'NGUOI_DUNG_DANG_XUAT');
+    await this.auditLog.ghi({
+      nguoiThucHienId: nguoiDungId,
+      tenNguoiThucHien: tenDangNhap,
+      hanhDong: 'DANG_XUAT',
+      doiTuong: 'PHIEN_DANG_NHAP',
+      doiTuongId: phienId,
+      diaChiIp: context.ip,
+      requestId: context.requestId,
+    });
+  }
+
+  async doiMatKhau(
+    nguoiDungId: string,
+    tenDangNhap: string,
+    phienHienTaiId: string,
+    input: { matKhauHienTai: string; matKhauMoi: string },
+    context: { ip: string | null; requestId: string | null },
+  ): Promise<void> {
+    const user = await this.repo.timNguoiDungTheoId(nguoiDungId);
+    if (!user) throw new UnauthorizedException('Không tìm thấy tài khoản.');
+
+    const dungMatKhau = await this.passwordService.kiemTraMatKhau(
+      input.matKhauHienTai,
+      user.matKhauHash,
+    );
+    if (!dungMatKhau) {
+      throw new BadRequestException('Mật khẩu hiện tại không chính xác.');
+    }
+    if (input.matKhauHienTai === input.matKhauMoi) {
+      throw new BadRequestException('Mật khẩu mới phải khác mật khẩu hiện tại.');
+    }
+
+    const hashMoi = await this.passwordService.bamMatKhau(input.matKhauMoi);
+    await this.repo.capNhatMatKhau(user.id, hashMoi);
+    // Thu hoi cac phien khac sau khi doi mat khau
+    await this.repo.thuHoiTatCaPhienCuaNguoiDung(user.id, 'DOI_MAT_KHAU');
+
+    await this.auditLog.ghi({
+      nguoiThucHienId: user.id,
+      tenNguoiThucHien: tenDangNhap,
+      hanhDong: 'DOI_MAT_KHAU',
+      doiTuong: 'NGUOI_DUNG',
+      doiTuongId: user.id,
+      diaChiIp: context.ip,
+      requestId: context.requestId,
+      duLieuSau: { thuHoiPhienKhac: true, phienThucHien: phienHienTaiId },
+    });
+  }
+
+  async thietLapMfa(nguoiDungId: string, tenDangNhap: string) {
+    const secret = authenticator.generateSecret();
+    const maHoa = this.encryptionService.maHoa(secret);
+    await this.repo.capNhatMfa(nguoiDungId, false, maHoa);
+    const otpauthUrl = authenticator.keyuri(tenDangNhap, 'QLTSBV-BenhVien', secret);
+    return { secretThuCong: secret, otpauthUrl };
+  }
+
+  async xacNhanBatMfa(
+    nguoiDungId: string,
+    tenDangNhap: string,
+    maTotp: string,
+    context: { ip: string | null; requestId: string | null },
+  ) {
+    const user = await this.repo.timNguoiDungTheoId(nguoiDungId);
+    if (!user?.mfaBiMatMaHoa) {
+      throw new BadRequestException('Vui lòng khởi tạo thiết lập MFA trước.');
+    }
+    const secret = this.encryptionService.giaiMa(user.mfaBiMatMaHoa);
+    if (!authenticator.check(maTotp, secret)) {
+      throw new BadRequestException('Mã TOTP không đúng hoặc đã hết hạn.');
+    }
+    await this.repo.capNhatMfa(nguoiDungId, true, user.mfaBiMatMaHoa);
+    await this.auditLog.ghi({
+      nguoiThucHienId: nguoiDungId,
+      tenNguoiThucHien: tenDangNhap,
+      hanhDong: 'BAT_MFA_TOTP',
+      doiTuong: 'NGUOI_DUNG',
+      doiTuongId: nguoiDungId,
+      diaChiIp: context.ip,
+      requestId: context.requestId,
+    });
+    return { mfaDaBat: true };
+  }
+
+  async tatMfa(
+    nguoiDungId: string,
+    tenDangNhap: string,
+    maTotp: string,
+    context: { ip: string | null; requestId: string | null },
+  ) {
+    const user = await this.repo.timNguoiDungTheoId(nguoiDungId);
+    if (!user?.mfaDaBat || !user.mfaBiMatMaHoa) {
+      throw new BadRequestException('Tài khoản chưa bật xác thực hai lớp.');
+    }
+    const secret = this.encryptionService.giaiMa(user.mfaBiMatMaHoa);
+    if (!authenticator.check(maTotp, secret)) {
+      throw new BadRequestException('Mã TOTP không hợp lệ.');
+    }
+    await this.repo.capNhatMfa(nguoiDungId, false, null);
+    await this.auditLog.ghi({
+      nguoiThucHienId: nguoiDungId,
+      tenNguoiThucHien: tenDangNhap,
+      hanhDong: 'TAT_MFA_TOTP',
+      doiTuong: 'NGUOI_DUNG',
+      doiTuongId: nguoiDungId,
+      diaChiIp: context.ip,
+      requestId: context.requestId,
+    });
+    return { mfaDaBat: false };
+  }
+
+  async danhSachPhien(nguoiDungId: string, phienHienTaiId: string) {
+    const list = await this.repo.danhSachPhienHoatDong(nguoiDungId);
+    return list.map((p) => ({
+      ...p,
+      laPhienHienTai: p.id === phienHienTaiId,
+    }));
+  }
+
+  async thuHoiPhienTuXa(
+    nguoiDungId: string,
+    tenDangNhap: string,
+    phienMucTieuId: string,
+    context: { ip: string | null; requestId: string | null },
+  ) {
+    const phien = await this.repo.timPhienTheoId(phienMucTieuId);
+    if (!phien || phien.nguoiDungId !== nguoiDungId) {
+      throw new ForbiddenException('Bạn không có quyền thu hồi phiên đăng nhập này.');
+    }
+    await this.repo.thuHoiPhien(phienMucTieuId, 'NGUOI_DUNG_THU_HOI_TU_XA');
+    await this.auditLog.ghi({
+      nguoiThucHienId: nguoiDungId,
+      tenNguoiThucHien: tenDangNhap,
+      hanhDong: 'THU_HOI_PHIEN_TU_XA',
+      doiTuong: 'PHIEN_DANG_NHAP',
+      doiTuongId: phienMucTieuId,
+      diaChiIp: context.ip,
+      requestId: context.requestId,
+    });
+    return { daThuHoi: true };
+  }
+}

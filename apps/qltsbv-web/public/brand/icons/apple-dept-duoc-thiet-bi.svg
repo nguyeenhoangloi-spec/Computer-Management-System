@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="dt-plinth" x1="20" y1="8" x2="108" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#F5F5F7"/>
+      <stop offset="100%" stop-color="#E5E5EA"/>
+    </linearGradient>
+    <linearGradient id="dt-rim" x1="64" y1="8" x2="64" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#D1D1D6" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#AEAEB2" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="dt-dark" x1="42" y1="30" x2="86" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5A5A60"/>
+      <stop offset="55%" stop-color="#36363A"/>
+      <stop offset="100%" stop-color="#1D1D1F"/>
+    </linearGradient>
+    <linearGradient id="dt-silver" x1="40" y1="58" x2="86" y2="98" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#DCDCE2"/>
+      <stop offset="100%" stop-color="#B0B0B8"/>
+    </linearGradient>
+    <filter id="dt-shadow" x="22" y="24" width="84" height="84" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#1D1D1F" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#dt-plinth)"/>
+  <rect x="8.75" y="8.75" width="110.5" height="110.5" rx="27.25" stroke="url(#dt-rim)" stroke-width="1.5"/>
+  <g filter="url(#dt-shadow)" transform="rotate(-42 64 64)">
+    <rect x="44" y="24" width="40" height="80" rx="20" fill="url(#dt-silver)"/>
+    <path d="M44 44C44 32.9543 52.9543 24 64 24C75.0457 24 84 32.9543 84 44V64H44V44Z" fill="url(#dt-dark)"/>
+    <rect x="44.75" y="24.75" width="38.5" height="78.5" rx="19.25" stroke="#1D1D1F" stroke-opacity="0.12" stroke-width="1.5"/>
+    <rect x="52" y="33" width="5.5" height="22" rx="2.75" fill="#FFFFFF" fill-opacity="0.28"/>
+    <rect x="52" y="70" width="5.5" height="21" rx="2.75" fill="#FFFFFF" fill-opacity="0.65"/>
+  </g>
+</svg>

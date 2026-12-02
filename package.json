@@ -1,0 +1,31 @@
+{
+  "name": "quan-ly-tai-san-benh-vien",
+  "version": "1.0.0",
+  "private": true,
+  "description": "He thong Quan ly Tai san Benh vien (QLTSBV) - Enterprise Monorepo",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm --workspace=@qltsbv/api run start:dev",
+    "dev:web": "npm --workspace=@qltsbv/web run dev",
+    "build": "npm --workspace=@qltsbv/types run build && npm --workspace=@qltsbv/validation run build && npm --workspace=@qltsbv/api run build && npm --workspace=@qltsbv/web run build",
+    "lint": "npm --workspace=@qltsbv/api run lint && npm --workspace=@qltsbv/web run lint",
+    "typecheck": "npm --workspace=@qltsbv/types run typecheck && npm --workspace=@qltsbv/validation run typecheck && npm --workspace=@qltsbv/api run typecheck && npm --workspace=@qltsbv/web run typecheck",
+    "test": "npm --workspace=@qltsbv/validation run test && npm --workspace=@qltsbv/api run test",
+    "test:e2e": "npm --workspace=@qltsbv/web run test:e2e",
+    "prisma:validate": "npm --workspace=@qltsbv/api run prisma:validate",
+    "prisma:generate": "npm --workspace=@qltsbv/api run prisma:generate",
+    "prisma:migrate": "npm --workspace=@qltsbv/api run prisma:migrate",
+    "prisma:seed": "npm --workspace=@qltsbv/api run prisma:seed"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}

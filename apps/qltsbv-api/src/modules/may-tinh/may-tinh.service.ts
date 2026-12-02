@@ -1,0 +1,1133 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  LoaiMayTinh,
+  LoaiOCung,
+  MucDoQuanTrong,
+  Prisma,
+  TrangThaiTaiSan,
+} from '@prisma/client';
+import type {
+  MayTinhChiTiet,
+  MayTinhListItem,
+  PaginatedResponse,
+} from '@qltsbv/types';
+import {
+  chuanHoaIpAddress,
+  chuanHoaMaTaiSan,
+  chuanHoaMacAddress,
+  chuanHoaSerial,
+} from '@qltsbv/validation';
+import { AuditLogService } from '../../common/audit/audit-log.service';
+import type { NguoiDungXacThuc } from '../../common/decorators/auth.decorators';
+import {
+  kiemTraQuyenTruyCapKhoaPhong,
+  taoDieuKienTaiSanTheoPhamVi,
+} from '../../common/guards/khoa-phong-scope.helper';
+import { PrismaService } from '../../common/prisma/prisma.service';
+
+export interface LocMayTinhParams {
+  trang?: number;
+  kichThuocTrang?: number;
+  sapXep?: string;
+  huongSapXep?: 'asc' | 'desc';
+  timKiem?: string;
+  khoaPhongId?: string;
+  phongLamViecId?: string;
+  viTriId?: string;
+  trangThai?: string;
+  mucDoQuanTrong?: string;
+  nhomCpu?: string;
+  ramMinGb?: number;
+  ramMaxGb?: number;
+  heDieuHanh?: string;
+  sapHetBaoHanh?: boolean;
+  canNangCap?: boolean;
+  chuaKiemKe?: boolean;
+}
+
+@Injectable()
+export class MayTinhService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditLog: AuditLogService,
+  ) {}
+
+  private async docNguongCauHinh(): Promise<{
+    soNgayBaoHanh: number;
+    ramToiThieuGb: number;
+    tuoiDoiToiDaNam: number;
+  }> {
+    if (!this.prisma.cauHinhHeThong?.findMany) {
+      return { soNgayBaoHanh: 60, ramToiThieuGb: 8, tuoiDoiToiDaNam: 6 };
+    }
+    const rows = await this.prisma.cauHinhHeThong.findMany({
+      where: {
+        khoaCauHinh: {
+          in: [
+            'CANH_BAO_BAO_HANH_NGAY',
+            'NANG_CAP_RAM_TOI_THIEU_GB',
+            'NANG_CAP_TUOI_DOI_NAM',
+          ],
+        },
+      },
+      select: { khoaCauHinh: true, giaTri: true },
+    });
+    const m = new Map(rows.map((r) => [r.khoaCauHinh, Number(r.giaTri)]));
+    const lay = (k: string, def: number) => {
+      const v = m.get(k);
+      return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : def;
+    };
+    return {
+      soNgayBaoHanh: lay('CANH_BAO_BAO_HANH_NGAY', 60),
+      ramToiThieuGb: lay('NANG_CAP_RAM_TOI_THIEU_GB', 8),
+      tuoiDoiToiDaNam: lay('NANG_CAP_TUOI_DOI_NAM', 6),
+    };
+  }
+
+  private buildWhere(
+    params: LocMayTinhParams,
+    user: NguoiDungXacThuc,
+    nguong: { soNgayBaoHanh: number; ramToiThieuGb: number; tuoiDoiToiDaNam: number },
+  ): Prisma.MayTinhWhereInput {
+    const now = new Date();
+    const hanBaoHanhCanhBao = new Date(now.getTime() + nguong.soNgayBaoHanh * 24 * 60 * 60_000);
+    const mocQuaTuoiTruoc = new Date(now.getTime() - nguong.tuoiDoiToiDaNam * 365 * 24 * 60 * 60_000);
+
+    const taiSanWhere: Prisma.TaiSanWhereInput = {
+      ngayLuuTru: null,
+      ...taoDieuKienTaiSanTheoPhamVi(user),
+      ...(params.khoaPhongId ? { khoaPhongId: params.khoaPhongId } : {}),
+      ...(params.viTriId ? { viTriId: params.viTriId } : {}),
+      ...(params.phongLamViecId ? { viTri: { phongLamViecId: params.phongLamViecId } } : {}),
+      ...(params.trangThai ? { trangThai: params.trangThai as TrangThaiTaiSan } : {}),
+      ...(params.mucDoQuanTrong
+        ? { mucDoQuanTrong: params.mucDoQuanTrong as MucDoQuanTrong }
+        : {}),
+      ...(params.sapHetBaoHanh
+        ? { hanBaoHanh: { gte: now, lte: hanBaoHanhCanhBao } }
+        : {}),
+      ...(params.chuaKiemKe
+        ? { chiTietKiemKe: { some: { daKiemKe: false } } }
+        : {}),
+    };
+
+    const cauHinhFilters: Prisma.CauHinhMayTinhWhereInput = {};
+    if (params.nhomCpu?.trim()) {
+      cauHinhFilters.cpu = { contains: params.nhomCpu.trim(), mode: 'insensitive' };
+    }
+    if (params.heDieuHanh?.trim()) {
+      cauHinhFilters.heDieuHanh = { contains: params.heDieuHanh.trim(), mode: 'insensitive' };
+    }
+    if (params.ramMinGb !== undefined || params.ramMaxGb !== undefined) {
+      cauHinhFilters.ramGb = {
+        ...(params.ramMinGb !== undefined ? { gte: params.ramMinGb } : {}),
+        ...(params.ramMaxGb !== undefined ? { lte: params.ramMaxGb } : {}),
+      };
+    }
+
+    const andConditions: Prisma.MayTinhWhereInput[] = [{ taiSan: taiSanWhere }];
+    if (Object.keys(cauHinhFilters).length > 0) {
+      andConditions.push({ cauHinh: cauHinhFilters });
+    }
+
+    if (params.canNangCap) {
+      andConditions.push({
+        OR: [
+          { cauHinh: { ramGb: { lt: nguong.ramToiThieuGb } } },
+          { taiSan: { ngayMua: { lt: mocQuaTuoiTruoc } } },
+          { oCung: { every: { loaiOCung: LoaiOCung.HDD } } },
+        ],
+      });
+    }
+
+    if (params.timKiem?.trim()) {
+      const q = params.timKiem.trim();
+      andConditions.push({
+        OR: [
+          { maMayTinh: { contains: q, mode: 'insensitive' } },
+          { tenMay: { contains: q, mode: 'insensitive' } },
+          { hostname: { contains: q, mode: 'insensitive' } },
+          { taiSan: { maTaiSan: { contains: q, mode: 'insensitive' } } },
+          { taiSan: { serialNumber: { contains: q, mode: 'insensitive' } } },
+          { taiSan: { nguoiSuDung: { contains: q, mode: 'insensitive' } } },
+          { taiSan: { khoaPhong: { tenKhoaPhong: { contains: q, mode: 'insensitive' } } } },
+          { cauHinh: { mainboard: { contains: q, mode: 'insensitive' } } },
+          { cauHinh: { heDieuHanh: { contains: q, mode: 'insensitive' } } },
+          { cardMang: { some: { diaChiIp: { contains: q, mode: 'insensitive' } } } },
+          { cardMang: { some: { diaChiMac: { contains: q, mode: 'insensitive' } } } },
+        ],
+      });
+    }
+
+    return { AND: andConditions };
+  }
+
+  private buildOrderBy(
+    sapXep?: string,
+    huong: 'asc' | 'desc' = 'asc',
+  ): Prisma.MayTinhOrderByWithRelationInput {
+    switch (sapXep) {
+      case 'maTaiSan':
+        return { taiSan: { maTaiSan: huong } };
+      case 'tenMay':
+        return { tenMay: huong };
+      case 'khoaPhong':
+        return { taiSan: { khoaPhong: { tenKhoaPhong: huong } } };
+      case 'trangThai':
+        return { taiSan: { trangThai: huong } };
+      case 'ramGb':
+        return { cauHinh: { ramGb: huong } };
+      case 'ngayCapNhat':
+      default:
+        return { taiSan: { ngayCapNhat: sapXep ? huong : 'desc' } };
+    }
+  }
+
+  async danhSach(
+    params: LocMayTinhParams,
+    user: NguoiDungXacThuc,
+  ): Promise<PaginatedResponse<MayTinhListItem>> {
+    const trang = Math.max(1, Number(params.trang ?? 1));
+    const kichThuocTrang = Math.min(100, Math.max(1, Number(params.kichThuocTrang ?? 25)));
+    const nguong = await this.docNguongCauHinh();
+    const where = this.buildWhere(params, user, nguong);
+    const orderBy = this.buildOrderBy(params.sapXep, params.huongSapXep);
+
+    const [tongSo, rows] = await this.prisma.$transaction([
+      this.prisma.mayTinh.count({ where }),
+      this.prisma.mayTinh.findMany({
+        where,
+        skip: (trang - 1) * kichThuocTrang,
+        take: kichThuocTrang,
+        orderBy,
+        include: {
+          taiSan: {
+            include: {
+              khoaPhong: { select: { id: true, tenKhoaPhong: true } },
+              viTri: {
+                select: {
+                  id: true,
+                  tenViTri: true,
+                  phongLamViec: { select: { id: true, tenPhong: true } },
+                },
+              },
+            },
+          },
+          cauHinh: {
+            select: { cpu: true, mainboard: true, ramGb: true, heDieuHanh: true, phienBanOs: true },
+          },
+          oCung: { select: { loaiOCung: true, dungLuongGb: true } },
+          cardMang: {
+            orderBy: { laCardChinh: 'desc' },
+            take: 1,
+            select: { diaChiIp: true, diaChiMac: true },
+          },
+        },
+      }),
+    ]);
+
+    const mocQuaTuoiTruoc = Date.now() - nguong.tuoiDoiToiDaNam * 365 * 24 * 60 * 60_000;
+    const danhSach: MayTinhListItem[] = rows.map((mt) => {
+      const tongDungLuong = mt.oCung.reduce((sum, o) => sum + o.dungLuongGb, 0);
+      const tomTatOCung =
+        mt.oCung.length > 0
+          ? mt.oCung.map((o) => `${o.dungLuongGb}GB ${o.loaiOCung}`).join(' + ')
+          : null;
+      const ramGb = mt.cauHinh?.ramGb ?? null;
+      const chiCoHdd = mt.oCung.length > 0 && mt.oCung.every((o) => o.loaiOCung === LoaiOCung.HDD);
+      const quaTuoiDoi = mt.taiSan.ngayMua ? mt.taiSan.ngayMua.getTime() < mocQuaTuoiTruoc : false;
+
+      return {
+        id: mt.id,
+        taiSanId: mt.taiSanId,
+        maTaiSan: mt.taiSan.maTaiSan,
+        maMayTinh: mt.maMayTinh,
+        tenMay: mt.tenMay,
+        hostname: mt.hostname,
+        serialNumber: mt.taiSan.serialNumber,
+        loaiMay: mt.loaiMay,
+        hangSanXuat: mt.taiSan.hangSanXuat,
+        model: mt.taiSan.model,
+        cpu: mt.cauHinh?.cpu ?? null,
+        mainboard: mt.cauHinh?.mainboard ?? null,
+        ramGb,
+        tongDungLuongLuuTruGb: tongDungLuong || null,
+        tomTatOCung,
+        heDieuHanh: mt.cauHinh?.heDieuHanh ?? null,
+        phienBanOs: mt.cauHinh?.phienBanOs ?? null,
+        ipChinh: mt.cardMang[0]?.diaChiIp ?? null,
+        macChinh: mt.cardMang[0]?.diaChiMac ?? null,
+        khoaPhongId: mt.taiSan.khoaPhongId,
+        tenKhoaPhong: mt.taiSan.khoaPhong.tenKhoaPhong,
+        phongLamViecId: mt.taiSan.viTri?.phongLamViec.id ?? null,
+        tenPhong: mt.taiSan.viTri?.phongLamViec.tenPhong ?? null,
+        viTriId: mt.taiSan.viTriId ?? null,
+        tenViTri: mt.taiSan.viTri?.tenViTri ?? null,
+        nguoiSuDung: mt.taiSan.nguoiSuDung,
+        trangThai: mt.taiSan.trangThai,
+        mucDoQuanTrong: mt.taiSan.mucDoQuanTrong,
+        hanBaoHanh: mt.taiSan.hanBaoHanh ? mt.taiSan.hanBaoHanh.toISOString() : null,
+        phienBan: mt.taiSan.phienBan,
+        ngayCapNhat: mt.taiSan.ngayCapNhat.toISOString(),
+        canNangCap: Boolean((ramGb !== null && ramGb < nguong.ramToiThieuGb) || chiCoHdd || quaTuoiDoi),
+      };
+    });
+
+    return {
+      danhSach,
+      tongSo,
+      trang,
+      kichThuocTrang,
+      tongTrang: Math.max(1, Math.ceil(tongSo / kichThuocTrang)),
+    };
+  }
+
+  async chiTiet(id: string, user: NguoiDungXacThuc): Promise<MayTinhChiTiet> {
+    const mt = await this.prisma.mayTinh.findUnique({
+      where: { id },
+      include: {
+        taiSan: {
+          include: {
+            khoaPhong: {
+              include: {
+                coSo: true,
+                toaNha: true,
+                tang: true,
+              },
+            },
+            viTri: { include: { phongLamViec: { include: { tang: true } } } },
+            nhaCungCap: true,
+            baoHanh: { include: { nhaCungCap: true }, orderBy: { ngayKetThuc: 'desc' } },
+            lichSuTrangThai: { orderBy: { ngayTao: 'desc' }, take: 30 },
+            _count: {
+              select: {
+                banGiao: true,
+                dieuChuyen: true,
+                phieuSuaChua: true,
+                lichSuBaoTri: true,
+                chiTietKiemKe: true,
+              },
+            },
+          },
+        },
+        cauHinh: true,
+        oCung: true,
+        cardMang: { orderBy: { laCardChinh: 'desc' } },
+        thietBiNgoaiVi: true,
+        lichSuCauHinh: { orderBy: { ngayTao: 'desc' }, take: 25 },
+      },
+    });
+
+    if (!mt || mt.taiSan.ngayLuuTru !== null) {
+      throw new NotFoundException('Không tìm thấy hồ sơ máy tính.');
+    }
+
+    kiemTraQuyenTruyCapKhoaPhong(
+      user,
+      mt.taiSan.khoaPhongId,
+      mt.taiSan.khoaPhong.coSoId,
+    );
+
+    const [soTepDinhKem, nhatKyRows] = await Promise.all([
+      this.prisma.tepDinhKem.count({
+        where: { doiTuong: 'TAI_SAN', doiTuongId: mt.taiSanId },
+      }),
+      this.prisma.nhatKyHoatDong.findMany({
+        where: {
+          OR: [{ doiTuongId: mt.id }, { doiTuongId: mt.taiSanId }],
+        },
+        orderBy: { ngayTao: 'desc' },
+        take: 20,
+      }),
+    ]);
+
+    const tongDungLuong = mt.oCung.reduce((sum, o) => sum + o.dungLuongGb, 0);
+    const moc6NamTruoc = Date.now() - 6 * 365 * 24 * 60 * 60_000;
+    const ramGb = mt.cauHinh?.ramGb ?? null;
+    const chiCoHdd = mt.oCung.length > 0 && mt.oCung.every((o) => o.loaiOCung === LoaiOCung.HDD);
+    const quaTuoiDoi = mt.taiSan.ngayMua ? mt.taiSan.ngayMua.getTime() < moc6NamTruoc : false;
+
+    return {
+      id: mt.id,
+      taiSanId: mt.taiSanId,
+      maTaiSan: mt.taiSan.maTaiSan,
+      maMayTinh: mt.maMayTinh,
+      tenMay: mt.tenMay,
+      hostname: mt.hostname,
+      serialNumber: mt.taiSan.serialNumber,
+      loaiMay: mt.loaiMay,
+      hangSanXuat: mt.taiSan.hangSanXuat,
+      model: mt.taiSan.model,
+      cpu: mt.cauHinh?.cpu ?? null,
+      mainboard: mt.cauHinh?.mainboard ?? null,
+      ramGb,
+      tongDungLuongLuuTruGb: tongDungLuong || null,
+      tomTatOCung:
+        mt.oCung.length > 0
+          ? mt.oCung.map((o) => `${o.dungLuongGb}GB ${o.loaiOCung}`).join(' + ')
+          : null,
+      heDieuHanh: mt.cauHinh?.heDieuHanh ?? null,
+      phienBanOs: mt.cauHinh?.phienBanOs ?? null,
+      ipChinh: mt.cardMang[0]?.diaChiIp ?? null,
+      macChinh: mt.cardMang[0]?.diaChiMac ?? null,
+      khoaPhongId: mt.taiSan.khoaPhongId,
+      tenKhoaPhong: mt.taiSan.khoaPhong.tenKhoaPhong,
+      phongLamViecId: mt.taiSan.viTri?.phongLamViec.id ?? null,
+      tenPhong: mt.taiSan.viTri?.phongLamViec.tenPhong ?? null,
+      viTriId: mt.taiSan.viTriId ?? null,
+      tenViTri: mt.taiSan.viTri?.tenViTri ?? null,
+      nguoiSuDung: mt.taiSan.nguoiSuDung,
+      trangThai: mt.taiSan.trangThai,
+      mucDoQuanTrong: mt.taiSan.mucDoQuanTrong,
+      hanBaoHanh: mt.taiSan.hanBaoHanh ? mt.taiSan.hanBaoHanh.toISOString() : null,
+      phienBan: mt.taiSan.phienBan,
+      ngayCapNhat: mt.taiSan.ngayCapNhat.toISOString(),
+      canNangCap: Boolean((ramGb !== null && ramGb < 8) || chiCoHdd || quaTuoiDoi),
+      qrCode: mt.taiSan.qrCode,
+      barcode: mt.taiSan.barcode,
+      hinhAnhUrl: mt.taiSan.hinhAnhUrl,
+      ngayMua: mt.taiSan.ngayMua ? mt.taiSan.ngayMua.toISOString() : null,
+      ngayDuaVaoSuDung: mt.taiSan.ngayDuaVaoSuDung
+        ? mt.taiSan.ngayDuaVaoSuDung.toISOString()
+        : null,
+      giaTriMua: mt.taiSan.giaTriMua ? Number(mt.taiSan.giaTriMua) : null,
+      tenNhaCungCap: mt.taiSan.nhaCungCap?.tenNhaCungCap ?? null,
+      nguoiPhuTrach: mt.taiSan.nguoiPhuTrach,
+      mucDichSuDung: mt.taiSan.mucDichSuDung,
+      ghiChuKyThuat: mt.taiSan.ghiChuKyThuat,
+      viTri: {
+        coSo: mt.taiSan.khoaPhong.coSo?.tenCoSo ?? null,
+        toaNha: mt.taiSan.khoaPhong.toaNha?.tenToaNha ?? null,
+        tang:
+          mt.taiSan.viTri?.phongLamViec.tang?.tenTang ??
+          mt.taiSan.khoaPhong.tang?.tenTang ??
+          null,
+        phongLamViec: mt.taiSan.viTri?.phongLamViec.tenPhong ?? null,
+        viTriChiTiet: mt.taiSan.viTri?.tenViTri ?? null,
+      },
+      cauHinh: mt.cauHinh
+        ? {
+            cpu: mt.cauHinh.cpu,
+            theHeCpu: mt.cauHinh.theHeCpu,
+            soNhan: mt.cauHinh.soNhan,
+            soLuong: mt.cauHinh.soLuong,
+            ramGb: mt.cauHinh.ramGb,
+            loaiRam: mt.cauHinh.loaiRam,
+            soKheRam: mt.cauHinh.soKheRam,
+            mainboard: mt.cauHinh.mainboard,
+            biosUefi: mt.cauHinh.biosUefi,
+            gpu: mt.cauHinh.gpu,
+            tpmPhienBan: mt.cauHinh.tpmPhienBan,
+            secureBoot: mt.cauHinh.secureBoot,
+            manHinh: mt.cauHinh.manHinh,
+            banPhim: mt.cauHinh.banPhim,
+            chuot: mt.cauHinh.chuot,
+            domainWorkgroup: mt.cauHinh.domainWorkgroup,
+            heDieuHanh: mt.cauHinh.heDieuHanh,
+            phienBanOs: mt.cauHinh.phienBanOs,
+            osBuild: mt.cauHinh.osBuild,
+            kienTrucOs: mt.cauHinh.kienTrucOs,
+            trangThaiKichHoatOs: mt.cauHinh.trangThaiKichHoatOs,
+            antivirus: mt.cauHinh.antivirus,
+            phienBanAntivirus: mt.cauHinh.phienBanAntivirus,
+            trangThaiCapNhat: mt.cauHinh.trangThaiCapNhat,
+            maHoaODia: mt.cauHinh.maHoaODia,
+            trangThaiBaoMat: mt.cauHinh.trangThaiBaoMat,
+          }
+        : null,
+      oCung: mt.oCung,
+      cardMang: mt.cardMang,
+      thietBiNgoaiVi: mt.thietBiNgoaiVi,
+      baoHanh: mt.taiSan.baoHanh.map((bh) => ({
+        id: bh.id,
+        nhaCungCap: bh.nhaCungCap?.tenNhaCungCap ?? null,
+        soHopDong: bh.soHopDong,
+        ngayBatDau: bh.ngayBatDau.toISOString(),
+        ngayKetThuc: bh.ngayKetThuc.toISOString(),
+        dieuKhoan: bh.dieuKhoan,
+      })),
+      lichSuTrangThai: mt.taiSan.lichSuTrangThai.map((ls) => ({
+        id: ls.id,
+        trangThaiTruoc: ls.trangThaiTruoc,
+        trangThaiSau: ls.trangThaiSau,
+        lyDo: ls.lyDo,
+        nguoiThucHien: ls.nguoiThucHienId,
+        thoiGian: ls.ngayTao.toISOString(),
+      })),
+      lichSuCauHinh: mt.lichSuCauHinh.map((lc) => ({
+        id: lc.id,
+        tomTatThayDoi: lc.tomTatThayDoi,
+        nguonCapNhat: lc.nguonCapNhat,
+        thoiGian: lc.ngayTao.toISOString(),
+      })),
+      thongTinVongDoi: {
+        soBanGiao: mt.taiSan._count.banGiao,
+        soDieuChuyen: mt.taiSan._count.dieuChuyen,
+        soSuaChua: mt.taiSan._count.phieuSuaChua,
+        soBaoTri: mt.taiSan._count.lichSuBaoTri,
+        soKiemKe: mt.taiSan._count.chiTietKiemKe,
+        soTepDinhKem,
+      },
+      nhatKyGanDay: nhatKyRows.map((n) => ({
+        id: n.id,
+        nguoiThucHienId: n.nguoiThucHienId,
+        tenNguoiThucHien: n.tenNguoiThucHien,
+        hanhDong: n.hanhDong,
+        doiTuong: n.doiTuong,
+        doiTuongId: n.doiTuongId,
+        ketQua: n.ketQua,
+        requestId: n.requestId,
+        diaChiIp: n.diaChiIp,
+        duLieuTruoc: n.duLieuTruoc as Record<string, unknown> | null,
+        duLieuSau: n.duLieuSau as Record<string, unknown> | null,
+        ngayTao: n.ngayTao.toISOString(),
+      })),
+    };
+  }
+
+  async taoMoi(
+    input: {
+      maTaiSan: string;
+      maMayTinh: string;
+      tenMay: string;
+      hostname: string;
+      serialNumber?: string | null;
+      loaiMay: string;
+      hangSanXuat?: string | null;
+      model?: string | null;
+      khoaPhongId: string;
+      viTriId?: string | null;
+      nguoiSuDung?: string | null;
+      nguoiPhuTrach?: string | null;
+      mucDichSuDung?: string | null;
+      trangThai: string;
+      mucDoQuanTrong: string;
+      ngayMua?: string | null;
+      ngayDuaVaoSuDung?: string | null;
+      giaTriMua?: number | null;
+      hanBaoHanh?: string | null;
+      ghiChuKyThuat?: string | null;
+      cauHinh?: Record<string, unknown>;
+      oCung?: Array<{
+        tenOCung: string;
+        loaiOCung: string;
+        dungLuongGb: number;
+        conTrongGb?: number | null;
+        sucKhoeSmart?: string | null;
+      }>;
+      cardMang?: Array<{
+        tenAdapter: string;
+        diaChiIp?: string | null;
+        diaChiIpv6?: string | null;
+        diaChiMac?: string | null;
+        gateway?: string | null;
+        dns?: string | null;
+        vlan?: string | null;
+        laCardChinh?: boolean;
+      }>;
+      thietBiNgoaiVi?: Array<{
+        loaiThietBi: string;
+        tenThietBi: string;
+        hangSanXuat?: string | null;
+        serialNumber?: string | null;
+        tinhTrang?: string | null;
+      }>;
+    },
+    actor: NguoiDungXacThuc,
+    context: { ip: string | null; requestId: string | null },
+  ) {
+    const maTaiSan = chuanHoaMaTaiSan(input.maTaiSan);
+    const maMayTinh = chuanHoaMaTaiSan(input.maMayTinh);
+    const serialNumber = chuanHoaSerial(input.serialNumber);
+
+    const khoaPhong = await this.prisma.khoaPhong.findUnique({
+      where: { id: input.khoaPhongId },
+      select: { id: true, coSoId: true },
+    });
+    if (!khoaPhong) throw new NotFoundException('Không tìm thấy khoa phòng.');
+    kiemTraQuyenTruyCapKhoaPhong(actor, khoaPhong.id, khoaPhong.coSoId);
+
+    if (input.viTriId) {
+      const vt = await this.prisma.viTri.findUnique({
+        where: { id: input.viTriId },
+        include: { phongLamViec: { select: { khoaPhongId: true } } },
+      });
+      if (!vt) throw new NotFoundException('Không tìm thấy vị trí / phòng làm việc.');
+      if (vt.phongLamViec.khoaPhongId !== input.khoaPhongId) {
+        throw new BadRequestException('Phòng / vị trí làm việc không thuộc khoa phòng đã chọn.');
+      }
+    }
+
+    const [trungTaiSan, trungMayTinh, trungSerial] = await Promise.all([
+      this.prisma.taiSan.findUnique({ where: { maTaiSan }, select: { id: true } }),
+      this.prisma.mayTinh.findUnique({ where: { maMayTinh }, select: { id: true } }),
+      serialNumber
+        ? this.prisma.taiSan.findFirst({ where: { serialNumber }, select: { id: true } })
+        : Promise.resolve(null),
+    ]);
+    if (trungTaiSan) throw new ConflictException(`Mã tài sản ${maTaiSan} đã tồn tại.`);
+    if (trungMayTinh) throw new ConflictException(`Mã máy tính ${maMayTinh} đã tồn tại.`);
+    if (trungSerial) throw new ConflictException(`Serial Number ${serialNumber} đã tồn tại.`);
+
+    let nhomMayTinh = await this.prisma.nhomTaiSan.findFirst({
+      where: { laMayTinh: true },
+      select: { id: true },
+    });
+    if (!nhomMayTinh) {
+      nhomMayTinh = await this.prisma.nhomTaiSan.create({
+        data: { maNhom: 'MAY_TINH', tenNhom: 'Máy tính & Máy trạm', laMayTinh: true },
+        select: { id: true },
+      });
+    }
+
+    const cardMangNormalized = (input.cardMang ?? []).map((cm) => ({
+      tenAdapter: cm.tenAdapter,
+      diaChiIp: chuanHoaIpAddress(cm.diaChiIp),
+      diaChiIpv6: chuanHoaIpAddress(cm.diaChiIpv6),
+      diaChiMac: chuanHoaMacAddress(cm.diaChiMac),
+      gateway: cm.gateway ?? null,
+      dns: cm.dns ?? null,
+      vlan: cm.vlan ?? null,
+      laCardChinh: Boolean(cm.laCardChinh),
+    }));
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      const ts = await tx.taiSan.create({
+        data: {
+          maTaiSan,
+          tenTaiSan: input.tenMay.trim(),
+          nhomTaiSanId: nhomMayTinh.id,
+          khoaPhongId: input.khoaPhongId,
+          viTriId: input.viTriId ?? null,
+          serialNumber,
+          hangSanXuat: input.hangSanXuat ?? null,
+          model: input.model ?? null,
+          qrCode: maTaiSan,
+          barcode: maTaiSan,
+          nguoiSuDung: input.nguoiSuDung ?? null,
+          nguoiPhuTrach: input.nguoiPhuTrach ?? null,
+          mucDichSuDung: input.mucDichSuDung ?? null,
+          trangThai: input.trangThai as TrangThaiTaiSan,
+          mucDoQuanTrong: input.mucDoQuanTrong as MucDoQuanTrong,
+          ngayMua: input.ngayMua ? new Date(input.ngayMua) : null,
+          ngayDuaVaoSuDung: input.ngayDuaVaoSuDung ? new Date(input.ngayDuaVaoSuDung) : null,
+          giaTriMua: input.giaTriMua ?? null,
+          hanBaoHanh: input.hanBaoHanh ? new Date(input.hanBaoHanh) : null,
+          ghiChuKyThuat: input.ghiChuKyThuat ?? null,
+          nguoiTaoId: actor.id,
+        },
+      });
+
+      const mt = await tx.mayTinh.create({
+        data: {
+          taiSanId: ts.id,
+          maMayTinh,
+          tenMay: input.tenMay.trim(),
+          hostname: input.hostname.trim(),
+          loaiMay: input.loaiMay as LoaiMayTinh,
+          ...(input.cauHinh ? { cauHinh: { create: input.cauHinh } } : {}),
+          ...(input.oCung && input.oCung.length > 0
+            ? {
+                oCung: {
+                  create: input.oCung.map((o) => ({
+                    tenOCung: o.tenOCung,
+                    loaiOCung: o.loaiOCung as LoaiOCung,
+                    dungLuongGb: o.dungLuongGb,
+                    conTrongGb: o.conTrongGb ?? null,
+                    sucKhoeSmart: o.sucKhoeSmart ?? null,
+                  })),
+                },
+              }
+            : {}),
+          ...(cardMangNormalized.length > 0 ? { cardMang: { create: cardMangNormalized } } : {}),
+          ...(input.thietBiNgoaiVi && input.thietBiNgoaiVi.length > 0
+            ? { thietBiNgoaiVi: { create: input.thietBiNgoaiVi } }
+            : {}),
+        },
+      });
+
+      await tx.lichSuTrangThai.create({
+        data: {
+          taiSanId: ts.id,
+          trangThaiTruoc: null,
+          trangThaiSau: ts.trangThai,
+          lyDo: 'Tạo mới hồ sơ máy tính',
+          nguoiThucHienId: actor.id,
+        },
+      });
+
+      return { taiSan: ts, mayTinh: mt };
+    });
+
+    await this.auditLog.ghi({
+      nguoiThucHienId: actor.id,
+      tenNguoiThucHien: actor.tenDangNhap,
+      hanhDong: 'TAO_MAY_TINH',
+      doiTuong: 'MAY_TINH',
+      doiTuongId: created.mayTinh.id,
+      diaChiIp: context.ip,
+      requestId: context.requestId,
+      duLieuSau: {
+        maTaiSan: created.taiSan.maTaiSan,
+        maMayTinh: created.mayTinh.maMayTinh,
+        tenMay: created.mayTinh.tenMay,
+        khoaPhongId: created.taiSan.khoaPhongId,
+      },
+    });
+
+    return { id: created.mayTinh.id, taiSanId: created.taiSan.id, maTaiSan };
+  }
+
+  async capNhat(
+    id: string,
+    input: {
+      phienBan: number;
+      lyDoThayDoi?: string;
+      tenMay?: string;
+      hostname?: string;
+      serialNumber?: string | null;
+      loaiMay?: string;
+      hangSanXuat?: string | null;
+      model?: string | null;
+      khoaPhongId?: string;
+      viTriId?: string | null;
+      nguoiSuDung?: string | null;
+      nguoiPhuTrach?: string | null;
+      mucDichSuDung?: string | null;
+      trangThai?: string;
+      mucDoQuanTrong?: string;
+      hanBaoHanh?: string | null;
+      ghiChuKyThuat?: string | null;
+      cauHinh?: Record<string, unknown>;
+      oCung?: Array<{
+        tenOCung: string;
+        loaiOCung: string;
+        dungLuongGb: number;
+        conTrongGb?: number | null;
+        sucKhoeSmart?: string | null;
+      }>;
+      cardMang?: Array<{
+        tenAdapter: string;
+        diaChiIp?: string | null;
+        diaChiIpv6?: string | null;
+        diaChiMac?: string | null;
+        gateway?: string | null;
+        dns?: string | null;
+        vlan?: string | null;
+        laCardChinh?: boolean;
+      }>;
+      thietBiNgoaiVi?: Array<{
+        loaiThietBi: string;
+        tenThietBi: string;
+        hangSanXuat?: string | null;
+        serialNumber?: string | null;
+        tinhTrang?: string | null;
+      }>;
+    },
+    actor: NguoiDungXacThuc,
+    context: { ip: string | null; requestId: string | null },
+  ) {
+    const existing = await this.prisma.mayTinh.findUnique({
+      where: { id },
+      include: {
+        taiSan: { include: { khoaPhong: { select: { coSoId: true } } } },
+        cauHinh: true,
+      },
+    });
+    if (!existing || existing.taiSan.ngayLuuTru !== null) {
+      throw new NotFoundException('Không tìm thấy máy tính.');
+    }
+
+    kiemTraQuyenTruyCapKhoaPhong(
+      actor,
+      existing.taiSan.khoaPhongId,
+      existing.taiSan.khoaPhong.coSoId,
+    );
+
+    if (input.khoaPhongId && input.khoaPhongId !== existing.taiSan.khoaPhongId) {
+      const destDept = await this.prisma.khoaPhong.findUnique({
+        where: { id: input.khoaPhongId },
+        select: { id: true, coSoId: true },
+      });
+      if (!destDept) throw new NotFoundException('Không tìm thấy khoa phòng đích.');
+      kiemTraQuyenTruyCapKhoaPhong(actor, destDept.id, destDept.coSoId);
+    }
+
+    const serialMoi =
+      input.serialNumber !== undefined ? chuanHoaSerial(input.serialNumber) : undefined;
+    if (serialMoi && serialMoi !== existing.taiSan.serialNumber) {
+      const trung = await this.prisma.taiSan.findFirst({
+        where: { serialNumber: serialMoi, NOT: { id: existing.taiSanId } },
+        select: { id: true },
+      });
+      if (trung) throw new ConflictException(`Serial Number ${serialMoi} đã thuộc tài sản khác.`);
+    }
+
+    const cardMangNormalized = input.cardMang?.map((cm) => ({
+      tenAdapter: cm.tenAdapter,
+      diaChiIp: chuanHoaIpAddress(cm.diaChiIp),
+      diaChiIpv6: chuanHoaIpAddress(cm.diaChiIpv6),
+      diaChiMac: chuanHoaMacAddress(cm.diaChiMac),
+      gateway: cm.gateway ?? null,
+      dns: cm.dns ?? null,
+      vlan: cm.vlan ?? null,
+      laCardChinh: Boolean(cm.laCardChinh),
+    }));
+
+    const phienBanMoi = await this.prisma.$transaction(async (tx) => {
+      // Kiem soat xung dot cap nhat dong thoi (Optimistic Locking)
+      const updated = await tx.taiSan.updateMany({
+        where: { id: existing.taiSanId, phienBan: input.phienBan },
+        data: {
+          ...(input.tenMay !== undefined ? { tenTaiSan: input.tenMay.trim() } : {}),
+          ...(serialMoi !== undefined ? { serialNumber: serialMoi } : {}),
+          ...(input.hangSanXuat !== undefined ? { hangSanXuat: input.hangSanXuat } : {}),
+          ...(input.model !== undefined ? { model: input.model } : {}),
+          ...(input.khoaPhongId !== undefined ? { khoaPhongId: input.khoaPhongId } : {}),
+          ...(input.viTriId !== undefined ? { viTriId: input.viTriId } : {}),
+          ...(input.nguoiSuDung !== undefined ? { nguoiSuDung: input.nguoiSuDung } : {}),
+          ...(input.nguoiPhuTrach !== undefined ? { nguoiPhuTrach: input.nguoiPhuTrach } : {}),
+          ...(input.mucDichSuDung !== undefined ? { mucDichSuDung: input.mucDichSuDung } : {}),
+          ...(input.trangThai !== undefined
+            ? { trangThai: input.trangThai as TrangThaiTaiSan }
+            : {}),
+          ...(input.mucDoQuanTrong !== undefined
+            ? { mucDoQuanTrong: input.mucDoQuanTrong as MucDoQuanTrong }
+            : {}),
+          ...(input.hanBaoHanh !== undefined
+            ? { hanBaoHanh: input.hanBaoHanh ? new Date(input.hanBaoHanh) : null }
+            : {}),
+          ...(input.ghiChuKyThuat !== undefined ? { ghiChuKyThuat: input.ghiChuKyThuat } : {}),
+          nguoiCapNhatId: actor.id,
+          phienBan: { increment: 1 },
+        },
+      });
+
+      if (updated.count === 0) {
+        throw new ConflictException({
+          maLoi: 'XUNG_DOT_PHIEN_BAN',
+          thongDiep:
+            'Dữ liệu máy tính đã bị người khác thay đổi trước khi bạn lưu. Vui lòng tải lại dữ liệu mới nhất.',
+        });
+      }
+
+      await tx.mayTinh.update({
+        where: { id },
+        data: {
+          ...(input.tenMay !== undefined ? { tenMay: input.tenMay.trim() } : {}),
+          ...(input.hostname !== undefined ? { hostname: input.hostname.trim() } : {}),
+          ...(input.loaiMay !== undefined ? { loaiMay: input.loaiMay as LoaiMayTinh } : {}),
+        },
+      });
+
+      if (input.cauHinh) {
+        await tx.cauHinhMayTinh.upsert({
+          where: { mayTinhId: id },
+          update: input.cauHinh,
+          create: { mayTinhId: id, ...input.cauHinh },
+        });
+        await tx.lichSuCauHinh.create({
+          data: {
+            mayTinhId: id,
+            tomTatThayDoi: input.lyDoThayDoi ?? 'Cập nhật cấu hình phần cứng / phần mềm',
+            duLieuTruoc: existing.cauHinh
+              ? (existing.cauHinh as unknown as Prisma.InputJsonValue)
+              : Prisma.JsonNull,
+            duLieuSau: input.cauHinh as Prisma.InputJsonValue,
+            nguonCapNhat: 'THU_CONG',
+            nguoiThucHienId: actor.id,
+          },
+        });
+      }
+
+      if (input.oCung) {
+        await tx.oCung.deleteMany({ where: { mayTinhId: id } });
+        if (input.oCung.length > 0) {
+          await tx.oCung.createMany({
+            data: input.oCung.map((o) => ({
+              mayTinhId: id,
+              tenOCung: o.tenOCung,
+              loaiOCung: o.loaiOCung as LoaiOCung,
+              dungLuongGb: o.dungLuongGb,
+              conTrongGb: o.conTrongGb ?? null,
+              sucKhoeSmart: o.sucKhoeSmart ?? null,
+            })),
+          });
+        }
+      }
+
+      if (cardMangNormalized) {
+        await tx.cardMang.deleteMany({ where: { mayTinhId: id } });
+        if (cardMangNormalized.length > 0) {
+          await tx.cardMang.createMany({
+            data: cardMangNormalized.map((cm) => ({ mayTinhId: id, ...cm })),
+          });
+        }
+      }
+
+      if (input.thietBiNgoaiVi) {
+        await tx.thietBiNgoaiVi.deleteMany({ where: { mayTinhId: id } });
+        if (input.thietBiNgoaiVi.length > 0) {
+          await tx.thietBiNgoaiVi.createMany({
+            data: input.thietBiNgoaiVi.map((tb) => ({ mayTinhId: id, ...tb })),
+          });
+        }
+      }
+
+      if (input.trangThai && input.trangThai !== existing.taiSan.trangThai) {
+        await tx.lichSuTrangThai.create({
+          data: {
+            taiSanId: existing.taiSanId,
+            trangThaiTruoc: existing.taiSan.trangThai,
+            trangThaiSau: input.trangThai as TrangThaiTaiSan,
+            lyDo: input.lyDoThayDoi ?? 'Cập nhật trạng thái máy tính',
+            nguoiThucHienId: actor.id,
+          },
+        });
+      }
+
+      return input.phienBan + 1;
+    });
+
+    await this.auditLog.ghi({
+      nguoiThucHienId: actor.id,
+      tenNguoiThucHien: actor.tenDangNhap,
+      hanhDong: 'CAP_NHAT_MAY_TINH',
+      doiTuong: 'MAY_TINH',
+      doiTuongId: id,
+      diaChiIp: context.ip,
+      requestId: context.requestId,
+      duLieuTruoc: {
+        tenMay: existing.tenMay,
+        trangThai: existing.taiSan.trangThai,
+        khoaPhongId: existing.taiSan.khoaPhongId,
+        phienBan: existing.taiSan.phienBan,
+      },
+      duLieuSau: {
+        tenMay: input.tenMay ?? existing.tenMay,
+        trangThai: input.trangThai ?? existing.taiSan.trangThai,
+        khoaPhongId: input.khoaPhongId ?? existing.taiSan.khoaPhongId,
+        phienBan: phienBanMoi,
+      },
+    });
+
+    return { id, phienBan: phienBanMoi };
+  }
+
+  async capNhatHangLoat(
+    input: {
+      ids: string[];
+      trangThai?: string;
+      khoaPhongId?: string;
+      mucDoQuanTrong?: string;
+      lyDo: string;
+    },
+    actor: NguoiDungXacThuc,
+    context: { ip: string | null; requestId: string | null },
+  ) {
+    const list = await this.prisma.mayTinh.findMany({
+      where: { id: { in: input.ids }, taiSan: { ngayLuuTru: null } },
+      include: { taiSan: { include: { khoaPhong: { select: { coSoId: true } } } } },
+    });
+
+    if (list.length === 0) {
+      throw new NotFoundException('Không tìm thấy máy tính hợp lệ để cập nhật.');
+    }
+
+    for (const item of list) {
+      kiemTraQuyenTruyCapKhoaPhong(
+        actor,
+        item.taiSan.khoaPhongId,
+        item.taiSan.khoaPhong.coSoId,
+      );
+    }
+
+    if (input.khoaPhongId) {
+      const destDept = await this.prisma.khoaPhong.findUnique({
+        where: { id: input.khoaPhongId },
+        select: { id: true, coSoId: true },
+      });
+      if (!destDept) throw new NotFoundException('Không tìm thấy khoa phòng đích.');
+      kiemTraQuyenTruyCapKhoaPhong(actor, destDept.id, destDept.coSoId);
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      for (const item of list) {
+        await tx.taiSan.update({
+          where: { id: item.taiSanId },
+          data: {
+            ...(input.trangThai ? { trangThai: input.trangThai as TrangThaiTaiSan } : {}),
+            ...(input.khoaPhongId ? { khoaPhongId: input.khoaPhongId } : {}),
+            ...(input.mucDoQuanTrong
+              ? { mucDoQuanTrong: input.mucDoQuanTrong as MucDoQuanTrong }
+              : {}),
+            nguoiCapNhatId: actor.id,
+            phienBan: { increment: 1 },
+          },
+        });
+
+        if (input.trangThai && input.trangThai !== item.taiSan.trangThai) {
+          await tx.lichSuTrangThai.create({
+            data: {
+              taiSanId: item.taiSanId,
+              trangThaiTruoc: item.taiSan.trangThai,
+              trangThaiSau: input.trangThai as TrangThaiTaiSan,
+              lyDo: input.lyDo,
+              nguoiThucHienId: actor.id,
+            },
+          });
+        }
+      }
+    });
+
+    await this.auditLog.ghi({
+      nguoiThucHienId: actor.id,
+      tenNguoiThucHien: actor.tenDangNhap,
+      hanhDong: 'CAP_NHAT_HANG_LOAT_MAY_TINH',
+      doiTuong: 'MAY_TINH',
+      diaChiIp: context.ip,
+      requestId: context.requestId,
+      duLieuSau: { soLuong: list.length, ...input },
+    });
+
+    return { soLuongCapNhat: list.length };
+  }
+
+  async xoaMem(
+    id: string,
+    lyDo: string,
+    actor: NguoiDungXacThuc,
+    context: { ip: string | null; requestId: string | null },
+  ) {
+    const existing = await this.prisma.mayTinh.findUnique({
+      where: { id },
+      include: {
+        taiSan: { include: { khoaPhong: { select: { coSoId: true } } } },
+      },
+    });
+    if (!existing || existing.taiSan.ngayLuuTru !== null) {
+      throw new NotFoundException('Không tìm thấy máy tính để xóa.');
+    }
+
+    kiemTraQuyenTruyCapKhoaPhong(
+      actor,
+      existing.taiSan.khoaPhongId,
+      existing.taiSan.khoaPhong.coSoId,
+    );
+
+    const thoiDiemLuuTru = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.taiSan.update({
+        where: { id: existing.taiSanId },
+        data: {
+          ngayLuuTru: thoiDiemLuuTru,
+          nguoiCapNhatId: actor.id,
+          phienBan: { increment: 1 },
+        },
+      });
+    });
+
+    await this.auditLog.ghi({
+      nguoiThucHienId: actor.id,
+      tenNguoiThucHien: actor.tenDangNhap,
+      hanhDong: 'XOA_MEM_MAY_TINH',
+      doiTuong: 'MAY_TINH',
+      doiTuongId: existing.id,
+      diaChiIp: context.ip,
+      requestId: context.requestId,
+      duLieuTruoc: {
+        maTaiSan: existing.taiSan.maTaiSan,
+        tenMay: existing.tenMay,
+        khoaPhongId: existing.taiSan.khoaPhongId,
+      },
+      duLieuSau: {
+        ngayLuuTru: thoiDiemLuuTru.toISOString(),
+        lyDo,
+      },
+    });
+
+    return { id: existing.id, taiSanId: existing.taiSanId, daXoa: true };
+  }
+
+  async xoaHangLoat(
+    input: {
+      ids?: string[];
+      phongLamViecId?: string;
+      khoaPhongId?: string;
+      lyDo: string;
+    },
+    actor: NguoiDungXacThuc,
+    context: { ip: string | null; requestId: string | null },
+  ) {
+    const hasFilter =
+      (input.ids && input.ids.length > 0) ||
+      Boolean(input.phongLamViecId) ||
+      Boolean(input.khoaPhongId);
+    if (!hasFilter) {
+      throw new BadRequestException('Cần chọn máy tính, phòng làm việc hoặc khoa phòng để xóa.');
+    }
+
+    const where: Prisma.MayTinhWhereInput = {
+      ...(input.ids && input.ids.length > 0 ? { id: { in: input.ids } } : {}),
+      taiSan: {
+        ngayLuuTru: null,
+        ...(input.khoaPhongId ? { khoaPhongId: input.khoaPhongId } : {}),
+        ...(input.phongLamViecId ? { viTri: { phongLamViecId: input.phongLamViecId } } : {}),
+      },
+    };
+
+    const list = await this.prisma.mayTinh.findMany({
+      where,
+      include: {
+        taiSan: { include: { khoaPhong: { select: { coSoId: true } } } },
+      },
+    });
+
+    if (list.length === 0) {
+      throw new NotFoundException('Không có máy tính đang hoạt động nào để xóa.');
+    }
+
+    for (const item of list) {
+      kiemTraQuyenTruyCapKhoaPhong(
+        actor,
+        item.taiSan.khoaPhongId,
+        item.taiSan.khoaPhong.coSoId,
+      );
+    }
+
+    const thoiDiemLuuTru = new Date();
+    const taiSanIds = list.map((m) => m.taiSanId);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.taiSan.updateMany({
+        where: { id: { in: taiSanIds }, ngayLuuTru: null },
+        data: {
+          ngayLuuTru: thoiDiemLuuTru,
+          nguoiCapNhatId: actor.id,
+        },
+      });
+    });
+
+    await this.auditLog.ghi({
+      nguoiThucHienId: actor.id,
+      tenNguoiThucHien: actor.tenDangNhap,
+      hanhDong: 'XOA_HANG_LOAT_MAY_TINH',
+      doiTuong: 'MAY_TINH',
+      diaChiIp: context.ip,
+      requestId: context.requestId,
+      duLieuSau: {
+        soLuongDaXoa: list.length,
+        phongLamViecId: input.phongLamViecId ?? null,
+        khoaPhongId: input.khoaPhongId ?? null,
+        lyDo: input.lyDo,
+      },
+    });
+
+    return { soLuongDaXoa: list.length };
+  }
+}

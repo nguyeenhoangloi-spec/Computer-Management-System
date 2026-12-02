@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="spkh-plinth" x1="18" y1="8" x2="110" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#F5F5F7"/>
+      <stop offset="100%" stop-color="#E5E5EA"/>
+    </linearGradient>
+    <linearGradient id="spkh-rim" x1="64" y1="8" x2="64" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.96"/>
+      <stop offset="52%" stop-color="#D2D2D7" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#AEAEB2" stop-opacity="0.46"/>
+    </linearGradient>
+    <linearGradient id="spkh-ti" x1="30" y1="24" x2="98" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#58585E"/>
+      <stop offset="48%" stop-color="#343438"/>
+      <stop offset="100%" stop-color="#1C1C1E"/>
+    </linearGradient>
+    <linearGradient id="spkh-silver" x1="32" y1="24" x2="96" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAFAFC"/>
+      <stop offset="55%" stop-color="#D8D8DF"/>
+      <stop offset="100%" stop-color="#A8A8B0"/>
+    </linearGradient>
+    <linearGradient id="spkh-acc" x1="30" y1="26" x2="98" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7E5A8A"/>
+      <stop offset="100%" stop-color="#563961"/>
+    </linearGradient>
+    <linearGradient id="spkh-sheen" x1="30" y1="22" x2="88" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="spkh-sh" x="14" y="18" width="100" height="98" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="4.8" flood-color="#1D1D1F" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#spkh-plinth)"/>
+  <rect x="8.75" y="8.75" width="110.5" height="110.5" rx="27.25" stroke="url(#spkh-rim)" stroke-width="1.5"/>
+  <g filter="url(#spkh-sh)">
+    <circle cx="52" cy="39" r="10.5" fill="url(#spkh-ti)"/>
+    <circle cx="77" cy="49" r="7.5" fill="url(#spkh-acc)"/>
+    <path d="M31 86C31 66 41 55 56 55C65 55 70 61 68 70C66 78 58 84 48 87C58 92 73 92 84 86C91 82 95 74 95 66C95 61 91 58 86 58C80 58 76 62 74 68C72 74 66 78 59 78" stroke="url(#spkh-ti)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M56 94C71 96 86 89 93 77" stroke="url(#spkh-acc)" stroke-width="5.5" stroke-linecap="round"/>
+    <path d="M77 62C77 62 70 66 70 72C70 76 73 79 77 79C81 79 84 76 84 72C84 66 77 62 77 62Z" fill="url(#spkh-acc)"/>
+  </g>
+</svg>

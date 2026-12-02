@@ -1,0 +1,499 @@
+import {
+  ConflictException,
+  ExecutionContext,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Reflector } from '@nestjs/core';
+import { JwtService } from '@nestjs/jwt';
+import { PHAM_VI_DU_LIEU, MA_QUYEN, TRANG_THAI_TAI_SAN } from '@qltsbv/types';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  ALLOW_AUTHENTICATED_ONLY_KEY,
+  IS_PUBLIC_KEY,
+  REQUIRED_PERMISSIONS_KEY,
+  type NguoiDungXacThuc,
+} from './common/decorators/auth.decorators';
+import { kiemTraQuyenTruyCapKhoaPhong } from './common/guards/khoa-phong-scope.helper';
+import { PermissionsGuard } from './common/guards/permissions.guard';
+import { EncryptionService } from './common/security/encryption.service';
+import { PasswordService } from './common/security/password.service';
+import { loaiBoDuLieuNhayCam } from './common/security/sanitize.util';
+import { KhoaPhongService } from './modules/khoa-phong/khoa-phong.service';
+import { MayTinhExcelService } from './modules/may-tinh/may-tinh-excel.service';
+import { MayTinhService } from './modules/may-tinh/may-tinh.service';
+import { XacThucController } from './modules/xac-thuc/xac-thuc.controller';
+import { XacThucService } from './modules/xac-thuc/xac-thuc.service';
+
+function makeUser(overrides: Partial<NguoiDungXacThuc> = {}): NguoiDungXacThuc {
+  return {
+    id: 'user-1',
+    phienId: 'sid-1',
+    tenDangNhap: 'quantri.test',
+    hoTen: 'Nguyễn Văn Test',
+    email: 'test@qltsbv.test',
+    chucDanh: 'Quản trị',
+    mfaDaBat: false,
+    phamViDuLieu: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN,
+    vaiTro: [{ id: 'role-1', maVaiTro: 'quan_tri_he_thong', tenVaiTro: 'Quản trị hệ thống' }],
+    quyen: [MA_QUYEN.MAY_TINH_XEM, MA_QUYEN.MAY_TINH_CAP_NHAT],
+    khoaPhongIds: [],
+    coSoIds: [],
+    khoaPhongPhamVi: [],
+    ...overrides,
+  };
+}
+
+describe('QLTSBV Security & Domain Unit/Integration Suite', () => {
+  it('PasswordService bam Argon2id PHC va tu choi mat khau sai', async () => {
+    const svc = new PasswordService();
+    const hash = await svc.bamMatKhau('BenhVien#2026!Strong');
+    expect(hash.startsWith('$argon2id$v=19$')).toBe(true);
+    expect(await svc.kiemTraMatKhau('BenhVien#2026!Strong', hash)).toBe(true);
+    expect(await svc.kiemTraMatKhau('SaiMatKhau123', hash)).toBe(false);
+  });
+
+  it('EncryptionService ma hoa va giai ma AES-256-GCM an toan', () => {
+    const config = new ConfigService({
+      APP_ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+    });
+    const enc = new EncryptionService(config);
+    const cipher = enc.maHoa('JBSWY3DPEHPK3PXP');
+    expect(cipher.startsWith('v1:')).toBe(true);
+    expect(enc.giaiMa(cipher)).toBe('JBSWY3DPEHPK3PXP');
+    expect(() => enc.giaiMa(`${cipher}ff`)).toThrow();
+  });
+
+  it('loaiBoDuLieuNhayCam loc sach truong nhay cam khoi Audit Log', () => {
+    const cleaned = loaiBoDuLieuNhayCam({
+      tenDangNhap: 'admin',
+      matKhau: 'bi-mat',
+      accessToken: 'jwt-123',
+      nested: { licenseKey: 'KEY-XYZ', trangThai: 'DANG_SU_DUNG' },
+    }) as Record<string, unknown>;
+
+    expect(cleaned['tenDangNhap']).toBe('admin');
+    expect(cleaned['matKhau']).toBeUndefined();
+    expect(cleaned['accessToken']).toBeUndefined();
+    expect((cleaned['nested'] as Record<string, unknown>)['licenseKey']).toBeUndefined();
+    expect((cleaned['nested'] as Record<string, unknown>)['trangThai']).toBe('DANG_SU_DUNG');
+  });
+
+  it('PermissionsGuard thuc thi Deny by Default va kiem tra quyen', () => {
+    const reflector = new Reflector();
+    const guard = new PermissionsGuard(reflector);
+    const makeCtx = (meta: Record<string, unknown>, user?: NguoiDungXacThuc): ExecutionContext => {
+      vi.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => meta[String(key)]);
+      return {
+        getHandler: () => (() => {}),
+        getClass: () => class {},
+        switchToHttp: () => ({ getRequest: () => ({ user }) }),
+      } as unknown as ExecutionContext;
+    };
+
+    // Route khong khai bao @Public/@AllowAuthenticatedOnly/@RequirePermissions -> tu choi (Deny by Default)
+    expect(() => guard.canActivate(makeCtx({}, makeUser()))).toThrow(ForbiddenException);
+
+    // Thieu quyen -> tu choi
+    expect(() =>
+      guard.canActivate(
+        makeCtx({ [REQUIRED_PERMISSIONS_KEY]: [MA_QUYEN.NGUOI_DUNG_QUAN_LY] }, makeUser()),
+      ),
+    ).toThrow(ForbiddenException);
+
+    // Du quyen -> cho phep
+    expect(
+      guard.canActivate(
+        makeCtx({ [REQUIRED_PERMISSIONS_KEY]: [MA_QUYEN.MAY_TINH_XEM] }, makeUser()),
+      ),
+    ).toBe(true);
+
+    // @Public -> cho phep
+    expect(guard.canActivate(makeCtx({ [IS_PUBLIC_KEY]: true }))).toBe(true);
+
+    // @AllowAuthenticatedOnly -> cho phep nguoi da dang nhap
+    expect(
+      guard.canActivate(makeCtx({ [ALLOW_AUTHENTICATED_ONLY_KEY]: true }, makeUser())),
+    ).toBe(true);
+  });
+
+  it('KhoaPhongScopeHelper chan truy cap du lieu khoa phong khac (chong IDOR)', () => {
+    const deptUser = makeUser({
+      phamViDuLieu: PHAM_VI_DU_LIEU.THEO_KHOA_PHONG,
+      khoaPhongIds: ['khoa-a'],
+    });
+    expect(() => kiemTraQuyenTruyCapKhoaPhong(deptUser, 'khoa-a')).not.toThrow();
+    expect(() => kiemTraQuyenTruyCapKhoaPhong(deptUser, 'khoa-b')).toThrow(ForbiddenException);
+  });
+
+  it('XacThucService khoa tai khoan sau 5 lan sai va thu hoi phien khi tai su dung Refresh Token', async () => {
+    const pw = new PasswordService();
+    const realHash = await pw.bamMatKhau('MatKhauDung@2026!');
+    const mockRepo = {
+      timNguoiDungTheoTenDangNhap: vi.fn().mockResolvedValue({
+        id: 'u-1',
+        tenDangNhap: 'test.user',
+        hoTen: 'Test',
+        email: 't@bv.local',
+        matKhauHash: realHash,
+        dangHoatDong: true,
+        daKhoa: false,
+        khoaDenLuc: null,
+        soLanDangNhapSai: 4,
+        mfaDaBat: false,
+        ngayLuuTru: null,
+        vaiTro: [],
+        phamViKhoaPhong: [],
+      }),
+      capNhatDangNhapSai: vi.fn().mockResolvedValue({}),
+      timPhienTheoId: vi.fn().mockResolvedValue({
+        id: 'sid-1',
+        nguoiDungId: 'u-1',
+        daThuHoiLuc: new Date(),
+        refreshTokenHash: 'abc',
+        hetHanLuc: new Date(Date.now() + 60_000),
+      }),
+      thuHoiTatCaPhienCuaNguoiDung: vi.fn().mockResolvedValue({}),
+    };
+    const mockAudit = { ghi: vi.fn().mockResolvedValue(undefined) };
+    const cfg = new ConfigService({
+      JWT_ACCESS_SECRET: 'A'.repeat(40),
+      JWT_REFRESH_SECRET: 'B'.repeat(40),
+      APP_ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+      AUTH_LOCKOUT_MAX_ATTEMPTS: 5,
+      AUTH_LOCKOUT_MINUTES: 15,
+    });
+    const jwt = new JwtService();
+    const svc = new XacThucService(
+      mockRepo as never,
+      pw,
+      new EncryptionService(cfg),
+      jwt,
+      cfg,
+      mockAudit as never,
+    );
+
+    // Lan thu 5 sai mat khau -> khoa tai khoan 403
+    await expect(
+      svc.dangNhap(
+        { tenDangNhap: 'test.user', matKhau: 'SaiMatKhau' },
+        { ip: '127.0.0.1', userAgent: 'jest', requestId: 'req-1' },
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(mockRepo.capNhatDangNhapSai).toHaveBeenCalledWith('u-1', 5, true, expect.any(Date));
+
+    // Phat hien tai su dung refresh token da thu hoi -> thu hoi tat ca phien
+    const rt = await jwt.signAsync(
+      { sub: 'u-1', sid: 'sid-1', typ: 'refresh' },
+      { secret: 'B'.repeat(40), expiresIn: '1h' },
+    );
+    await expect(
+      svc.lamMoiPhien(rt, { ip: '127.0.0.1', requestId: 'req-2' }),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(mockRepo.thuHoiTatCaPhienCuaNguoiDung).toHaveBeenCalledWith(
+      'u-1',
+      'PHAT_HIEN_TAI_SU_DUNG_REFRESH_TOKEN',
+    );
+  });
+
+  it('XacThucService & XacThucController phan biet ro phien Ghi nho (30 ngay, persistent cookie) va phien thuong (1 ngay, session cookie)', async () => {
+    const pw = new PasswordService();
+    const realHash = await pw.bamMatKhau('MatKhauDung@2026!');
+    const taoPhienMock = vi.fn().mockResolvedValue({});
+    const mockRepo = {
+      timNguoiDungTheoTenDangNhap: vi.fn().mockResolvedValue({
+        id: 'u-2',
+        tenDangNhap: 'quantri.cntt',
+        hoTen: 'Quản trị CNTT',
+        email: 'cntt@bv.local',
+        chucDanh: 'Quản trị',
+        matKhauHash: realHash,
+        dangHoatDong: true,
+        daKhoa: false,
+        khoaDenLuc: null,
+        soLanDangNhapSai: 0,
+        mfaDaBat: false,
+        ngayLuuTru: null,
+        phamViDuLieu: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN,
+        vaiTro: [],
+        phamViKhoaPhong: [],
+      }),
+      taoPhien: taoPhienMock,
+      capNhatDangNhapThanhCong: vi.fn().mockResolvedValue({}),
+    };
+    const mockAudit = { ghi: vi.fn().mockResolvedValue(undefined) };
+    const cfg = new ConfigService({
+      JWT_ACCESS_SECRET: 'A'.repeat(40),
+      JWT_REFRESH_SECRET: 'B'.repeat(40),
+      APP_ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+      COOKIE_SECURE: 'false',
+      COOKIE_SAME_SITE: 'lax',
+    });
+    const jwt = new JwtService();
+    const svc = new XacThucService(
+      mockRepo as never,
+      pw,
+      new EncryptionService(cfg),
+      jwt,
+      cfg,
+      mockAudit as never,
+    );
+    const ctrl = new XacThucController(svc, cfg);
+
+    // 1. Khong chon Ghi nho -> phien DB ~1 ngay & tat ca cookie khong co maxAge (session cookie)
+    const cookieShortCalls: Array<[string, string, Record<string, unknown>]> = [];
+    const resShort = {
+      cookie: vi.fn((name: string, val: string, opts: Record<string, unknown>) => {
+        cookieShortCalls.push([name, val, opts]);
+      }),
+    };
+    await ctrl.dangNhap(
+      { tenDangNhap: 'quantri.cntt', matKhau: 'MatKhauDung@2026!', ghiNho: false },
+      { ip: '127.0.0.1', headers: { 'user-agent': 'vitest' }, requestId: 'req-short' } as never,
+      resShort as never,
+    );
+
+    const shortPhien = taoPhienMock.mock.calls[0]?.[0] as { ghiNho: boolean; hetHanLuc: Date };
+    expect(shortPhien.ghiNho).toBe(false);
+    const shortDays = (shortPhien.hetHanLuc.getTime() - Date.now()) / (24 * 60 * 60_000);
+    expect(shortDays).toBeGreaterThan(0.95);
+    expect(shortDays).toBeLessThan(1.05);
+    expect(cookieShortCalls).toHaveLength(3);
+    for (const [, , opts] of cookieShortCalls) {
+      expect(opts['maxAge']).toBeUndefined();
+    }
+
+    // 2. Co chon Ghi nho -> phien DB ~30 ngay & persistent cookie 15m / 30d / 30d
+    const cookieRememberCalls: Array<[string, string, Record<string, unknown>]> = [];
+    const resRemember = {
+      cookie: vi.fn((name: string, val: string, opts: Record<string, unknown>) => {
+        cookieRememberCalls.push([name, val, opts]);
+      }),
+    };
+    await ctrl.dangNhap(
+      { tenDangNhap: 'quantri.cntt', matKhau: 'MatKhauDung@2026!', ghiNho: true },
+      { ip: '127.0.0.1', headers: { 'user-agent': 'vitest' }, requestId: 'req-remember' } as never,
+      resRemember as never,
+    );
+
+    const longPhien = taoPhienMock.mock.calls[1]?.[0] as { ghiNho: boolean; hetHanLuc: Date };
+    expect(longPhien.ghiNho).toBe(true);
+    const longDays = (longPhien.hetHanLuc.getTime() - Date.now()) / (24 * 60 * 60_000);
+    expect(longDays).toBeGreaterThan(29.9);
+    expect(longDays).toBeLessThan(30.1);
+    const byName = Object.fromEntries(cookieRememberCalls.map(([n, , o]) => [n, o]));
+    expect(byName['qltsbv_at']?.['maxAge']).toBe(15 * 60 * 1000);
+    expect(byName['qltsbv_rt']?.['maxAge']).toBe(30 * 24 * 60 * 60 * 1000);
+    expect(byName['qltsbv_csrf']?.['maxAge']).toBe(30 * 24 * 60 * 60 * 1000);
+  });
+
+  it('MayTinhService tu choi trung ma tai san va phat hien xung dot phien ban dong thoi (409)', async () => {
+    const mockPrisma = {
+      khoaPhong: { findUnique: vi.fn().mockResolvedValue({ id: 'kp-1', coSoId: 'cs-1' }) },
+      taiSan: {
+        findUnique: vi.fn().mockResolvedValue({ id: 'ts-existing' }),
+        findFirst: vi.fn().mockResolvedValue(null),
+      },
+      mayTinh: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: 'mt-1',
+          taiSanId: 'ts-1',
+          tenMay: 'PC-1',
+          taiSan: {
+            khoaPhongId: 'kp-1',
+            phienBan: 3,
+            ngayLuuTru: null,
+            serialNumber: null,
+            trangThai: TRANG_THAI_TAI_SAN.DANG_SU_DUNG,
+            khoaPhong: { coSoId: 'cs-1' },
+          },
+          cauHinh: null,
+        }),
+      },
+      $transaction: vi.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
+        cb({
+          taiSan: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+        }),
+      ),
+    };
+    const svc = new MayTinhService(mockPrisma as never, { ghi: vi.fn() } as never);
+    const user = makeUser();
+
+    // Trung ma tai san
+    await expect(
+      svc.taoMoi(
+        {
+          maTaiSan: 'mt-bv-0001',
+          maMayTinh: 'PC-0001',
+          tenMay: 'PC-1',
+          hostname: 'BV-1',
+          loaiMay: 'MAY_BAN',
+          khoaPhongId: 'kp-1',
+          trangThai: 'DANG_SU_DUNG',
+          mucDoQuanTrong: 'TRUNG_BINH',
+        },
+        user,
+        { ip: null, requestId: null },
+      ),
+    ).rejects.toThrow(ConflictException);
+
+    // Xung dot phien ban (Optimistic Locking)
+    await expect(
+      svc.capNhat(
+        'mt-1',
+        { phienBan: 2, tenMay: 'PC-1-Edit' },
+        user,
+        { ip: null, requestId: null },
+      ),
+    ).rejects.toThrow(ConflictException);
+  });
+
+  it('MayTinhExcelService xuat CSV chong Formula Injection va KhoaPhongService chan xoa khoa con tai san', async () => {
+    const mockPrisma = {
+      mayTinh: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            tenMay: '=CMD("calc")',
+            hostname: 'BV-TEST-01',
+            taiSan: {
+              maTaiSan: 'MT-BV-9999',
+              serialNumber: '+12345',
+              nguoiSuDung: '@Admin',
+              trangThai: TRANG_THAI_TAI_SAN.DANG_SU_DUNG,
+              khoaPhong: { tenKhoaPhong: 'Khoa Khám bệnh' },
+            },
+            cauHinh: { cpu: 'Core i5', ramGb: 16, heDieuHanh: 'Windows 11 Pro' },
+            oCung: [{ dungLuongGb: 512, loaiOCung: 'NVME' }],
+            cardMang: [{ diaChiIp: '10.20.1.5', diaChiMac: 'A4:5E:60:00:00:01' }],
+          },
+        ]),
+      },
+      khoaPhong: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: 'kp-1',
+          maKhoaPhong: 'KKB',
+          tenKhoaPhong: 'Khoa Khám bệnh',
+          _count: { taiSan: 12, phongLamViec: 1 },
+        }),
+      },
+    };
+    const auditMock = { ghi: vi.fn().mockResolvedValue(undefined) };
+    const excelSvc = new MayTinhExcelService(mockPrisma as never, auditMock as never);
+    const csvBuf = await excelSvc.xuatDuLieu('csv', {}, makeUser(), { ip: null, requestId: null });
+    const csvText = csvBuf.toString('utf8');
+
+    expect(csvText).toContain('"\'=CMD(""calc"")"');
+    expect(csvText).toContain('"\'+12345"');
+    expect(csvText).toContain('"\'@Admin"');
+
+    const deptSvc = new KhoaPhongService(mockPrisma as never, auditMock as never);
+    await expect(deptSvc.xoaKhoaPhong('kp-1', makeUser(), { ip: null, requestId: null })).rejects.toThrow(
+      ConflictException,
+    );
+  });
+
+  it('MayTinhExcelService phat hien trung ma va khong ghi de du lieu cu khi ghiDeTrungLap=false', async () => {
+    const templatePrisma = {
+      khoaPhong: {
+        findMany: vi.fn().mockResolvedValue([
+          { id: 'kp-1', maKhoaPhong: 'KKB', coSoId: 'cs-1' },
+        ]),
+      },
+      taiSan: {
+        findMany: vi.fn().mockResolvedValue([{ maTaiSan: 'MT-BV-0901' }]),
+        findUnique: vi.fn().mockResolvedValue({ id: 'ts-old', mayTinh: { id: 'mt-old' } }),
+        update: vi.fn(),
+        create: vi.fn(),
+      },
+      nhomTaiSan: {
+        findFirst: vi.fn().mockResolvedValue({ id: 'nhom-mt' }),
+      },
+    };
+    const auditMock = { ghi: vi.fn().mockResolvedValue(undefined) };
+    const excelSvc = new MayTinhExcelService(templatePrisma as never, auditMock as never);
+    const sampleBuf = await excelSvc.taoFileMau();
+
+    const preview = await excelSvc.kiemTraNhapExcel(sampleBuf, makeUser());
+    expect(preview.tongDong).toBe(1);
+    expect(preview.soDongTrungDb).toBe(1);
+    expect(preview.danhSachXemTruoc[0]?.trungTrongDb).toBe(true);
+
+    const execResult = await excelSvc.thucHienNhapExcel(sampleBuf, false, makeUser(), {
+      ip: null,
+      requestId: null,
+    });
+    expect(execResult.boQua).toBe(1);
+    expect(execResult.daCapNhatGhiDe).toBe(0);
+    expect(templatePrisma.taiSan.update).not.toHaveBeenCalled();
+  });
+
+  it('MayTinhService.xoaMem va xoaHangLoat luu tru mem dung pham vi khoa phong va ghi nhat ky', async () => {
+    const taiSanUpdateMock = vi.fn().mockResolvedValue({ id: 'ts-1' });
+    const taiSanUpdateManyMock = vi.fn().mockResolvedValue({ count: 2 });
+    const auditMock = { ghi: vi.fn().mockResolvedValue(undefined) };
+
+    const mockPrisma = {
+      mayTinh: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: 'mt-1',
+          taiSanId: 'ts-1',
+          tenMay: 'PC-KKB-001',
+          taiSan: {
+            id: 'ts-1',
+            maTaiSan: 'MT-BV-0001',
+            khoaPhongId: 'kp-1',
+            ngayLuuTru: null,
+            khoaPhong: { coSoId: 'cs-1' },
+          },
+        }),
+        findMany: vi.fn().mockResolvedValue([
+          {
+            id: 'mt-1',
+            taiSanId: 'ts-1',
+            taiSan: { khoaPhongId: 'kp-1', khoaPhong: { coSoId: 'cs-1' } },
+          },
+          {
+            id: 'mt-2',
+            taiSanId: 'ts-2',
+            taiSan: { khoaPhongId: 'kp-1', khoaPhong: { coSoId: 'cs-1' } },
+          },
+        ]),
+      },
+      $transaction: vi.fn().mockImplementation(async (cb: (tx: unknown) => unknown) =>
+        cb({
+          taiSan: {
+            update: taiSanUpdateMock,
+            updateMany: taiSanUpdateManyMock,
+          },
+        }),
+      ),
+    };
+
+    const svc = new MayTinhService(mockPrisma as never, auditMock as never);
+    const admin = makeUser({ quyen: [MA_QUYEN.TAI_SAN_LUU_TRU] });
+
+    const singleRes = await svc.xoaMem('mt-1', 'Dọn dẹp phòng 01', admin, { ip: null, requestId: null });
+    expect(singleRes.daXoa).toBe(true);
+    expect(taiSanUpdateMock).toHaveBeenCalledTimes(1);
+
+    const bulkRes = await svc.xoaHangLoat(
+      { phongLamViecId: 'phong-1', lyDo: 'Thay mới loạt máy' },
+      admin,
+      { ip: null, requestId: null },
+    );
+    expect(bulkRes.soLuongDaXoa).toBe(2);
+    expect(taiSanUpdateManyMock).toHaveBeenCalledTimes(1);
+    expect(auditMock.ghi).toHaveBeenCalledTimes(2);
+
+    // Nguoi dung pham vi khoa khac khong duoc phep xoa
+    const deptUser = makeUser({
+      phamViDuLieu: PHAM_VI_DU_LIEU.THEO_KHOA_PHONG,
+      khoaPhongIds: ['kp-other'],
+      quyen: [MA_QUYEN.TAI_SAN_LUU_TRU],
+    });
+    await expect(
+      svc.xoaMem('mt-1', 'Thu xoa trai pham vi', deptUser, { ip: null, requestId: null }),
+    ).rejects.toThrow(ForbiddenException);
+  });
+});

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="snhi-plinth" x1="18" y1="8" x2="110" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#F5F5F7"/>
+      <stop offset="100%" stop-color="#E5E5EA"/>
+    </linearGradient>
+    <linearGradient id="snhi-rim" x1="64" y1="8" x2="64" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.96"/>
+      <stop offset="52%" stop-color="#D2D2D7" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#AEAEB2" stop-opacity="0.46"/>
+    </linearGradient>
+    <linearGradient id="snhi-ti" x1="30" y1="24" x2="98" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#58585E"/>
+      <stop offset="48%" stop-color="#343438"/>
+      <stop offset="100%" stop-color="#1C1C1E"/>
+    </linearGradient>
+    <linearGradient id="snhi-silver" x1="32" y1="24" x2="96" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAFAFC"/>
+      <stop offset="55%" stop-color="#D8D8DF"/>
+      <stop offset="100%" stop-color="#A8A8B0"/>
+    </linearGradient>
+    <linearGradient id="snhi-acc" x1="30" y1="26" x2="98" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9E8460"/>
+      <stop offset="100%" stop-color="#6E5A3F"/>
+    </linearGradient>
+    <linearGradient id="snhi-sheen" x1="30" y1="22" x2="88" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="snhi-sh" x="14" y="18" width="100" height="98" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="4.8" flood-color="#1D1D1F" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#snhi-plinth)"/>
+  <rect x="8.75" y="8.75" width="110.5" height="110.5" rx="27.25" stroke="url(#snhi-rim)" stroke-width="1.5"/>
+  <g filter="url(#snhi-sh)">
+    <path d="M64 25L95 36.5V62.5C95 81.8 81.8 95.6 64 103C46.2 95.6 33 81.8 33 62.5V36.5L64 25Z" fill="url(#snhi-ti)"/>
+    <path d="M64 25L95 36.5V56C76 63 52 63 33 56V36.5L64 25Z" fill="url(#snhi-sheen)"/>
+    <path d="M64 81C64 81 47 70.5 47 59C47 53.3 51.2 49 56.5 49C59.8 49 62.5 50.8 64 53.4C65.5 50.8 68.2 49 71.5 49C76.8 49 81 53.3 81 59C81 70.5 64 81 64 81Z" fill="url(#snhi-acc)"/>
+    <circle cx="64" cy="60" r="4.5" fill="#FFFFFF" fill-opacity="0.9"/>
+  </g>
+</svg>

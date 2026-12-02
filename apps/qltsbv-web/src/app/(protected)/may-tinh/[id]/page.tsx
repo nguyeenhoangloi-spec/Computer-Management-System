@@ -1,0 +1,610 @@
+'use client';
+
+import {
+  MA_QUYEN,
+  NHAN_LOAI_MAY_TINH,
+  NHAN_MUC_DO_QUAN_TRONG,
+  NHAN_TRANG_THAI_TAI_SAN,
+  type KhoaPhongNode,
+  type MayTinhChiTiet,
+} from '@qltsbv/types';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  Cpu,
+  Edit,
+  HardDrive,
+  History,
+  MacIconTile,
+  Monitor,
+  Network,
+  QrCode,
+  ShieldCheck,
+} from '@/components/icons/qltsbv-icons';
+import { useParams } from 'next/navigation';
+import { useState, type ReactNode } from 'react';
+import { InTemQrDialog } from '@/components/may-tinh/in-tem-qr-dialog';
+import { MayTinhFormDialog } from '@/components/may-tinh/may-tinh-form-dialog';
+import { BackLink } from '@/components/ui/back-link';
+import { Button } from '@/components/ui/button';
+import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
+import { goiApi } from '@/lib/api-client';
+import { dinhDangNgay, dinhDangNgayGio, dinhDangTienVnd } from '@/lib/format';
+import { cn } from '@/lib/utils';
+
+function lamSachTenNhaCungCap(ten: string | null | undefined): string {
+  if (!ten) return '—';
+  const cleaned = ten.replace(/\s*\[Giả lập\]\s*/gi, '').trim();
+  return cleaned || '—';
+}
+
+function rutGonTenPhong(tenPhong: string | null | undefined): string | null {
+  if (!tenPhong) return null;
+  const trimmed = tenPhong.split('—')[0]?.trim();
+  return trimmed || tenPhong.trim();
+}
+
+function DongThongTin({
+  nhan,
+  giaTri,
+  mono = false,
+  className,
+}: {
+  nhan: string;
+  giaTri: ReactNode;
+  mono?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={cn('min-w-0', className)}>
+      <dt className="text-xs text-[var(--text-muted)]">{nhan}</dt>
+      <dd
+        className={cn(
+          'mt-1 text-sm font-medium text-[var(--text-primary)] tabular-nums',
+          mono && 'font-mono text-[13px]',
+        )}
+      >
+        {giaTri}
+      </dd>
+    </div>
+  );
+}
+
+export default function ChiTietMayTinhPage() {
+  const params = useParams<{ id: string }>();
+  const queryClient = useQueryClient();
+  const { coQuyen } = useNguoiDungHienTai();
+  const [moSua, setMoSua] = useState(false);
+  const [moQr, setMoQr] = useState(false);
+
+  const detailQuery = useQuery<MayTinhChiTiet>({
+    queryKey: ['may-tinh', 'detail', params.id],
+    queryFn: () => goiApi<MayTinhChiTiet>(`/may-tinh/${params.id}`),
+  });
+
+  const khoaPhongQuery = useQuery<KhoaPhongNode[]>({
+    queryKey: ['khoa-phong', 'list'],
+    queryFn: () => goiApi<KhoaPhongNode[]>('/khoa-phong'),
+  });
+
+  if (detailQuery.isLoading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-80 w-full" />
+      </div>
+    );
+  }
+
+  if (detailQuery.isError || !detailQuery.data) {
+    return (
+      <ErrorState
+        thongDiep={
+          detailQuery.error instanceof Error
+            ? detailQuery.error.message
+            : 'Không thể tải hồ sơ máy tính.'
+        }
+        onThuLai={() => void detailQuery.refetch()}
+      />
+    );
+  }
+
+  const m = detailQuery.data;
+
+  const phongHienThi = rutGonTenPhong(m.viTri.phongLamViec);
+  const chuoiViTri = [m.tenKhoaPhong, m.viTri.tang, phongHienThi].filter(Boolean);
+  const hienThiNguoiSuDung =
+    m.nguoiSuDung &&
+    m.nguoiSuDung.trim().toLowerCase() !== m.tenMay.trim().toLowerCase()
+      ? m.nguoiSuDung.trim()
+      : null;
+
+  const ramHienThi = m.cauHinh?.ramGb
+    ? `${m.cauHinh.ramGb} GB${m.cauHinh.loaiRam ? ` ${m.cauHinh.loaiRam}` : ''}`
+    : '—';
+
+  const hangVaModel = [m.hangSanXuat, m.model].filter(Boolean).join(' ') || '—';
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <BackLink href="/may-tinh" nhan="Danh sách máy tính" />
+        <span className="text-xs tabular-nums text-[var(--text-muted)]">
+          Cập nhật {dinhDangNgayGio(m.ngayCapNhat)}
+        </span>
+      </div>
+
+      {/* Header hồ sơ máy tính */}
+      <section className="flex flex-col justify-between gap-4 rounded-[var(--radius-12)] border border-[var(--border)] bg-[var(--bg-surface)] p-5 lg:flex-row lg:items-center">
+        <div className="flex min-w-0 items-start gap-4">
+          <MacIconTile tone="emerald" size="lg">
+            <Monitor className="h-7 w-7" strokeWidth={1.7} />
+          </MacIconTile>
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-sm font-semibold text-[var(--primary)]">
+                {m.maTaiSan}
+              </span>
+              <StatusBadge trangThai={m.trangThai} />
+              <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+                Ưu tiên: {NHAN_MUC_DO_QUAN_TRONG[m.mucDoQuanTrong]}
+              </span>
+            </div>
+            <h1 className="text-lg font-semibold leading-snug text-[var(--text-primary)]">
+              {m.tenMay}
+            </h1>
+            <p className="text-sm text-[var(--text-secondary)]">
+              {chuoiViTri.join(' · ')}
+              {hienThiNguoiSuDung ? (
+                <>
+                  {' · '}
+                  <span className="font-medium text-[var(--text-primary)]">
+                    {hienThiNguoiSuDung}
+                  </span>
+                </>
+              ) : null}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={() => setMoQr(true)}>
+            <QrCode className="h-4 w-4" /> Tem QR
+          </Button>
+          {coQuyen(MA_QUYEN.MAY_TINH_CAP_NHAT) ? (
+            <Button type="button" size="sm" onClick={() => setMoSua(true)}>
+              <Edit className="h-4 w-4" /> Chỉnh sửa
+            </Button>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Dải 6 thông số tóm tắt (dùng đúng font Be Vietnam Pro, chỉ font-mono cho địa chỉ IP tĩnh) */}
+      <section className="grid grid-cols-2 divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-12)] border border-[var(--border)] bg-[var(--bg-surface)] sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0 lg:divide-x">
+        <div className="min-w-0 px-4 py-3.5">
+          <p className="text-xs text-[var(--text-muted)]">CPU</p>
+          <p className="mt-1 truncate text-sm font-medium text-[var(--text-primary)]">
+            {m.cauHinh?.cpu ?? '—'}
+          </p>
+        </div>
+        <div className="min-w-0 px-4 py-3.5">
+          <p className="text-xs text-[var(--text-muted)]">RAM</p>
+          <p className="mt-1 truncate text-sm font-medium tabular-nums text-[var(--text-primary)]">
+            {ramHienThi}
+          </p>
+        </div>
+        <div className="min-w-0 px-4 py-3.5">
+          <p className="text-xs text-[var(--text-muted)]">Lưu trữ</p>
+          <p className="mt-1 truncate text-sm font-medium tabular-nums text-[var(--text-primary)]">
+            {m.tomTatOCung ?? '—'}
+          </p>
+        </div>
+        <div className="min-w-0 px-4 py-3.5">
+          <p className="text-xs text-[var(--text-muted)]">Hệ điều hành</p>
+          <p className="mt-1 truncate text-sm font-medium text-[var(--text-primary)]">
+            {m.cauHinh?.heDieuHanh ?? '—'}
+          </p>
+        </div>
+        <div className="min-w-0 px-4 py-3.5">
+          <p className="text-xs text-[var(--text-muted)]">
+            {m.ipChinh ? 'IP · Cố định' : 'Địa chỉ IP'}
+          </p>
+          <p
+            className={cn(
+              'mt-1 truncate text-sm font-medium text-[var(--text-primary)]',
+              m.ipChinh && 'font-mono text-[13px]',
+            )}
+          >
+            {m.ipChinh ?? 'Tự động'}
+          </p>
+        </div>
+        <div className="min-w-0 px-4 py-3.5">
+          <p className="text-xs text-[var(--text-muted)]">Đánh giá cấu hình</p>
+          <p
+            className={cn(
+              'mt-1 truncate text-sm font-semibold',
+              m.canNangCap ? 'text-[var(--warning)]' : 'text-[var(--success)]',
+            )}
+          >
+            {m.canNangCap ? 'Cần nâng cấp' : 'Đạt chuẩn'}
+          </p>
+        </div>
+      </section>
+
+      <Tabs defaultValue="tong-quan">
+        <TabsList>
+          <TabsTrigger value="tong-quan">Tổng quan</TabsTrigger>
+          <TabsTrigger value="phan-cung">Phần cứng ({m.oCung.length})</TabsTrigger>
+          <TabsTrigger value="phan-mem">Hệ điều hành</TabsTrigger>
+          <TabsTrigger value="mang">Mạng ({m.cardMang.length})</TabsTrigger>
+          <TabsTrigger value="ngoai-vi">Ngoại vi ({m.thietBiNgoaiVi.length})</TabsTrigger>
+          <TabsTrigger value="bao-hanh">Bảo hành ({m.baoHanh.length})</TabsTrigger>
+          <TabsTrigger value="lich-su">Lịch sử</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="tong-quan">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="space-y-5 rounded-[var(--radius-8)] border border-[var(--border)] bg-[var(--bg-surface)] p-5 lg:col-span-2">
+              <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                Thông tin định danh & quản lý
+              </h2>
+
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                <DongThongTin nhan="Mã tài sản" giaTri={m.maTaiSan} mono />
+                <DongThongTin nhan="Mã máy tính" giaTri={m.maMayTinh} mono />
+                <DongThongTin nhan="Tên máy (Hostname)" giaTri={m.hostname} mono />
+                <DongThongTin nhan="Loại máy" giaTri={NHAN_LOAI_MAY_TINH[m.loaiMay]} />
+                <DongThongTin nhan="Số sê-ri (Serial)" giaTri={m.serialNumber ?? '—'} mono />
+                <DongThongTin nhan="Hãng & dòng máy" giaTri={hangVaModel} />
+                <DongThongTin nhan="Ngày mua" giaTri={dinhDangNgay(m.ngayMua)} />
+                <DongThongTin nhan="Giá trị mua" giaTri={dinhDangTienVnd(m.giaTriMua)} />
+                <DongThongTin nhan="Hạn bảo hành" giaTri={dinhDangNgay(m.hanBaoHanh)} />
+                <DongThongTin
+                  nhan="Nhà cung cấp"
+                  giaTri={lamSachTenNhaCungCap(m.tenNhaCungCap)}
+                  className="sm:col-span-2 lg:col-span-3"
+                />
+              </dl>
+
+              <div className="border-t border-[var(--border)] pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-medium text-[var(--text-muted)]">
+                    Hồ sơ nghiệp vụ liên kết
+                  </h3>
+                  <span className="rounded-full bg-[var(--warning-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--warning)]">
+                    Chỉ xem · Lập phiếu đang phát triển
+                  </span>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+                  {[
+                    ['Bàn giao', m.thongTinVongDoi.soBanGiao],
+                    ['Điều chuyển', m.thongTinVongDoi.soDieuChuyen],
+                    ['Sửa chữa', m.thongTinVongDoi.soSuaChua],
+                    ['Bảo trì', m.thongTinVongDoi.soBaoTri],
+                    ['Kiểm kê', m.thongTinVongDoi.soKiemKe],
+                  ].map(([nhan, so]) => (
+                    <div
+                      key={String(nhan)}
+                      className="rounded-[var(--radius-4)] bg-[var(--bg-subtle)] px-3 py-2.5"
+                    >
+                      <p className="text-xs text-[var(--text-muted)]">{nhan}</p>
+                      <p className="mt-0.5 text-base font-semibold tabular-nums text-[var(--text-primary)]">
+                        {so}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-3 rounded-[var(--radius-8)] border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--text-primary)]">
+                <History className="h-4 w-4 text-[var(--primary)]" /> Lịch sử trạng thái
+              </h2>
+              {m.lichSuTrangThai.length === 0 ? (
+                <p className="text-sm text-[var(--text-muted)]">Chưa có biến động trạng thái.</p>
+              ) : (
+                <div className="space-y-2.5">
+                  {m.lichSuTrangThai.map((ls) => (
+                    <div
+                      key={ls.id}
+                      className="rounded-[var(--radius-4)] bg-[var(--bg-subtle)] p-3.5"
+                    >
+                      <p className="text-xs font-medium tabular-nums text-[var(--primary)]">
+                        {dinhDangNgayGio(ls.thoiGian)}
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
+                        {ls.trangThaiTruoc
+                          ? `${NHAN_TRANG_THAI_TAI_SAN[ls.trangThaiTruoc]} → ${NHAN_TRANG_THAI_TAI_SAN[ls.trangThaiSau]}`
+                          : NHAN_TRANG_THAI_TAI_SAN[ls.trangThaiSau]}
+                      </p>
+                      {ls.lyDo ? (
+                        <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{ls.lyDo}</p>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="phan-cung">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="space-y-4 rounded-[var(--radius-8)] border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--text-primary)]">
+                <Cpu className="h-4 w-4 text-[var(--primary)]" /> Bộ xử lý & bo mạch
+              </h2>
+              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <DongThongTin
+                  nhan="Bộ xử lý (CPU)"
+                  giaTri={
+                    m.cauHinh?.cpu
+                      ? `${m.cauHinh.cpu}${
+                          m.cauHinh.soNhan || m.cauHinh.soLuong
+                            ? ` (${m.cauHinh.soNhan ?? '—'} nhân / ${m.cauHinh.soLuong ?? '—'} luồng)`
+                            : ''
+                        }`
+                      : '—'
+                  }
+                  className="sm:col-span-2"
+                />
+                <DongThongTin
+                  nhan="Bo mạch chủ"
+                  giaTri={m.cauHinh?.mainboard ?? '—'}
+                  className="sm:col-span-2"
+                />
+                <DongThongTin
+                  nhan="Bộ nhớ RAM"
+                  giaTri={
+                    m.cauHinh?.ramGb
+                      ? `${m.cauHinh.ramGb} GB${m.cauHinh.loaiRam ? ` ${m.cauHinh.loaiRam}` : ''}${
+                          m.cauHinh.soKheRam ? ` · ${m.cauHinh.soKheRam} khe` : ''
+                        }`
+                      : '—'
+                  }
+                />
+                <DongThongTin nhan="BIOS / UEFI" giaTri={m.cauHinh?.biosUefi ?? '—'} />
+                <DongThongTin nhan="TPM" giaTri={m.cauHinh?.tpmPhienBan ?? '—'} />
+                <DongThongTin
+                  nhan="Secure Boot"
+                  giaTri={m.cauHinh?.secureBoot ? 'Đang bật' : 'Đang tắt'}
+                />
+              </dl>
+            </div>
+
+            <div className="space-y-4 rounded-[var(--radius-8)] border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--text-primary)]">
+                <HardDrive className="h-4 w-4 text-[var(--primary)]" /> Danh sách ổ cứng
+              </h2>
+              {m.oCung.length === 0 ? (
+                <p className="text-sm text-[var(--text-muted)]">Chưa ghi nhận ổ cứng.</p>
+              ) : (
+                <div className="divide-y divide-[var(--border)]">
+                  {m.oCung.map((o, i) => (
+                    <div
+                      key={o.id ?? i}
+                      className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
+                    >
+                      <div>
+                        <p className="text-sm font-medium text-[var(--text-primary)]">
+                          {o.tenOCung}
+                        </p>
+                        <p className="text-xs text-[var(--text-secondary)]">{o.loaiOCung}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                          {o.dungLuongGb} GB
+                        </p>
+                        <p className="text-xs text-[var(--text-secondary)]">
+                          Tình trạng: {o.sucKhoeSmart ?? 'Tốt'}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="phan-mem">
+          <div className="space-y-4 rounded-[var(--radius-8)] border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--text-primary)]">
+              <ShieldCheck className="h-4 w-4 text-[var(--primary)]" /> Hệ điều hành & bảo mật
+            </h2>
+            <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <DongThongTin nhan="Hệ điều hành" giaTri={m.cauHinh?.heDieuHanh ?? '—'} />
+              <DongThongTin
+                nhan="Trạng thái bản quyền"
+                giaTri={m.cauHinh?.trangThaiKichHoatOs ?? '—'}
+              />
+              <DongThongTin nhan="Miền / Nhóm làm việc" giaTri={m.cauHinh?.domainWorkgroup ?? '—'} />
+              <DongThongTin
+                nhan="Phần mềm diệt virus"
+                giaTri={
+                  m.cauHinh?.antivirus
+                    ? `${m.cauHinh.antivirus}${
+                        m.cauHinh.phienBanAntivirus ? ` (${m.cauHinh.phienBanAntivirus})` : ''
+                      }`
+                    : '—'
+                }
+              />
+              <DongThongTin
+                nhan="Mã hóa ổ đĩa"
+                giaTri={m.cauHinh?.maHoaODia ? 'Đã mã hóa' : 'Chưa bật'}
+              />
+              <DongThongTin nhan="Đánh giá bảo mật" giaTri={m.cauHinh?.trangThaiBaoMat ?? '—'} />
+            </dl>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="mang">
+          <div className="space-y-4 rounded-[var(--radius-8)] border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-[var(--text-primary)]">
+              <Network className="h-4 w-4 text-[var(--primary)]" /> Card mạng & địa chỉ IP
+            </h2>
+            {m.cardMang.length === 0 ? (
+              <p className="text-sm text-[var(--text-muted)]">Chưa có thông tin card mạng.</p>
+            ) : (
+              <div className="divide-y divide-[var(--border)]">
+                {m.cardMang.map((c, i) => (
+                  <div
+                    key={c.id ?? i}
+                    className="grid grid-cols-1 gap-3 py-3 first:pt-0 last:pb-0 sm:grid-cols-2 lg:grid-cols-4"
+                  >
+                    <div>
+                      <p className="text-xs text-[var(--text-muted)]">Card mạng</p>
+                      <p className="mt-0.5 text-sm font-medium text-[var(--text-primary)]">
+                        {c.tenAdapter}
+                        {c.laCardChinh ? (
+                          <span className="ml-1.5 rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-medium text-[var(--primary)]">
+                            Chính
+                          </span>
+                        ) : null}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-[var(--text-muted)]">
+                        {c.diaChiIp ? 'Địa chỉ IP · Cố định' : 'Địa chỉ IP'}
+                      </p>
+                      <p
+                        className={cn(
+                          'mt-0.5 text-sm font-medium text-[var(--text-primary)]',
+                          c.diaChiIp && 'font-mono text-[13px]',
+                        )}
+                      >
+                        {c.diaChiIp ?? 'Tự động (DHCP)'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-[var(--text-muted)]">Địa chỉ MAC</p>
+                      <p className="mt-0.5 font-mono text-[13px] font-medium text-[var(--text-primary)]">
+                        {c.diaChiMac ?? '—'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-[var(--text-muted)]">Dải mạng / Gateway</p>
+                      <p className="mt-0.5 text-sm font-medium tabular-nums text-[var(--text-primary)]">
+                        {c.vlan ?? '—'}
+                        {c.gateway ? ` · GW ${c.gateway}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="ngoai-vi">
+          <div className="rounded-[var(--radius-8)] border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+            {m.thietBiNgoaiVi.length === 0 ? (
+              <p className="text-sm text-[var(--text-muted)]">
+                Chưa ghi nhận thiết bị ngoại vi đính kèm.
+              </p>
+            ) : (
+              <div className="divide-y divide-[var(--border)]">
+                {m.thietBiNgoaiVi.map((tb, i) => (
+                  <div
+                    key={tb.id ?? i}
+                    className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
+                  >
+                    <div>
+                      <p className="text-sm font-medium text-[var(--text-primary)]">
+                        {tb.tenThietBi}
+                      </p>
+                      <p className="text-xs text-[var(--text-secondary)]">
+                        {tb.loaiThietBi}
+                        {tb.hangSanXuat ? ` · ${tb.hangSanXuat}` : ''}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]">
+                      {tb.tinhTrang ?? 'Tốt'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="bao-hanh">
+          <div className="rounded-[var(--radius-8)] border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+            {m.baoHanh.length === 0 ? (
+              <p className="text-sm text-[var(--text-muted)]">Chưa có thông tin hợp đồng bảo hành.</p>
+            ) : (
+              <div className="divide-y divide-[var(--border)]">
+                {m.baoHanh.map((bh) => (
+                  <div
+                    key={bh.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
+                  >
+                    <div>
+                      <p className="text-sm font-medium text-[var(--text-primary)]">
+                        Hợp đồng:{' '}
+                        <span className="font-mono text-[13px] font-semibold">
+                          {bh.soHopDong ?? '—'}
+                        </span>
+                      </p>
+                      <p className="text-xs text-[var(--text-secondary)]">
+                        {lamSachTenNhaCungCap(bh.nhaCungCap)}
+                      </p>
+                    </div>
+                    <span className="text-sm font-medium tabular-nums text-[var(--text-primary)]">
+                      {dinhDangNgay(bh.ngayBatDau)} → {dinhDangNgay(bh.ngayKetThuc)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="lich-su">
+          <div className="rounded-[var(--radius-8)] border border-[var(--border)] bg-[var(--bg-surface)] p-5">
+            {m.nhatKyGanDay.length === 0 ? (
+              <p className="text-sm text-[var(--text-muted)]">Chưa có nhật ký thao tác gần đây.</p>
+            ) : (
+              <div className="divide-y divide-[var(--border)]">
+                {m.nhatKyGanDay.map((nk) => (
+                  <div
+                    key={nk.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
+                  >
+                    <span className="text-sm text-[var(--text-primary)]">
+                      <strong className="font-semibold">{nk.hanhDong}</strong> bởi{' '}
+                      {nk.tenNguoiThucHien}
+                    </span>
+                    <span className="text-xs tabular-nums text-[var(--text-muted)]">
+                      {dinhDangNgayGio(nk.ngayTao)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      <MayTinhFormDialog
+        open={moSua}
+        onOpenChange={setMoSua}
+        khoaPhongList={khoaPhongQuery.data ?? []}
+        mayTinhSua={m}
+        onSaved={() => void queryClient.invalidateQueries({ queryKey: ['may-tinh'] })}
+      />
+
+      <InTemQrDialog
+        open={moQr}
+        onOpenChange={setMoQr}
+        danhSachMay={[
+          { maTaiSan: m.maTaiSan, tenMay: m.tenMay, tenKhoaPhong: m.tenKhoaPhong },
+        ]}
+      />
+    </div>
+  );
+}

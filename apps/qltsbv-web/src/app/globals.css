@@ -1,0 +1,1007 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: var(--font-be-vietnam-pro), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Chỉ khóa rãnh thanh cuộn trên desktop có thanh cuộn chiếm chỗ; mobile giữ lề trái/phải cân tuyệt đối */
+@media (min-width: 1024px) {
+  html {
+    scrollbar-gutter: stable;
+  }
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  line-height: 1.5;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 280ms var(--ease-apple), color 220ms var(--ease-apple);
+}
+
+button,
+a,
+[role="button"],
+[role="tab"] {
+  touch-action: manipulation;
+}
+
+button,
+[role="button"],
+[role="tab"] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Ngăn Safari iOS tự phóng to trang khi chạm ô nhập trên thiết bị cảm ứng */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* Giữ nguyên vị trí trang khi Dialog khóa cuộn (html đã khóa scrollbar-gutter: stable) */
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* Thanh cuộn mảnh dạng viên thuốc chuẩn macOS 27 — không có mũi tên Windows thô */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  transition: background-color 180ms var(--ease-apple);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}
+
+/* Ẩn thanh cuộn trong dải viên thuốc cuộn ngang trên mobile, giữ nguyên cuộn mượt cảm ứng */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+  font-optical-sizing: auto;
+  line-height: 1.25;
+}
+
+h1 {
+  line-height: 1.2;
+  letter-spacing: -0.024em;
+}
+
+h2 {
+  letter-spacing: -0.016em;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+  *:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  [role="tab"]:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+/* Nền Desktop trung tính chuẩn macOS */
+.mac-desktop-canvas {
+  background-color: var(--bg-canvas);
+}
+
+.dark .mac-desktop-canvas {
+  background-color: var(--bg-canvas);
+}
+
+.mac-backdrop-login {
+  background-color: var(--bg-canvas);
+}
+
+.dark .mac-backdrop-login {
+  background-color: var(--bg-canvas);
+}
+
+/* Bề mặt thẻ và vùng nội dung phân lớp mềm mại, bo góc sâu 32px không viền cứng */
+.mac-card {
+  background-color: var(--bg-surface);
+  border-radius: var(--radius-12);
+  box-shadow: var(--shadow-card);
+  transition: box-shadow var(--duration-normal) var(--ease-apple-store);
+}
+
+.mac-interactive-card {
+  transition:
+    transform 360ms var(--ease-apple-store),
+    box-shadow 360ms var(--ease-apple-store),
+    background-color 280ms var(--ease-apple-store);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mac-interactive-card:hover {
+    transform: scale3d(1.014, 1.014, 1);
+    background-color: var(--bg-surface-hover);
+    box-shadow: var(--shadow-apple-card-hover);
+  }
+}
+
+.mac-interactive-card:active {
+  transform: scale3d(0.988, 0.988, 1);
+  transition-duration: 110ms;
+  transition-timing-function: ease-out;
+}
+
+/* Thẻ chuẩn Apple Store (apple.com/ca-edu/store): nở quang học đồng tâm mượt mà, bóng hào quang 4 phía, không giật dọc */
+.apple-store-card {
+  position: relative;
+  background-color: var(--bg-surface);
+  border-radius: 32px;
+  box-shadow: var(--shadow-apple-card);
+  transition:
+    transform 380ms var(--ease-apple-store),
+    box-shadow 380ms var(--ease-apple-store),
+    background-color 300ms var(--ease-apple-store);
+}
+
+.apple-icon-float {
+  transition: transform 380ms var(--ease-apple-store);
+}
+
+.apple-card-chevron {
+  opacity: 0;
+  transform: translate3d(-4px, 0, 0) scale(0.9);
+  transition:
+    opacity 280ms var(--ease-apple-store),
+    transform 340ms var(--ease-apple-store),
+    background-color 200ms var(--ease-apple-store);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .apple-store-card:hover {
+    z-index: 2;
+    transform: scale3d(1.018, 1.018, 1);
+    background-color: var(--bg-surface-hover);
+    box-shadow: var(--shadow-apple-card-hover);
+  }
+
+  .apple-store-card:hover .apple-icon-float {
+    transform: scale3d(1.055, 1.055, 1) translate3d(0, -1px, 0);
+  }
+
+  .apple-store-card:hover .apple-card-chevron,
+  .apple-store-card:focus-visible .apple-card-chevron {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.apple-store-card:active {
+  transform: scale3d(0.988, 0.988, 1);
+  transition-duration: 110ms;
+  transition-timing-function: ease-out;
+}
+
+.mac-scroll-clean {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.mac-scroll-clean::-webkit-scrollbar {
+  display: none;
+}
+
+.mac-inset {
+  background-color: var(--bg-subtle);
+  border-radius: var(--radius-8);
+}
+
+/* Vật liệu Kính trong suốt chuẩn macOS 27 (Không viết -webkit-backdrop-filter thủ công để LightningCSS không drop thuộc tính chuẩn) */
+.mac-glass-sidebar {
+  background-color: var(--glass-sidebar);
+  backdrop-filter: blur(var(--glass-blur)) saturate(200%);
+  box-shadow: var(--shadow-glass);
+}
+
+.mac-glass-toolbar {
+  background-color: var(--glass-toolbar);
+  backdrop-filter: blur(var(--glass-blur)) saturate(200%);
+  box-shadow: var(--shadow-glass);
+}
+
+.mac-glass-surface {
+  background-color: var(--glass-modal);
+  backdrop-filter: blur(var(--glass-blur-popup)) saturate(205%);
+  box-shadow: var(--shadow-popover);
+}
+
+.mac-glass-popup {
+  background-color: var(--glass-popover);
+  backdrop-filter: blur(var(--glass-blur-popup)) saturate(210%);
+  border-radius: var(--radius-popover);
+  box-shadow: var(--shadow-popover);
+}
+
+/* Top Progressive Scroll Blur phía sau Toolbar nổi (Apple HIG Scroll Edge Effect) */
+.mac-top-progressive-blur {
+  pointer-events: none;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 72px;
+  margin-bottom: -72px;
+}
+
+.mac-top-progressive-blur > span {
+  position: absolute;
+  inset: 0;
+}
+
+.mac-top-progressive-blur > span:nth-child(1) {
+  backdrop-filter: blur(2px);
+  mask: linear-gradient(to top, transparent 0%, #000 32%, transparent 64%);
+}
+
+.mac-top-progressive-blur > span:nth-child(2) {
+  backdrop-filter: blur(6px);
+  mask: linear-gradient(to top, transparent 25%, #000 55%, transparent 85%);
+}
+
+.mac-top-progressive-blur > span:nth-child(3) {
+  backdrop-filter: blur(14px);
+  mask: linear-gradient(to top, transparent 48%, #000 80%, #000 100%);
+}
+
+.mac-top-progressive-blur > span:nth-child(4) {
+  backdrop-filter: blur(22px);
+  mask: linear-gradient(to top, transparent 68%, #000 100%);
+}
+
+:root[data-glass="tinted"] .mac-top-progressive-blur,
+.dark[data-glass="tinted"] .mac-top-progressive-blur {
+  display: none;
+}
+
+/* Chuyển động vật lý GPU (transform + opacity) */
+@keyframes macOverlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes macOverlayOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes macDialogIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.968);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes macDialogOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.972);
+  }
+}
+
+@keyframes macPopoverIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -5px, 0) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes macPopoverOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.972);
+  }
+}
+
+@keyframes macDrawerLeftIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-104%, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes macDrawerLeftOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(-104%, 0, 0);
+  }
+}
+
+@keyframes macPageIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.mac-page-enter {
+  animation: macPageIn 340ms var(--ease-apple-silk) both;
+}
+
+.mac-drawer-overlay[data-state="open"] {
+  animation: macOverlayIn 300ms var(--ease-apple-sheet) both;
+}
+
+.mac-drawer-overlay[data-state="closing"] {
+  pointer-events: none;
+  animation: macOverlayOut 260ms var(--ease-apple-sheet) both;
+}
+
+.mac-drawer-panel[data-state="open"] {
+  animation: macDrawerLeftIn 420ms var(--ease-apple-sheet) both;
+}
+
+.mac-drawer-panel[data-state="closing"] {
+  pointer-events: none;
+  animation: macDrawerLeftOut 300ms var(--ease-apple-sheet) both;
+}
+
+/* Native GPU View Transitions mượt cho đóng/mở Sidebar Desktop và Kính mờ */
+@media (min-width: 1024px) {
+  .mac-sidebar-vt {
+    view-transition-name: mac-sidebar-panel;
+  }
+}
+
+::view-transition-group(root) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+::view-transition-group(mac-sidebar-panel) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  border-radius: var(--radius-window);
+  overflow: clip;
+}
+
+::view-transition-image-pair(mac-sidebar-panel) {
+  border-radius: var(--radius-window);
+  overflow: clip;
+}
+
+::view-transition-old(mac-sidebar-panel),
+::view-transition-new(mac-sidebar-panel) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+  overflow: clip;
+  border-radius: var(--radius-window);
+}
+
+@keyframes macStageIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.mac-stage-enter {
+  animation: macStageIn 300ms var(--ease-apple) both;
+}
+
+@keyframes appleFloorIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.apple-floor-tier {
+  animation: appleFloorIn 460ms var(--ease-spring-soft) var(--tier-delay, 0ms) both;
+}
+
+@keyframes macDrillForwardIn {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes macDrillBackIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.mac-drill-forward {
+  animation: macDrillForwardIn 440ms var(--ease-spring-soft) both;
+}
+
+.mac-drill-back {
+  animation: macDrillBackIn 440ms var(--ease-spring-soft) both;
+}
+
+@keyframes macSelectIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -5px, 0) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes macSelectOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.972);
+  }
+}
+
+.mac-select-popover {
+  transform-origin: var(--radix-popover-content-transform-origin, top center);
+}
+
+.mac-select-popover[data-state="open"] {
+  animation: macSelectIn 260ms var(--ease-apple-silk) both;
+}
+
+.mac-select-popover[data-state="closed"] {
+  animation: macSelectOut 200ms var(--ease-apple-sheet) both;
+}
+
+.mac-dialog-overlay[data-state="open"] {
+  animation: macOverlayIn 280ms var(--ease-apple-sheet) forwards;
+}
+
+.mac-dialog-overlay[data-state="closed"] {
+  animation: macOverlayOut 240ms var(--ease-apple-sheet) forwards;
+}
+
+.mac-dialog-content[data-state="open"] {
+  animation: macDialogIn 360ms var(--ease-apple-silk) both;
+}
+
+.mac-dialog-content[data-state="closed"] {
+  animation: macDialogOut 240ms var(--ease-apple-sheet) both;
+}
+
+.mac-popover-content {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin, top center);
+}
+
+.mac-popover-content[data-state="open"] {
+  animation: macPopoverIn 260ms var(--ease-apple-silk) both;
+}
+
+.mac-popover-content[data-state="closed"] {
+  animation: macPopoverOut 200ms var(--ease-apple-sheet) both;
+}
+
+/* Phản hồi bấm mượt mà chuẩn Apple HIG (không đốm sáng trắng, không đổi màu chữ, không ghi đè position) */
+.mac-btn-glass-press {
+  transition:
+    transform var(--duration-press) var(--ease-apple),
+    background-color var(--duration-fast) var(--ease-apple),
+    box-shadow var(--duration-fast) var(--ease-apple),
+    opacity var(--duration-fast) var(--ease-apple);
+}
+
+.mac-btn-glass-press:active {
+  transform: scale(0.975);
+}
+
+/* Nút điều hướng quay lại chuẩn macOS 27: hốc mũi tên đồng tâm, phản hồi theo hướng lùi */
+.mac-back-link {
+  transition:
+    transform var(--duration-press) var(--ease-apple),
+    background-color var(--duration-fast) var(--ease-apple),
+    border-color var(--duration-fast) var(--ease-apple),
+    box-shadow var(--duration-fast) var(--ease-apple);
+}
+
+.mac-back-link-well {
+  transition:
+    background-color var(--duration-fast) var(--ease-apple),
+    color var(--duration-fast) var(--ease-apple);
+}
+
+.mac-back-link-arrow {
+  transition: transform 200ms var(--ease-apple);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mac-back-link:hover {
+    background-color: var(--bg-surface-hover);
+    border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
+    box-shadow: var(--shadow-card);
+  }
+
+  .mac-back-link:hover .mac-back-link-well {
+    background-color: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  .mac-back-link:hover .mac-back-link-arrow {
+    transform: translate3d(-1.5px, 0, 0);
+  }
+}
+
+.mac-back-link:focus-visible .mac-back-link-well {
+  background-color: var(--primary-soft);
+  color: var(--primary);
+}
+
+.mac-back-link:active {
+  transform: scale(0.975);
+}
+
+.mac-back-link:active .mac-back-link-arrow {
+  transform: translate3d(-2.5px, 0, 0);
+}
+
+@media (prefers-contrast: more) {
+  .mac-back-link {
+    border-color: var(--border-strong);
+  }
+}
+
+/* Apple Hover Popup lướt bằng lò xo 2D requestAnimationFrame thực (không khựng vận tốc khi đảo hướng) */
+.mac-hover-popup-shell {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  will-change: transform;
+}
+
+@keyframes macHoverCardIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes macHoverCardOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.97);
+  }
+}
+
+.mac-hover-popup-panel {
+  transform-origin: top center;
+}
+
+.mac-hover-popup-panel[data-state="open"] {
+  animation: macHoverCardIn 260ms var(--ease-apple-silk) both;
+}
+
+.mac-hover-popup-panel[data-state="closing"] {
+  pointer-events: none;
+  animation: macHoverCardOut 200ms var(--ease-apple-sheet) both;
+}
+
+/* ============================================================================
+ * Hệ thống thông báo chuẩn macOS 27 Liquid Glass (Sonner headless/unstyled)
+ * ============================================================================ */
+[data-sonner-toaster].mac-toaster {
+  font-family: var(--font-sans);
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast {
+  --toast-accent: var(--border-strong);
+  --toast-icon-bg: var(--bg-subtle);
+  --toast-icon-color: var(--text-primary);
+  width: var(--width);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px 10px 10px;
+  border-radius: 22px;
+  background-color: color-mix(in srgb, var(--glass-popover) 94%, var(--bg-surface));
+  backdrop-filter: blur(var(--glass-blur-popup)) saturate(195%);
+  border: 1px solid var(--glass-border);
+  color: var(--text-primary);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    var(--shadow-popover);
+  transition:
+    transform 380ms var(--ease-apple-silk),
+    opacity 260ms var(--ease-apple-silk),
+    box-shadow 220ms var(--ease-apple-silk);
+}
+
+.dark [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+@media (max-width: 600px) {
+  [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast {
+    width: calc(100% - var(--mobile-offset-left) * 2);
+  }
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-type="success"] {
+  --toast-accent: var(--success);
+  --toast-icon-bg: var(--success-soft);
+  --toast-icon-color: var(--success);
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-type="error"] {
+  --toast-accent: var(--error);
+  --toast-icon-bg: var(--error-soft);
+  --toast-icon-color: var(--error);
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-type="warning"] {
+  --toast-accent: var(--warning);
+  --toast-icon-bg: var(--warning-soft);
+  --toast-icon-color: var(--warning);
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-type="info"] {
+  --toast-accent: var(--info);
+  --toast-icon-bg: var(--info-soft);
+  --toast-icon-color: var(--info);
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-type="loading"] {
+  --toast-accent: var(--primary);
+  --toast-icon-bg: var(--primary-soft);
+  --toast-icon-color: var(--primary);
+}
+
+/* Ẩn nội dung của các thẻ thông báo xếp phía sau khi chưa rê chuột mở rộng */
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-expanded="false"][data-front="false"] > * {
+  opacity: 0;
+}
+
+/* Khay icon squircle đồng tâm (22px - 10px padding = 12px) */
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-icon] {
+  order: 1;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background-color: var(--toast-icon-bg);
+  color: var(--toast-icon-color);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.dark [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-icon] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-icon]:empty {
+  display: none;
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-content] {
+  order: 2;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: 1px;
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-title] {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  text-wrap: pretty;
+}
+
+[data-sonner-toaster].mac-toaster[data-sonner-theme] [data-sonner-toast].mac-toast [data-description] {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}
+
+/* Nút hành động phụ / chính dạng viên thuốc đồng bộ nút Apple trong ứng dụng */
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-cancel],
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-action] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition:
+    transform var(--duration-press) var(--ease-apple),
+    background-color var(--duration-fast) var(--ease-apple),
+    opacity var(--duration-fast) var(--ease-apple);
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-cancel] {
+  order: 3;
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-action] {
+  order: 4;
+  background-color: var(--primary-solid);
+  color: var(--text-on-primary);
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-type="error"] [data-action] {
+  background-color: var(--error-solid);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-cancel]:hover {
+    background-color: var(--bg-subtle-hover);
+  }
+
+  [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-action]:hover {
+    background-color: var(--primary-solid-hover);
+  }
+
+  [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-type="error"] [data-action]:hover {
+    opacity: 0.9;
+  }
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-cancel]:active,
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-action]:active {
+  transform: scale(0.96);
+}
+
+/* Nút đóng nằm gọn bên trong mép phải (độ ưu tiên cao hơn rule dark mặc định của Sonner) */
+[data-sonner-toaster].mac-toaster[data-sonner-theme] [data-sonner-toast].mac-toast [data-close-button] {
+  order: 5;
+  position: relative;
+  left: auto;
+  right: auto;
+  top: auto;
+  transform: none;
+  margin-left: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 9999px;
+  background-color: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    transform var(--duration-press) var(--ease-apple),
+    background-color var(--duration-fast) var(--ease-apple),
+    color var(--duration-fast) var(--ease-apple);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-sonner-toaster].mac-toaster[data-sonner-theme] [data-sonner-toast].mac-toast [data-close-button]:hover {
+    background-color: var(--bg-subtle-hover);
+    color: var(--text-primary);
+    border-color: transparent;
+  }
+}
+
+[data-sonner-toaster].mac-toaster[data-sonner-theme] [data-sonner-toast].mac-toast [data-close-button]:active {
+  transform: scale(0.92);
+}
+
+[data-sonner-toaster].mac-toaster[data-sonner-theme] [data-sonner-toast].mac-toast [data-close-button]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Mở rộng vùng chạm cảm ứng đạt chuẩn WCAG 44x44px mà không phá tỷ lệ hình học */
+@media (pointer: coarse) {
+  [data-sonner-toaster].mac-toaster[data-sonner-theme] [data-sonner-toast].mac-toast [data-close-button]::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}
+
+/* Chế độ Nền mờ đục (tinted) và độ tương phản cao */
+:root[data-glass="tinted"] [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast,
+.dark[data-glass="tinted"] [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast {
+  background-color: var(--bg-surface);
+  backdrop-filter: none;
+  border-color: var(--border-strong);
+}
+
+@media (prefers-contrast: more) {
+  [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast {
+    background-color: var(--bg-surface);
+    backdrop-filter: none;
+    border-color: var(--border-strong);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .mac-glass-sidebar,
+  .mac-glass-toolbar,
+  .mac-glass-surface,
+  .mac-glass-popup,
+  [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast {
+    backdrop-filter: none;
+  }
+
+  [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast {
+    background-color: var(--bg-surface);
+  }
+
+  .mac-top-progressive-blur {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .mac-back-link:active,
+  .mac-back-link:hover .mac-back-link-arrow,
+  .mac-back-link:active .mac-back-link-arrow,
+  [data-sonner-toaster].mac-toaster[data-sonner-theme] [data-sonner-toast].mac-toast [data-close-button]:active {
+    transform: none !important;
+  }
+}
+
+@media print {
+  .khong-in,
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+}

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="cd-plinth" x1="20" y1="8" x2="108" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#F5F5F7"/>
+      <stop offset="100%" stop-color="#E5E5EA"/>
+    </linearGradient>
+    <linearGradient id="cd-rim" x1="64" y1="8" x2="64" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#D1D1D6" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#AEAEB2" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="cd-body" x1="28" y1="30" x2="100" y2="98" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#525258"/>
+      <stop offset="48%" stop-color="#323236"/>
+      <stop offset="100%" stop-color="#1C1C1E"/>
+    </linearGradient>
+    <linearGradient id="cd-ring" x1="42" y1="42" x2="86" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F5F5F7"/>
+      <stop offset="50%" stop-color="#C7C7CC"/>
+      <stop offset="100%" stop-color="#8E8E93"/>
+    </linearGradient>
+    <linearGradient id="cd-sheen" x1="36" y1="30" x2="88" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="cd-shadow" x="18" y="24" width="92" height="84" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#1D1D1F" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#cd-plinth)"/>
+  <rect x="8.75" y="8.75" width="110.5" height="110.5" rx="27.25" stroke="url(#cd-rim)" stroke-width="1.5"/>
+  <g filter="url(#cd-shadow)">
+    <rect x="24" y="30" width="80" height="68" rx="18" fill="url(#cd-body)"/>
+    <path d="M24 48C24 38.0589 32.0589 30 42 30H86C95.9411 30 104 38.0589 104 48V56C82 64 46 64 24 56V48Z" fill="url(#cd-sheen)"/>
+  </g>
+  <circle cx="64" cy="64" r="21" stroke="url(#cd-ring)" stroke-width="4"/>
+  <circle cx="64" cy="64" r="14" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
+  <path d="M49 64H55.5L59.5 55.5L65 72.5L69.5 60.5L72.5 64H79" stroke="#F5F5F7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

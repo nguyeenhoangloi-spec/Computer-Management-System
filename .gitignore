@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Logs & Test artifacts
+logs/
+*.log
+npm-debug.log*
+coverage/
+playwright-report/
+test-results/
+.turbo/
+
+# Backups & Local certs
+infrastructure/backup/output/
+infrastructure/nginx/certs/*.key
+infrastructure/nginx/certs/*.pem
+infrastructure/nginx/certs/*.crt
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json

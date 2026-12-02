@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="it-plinth" x1="20" y1="8" x2="108" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#F5F5F7"/>
+      <stop offset="100%" stop-color="#E5E5EA"/>
+    </linearGradient>
+    <linearGradient id="it-rim" x1="64" y1="8" x2="64" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#D1D1D6" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#AEAEB2" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="it-screen" x1="24" y1="28" x2="104" y2="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4A4A50"/>
+      <stop offset="48%" stop-color="#2C2C30"/>
+      <stop offset="100%" stop-color="#18181A"/>
+    </linearGradient>
+    <linearGradient id="it-glass" x1="24" y1="28" x2="94" y2="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="it-stand" x1="48" y1="82" x2="80" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C7C7CC"/>
+      <stop offset="55%" stop-color="#8E8E93"/>
+      <stop offset="100%" stop-color="#5A5A60"/>
+    </linearGradient>
+    <filter id="it-shadow" x="18" y="24" width="92" height="84" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#1D1D1F" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#it-plinth)"/>
+  <rect x="8.75" y="8.75" width="110.5" height="110.5" rx="27.25" stroke="url(#it-rim)" stroke-width="1.5"/>
+  <g filter="url(#it-shadow)">
+    <rect x="55" y="80" width="18" height="16" rx="2" fill="url(#it-stand)"/>
+    <rect x="42" y="94" width="44" height="6" rx="3" fill="url(#it-stand)"/>
+    <rect x="23" y="28" width="82" height="56" rx="12" fill="url(#it-screen)"/>
+    <rect x="23.75" y="28.75" width="80.5" height="54.5" rx="11.25" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
+    <path d="M23 40C23 33.3726 28.3726 28 35 28H93C99.6274 28 105 33.3726 105 40V46L23 64V40Z" fill="url(#it-glass)"/>
+  </g>
+  <path d="M40 50L47 56L40 62" stroke="#F5F5F7" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="53" y="59" width="22" height="3.2" rx="1.6" fill="#D1D1D6"/>
+</svg>

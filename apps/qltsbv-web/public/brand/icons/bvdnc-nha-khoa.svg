@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="nkho-plinth" x1="18" y1="8" x2="110" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#F5F5F7"/>
+      <stop offset="100%" stop-color="#E5E5EA"/>
+    </linearGradient>
+    <linearGradient id="nkho-rim" x1="64" y1="8" x2="64" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.96"/>
+      <stop offset="52%" stop-color="#D2D2D7" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#AEAEB2" stop-opacity="0.46"/>
+    </linearGradient>
+    <linearGradient id="nkho-ti" x1="30" y1="24" x2="98" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#58585E"/>
+      <stop offset="48%" stop-color="#343438"/>
+      <stop offset="100%" stop-color="#1C1C1E"/>
+    </linearGradient>
+    <linearGradient id="nkho-silver" x1="32" y1="24" x2="96" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAFAFC"/>
+      <stop offset="55%" stop-color="#D8D8DF"/>
+      <stop offset="100%" stop-color="#A8A8B0"/>
+    </linearGradient>
+    <linearGradient id="nkho-acc" x1="30" y1="26" x2="98" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2A847A"/>
+      <stop offset="100%" stop-color="#185C55"/>
+    </linearGradient>
+    <linearGradient id="nkho-sheen" x1="30" y1="22" x2="88" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="nkho-sh" x="14" y="18" width="100" height="98" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="4.8" flood-color="#1D1D1F" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#nkho-plinth)"/>
+  <rect x="8.75" y="8.75" width="110.5" height="110.5" rx="27.25" stroke="url(#nkho-rim)" stroke-width="1.5"/>
+  <g filter="url(#nkho-sh)">
+    <circle cx="64" cy="63" r="36" stroke="url(#nkho-acc)" stroke-opacity="0.28" stroke-width="4"/>
+    <path d="M48 30C38.5 30 33 37.8 33 48C33 60.2 38.5 68.5 42 84.5C43.4 91.2 46 97 50.5 97C54.8 97 57.3 91 59.8 81.8C61 77.8 62.3 76 64 76C65.7 76 67 77.8 68.2 81.8C70.7 91 73.2 97 77.5 97C82 97 84.6 91.2 86 84.5C89.5 68.5 95 60.2 95 48C95 37.8 89.5 30 80 30C73.6 30 68.8 33.2 64 33.2C59.2 33.2 54.4 30 48 30Z" fill="url(#nkho-ti)"/>
+    <path d="M48 30C38.5 30 33 37.8 33 48C33 52.5 34.1 56.5 35.6 60.5C52 64.8 76 64.8 92.4 60.5C93.9 56.5 95 52.5 95 48C95 37.8 89.5 30 80 30C73.6 30 68.8 33.2 64 33.2C59.2 33.2 54.4 30 48 30Z" fill="url(#nkho-sheen)"/>
+    <path d="M45.5 44C47.5 39.8 51.8 38 56 39" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>

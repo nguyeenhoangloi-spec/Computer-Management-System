@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="kbh-plinth" x1="18" y1="8" x2="110" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#F5F5F7"/>
+      <stop offset="100%" stop-color="#E5E5EA"/>
+    </linearGradient>
+    <linearGradient id="kbh-rim" x1="64" y1="8" x2="64" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.96"/>
+      <stop offset="52%" stop-color="#D2D2D7" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#AEAEB2" stop-opacity="0.46"/>
+    </linearGradient>
+    <linearGradient id="kbh-ti" x1="30" y1="24" x2="98" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#58585E"/>
+      <stop offset="48%" stop-color="#343438"/>
+      <stop offset="100%" stop-color="#1C1C1E"/>
+    </linearGradient>
+    <linearGradient id="kbh-silver" x1="32" y1="24" x2="96" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAFAFC"/>
+      <stop offset="55%" stop-color="#D8D8DF"/>
+      <stop offset="100%" stop-color="#A8A8B0"/>
+    </linearGradient>
+    <linearGradient id="kbh-acc" x1="30" y1="26" x2="98" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#188257"/>
+      <stop offset="100%" stop-color="#0C5939"/>
+    </linearGradient>
+    <linearGradient id="kbh-sheen" x1="30" y1="22" x2="88" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="kbh-sh" x="14" y="18" width="100" height="98" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="4.8" flood-color="#1D1D1F" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#kbh-plinth)"/>
+  <rect x="8.75" y="8.75" width="110.5" height="110.5" rx="27.25" stroke="url(#kbh-rim)" stroke-width="1.5"/>
+  <g filter="url(#kbh-sh)">
+    <path d="M40 30H35C32.791 30 31 31.791 31 34V49C31 61.15 40.85 71 53 71C65.15 71 75 61.15 75 49V34C75 31.791 73.209 30 71 30H66" stroke="url(#kbh-ti)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M53 71V81C53 90.389 60.611 98 70 98H72C81.389 98 89 90.389 89 81V71" stroke="url(#kbh-ti)" stroke-width="6.5" stroke-linecap="round"/>
+    <circle cx="89" cy="61" r="12" fill="url(#kbh-acc)"/>
+    <circle cx="89" cy="61" r="6" fill="url(#kbh-silver)"/>
+  </g>
+</svg>

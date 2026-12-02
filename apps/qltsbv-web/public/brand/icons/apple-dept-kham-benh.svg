@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="kb-plinth" x1="20" y1="8" x2="108" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#F5F5F7"/>
+      <stop offset="100%" stop-color="#E5E5EA"/>
+    </linearGradient>
+    <linearGradient id="kb-rim" x1="64" y1="8" x2="64" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#D1D1D6" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#AEAEB2" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="kb-tube" x1="30" y1="28" x2="96" y2="98" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#636366"/>
+      <stop offset="50%" stop-color="#3A3A3E"/>
+      <stop offset="100%" stop-color="#1D1D1F"/>
+    </linearGradient>
+    <linearGradient id="kb-disc" x1="78" y1="54" x2="98" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#D8D8DF"/>
+      <stop offset="100%" stop-color="#A1A1A6"/>
+    </linearGradient>
+    <filter id="kb-shadow" x="22" y="24" width="84" height="84" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="5" stdDeviation="4.5" flood-color="#1D1D1F" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#kb-plinth)"/>
+  <rect x="8.75" y="8.75" width="110.5" height="110.5" rx="27.25" stroke="url(#kb-rim)" stroke-width="1.5"/>
+  <g filter="url(#kb-shadow)">
+    <path d="M40 31H35C32.7909 31 31 32.7909 31 35V49C31 61.1503 40.8497 71 53 71C65.1503 71 75 61.1503 75 49V35C75 32.7909 73.2091 31 71 31H66" stroke="url(#kb-tube)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M53 71V81C53 90.3888 60.6112 98 70 98H72C81.3888 98 89 90.3888 89 81V71" stroke="url(#kb-tube)" stroke-width="6.5" stroke-linecap="round"/>
+    <circle cx="89" cy="61" r="11" fill="url(#kb-tube)"/>
+    <circle cx="89" cy="61" r="6" fill="url(#kb-disc)"/>
+  </g>
+</svg>

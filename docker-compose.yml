@@ -1,0 +1,117 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: qltsbv-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-qltsbv_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Thieu POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-quan_ly_tai_san_benh_vien}
+      TZ: UTC
+    volumes:
+      - qltsbv_pgdata:/var/lib/postgresql/data
+      - ./infrastructure/backup:/backups
+    # CHI mo trong mang noi bo qltsbv-network, TUYET DOI khong publish cong 5432 ra Internet
+    networks:
+      - qltsbv-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-qltsbv_app} -d ${POSTGRES_DB:-quan_ly_tai_san_benh_vien}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: qltsbv-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - qltsbv_redis_data:/data
+    networks:
+      - qltsbv-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  qltsbv-api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.api
+    container_name: qltsbv-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      API_PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-qltsbv_app}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-quan_ly_tai_san_benh_vien}?schema=public&connection_limit=20
+      REDIS_URL: redis://redis:6379
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Thieu JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Thieu JWT_REFRESH_SECRET}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:?Thieu APP_ENCRYPTION_KEY}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://localhost}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      COOKIE_SAME_SITE: ${COOKIE_SAME_SITE:-lax}
+      ENABLE_SWAGGER: ${ENABLE_SWAGGER:-false}
+    networks:
+      - qltsbv-network
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:4000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  qltsbv-web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.web
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api/v1}
+    container_name: qltsbv-web
+    restart: unless-stopped
+    depends_on:
+      qltsbv-api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api/v1}
+    networks:
+      - qltsbv-network
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/dang-nhap').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: qltsbv-nginx
+    restart: unless-stopped
+    depends_on:
+      qltsbv-api:
+        condition: service_healthy
+      qltsbv-web:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infrastructure/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./infrastructure/nginx/certs:/etc/nginx/certs:ro
+    networks:
+      - qltsbv-network
+
+volumes:
+  qltsbv_pgdata:
+  qltsbv_redis_data:
+
+networks:
+  qltsbv-network:
+    name: qltsbv-network
+    driver: bridge

@@ -1,0 +1,35 @@
+{
+  "heThong": {
+    "tenDayDu": "Quản lý Tài sản Bệnh viện",
+    "tenVietTat": "QLTSBV",
+    "khauHieu": "Nền tảng quản trị tập trung hạ tầng máy tính và vòng đời tài sản CNTT bệnh viện",
+    "banQuyen": "Mạng nội bộ bệnh viện · Chuẩn bảo mật OWASP ASVS"
+  },
+  "xacThuc": {
+    "tieuDeDangNhap": "Đăng nhập hệ thống",
+    "moTaDangNhap": "Sử dụng tài khoản nội bộ được Quản trị CNTT cấp phát.",
+    "tenDangNhap": "Tên đăng nhập",
+    "matKhau": "Mật khẩu",
+    "ghiNho": "Ghi nhớ phiên làm việc an toàn",
+    "quenMatKhau": "Quên mật khẩu?",
+    "nutDangNhap": "Đăng nhập hệ thống",
+    "maMfa": "Mã xác thực hai lớp (MFA/TOTP)",
+    "luuYNoiBo": "Không cho phép tự đăng ký công khai. Hỗ trợ xác thực hai lớp MFA/TOTP và sẵn sàng tích hợp Active Directory / LDAP / SSO."
+  },
+  "dieuHuong": {
+    "nhomTongQuan": "TỔNG QUAN",
+    "bangDieuKhien": "Bảng điều khiển",
+    "nhomTaiSan": "QUẢN LÝ TÀI SẢN",
+    "tatCaTaiSan": "Tất cả tài sản",
+    "mayTinh": "Máy tính",
+    "nhomTaiSanMuc": "Nhóm tài sản",
+    "viTriTaiSan": "Vị trí tài sản",
+    "nhomQuanTri": "QUẢN TRỊ",
+    "khoaPhong": "Khoa phòng",
+    "nguoiDung": "Người dùng",
+    "vaiTro": "Vai trò",
+    "phanQuyen": "Phân quyền",
+    "nhatKy": "Nhật ký hoạt động",
+    "cauHinh": "Cấu hình hệ thống"
+  }
+}

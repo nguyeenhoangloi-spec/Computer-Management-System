@@ -1,0 +1,347 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { dangNhapSchema } from '@qltsbv/validation';
+import { useQueryClient } from '@tanstack/react-query';
+import { useTheme } from 'next-themes';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { toast } from 'sonner';
+import { z } from 'zod';
+import { Eye, EyeOff, Lock, LogoQltsbv, Moon, Sun } from '@/components/icons/qltsbv-icons';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
+import { ApiClientError, goiApi } from '@/lib/api-client';
+import {
+  coCookiePhien,
+  dangKyThayDoiGhiNho,
+  layTenDangNhapDaNho,
+  luuGhiNhoDangNhap,
+  xoaGhiNhoDangNhap,
+} from '@/lib/remember-login';
+import type { NguoiDungHienTai } from '@qltsbv/types';
+
+type FormValues = z.input<typeof dangNhapSchema>;
+
+function useIsMounted(): boolean {
+  return useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+}
+
+export default function DangNhapPage() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { theme, setTheme } = useTheme();
+  const mounted = useIsMounted();
+  const [hienMatKhau, setHienMatKhau] = useState(false);
+  const [yeuCauMfa, setYeuCauMfa] = useState(false);
+  const [loiHeThong, setLoiHeThong] = useState<string | null>(null);
+  const taiKhoanDaNho = useSyncExternalStore(
+    dangKyThayDoiGhiNho,
+    layTenDangNhapDaNho,
+    () => null,
+  );
+  const daKhoiPhucGhiNhoRef = useRef(false);
+  const tenDangNhapInputRef = useRef<HTMLInputElement | null>(null);
+  const matKhauInputRef = useRef<HTMLInputElement | null>(null);
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(dangNhapSchema),
+    mode: 'onBlur',
+    defaultValues: {
+      tenDangNhap: '',
+      matKhau: '',
+      ghiNho: false,
+      maMfa: undefined,
+    },
+  });
+
+  const ghiNhoChecked = useWatch({ control: form.control, name: 'ghiNho' });
+  const tenDangNhapField = form.register('tenDangNhap');
+  const matKhauField = form.register('matKhau');
+
+  // Dien ten dang nhap da ghi nho mot lan sau mount (khong bao gio luu mat khau)
+  useEffect(() => {
+    if (daKhoiPhucGhiNhoRef.current || !taiKhoanDaNho) return;
+    daKhoiPhucGhiNhoRef.current = true;
+    form.setValue('tenDangNhap', taiKhoanDaNho, {
+      shouldDirty: false,
+      shouldTouch: false,
+    });
+    form.setValue('ghiNho', true, { shouldDirty: false, shouldTouch: false });
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) {
+        matKhauInputRef.current?.focus();
+      }
+    });
+  }, [form, taiKhoanDaNho]);
+
+  // Tu dong chuyen vao /tong-quan neu da co cookie phien hop le (hoac refresh token Ghi nho con han)
+  useEffect(() => {
+    if (!coCookiePhien()) return;
+
+    const cachedUser = queryClient.getQueryData<NguoiDungHienTai>(NGUOI_DUNG_QUERY_KEY);
+    if (cachedUser) {
+      router.replace('/tong-quan');
+      return;
+    }
+
+    let cancelled = false;
+    void goiApi<NguoiDungHienTai>('/xac-thuc/toi')
+      .then((user) => {
+        if (cancelled) return;
+        queryClient.setQueryData(NGUOI_DUNG_QUERY_KEY, user);
+        router.replace('/tong-quan');
+      })
+      .catch(() => {
+        // Phien khong con hieu luc -> giu nguyen o man hinh dang nhap
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [queryClient, router]);
+
+  function xuLyXoaTaiKhoanDaNho() {
+    xoaGhiNhoDangNhap();
+    form.setValue('tenDangNhap', '', { shouldDirty: false, shouldValidate: false });
+    form.setValue('ghiNho', false, { shouldDirty: false });
+    form.clearErrors();
+    tenDangNhapInputRef.current?.focus();
+  }
+
+  async function onSubmit(values: FormValues) {
+    setLoiHeThong(null);
+    try {
+      const payload = {
+        ...values,
+        tenDangNhap: values.tenDangNhap.trim(),
+        ghiNho: Boolean(values.ghiNho),
+        maMfa: values.maMfa?.trim() ? values.maMfa.trim() : undefined,
+      };
+      const res = await goiApi<{ nguoiDung: NguoiDungHienTai }>('/xac-thuc/dang-nhap', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      if (payload.ghiNho) {
+        luuGhiNhoDangNhap(payload.tenDangNhap);
+      } else {
+        xoaGhiNhoDangNhap();
+      }
+      queryClient.setQueryData(NGUOI_DUNG_QUERY_KEY, res.nguoiDung);
+      toast.success(`Chào mừng ${res.nguoiDung.hoTen}`);
+      router.replace('/tong-quan');
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        if (err.maLoi === 'YEU_CAU_MFA') {
+          setYeuCauMfa(true);
+          setLoiHeThong(err.message);
+          return;
+        }
+        setLoiHeThong(err.message);
+        return;
+      }
+      setLoiHeThong('Không thể đăng nhập. Vui lòng thử lại.');
+    }
+  }
+
+  return (
+    <div className="mac-backdrop-login relative flex min-h-screen items-center justify-center p-4 sm:p-6">
+      <div className="fixed right-4 top-4 z-10">
+        <button
+          type="button"
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          aria-label="Chuyển đổi giao diện Sáng / Tối"
+          className="mac-glass-toolbar mac-btn-glass-press inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full text-[var(--text-primary)] cursor-pointer"
+        >
+          {mounted && theme === 'dark' ? (
+            <Sun className="h-4 w-4" strokeWidth={1.7} />
+          ) : (
+            <Moon className="h-4 w-4" strokeWidth={1.7} />
+          )}
+        </button>
+      </div>
+
+      <main className="w-full max-w-[400px]">
+        <div className="mac-glass-surface rounded-[var(--radius-sheet)] p-7 sm:p-8">
+          <div className="mb-6 flex flex-col items-center text-center">
+            <LogoQltsbv size="lg" className="mb-3" />
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--primary)]">
+              QLTSBV
+            </p>
+            <h1 className="mt-1 text-xl font-semibold text-[var(--text-primary)]">Đăng nhập</h1>
+          </div>
+
+          {loiHeThong ? (
+            <div
+              role="alert"
+              aria-live="polite"
+              className="mb-4 rounded-[var(--radius-6)] border border-[var(--error)] bg-[var(--error-soft)] px-3 py-2 text-xs font-medium text-[var(--error)]"
+            >
+              {loiHeThong}
+            </div>
+          ) : null}
+
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="tenDangNhap"
+                  className="block text-xs font-medium text-[var(--text-primary)]"
+                >
+                  Tên đăng nhập
+                </label>
+                {taiKhoanDaNho ? (
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={xuLyXoaTaiKhoanDaNho}
+                    className="text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] hover:underline cursor-pointer"
+                  >
+                    Xóa tên đã nhớ
+                  </button>
+                ) : null}
+              </div>
+              <Input
+                id="tenDangNhap"
+                autoComplete="username"
+                placeholder="quantri.cntt"
+                aria-invalid={Boolean(form.formState.errors.tenDangNhap)}
+                aria-describedby={
+                  form.formState.errors.tenDangNhap ? 'tenDangNhap-error' : undefined
+                }
+                {...tenDangNhapField}
+                ref={(el) => {
+                  tenDangNhapField.ref(el);
+                  tenDangNhapInputRef.current = el;
+                }}
+              />
+              {form.formState.errors.tenDangNhap ? (
+                <p id="tenDangNhap-error" className="text-xs text-[var(--error)]">
+                  {form.formState.errors.tenDangNhap.message}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="matKhau"
+                className="block text-xs font-medium text-[var(--text-primary)]"
+              >
+                Mật khẩu
+              </label>
+              <div className="relative">
+                <Input
+                  id="matKhau"
+                  type={hienMatKhau ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  className="pr-12 md:pr-11"
+                  aria-invalid={Boolean(form.formState.errors.matKhau)}
+                  aria-describedby={form.formState.errors.matKhau ? 'matKhau-error' : undefined}
+                  {...matKhauField}
+                  onBlur={(e) => {
+                    // Khong hien loi som khi nguoi dung chua go gi va chi roi khoi o mat khau tu dong focus
+                    if (!e.target.value && !form.getFieldState('matKhau').isDirty) return;
+                    void matKhauField.onBlur(e);
+                  }}
+                  ref={(el) => {
+                    matKhauField.ref(el);
+                    matKhauInputRef.current = el;
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setHienMatKhau((v) => !v)}
+                  aria-label={hienMatKhau ? 'Ẩn mật khẩu' : 'Hiển thị mật khẩu'}
+                  className="absolute right-0.5 md:right-1.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer"
+                >
+                  {hienMatKhau ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              {form.formState.errors.matKhau ? (
+                <p id="matKhau-error" className="text-xs text-[var(--error)]">
+                  {form.formState.errors.matKhau.message}
+                </p>
+              ) : null}
+            </div>
+
+            {yeuCauMfa ? (
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="maMfa"
+                  className="block text-xs font-medium text-[var(--text-primary)]"
+                >
+                  Mã MFA (6 số)
+                </label>
+                <Input
+                  id="maMfa"
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="000000"
+                  className="font-mono tracking-widest"
+                  {...form.register('maMfa')}
+                />
+              </div>
+            ) : null}
+
+            <div className="space-y-2 pt-0.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label
+                  htmlFor="ghiNho"
+                  className="inline-flex min-h-[44px] md:min-h-[32px] items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer select-none"
+                >
+                  <Checkbox
+                    id="ghiNho"
+                    checked={Boolean(ghiNhoChecked)}
+                    aria-describedby={ghiNhoChecked ? 'ghiNho-hint' : undefined}
+                    onCheckedChange={(checked) => {
+                      const next = Boolean(checked);
+                      form.setValue('ghiNho', next);
+                      if (!next && taiKhoanDaNho) {
+                        xoaGhiNhoDangNhap();
+                      }
+                    }}
+                  />
+                  <span>Ghi nhớ</span>
+                </label>
+                <Link
+                  href="/quen-mat-khau"
+                  className="inline-flex min-h-[44px] md:min-h-[32px] items-center text-xs font-medium text-[var(--primary)] hover:underline"
+                >
+                  Quên mật khẩu?
+                </Link>
+              </div>
+
+              {ghiNhoChecked ? (
+                <p
+                  id="ghiNho-hint"
+                  className="rounded-[14px] bg-[var(--bg-subtle)] px-3 py-2 text-xs leading-relaxed text-[var(--text-secondary)]"
+                >
+                  Duy trì phiên 30 ngày và lưu tên đăng nhập trên thiết bị này. Không bật trên máy dùng chung.
+                </p>
+              ) : null}
+            </div>
+
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full rounded-[14px]"
+              dangTai={form.formState.isSubmitting}
+            >
+              <Lock className="h-4 w-4" aria-hidden="true" />
+              Đăng nhập
+            </Button>
+          </form>
+        </div>
+      </main>
+    </div>
+  );
+}

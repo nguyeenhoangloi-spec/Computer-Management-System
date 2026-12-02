@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <linearGradient id="bg-cls" x1="18" y1="6" x2="112" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B97FF" />
+      <stop offset="55%" stop-color="#196EE5" />
+      <stop offset="100%" stop-color="#0B4AA6" />
+    </linearGradient>
+    <linearGradient id="ring-cls" x1="28" y1="26" x2="98" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="60%" stop-color="#E5ECF6" />
+      <stop offset="100%" stop-color="#C6D4E8" />
+    </linearGradient>
+    <linearGradient id="lens-cls" x1="42" y1="42" x2="86" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#103670" />
+      <stop offset="100%" stop-color="#1F5CB8" />
+    </linearGradient>
+    <filter id="shadow-cls" x="16" y="18" width="96" height="96" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#06285D" flood-opacity="0.34" />
+    </filter>
+  </defs>
+  <rect width="128" height="128" fill="url(#bg-cls)" />
+  <rect x="6" y="6" width="116" height="116" rx="24" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5" />
+  <g filter="url(#shadow-cls)">
+    <circle cx="64" cy="64" r="34" fill="url(#ring-cls)" />
+    <circle cx="64" cy="64" r="24" fill="url(#lens-cls)" />
+    <circle cx="64" cy="64" r="16" stroke="#8AC2FF" stroke-opacity="0.55" stroke-width="2" />
+    <path d="M46 64H54L59 54L65 73L70 59L74 64H82" stroke="#F4F8FF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>

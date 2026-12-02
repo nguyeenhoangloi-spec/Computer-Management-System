@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <linearGradient id="bg-capcuu" x1="16" y1="8" x2="112" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EB665C" />
+      <stop offset="52%" stop-color="#D64139" />
+      <stop offset="100%" stop-color="#A82620" />
+    </linearGradient>
+    <linearGradient id="silver-capcuu" x1="32" y1="26" x2="96" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="55%" stop-color="#E7EAEF" />
+      <stop offset="100%" stop-color="#CFD5DF" />
+    </linearGradient>
+    <filter id="shadow-capcuu" x="14" y="16" width="100" height="100" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#5E0E0B" flood-opacity="0.34" />
+    </filter>
+  </defs>
+  <rect width="128" height="128" fill="url(#bg-capcuu)" />
+  <rect x="6" y="6" width="116" height="116" rx="24" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.5" />
+  <g filter="url(#shadow-capcuu)">
+    <path d="M54 30C54 27.7909 55.7909 26 58 26H70C72.2091 26 74 27.7909 74 30V54H98C100.209 54 102 55.7909 102 58V70C102 72.2091 100.209 74 98 74H74V98C74 100.209 72.2091 102 70 102H58C55.7909 102 54 100.209 54 98V74H30C27.7909 74 26 72.2091 26 70V58C26 55.7909 27.7909 54 30 54H54V30Z" fill="url(#silver-capcuu)" />
+    <path d="M36 65H48L53.5 52.5L61.5 76.5L68.5 58L74.5 69L78.5 65H92" stroke="#BF2E27" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="cskh-plinth" x1="18" y1="8" x2="110" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#F5F5F7"/>
+      <stop offset="100%" stop-color="#E5E5EA"/>
+    </linearGradient>
+    <linearGradient id="cskh-rim" x1="64" y1="8" x2="64" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.96"/>
+      <stop offset="52%" stop-color="#D2D2D7" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#AEAEB2" stop-opacity="0.46"/>
+    </linearGradient>
+    <linearGradient id="cskh-ti" x1="30" y1="24" x2="98" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#58585E"/>
+      <stop offset="48%" stop-color="#343438"/>
+      <stop offset="100%" stop-color="#1C1C1E"/>
+    </linearGradient>
+    <linearGradient id="cskh-silver" x1="32" y1="24" x2="96" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAFAFC"/>
+      <stop offset="55%" stop-color="#D8D8DF"/>
+      <stop offset="100%" stop-color="#A8A8B0"/>
+    </linearGradient>
+    <linearGradient id="cskh-acc" x1="30" y1="26" x2="98" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2A847A"/>
+      <stop offset="100%" stop-color="#185C55"/>
+    </linearGradient>
+    <linearGradient id="cskh-sheen" x1="30" y1="22" x2="88" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="cskh-sh" x="14" y="18" width="100" height="98" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="4.8" flood-color="#1D1D1F" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#cskh-plinth)"/>
+  <rect x="8.75" y="8.75" width="110.5" height="110.5" rx="27.25" stroke="url(#cskh-rim)" stroke-width="1.5"/>
+  <g filter="url(#cskh-sh)">
+    <path d="M36 62V58C36 42.536 48.536 30 64 30C79.464 30 92 42.536 92 58V62" stroke="url(#cskh-ti)" stroke-width="6.5" stroke-linecap="round"/>
+    <rect x="27" y="56" width="15" height="26" rx="7.5" fill="url(#cskh-ti)"/>
+    <rect x="86" y="56" width="15" height="26" rx="7.5" fill="url(#cskh-ti)"/>
+    <path d="M93 82V87C93 92.523 88.523 97 83 97H70" stroke="url(#cskh-silver)" stroke-width="4.5" stroke-linecap="round"/>
+    <rect x="57" y="93" width="15" height="8" rx="4" fill="url(#cskh-acc)"/>
+    <path d="M64 76C64 76 52 68.5 52 60.5C52 56.6 55 53.8 58.6 53.8C60.9 53.8 62.9 55 64 56.8C65.1 55 67.1 53.8 69.4 53.8C73 53.8 76 56.6 76 60.5C76 68.5 64 76 64 76Z" fill="url(#cskh-acc)"/>
+  </g>
+</svg>

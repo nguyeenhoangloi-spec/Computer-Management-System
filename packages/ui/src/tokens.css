@@ -1,0 +1,246 @@
+/* ============================================================================
+ * QLTSBV Design System Tokens — Chuẩn macOS 27 (Liquid Glass + Motion + WCAG 2.2 AA)
+ * Đồng bộ bảng màu & cấu trúc từ Figma File FvBhkNDMHaqSKzpQIyWOwb
+ * ============================================================================ */
+
+:root {
+  /* Light Mode Semantic Tokens — Chuẩn macOS Neutral */
+  --bg-canvas: #f5f5f7;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #ffffff;
+  --bg-surface-elevated: #fbfbfd;
+  --bg-subtle: rgba(0, 0, 0, 0.04);
+  --bg-subtle-hover: rgba(0, 0, 0, 0.07);
+  --scrollbar-thumb: rgba(0, 0, 0, 0.16);
+  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.32);
+
+  --primary: #0e6b45;
+  --primary-hover: #09563a;
+  --primary-soft: rgba(14, 107, 69, 0.11);
+  --primary-solid: #0e6b45;
+  --primary-solid-hover: #09563a;
+
+  --text-primary: #1d1d1f;
+  --text-secondary: #6e6e73;
+  --text-muted: #515154;
+  --text-on-primary: #ffffff;
+
+  --border: rgba(0, 0, 0, 0.055);
+  --border-strong: rgba(0, 0, 0, 0.16);
+
+  --success: #1e8e3e;
+  --success-soft: rgba(30, 142, 62, 0.11);
+  --warning: #b25000;
+  --warning-soft: rgba(178, 80, 0, 0.11);
+  --error: #d70015;
+  --error-soft: rgba(215, 0, 21, 0.11);
+  --error-solid: #d70015;
+  --info: #0071e3;
+  --info-soft: rgba(0, 113, 227, 0.11);
+
+  /* Vật liệu Kính trong suốt chuẩn macOS 27 (viền khúc xạ siêu mảnh, đọc rõ chữ) */
+  --glass-sidebar: rgba(255, 255, 255, 0.68);
+  --glass-toolbar: rgba(255, 255, 255, 0.68);
+  --glass-popover: rgba(255, 255, 255, 0.78);
+  --glass-modal: rgba(255, 255, 255, 0.84);
+  --glass-rim: rgba(255, 255, 255, 0.62);
+  --glass-edge: rgba(0, 0, 0, 0.055);
+  --glass-border: rgba(0, 0, 0, 0.04);
+  --glass-blur: 36px;
+  --glass-blur-popup: 42px;
+
+  /* Motion Physics Tokens (Apple HIG macOS 27 — critically damped silk + Apple Store hover curve) */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-apple-silk: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-apple-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-apple-store: cubic-bezier(0, 0, 0.5, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-soft: linear(
+    0,
+    0.008 1.2%,
+    0.032 2.5%,
+    0.122 5.4%,
+    0.258 8.9%,
+    0.542 16.3%,
+    0.768 24%,
+    0.908 32.5%,
+    0.978 41.8%,
+    1.005 51.5%,
+    1.01 62%,
+    1.004 75%,
+    1 100%
+  );
+  --ease-spring-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-snappy: linear(
+    0,
+    0.012 1.1%,
+    0.048 2.3%,
+    0.184 5.1%,
+    0.394 8.6%,
+    0.728 15.2%,
+    0.935 22.8%,
+    1.022 31.2%,
+    1.036 39.5%,
+    1.018 51.5%,
+    1.004 68%,
+    1 100%
+  );
+  --ease-spring-icon: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-icon: linear(
+    0,
+    0.014 1%,
+    0.056 2.1%,
+    0.214 4.8%,
+    0.455 8.1%,
+    0.818 14.3%,
+    1.018 21.5%,
+    1.068 29.2%,
+    1.045 39%,
+    1.012 52%,
+    0.998 68%,
+    1 100%
+  );
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-press: 140ms;
+  --duration-fast: 180ms;
+  --duration-normal: 260ms;
+  --duration-popover: 220ms;
+  --duration-modal: 320ms;
+
+  /* Concentric Radii & Spacing (outer = inner + padding) */
+  --spacing-4: 4px;
+  --spacing-8: 8px;
+  --spacing-12: 12px;
+  --spacing-16: 16px;
+  --spacing-20: 20px;
+  --spacing-24: 24px;
+  --spacing-32: 32px;
+
+  --radius-4: 16px;
+  --radius-6: 20px;
+  --radius-8: 26px;
+  --radius-12: 32px;
+  --radius-toolbar: 30px;
+  --radius-popover: 30px;
+  --radius-window: 36px;
+  --radius-sheet: 36px;
+  --radius-pill: 9999px;
+
+  /* Layered Tonal Shadows không viền cứng — khuếch tán hào quang chuẩn Apple Store */
+  --shadow-subtle: 0 2px 10px -2px rgba(0, 0, 0, 0.045), 0 1px 2px rgba(0, 0, 0, 0.02);
+  --shadow-card: 2px 4px 12px rgba(0, 0, 0, 0.065), 0 1px 2px rgba(0, 0, 0, 0.02);
+  --shadow-apple-card: 2px 4px 12px rgba(0, 0, 0, 0.075);
+  --shadow-apple-card-hover:
+    2px 4px 16px rgba(0, 0, 0, 0.14),
+    0 18px 42px -12px rgba(0, 0, 0, 0.13);
+  --shadow-glass:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 12px 34px -10px rgba(0, 0, 0, 0.085),
+    0 2px 6px rgba(0, 0, 0, 0.025);
+  --shadow-popover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 28px 64px -14px rgba(0, 0, 0, 0.18),
+    0 8px 22px -6px rgba(0, 0, 0, 0.065);
+}
+
+.dark {
+  /* Dark Mode Semantic Tokens — Chuẩn macOS Neutral Dark */
+  --bg-canvas: #0b0b0d;
+  --bg-surface: #1c1c1e;
+  --bg-surface-hover: #242428;
+  --bg-surface-elevated: #2c2c2e;
+  --bg-subtle: rgba(255, 255, 255, 0.065);
+  --bg-subtle-hover: rgba(255, 255, 255, 0.1);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.18);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.34);
+
+  --primary: #30c27d;
+  --primary-hover: #42d48f;
+  --primary-soft: rgba(48, 194, 125, 0.16);
+  --primary-solid: #0e6b45;
+  --primary-solid-hover: #138457;
+
+  --text-primary: #f5f5f7;
+  --text-secondary: #a1a1a6;
+  --text-muted: #8e8e93;
+  --text-on-primary: #ffffff;
+
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.18);
+
+  --success: #30d158;
+  --success-soft: rgba(48, 209, 88, 0.15);
+  --warning: #ff9f0a;
+  --warning-soft: rgba(255, 159, 10, 0.16);
+  --error: #ff453a;
+  --error-soft: rgba(255, 69, 58, 0.16);
+  --error-solid: #c92a2a;
+  --info: #0a84ff;
+  --info-soft: rgba(10, 132, 255, 0.16);
+
+  /* Dark Glass chuẩn macOS 27 */
+  --glass-sidebar: rgba(26, 26, 30, 0.68);
+  --glass-toolbar: rgba(24, 24, 28, 0.7);
+  --glass-popover: rgba(34, 34, 38, 0.78);
+  --glass-modal: rgba(30, 30, 34, 0.84);
+  --glass-rim: rgba(255, 255, 255, 0.12);
+  --glass-edge: rgba(255, 255, 255, 0.08);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-blur: 36px;
+  --glass-blur-popup: 42px;
+
+  --shadow-subtle: 0 2px 12px -2px rgba(0, 0, 0, 0.38), 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 4px 20px -4px rgba(0, 0, 0, 0.44);
+  --shadow-apple-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.065),
+    0 4px 18px rgba(0, 0, 0, 0.42);
+  --shadow-apple-card-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 10px 28px rgba(0, 0, 0, 0.56),
+    0 24px 56px -14px rgba(0, 0, 0, 0.72);
+  --shadow-glass:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 16px 38px -10px rgba(0, 0, 0, 0.56),
+    0 2px 6px rgba(0, 0, 0, 0.34);
+  --shadow-popover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 32px 68px -14px rgba(0, 0, 0, 0.76),
+    0 8px 22px -6px rgba(0, 0, 0, 0.48);
+}
+
+/* Chế độ Nền mờ đục đọc rõ tối đa */
+:root[data-glass="tinted"] {
+  --glass-sidebar: rgba(255, 255, 255, 0.97);
+  --glass-toolbar: rgba(255, 255, 255, 0.97);
+  --glass-popover: rgba(255, 255, 255, 0.98);
+  --glass-blur: 0px;
+}
+
+.dark[data-glass="tinted"] {
+  --glass-sidebar: rgba(28, 28, 30, 0.97);
+  --glass-toolbar: rgba(24, 24, 26, 0.97);
+  --glass-popover: rgba(36, 36, 38, 0.98);
+  --glass-blur: 0px;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --glass-sidebar: rgba(255, 255, 255, 0.97);
+    --glass-toolbar: rgba(255, 255, 255, 0.97);
+    --glass-popover: rgba(255, 255, 255, 0.98);
+    --glass-blur: 0px;
+  }
+
+  .dark {
+    --glass-sidebar: rgba(28, 28, 30, 0.97);
+    --glass-toolbar: rgba(24, 24, 26, 0.97);
+    --glass-popover: rgba(36, 36, 38, 0.98);
+    --glass-blur: 0px;
+  }
+}

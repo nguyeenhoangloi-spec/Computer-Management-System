@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="cc-plinth" x1="20" y1="8" x2="108" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#F5F5F7"/>
+      <stop offset="100%" stop-color="#E5E5EA"/>
+    </linearGradient>
+    <linearGradient id="cc-rim" x1="64" y1="8" x2="64" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#D1D1D6" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#AEAEB2" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="cc-metal" x1="36" y1="26" x2="92" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5A5A60"/>
+      <stop offset="45%" stop-color="#3A3A3E"/>
+      <stop offset="100%" stop-color="#1D1D1F"/>
+    </linearGradient>
+    <linearGradient id="cc-glass" x1="64" y1="30" x2="64" y2="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="cc-shadow" x="22" y="24" width="84" height="88" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#1D1D1F" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#cc-plinth)"/>
+  <rect x="8.75" y="8.75" width="110.5" height="110.5" rx="27.25" stroke="url(#cc-rim)" stroke-width="1.5"/>
+  <g filter="url(#cc-shadow)">
+    <path d="M54 32C54 28.6863 56.6863 26 60 26H68C71.3137 26 74 28.6863 74 32V54H96C99.3137 54 102 56.6863 102 60V68C102 71.3137 99.3137 74 96 74H74V96C74 99.3137 71.3137 102 68 102H60C56.6863 102 54 99.3137 54 96V74H32C28.6863 74 26 71.3137 26 68V60C26 56.6863 28.6863 54 32 54H54V32Z" fill="url(#cc-metal)"/>
+    <path d="M54 32C54 28.6863 56.6863 26 60 26H68C71.3137 26 74 28.6863 74 32V54H96C99.3137 54 102 56.6863 102 60V64H26V60C26 56.6863 28.6863 54 32 54H54V32Z" fill="url(#cc-glass)"/>
+  </g>
+  <path d="M35 64H49L54.5 52.5L62.5 75.5L69.5 58.5L74.5 64H93" stroke="#F5F5F7" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

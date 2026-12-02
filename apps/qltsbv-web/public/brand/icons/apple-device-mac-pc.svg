@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="pc-bezel" x1="16" y1="18" x2="112" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E5E5EA"/>
+      <stop offset="48%" stop-color="#D1D1D6"/>
+      <stop offset="100%" stop-color="#AEAEB2"/>
+    </linearGradient>
+    <linearGradient id="pc-screen" x1="20" y1="22" x2="108" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3A3A3E"/>
+      <stop offset="55%" stop-color="#222226"/>
+      <stop offset="100%" stop-color="#141416"/>
+    </linearGradient>
+    <linearGradient id="pc-sheen" x1="20" y1="22" x2="88" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="pc-stand" x1="52" y1="86" x2="76" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D1D1D6"/>
+      <stop offset="50%" stop-color="#A1A1A6"/>
+      <stop offset="100%" stop-color="#6E6E73"/>
+    </linearGradient>
+    <linearGradient id="pc-foot" x1="36" y1="103" x2="92" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2F2F7"/>
+      <stop offset="50%" stop-color="#C7C7CC"/>
+      <stop offset="100%" stop-color="#8E8E93"/>
+    </linearGradient>
+    <filter id="pc-shadow" x="10" y="14" width="108" height="104" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#1D1D1F" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+  <g filter="url(#pc-shadow)">
+    <path d="M55 86H73L76 104H52L55 86Z" fill="url(#pc-stand)"/>
+    <rect x="38" y="103" width="52" height="5.5" rx="2.75" fill="url(#pc-foot)"/>
+    <rect x="16" y="18" width="96" height="69" rx="10" fill="url(#pc-bezel)"/>
+    <rect x="19" y="21" width="90" height="56" rx="7" fill="url(#pc-screen)"/>
+    <path d="M19 28C19 24.134 22.134 21 26 21H102C105.866 21 109 24.134 109 28V38L19 58V28Z" fill="url(#pc-sheen)"/>
+    <rect x="16.75" y="18.75" width="94.5" height="67.5" rx="9.25" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="1.2"/>
+  </g>
+</svg>

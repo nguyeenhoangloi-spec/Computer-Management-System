@@ -1,0 +1,943 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUMS (Tieng Viet khong dau, snake_case mapped)
+// ============================================================================
+
+enum TrangThaiTaiSan {
+  DANG_SU_DUNG
+  DU_PHONG
+  DANG_SUA_CHUA
+  DANG_BAO_TRI
+  HU_HONG
+  CHO_THANH_LY
+  DA_THANH_LY
+  DA_THU_HOI
+}
+
+enum MucDoQuanTrong {
+  THAP
+  TRUNG_BINH
+  CAO
+  THIET_YEU
+}
+
+enum LoaiMayTinh {
+  MAY_BAN
+  LAPTOP
+  ALL_IN_ONE
+  MAY_TRAM
+  MINI_PC
+}
+
+enum LoaiOCung {
+  NVME
+  SSD
+  HDD
+}
+
+enum PhamViDuLieu {
+  TOAN_BENH_VIEN
+  THEO_CO_SO
+  THEO_KHOA_PHONG
+}
+
+enum TrangThaiPhieu {
+  MOI_TAO
+  CHO_TIEP_NHAN
+  DA_TIEP_NHAN
+  DANG_XU_LY
+  CHO_LINH_KIEN
+  CHO_XAC_NHAN
+  HOAN_THANH
+  DA_DONG
+  DA_HUY
+}
+
+enum TrangThaiPheDuyet {
+  CHO_DUYET
+  DA_DUYET
+  TU_CHOI
+  HOAN_THANH
+}
+
+enum KetQuaNhatKy {
+  THANH_CONG
+  THAT_BAI
+  TU_CHOI
+}
+
+// ============================================================================
+// 1. XAC THUC & PHAN QUYEN (7 BANG)
+// ============================================================================
+
+model NguoiDung {
+  id                  String       @id @default(uuid()) @db.Uuid
+  tenDangNhap         String       @unique @map("ten_dang_nhap") @db.VarChar(64)
+  hoTen               String       @map("ho_ten") @db.VarChar(120)
+  email               String       @unique @db.VarChar(160)
+  matKhauHash         String       @map("mat_khau_hash") @db.Text
+  chucDanh            String?      @map("chuc_danh") @db.VarChar(120)
+  soDienThoai         String?      @map("so_dien_thoai") @db.VarChar(32)
+  dangHoatDong        Boolean      @default(true) @map("dang_hoat_dong")
+  daKhoa              Boolean      @default(false) @map("da_khoa")
+  khoaDenLuc          DateTime?    @map("khoa_den_luc") @db.Timestamptz(6)
+  soLanDangNhapSai    Int          @default(0) @map("so_lan_dang_nhap_sai")
+  lanDangNhapSaiCuoi  DateTime?    @map("lan_dang_nhap_sai_cuoi") @db.Timestamptz(6)
+  lanDangNhapCuoi     DateTime?    @map("lan_dang_nhap_cuoi") @db.Timestamptz(6)
+  ipDangNhapCuoi      String?      @map("ip_dang_nhap_cuoi") @db.VarChar(64)
+  mfaDaBat            Boolean      @default(false) @map("mfa_da_bat")
+  mfaBiMatMaHoa       String?      @map("mfa_bi_mat_ma_hoa") @db.Text
+  nhaCungCapXacThuc   String       @default("NOI_BO") @map("nha_cung_cap_xac_thuc") @db.VarChar(32)
+  maDinhDanhNgoai     String?      @map("ma_dinh_danh_ngoai") @db.VarChar(160)
+  phamViDuLieu        PhamViDuLieu @default(THEO_KHOA_PHONG) @map("pham_vi_du_lieu")
+  ngayTao             DateTime     @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+  ngayCapNhat         DateTime     @updatedAt @map("ngay_cap_nhat") @db.Timestamptz(6)
+  nguoiTaoId          String?      @map("nguoi_tao_id") @db.Uuid
+  nguoiCapNhatId      String?      @map("nguoi_cap_nhat_id") @db.Uuid
+  ngayLuuTru          DateTime?    @map("ngay_luu_tru") @db.Timestamptz(6)
+
+  vaiTro              NguoiDungVaiTro[]
+  phamViKhoaPhong     PhamViKhoaPhong[]
+  phienDangNhap       PhienDangNhap[]
+  thongBao            ThongBao[]
+  nhatKyHoatDong      NhatKyHoatDong[]
+  yeuCauTao           YeuCauHoTro[]      @relation("YeuCauNguoiTao")
+  yeuCauDuocGiao      YeuCauHoTro[]      @relation("YeuCauKyThuatVien")
+  binhLuanHoTro       BinhLuanHoTro[]
+
+  @@index([dangHoatDong, daKhoa])
+  @@map("nguoi_dung")
+}
+
+model VaiTro {
+  id           String   @id @default(uuid()) @db.Uuid
+  maVaiTro     String   @unique @map("ma_vai_tro") @db.VarChar(64)
+  tenVaiTro    String   @map("ten_vai_tro") @db.VarChar(120)
+  moTa         String?  @map("mo_ta") @db.VarChar(500)
+  laHeThong    Boolean  @default(false) @map("la_he_thong")
+  ngayTao      DateTime @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+  ngayCapNhat  DateTime @updatedAt @map("ngay_cap_nhat") @db.Timestamptz(6)
+
+  nguoiDung    NguoiDungVaiTro[]
+  quyen        VaiTroQuyen[]
+
+  @@map("vai_tro")
+}
+
+model Quyen {
+  id           String   @id @default(uuid()) @db.Uuid
+  maQuyen      String   @unique @map("ma_quyen") @db.VarChar(80)
+  tenQuyen     String   @map("ten_quyen") @db.VarChar(160)
+  nhomQuyen    String   @map("nhom_quyen") @db.VarChar(64)
+  moTa         String?  @map("mo_ta") @db.VarChar(400)
+
+  vaiTro       VaiTroQuyen[]
+
+  @@map("quyen")
+}
+
+model NguoiDungVaiTro {
+  nguoiDungId  String   @map("nguoi_dung_id") @db.Uuid
+  vaiTroId     String   @map("vai_tro_id") @db.Uuid
+  ngayGan      DateTime @default(now()) @map("ngay_gan") @db.Timestamptz(6)
+
+  nguoiDung    NguoiDung @relation(fields: [nguoiDungId], references: [id], onDelete: Cascade)
+  vaiTro       VaiTro    @relation(fields: [vaiTroId], references: [id], onDelete: Cascade)
+
+  @@id([nguoiDungId, vaiTroId])
+  @@map("nguoi_dung_vai_tro")
+}
+
+model VaiTroQuyen {
+  vaiTroId     String   @map("vai_tro_id") @db.Uuid
+  quyenId      String   @map("quyen_id") @db.Uuid
+
+  vaiTro       VaiTro   @relation(fields: [vaiTroId], references: [id], onDelete: Cascade)
+  quyen        Quyen    @relation(fields: [quyenId], references: [id], onDelete: Cascade)
+
+  @@id([vaiTroId, quyenId])
+  @@map("vai_tro_quyen")
+}
+
+model PhamViKhoaPhong {
+  id           String    @id @default(uuid()) @db.Uuid
+  nguoiDungId  String    @map("nguoi_dung_id") @db.Uuid
+  khoaPhongId  String?   @map("khoa_phong_id") @db.Uuid
+  coSoId       String?   @map("co_so_id") @db.Uuid
+  ngayTao      DateTime  @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  nguoiDung    NguoiDung  @relation(fields: [nguoiDungId], references: [id], onDelete: Cascade)
+  khoaPhong    KhoaPhong? @relation(fields: [khoaPhongId], references: [id], onDelete: Cascade)
+  coSo         CoSo?      @relation(fields: [coSoId], references: [id], onDelete: Cascade)
+
+  @@unique([nguoiDungId, khoaPhongId])
+  @@index([nguoiDungId])
+  @@map("pham_vi_khoa_phong")
+}
+
+model PhienDangNhap {
+  id                String    @id @default(uuid()) @db.Uuid
+  nguoiDungId       String    @map("nguoi_dung_id") @db.Uuid
+  refreshTokenHash  String    @map("refresh_token_hash") @db.VarChar(128)
+  userAgent         String?   @map("user_agent") @db.VarChar(400)
+  diaChiIp          String?   @map("dia_chi_ip") @db.VarChar(64)
+  ghiNho            Boolean   @default(false) @map("ghi_nho")
+  hetHanLuc         DateTime  @map("het_han_luc") @db.Timestamptz(6)
+  daThuHoiLuc       DateTime? @map("da_thu_hoi_luc") @db.Timestamptz(6)
+  lyDoThuHoi        String?   @map("ly_do_thu_hoi") @db.VarChar(200)
+  ngayTao           DateTime  @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+  lanDungCuoi       DateTime  @default(now()) @map("lan_dung_cuoi") @db.Timestamptz(6)
+
+  nguoiDung         NguoiDung @relation(fields: [nguoiDungId], references: [id], onDelete: Cascade)
+
+  @@index([nguoiDungId, daThuHoiLuc])
+  @@map("phien_dang_nhap")
+}
+
+// ============================================================================
+// 2. TO CHUC & VI TRI (6 BANG)
+// ============================================================================
+
+model CoSo {
+  id            String   @id @default(uuid()) @db.Uuid
+  maCoSo        String   @unique @map("ma_co_so") @db.VarChar(32)
+  tenCoSo       String   @map("ten_co_so") @db.VarChar(160)
+  diaChi        String?  @map("dia_chi") @db.VarChar(300)
+  ngayTao       DateTime @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+  ngayCapNhat   DateTime @updatedAt @map("ngay_cap_nhat") @db.Timestamptz(6)
+
+  toaNha        ToaNha[]
+  khoaPhong     KhoaPhong[]
+  phamVi        PhamViKhoaPhong[]
+
+  @@map("co_so")
+}
+
+model ToaNha {
+  id            String   @id @default(uuid()) @db.Uuid
+  coSoId        String   @map("co_so_id") @db.Uuid
+  maToaNha      String   @map("ma_toa_nha") @db.VarChar(32)
+  tenToaNha     String   @map("ten_toa_nha") @db.VarChar(160)
+  ngayTao       DateTime @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+  ngayCapNhat   DateTime @updatedAt @map("ngay_cap_nhat") @db.Timestamptz(6)
+
+  coSo          CoSo     @relation(fields: [coSoId], references: [id], onDelete: Restrict)
+  tang          Tang[]
+  khoaPhong     KhoaPhong[]
+
+  @@unique([coSoId, maToaNha])
+  @@map("toa_nha")
+}
+
+model Tang {
+  id            String   @id @default(uuid()) @db.Uuid
+  toaNhaId      String   @map("toa_nha_id") @db.Uuid
+  maTang        String   @map("ma_tang") @db.VarChar(32)
+  tenTang       String   @map("ten_tang") @db.VarChar(80)
+  thuTu         Int      @default(0) @map("thu_tu")
+  ngayTao       DateTime @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  toaNha        ToaNha   @relation(fields: [toaNhaId], references: [id], onDelete: Restrict)
+  khoaPhong     KhoaPhong[]
+  phongLamViec  PhongLamViec[]
+
+  @@unique([toaNhaId, maTang])
+  @@map("tang")
+}
+
+model KhoaPhong {
+  id            String    @id @default(uuid()) @db.Uuid
+  maKhoaPhong   String    @unique @map("ma_khoa_phong") @db.VarChar(32)
+  tenKhoaPhong  String    @map("ten_khoa_phong") @db.VarChar(160)
+  coSoId        String?   @map("co_so_id") @db.Uuid
+  toaNhaId      String?   @map("toa_nha_id") @db.Uuid
+  tangId        String?   @map("tang_id") @db.Uuid
+  truongKhoa    String?   @map("truong_khoa") @db.VarChar(120)
+  soDienThoai   String?   @map("so_dien_thoai") @db.VarChar(32)
+  ngayTao       DateTime  @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+  ngayCapNhat   DateTime  @updatedAt @map("ngay_cap_nhat") @db.Timestamptz(6)
+  nguoiTaoId    String?   @map("nguoi_tao_id") @db.Uuid
+  nguoiCapNhatId String?  @map("nguoi_cap_nhat_id") @db.Uuid
+  ngayLuuTru    DateTime? @map("ngay_luu_tru") @db.Timestamptz(6)
+
+  coSo          CoSo?     @relation(fields: [coSoId], references: [id], onDelete: Restrict)
+  toaNha        ToaNha?   @relation(fields: [toaNhaId], references: [id], onDelete: Restrict)
+  tang          Tang?     @relation(fields: [tangId], references: [id], onDelete: Restrict)
+  phongLamViec  PhongLamViec[]
+  taiSan        TaiSan[]
+  phamVi        PhamViKhoaPhong[]
+  banGiao       BanGiaoTaiSan[]
+  dieuChuyenTu  DieuChuyenTaiSan[] @relation("DieuChuyenTuKhoa")
+  dieuChuyenDen DieuChuyenTaiSan[] @relation("DieuChuyenDenKhoa")
+  dotKiemKe     DotKiemKe[]
+
+  @@map("khoa_phong")
+}
+
+model PhongLamViec {
+  id            String    @id @default(uuid()) @db.Uuid
+  khoaPhongId   String    @map("khoa_phong_id") @db.Uuid
+  tangId        String?   @map("tang_id") @db.Uuid
+  maPhong       String    @map("ma_phong") @db.VarChar(32)
+  tenPhong      String    @map("ten_phong") @db.VarChar(160)
+  ngayTao       DateTime  @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  khoaPhong     KhoaPhong @relation(fields: [khoaPhongId], references: [id], onDelete: Restrict)
+  tang          Tang?     @relation(fields: [tangId], references: [id], onDelete: SetNull)
+  viTri         ViTri[]
+
+  @@unique([khoaPhongId, maPhong])
+  @@map("phong_lam_viec")
+}
+
+model ViTri {
+  id              String       @id @default(uuid()) @db.Uuid
+  phongLamViecId  String       @map("phong_lam_viec_id") @db.Uuid
+  maViTri         String       @map("ma_vi_tri") @db.VarChar(40)
+  tenViTri        String       @map("ten_vi_tri") @db.VarChar(160)
+  moTa            String?      @map("mo_ta") @db.VarChar(300)
+  ngayTao         DateTime     @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  phongLamViec    PhongLamViec @relation(fields: [phongLamViecId], references: [id], onDelete: Restrict)
+  taiSan          TaiSan[]
+
+  @@unique([phongLamViecId, maViTri])
+  @@map("vi_tri")
+}
+
+// ============================================================================
+// 3. TAI SAN & MAY TINH MO RONG (11 BANG)
+// ============================================================================
+
+model NhomTaiSan {
+  id            String    @id @default(uuid()) @db.Uuid
+  maNhom        String    @unique @map("ma_nhom") @db.VarChar(40)
+  tenNhom       String    @map("ten_nhom") @db.VarChar(120)
+  moTa          String?   @map("mo_ta") @db.VarChar(400)
+  laMayTinh     Boolean   @default(false) @map("la_may_tinh")
+  ngayTao       DateTime  @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  taiSan        TaiSan[]
+
+  @@map("nhom_tai_san")
+}
+
+model NhaCungCap {
+  id            String     @id @default(uuid()) @db.Uuid
+  maNhaCungCap  String     @unique @map("ma_nha_cung_cap") @db.VarChar(40)
+  tenNhaCungCap String     @map("ten_nha_cung_cap") @db.VarChar(200)
+  soDienThoai   String?    @map("so_dien_thoai") @db.VarChar(32)
+  email         String?    @db.VarChar(160)
+  diaChi        String?    @map("dia_chi") @db.VarChar(300)
+  ngayTao       DateTime   @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  taiSan        TaiSan[]
+  baoHanh       BaoHanh[]
+
+  @@map("nha_cung_cap")
+}
+
+model TaiSan {
+  id                String          @id @default(uuid()) @db.Uuid
+  maTaiSan          String          @unique @map("ma_tai_san") @db.VarChar(50)
+  tenTaiSan         String          @map("ten_tai_san") @db.VarChar(180)
+  nhomTaiSanId      String          @map("nhom_tai_san_id") @db.Uuid
+  khoaPhongId       String          @map("khoa_phong_id") @db.Uuid
+  viTriId           String?         @map("vi_tri_id") @db.Uuid
+  nhaCungCapId      String?         @map("nha_cung_cap_id") @db.Uuid
+  serialNumber      String?         @map("serial_number") @db.VarChar(100)
+  hangSanXuat       String?         @map("hang_san_xuat") @db.VarChar(100)
+  model             String?         @db.VarChar(120)
+  qrCode            String?         @unique @map("qr_code") @db.VarChar(100)
+  barcode           String?         @map("barcode") @db.VarChar(100)
+  hinhAnhUrl        String?         @map("hinh_anh_url") @db.VarChar(400)
+  nguoiSuDung       String?         @map("nguoi_su_dung") @db.VarChar(120)
+  nguoiPhuTrach     String?         @map("nguoi_phu_trach") @db.VarChar(120)
+  mucDichSuDung     String?         @map("muc_dich_su_dung") @db.VarChar(240)
+  trangThai         TrangThaiTaiSan @default(DANG_SU_DUNG) @map("trang_thai")
+  mucDoQuanTrong    MucDoQuanTrong  @default(TRUNG_BINH) @map("muc_do_quan_trong")
+  ngayMua           DateTime?       @map("ngay_mua") @db.Timestamptz(6)
+  ngayDuaVaoSuDung  DateTime?       @map("ngay_dua_vao_su_dung") @db.Timestamptz(6)
+  giaTriMua         Decimal?        @map("gia_tri_mua") @db.Decimal(14, 2)
+  hanBaoHanh        DateTime?       @map("han_bao_hanh") @db.Timestamptz(6)
+  ghiChuKyThuat     String?         @map("ghi_chu_ky_thuat") @db.Text
+  duLieuGiaLap      Boolean         @default(false) @map("du_lieu_gia_lap")
+  phienBan          Int             @default(1) @map("phien_ban")
+  ngayTao           DateTime        @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+  ngayCapNhat       DateTime        @updatedAt @map("ngay_cap_nhat") @db.Timestamptz(6)
+  nguoiTaoId        String?         @map("nguoi_tao_id") @db.Uuid
+  nguoiCapNhatId    String?         @map("nguoi_cap_nhat_id") @db.Uuid
+  ngayLuuTru        DateTime?       @map("ngay_luu_tru") @db.Timestamptz(6)
+
+  nhomTaiSan        NhomTaiSan      @relation(fields: [nhomTaiSanId], references: [id], onDelete: Restrict)
+  khoaPhong         KhoaPhong       @relation(fields: [khoaPhongId], references: [id], onDelete: Restrict)
+  viTri             ViTri?          @relation(fields: [viTriId], references: [id], onDelete: SetNull)
+  nhaCungCap        NhaCungCap?     @relation(fields: [nhaCungCapId], references: [id], onDelete: SetNull)
+
+  mayTinh           MayTinh?
+  baoHanh           BaoHanh[]
+  banGiao           BanGiaoTaiSan[]
+  dieuChuyen        DieuChuyenTaiSan[]
+  lichSuTrangThai   LichSuTrangThai[]
+  thuHoi            ThuHoiTaiSan[]
+  thanhLy           ThanhLyTaiSan[]
+  keHoachBaoTri     KeHoachBaoTri[]
+  lichSuBaoTri      LichSuBaoTri[]
+  phieuSuaChua      PhieuSuaChua[]
+  yeuCauHoTro       YeuCauHoTro[]
+  chiTietKiemKe     ChiTietKiemKe[]
+  lienKetNguon      LienKetTaiSan[] @relation("LienKetNguon")
+  lienKetDich       LienKetTaiSan[] @relation("LienKetDich")
+
+  @@index([khoaPhongId, trangThai, ngayLuuTru])
+  @@index([nhomTaiSanId, trangThai, ngayLuuTru])
+  @@index([serialNumber])
+  @@index([hanBaoHanh])
+  @@map("tai_san")
+}
+
+model MayTinh {
+  id                  String      @id @default(uuid()) @db.Uuid
+  taiSanId            String      @unique @map("tai_san_id") @db.Uuid
+  maMayTinh           String      @unique @map("ma_may_tinh") @db.VarChar(50)
+  tenMay              String      @map("ten_may") @db.VarChar(160)
+  hostname            String      @db.VarChar(120)
+  loaiMay             LoaiMayTinh @default(MAY_BAN) @map("loai_may")
+  thoiDiemKetNoiCuoi  DateTime?   @map("thoi_diem_ket_noi_cuoi") @db.Timestamptz(6)
+  ngayTao             DateTime    @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+  ngayCapNhat         DateTime    @updatedAt @map("ngay_cap_nhat") @db.Timestamptz(6)
+
+  taiSan              TaiSan            @relation(fields: [taiSanId], references: [id], onDelete: Cascade)
+  cauHinh             CauHinhMayTinh?
+  lichSuCauHinh       LichSuCauHinh[]
+  oCung               OCung[]
+  cardMang            CardMang[]
+  thietBiNgoaiVi      ThietBiNgoaiVi[]
+  phanMemCaiDat       PhanMemCaiDat[]
+  agentGiamSat        AgentGiamSat?
+
+  @@index([hostname])
+  @@map("may_tinh")
+}
+
+model CauHinhMayTinh {
+  id                  String   @id @default(uuid()) @db.Uuid
+  mayTinhId           String   @unique @map("may_tinh_id") @db.Uuid
+  cpu                 String?  @db.VarChar(160)
+  theHeCpu            String?  @map("the_he_cpu") @db.VarChar(80)
+  soNhan              Int?     @map("so_nhan")
+  soLuong             Int?     @map("so_luong")
+  ramGb               Int?     @map("ram_gb")
+  loaiRam             String?  @map("loai_ram") @db.VarChar(64)
+  soKheRam            Int?     @map("so_khe_ram")
+  mainboard           String?  @db.VarChar(160)
+  biosUefi            String?  @map("bios_uefi") @db.VarChar(120)
+  gpu                 String?  @db.VarChar(160)
+  tpmPhienBan         String?  @map("tpm_phien_ban") @db.VarChar(32)
+  secureBoot          Boolean  @default(false) @map("secure_boot")
+  manHinh             String?  @map("man_hinh") @db.VarChar(160)
+  banPhim             String?  @map("ban_phim") @db.VarChar(120)
+  chuot               String?  @db.VarChar(120)
+  domainWorkgroup     String?  @map("domain_workgroup") @db.VarChar(120)
+  heDieuHanh          String?  @map("he_dieu_hanh") @db.VarChar(120)
+  phienBanOs          String?  @map("phien_ban_os") @db.VarChar(80)
+  osBuild             String?  @map("os_build") @db.VarChar(64)
+  kienTrucOs          String?  @map("kien_truc_os") @db.VarChar(32)
+  trangThaiKichHoatOs String?  @map("trang_thai_kich_hoat_os") @db.VarChar(64)
+  antivirus           String?  @db.VarChar(120)
+  phienBanAntivirus   String?  @map("phien_ban_antivirus") @db.VarChar(64)
+  trangThaiCapNhat    String?  @map("trang_thai_cap_nhat") @db.VarChar(64)
+  maHoaODia           Boolean  @default(false) @map("ma_hoa_o_dia")
+  trangThaiBaoMat     String?  @map("trang_thai_bao_mat") @db.VarChar(64)
+  ngayCapNhat         DateTime @updatedAt @map("ngay_cap_nhat") @db.Timestamptz(6)
+
+  mayTinh             MayTinh  @relation(fields: [mayTinhId], references: [id], onDelete: Cascade)
+
+  @@index([cpu])
+  @@index([ramGb])
+  @@index([heDieuHanh])
+  @@map("cau_hinh_may_tinh")
+}
+
+model LichSuCauHinh {
+  id              String   @id @default(uuid()) @db.Uuid
+  mayTinhId       String   @map("may_tinh_id") @db.Uuid
+  tomTatThayDoi   String   @map("tom_tat_thay_doi") @db.VarChar(500)
+  duLieuTruoc     Json?    @map("du_lieu_truoc")
+  duLieuSau       Json?    @map("du_lieu_sau")
+  nguonCapNhat    String   @default("THU_CONG") @map("nguon_cap_nhat") @db.VarChar(32)
+  nguoiThucHienId String?  @map("nguoi_thuc_hien_id") @db.Uuid
+  ngayTao         DateTime @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  mayTinh         MayTinh  @relation(fields: [mayTinhId], references: [id], onDelete: Cascade)
+
+  @@index([mayTinhId, ngayTao])
+  @@map("lich_su_cau_hinh")
+}
+
+model OCung {
+  id            String    @id @default(uuid()) @db.Uuid
+  mayTinhId     String    @map("may_tinh_id") @db.Uuid
+  tenOCung      String    @map("ten_o_cung") @db.VarChar(120)
+  loaiOCung     LoaiOCung @map("loai_o_cung")
+  dungLuongGb   Int       @map("dung_luong_gb")
+  conTrongGb    Int?      @map("con_trong_gb")
+  sucKhoeSmart  String?   @map("suc_khoe_smart") @db.VarChar(64)
+
+  mayTinh       MayTinh   @relation(fields: [mayTinhId], references: [id], onDelete: Cascade)
+
+  @@index([mayTinhId])
+  @@map("o_cung")
+}
+
+model CardMang {
+  id          String   @id @default(uuid()) @db.Uuid
+  mayTinhId   String   @map("may_tinh_id") @db.Uuid
+  tenAdapter  String   @map("ten_adapter") @db.VarChar(120)
+  diaChiIp    String?  @map("dia_chi_ip") @db.VarChar(64)
+  diaChiIpv6  String?  @map("dia_chi_ipv6") @db.VarChar(64)
+  diaChiMac   String?  @map("dia_chi_mac") @db.VarChar(32)
+  gateway     String?  @db.VarChar(64)
+  dns         String?  @db.VarChar(128)
+  vlan        String?  @db.VarChar(32)
+  laCardChinh Boolean  @default(false) @map("la_card_chinh")
+
+  mayTinh     MayTinh  @relation(fields: [mayTinhId], references: [id], onDelete: Cascade)
+
+  @@index([mayTinhId])
+  @@index([diaChiIp])
+  @@index([diaChiMac])
+  @@map("card_mang")
+}
+
+model ThietBiNgoaiVi {
+  id           String  @id @default(uuid()) @db.Uuid
+  mayTinhId    String  @map("may_tinh_id") @db.Uuid
+  loaiThietBi  String  @map("loai_thiet_bi") @db.VarChar(64)
+  tenThietBi   String  @map("ten_thiet_bi") @db.VarChar(160)
+  hangSanXuat  String? @map("hang_san_xuat") @db.VarChar(80)
+  serialNumber String? @map("serial_number") @db.VarChar(100)
+  tinhTrang    String? @db.VarChar(64)
+
+  mayTinh      MayTinh @relation(fields: [mayTinhId], references: [id], onDelete: Cascade)
+
+  @@index([mayTinhId])
+  @@map("thiet_bi_ngoai_vi")
+}
+
+model LienKetTaiSan {
+  id              String   @id @default(uuid()) @db.Uuid
+  taiSanNguonId   String   @map("tai_san_nguon_id") @db.Uuid
+  taiSanDichId    String   @map("tai_san_dich_id") @db.Uuid
+  loaiLienKet     String   @map("loai_lien_ket") @db.VarChar(64)
+  ghiChu          String?  @map("ghi_chu") @db.VarChar(300)
+  ngayTao         DateTime @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  taiSanNguon     TaiSan   @relation("LienKetNguon", fields: [taiSanNguonId], references: [id], onDelete: Cascade)
+  taiSanDich      TaiSan   @relation("LienKetDich", fields: [taiSanDichId], references: [id], onDelete: Cascade)
+
+  @@unique([taiSanNguonId, taiSanDichId, loaiLienKet])
+  @@map("lien_ket_tai_san")
+}
+
+model BaoHanh {
+  id            String      @id @default(uuid()) @db.Uuid
+  taiSanId      String      @map("tai_san_id") @db.Uuid
+  nhaCungCapId  String?     @map("nha_cung_cap_id") @db.Uuid
+  soHopDong     String?     @map("so_hop_dong") @db.VarChar(80)
+  ngayBatDau    DateTime    @map("ngay_bat_dau") @db.Timestamptz(6)
+  ngayKetThuc   DateTime    @map("ngay_ket_thuc") @db.Timestamptz(6)
+  dieuKhoan     String?     @map("dieu_khoan") @db.Text
+  ngayTao       DateTime    @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  taiSan        TaiSan      @relation(fields: [taiSanId], references: [id], onDelete: Cascade)
+  nhaCungCap    NhaCungCap? @relation(fields: [nhaCungCapId], references: [id], onDelete: SetNull)
+
+  @@index([taiSanId, ngayKetThuc])
+  @@map("bao_hanh")
+}
+
+// ============================================================================
+// 4. VONG DOI TAI SAN (5 BANG)
+// ============================================================================
+
+model BanGiaoTaiSan {
+  id             String    @id @default(uuid()) @db.Uuid
+  taiSanId       String    @map("tai_san_id") @db.Uuid
+  khoaPhongId    String    @map("khoa_phong_id") @db.Uuid
+  nguoiNhan      String    @map("nguoi_nhan") @db.VarChar(120)
+  nguoiGiaoId    String    @map("nguoi_giao_id") @db.Uuid
+  soBienBan      String?   @map("so_bien_ban") @db.VarChar(64)
+  ngayBanGiao    DateTime  @map("ngay_ban_giao") @db.Timestamptz(6)
+  ghiChu         String?   @map("ghi_chu") @db.Text
+  ngayTao        DateTime  @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  taiSan         TaiSan    @relation(fields: [taiSanId], references: [id], onDelete: Restrict)
+  khoaPhong      KhoaPhong @relation(fields: [khoaPhongId], references: [id], onDelete: Restrict)
+
+  @@index([taiSanId])
+  @@map("ban_giao_tai_san")
+}
+
+model DieuChuyenTaiSan {
+  id               String            @id @default(uuid()) @db.Uuid
+  taiSanId         String            @map("tai_san_id") @db.Uuid
+  tuKhoaPhongId    String            @map("tu_khoa_phong_id") @db.Uuid
+  denKhoaPhongId   String            @map("den_khoa_phong_id") @db.Uuid
+  lyDo             String            @db.VarChar(500)
+  trangThai        TrangThaiPheDuyet @default(CHO_DUYET) @map("trang_thai")
+  nguoiDeXuatId    String            @map("nguoi_de_xuat_id") @db.Uuid
+  nguoiPheDuyetId  String?           @map("nguoi_phe_duyet_id") @db.Uuid
+  ngayDieuChuyen   DateTime          @default(now()) @map("ngay_dieu_chuyen") @db.Timestamptz(6)
+
+  taiSan           TaiSan            @relation(fields: [taiSanId], references: [id], onDelete: Restrict)
+  tuKhoaPhong      KhoaPhong         @relation("DieuChuyenTuKhoa", fields: [tuKhoaPhongId], references: [id], onDelete: Restrict)
+  denKhoaPhong     KhoaPhong         @relation("DieuChuyenDenKhoa", fields: [denKhoaPhongId], references: [id], onDelete: Restrict)
+
+  @@index([taiSanId, ngayDieuChuyen])
+  @@map("dieu_chuyen_tai_san")
+}
+
+model LichSuTrangThai {
+  id               String           @id @default(uuid()) @db.Uuid
+  taiSanId         String           @map("tai_san_id") @db.Uuid
+  trangThaiTruoc   TrangThaiTaiSan? @map("trang_thai_truoc")
+  trangThaiSau     TrangThaiTaiSan  @map("trang_thai_sau")
+  lyDo             String?          @map("ly_do") @db.VarChar(500)
+  nguoiThucHienId  String           @map("nguoi_thuc_hien_id") @db.Uuid
+  nguoiPheDuyetId  String?          @map("nguoi_phe_duyet_id") @db.Uuid
+  ngayTao          DateTime         @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  taiSan           TaiSan           @relation(fields: [taiSanId], references: [id], onDelete: Cascade)
+
+  @@index([taiSanId, ngayTao])
+  @@map("lich_su_trang_thai")
+}
+
+model ThuHoiTaiSan {
+  id               String            @id @default(uuid()) @db.Uuid
+  taiSanId         String            @map("tai_san_id") @db.Uuid
+  lyDo             String            @db.VarChar(500)
+  trangThai        TrangThaiPheDuyet @default(CHO_DUYET) @map("trang_thai")
+  nguoiThuHoiId    String            @map("nguoi_thu_hoi_id") @db.Uuid
+  nguoiPheDuyetId  String?           @map("nguoi_phe_duyet_id") @db.Uuid
+  ngayThuHoi       DateTime          @default(now()) @map("ngay_thu_hoi") @db.Timestamptz(6)
+
+  taiSan           TaiSan            @relation(fields: [taiSanId], references: [id], onDelete: Restrict)
+
+  @@index([taiSanId])
+  @@map("thu_hoi_tai_san")
+}
+
+model ThanhLyTaiSan {
+  id               String            @id @default(uuid()) @db.Uuid
+  taiSanId         String            @map("tai_san_id") @db.Uuid
+  lyDo             String            @db.VarChar(500)
+  giaTriThuHoi     Decimal?          @map("gia_tri_thu_hoi") @db.Decimal(14, 2)
+  trangThai        TrangThaiPheDuyet @default(CHO_DUYET) @map("trang_thai")
+  nguoiDeXuatId    String            @map("nguoi_de_xuat_id") @db.Uuid
+  nguoiPheDuyetId  String?           @map("nguoi_phe_duyet_id") @db.Uuid
+  ngayThanhLy      DateTime?         @map("ngay_thanh_ly") @db.Timestamptz(6)
+  ngayTao          DateTime          @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  taiSan           TaiSan            @relation(fields: [taiSanId], references: [id], onDelete: Restrict)
+
+  @@index([taiSanId])
+  @@map("thanh_ly_tai_san")
+}
+
+// ============================================================================
+// 5. BAO TRI, SUA CHUA & HELPDESK (6 BANG)
+// ============================================================================
+
+model KeHoachBaoTri {
+  id            String   @id @default(uuid()) @db.Uuid
+  taiSanId      String   @map("tai_san_id") @db.Uuid
+  tieuDe        String   @map("tieu_de") @db.VarChar(200)
+  chuKyThang    Int      @default(6) @map("chu_ky_thang")
+  ngayKeTiep    DateTime @map("ngay_ke_tiep") @db.Timestamptz(6)
+  checklist     Json?
+  dangKichHoat  Boolean  @default(true) @map("dang_kich_hoat")
+  ngayTao       DateTime @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  taiSan        TaiSan   @relation(fields: [taiSanId], references: [id], onDelete: Cascade)
+
+  @@index([ngayKeTiep])
+  @@map("ke_hoach_bao_tri")
+}
+
+model LichSuBaoTri {
+  id              String   @id @default(uuid()) @db.Uuid
+  taiSanId        String   @map("tai_san_id") @db.Uuid
+  noiDung         String   @map("noi_dung") @db.Text
+  ketQua          String   @map("ket_qua") @db.VarChar(120)
+  chiPhi          Decimal  @default(0) @map("chi_phi") @db.Decimal(14, 2)
+  nguoiThucHienId String?  @map("nguoi_thuc_hien_id") @db.Uuid
+  ngayBaoTri      DateTime @default(now()) @map("ngay_bao_tri") @db.Timestamptz(6)
+
+  taiSan          TaiSan   @relation(fields: [taiSanId], references: [id], onDelete: Cascade)
+
+  @@index([taiSanId, ngayBaoTri])
+  @@map("lich_su_bao_tri")
+}
+
+model PhieuSuaChua {
+  id              String         @id @default(uuid()) @db.Uuid
+  maPhieu         String         @unique @map("ma_phieu") @db.VarChar(40)
+  taiSanId        String         @map("tai_san_id") @db.Uuid
+  moTaSuCo        String         @map("mo_ta_su_co") @db.Text
+  nguyenNhan      String?        @db.Text
+  bienPhapXuLy    String?        @map("bien_phap_xu_ly") @db.Text
+  trangThai       TrangThaiPhieu @default(MOI_TAO) @map("trang_thai")
+  mucDoUuTien     MucDoQuanTrong @default(TRUNG_BINH) @map("muc_do_uu_tien")
+  kyThuatVienId   String?        @map("ky_thuat_vien_id") @db.Uuid
+  chiPhi          Decimal        @default(0) @map("chi_phi") @db.Decimal(14, 2)
+  hanSla          DateTime?      @map("han_sla") @db.Timestamptz(6)
+  ngayHoanThanh   DateTime?      @map("ngay_hoan_thanh") @db.Timestamptz(6)
+  ngayTao         DateTime       @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  taiSan          TaiSan         @relation(fields: [taiSanId], references: [id], onDelete: Restrict)
+  linhKien        LinhKienThayThe[]
+
+  @@index([taiSanId, trangThai])
+  @@index([ngayTao])
+  @@map("phieu_sua_chua")
+}
+
+model YeuCauHoTro {
+  id              String         @id @default(uuid()) @db.Uuid
+  maYeuCau        String         @unique @map("ma_yeu_cau") @db.VarChar(40)
+  taiSanId        String?        @map("tai_san_id") @db.Uuid
+  tieuDe          String         @map("tieu_de") @db.VarChar(200)
+  moTa            String         @db.Text
+  loaiSuCo        String         @map("loai_su_co") @db.VarChar(80)
+  mucDoUuTien     MucDoQuanTrong @default(TRUNG_BINH) @map("muc_do_uu_tien")
+  trangThai       TrangThaiPhieu @default(MOI_TAO) @map("trang_thai")
+  nguoiTaoId      String         @map("nguoi_tao_id") @db.Uuid
+  kyThuatVienId   String?        @map("ky_thuat_vien_id") @db.Uuid
+  hanSla          DateTime?      @map("han_sla") @db.Timestamptz(6)
+  ngayTao         DateTime       @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+  ngayCapNhat     DateTime       @updatedAt @map("ngay_cap_nhat") @db.Timestamptz(6)
+
+  taiSan          TaiSan?        @relation(fields: [taiSanId], references: [id], onDelete: SetNull)
+  nguoiTao        NguoiDung      @relation("YeuCauNguoiTao", fields: [nguoiTaoId], references: [id], onDelete: Restrict)
+  kyThuatVien     NguoiDung?     @relation("YeuCauKyThuatVien", fields: [kyThuatVienId], references: [id], onDelete: SetNull)
+  binhLuan        BinhLuanHoTro[]
+
+  @@index([trangThai, ngayTao])
+  @@map("yeu_cau_ho_tro")
+}
+
+model BinhLuanHoTro {
+  id            String      @id @default(uuid()) @db.Uuid
+  yeuCauId      String      @map("yeu_cau_id") @db.Uuid
+  nguoiGuiId    String      @map("nguoi_gui_id") @db.Uuid
+  noiDung       String      @map("noi_dung") @db.Text
+  laGhiChuNoiBo Boolean     @default(false) @map("la_ghi_chu_noi_bo")
+  ngayTao       DateTime    @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  yeuCau        YeuCauHoTro @relation(fields: [yeuCauId], references: [id], onDelete: Cascade)
+  nguoiGui      NguoiDung   @relation(fields: [nguoiGuiId], references: [id], onDelete: Restrict)
+
+  @@map("binh_luan_ho_tro")
+}
+
+model LinhKienThayThe {
+  id              String       @id @default(uuid()) @db.Uuid
+  phieuSuaChuaId  String       @map("phieu_sua_chua_id") @db.Uuid
+  tenLinhKien     String       @map("ten_linh_kien") @db.VarChar(160)
+  soLuong         Int          @default(1) @map("so_luong")
+  donGia          Decimal      @default(0) @map("don_gia") @db.Decimal(14, 2)
+  serialMoi       String?      @map("serial_moi") @db.VarChar(100)
+
+  phieuSuaChua    PhieuSuaChua @relation(fields: [phieuSuaChuaId], references: [id], onDelete: Cascade)
+
+  @@map("linh_kien_thay_the")
+}
+
+// ============================================================================
+// 6. PHAN MEM, KIEM KE & GIAM SAT (7 BANG)
+// ============================================================================
+
+model PhanMem {
+  id               String           @id @default(uuid()) @db.Uuid
+  tenPhanMem       String           @map("ten_phan_mem") @db.VarChar(160)
+  nhaPhatHanh      String?          @map("nha_phat_hanh") @db.VarChar(120)
+  duocPhepSuDung   Boolean          @default(true) @map("duoc_phep_su_dung")
+  ngayTao          DateTime         @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  caiDat           PhanMemCaiDat[]
+  banQuyen         BanQuyen[]
+
+  @@unique([tenPhanMem, nhaPhatHanh])
+  @@map("phan_mem")
+}
+
+model PhanMemCaiDat {
+  id            String    @id @default(uuid()) @db.Uuid
+  mayTinhId     String    @map("may_tinh_id") @db.Uuid
+  phanMemId     String    @map("phan_mem_id") @db.Uuid
+  phienBan      String?   @map("phien_ban") @db.VarChar(64)
+  ngayCaiDat    DateTime? @map("ngay_cai_dat") @db.Timestamptz(6)
+  ngayCapNhat   DateTime  @updatedAt @map("ngay_cap_nhat") @db.Timestamptz(6)
+
+  mayTinh       MayTinh   @relation(fields: [mayTinhId], references: [id], onDelete: Cascade)
+  phanMem       PhanMem   @relation(fields: [phanMemId], references: [id], onDelete: Cascade)
+
+  @@unique([mayTinhId, phanMemId])
+  @@map("phan_mem_cai_dat")
+}
+
+model BanQuyen {
+  id                  String    @id @default(uuid()) @db.Uuid
+  phanMemId           String    @map("phan_mem_id") @db.Uuid
+  loaiBanQuyen        String    @map("loai_ban_quyen") @db.VarChar(64)
+  khoaBanQuyenMaHoa   String?   @map("khoa_ban_quyen_ma_hoa") @db.Text
+  soLuongMua          Int       @map("so_luong_mua")
+  soLuongDangDung     Int       @default(0) @map("so_luong_dang_dung")
+  ngayHetHan          DateTime? @map("ngay_het_han") @db.Timestamptz(6)
+  ngayTao             DateTime  @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  phanMem             PhanMem   @relation(fields: [phanMemId], references: [id], onDelete: Cascade)
+
+  @@map("ban_quyen")
+}
+
+model DotKiemKe {
+  id            String          @id @default(uuid()) @db.Uuid
+  maDot         String          @unique @map("ma_dot") @db.VarChar(40)
+  tenDot        String          @map("ten_dot") @db.VarChar(180)
+  khoaPhongId   String?         @map("khoa_phong_id") @db.Uuid
+  ngayBatDau    DateTime        @map("ngay_bat_dau") @db.Timestamptz(6)
+  ngayKetThuc   DateTime        @map("ngay_ket_thuc") @db.Timestamptz(6)
+  trangThai     String          @default("DANG_THUC_HIEN") @map("trang_thai") @db.VarChar(32)
+  ngayTao       DateTime        @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  khoaPhong     KhoaPhong?      @relation(fields: [khoaPhongId], references: [id], onDelete: SetNull)
+  chiTiet       ChiTietKiemKe[]
+
+  @@map("dot_kiem_ke")
+}
+
+model ChiTietKiemKe {
+  id                  String           @id @default(uuid()) @db.Uuid
+  dotKiemKeId         String           @map("dot_kiem_ke_id") @db.Uuid
+  taiSanId            String           @map("tai_san_id") @db.Uuid
+  daKiemKe            Boolean          @default(false) @map("da_kiem_ke")
+  tinhTrangThucTe     TrangThaiTaiSan? @map("tinh_trang_thuc_te")
+  ghiNhanSaiLech      String?          @map("ghi_nhan_sai_lech") @db.VarChar(500)
+  nguoiKiemKeId       String?          @map("nguoi_kiem_ke_id") @db.Uuid
+  thoiGianQuet        DateTime?        @map("thoi_gian_quet") @db.Timestamptz(6)
+
+  dotKiemKe           DotKiemKe        @relation(fields: [dotKiemKeId], references: [id], onDelete: Cascade)
+  taiSan              TaiSan           @relation(fields: [taiSanId], references: [id], onDelete: Cascade)
+
+  @@unique([dotKiemKeId, taiSanId])
+  @@map("chi_tiet_kiem_ke")
+}
+
+model AgentGiamSat {
+  id                String             @id @default(uuid()) @db.Uuid
+  mayTinhId         String             @unique @map("may_tinh_id") @db.Uuid
+  maThietBiAgent    String             @unique @map("ma_thiet_bi_agent") @db.VarChar(80)
+  tokenHash         String             @map("token_hash") @db.VarChar(128)
+  phienBanAgent     String?            @map("phien_ban_agent") @db.VarChar(32)
+  daThuHoi          Boolean            @default(false) @map("da_thu_hoi")
+  heartbeatCuoi     DateTime?          @map("heartbeat_cuoi") @db.Timestamptz(6)
+  ngayTao           DateTime           @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  mayTinh           MayTinh            @relation(fields: [mayTinhId], references: [id], onDelete: Cascade)
+  lichSuHeartbeat   LichSuHeartbeat[]
+
+  @@map("agent_giam_sat")
+}
+
+model LichSuHeartbeat {
+  id          String       @id @default(uuid()) @db.Uuid
+  agentId     String       @map("agent_id") @db.Uuid
+  trangThai   String       @map("trang_thai") @db.VarChar(32)
+  duLieuTomTat Json?       @map("du_lieu_tom_tat")
+  ngayTao     DateTime     @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  agent       AgentGiamSat @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@index([agentId, ngayTao])
+  @@map("lich_su_heartbeat")
+}
+
+// ============================================================================
+// 7. THONG BAO, TEP DINH KEM, NHAT KY & CAU HINH (4 BANG)
+// ============================================================================
+
+model ThongBao {
+  id           String    @id @default(uuid()) @db.Uuid
+  nguoiNhanId  String    @map("nguoi_nhan_id") @db.Uuid
+  tieuDe       String    @map("tieu_de") @db.VarChar(200)
+  noiDung      String    @map("noi_dung") @db.Text
+  mucDo        String    @default("TRUNG_BINH") @map("muc_do") @db.VarChar(32)
+  loai         String    @db.VarChar(64)
+  lienKet      String?   @map("lien_ket") @db.VarChar(300)
+  daDoc        Boolean   @default(false) @map("da_doc")
+  ngayTao      DateTime  @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  nguoiNhan    NguoiDung @relation(fields: [nguoiNhanId], references: [id], onDelete: Cascade)
+
+  @@index([nguoiNhanId, daDoc, ngayTao])
+  @@map("thong_bao")
+}
+
+model TepDinhKem {
+  id           String   @id @default(uuid()) @db.Uuid
+  doiTuong     String   @map("doi_tuong") @db.VarChar(64)
+  doiTuongId   String   @map("doi_tuong_id") @db.Uuid
+  tenTepGoc    String   @map("ten_tep_goc") @db.VarChar(255)
+  duongDan     String   @map("duong_dan") @db.VarChar(500)
+  mimeType     String   @map("mime_type") @db.VarChar(120)
+  kichThuoc    Int      @map("kich_thuoc")
+  sha256       String   @db.VarChar(64)
+  nguoiTaiId   String?  @map("nguoi_tai_id") @db.Uuid
+  ngayTao      DateTime @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  @@index([doiTuong, doiTuongId])
+  @@map("tep_dinh_kem")
+}
+
+model NhatKyHoatDong {
+  id                String       @id @default(uuid()) @db.Uuid
+  nguoiThucHienId   String?      @map("nguoi_thuc_hien_id") @db.Uuid
+  tenNguoiThucHien  String       @map("ten_nguoi_thuc_hien") @db.VarChar(120)
+  hanhDong          String       @map("hanh_dong") @db.VarChar(80)
+  doiTuong          String       @map("doi_tuong") @db.VarChar(80)
+  doiTuongId        String?      @map("doi_tuong_id") @db.VarChar(80)
+  ketQua            KetQuaNhatKy @default(THANH_CONG) @map("ket_qua")
+  requestId         String?      @map("request_id") @db.VarChar(80)
+  diaChiIp          String?      @map("dia_chi_ip") @db.VarChar(64)
+  duLieuTruoc       Json?        @map("du_lieu_truoc")
+  duLieuSau         Json?        @map("du_lieu_sau")
+  ngayTao           DateTime     @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+
+  nguoiThucHien     NguoiDung?   @relation(fields: [nguoiThucHienId], references: [id], onDelete: SetNull)
+
+  @@index([ngayTao, doiTuong])
+  @@index([nguoiThucHienId, ngayTao])
+  @@map("nhat_ky_hoat_dong")
+}
+
+model CauHinhHeThong {
+  id           String   @id @default(uuid()) @db.Uuid
+  khoaCauHinh  String   @unique @map("khoa_cau_hinh") @db.VarChar(100)
+  giaTri       String   @map("gia_tri") @db.Text
+  moTa         String?  @map("mo_ta") @db.VarChar(400)
+  nhom         String   @default("CHUNG") @db.VarChar(64)
+  ngayCapNhat  DateTime @updatedAt @map("ngay_cap_nhat") @db.Timestamptz(6)
+
+  @@map("cau_hinh_he_thong")
+}

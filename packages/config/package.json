@@ -1,0 +1,11 @@
+{
+  "name": "@qltsbv/config",
+  "version": "1.0.0",
+  "private": true,
+  "files": [
+    "tsconfig.base.json",
+    "tsconfig.lib.json",
+    "tsconfig.nestjs.json",
+    "tsconfig.nextjs.json"
+  ]
+}

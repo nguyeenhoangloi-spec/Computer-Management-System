@@ -1,0 +1,69 @@
+import { NHAN_TRANG_THAI_TAI_SAN, type TrangThaiTaiSan } from '@qltsbv/types';
+import { cn } from '@/lib/utils';
+
+const STYLE_BY_STATUS: Record<TrangThaiTaiSan, { bg: string; text: string; dot: string }> = {
+  DANG_SU_DUNG: {
+    bg: 'bg-[var(--success-soft)]',
+    text: 'text-[var(--success)]',
+    dot: 'bg-[var(--success)]',
+  },
+  DU_PHONG: {
+    bg: 'bg-[var(--info-soft)]',
+    text: 'text-[var(--info)]',
+    dot: 'bg-[var(--info)]',
+  },
+  DANG_SUA_CHUA: {
+    bg: 'bg-[var(--warning-soft)]',
+    text: 'text-[var(--warning)]',
+    dot: 'bg-[var(--warning)]',
+  },
+  DANG_BAO_TRI: {
+    bg: 'bg-[var(--primary-soft)]',
+    text: 'text-[var(--primary)]',
+    dot: 'bg-[var(--primary)]',
+  },
+  HU_HONG: {
+    bg: 'bg-[var(--error-soft)]',
+    text: 'text-[var(--error)]',
+    dot: 'bg-[var(--error)]',
+  },
+  CHO_THANH_LY: {
+    bg: 'bg-[var(--bg-subtle)]',
+    text: 'text-[var(--text-secondary)]',
+    dot: 'bg-[var(--text-muted)]',
+  },
+  DA_THANH_LY: {
+    bg: 'bg-[var(--bg-subtle)]',
+    text: 'text-[var(--text-muted)]',
+    dot: 'bg-[var(--text-muted)]',
+  },
+  DA_THU_HOI: {
+    bg: 'bg-[var(--bg-subtle)]',
+    text: 'text-[var(--text-secondary)]',
+    dot: 'bg-[var(--text-secondary)]',
+  },
+};
+
+export function StatusBadge({
+  trangThai,
+  className,
+}: {
+  trangThai: TrangThaiTaiSan;
+  className?: string;
+}) {
+  const style = STYLE_BY_STATUS[trangThai] ?? STYLE_BY_STATUS.DU_PHONG;
+  const nhan = NHAN_TRANG_THAI_TAI_SAN[trangThai] ?? trangThai;
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap',
+        style.bg,
+        style.text,
+        className,
+      )}
+    >
+      {nhan}
+    </span>
+  );
+}

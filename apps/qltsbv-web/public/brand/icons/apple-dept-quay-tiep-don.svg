@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="qt-plinth" x1="20" y1="8" x2="108" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#F5F5F7"/>
+      <stop offset="100%" stop-color="#E5E5EA"/>
+    </linearGradient>
+    <linearGradient id="qt-rim" x1="64" y1="8" x2="64" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#D1D1D6" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#AEAEB2" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="qt-card" x1="24" y1="30" x2="104" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#58585E"/>
+      <stop offset="48%" stop-color="#36363A"/>
+      <stop offset="100%" stop-color="#1D1D1F"/>
+    </linearGradient>
+    <linearGradient id="qt-sheen" x1="24" y1="30" x2="104" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="qt-stand" x1="42" y1="90" x2="86" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8E8E93"/>
+      <stop offset="50%" stop-color="#5A5A60"/>
+      <stop offset="100%" stop-color="#3A3A3E"/>
+    </linearGradient>
+    <filter id="qt-shadow" x="18" y="26" width="92" height="82" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#1D1D1F" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#qt-plinth)"/>
+  <rect x="8.75" y="8.75" width="110.5" height="110.5" rx="27.25" stroke="url(#qt-rim)" stroke-width="1.5"/>
+  <g filter="url(#qt-shadow)">
+    <rect x="24" y="32" width="80" height="54" rx="14" fill="url(#qt-card)"/>
+    <path d="M24 46C24 38.268 30.268 32 38 32H90C97.732 32 104 38.268 104 46V52C80 58 48 58 24 52V46Z" fill="url(#qt-sheen)"/>
+    <rect x="40" y="92" width="48" height="7" rx="3.5" fill="url(#qt-stand)"/>
+  </g>
+  <circle cx="44" cy="54" r="6.5" fill="#F5F5F7"/>
+  <path d="M35 71C35 66.5817 38.5817 63 43 63H45C49.4183 63 53 66.5817 53 71V73H35V71Z" fill="#E5E5EA"/>
+  <rect x="61" y="48" width="30" height="5" rx="2.5" fill="#F5F5F7"/>
+  <rect x="61" y="58" width="22" height="4.5" rx="2.25" fill="#AEAEB2"/>
+  <rect x="61" y="67.5" width="15" height="4" rx="2" fill="#8E8E93"/>
+</svg>

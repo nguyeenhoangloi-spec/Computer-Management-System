@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="qpt-plinth" x1="18" y1="8" x2="110" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#F5F5F7"/>
+      <stop offset="100%" stop-color="#E5E5EA"/>
+    </linearGradient>
+    <linearGradient id="qpt-rim" x1="64" y1="8" x2="64" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.96"/>
+      <stop offset="52%" stop-color="#D2D2D7" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#AEAEB2" stop-opacity="0.46"/>
+    </linearGradient>
+    <linearGradient id="qpt-ti" x1="30" y1="24" x2="98" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#58585E"/>
+      <stop offset="48%" stop-color="#343438"/>
+      <stop offset="100%" stop-color="#1C1C1E"/>
+    </linearGradient>
+    <linearGradient id="qpt-silver" x1="32" y1="24" x2="96" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAFAFC"/>
+      <stop offset="55%" stop-color="#D8D8DF"/>
+      <stop offset="100%" stop-color="#A8A8B0"/>
+    </linearGradient>
+    <linearGradient id="qpt-acc" x1="30" y1="26" x2="98" y2="102" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#188257"/>
+      <stop offset="100%" stop-color="#0C5939"/>
+    </linearGradient>
+    <linearGradient id="qpt-sheen" x1="30" y1="22" x2="88" y2="70" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="qpt-sh" x="14" y="18" width="100" height="98" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="6" stdDeviation="4.8" flood-color="#1D1D1F" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#qpt-plinth)"/>
+  <rect x="8.75" y="8.75" width="110.5" height="110.5" rx="27.25" stroke="url(#qpt-rim)" stroke-width="1.5"/>
+  <g filter="url(#qpt-sh)">
+    <rect x="44" y="23" width="40" height="13" rx="5" fill="url(#qpt-silver)"/>
+    <path d="M51 23V36M59.5 23V36M68.5 23V36M77 23V36" stroke="#8E8E93" stroke-opacity="0.45" stroke-width="1.6"/>
+    <rect x="37" y="39" width="54" height="63" rx="14" fill="url(#qpt-ti)"/>
+    <path d="M37 53C37 45.268 43.268 39 51 39H77C84.732 39 91 45.268 91 53V58C74 64 54 64 37 58V53Z" fill="url(#qpt-sheen)"/>
+    <rect x="44" y="53" width="40" height="34" rx="8" fill="url(#qpt-acc)"/>
+    <rect x="60.5" y="60" width="7" height="20" rx="2.5" fill="#FFFFFF"/>
+    <rect x="54" y="66.5" width="20" height="7" rx="2.5" fill="#FFFFFF"/>
+  </g>
+</svg>

@@ -1,0 +1,512 @@
+'use client';
+
+import {
+  type DashboardTongQuanResponse,
+  type KhoaPhongNode,
+  TRANG_THAI_TAI_SAN,
+} from '@qltsbv/types';
+import { useQuery } from '@tanstack/react-query';
+import { FolderTree, LayoutDashboard } from '@/components/icons/qltsbv-icons';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { SoDoCayBenhVien } from '@/components/so-do/so-do-cay-benh-vien';
+import { Button } from '@/components/ui/button';
+import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { MacSelect } from '@/components/ui/mac-select';
+import { MacSegmentedControl } from '@/components/ui/segmented-control';
+import { goiApi } from '@/lib/api-client';
+import { dinhDangSo, dinhDangTienVnd } from '@/lib/format';
+import { cn } from '@/lib/utils';
+
+const CHART_COLORS = ['#0E6B45', '#0071E3', '#B25000', '#D70015', '#1E8E3E', '#8E8E93'];
+
+interface ChartTooltipEntry {
+  name?: string | number;
+  value?: number | string;
+  color?: string;
+  payload?: {
+    tenKhoaPhong?: string;
+    nhan?: string;
+    fill?: string;
+  };
+}
+
+function MacChartTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: ChartTooltipEntry[];
+  label?: string | number;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const item = payload[0];
+  if (!item) return null;
+  const tieuDe = item.payload?.tenKhoaPhong ?? item.payload?.nhan ?? String(label ?? item.name ?? '');
+  const soLuong = typeof item.value === 'number' ? dinhDangSo(item.value) : String(item.value ?? '0');
+  const mauCham = item.color ?? item.payload?.fill ?? 'var(--primary)';
+
+  return (
+    <div className="mac-glass-popup !rounded-[14px] border border-[var(--border)] px-3.5 py-2.5 text-xs text-[var(--text-primary)]">
+      <p className="max-w-[240px] font-semibold leading-snug text-[var(--text-primary)]">{tieuDe}</p>
+      <p className="mt-1 flex items-center gap-1.5 text-[var(--text-secondary)]">
+        <span
+          aria-hidden="true"
+          className="inline-block h-2 w-2 shrink-0 rounded-full"
+          style={{ backgroundColor: mauCham }}
+        />
+        <span>Số máy:</span>
+        <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">
+          {soLuong}
+        </span>
+      </p>
+    </div>
+  );
+}
+
+function YAxisSingleLineTick({
+  x = 0,
+  y = 0,
+  payload,
+}: {
+  x?: number;
+  y?: number;
+  payload?: { value?: string };
+}) {
+  const raw = String(payload?.value ?? '');
+  const text = raw.length > 24 ? `${raw.slice(0, 23).trimEnd()}…` : raw;
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <text
+        x={-6}
+        y={0}
+        dy={4}
+        textAnchor="end"
+        fill="var(--text-primary)"
+        fontSize={12}
+      >
+        {text}
+      </text>
+    </g>
+  );
+}
+
+export default function TongQuanPage() {
+  const router = useRouter();
+  const [cheDoXem, setCheDoXem] = useState<'so-do' | 'thong-ke'>('so-do');
+  const [dangXemChiTietKhoa, setDangXemChiTietKhoa] = useState(false);
+  const [khoaPhongId, setKhoaPhongId] = useState('');
+  const [khoangNgay, setKhoangNgay] = useState('tat-ca');
+
+  const khoaPhongQuery = useQuery<KhoaPhongNode[]>({
+    queryKey: ['khoa-phong', 'list'],
+    queryFn: () => goiApi<KhoaPhongNode[]>('/khoa-phong'),
+  });
+
+  const dashboardQuery = useQuery<DashboardTongQuanResponse>({
+    queryKey: ['tong-quan', 'dashboard', khoaPhongId, khoangNgay],
+    queryFn: () => {
+      const queryParams = new URLSearchParams();
+      if (khoaPhongId) queryParams.set('khoaPhongId', khoaPhongId);
+      if (khoangNgay === '30') {
+        const tu = new Date(Date.now() - 30 * 24 * 60 * 60_000).toISOString();
+        queryParams.set('tuNgay', tu);
+      } else if (khoangNgay === '90') {
+        const tu = new Date(Date.now() - 90 * 24 * 60 * 60_000).toISOString();
+        queryParams.set('tuNgay', tu);
+      }
+      return goiApi<DashboardTongQuanResponse>(`/tong-quan/dashboard?${queryParams}`);
+    },
+  });
+
+  const data = dashboardQuery.data;
+
+  const kpiChinh = data
+    ? [
+        {
+          nhan: 'Tổng máy',
+          giaTri: dinhDangSo(data.chiSo.tongMayTinh),
+          moTa: `${dinhDangSo(khoaPhongQuery.data?.length ?? 0)} đơn vị`,
+          href: '/may-tinh',
+          tone: 'text-[var(--primary)]',
+        },
+        {
+          nhan: 'Đang dùng',
+          giaTri: dinhDangSo(data.chiSo.dangSuDung),
+          moTa: `${dinhDangSo(data.chiSo.duPhong)} dự phòng`,
+          href: `/may-tinh?trangThai=${TRANG_THAI_TAI_SAN.DANG_SU_DUNG}`,
+          tone: 'text-[var(--success)]',
+        },
+        {
+          nhan: 'Bảo trì · Sửa chữa',
+          giaTri: dinhDangSo(data.chiSo.dangSuaChua + data.chiSo.dangBaoTri),
+          moTa: `${data.chiSo.dangSuaChua} sửa · ${data.chiSo.dangBaoTri} bảo trì`,
+          href: `/may-tinh?trangThai=${TRANG_THAI_TAI_SAN.DANG_SUA_CHUA}`,
+          tone: 'text-[var(--warning)]',
+        },
+        {
+          nhan: 'Cần xử lý',
+          giaTri: dinhDangSo(data.chiSo.sapHetBaoHanh + data.chiSo.canNangCap),
+          moTa: `${data.chiSo.sapHetBaoHanh} hết BH · ${data.chiSo.canNangCap} nâng cấp`,
+          href: '/may-tinh?sapHetBaoHanh=true',
+          tone: 'text-[var(--error)]',
+        },
+      ]
+    : [];
+
+  return (
+    <div className="min-w-0 space-y-5 sm:space-y-6">
+      {!(cheDoXem === 'so-do' && dangXemChiTietKhoa) ? (
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <h1 className="min-w-0 text-[clamp(20px,2vw,26px)] font-semibold tracking-[-0.028em] leading-[1.2] text-[var(--text-primary)]">
+            {cheDoXem === 'so-do' ? 'Bệnh viện Đại học Nam Cần Thơ' : 'Thống kê thiết bị'}
+          </h1>
+
+          <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+            <MacSegmentedControl
+              vaiTro="tablist"
+              nhanAria="Chế độ xem tổng quan"
+              giaTri={cheDoXem}
+              onChange={(next) => {
+                setCheDoXem(next);
+                if (next === 'thong-ke') setDangXemChiTietKhoa(false);
+              }}
+              className="grid w-full grid-cols-2 sm:inline-flex sm:w-fit"
+              danhSach={[
+                {
+                  giaTri: 'so-do',
+                  nhan: 'Sơ đồ tầng',
+                  icon: <FolderTree className="h-3.5 w-3.5 shrink-0" />,
+                },
+                {
+                  giaTri: 'thong-ke',
+                  nhan: 'Thống kê',
+                  icon: <LayoutDashboard className="h-3.5 w-3.5 shrink-0" />,
+                },
+              ]}
+            />
+
+            {cheDoXem === 'thong-ke' ? (
+              <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+                <MacSelect
+                  size="sm"
+                  align="end"
+                  ariaLabel="Lọc theo đơn vị"
+                  value={khoaPhongId}
+                  onChange={setKhoaPhongId}
+                  searchPlaceholder="Tìm đơn vị..."
+                  className="w-full sm:w-auto sm:max-w-[230px]"
+                  options={[
+                    { value: '', label: 'Tất cả đơn vị' },
+                    ...(khoaPhongQuery.data ?? []).map((k) => ({
+                      value: k.id,
+                      label: k.tenKhoaPhong,
+                      meta: `${k.tongMayTinh}`,
+                    })),
+                  ]}
+                />
+
+                <MacSelect
+                  size="sm"
+                  align="end"
+                  ariaLabel="Lọc khoảng thời gian"
+                  value={khoangNgay}
+                  onChange={setKhoangNgay}
+                  searchable={false}
+                  className="w-full sm:w-auto"
+                  options={[
+                    { value: 'tat-ca', label: 'Toàn thời gian' },
+                    { value: '30', label: '30 ngày' },
+                    { value: '90', label: '90 ngày' },
+                  ]}
+                />
+
+                {khoaPhongId || khoangNgay !== 'tat-ca' ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setKhoaPhongId('');
+                      setKhoangNgay('tat-ca');
+                    }}
+                    className="col-span-2 rounded-full sm:col-span-1"
+                  >
+                    Đặt lại
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      <div key={cheDoXem} className="mac-stage-enter">
+        {cheDoXem === 'so-do' ? (
+          <SoDoCayBenhVien onKhoaChonChange={setDangXemChiTietKhoa} />
+        ) : dashboardQuery.isLoading ? (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-24 w-full" />
+              ))}
+            </div>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <Skeleton className="h-80" />
+              <Skeleton className="h-80" />
+            </div>
+          </div>
+        ) : dashboardQuery.isError ? (
+          <ErrorState
+            thongDiep={
+              dashboardQuery.error instanceof Error
+                ? dashboardQuery.error.message
+                : 'Không thể tải dữ liệu thống kê.'
+            }
+            onThuLai={() => void dashboardQuery.refetch()}
+          />
+        ) : data ? (
+          <div className="min-w-0 space-y-4 sm:space-y-5">
+            <section
+              aria-label="Chỉ số điều hành chính"
+              className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
+            >
+              {kpiChinh.map((kpi) => (
+                <button
+                  key={kpi.nhan}
+                  type="button"
+                  onClick={() => router.push(kpi.href)}
+                  className="apple-store-card flex min-w-0 flex-col items-start justify-between p-4 text-left sm:p-5 cursor-pointer"
+                >
+                  <span className="truncate max-w-full text-xs font-medium text-[var(--text-secondary)]">
+                    {kpi.nhan}
+                  </span>
+                  <span
+                    className={cn(
+                      'mt-1.5 text-xl sm:text-2xl font-semibold tracking-tight tabular-nums',
+                      kpi.tone,
+                    )}
+                  >
+                    {kpi.giaTri}
+                  </span>
+                  <span className="mt-1 truncate max-w-full text-[11.5px] sm:text-xs text-[var(--text-muted)]">
+                    {kpi.moTa}
+                  </span>
+                </button>
+              ))}
+            </section>
+            <div className="grid grid-cols-1 gap-3.5 sm:gap-4 xl:grid-cols-3">
+              <div className="mac-card min-w-0 overflow-hidden p-4 sm:p-5 xl:col-span-2">
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                    Theo khoa phòng
+                  </h2>
+                  <span className="text-xs text-[var(--text-muted)]">Top 12</span>
+                </div>
+                {/* Mobile: danh sách thanh ngang gọn gàng, hiển thị trọn tên khoa phòng không chồng chữ */}
+                <ul className="space-y-3 sm:hidden">
+                  {(() => {
+                    const maxSoLuong = Math.max(
+                      1,
+                      ...data.phanBoKhoaPhong.map((item) => item.soLuong),
+                    );
+                    return data.phanBoKhoaPhong.map((item) => {
+                      const pct = Math.max(6, Math.round((item.soLuong / maxSoLuong) * 100));
+                      return (
+                        <li key={item.khoaPhongId} className="space-y-1">
+                          <div className="flex items-baseline justify-between gap-2 text-xs">
+                            <span className="truncate font-medium text-[var(--text-primary)]">
+                              {item.tenKhoaPhong}
+                            </span>
+                            <span className="shrink-0 font-mono font-semibold text-[var(--text-secondary)] tabular-nums">
+                              {dinhDangSo(item.soLuong)}
+                            </span>
+                          </div>
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                            <div
+                              className="h-full rounded-full bg-[var(--primary)]"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </li>
+                      );
+                    });
+                  })()}
+                </ul>
+                {/* Tablet & Desktop: biểu đồ cột ngang Recharts kèm cắt nhãn gọn 1 dòng */}
+                <div className="hidden h-[340px] w-full min-w-0 sm:block">
+                  <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                    <BarChart
+                      data={data.phanBoKhoaPhong}
+                      layout="vertical"
+                      barSize={14}
+                      margin={{ top: 4, right: 16, left: 4, bottom: 4 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
+                      <XAxis
+                        type="number"
+                        allowDecimals={false}
+                        axisLine={{ stroke: 'var(--border)' }}
+                        tickLine={false}
+                        tick={{ fontSize: 12, fill: 'var(--text-secondary)' }}
+                      />
+                      <YAxis
+                        type="category"
+                        dataKey="tenKhoaPhong"
+                        width={186}
+                        interval={0}
+                        axisLine={{ stroke: 'var(--border)' }}
+                        tickLine={false}
+                        tick={<YAxisSingleLineTick />}
+                      />
+                      <Tooltip
+                        cursor={{ fill: 'var(--bg-subtle)', stroke: 'none', radius: 6 }}
+                        content={<MacChartTooltip />}
+                      />
+                      <Bar dataKey="soLuong" name="Số máy" fill="var(--primary)" radius={[0, 6, 6, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="mac-card min-w-0 overflow-hidden p-4 sm:p-5">
+                <h2 className="mb-4 text-sm font-semibold text-[var(--text-primary)]">Tình trạng</h2>
+                <div className="h-56 w-full min-w-0">
+                  <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+                    <PieChart>
+                      <Pie
+                        data={data.phanBoTrangThai}
+                        dataKey="soLuong"
+                        nameKey="nhan"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={48}
+                        outerRadius={78}
+                        paddingAngle={data.phanBoTrangThai.length > 1 ? 2 : 0}
+                        stroke={data.phanBoTrangThai.length > 1 ? 'var(--bg-surface)' : 'none'}
+                        strokeWidth={data.phanBoTrangThai.length > 1 ? 2 : 0}
+                      >
+                        {data.phanBoTrangThai.map((entry, idx) => (
+                          <Cell
+                            key={entry.trangThai}
+                            fill={CHART_COLORS[idx % CHART_COLORS.length]}
+                          />
+                        ))}
+                      </Pie>
+                      <Tooltip content={<MacChartTooltip />} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <ul className="mt-2 space-y-1.5 text-xs">
+                  {data.phanBoTrangThai.map((s, idx) => (
+                    <li key={s.trangThai} className="flex items-center justify-between">
+                      <span className="flex items-center gap-2 text-[var(--text-secondary)]">
+                        <span
+                          className="h-2.5 w-2.5 rounded-[3px]"
+                          style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }}
+                        />
+                        {s.nhan}
+                      </span>
+                      <span className="font-mono font-medium tabular-nums">
+                        {dinhDangSo(s.soLuong)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+              <div className="mac-card p-5">
+                <h3 className="mb-3 text-xs font-semibold text-[var(--text-secondary)]">CPU</h3>
+                <ul className="space-y-2 text-xs">
+                  {data.phanBoCpu.map((item) => (
+                    <li key={item.nhom} className="flex items-center justify-between">
+                      <span>{item.nhom}</span>
+                      <span className="font-mono font-semibold tabular-nums">
+                        {dinhDangSo(item.soLuong)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="mac-card p-5">
+                <h3 className="mb-3 text-xs font-semibold text-[var(--text-secondary)]">
+                  RAM & Tuổi đời
+                </h3>
+                <ul className="space-y-1.5 text-xs">
+                  {data.phanBoRam.map((item) => (
+                    <li key={item.nhom} className="flex items-center justify-between">
+                      <span>RAM {item.nhom}</span>
+                      <span className="font-mono font-semibold tabular-nums">
+                        {dinhDangSo(item.soLuong)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="my-2.5 h-px bg-[var(--border)]" />
+                <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
+                  {data.phanBoTuoiDoi.map((t) => (
+                    <li key={t.nhomTuoi} className="flex items-center justify-between">
+                      <span>Tuổi {t.nhomTuoi}</span>
+                      <span className="font-mono tabular-nums">{dinhDangSo(t.soLuong)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="mac-card p-5">
+                <h3 className="mb-3 text-xs font-semibold text-[var(--text-secondary)]">
+                  Hệ điều hành
+                </h3>
+                <ul className="space-y-2 text-xs">
+                  {data.phanBoHeDieuHanh.map((item) => (
+                    <li key={item.heDieuHanh} className="flex items-center justify-between">
+                      <span className="truncate pr-2">{item.heDieuHanh}</span>
+                      <span className="font-mono font-semibold tabular-nums">
+                        {dinhDangSo(item.soLuong)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="mac-card p-5">
+                <h3 className="mb-3 text-xs font-semibold text-[var(--text-secondary)]">Sửa chữa</h3>
+                {data.suaChuaTheoThang.length === 0 ? (
+                  <p className="text-xs text-[var(--text-muted)]">Chưa có phiếu sửa chữa.</p>
+                ) : (
+                  <ul className="space-y-2 text-xs">
+                    {data.suaChuaTheoThang.slice(-6).map((sc) => (
+                      <li key={sc.thang} className="flex items-center justify-between gap-2">
+                        <span className="font-mono">{sc.thang}</span>
+                        <span className="text-[var(--text-secondary)]">{sc.soPhieu} phiếu</span>
+                        <span className="font-mono font-medium tabular-nums">
+                          {dinhDangTienVnd(sc.chiPhiVnd)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
