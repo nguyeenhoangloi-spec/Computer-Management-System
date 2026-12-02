@@ -610,58 +610,9 @@ p {
   transform: scale(0.975);
 }
 
-/* Nút điều hướng quay lại chuẩn macOS 27: hốc mũi tên đồng tâm, phản hồi theo hướng lùi */
-.mac-back-link {
-  transition:
-    transform var(--duration-press) var(--ease-apple),
-    background-color var(--duration-fast) var(--ease-apple),
-    border-color var(--duration-fast) var(--ease-apple),
-    box-shadow var(--duration-fast) var(--ease-apple);
-}
-
-.mac-back-link-well {
-  transition:
-    background-color var(--duration-fast) var(--ease-apple),
-    color var(--duration-fast) var(--ease-apple);
-}
-
-.mac-back-link-arrow {
-  transition: transform 200ms var(--ease-apple);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .mac-back-link:hover {
-    background-color: var(--bg-surface-hover);
-    border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
-    box-shadow: var(--shadow-card);
-  }
-
-  .mac-back-link:hover .mac-back-link-well {
-    background-color: var(--primary-soft);
-    color: var(--primary);
-  }
-
-  .mac-back-link:hover .mac-back-link-arrow {
-    transform: translate3d(-1.5px, 0, 0);
-  }
-}
-
-.mac-back-link:focus-visible .mac-back-link-well {
-  background-color: var(--primary-soft);
-  color: var(--primary);
-}
-
-.mac-back-link:active {
-  transform: scale(0.975);
-}
-
-.mac-back-link:active .mac-back-link-arrow {
-  transform: translate3d(-2.5px, 0, 0);
-}
-
-@media (prefers-contrast: more) {
-  .mac-back-link {
-    border-color: var(--border-strong);
+    background-color: var(--bg-surface-elevated);
   }
 }
 
@@ -992,8 +943,6 @@ p {
   }
 
   .mac-back-link:active,
-  .mac-back-link:hover .mac-back-link-arrow,
-  .mac-back-link:active .mac-back-link-arrow,
   [data-sonner-toaster].mac-toaster[data-sonner-theme] [data-sonner-toast].mac-toast [data-close-button]:active {
     transform: none !important;
   }

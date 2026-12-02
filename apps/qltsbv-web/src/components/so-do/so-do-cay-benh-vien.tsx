@@ -756,7 +756,7 @@ export function SoDoCayBenhVien({
                 </div>
               </div>
 
-              <div className="shrink-0 self-start sm:self-auto">
+              <div className="hidden shrink-0 sm:block">
                 <MacSegmentedControl
                   nhanAria="Hướng sắp xếp dãy máy tính"
                   giaTri={boCucPhong}
@@ -777,8 +777,13 @@ export function SoDoCayBenhVien({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              {khoaHienTai.phongLamViec.length > 0 ? (
+            <div
+              className={cn(
+                'flex flex-wrap items-center gap-2.5',
+                khoaHienTai.phongLamViec.length > 1 ? 'justify-between' : 'sm:justify-end',
+              )}
+            >
+              {khoaHienTai.phongLamViec.length > 1 ? (
                 <MacSegmentedControl
                   nhanAria="Lọc theo phòng"
                   giaTri={phongLocId}
@@ -797,9 +802,7 @@ export function SoDoCayBenhVien({
                     }),
                   ]}
                 />
-              ) : (
-                <span />
-              )}
+              ) : null}
 
               <div className="relative w-full sm:w-56 sm:shrink-0">
                 <Search
@@ -811,7 +814,7 @@ export function SoDoCayBenhVien({
                   onChange={(e) => setTuKhoaMay(e.target.value)}
                   placeholder="Tìm máy, IP..."
                   aria-label="Tìm máy trong đơn vị"
-                  className="min-h-[34px] rounded-full bg-[var(--bg-surface)] pl-9 text-xs shadow-[var(--shadow-subtle)]"
+                  className="min-h-[40px] sm:min-h-[34px] rounded-full bg-[var(--bg-surface)] pl-9 text-xs shadow-[var(--shadow-subtle)]"
                 />
               </div>
             </div>

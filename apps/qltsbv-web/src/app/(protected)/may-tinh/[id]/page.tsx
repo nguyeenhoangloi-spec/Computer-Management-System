@@ -3,22 +3,25 @@
 import {
   MA_QUYEN,
   NHAN_LOAI_MAY_TINH,
-  NHAN_MUC_DO_QUAN_TRONG,
   NHAN_TRANG_THAI_TAI_SAN,
   type KhoaPhongNode,
   type MayTinhChiTiet,
 } from '@qltsbv/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Building2,
+  ChevronRight,
   Cpu,
   Edit,
   HardDrive,
   History,
   MacIconTile,
+  MapPin,
   Monitor,
   Network,
   QrCode,
   ShieldCheck,
+  UserCheck,
 } from '@/components/icons/qltsbv-icons';
 import { useParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
@@ -115,7 +118,6 @@ export default function ChiTietMayTinhPage() {
   const m = detailQuery.data;
 
   const phongHienThi = rutGonTenPhong(m.viTri.phongLamViec);
-  const chuoiViTri = [m.tenKhoaPhong, m.viTri.tang, phongHienThi].filter(Boolean);
   const hienThiNguoiSuDung =
     m.nguoiSuDung &&
     m.nguoiSuDung.trim().toLowerCase() !== m.tenMay.trim().toLowerCase()
@@ -149,24 +151,36 @@ export default function ChiTietMayTinhPage() {
                 {m.maTaiSan}
               </span>
               <StatusBadge trangThai={m.trangThai} />
-              <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
-                Ưu tiên: {NHAN_MUC_DO_QUAN_TRONG[m.mucDoQuanTrong]}
-              </span>
             </div>
             <h1 className="text-lg font-semibold leading-snug text-[var(--text-primary)]">
               {m.tenMay}
             </h1>
-            <p className="text-sm text-[var(--text-secondary)]">
-              {chuoiViTri.join(' · ')}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-1.5">
+                <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+                <span>{m.tenKhoaPhong}</span>
+              </span>
+              {m.viTri.tang || phongHienThi ? (
+                <span className="inline-flex flex-wrap items-center gap-1">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+                  {m.viTri.tang ? (
+                    <span className="font-medium text-[var(--text-primary)]">{m.viTri.tang}</span>
+                  ) : null}
+                  {m.viTri.tang && phongHienThi ? (
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+                  ) : null}
+                  {phongHienThi ? <span>{phongHienThi}</span> : null}
+                </span>
+              ) : null}
               {hienThiNguoiSuDung ? (
-                <>
-                  {' · '}
+                <span className="inline-flex items-center gap-1.5">
+                  <UserCheck className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                   <span className="font-medium text-[var(--text-primary)]">
                     {hienThiNguoiSuDung}
                   </span>
-                </>
+                </span>
               ) : null}
-            </p>
+            </div>
           </div>
         </div>
 

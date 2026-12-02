@@ -69,32 +69,38 @@ export function InTemQrDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 khong-in">
-          <div className="flex items-center gap-2 text-xs">
-            <span>Kích thước tem:</span>
-            {(['nho', 'vua', 'lon'] as const).map((sz) => (
-              <Button
-                key={sz}
-                type="button"
-                size="sm"
-                variant={kichThuoc === sz ? 'primary' : 'outline'}
-                onClick={() => setKichThuoc(sz)}
-              >
-                {sz === 'nho' ? 'Nhỏ (40×25mm)' : sz === 'vua' ? 'Vừa (60×40mm)' : 'Lớn (80×50mm)'}
-              </Button>
-            ))}
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between khong-in">
+          <div className="flex flex-col gap-1.5 text-xs sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
+            <span className="font-medium text-[var(--text-secondary)]">Kích thước tem:</span>
+            <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+              {(['nho', 'vua', 'lon'] as const).map((sz) => (
+                <Button
+                  key={sz}
+                  type="button"
+                  size="sm"
+                  variant={kichThuoc === sz ? 'primary' : 'outline'}
+                  onClick={() => setKichThuoc(sz)}
+                  className="h-auto flex-col gap-0 px-2 py-1.5 sm:flex-row sm:gap-1 sm:px-3 sm:py-1.5"
+                >
+                  <span>{sz === 'nho' ? 'Nhỏ' : sz === 'vua' ? 'Vừa' : 'Lớn'}</span>
+                  <span className="text-[11px] opacity-80 sm:text-xs">
+                    {sz === 'nho' ? '(40×25)' : sz === 'vua' ? '(60×40)' : '(80×50)'}
+                  </span>
+                </Button>
+              ))}
+            </div>
           </div>
-          <Button type="button" onClick={() => window.print()}>
-            <Printer className="h-4 w-4" />
+          <Button type="button" onClick={() => window.print()} className="w-full sm:w-auto">
+            <Printer className="h-4 w-4" aria-hidden="true" />
             In tem ngay
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 md:grid-cols-3">
           {temList.map((t) => (
             <div
               key={t.maTaiSan}
-              className="flex items-center gap-3 rounded-[var(--radius-6)] border border-[var(--border-strong)] bg-white p-3 text-slate-900"
+              className="flex min-w-0 w-full items-center gap-3 overflow-hidden rounded-[var(--radius-6)] border border-[var(--border-strong)] bg-white p-3 text-slate-900"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -102,15 +108,15 @@ export function InTemQrDialog({
                 alt={`Tem QR ${t.maTaiSan}`}
                 width={kichThuoc === 'nho' ? 68 : kichThuoc === 'vua' ? 84 : 104}
                 height={kichThuoc === 'nho' ? 68 : kichThuoc === 'vua' ? 84 : 104}
-                className="shrink-0"
+                className="shrink-0 max-w-[88px] sm:max-w-none h-auto"
               />
-              <div className="min-w-0 space-y-0.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#0E6B45]">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <p className="truncate text-[10px] font-bold uppercase tracking-wider text-[#0E6B45]">
                   BỆNH VIỆN · QLTSBV
                 </p>
-                <p className="font-mono text-xs font-bold">{t.maTaiSan}</p>
-                <p className="truncate text-[11px] font-medium">{t.tenMay}</p>
-                <p className="truncate text-[10px] text-slate-600">{t.tenKhoaPhong}</p>
+                <p className="truncate font-mono text-xs font-bold">{t.maTaiSan}</p>
+                <p className="truncate text-xs font-medium">{t.tenMay}</p>
+                <p className="truncate text-[11px] text-slate-600">{t.tenKhoaPhong}</p>
               </div>
             </div>
           ))}

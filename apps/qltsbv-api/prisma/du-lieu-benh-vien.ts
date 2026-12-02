@@ -783,7 +783,7 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
   },
 
   // ==========================================================================
-  // TANG 3 (3 don vi - 18 may)
+  // TANG 3 (2 don vi - 13 may)
   // ==========================================================================
   {
     ma: 'KDU',
@@ -838,34 +838,9 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
       },
     ],
   },
-  {
-    ma: 'KNH',
-    ten: 'Khoa Nhi',
-    tang: 3,
-    truongKhoa: 'Trưởng Khoa Nhi',
-    phong: [
-      {
-        maSuffix: 'QUAY',
-        tenPhong: 'Quầy Khoa Nhi',
-        may: [
-          { viTri: 'Quầy Khoa Nhi 1', hostname: 'KNHI-Q01', os: 'WIN11_HOME', mainboard: MB_H510_B },
-          { viTri: 'Quầy Khoa Nhi 2', hostname: 'KNHI-Q02', os: 'WIN11_HOME', mainboard: MB_H510_E },
-          { viTri: 'Quầy Khoa Nhi 3', hostname: 'KNHI-Q03', os: 'WIN11_HOME', mainboard: MB_H510_B },
-          { viTri: 'Quầy Khoa Nhi 4', hostname: 'KNHI-Q04', os: 'WIN11_HOME', mainboard: MB_H510_B2 },
-        ],
-      },
-      {
-        maSuffix: 'SS',
-        tenPhong: 'Phòng Sơ sinh',
-        may: [
-          { viTri: 'Phòng Sơ sinh', hostname: 'KNHI-PSS', os: 'WIN11_HOME', mainboard: MB_H510_B2 },
-        ],
-      },
-    ],
-  },
 
   // ==========================================================================
-  // TANG 4 (3 don vi - 17 may)
+  // TANG 4 (4 don vi - 23 may)
   // ==========================================================================
   {
     ma: 'KGM',
@@ -914,32 +889,9 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
     ],
   },
   {
-    ma: 'KUB',
-    ten: 'Khoa Ung bướu',
-    tang: 4,
-    truongKhoa: 'Trưởng Khoa Ung bướu',
-    phong: [
-      {
-        maSuffix: '01',
-        tenPhong: 'Quầy & Phòng Trưởng khoa Ung bướu',
-        may: [
-          { viTri: 'Quầy Ung bướu 1', hostname: 'KUB-Q01L', os: 'LINUX', mainboard: MB_H510_E },
-          { viTri: 'Quầy Ung bướu 2', hostname: 'KUB-Q01', os: 'WIN11_HOME', mainboard: MB_H510_E },
-          { viTri: 'Quầy Ung bướu 3', hostname: 'KUB-Q03', os: 'WIN11_HOME', mainboard: MB_H510_E },
-          { viTri: 'Quầy Ung bướu 4', hostname: 'KUB-Q04', os: 'WIN11_HOME', mainboard: MB_H510_E },
-          { viTri: 'Trưởng khoa', hostname: 'KUB-TK', os: 'WIN11_HOME', mainboard: MB_H510_E },
-        ],
-      },
-    ],
-  },
-
-  // ==========================================================================
-  // TANG 5 (2 don vi - 11 may)
-  // ==========================================================================
-  {
     ma: 'KNT',
     ten: 'Khoa Nội tổng quát',
-    tang: 5,
+    tang: 4,
     truongKhoa: 'Trưởng Khoa Nội tổng quát',
     phong: [
       {
@@ -959,7 +911,7 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
   {
     ma: 'KTM',
     ten: 'Khoa Tim mạch và Can thiệp tim mạch',
-    tang: 5,
+    tang: 4,
     truongKhoa: 'Trưởng Khoa Tim mạch',
     phong: [
       {
@@ -977,6 +929,54 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
         tenPhong: 'Phòng Can thiệp DSA',
         may: [
           { viTri: 'Phòng DSA', hostname: 'KTM-DSA', os: 'LINUX', mainboard: MB_H510_E },
+        ],
+      },
+    ],
+  },
+
+  // ==========================================================================
+  // TANG 5 (2 don vi - 10 may)
+  // ==========================================================================
+  {
+    ma: 'KNH',
+    ten: 'Khoa Nhi',
+    tang: 5,
+    truongKhoa: 'Trưởng Khoa Nhi',
+    phong: [
+      {
+        maSuffix: 'QUAY',
+        tenPhong: 'Quầy Khoa Nhi',
+        may: [
+          { viTri: 'Quầy Khoa Nhi 1', hostname: 'KNHI-Q01', os: 'WIN11_HOME', mainboard: MB_H510_B },
+          { viTri: 'Quầy Khoa Nhi 2', hostname: 'KNHI-Q02', os: 'WIN11_HOME', mainboard: MB_H510_E },
+          { viTri: 'Quầy Khoa Nhi 3', hostname: 'KNHI-Q03', os: 'WIN11_HOME', mainboard: MB_H510_B },
+          { viTri: 'Quầy Khoa Nhi 4', hostname: 'KNHI-Q04', os: 'WIN11_HOME', mainboard: MB_H510_B2 },
+        ],
+      },
+      {
+        maSuffix: 'SS',
+        tenPhong: 'Phòng Sơ sinh',
+        may: [
+          { viTri: 'Phòng Sơ sinh', hostname: 'KNHI-PSS', os: 'WIN11_HOME', mainboard: MB_H510_B2 },
+        ],
+      },
+    ],
+  },
+  {
+    ma: 'KUB',
+    ten: 'Khoa Ung bướu',
+    tang: 5,
+    truongKhoa: 'Trưởng Khoa Ung bướu',
+    phong: [
+      {
+        maSuffix: '01',
+        tenPhong: 'Quầy & Phòng Trưởng khoa Ung bướu',
+        may: [
+          { viTri: 'Quầy Ung bướu 1', hostname: 'KUB-Q01L', os: 'LINUX', mainboard: MB_H510_E },
+          { viTri: 'Quầy Ung bướu 2', hostname: 'KUB-Q01', os: 'WIN11_HOME', mainboard: MB_H510_E },
+          { viTri: 'Quầy Ung bướu 3', hostname: 'KUB-Q03', os: 'WIN11_HOME', mainboard: MB_H510_E },
+          { viTri: 'Quầy Ung bướu 4', hostname: 'KUB-Q04', os: 'WIN11_HOME', mainboard: MB_H510_E },
+          { viTri: 'Trưởng khoa', hostname: 'KUB-TK', os: 'WIN11_HOME', mainboard: MB_H510_E },
         ],
       },
     ],

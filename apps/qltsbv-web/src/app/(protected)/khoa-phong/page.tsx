@@ -110,7 +110,7 @@ export default function KhoaPhongPage() {
                 <tr>
                   <th className="px-3 py-2.5">Mã khoa</th>
                   <th className="px-3 py-2.5">Tên khoa phòng</th>
-                  <th className="px-3 py-2.5">Vị trí tòa nhà</th>
+                  <th className="px-3 py-2.5">Tầng / Khu vực</th>
                   <th className="px-3 py-2.5">Phụ trách</th>
                   <th className="px-3 py-2.5">Máy tính / Tài sản</th>
                   <th className="px-3 py-2.5">Đang dùng / Sửa / Hỏng</th>
@@ -118,20 +118,26 @@ export default function KhoaPhongPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
-                {(bangQuery.data ?? []).map((kp) => (
+                {(bangQuery.data ?? []).map((kp) => {
+                  const tenToaNhaGon = kp.tenToaNha?.split('—')[0]?.trim() || null;
+                  return (
                   <tr key={kp.id} className="hover:bg-[var(--bg-subtle)]">
                     <td className="px-3 py-2.5 font-mono font-semibold text-[var(--primary)]">
                       {kp.maKhoaPhong}
                     </td>
                     <td className="px-3 py-2.5 font-medium">{kp.tenKhoaPhong}</td>
                     <td className="px-3 py-2.5 text-[var(--text-secondary)]">
-                      {kp.tenToaNha ?? '—'} {kp.tenTang ? `· ${kp.tenTang}` : ''}
+                      {kp.tenTang ? (
+                        <span className="font-medium text-[var(--text-primary)]">{kp.tenTang}</span>
+                      ) : null}
+                      {kp.tenTang && tenToaNhaGon ? ' · ' : ''}
+                      {tenToaNhaGon ?? (!kp.tenTang ? '—' : '')}
                     </td>
                     <td className="px-3 py-2.5">{kp.truongKhoa ?? '—'}</td>
-                    <td className="px-3 py-2.5 font-mono tabular-nums">
+                    <td className="px-3 py-2.5 tabular-nums">
                       {dinhDangSo(kp.tongMayTinh)} / {dinhDangSo(kp.tongTaiSan)}
                     </td>
-                    <td className="px-3 py-2.5 font-mono tabular-nums">
+                    <td className="px-3 py-2.5 tabular-nums">
                       <span className="text-[var(--success)]">{kp.dangSuDung}</span> /{' '}
                       <span className="text-[var(--warning)]">{kp.dangSuaChua}</span> /{' '}
                       <span className="text-[var(--error)]">{kp.huHong}</span>
@@ -150,7 +156,8 @@ export default function KhoaPhongPage() {
                       )}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
               </table>
             </div>

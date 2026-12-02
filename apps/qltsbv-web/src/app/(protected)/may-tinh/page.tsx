@@ -515,7 +515,78 @@ function DanhSachMayTinhNoiDung() {
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Mobile: gom gọn thành 1 hàng cân đối (Thao tác + Thêm máy) */}
+        <div
+          className={cn(
+            'grid gap-2 sm:hidden',
+            coQuyen(MA_QUYEN.TAI_SAN_THEM) ? 'grid-cols-2' : 'grid-cols-1',
+          )}
+        >
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="outline" size="sm" className="w-full">
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" /> Thao tác
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              {coQuyen(MA_QUYEN.TAI_SAN_NHAP_DU_LIEU) ? (
+                <DropdownMenuItem onSelect={() => router.push('/may-tinh/nhap-excel')}>
+                  <Upload className="h-3.5 w-3.5" /> Nhập Excel
+                </DropdownMenuItem>
+              ) : null}
+              {coQuyen(MA_QUYEN.TAI_SAN_XUAT_DU_LIEU) ? (
+                <>
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      void taiXuongFile(
+                        `/may-tinh/xuat?dinhDang=xlsx&khoaPhongId=${khoaPhongId}&trangThai=${trangThai}`,
+                        'danh-sach-may-tinh-qltsbv.xlsx',
+                      )
+                    }
+                  >
+                    <FileSpreadsheet className="h-3.5 w-3.5" /> Xuất Excel (.xlsx)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      void taiXuongFile(
+                        `/may-tinh/xuat?dinhDang=csv&khoaPhongId=${khoaPhongId}&trangThai=${trangThai}`,
+                        'danh-sach-may-tinh-qltsbv.csv',
+                      )
+                    }
+                  >
+                    <Download className="h-3.5 w-3.5" /> Xuất CSV (UTF-8)
+                  </DropdownMenuItem>
+                </>
+              ) : null}
+              <DropdownMenuItem onSelect={() => window.print()}>
+                <Printer className="h-3.5 w-3.5" /> In danh sách
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={danhSach.length === 0}
+                onSelect={() => setMoInQr(true)}
+              >
+                <QrCode className="h-3.5 w-3.5" /> In tem QR
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {coQuyen(MA_QUYEN.TAI_SAN_THEM) ? (
+            <Button
+              type="button"
+              size="sm"
+              className="w-full"
+              onClick={() => {
+                setMaySuaChiTiet(null);
+                setMoFormThem(true);
+              }}
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Thêm máy
+            </Button>
+          ) : null}
+        </div>
+
+        {/* Tablet & Desktop: giữ đầy đủ các nút thao tác trực tiếp */}
+        <div className="hidden sm:flex sm:flex-wrap sm:items-center sm:gap-2">
           {coQuyen(MA_QUYEN.TAI_SAN_NHAP_DU_LIEU) ? (
             <Button asChild variant="secondary" size="sm">
               <Link href="/may-tinh/nhap-excel">
@@ -952,13 +1023,16 @@ function DanhSachMayTinhNoiDung() {
           </div>
 
           {/* Phan trang server-side */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] px-4 py-3 text-xs khong-in">
-            <div className="flex items-center gap-2 text-[var(--text-secondary)]">
-              <span>
-                Trang <strong>{listQuery.data?.trang}</strong> /{' '}
-                <strong>{listQuery.data?.tongTrang}</strong> · Tổng{' '}
-                <strong className="font-mono">{dinhDangSo(listQuery.data?.tongSo)}</strong> máy
-                tính
+          <div className="flex flex-col gap-2.5 border-t border-[var(--border)] px-3.5 py-3 text-xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:px-4 khong-in">
+            <div className="flex items-center justify-between gap-2 text-[var(--text-secondary)] sm:justify-start">
+              <span className="tabular-nums">
+                Trang <strong>{listQuery.data?.trang}</strong>/
+                <strong>{listQuery.data?.tongTrang}</strong>
+                <span className="hidden sm:inline"> · Tổng</span>
+                <span className="sm:hidden"> ·</span>{' '}
+                <strong className="font-mono">{dinhDangSo(listQuery.data?.tongSo)}</strong>{' '}
+                <span className="hidden sm:inline">máy tính</span>
+                <span className="sm:hidden">máy</span>
               </span>
               <MacSelect
                 size="sm"
@@ -969,6 +1043,7 @@ function DanhSachMayTinhNoiDung() {
                   setTrang(1);
                 }}
                 searchable={false}
+                className="shrink-0"
                 options={[
                   { value: '25', label: '25 / trang' },
                   { value: '50', label: '50 / trang' },
@@ -976,11 +1051,12 @@ function DanhSachMayTinhNoiDung() {
                 ]}
               />
             </div>
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                className="w-full sm:w-auto"
                 disabled={trang <= 1}
                 onClick={() => setTrang((p) => Math.max(1, p - 1))}
               >
@@ -990,6 +1066,7 @@ function DanhSachMayTinhNoiDung() {
                 type="button"
                 variant="outline"
                 size="sm"
+                className="w-full sm:w-auto"
                 disabled={trang >= (listQuery.data?.tongTrang ?? 1)}
                 onClick={() => setTrang((p) => p + 1)}
               >

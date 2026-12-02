@@ -27,7 +27,7 @@ export function DialogContent({
       />
       <DialogPrimitive.Content
         className={cn(
-          'mac-glass-surface mac-scroll-clean fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-2xl max-h-[90vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-sheet)] p-6 text-[var(--text-primary)] focus:outline-none',
+          'mac-glass-surface mac-scroll-clean fixed left-1/2 top-1/2 z-50 w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-2xl max-h-[90dvh] overflow-x-hidden overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-sheet)] p-4 sm:p-6 text-[var(--text-primary)] focus:outline-none',
           !khongHieuUng && 'mac-dialog-content',
           className,
         )}
