@@ -14,6 +14,8 @@ import {
   useMemo,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
@@ -99,10 +101,38 @@ interface TangTrongMoHinh {
   huHong: number;
 }
 
-const CAMERA_MAC_DINH: Record<CapXem3D, CameraKienTruc3D> = {
-  'toa-nha': { yawDeg: -32, pitchDeg: 58, zoom: 1 },
-  'san-tang': { yawDeg: -26, pitchDeg: 46, zoom: 1 },
-  'goc-phong': { yawDeg: 32, pitchDeg: 48, zoom: 1 },
+type GocNhinPreset = '3d' | 'mat-tien' | 'tren-cao' | 'bang';
+
+const ZOOM_MIN = 0.55;
+const ZOOM_MAX = 2.8;
+const PITCH_MIN = 0;
+const PITCH_MAX = 76;
+
+const CAMERA_MAC_DINH: Record<CapXem3D, Required<CameraKienTruc3D>> = {
+  'toa-nha': { yawDeg: -32, pitchDeg: 58, zoom: 1, panX: 0, panY: 0 },
+  'san-tang': { yawDeg: -26, pitchDeg: 46, zoom: 1, panX: 0, panY: 0 },
+  'goc-phong': { yawDeg: 32, pitchDeg: 48, zoom: 1, panX: 0, panY: 0 },
+};
+
+const PRESET_CAMERA: Record<CapXem3D, Record<GocNhinPreset, Required<CameraKienTruc3D>>> = {
+  'toa-nha': {
+    '3d': { yawDeg: -32, pitchDeg: 58, zoom: 1, panX: 0, panY: 0 },
+    'mat-tien': { yawDeg: -14, pitchDeg: 72, zoom: 1.08, panX: 0, panY: 16 },
+    'tren-cao': { yawDeg: -42, pitchDeg: 30, zoom: 0.94, panX: 0, panY: 0 },
+    bang: { yawDeg: 0, pitchDeg: 0, zoom: 0.78, panX: 0, panY: 0 },
+  },
+  'san-tang': {
+    '3d': { yawDeg: -26, pitchDeg: 46, zoom: 1, panX: 0, panY: 0 },
+    'mat-tien': { yawDeg: -18, pitchDeg: 66, zoom: 1.12, panX: 0, panY: 8 },
+    'tren-cao': { yawDeg: -12, pitchDeg: 26, zoom: 1.04, panX: 0, panY: 0 },
+    bang: { yawDeg: 0, pitchDeg: 0, zoom: 1.02, panX: 0, panY: 0 },
+  },
+  'goc-phong': {
+    '3d': { yawDeg: 32, pitchDeg: 48, zoom: 1, panX: 0, panY: 0 },
+    'mat-tien': { yawDeg: 24, pitchDeg: 64, zoom: 1.12, panX: 0, panY: 10 },
+    'tren-cao': { yawDeg: 40, pitchDeg: 28, zoom: 1.06, panX: 0, panY: 0 },
+    bang: { yawDeg: 0, pitchDeg: 0, zoom: 1.06, panX: 0, panY: 0 },
+  },
 };
 
 const MAU_NHOM_CHAM: Record<NhomMauKhuVuc, string> = {
@@ -124,6 +154,23 @@ function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
 }
 
+/** Tính góc xoay đích gần nhất theo cung ngắn nhất (tránh xoay ngược cả vòng sau khi đã xoay tự do 360°) */
+function chuanHoaGocGanNhat(hienTai: number, dich: number): number {
+  const diff = ((((dich - hienTai) % 360) + 540) % 360) - 180;
+  return hienTai + diff;
+}
+
+/** Giới hạn phạm vi dịch chuyển khung hình (pan) tỷ lệ theo độ phóng đại để mô hình luôn trong tầm nhìn */
+function gioiHanPan(panX: number, panY: number, zoom: number, width: number, height: number) {
+  const factor = Math.max(0.45, zoom * 0.62);
+  const maxPanX = Math.round(Math.max(180, width * factor));
+  const maxPanY = Math.round(Math.max(160, height * factor));
+  return {
+    panX: clamp(panX, -maxPanX, maxPanX),
+    panY: clamp(panY, -maxPanY, maxPanY),
+  };
+}
+
 export interface MoHinhToaNha3DProps {
   /** Tham số khởi tạo khi nhảy thẳng từ trang Hồ sơ máy tính ("Xem vị trí 3D") */
   khoaMacDinhId?: string | null;
@@ -139,7 +186,8 @@ export function MoHinhToaNha3D({
   const initialCap: CapXem3D = khoaMacDinhId ? 'goc-phong' : 'toa-nha';
   const [capXem, setCapXem] = useState<CapXem3D>(initialCap);
   const [cheDoXepTang, setCheDoXepTang] = useState<'khoi-that' | 'tach-tang'>('khoi-that');
-  const [gocNhinDangChon, setGocNhinDangChon] = useState<'3d' | 'bang'>('3d');
+  const [gocNhinDangChon, setGocNhinDangChon] = useState<GocNhinPreset | null>('3d');
+  const [tuDongXoay, setTuDongXoay] = useState(false);
   const [moBanVeLon, setMoBanVeLon] = useState(false);
   const [laCheDoToi, setLaCheDoToi] = useState(false);
   const [tangThuTuChon, setTangThuTuChon] = useState<number | null>(null);
@@ -149,14 +197,14 @@ export function MoHinhToaNha3D({
   const [phongChonId, setPhongChonId] = useState<string | null>(phongMacDinhId);
   const [mayChonId, setMayChonId] = useState<string | null>(mayMacDinhId);
   const [mayHoverId, setMayHoverId] = useState<string | null>(null);
-  const [dangKeo, setDangKeo] = useState(false);
+  const [cheDoKeo, setCheDoKeo] = useState<'orbit' | 'pan' | null>(null);
 
   // Tìm kiếm định vị nhanh toàn bệnh viện
   const [tuKhoaTim, setTuKhoaTim] = useState('');
   const [tuKhoaDebounce, setTuKhoaDebounce] = useState('');
   const [moGoiYTim, setMoGoiYTim] = useState(false);
 
-  // Sân khấu 3D & Canvas Retina 60 FPS không gây re-render React khi xoay/zoom
+  // Sân khấu 3D & Canvas Retina 60 FPS không gây re-render React khi xoay/zoom/pan
   const [stageNode, setStageNode] = useState<HTMLElement | null>(null);
   const [stageSize, setStageSize] = useState({ width: 780, height: 660 });
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -164,36 +212,62 @@ export function MoHinhToaNha3D({
   const hitKhoaRef = useRef<Array<{ khoaId: string; pts: Diem2D[] }>>([]);
   const hitMayRef = useRef<Array<{ mayId: string; pts: Diem2D[] }>>([]);
 
-  // Tham chiếu trực tiếp DOM để cập nhật nhãn 1:1, đường dẫn & la bàn định hướng ở 60 FPS
+  // Tham chiếu trực tiếp DOM để cập nhật nhãn 1:1, đường dẫn, la bàn & chỉ số zoom (%) ở 60 FPS
   const pinElMapRef = useRef<Map<string, HTMLButtonElement>>(new Map());
   const lineElMapRef = useRef<Map<string, SVGPolylineElement>>(new Map());
   const dotElMapRef = useRef<Map<string, SVGCircleElement>>(new Map());
   const compassRef = useRef<SVGSVGElement | null>(null);
+  const zoomLabelRef = useRef<HTMLSpanElement | null>(null);
 
-  // Trạng thái nội suy giảm chấn camera & tách tầng (chỉ dùng ref, 0 re-render trong rAF)
+  // Trạng thái nội suy giảm chấn camera, quán tính xoay & tự động xoay 360° (chỉ dùng ref, 0 re-render trong rAF)
   const targetAnimRef = useRef({
     yawDeg: CAMERA_MAC_DINH[initialCap].yawDeg,
     pitchDeg: CAMERA_MAC_DINH[initialCap].pitchDeg,
     zoom: CAMERA_MAC_DINH[initialCap].zoom,
+    panX: 0,
+    panY: 0,
     explodeT: 0,
   });
   const currentAnimRef = useRef({
     yawDeg: CAMERA_MAC_DINH[initialCap].yawDeg,
     pitchDeg: CAMERA_MAC_DINH[initialCap].pitchDeg,
     zoom: CAMERA_MAC_DINH[initialCap].zoom,
+    panX: 0,
+    panY: 0,
     explodeT: 0,
   });
+  const velRef = useRef({ yaw: 0, pitch: 0 });
+  const autoOrbitRef = useRef(false);
   const rafIdRef = useRef<number | null>(null);
   const lastFrameTsRef = useRef<number>(0);
+
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchRef = useRef<{
+    startDist: number;
+    startMidX: number;
+    startMidY: number;
+    startZoom: number;
+    startPanX: number;
+    startPanY: number;
+  } | null>(null);
 
   const dragRef = useRef<{
     active: boolean;
     dragging: boolean;
+    mode: 'orbit' | 'pan';
     pointerId: number;
+    button: number;
     startX: number;
     startY: number;
+    lastX: number;
+    lastY: number;
+    lastTs: number;
     startYaw: number;
     startPitch: number;
+    startPanX: number;
+    startPanY: number;
+    velYaw: number;
+    velPitch: number;
   } | null>(null);
 
   useEffect(() => {
@@ -557,10 +631,19 @@ export function MoHinhToaNha3D({
     ctx.imageSmoothingQuality = 'high';
 
     const cur = currentAnimRef.current;
-    const cam: CameraKienTruc3D = { yawDeg: cur.yawDeg, pitchDeg: cur.pitchDeg, zoom: cur.zoom };
+    const cam: CameraKienTruc3D = {
+      yawDeg: cur.yawDeg,
+      pitchDeg: cur.pitchDeg,
+      zoom: cur.zoom,
+      panX: cur.panX,
+      panY: cur.panY,
+    };
 
     if (compassRef.current) {
-      compassRef.current.style.transform = `rotate(${Math.round(cur.yawDeg)}deg)`;
+      compassRef.current.style.transform = `rotate(${cur.yawDeg.toFixed(1)}deg)`;
+    }
+    if (zoomLabelRef.current) {
+      zoomLabelRef.current.textContent = `${Math.round(cur.zoom * 100)}%`;
     }
 
     if (s.capXem === 'toa-nha') {
@@ -622,7 +705,7 @@ export function MoHinhToaNha3D({
     }
   }, [dongBoDomNhan]);
 
-  // Kích hoạt vòng lặp nội suy mượt 60 FPS (tự nghỉ 0% CPU ngay khi camera đứng yên)
+  // Kích hoạt vòng lặp nội suy mượt 60 FPS có quán tính thả chuột & tự động xoay 360° (tự nghỉ 0% CPU khi đứng yên)
   const khoiChayVongLapMuot = useCallback(() => {
     if (rafIdRef.current !== null) return;
     lastFrameTsRef.current = performance.now();
@@ -635,26 +718,61 @@ export function MoHinhToaNha3D({
         typeof window !== 'undefined' &&
         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-      const alpha = reducedMotion ? 1 : 1 - Math.exp(-15 * dt);
       const cur = currentAnimRef.current;
       const tgt = targetAnimRef.current;
+
+      if (reducedMotion && autoOrbitRef.current) {
+        autoOrbitRef.current = false;
+        setTuDongXoay(false);
+      }
+
+      if (autoOrbitRef.current && !reducedMotion) {
+        tgt.yawDeg += 14 * dt;
+        velRef.current.yaw = 0;
+        velRef.current.pitch = 0;
+      } else if (
+        !reducedMotion &&
+        !dragRef.current?.active &&
+        !pinchRef.current &&
+        (Math.abs(velRef.current.yaw) > 0.4 || Math.abs(velRef.current.pitch) > 0.4)
+      ) {
+        const decay = Math.exp(-5.8 * dt);
+        tgt.yawDeg += velRef.current.yaw * dt;
+        tgt.pitchDeg = clamp(tgt.pitchDeg + velRef.current.pitch * dt, PITCH_MIN, PITCH_MAX);
+        velRef.current.yaw *= decay;
+        velRef.current.pitch *= decay;
+        if (Math.abs(velRef.current.yaw) < 0.4) velRef.current.yaw = 0;
+        if (Math.abs(velRef.current.pitch) < 0.4) velRef.current.pitch = 0;
+      } else if (reducedMotion) {
+        velRef.current.yaw = 0;
+        velRef.current.pitch = 0;
+      }
+
+      const alpha = reducedMotion ? 1 : 1 - Math.exp(-15 * dt);
 
       cur.yawDeg += (tgt.yawDeg - cur.yawDeg) * alpha;
       cur.pitchDeg += (tgt.pitchDeg - cur.pitchDeg) * alpha;
       cur.zoom += (tgt.zoom - cur.zoom) * alpha;
+      cur.panX += (tgt.panX - cur.panX) * alpha;
+      cur.panY += (tgt.panY - cur.panY) * alpha;
       cur.explodeT += (tgt.explodeT - cur.explodeT) * alpha;
 
+      const hasInertia = Math.abs(velRef.current.yaw) > 0.4 || Math.abs(velRef.current.pitch) > 0.4;
       const maxDiff = Math.max(
         Math.abs(tgt.yawDeg - cur.yawDeg),
         Math.abs(tgt.pitchDeg - cur.pitchDeg),
         Math.abs(tgt.zoom - cur.zoom) * 40,
+        Math.abs(tgt.panX - cur.panX) * 0.4,
+        Math.abs(tgt.panY - cur.panY) * 0.4,
         Math.abs(tgt.explodeT - cur.explodeT) * 40,
       );
 
-      if (maxDiff < 0.02) {
+      if (!autoOrbitRef.current && !hasInertia && maxDiff < 0.02) {
         cur.yawDeg = tgt.yawDeg;
         cur.pitchDeg = tgt.pitchDeg;
         cur.zoom = tgt.zoom;
+        cur.panX = tgt.panX;
+        cur.panY = tgt.panY;
         cur.explodeT = tgt.explodeT;
         veKhungHienTai();
         rafIdRef.current = null;
@@ -668,20 +786,81 @@ export function MoHinhToaNha3D({
     rafIdRef.current = window.requestAnimationFrame(step);
   }, [veKhungHienTai]);
 
+  const dungTuDongXoay = useCallback(() => {
+    if (autoOrbitRef.current) {
+      autoOrbitRef.current = false;
+      setTuDongXoay(false);
+    }
+  }, []);
+
   // Đặt đích camera mượt (không gọi setState liên tục)
   const datCameraDich = useCallback(
-    (next: Partial<CameraKienTruc3D>) => {
+    (next: Partial<CameraKienTruc3D>, opts?: { ganNhat?: boolean; preset?: GocNhinPreset | null }) => {
+      dungTuDongXoay();
+      velRef.current.yaw = 0;
+      velRef.current.pitch = 0;
       const tgt = targetAnimRef.current;
-      if (typeof next.yawDeg === 'number') tgt.yawDeg = next.yawDeg;
-      if (typeof next.pitchDeg === 'number') {
-        tgt.pitchDeg = next.pitchDeg;
-        setGocNhinDangChon(next.pitchDeg < 18 ? 'bang' : '3d');
+      if (typeof next.yawDeg === 'number') {
+        tgt.yawDeg = opts?.ganNhat ? chuanHoaGocGanNhat(tgt.yawDeg, next.yawDeg) : next.yawDeg;
       }
-      if (typeof next.zoom === 'number') tgt.zoom = next.zoom;
+      if (typeof next.pitchDeg === 'number') {
+        tgt.pitchDeg = clamp(next.pitchDeg, PITCH_MIN, PITCH_MAX);
+      }
+      if (typeof next.zoom === 'number') {
+        tgt.zoom = clamp(next.zoom, ZOOM_MIN, ZOOM_MAX);
+      }
+      if (typeof next.panX === 'number' || typeof next.panY === 'number') {
+        const s = sceneRef.current.stageSize;
+        const clamped = gioiHanPan(
+          next.panX ?? tgt.panX,
+          next.panY ?? tgt.panY,
+          tgt.zoom,
+          s.width,
+          s.height,
+        );
+        tgt.panX = clamped.panX;
+        tgt.panY = clamped.panY;
+      }
+      if (opts && 'preset' in opts) {
+        setGocNhinDangChon(opts.preset ?? null);
+      }
       khoiChayVongLapMuot();
     },
-    [khoiChayVongLapMuot],
+    [dungTuDongXoay, khoiChayVongLapMuot],
   );
+
+  const datPresetGocNhin = useCallback(
+    (preset: GocNhinPreset) => {
+      const cam = PRESET_CAMERA[sceneRef.current.capXem][preset];
+      datCameraDich(cam, { ganNhat: true, preset });
+    },
+    [datCameraDich],
+  );
+
+  const batTatTuDongXoay = useCallback(() => {
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reducedMotion) {
+      autoOrbitRef.current = false;
+      setTuDongXoay(false);
+      return;
+    }
+    const next = !autoOrbitRef.current;
+    autoOrbitRef.current = next;
+    setTuDongXoay(next);
+    velRef.current.yaw = 0;
+    velRef.current.pitch = 0;
+    if (next) {
+      // Nếu đang nhìn phẳng Bằng 2D thì tự nâng nghiêng sang góc 3D để xoay 360° đẹp mắt hơn
+      if (targetAnimRef.current.pitchDeg < 16) {
+        targetAnimRef.current.pitchDeg = CAMERA_MAC_DINH[sceneRef.current.capXem].pitchDeg;
+        targetAnimRef.current.zoom = CAMERA_MAC_DINH[sceneRef.current.capXem].zoom;
+      }
+      setGocNhinDangChon(null);
+      khoiChayVongLapMuot();
+    }
+  }, [khoiChayVongLapMuot]);
 
   // Đồng bộ tham số cảnh mới nhất & vẽ lại khi dữ liệu/hover/kích thước/theme thay đổi
   useEffect(() => {
@@ -722,6 +901,47 @@ export function MoHinhToaNha3D({
     khoiChayVongLapMuot,
   ]);
 
+  // Cuộn chuột / chụm trackpad để phóng to – thu nhỏ hướng đúng về vị trí con trỏ (non-passive để chặn cuộn trang)
+  useEffect(() => {
+    if (!stageNode) return;
+    const xuLyWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      dungTuDongXoay();
+      velRef.current.yaw = 0;
+      velRef.current.pitch = 0;
+
+      const delta = e.deltaMode === 1 ? e.deltaY * 18 : e.deltaY;
+      const sensitivity = e.ctrlKey ? 0.0085 : 0.0022;
+      const factor = Math.exp(-clamp(delta, -140, 140) * sensitivity);
+
+      const tgt = targetAnimRef.current;
+      const z0 = tgt.zoom;
+      const z1 = clamp(Number((z0 * factor).toFixed(3)), ZOOM_MIN, ZOOM_MAX);
+      if (Math.abs(z1 - z0) < 0.001) return;
+
+      const rect = stageNode.getBoundingClientRect();
+      const mx = e.clientX - rect.left - rect.width * 0.5;
+      const my = e.clientY - rect.top - rect.height * 0.5;
+      const ratio = z1 / Math.max(0.1, z0);
+      const nextPan = gioiHanPan(
+        mx - (mx - tgt.panX) * ratio,
+        my - (my - tgt.panY) * ratio,
+        z1,
+        rect.width,
+        rect.height,
+      );
+      tgt.zoom = z1;
+      tgt.panX = nextPan.panX;
+      tgt.panY = nextPan.panY;
+      khoiChayVongLapMuot();
+    };
+
+    stageNode.addEventListener('wheel', xuLyWheel, { passive: false });
+    return () => {
+      stageNode.removeEventListener('wheel', xuLyWheel);
+    };
+  }, [stageNode, dungTuDongXoay, khoiChayVongLapMuot]);
+
   useEffect(() => {
     return () => {
       if (rafIdRef.current !== null) {
@@ -734,19 +954,26 @@ export function MoHinhToaNha3D({
   // Điều hướng 3 cấp: đặt góc nhìn chuẩn ngay + hiệu ứng tiến máy nhẹ (push-in zoom 0.93 -> 1.0) siêu mượt
   const chuyenCapCamera = useCallback(
     (capMoi: CapXem3D) => {
+      dungTuDongXoay();
+      velRef.current.yaw = 0;
+      velRef.current.pitch = 0;
       const def = CAMERA_MAC_DINH[capMoi];
       const cur = currentAnimRef.current;
       const tgt = targetAnimRef.current;
       cur.yawDeg = def.yawDeg;
       cur.pitchDeg = def.pitchDeg;
       cur.zoom = Math.max(0.86, def.zoom - 0.07);
+      cur.panX = 0;
+      cur.panY = 0;
       tgt.yawDeg = def.yawDeg;
       tgt.pitchDeg = def.pitchDeg;
       tgt.zoom = def.zoom;
+      tgt.panX = 0;
+      tgt.panY = 0;
       setGocNhinDangChon('3d');
       khoiChayVongLapMuot();
     },
-    [khoiChayVongLapMuot],
+    [dungTuDongXoay, khoiChayVongLapMuot],
   );
 
   const veToaNha = useCallback(() => {
@@ -789,37 +1016,124 @@ export function MoHinhToaNha3D({
     [tatCaKhoa, vaoGocPhong],
   );
 
-  // Kéo xoay mượt 60 FPS (0 setState trong pointermove!) + hit-testing trực tiếp trên Canvas
+  // Kéo xoay tự do 360° (chuột trái), di chuyển khung hình Pan (chuột phải / giữa / Shift+kéo),
+  // chụm & kéo 2 ngón cảm ứng ở 60 FPS (0 setState trong pointermove!) + hit-testing Canvas
   function xuLyPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
-    if (e.button !== 0) return;
     if ((e.target as HTMLElement).closest('[data-bv3d-hud="true"]')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1 && e.button !== 2) return;
+
+    activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    // Nếu đang chạm 2 ngón → kích hoạt chế độ chụm phóng to/thu nhỏ + dịch khung (Pinch + 2-finger Pan)
+    if (activePointersRef.current.size === 2) {
+      dungTuDongXoay();
+      velRef.current.yaw = 0;
+      velRef.current.pitch = 0;
+      dragRef.current = null;
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const midX = (pts[0].x + pts[1].x) * 0.5;
+      const midY = (pts[0].y + pts[1].y) * 0.5;
+      pinchRef.current = {
+        startDist: Math.max(10, dist),
+        startMidX: midX,
+        startMidY: midY,
+        startZoom: targetAnimRef.current.zoom,
+        startPanX: targetAnimRef.current.panX,
+        startPanY: targetAnimRef.current.panY,
+      };
+      setCheDoKeo('pan');
+      return;
+    }
+
+    const isPanMode = e.button === 2 || e.button === 1 || (e.button === 0 && e.shiftKey);
+    if (e.button === 1) e.preventDefault();
+    velRef.current.yaw = 0;
+    velRef.current.pitch = 0;
     dragRef.current = {
       active: true,
       dragging: false,
+      mode: isPanMode ? 'pan' : 'orbit',
       pointerId: e.pointerId,
+      button: e.button,
       startX: e.clientX,
       startY: e.clientY,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      lastTs: performance.now(),
       startYaw: targetAnimRef.current.yawDeg,
       startPitch: targetAnimRef.current.pitchDeg,
+      startPanX: targetAnimRef.current.panX,
+      startPanY: targetAnimRef.current.panY,
+      velYaw: 0,
+      velPitch: 0,
     };
   }
 
   function xuLyPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
+    if (activePointersRef.current.has(e.pointerId)) {
+      activePointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    // Xử lý chụm 2 ngón (Pinch-Zoom + 2-finger Pan)
+    if (pinchRef.current && activePointersRef.current.size >= 2) {
+      const pts = Array.from(activePointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const midX = (pts[0].x + pts[1].x) * 0.5;
+      const midY = (pts[0].y + pts[1].y) * 0.5;
+      const p = pinchRef.current;
+      const nextZoom = clamp(p.startZoom * (dist / p.startDist), ZOOM_MIN, ZOOM_MAX);
+      const rect = e.currentTarget.getBoundingClientRect();
+      const sMx = p.startMidX - rect.left - rect.width * 0.5;
+      const sMy = p.startMidY - rect.top - rect.height * 0.5;
+      const ratio = nextZoom / Math.max(0.1, p.startZoom);
+      const panAfterZoomX = sMx - (sMx - p.startPanX) * ratio + (midX - p.startMidX);
+      const panAfterZoomY = sMy - (sMy - p.startPanY) * ratio + (midY - p.startMidY);
+      const clampedPan = gioiHanPan(panAfterZoomX, panAfterZoomY, nextZoom, rect.width, rect.height);
+      targetAnimRef.current.zoom = nextZoom;
+      targetAnimRef.current.panX = clampedPan.panX;
+      targetAnimRef.current.panY = clampedPan.panY;
+      khoiChayVongLapMuot();
+      return;
+    }
+
     const d = dragRef.current;
-    if (d && d.active) {
+    if (d && d.active && d.pointerId === e.pointerId) {
       const dx = e.clientX - d.startX;
       const dy = e.clientY - d.startY;
-      if (!d.dragging && Math.hypot(dx, dy) > 5) {
+      if (!d.dragging && Math.hypot(dx, dy) > 4) {
         d.dragging = true;
-        setDangKeo(true);
+        dungTuDongXoay();
+        setCheDoKeo(d.mode);
         e.currentTarget.setPointerCapture(d.pointerId);
       }
       if (d.dragging) {
-        const minZ = capXem === 'san-tang' ? -76 : capXem === 'toa-nha' ? -72 : 8;
-        const maxZ = capXem === 'san-tang' ? 76 : capXem === 'toa-nha' ? 38 : 66;
-        const nextPitch = clamp(d.startPitch - dy * 0.22, 0, 66);
-        targetAnimRef.current.yawDeg = clamp(d.startYaw - dx * 0.28, minZ, maxZ);
-        targetAnimRef.current.pitchDeg = nextPitch;
+        const now = performance.now();
+        const dt = Math.max(0.008, (now - d.lastTs) / 1000);
+        if (d.mode === 'orbit') {
+          const stepDx = e.clientX - d.lastX;
+          const stepDy = e.clientY - d.lastY;
+          const instYaw = clamp((-stepDx * 0.34) / dt, -260, 260);
+          const instPitch = clamp((-stepDy * 0.25) / dt, -140, 140);
+          d.velYaw = d.velYaw * 0.55 + instYaw * 0.45;
+          d.velPitch = d.velPitch * 0.55 + instPitch * 0.45;
+          targetAnimRef.current.yawDeg = d.startYaw - dx * 0.34;
+          targetAnimRef.current.pitchDeg = clamp(d.startPitch - dy * 0.25, PITCH_MIN, PITCH_MAX);
+        } else {
+          const rect = e.currentTarget.getBoundingClientRect();
+          const clampedPan = gioiHanPan(
+            d.startPanX + dx,
+            d.startPanY + dy,
+            targetAnimRef.current.zoom,
+            rect.width,
+            rect.height,
+          );
+          targetAnimRef.current.panX = clampedPan.panX;
+          targetAnimRef.current.panY = clampedPan.panY;
+        }
+        d.lastX = e.clientX;
+        d.lastY = e.clientY;
+        d.lastTs = now;
         khoiChayVongLapMuot();
         return;
       }
@@ -846,20 +1160,34 @@ export function MoHinhToaNha3D({
   }
 
   function xuLyPointerUp(e: ReactPointerEvent<HTMLDivElement>) {
+    activePointersRef.current.delete(e.pointerId);
+    if (pinchRef.current && activePointersRef.current.size < 2) {
+      pinchRef.current = null;
+      setCheDoKeo(null);
+      return;
+    }
+
     const d = dragRef.current;
-    if (!d) return;
+    if (!d || d.pointerId !== e.pointerId) return;
     const wasDragging = d.dragging;
+    const wasLeftClick = d.button === 0;
     if (wasDragging && e.currentTarget.hasPointerCapture(d.pointerId)) {
       e.currentTarget.releasePointerCapture(d.pointerId);
     }
     dragRef.current = null;
-    setDangKeo(false);
+    setCheDoKeo(null);
 
     if (wasDragging) {
-      setGocNhinDangChon(targetAnimRef.current.pitchDeg < 18 ? 'bang' : '3d');
+      if (d.mode === 'orbit' && performance.now() - d.lastTs < 90) {
+        velRef.current.yaw = d.velYaw;
+        velRef.current.pitch = d.velPitch;
+        khoiChayVongLapMuot();
+      }
+      setGocNhinDangChon(targetAnimRef.current.pitchDeg < 14 ? 'bang' : null);
       return;
     }
 
+    if (!wasLeftClick) return;
     if ((e.target as HTMLElement).closest('[data-bv3d-hud="true"]')) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const lx = e.clientX - rect.left;
@@ -880,6 +1208,65 @@ export function MoHinhToaNha3D({
     } else if (capXem === 'goc-phong') {
       const hit = timIdTaiDiem(lx, ly, hitMayRef.current);
       if (hit) setMayChonId(hit.mayId);
+    }
+  }
+
+  // Nhấp đúp trên khoảng trống để phóng cận cảnh 165% về vị trí con trỏ hoặc thu về 100% giữa khung
+  function xuLyDoubleClick(e: ReactMouseEvent<HTMLDivElement>) {
+    if ((e.target as HTMLElement).closest('[data-bv3d-hud="true"]')) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const lx = e.clientX - rect.left;
+    const ly = e.clientY - rect.top;
+
+    // Không tranh chấp khi người dùng nhấp đúp lên đối tượng tầng / khoa / máy
+    if (capXem === 'toa-nha' && timIdTaiDiem(lx, ly, hitTangRef.current)) return;
+    if (capXem === 'san-tang' && timIdTaiDiem(lx, ly, hitKhoaRef.current)) return;
+    if (capXem === 'goc-phong' && timIdTaiDiem(lx, ly, hitMayRef.current)) return;
+
+    const tgt = targetAnimRef.current;
+    if (tgt.zoom > 1.25 || Math.hypot(tgt.panX, tgt.panY) > 24) {
+      datCameraDich({ zoom: 1, panX: 0, panY: 0 });
+    } else {
+      const z1 = 1.65;
+      const mx = lx - rect.width * 0.5;
+      const my = ly - rect.height * 0.5;
+      const ratio = z1 / Math.max(0.1, tgt.zoom);
+      datCameraDich({
+        zoom: z1,
+        panX: mx - (mx - tgt.panX) * ratio,
+        panY: my - (my - tgt.panY) * ratio,
+      });
+    }
+  }
+
+  // Phím tắt điều khiển camera chuyên nghiệp khi sân khấu được focus (mũi tên xoay/nghiêng, +/- zoom, R đặt lại, Space xoay 360°)
+  function xuLyPhimTatSanKhau(e: ReactKeyboardEvent<HTMLElement>) {
+    if (e.target !== e.currentTarget) return;
+    const tgt = targetAnimRef.current;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      datCameraDich({ yawDeg: tgt.yawDeg - 22.5 }, { preset: null });
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      datCameraDich({ yawDeg: tgt.yawDeg + 22.5 }, { preset: null });
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      datCameraDich({ pitchDeg: tgt.pitchDeg - 10 }, { preset: null });
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      datCameraDich({ pitchDeg: tgt.pitchDeg + 10 }, { preset: null });
+    } else if (e.key === '+' || e.key === '=') {
+      e.preventDefault();
+      datCameraDich({ zoom: Number((tgt.zoom * 1.18).toFixed(2)) });
+    } else if (e.key === '-' || e.key === '_') {
+      e.preventDefault();
+      datCameraDich({ zoom: Number((tgt.zoom / 1.18).toFixed(2)) });
+    } else if (e.key === 'r' || e.key === 'R' || e.key === '0') {
+      e.preventDefault();
+      datPresetGocNhin('3d');
+    } else if (e.key === ' ') {
+      e.preventDefault();
+      batTatTuDongXoay();
     }
   }
 
@@ -1060,25 +1447,35 @@ export function MoHinhToaNha3D({
         {/* SÂN KHẤU KIẾN TRÚC 3D RETINA 60 FPS */}
         <section
           ref={setStageNode}
+          tabIndex={0}
+          onKeyDown={xuLyPhimTatSanKhau}
           onPointerDown={xuLyPointerDown}
           onPointerMove={xuLyPointerMove}
           onPointerUp={xuLyPointerUp}
           onPointerCancel={xuLyPointerUp}
+          onDoubleClick={xuLyDoubleClick}
+          onContextMenu={(e) => {
+            if (!(e.target as HTMLElement).closest('[data-bv3d-hud="true"]')) {
+              e.preventDefault();
+            }
+          }}
           onPointerLeave={() => {
-            if (!dangKeo) {
+            if (!cheDoKeo) {
               setTangHoverThuTu(null);
               setKhoaHoverId(null);
               setMayHoverId(null);
             }
           }}
-          aria-label="Sân khấu mô hình kiến trúc 3D bệnh viện"
+          aria-label="Sân khấu mô hình kiến trúc 3D bệnh viện — Kéo chuột trái để xoay 360 độ, cuộn chuột để phóng to thu nhỏ, kéo chuột phải để di chuyển khung hình"
           className={cn(
-            'bv3d-stage relative flex min-h-[440px] sm:min-h-[660px] flex-col items-center justify-center overflow-hidden rounded-[var(--radius-16)] border border-[var(--border)] select-none',
-            dangKeo
-              ? 'cursor-grabbing'
-              : tangHoverThuTu !== null || khoaHoverId !== null || mayHoverId !== null
-                ? 'cursor-pointer'
-                : 'cursor-grab',
+            'bv3d-stage relative flex min-h-[440px] sm:min-h-[660px] flex-col items-center justify-center overflow-hidden rounded-[var(--radius-16)] border border-[var(--border)] select-none touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
+            cheDoKeo === 'pan'
+              ? 'cursor-move'
+              : cheDoKeo === 'orbit'
+                ? 'cursor-grabbing'
+                : tangHoverThuTu !== null || khoaHoverId !== null || mayHoverId !== null
+                  ? 'cursor-pointer'
+                  : 'cursor-grab',
           )}
         >
           {/* Canvas 3D thống nhất cho cả 3 cấp độ (Retina tới 3× DPI) */}
@@ -1093,7 +1490,7 @@ export function MoHinhToaNha3D({
             data-bv3d-hud="true"
             className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap items-start justify-between gap-2 sm:inset-x-4 sm:top-4"
           >
-            {/* Góc trên trái: Chỉ hiện tab chuyển phòng khi vào Cấp 3 có từ 2 phòng trở lên */}
+            {/* Góc trên trái: Tab chuyển phòng (Cấp 3 nhiều phòng) hoặc gợi ý thao tác xoay/zoom gọn gàng */}
             <div>
               {capXem === 'goc-phong' && danhSachPhongTrongKhoa.length > 1 ? (
                 <div className="pointer-events-auto flex max-w-full flex-wrap gap-1.5">
@@ -1119,7 +1516,15 @@ export function MoHinhToaNha3D({
                     );
                   })}
                 </div>
-              ) : null}
+              ) : (
+                <div className="hidden items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-surface)]/78 px-2.5 py-1 text-[11px] text-[var(--text-muted)] backdrop-blur-md md:inline-flex">
+                  <span>Kéo xoay 360°</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Cuộn zoom</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Chuột phải di chuyển</span>
+                </div>
+              )}
             </div>
 
             {/* Góc trên phải: Khối thật / Tách tầng (Cấp 1) hoặc Bản vẽ CAD (Cấp 2 & 3) */}
@@ -1142,7 +1547,7 @@ export function MoHinhToaNha3D({
                   onClick={() => {
                     setCheDoXepTang('tach-tang');
                     if (targetAnimRef.current.pitchDeg < 22) {
-                      datCameraDich(CAMERA_MAC_DINH['toa-nha']);
+                      datPresetGocNhin('3d');
                     }
                   }}
                   className={cn(
@@ -1159,7 +1564,7 @@ export function MoHinhToaNha3D({
               <button
                 type="button"
                 onClick={() => setMoBanVeLon(true)}
-                className="pointer-events-auto inline-flex min-h-[28px] items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-surface)]/88 px-3 py-0.5 text-[11px] font-medium text-[var(--text-primary)] backdrop-blur-md shadow-sm transition-colors hover:border-[var(--primary)] cursor-pointer sm:text-xs"
+                className="pointer-events-auto inline-flex min-h-[28px] items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-surface)]/88 px-3 py-0.5 text-[11px] font-medium text-[var(--text-primary)] backdrop-blur-md shadow-sm transition-colors hover:bg-[var(--bg-surface)] cursor-pointer sm:text-xs"
               >
                 <Eye className="h-3.5 w-3.5 text-[var(--primary)]" />
                 <span>Bản vẽ CAD</span>
@@ -1226,7 +1631,7 @@ export function MoHinhToaNha3D({
                       laDangChon
                         ? 'z-20 border-[var(--primary)] bg-[var(--primary-solid)] text-white shadow-md'
                         : laDangHover
-                          ? 'z-10 border-[var(--primary)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                          ? 'z-10 border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--text-primary)]'
                           : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]',
                     )}
                   >
@@ -1335,8 +1740,8 @@ export function MoHinhToaNha3D({
                     className={cn(
                       'pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-semibold leading-none shadow-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                       isHover
-                        ? 'z-30 border-[var(--primary)] bg-[var(--primary-solid)] text-white shadow-md'
-                        : 'z-10 border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--primary)]',
+                        ? 'z-30 border-transparent bg-[var(--primary-solid)] text-white shadow-md'
+                        : 'z-10 border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]',
                     )}
                   >
                     <span
@@ -1426,7 +1831,7 @@ export function MoHinhToaNha3D({
                       'absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-semibold leading-none shadow-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                       dangChon
                         ? 'z-20 border-white/40 bg-[var(--primary-solid)] text-white'
-                        : 'z-10 border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--primary)]',
+                        : 'z-10 border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]',
                     )}
                   >
                     <span
@@ -1442,33 +1847,31 @@ export function MoHinhToaNha3D({
             </div>
           ) : null}
 
-          {/* La bàn chỉ hướng Mặt tiền Sảnh chính (xoay trực tiếp 60 FPS theo góc camera) */}
-          {capXem !== 'goc-phong' ? (
-            <button
-              type="button"
-              data-bv3d-hud="true"
-              onClick={() => datCameraDich(CAMERA_MAC_DINH[capXem])}
-              title="La bàn định hướng (Bắc ở trên · Mặt tiền Sảnh chính phía dưới · Bấm đặt lại góc chuẩn)"
-              aria-label="Đặt lại hướng nhìn chuẩn theo la bàn"
-              className="mac-glass-surface absolute bottom-3 left-3 z-20 hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] shadow-sm transition-colors hover:border-[var(--primary)] cursor-pointer sm:inline-flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+          {/* La bàn chỉ hướng Mặt tiền Sảnh chính (hiện cả 3 cấp, xoay trực tiếp 60 FPS theo góc camera) */}
+          <button
+            type="button"
+            data-bv3d-hud="true"
+            onClick={() => datPresetGocNhin('3d')}
+            title="La bàn định hướng (Bắc ở trên · Mặt tiền Sảnh chính phía dưới · Bấm đặt lại góc chuẩn)"
+            aria-label="Đặt lại hướng nhìn chuẩn theo la bàn"
+            className="mac-glass-surface absolute bottom-3 left-3 z-20 hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] shadow-sm transition-colors hover:bg-[var(--bg-surface)] cursor-pointer sm:inline-flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+          >
+            <svg
+              ref={compassRef}
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className="transition-none"
             >
-              <svg
-                ref={compassRef}
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-                className="transition-none"
-              >
-                <circle cx="12" cy="12" r="9.5" fill="none" stroke="var(--border-strong)" strokeWidth="1" />
-                <polygon points="12,3.5 14.5,12 12,10.8 9.5,12" fill="var(--primary)" />
-                <polygon points="12,20.5 14.5,12 12,13.2 9.5,12" fill="var(--text-muted)" opacity="0.55" />
-                <circle cx="12" cy="12" r="1.4" fill="var(--bg-surface)" stroke="var(--primary)" strokeWidth="1" />
-              </svg>
-            </button>
-          ) : null}
+              <circle cx="12" cy="12" r="9.5" fill="none" stroke="var(--border-strong)" strokeWidth="1" />
+              <polygon points="12,3.5 14.5,12 12,10.8 9.5,12" fill="var(--primary)" />
+              <polygon points="12,20.5 14.5,12 12,13.2 9.5,12" fill="var(--text-muted)" opacity="0.55" />
+              <circle cx="12" cy="12" r="1.4" fill="var(--bg-surface)" stroke="var(--primary)" strokeWidth="1" />
+            </svg>
+          </button>
 
-          {/* Thanh điều khiển camera kính mờ tối giản phía dưới */}
+          {/* Thanh điều khiển camera kính mờ chuyên nghiệp: 4 góc nhìn chuẩn + Xoay 360° + Zoom % + Đặt lại */}
           <div
             data-bv3d-hud="true"
             className="mac-glass-surface absolute bottom-3 left-1/2 z-20 flex max-w-[calc(100%-16px)] -translate-x-1/2 flex-nowrap items-center gap-0.5 rounded-full border border-[var(--border)] px-1.5 py-0.5 shadow-sm sm:gap-1"
@@ -1476,9 +1879,9 @@ export function MoHinhToaNha3D({
             <button
               type="button"
               aria-pressed={gocNhinDangChon === '3d'}
-              onClick={() => datCameraDich(CAMERA_MAC_DINH[capXem])}
+              onClick={() => datPresetGocNhin('3d')}
               className={cn(
-                'min-h-[28px] whitespace-nowrap rounded-full px-3 text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
+                'min-h-[28px] whitespace-nowrap rounded-full px-2.5 text-xs transition-colors cursor-pointer sm:px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                 gocNhinDangChon === '3d'
                   ? 'bg-[var(--primary-solid)] font-semibold text-white shadow-sm'
                   : 'font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]',
@@ -1488,78 +1891,146 @@ export function MoHinhToaNha3D({
             </button>
             <button
               type="button"
-              aria-pressed={gocNhinDangChon === 'bang'}
-              onClick={() =>
-                datCameraDich({
-                  pitchDeg: 0,
-                  yawDeg: 0,
-                  zoom: capXem === 'toa-nha' ? 0.76 : capXem === 'san-tang' ? 1.02 : 1.06,
-                })
-              }
+              aria-pressed={gocNhinDangChon === 'mat-tien'}
+              onClick={() => datPresetGocNhin('mat-tien')}
               className={cn(
-                'min-h-[28px] whitespace-nowrap rounded-full px-3 text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
+                'hidden min-h-[28px] items-center whitespace-nowrap rounded-full px-2.5 text-xs transition-colors cursor-pointer sm:inline-flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
+                gocNhinDangChon === 'mat-tien'
+                  ? 'bg-[var(--primary-solid)] font-semibold text-white shadow-sm'
+                  : 'font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]',
+              )}
+            >
+              Mặt tiền
+            </button>
+            <button
+              type="button"
+              aria-pressed={gocNhinDangChon === 'tren-cao'}
+              onClick={() => datPresetGocNhin('tren-cao')}
+              className={cn(
+                'hidden min-h-[28px] items-center whitespace-nowrap rounded-full px-2.5 text-xs transition-colors cursor-pointer md:inline-flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
+                gocNhinDangChon === 'tren-cao'
+                  ? 'bg-[var(--primary-solid)] font-semibold text-white shadow-sm'
+                  : 'font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]',
+              )}
+            >
+              Trên cao
+            </button>
+            <button
+              type="button"
+              aria-pressed={gocNhinDangChon === 'bang'}
+              onClick={() => datPresetGocNhin('bang')}
+              className={cn(
+                'min-h-[28px] whitespace-nowrap rounded-full px-2.5 text-xs transition-colors cursor-pointer sm:px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                 gocNhinDangChon === 'bang'
                   ? 'bg-[var(--primary-solid)] font-semibold text-white shadow-sm'
                   : 'font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]',
               )}
             >
-              Bằng 2D
+              <span className="hidden sm:inline">Bằng </span>2D
             </button>
+
             <span className="h-3.5 w-[1px] bg-[var(--border)]" aria-hidden="true" />
+
             <button
               type="button"
-              aria-label="Xoay mô hình sang trái"
-              onClick={() => {
-                const minZ = capXem === 'san-tang' ? -76 : capXem === 'toa-nha' ? -72 : 8;
-                const maxZ = capXem === 'san-tang' ? 76 : capXem === 'toa-nha' ? 38 : 66;
-                datCameraDich({ yawDeg: clamp(targetAnimRef.current.yawDeg - 16, minZ, maxZ) });
-              }}
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+              aria-pressed={tuDongXoay}
+              aria-label={tuDongXoay ? 'Tạm dừng xoay 360 độ' : 'Tự động xoay 360 độ'}
+              title={tuDongXoay ? 'Tạm dừng xoay 360° (Space)' : 'Xoay 360° trình chiếu toàn cảnh (Space)'}
+              onClick={batTatTuDongXoay}
+              className={cn(
+                'inline-flex h-7 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-xs transition-colors cursor-pointer sm:px-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
+                tuDongXoay
+                  ? 'bg-[var(--primary-solid)] font-semibold text-white shadow-sm'
+                  : 'font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]',
+              )}
+            >
+              {tuDongXoay ? (
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+                  <rect x="2" y="1.5" width="3" height="9" rx="0.8" />
+                  <rect x="7" y="1.5" width="3" height="9" rx="0.8" />
+                </svg>
+              ) : (
+                <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+                  <path d="M2.6 1.8a.6.6 0 0 1 .9-.52l7 4.2a.6.6 0 0 1 0 1.04l-7 4.2a.6.6 0 0 1-.9-.52V1.8Z" />
+                </svg>
+              )}
+              <span className="hidden sm:inline">{tuDongXoay ? 'Dừng' : '360°'}</span>
+            </button>
+
+            <span className="h-3.5 w-[1px] bg-[var(--border)]" aria-hidden="true" />
+
+            <button
+              type="button"
+              aria-label="Xoay mô hình 45 độ sang trái"
+              title="Xoay trái 45° (←)"
+              onClick={() =>
+                datCameraDich(
+                  { yawDeg: targetAnimRef.current.yawDeg - 45 },
+                  { preset: null },
+                )
+              }
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
-              aria-label="Xoay mô hình sang phải"
-              onClick={() => {
-                const minZ = capXem === 'san-tang' ? -76 : capXem === 'toa-nha' ? -72 : 8;
-                const maxZ = capXem === 'san-tang' ? 76 : capXem === 'toa-nha' ? 38 : 66;
-                datCameraDich({ yawDeg: clamp(targetAnimRef.current.yawDeg + 16, minZ, maxZ) });
-              }}
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+              aria-label="Xoay mô hình 45 độ sang phải"
+              title="Xoay phải 45° (→)"
+              onClick={() =>
+                datCameraDich(
+                  { yawDeg: targetAnimRef.current.yawDeg + 45 },
+                  { preset: null },
+                )
+              }
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
             >
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
+
             <span className="h-3.5 w-[1px] bg-[var(--border)]" aria-hidden="true" />
+
             <button
               type="button"
               aria-label="Thu nhỏ mô hình"
+              title="Thu nhỏ (−)"
               onClick={() =>
                 datCameraDich({
-                  zoom: clamp(Number((targetAnimRef.current.zoom - 0.14).toFixed(2)), 0.72, 1.48),
+                  zoom: Number((targetAnimRef.current.zoom / 1.22).toFixed(2)),
                 })
               }
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
             >
               −
             </button>
             <button
               type="button"
+              aria-label="Đặt lại tỷ lệ phóng 100% và căn giữa khung hình"
+              title="Bấm đặt lại tỷ lệ 100% và căn giữa"
+              onClick={() => datCameraDich({ zoom: 1, panX: 0, panY: 0 })}
+              className="hidden h-7 min-w-[42px] shrink-0 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer sm:inline-flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+            >
+              <span ref={zoomLabelRef}>100%</span>
+            </button>
+            <button
+              type="button"
               aria-label="Phóng to mô hình"
+              title="Phóng to (+)"
               onClick={() =>
                 datCameraDich({
-                  zoom: clamp(Number((targetAnimRef.current.zoom + 0.14).toFixed(2)), 0.72, 1.48),
+                  zoom: Number((targetAnimRef.current.zoom * 1.22).toFixed(2)),
                 })
               }
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
             >
               +
             </button>
             <button
               type="button"
               aria-label="Đặt lại góc nhìn mặc định"
-              onClick={() => datCameraDich(CAMERA_MAC_DINH[capXem])}
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+              title="Đặt lại góc nhìn chuẩn (R)"
+              onClick={() => datPresetGocNhin('3d')}
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
             </button>
@@ -1708,7 +2179,7 @@ export function MoHinhToaNha3D({
                       className={cn(
                         'flex min-h-[42px] w-full items-center justify-between gap-2 rounded-[var(--radius-10)] border px-2.5 py-1.5 text-left transition-colors cursor-pointer',
                         isHover
-                          ? 'border-[var(--primary)] bg-[var(--primary-soft)]'
+                          ? 'border-transparent bg-[var(--primary-soft)]'
                           : 'border-[var(--border)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)]',
                       )}
                     >
