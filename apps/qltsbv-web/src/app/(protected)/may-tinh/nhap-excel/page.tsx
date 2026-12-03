@@ -2,28 +2,62 @@
 
 import type { KetQuaKiemTraNhapExcel, KetQuaThucHienNhapExcel } from '@qltsbv/types';
 import { CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from '@/components/icons/qltsbv-icons';
-import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { goiApi, taiXuongFile } from '@/lib/api-client';
+import { coOverlayDangMo, dangNhapLieu, laPhimTatBiChan } from '@/lib/keyboard-shortcuts';
+import { quayLaiHoacMacDinh } from '@/lib/lich-su-dieu-huong';
 import { cn } from '@/lib/utils';
 
 export default function NhapExcelMayTinhPage() {
+  const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [dangKiemTra, setDangKiemTra] = useState(false);
   const [dangNhap, setDangNhap] = useState(false);
+  const [dangTaiMau, setDangTaiMau] = useState(false);
+  const dangKiemTraRef = useRef(false);
+  const dangNhapRef = useRef(false);
+  const dangTaiMauRef = useRef(false);
   const [ghiDeTrungLap, setGhiDeTrungLap] = useState(false);
   const [ketQuaKiemTra, setKetQuaKiemTra] = useState<KetQuaKiemTraNhapExcel | null>(null);
   const [ketQuaNhap, setKetQuaNhap] = useState<KetQuaThucHienNhapExcel | null>(null);
   const [moXacNhanNhap, setMoXacNhanNhap] = useState(false);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (laPhimTatBiChan(e)) return;
+      if (e.key !== 'Escape' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (dangNhapLieu(e.target) || coOverlayDangMo()) return;
+      e.preventDefault();
+      quayLaiHoacMacDinh(router, '/may-tinh');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [router]);
+
+  async function xuLyTaiMau() {
+    if (dangTaiMauRef.current) return;
+    dangTaiMauRef.current = true;
+    setDangTaiMau(true);
+    try {
+      await taiXuongFile('/may-tinh/nhap-excel/mau', 'mau-nhap-may-tinh-qltsbv.xlsx');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể tải tệp mẫu');
+    } finally {
+      dangTaiMauRef.current = false;
+      setDangTaiMau(false);
+    }
+  }
+
   async function xuLyKiemTra() {
-    if (!file) return;
+    if (!file || dangKiemTraRef.current) return;
+    dangKiemTraRef.current = true;
     setDangKiemTra(true);
-    setKetQuaNhap(null);
     try {
       const form = new FormData();
       form.append('file', file);
@@ -31,17 +65,20 @@ export default function NhapExcelMayTinhPage() {
         method: 'POST',
         body: form,
       });
+      setKetQuaNhap(null);
       setKetQuaKiemTra(res);
       toast.success(`Đã phân tích ${res.tongDong} dòng dữ liệu.`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Lỗi phân tích tệp Excel');
     } finally {
+      dangKiemTraRef.current = false;
       setDangKiemTra(false);
     }
   }
 
   async function xuLyThucHienNhap() {
-    if (!file) return;
+    if (!file || dangNhapRef.current) return;
+    dangNhapRef.current = true;
     setDangNhap(true);
     try {
       const form = new FormData();
@@ -56,6 +93,7 @@ export default function NhapExcelMayTinhPage() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Nhập dữ liệu thất bại');
     } finally {
+      dangNhapRef.current = false;
       setDangNhap(false);
       setMoXacNhanNhap(false);
     }
@@ -65,7 +103,7 @@ export default function NhapExcelMayTinhPage() {
     <div className="mx-auto max-w-5xl space-y-5">
       <div className="space-y-3">
         <div>
-          <BackLink href="/may-tinh" nhan="Danh sách máy tính" />
+          <BackLink quayLaiThongMinh href="/may-tinh" nhan="Danh sách máy tính" />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -74,9 +112,8 @@ export default function NhapExcelMayTinhPage() {
           <Button
             type="button"
             variant="outline"
-            onClick={() =>
-              void taiXuongFile('/may-tinh/nhap-excel/mau', 'mau-nhap-may-tinh-qltsbv.xlsx')
-            }
+            dangTai={dangTaiMau}
+            onClick={() => void xuLyTaiMau()}
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             File mẫu (.xlsx)
@@ -205,7 +242,7 @@ export default function NhapExcelMayTinhPage() {
         ) : null}
 
         {ketQuaNhap ? (
-          <div className="rounded-[var(--radius-6)] border border-[var(--success)] bg-[var(--success-soft)] p-4 text-xs space-y-1">
+          <div className="rounded-[var(--radius-6)] bg-[var(--success-soft)] p-4 text-xs space-y-1">
             <p className="font-semibold text-[var(--text-primary)]">Kết quả Import dữ liệu:</p>
             <p>
               Tạo mới: <strong>{ketQuaNhap.daTaoMoi}</strong> · Cập nhật ghi đè:{' '}

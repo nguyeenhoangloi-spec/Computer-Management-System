@@ -7,7 +7,7 @@ import { Loader2 } from '@/components/icons/qltsbv-icons';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'mac-btn-glass-press inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-6)] text-sm font-medium focus-visible:outline-2 focus-visible:outline-[var(--primary)] focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none',
+  'mac-btn-glass-press relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-6)] text-sm font-medium focus-visible:outline-2 focus-visible:outline-[var(--primary)] focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none',
   {
     variants: {
       variant: {
@@ -16,7 +16,7 @@ const buttonVariants = cva(
         secondary:
           'bg-[var(--primary-soft)] text-[var(--primary)] hover:opacity-90',
         outline:
-          'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-subtle)] hover:bg-[var(--bg-subtle-hover)]',
+          'bg-[var(--bg-control)] text-[var(--text-primary)] shadow-[var(--shadow-control)] hover:bg-[var(--bg-control-hover)]',
         ghost:
           'text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]',
         destructive:
@@ -63,14 +63,29 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         className={cn(buttonVariants({ variant, size, className }))}
         disabled={disabled || dangTai}
+        aria-busy={dangTai || undefined}
         {...props}
       >
         {asChild ? (
           children
         ) : (
           <>
-            {dangTai ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-            {children}
+            <span
+              className={cn(
+                'inline-flex items-center justify-center gap-2',
+                dangTai && 'invisible',
+              )}
+            >
+              {children}
+            </span>
+            {dangTai ? (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 inline-flex items-center justify-center"
+              >
+                <Loader2 className="h-4 w-4 animate-spin" />
+              </span>
+            ) : null}
           </>
         )}
       </Comp>

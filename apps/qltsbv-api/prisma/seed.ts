@@ -186,11 +186,12 @@ const CAU_HINH_VAI_TRO: Array<{
 ];
 
 function thongTinCpu(cpuStr?: string): { cpu: string; theHe: string; soNhan: number; soLuong: number } {
-  const name = cpuStr ?? 'Intel Core i3-10100';
+  const name = cpuStr ?? 'Intel Core i5-10400 @ 2.90GHz';
   if (name.includes('i7-13700')) return { cpu: name, theHe: 'Gen 13', soNhan: 16, soLuong: 24 };
   if (name.includes('i5-13500')) return { cpu: name, theHe: 'Gen 13', soNhan: 14, soLuong: 20 };
   if (name.includes('i5-12400')) return { cpu: name, theHe: 'Gen 12', soNhan: 6, soLuong: 12 };
   if (name.includes('i5-11400')) return { cpu: name, theHe: 'Gen 11', soNhan: 6, soLuong: 12 };
+  if (name.includes('i5-10400')) return { cpu: name, theHe: 'Gen 10', soNhan: 6, soLuong: 12 };
   return { cpu: name, theHe: 'Gen 10', soNhan: 4, soLuong: 8 };
 }
 
@@ -574,7 +575,7 @@ async function main() {
         const code = `MT-BV-${String(seq).padStart(4, '0')}`;
         const osMeta = OS_META[item.os];
         const cpuInfo = thongTinCpu(item.cpu);
-        const ramGb = item.ramGb ?? (cpuInfo.cpu.includes('i5') || cpuInfo.cpu.includes('i7') ? 16 : 8);
+        const ramGb = item.ramGb ?? 8;
         const hw = hangVaModelTuMainboard(item.mainboard, item.loaiMay);
         const loaiMay = item.loaiMay ?? LoaiMayTinh.MAY_BAN;
         const ncc = nhaCungCapList[seq % nhaCungCapList.length]!;
@@ -585,8 +586,8 @@ async function main() {
             ? new Date(Date.UTC(2026, 11, 18 + (seq % 35)))
             : new Date(Date.UTC(namMua + 3, seq % 12, 1 + (seq % 25)));
 
-        const diskType = item.os === 'LINUX' || ramGb >= 16 ? LoaiOCung.NVME : LoaiOCung.SSD;
-        const diskCap = diskType === LoaiOCung.NVME ? 512 : 256;
+        const diskType = LoaiOCung.SSD;
+        const diskCap = 256;
         const ipCoDinh = item.ipCoDinh ?? null;
         const subnetTang = ipCoDinh ? Number(ipCoDinh.split('.')[2] ?? dv.tang) : dv.tang;
         const macSuffix1 = (seq >> 8).toString(16).padStart(2, '0').toUpperCase();
@@ -639,6 +640,7 @@ async function main() {
                     soKheRam: 2,
                     mainboard: item.mainboard,
                     biosUefi: 'UEFI 2.7',
+                    gpu: 'Intel UHD Graphics 630',
                     tpmPhienBan: '2.0',
                     secureBoot: item.os !== 'LINUX',
                     manHinh: 'Màn hình 24 inch IPS',
@@ -658,7 +660,7 @@ async function main() {
                 oCung: {
                   create: [
                     {
-                      tenOCung: 'Ổ hệ thống 0',
+                      tenOCung: 'Lexar',
                       loaiOCung: diskType,
                       dungLuongGb: diskCap,
                       conTrongGb: Math.floor(diskCap * 0.52),
@@ -669,7 +671,7 @@ async function main() {
                 cardMang: {
                   create: [
                     {
-                      tenAdapter: 'Realtek / Intel Gigabit Ethernet',
+                      tenAdapter: 'Realtek PCIe GbE Family Controller',
                       diaChiIp: ipCoDinh,
                       diaChiMac: `A4:5E:60:C1:${macSuffix1}:${macSuffix2}`,
                       gateway: `10.1.${subnetTang}.1`,

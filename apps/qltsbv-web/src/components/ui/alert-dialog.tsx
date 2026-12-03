@@ -24,10 +24,16 @@ export function ConfirmDestructiveDialog({
   onConfirm: () => void;
 }) {
   return (
-    <AlertDialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <AlertDialogPrimitive.Root
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (dangXuLy) return;
+        onOpenChange(nextOpen);
+      }}
+    >
       <AlertDialogPrimitive.Portal>
-        <AlertDialogPrimitive.Overlay className="mac-dialog-overlay fixed inset-0 z-50 bg-black/22 backdrop-blur-[12px] dark:bg-black/45" />
-        <AlertDialogPrimitive.Content className="mac-glass-surface mac-dialog-content fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-sheet)] p-6 outline-none">
+        <AlertDialogPrimitive.Overlay className="mac-dialog-overlay fixed inset-0 z-[90] bg-black/22 backdrop-blur-[12px] dark:bg-black/45" />
+        <AlertDialogPrimitive.Content className="mac-glass-surface mac-dialog-content fixed left-1/2 top-1/2 z-[90] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-sheet)] p-6 outline-none">
           <AlertDialogPrimitive.Title className="text-base font-semibold text-[var(--text-primary)]">
             {tieuDe}
           </AlertDialogPrimitive.Title>
@@ -44,7 +50,10 @@ export function ConfirmDestructiveDialog({
               type="button"
               variant={bienThe}
               dangTai={dangXuLy}
-              onClick={onConfirm}
+              onClick={() => {
+                if (dangXuLy) return;
+                onConfirm();
+              }}
             >
               {nhanXacNhan}
             </Button>

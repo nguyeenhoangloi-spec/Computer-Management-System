@@ -30,6 +30,27 @@ import {
 } from '../../common/guards/khoa-phong-scope.helper';
 import { PrismaService } from '../../common/prisma/prisma.service';
 
+const TEN_O_CUNG_CHUNG_CHUNG = /^(ổ\s*(hệ\s*thống|phụ|chính)(\s*\d+)?|disk\s*\d+|drive\s*\d+)$/i;
+
+export function dinhDangTomTatOCung(
+  oCung: Array<{ tenOCung?: string | null; loaiOCung: string; dungLuongGb: number }>,
+): string | null {
+  if (oCung.length === 0) return null;
+  return oCung
+    .map((o) => {
+      const coBan = `${o.dungLuongGb}GB ${o.loaiOCung}`;
+      const tenRaw = (o.tenOCung ?? '').trim();
+      if (!tenRaw || TEN_O_CUNG_CHUNG_CHUNG.test(tenRaw)) return coBan;
+      const tenGon = tenRaw
+        .replace(new RegExp(`\\b${o.dungLuongGb}\\s*gb\\b`, 'gi'), '')
+        .replace(new RegExp(`\\b${o.loaiOCung}\\b`, 'gi'), '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return tenGon ? `${coBan} ${tenGon}` : coBan;
+    })
+    .join(' + ');
+}
+
 export interface LocMayTinhParams {
   trang?: number;
   kichThuocTrang?: number;
@@ -221,7 +242,7 @@ export class MayTinhService {
           cauHinh: {
             select: { cpu: true, mainboard: true, ramGb: true, heDieuHanh: true, phienBanOs: true },
           },
-          oCung: { select: { loaiOCung: true, dungLuongGb: true } },
+          oCung: { select: { tenOCung: true, loaiOCung: true, dungLuongGb: true } },
           cardMang: {
             orderBy: { laCardChinh: 'desc' },
             take: 1,
@@ -234,10 +255,7 @@ export class MayTinhService {
     const mocQuaTuoiTruoc = Date.now() - nguong.tuoiDoiToiDaNam * 365 * 24 * 60 * 60_000;
     const danhSach: MayTinhListItem[] = rows.map((mt) => {
       const tongDungLuong = mt.oCung.reduce((sum, o) => sum + o.dungLuongGb, 0);
-      const tomTatOCung =
-        mt.oCung.length > 0
-          ? mt.oCung.map((o) => `${o.dungLuongGb}GB ${o.loaiOCung}`).join(' + ')
-          : null;
+      const tomTatOCung = dinhDangTomTatOCung(mt.oCung);
       const ramGb = mt.cauHinh?.ramGb ?? null;
       const chiCoHdd = mt.oCung.length > 0 && mt.oCung.every((o) => o.loaiOCung === LoaiOCung.HDD);
       const quaTuoiDoi = mt.taiSan.ngayMua ? mt.taiSan.ngayMua.getTime() < mocQuaTuoiTruoc : false;
@@ -367,10 +385,7 @@ export class MayTinhService {
       mainboard: mt.cauHinh?.mainboard ?? null,
       ramGb,
       tongDungLuongLuuTruGb: tongDungLuong || null,
-      tomTatOCung:
-        mt.oCung.length > 0
-          ? mt.oCung.map((o) => `${o.dungLuongGb}GB ${o.loaiOCung}`).join(' + ')
-          : null,
+      tomTatOCung: dinhDangTomTatOCung(mt.oCung),
       heDieuHanh: mt.cauHinh?.heDieuHanh ?? null,
       phienBanOs: mt.cauHinh?.phienBanOs ?? null,
       ipChinh: mt.cardMang[0]?.diaChiIp ?? null,

@@ -419,6 +419,34 @@ export const ChevronRight = taoIcon('ChevronRight', () => (
   <path d="M9.5 6.5L15 12L9.5 17.5" />
 ));
 
+export const ChevronsLeft = taoIcon('ChevronsLeft', () => (
+  <>
+    <path d="M17.75 6.75L12.5 12L17.75 17.25" />
+    <path d="M11.5 6.75L6.25 12L11.5 17.25" />
+  </>
+));
+
+export const ChevronsRight = taoIcon('ChevronsRight', () => (
+  <>
+    <path d="M6.25 6.75L11.5 12L6.25 17.25" />
+    <path d="M12.5 6.75L17.75 12L12.5 17.25" />
+  </>
+));
+
+export const ChevronsDownUp = taoIcon('ChevronsDownUp', () => (
+  <>
+    <path d="M7.5 5.5L12 10L16.5 5.5" />
+    <path d="M7.5 18.5L12 14L16.5 18.5" />
+  </>
+));
+
+export const ChevronsUpDown = taoIcon('ChevronsUpDown', () => (
+  <>
+    <path d="M7.5 9.5L12 5L16.5 9.5" />
+    <path d="M7.5 14.5L12 19L16.5 14.5" />
+  </>
+));
+
 export const ArrowLeft = taoIcon('ArrowLeft', () => (
   <>
     <path d="M19 12H5.5" />
@@ -631,3 +659,78 @@ export const Loader2 = taoIcon('Loader2', () => (
 ));
 
 export const Check = taoIcon('Check', () => <path d="M5.5 12.5L9.8 16.8L18.5 7.8" />);
+
+export const Minus = taoIcon('Minus', () => <path d="M5 12H19" />);
+
+export const Layers = taoIcon('Layers', () => (
+  <>
+    <path
+      d="M12 3.8L20 8L12 12.2L4 8L12 3.8Z"
+      fill="currentColor"
+      fillOpacity="0.18"
+    />
+    <path d="M4 12.3L12 16.5L20 12.3" />
+    <path d="M4 16.3L12 20.5L20 16.3" />
+  </>
+));
+
+export const MapPlan = taoIcon('MapPlan', () => (
+  <>
+    <path
+      d="M3.8 6.2L9.2 4L14.8 6.4L20.2 4.2V17.8L14.8 20L9.2 17.6L3.8 19.8V6.2Z"
+      fill="currentColor"
+      fillOpacity="0.15"
+    />
+    <path d="M9.2 4V17.6M14.8 6.4V20" />
+  </>
+));
+
+export const Orbit = taoIcon('Orbit', () => (
+  <>
+    <path d="M20.2 12A8.2 8.2 0 1 1 17.8 6.2" />
+    <path d="M17.8 3.2V6.6H14.4" />
+    <circle cx="12" cy="12" r="2.2" fill="currentColor" fillOpacity="0.28" />
+  </>
+));
+
+export const Move = taoIcon('Move', () => (
+  <>
+    <path d="M12 3.5V20.5M3.5 12H20.5" />
+    <path d="M9.2 6.2L12 3.5L14.8 6.2" />
+    <path d="M9.2 17.8L12 20.5L14.8 17.8" />
+    <path d="M6.2 9.2L3.5 12L6.2 14.8" />
+    <path d="M17.8 9.2L20.5 12L17.8 14.8" />
+  </>
+));
+
+export const LocateFixed = taoIcon('LocateFixed', () => (
+  <>
+    <circle cx="12" cy="12" r="5.6" fill="currentColor" fillOpacity="0.14" />
+    <circle cx="12" cy="12" r="1.8" fill="currentColor" />
+    <path d="M12 2.8V5.6M12 18.4V21.2M2.8 12H5.6M18.4 12H21.2" />
+  </>
+));
+
+export const Play = taoIcon('Play', () => (
+  <path
+    d="M7.5 5.4C7.5 4.5 8.5 3.9 9.3 4.4L18.4 10.9C19.1 11.4 19.1 12.6 18.4 13.1L9.3 19.6C8.5 20.1 7.5 19.5 7.5 18.6V5.4Z"
+    fill="currentColor"
+    fillOpacity="0.22"
+  />
+));
+
+export const Pause = taoIcon('Pause', () => (
+  <>
+    <rect x="6" y="4.8" width="4" height="14.4" rx="1.4" fill="currentColor" fillOpacity="0.22" />
+    <rect x="14" y="4.8" width="4" height="14.4" rx="1.4" fill="currentColor" fillOpacity="0.22" />
+  </>
+));
+
+export const Keyboard = taoIcon('Keyboard', () => (
+  <>
+    <rect x="2.8" y="5.5" width="18.4" height="13" rx="2.8" fill="currentColor" fillOpacity="0.1" />
+    <path d="M6.5 9.5H6.51M10 9.5H10.01M14 9.5H14.01M17.5 9.5H17.51" />
+    <path d="M7.5 12.5H7.51M11 12.5H11.01M14.5 12.5H14.51M17.5 12.5H17.51" />
+    <path d="M8.5 15.5H15.5" />
+  </>
+));

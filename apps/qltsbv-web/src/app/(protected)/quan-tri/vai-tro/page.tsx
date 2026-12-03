@@ -121,7 +121,12 @@ export default function QuanTriVaiTroPage() {
         </div>
       )}
 
-      <Dialog open={moTao} onOpenChange={setMoTao}>
+      <Dialog
+        open={moTao}
+        onOpenChange={(open) => {
+          if (!taoMutation.isPending) setMoTao(open);
+        }}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Tạo vai trò tùy chỉnh</DialogTitle>
@@ -129,6 +134,7 @@ export default function QuanTriVaiTroPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (taoMutation.isPending) return;
               taoMutation.mutate();
             }}
             className="space-y-3"
@@ -146,7 +152,12 @@ export default function QuanTriVaiTroPage() {
               <Input value={moTa} onChange={(e) => setMoTa(e.target.value)} />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setMoTao(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={taoMutation.isPending}
+                onClick={() => setMoTao(false)}
+              >
                 Hủy
               </Button>
               <Button type="submit" dangTai={taoMutation.isPending}>
@@ -164,7 +175,7 @@ export default function QuanTriVaiTroPage() {
         nhanXacNhan="Xóa vai trò"
         dangXuLy={xoaMutation.isPending}
         onConfirm={() => {
-          if (vaiTroCanXoa) xoaMutation.mutate(vaiTroCanXoa.id);
+          if (vaiTroCanXoa && !xoaMutation.isPending) xoaMutation.mutate(vaiTroCanXoa.id);
         }}
       />
     </div>

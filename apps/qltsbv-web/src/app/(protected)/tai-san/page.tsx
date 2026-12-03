@@ -9,13 +9,14 @@ import { useQuery } from '@tanstack/react-query';
 import { Boxes, Search } from '@/components/icons/qltsbv-icons';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
+import { NavIconButton } from '@/components/ui/nav-icon-button';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangNgay, dinhDangSo } from '@/lib/format';
+import { xuLyEscOTimKiem } from '@/lib/keyboard-shortcuts';
 
 interface TaiSanRow {
   id: string;
@@ -57,6 +58,7 @@ export default function TatCaTaiSanPage() {
         <div className="relative w-full min-w-0 sm:min-w-[220px] sm:flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
           <Input
+            data-phim-tat-tim-kiem="true"
             className="pl-9"
             placeholder="Tìm mã tài sản, tên, serial, người sử dụng..."
             value={timKiem}
@@ -64,6 +66,12 @@ export default function TatCaTaiSanPage() {
               setTimKiem(e.target.value);
               setTrang(1);
             }}
+            onKeyDown={(e) =>
+              xuLyEscOTimKiem(e, timKiem, () => {
+                setTimKiem('');
+                setTrang(1);
+              })
+            }
           />
         </div>
         <MacSelect
@@ -150,28 +158,26 @@ export default function TatCaTaiSanPage() {
             </table>
           </div>
           <div className="flex items-center justify-between border-t border-[var(--border)] px-4 py-3 text-xs">
-            <span>
+            <span className="tabular-nums text-[var(--text-secondary)]">
               Trang {query.data?.trang} / {query.data?.tongTrang}
             </span>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant="outline"
+            <div className="flex items-center gap-2">
+              <NavIconButton
+                huong="lui"
+                nhan="Trang trước"
+                variant="subtle"
                 size="sm"
                 disabled={trang <= 1}
-                onClick={() => setTrang((p) => p - 1)}
-              >
-                Trước
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
+                onClick={() => setTrang((p) => Math.max(1, p - 1))}
+              />
+              <NavIconButton
+                huong="tien"
+                nhan="Trang sau"
+                variant="subtle"
                 size="sm"
                 disabled={trang >= (query.data?.tongTrang ?? 1)}
                 onClick={() => setTrang((p) => p + 1)}
-              >
-                Sau
-              </Button>
+              />
             </div>
           </div>
         </div>

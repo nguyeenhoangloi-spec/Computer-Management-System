@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangNgayGio } from '@/lib/format';
+import { xuLyEscOTimKiem } from '@/lib/keyboard-shortcuts';
 
 interface NguoiDungRow {
   id: string;
@@ -137,9 +138,11 @@ export default function QuanTriNguoiDungPage() {
 
       <div className="rounded-[var(--radius-12)] border border-[var(--border)] bg-[var(--bg-surface)] p-3">
         <Input
+          data-phim-tat-tim-kiem="true"
           placeholder="Tên đăng nhập, họ tên, email..."
           value={timKiem}
           onChange={(e) => setTimKiem(e.target.value)}
+          onKeyDown={(e) => xuLyEscOTimKiem(e, timKiem, () => setTimKiem(''))}
         />
       </div>
 
@@ -236,7 +239,12 @@ export default function QuanTriNguoiDungPage() {
         </div>
       )}
 
-      <Dialog open={moTao} onOpenChange={setMoTao}>
+      <Dialog
+        open={moTao}
+        onOpenChange={(open) => {
+          if (!taoMutation.isPending) setMoTao(open);
+        }}
+      >
         <DialogContent className="max-w-xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -249,6 +257,7 @@ export default function QuanTriNguoiDungPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (taoMutation.isPending || vaiTroIds.length === 0) return;
               taoMutation.mutate();
             }}
             className="space-y-3"
@@ -332,7 +341,12 @@ export default function QuanTriNguoiDungPage() {
             ) : null}
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setMoTao(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={taoMutation.isPending}
+                onClick={() => setMoTao(false)}
+              >
                 Hủy
               </Button>
               <Button type="submit" disabled={vaiTroIds.length === 0} dangTai={taoMutation.isPending}>
@@ -359,7 +373,7 @@ export default function QuanTriNguoiDungPage() {
         bienThe={taiKhoanCanDoiTrangThai?.daKhoa ? 'primary' : 'destructive'}
         dangXuLy={khoaMutation.isPending}
         onConfirm={() => {
-          if (taiKhoanCanDoiTrangThai) {
+          if (taiKhoanCanDoiTrangThai && !khoaMutation.isPending) {
             khoaMutation.mutate({
               id: taiKhoanCanDoiTrangThai.id,
               daKhoa: !taiKhoanCanDoiTrangThai.daKhoa,

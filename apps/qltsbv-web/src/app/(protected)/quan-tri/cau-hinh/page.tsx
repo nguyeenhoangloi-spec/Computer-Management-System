@@ -122,7 +122,7 @@ export default function CauHinhHeThongPage() {
         bienThe="primary"
         dangXuLy={luuMutation.isPending}
         onConfirm={() => {
-          if (cauHinhCanLuu) {
+          if (cauHinhCanLuu && !luuMutation.isPending) {
             luuMutation.mutate({
               khoa: cauHinhCanLuu.item.khoaCauHinh,
               giaTri: cauHinhCanLuu.giaTriMoi,

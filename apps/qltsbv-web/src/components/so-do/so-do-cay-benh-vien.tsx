@@ -10,10 +10,18 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { toast } from 'sonner';
 import {
-  ArrowLeft,
   ChevronRight,
   Columns3,
   Plus,
@@ -32,11 +40,13 @@ import {
 import {
   MA_KHOA_AN_TREN_MO_HINH,
   MO_TA_TANG_3D,
+  THU_TU_KHU_NGOAI,
   layThuTuTangChuan,
 } from '@/components/so-do/bo-cuc-khong-gian-3d';
 import { layIconKhoaPhong } from '@/components/so-do/icon-khoa-phong';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { NavIconButton } from '@/components/ui/nav-icon-button';
 import {
   Dialog,
   DialogContent,
@@ -52,6 +62,18 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
+import {
+  coOverlayDangMo,
+  dangNhapLieu,
+  laPhimTatBiChan,
+  xuLyEscOTimKiem,
+} from '@/lib/keyboard-shortcuts';
+import {
+  dayUrlAnToan,
+  luiVeHoacDieuHuong,
+  taoUrlTuQuery,
+  thayTheUrlAnToan,
+} from '@/lib/lich-su-dieu-huong';
 import { cn } from '@/lib/utils';
 
 export interface CoSoTreeNode {
@@ -114,19 +136,47 @@ export function SoDoCayBenhVien({
 } = {}) {
   const { coQuyen } = useNguoiDungHienTai();
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   const coTheThemMay = coQuyen(MA_QUYEN.TAI_SAN_THEM);
   const coTheSuaMay = coQuyen(MA_QUYEN.MAY_TINH_CAP_NHAT);
   const coTheXoaMay = coQuyen(MA_QUYEN.TAI_SAN_LUU_TRU);
   const coTheQuanLyPhong = coQuyen(MA_QUYEN.KHOA_PHONG_QUAN_LY);
 
-  const [tangThuTuLoc, setTangThuTuLoc] = useState<string>('tat-ca');
+  const urlTangLoc = searchParams.get('tangLoc') ?? 'tat-ca';
+  const urlKhoaCay = searchParams.get('khoaCay');
+  const urlPhongLoc = searchParams.get('phongLoc') ?? 'tat-ca';
+
+  const [tangThuTuLoc, setTangThuTuLoc] = useState<string>(urlTangLoc);
   const [tuKhoaKhoa, setTuKhoaKhoa] = useState('');
-  const [khoaDangChonId, setKhoaDangChonId] = useState<string | null>(null);
+  const [khoaDangChonId, setKhoaDangChonId] = useState<string | null>(urlKhoaCay);
   const [huongChuyen, setHuongChuyen] = useState<'idle' | 'forward' | 'back'>('idle');
-  const [phongLocId, setPhongLocId] = useState<string>('tat-ca');
+  const [phongLocId, setPhongLocId] = useState<string>(urlPhongLoc);
   const [boCucPhong, setBoCucPhong] = useState<'ngang' | 'doc'>('ngang');
   const [tuKhoaMay, setTuKhoaMay] = useState('');
+
+  const taoUrlSoDo = useCallback(
+    (next: { tangLoc?: string; khoaCay?: string | null; phongLoc?: string }) => {
+      const current = new URLSearchParams(
+        typeof window !== 'undefined' ? window.location.search : searchParams.toString(),
+      );
+      const p = new URLSearchParams();
+      const cheDoHienTai = current.get('cheDo') ?? searchParams.get('cheDo');
+      if (cheDoHienTai) p.set('cheDo', cheDoHienTai);
+      const tLoc = next.tangLoc ?? tangThuTuLoc;
+      const kCay = next.khoaCay === undefined ? khoaDangChonId : next.khoaCay;
+      const pLoc = next.phongLoc ?? phongLocId;
+      if (tLoc && tLoc !== 'tat-ca') p.set('tangLoc', tLoc);
+      if (kCay) {
+        p.set('khoaCay', kCay);
+        if (pLoc && pLoc !== 'tat-ca') p.set('phongLoc', pLoc);
+      }
+      return taoUrlTuQuery(pathname, p);
+    },
+    [khoaDangChonId, pathname, phongLocId, searchParams, tangThuTuLoc],
+  );
 
   // Dialog thêm khoa/phòng mới lên tầng
   const [moThemKhoa, setMoThemKhoa] = useState(false);
@@ -178,12 +228,18 @@ export function SoDoCayBenhVien({
       { id: string; toaNhaId: string; tenTang: string; thuTu: number; coKhoa: boolean }
     >();
     const byThuTu = new Map<number, TangTrongCay>();
-    for (let thuTu = 0; thuTu <= 10; thuTu++) {
+    for (let thuTu = THU_TU_KHU_NGOAI; thuTu <= 10; thuTu++) {
       const meta = MO_TA_TANG_3D[thuTu];
       byThuTu.set(thuTu, {
         id: `tang-chuan-${thuTu}`,
         toaNhaId: '',
-        tenTang: meta?.tenTangChuan ?? (thuTu === 0 ? 'Tầng Hầm (B)' : `Tầng ${thuTu}`),
+        tenTang:
+          meta?.tenTangChuan ??
+          (thuTu === THU_TU_KHU_NGOAI
+            ? 'Khu ngoài trời (Gần cổng)'
+            : thuTu === 0
+              ? 'Tầng Hầm (B)'
+              : `Tầng ${thuTu}`),
         thuTu,
         khoaList: [],
       });
@@ -244,7 +300,9 @@ export function SoDoCayBenhVien({
 
     const tangList =
       tatCaKhoa.length > 0
-        ? Array.from(byThuTu.values()).sort((a, b) => a.thuTu - b.thuTu)
+        ? Array.from(byThuTu.values())
+            .filter((t) => t.thuTu >= 0 || t.khoaList.length > 0)
+            .sort((a, b) => a.thuTu - b.thuTu)
         : [];
     const tangDbList = Array.from(dbTangByThuTu.values()).sort((a, b) => a.thuTu - b.thuTu);
 
@@ -282,31 +340,80 @@ export function SoDoCayBenhVien({
     return tang?.khoaList ?? [];
   }, [danhSachTang, khoaHienTai]);
 
+  const viTriCuonSoDoRef = useRef<number>(0);
+  const pendingScrollActionRef = useRef<'none' | 'top' | 'restore'>('none');
+
+  const [prevUrlKeySoDo, setPrevUrlKeySoDo] = useState(
+    `${urlTangLoc}|${urlKhoaCay ?? ''}|${urlPhongLoc}`,
+  );
+  const urlKeySoDo = `${urlTangLoc}|${urlKhoaCay ?? ''}|${urlPhongLoc}`;
+  if (urlKeySoDo !== prevUrlKeySoDo) {
+    setPrevUrlKeySoDo(urlKeySoDo);
+    if (urlTangLoc !== tangThuTuLoc) {
+      setTangThuTuLoc(urlTangLoc);
+    }
+    if (urlKhoaCay !== khoaDangChonId) {
+      setHuongChuyen(urlKhoaCay ? 'forward' : 'back');
+      setKhoaDangChonId(urlKhoaCay);
+      setTuKhoaMay('');
+      setHoveredMay(null);
+    }
+    if (urlPhongLoc !== phongLocId) {
+      setPhongLocId(urlPhongLoc);
+    }
+  }
+
   useEffect(() => {
     onKhoaChonChange?.(Boolean(khoaHienTai));
   }, [khoaHienTai, onKhoaChonChange]);
 
-  function chonKhoaPhong(kpId: string) {
+  const prevKhoaForScrollRef = useRef<string | null>(khoaDangChonId);
+  useLayoutEffect(() => {
+    if (typeof window === 'undefined') return;
+    const prev = prevKhoaForScrollRef.current;
+    prevKhoaForScrollRef.current = khoaDangChonId;
+    const action = pendingScrollActionRef.current;
+    pendingScrollActionRef.current = 'none';
+    if (action === 'top' || (action === 'none' && !prev && khoaDangChonId)) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    } else if (action === 'restore' || (action === 'none' && prev && !khoaDangChonId)) {
+      window.scrollTo({ top: viTriCuonSoDoRef.current, behavior: 'instant' });
+    }
+  }, [khoaDangChonId]);
+
+  function chonKhoaPhong(kpId: string, thayTheLichSu = false) {
+    const dangOLuoi = !khoaDangChonId;
+    if (dangOLuoi && typeof window !== 'undefined') {
+      viTriCuonSoDoRef.current = window.scrollY;
+    }
+    pendingScrollActionRef.current = 'top';
     setHuongChuyen('forward');
     setKhoaDangChonId(kpId);
     setPhongLocId('tat-ca');
     setTuKhoaMay('');
     setHoveredMay(null);
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    onKhoaChonChange?.(true);
+
+    const nextUrl = taoUrlSoDo({ khoaCay: kpId, phongLoc: 'tat-ca' });
+    if (thayTheLichSu || !dangOLuoi) {
+      thayTheUrlAnToan(router, nextUrl);
+    } else {
+      dayUrlAnToan(router, nextUrl);
     }
   }
 
-  function quayLaiSoDoTang() {
+  const quayLaiSoDoTang = useCallback(() => {
+    pendingScrollActionRef.current = 'restore';
     setHuongChuyen('back');
     setKhoaDangChonId(null);
     setPhongLocId('tat-ca');
     setTuKhoaMay('');
     setHoveredMay(null);
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }
+    onKhoaChonChange?.(false);
+
+    const targetUrl = taoUrlSoDo({ khoaCay: null, phongLoc: 'tat-ca' });
+    luiVeHoacDieuHuong(router, targetUrl);
+  }, [onKhoaChonChange, router, taoUrlSoDo]);
 
   const mayTinhKhoaQuery = useQuery<PaginatedResponse<MayTinhListItem>>({
     queryKey: ['may-tinh', 'theo-khoa', khoaHienTai?.id],
@@ -346,6 +453,14 @@ export function SoDoCayBenhVien({
       toast.success(`Đã thêm đơn vị ${tenKhoaMoi.trim()}.`);
       if (tangChon) setTangThuTuLoc(String(tangChon.thuTu));
       setKhoaDangChonId(created.id);
+      thayTheUrlAnToan(
+        router,
+        taoUrlSoDo({
+          tangLoc: tangChon ? String(tangChon.thuTu) : tangThuTuLoc,
+          khoaCay: created.id,
+          phongLoc: 'tat-ca',
+        }),
+      );
       setMoThemKhoa(false);
       setMaKhoaMoi('');
       setTenKhoaMoi('');
@@ -466,6 +581,29 @@ export function SoDoCayBenhVien({
 
   useEffect(() => () => huyHenAnPopover(), []);
 
+  // Phím Esc đóng thẻ thông tin nổi hoặc lùi từ chi tiết khoa phòng về sơ đồ tầng
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (laPhimTatBiChan(e)) return;
+      if (e.key !== 'Escape' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (dangNhapLieu(e.target) || coOverlayDangMo()) return;
+
+      if (hoveredMay) {
+        e.preventDefault();
+        huyHenAnPopover();
+        setHoveredMay(null);
+        return;
+      }
+      if (khoaDangChonId) {
+        e.preventDefault();
+        quayLaiSoDoTang();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [hoveredMay, khoaDangChonId, quayLaiSoDoTang]);
+
   function datHenAnPopover() {
     huyHenAnPopover();
     hidePopoverTimer.current = setTimeout(() => {
@@ -541,25 +679,31 @@ export function SoDoCayBenhVien({
 
   return (
     <div className="space-y-6">
-      {!khoaHienTai ? (
-        /* GIAI ĐOẠN 1: SƠ ĐỒ 9 TẦNG KIỂU APPLE STORE — ICON LỚN, ÍT CHỮ, THOÁNG SÁNG */
-        <div
-          key="so-do-9-tang"
-          className={cn(
-            'space-y-7',
-            huongChuyen === 'back' ? 'mac-drill-back' : 'mac-stage-enter',
-          )}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {danhSachTang.length > 0 ? (
-              <MacSegmentedControl
-                nhanAria="Chọn tầng bệnh viện"
-                giaTri={tangThuTuLoc}
-                onChange={(next) => {
-                  setTangThuTuLoc(next);
-                  setTuKhoaKhoa('');
-                  setHoveredMay(null);
-                }}
+      {/* GIAI ĐOẠN 1: SƠ ĐỒ 9 TẦNG — giữ DOM đã mount để lùi lại tức thì đúng vị trí cuộn, không giải mã lại icon */}
+      <div
+        hidden={Boolean(khoaHienTai)}
+        aria-hidden={Boolean(khoaHienTai) || undefined}
+        className={cn(
+          'space-y-7',
+          khoaHienTai
+            ? 'hidden'
+            : huongChuyen === 'back'
+              ? 'mac-drill-back'
+              : 'mac-stage-enter',
+        )}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {danhSachTang.length > 0 ? (
+            <MacSegmentedControl
+              nhanAria="Chọn tầng bệnh viện"
+              giaTri={tangThuTuLoc}
+              onChange={(next) => {
+                setHuongChuyen('idle');
+                setTangThuTuLoc(next);
+                setTuKhoaKhoa('');
+                setHoveredMay(null);
+                thayTheUrlAnToan(router, taoUrlSoDo({ tangLoc: next, khoaCay: null }));
+              }}
                 cuonNgang
                 className="max-w-full bg-[var(--bg-subtle)] p-1"
                 danhSach={[
@@ -624,7 +768,7 @@ export function SoDoCayBenhVien({
                   <section
                     key={tang.id}
                     aria-label={`${tang.tenTang} gồm ${tang.khoaList.length} đơn vị`}
-                    className="apple-floor-tier space-y-3"
+                    className={cn('space-y-3', huongChuyen === 'idle' && 'apple-floor-tier')}
                     style={{ '--tier-delay': `${delayMs}ms` } as CSSProperties}
                   >
                     <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
@@ -693,8 +837,9 @@ export function SoDoCayBenhVien({
               })}
             </div>
           )}
-        </div>
-      ) : (
+      </div>
+
+      {khoaHienTai ? (
         /* GIAI ĐOẠN 2: PHÒNG & MÁY TÍNH — GỌN TỪ NGỮ, ĐỒNG TRỤC CĂN LỀ */
         <section
           key={khoaHienTai.id}
@@ -706,14 +851,15 @@ export function SoDoCayBenhVien({
         >
           <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
             <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-              <button
-                type="button"
+              <NavIconButton
+                huong="lui"
+                nhan="Quay lại sơ đồ tầng"
+                phimTat="Esc"
                 onClick={quayLaiSoDoTang}
-                className="mac-btn-glass-press inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] shadow-[var(--shadow-subtle)] hover:bg-[var(--bg-surface-elevated)] cursor-pointer"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Sơ đồ tầng
-              </button>
+                variant="surface"
+                size="md"
+                tooltipSide="right"
+              />
               <span className="text-xs font-medium text-[var(--text-secondary)]">
                 {khoaHienTai.tenTang}
               </span>
@@ -723,7 +869,7 @@ export function SoDoCayBenhVien({
                   size="sm"
                   ariaLabel={`Chuyển đơn vị trong ${khoaHienTai.tenTang}`}
                   value={khoaHienTai.id}
-                  onChange={chonKhoaPhong}
+                  onChange={(kpId) => chonKhoaPhong(kpId, true)}
                   searchPlaceholder="Tìm đơn vị..."
                   className="max-w-full sm:max-w-[260px]"
                   options={khoaCungTang.map((kp) => ({
@@ -845,7 +991,10 @@ export function SoDoCayBenhVien({
                 <MacSegmentedControl
                   nhanAria="Lọc theo phòng"
                   giaTri={phongLocId}
-                  onChange={setPhongLocId}
+                  onChange={(nextPhong) => {
+                    setPhongLocId(nextPhong);
+                    thayTheUrlAnToan(router, taoUrlSoDo({ phongLoc: nextPhong }));
+                  }}
                   cuonNgang
                   danhSach={[
                     { giaTri: 'tat-ca', nhan: 'Tất cả' },
@@ -868,8 +1017,10 @@ export function SoDoCayBenhVien({
                   aria-hidden="true"
                 />
                 <Input
+                  data-phim-tat-tim-kiem="true"
                   value={tuKhoaMay}
                   onChange={(e) => setTuKhoaMay(e.target.value)}
+                  onKeyDown={(e) => xuLyEscOTimKiem(e, tuKhoaMay, () => setTuKhoaMay(''))}
                   placeholder="Tìm máy, IP..."
                   aria-label="Tìm máy trong đơn vị"
                   className="min-h-[40px] sm:min-h-[34px] rounded-full bg-[var(--bg-surface)] pl-9 text-xs shadow-[var(--shadow-subtle)]"
@@ -1051,7 +1202,7 @@ export function SoDoCayBenhVien({
             </div>
           )}
         </section>
-      )}
+      ) : null}
 
       {/* Floating Apple Inspector Popover */}
       <PopoverThongTinMayTinh
@@ -1079,7 +1230,12 @@ export function SoDoCayBenhVien({
       />
 
       {/* Modal Thêm khoa / phòng / quầy mới vào tầng */}
-      <Dialog open={moThemKhoa} onOpenChange={setMoThemKhoa}>
+      <Dialog
+        open={moThemKhoa}
+        onOpenChange={(open) => {
+          if (!taoKhoaMutation.isPending) setMoThemKhoa(open);
+        }}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Thêm khoa / phòng / quầy mới</DialogTitle>
@@ -1090,6 +1246,7 @@ export function SoDoCayBenhVien({
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (taoKhoaMutation.isPending) return;
               taoKhoaMutation.mutate();
             }}
             className="space-y-3"
@@ -1137,7 +1294,12 @@ export function SoDoCayBenhVien({
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setMoThemKhoa(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={taoKhoaMutation.isPending}
+                onClick={() => setMoThemKhoa(false)}
+              >
                 Hủy
               </Button>
               <Button type="submit" dangTai={taoKhoaMutation.isPending}>
@@ -1149,7 +1311,12 @@ export function SoDoCayBenhVien({
       </Dialog>
 
       {/* Modal Thêm phòng mới */}
-      <Dialog open={moThemPhong} onOpenChange={setMoThemPhong}>
+      <Dialog
+        open={moThemPhong}
+        onOpenChange={(open) => {
+          if (!taoPhongMutation.isPending) setMoThemPhong(open);
+        }}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Thêm phòng làm việc</DialogTitle>
@@ -1160,6 +1327,7 @@ export function SoDoCayBenhVien({
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (taoPhongMutation.isPending) return;
               taoPhongMutation.mutate();
             }}
             className="space-y-3"
@@ -1184,7 +1352,12 @@ export function SoDoCayBenhVien({
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setMoThemPhong(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={taoPhongMutation.isPending}
+                onClick={() => setMoThemPhong(false)}
+              >
                 Hủy
               </Button>
               <Button type="submit" dangTai={taoPhongMutation.isPending}>
@@ -1214,7 +1387,7 @@ export function SoDoCayBenhVien({
         }
         dangXuLy={xoaMutation.isPending}
         onConfirm={() => {
-          if (mucTieuXoa) xoaMutation.mutate(mucTieuXoa);
+          if (mucTieuXoa && !xoaMutation.isPending) xoaMutation.mutate(mucTieuXoa);
         }}
       />
     </div>

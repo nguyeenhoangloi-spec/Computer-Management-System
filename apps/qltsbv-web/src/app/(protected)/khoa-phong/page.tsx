@@ -3,8 +3,8 @@
 import { MA_QUYEN, type KhoaPhongNode } from '@qltsbv/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Boxes, FolderTree, Plus, Table2, Trash2 } from '@/components/icons/qltsbv-icons';
-import { useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { layTenTangChuan } from '@/components/so-do/bo-cuc-khong-gian-3d';
 import { MoHinhToaNha3D } from '@/components/so-do/mo-hinh-toa-nha-3d';
@@ -18,29 +18,69 @@ import { MacSegmentedControl } from '@/components/ui/segmented-control';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
+import { coOverlayDangMo, dangNhapLieu, laPhimTatBiChan } from '@/lib/keyboard-shortcuts';
+import { dayUrlAnToan, taoUrlTuQuery } from '@/lib/lich-su-dieu-huong';
 
 type CheDoXemKhoaPhong = 'mo-hinh-3d' | 'cay' | 'bang';
 
 function KhoaPhongNoiDung() {
   const { coQuyen } = useNguoiDungHienTai();
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const cheDoParam = searchParams.get('cheDo');
   const khoaParam = searchParams.get('khoa');
   const phongParam = searchParams.get('phong');
   const mayParam = searchParams.get('may');
 
-  const cheDoKhoiTao: CheDoXemKhoaPhong =
+  const cheDo: CheDoXemKhoaPhong =
     cheDoParam === 'mo-hinh-3d' || cheDoParam === 'bang' || cheDoParam === 'cay'
       ? cheDoParam
       : 'mo-hinh-3d';
 
-  const [cheDo, setCheDo] = useState<CheDoXemKhoaPhong>(cheDoKhoiTao);
+  const chuyenCheDo = useCallback(
+    (next: CheDoXemKhoaPhong) => {
+      if (next === cheDo && !searchParams.toString()) return;
+      const p = new URLSearchParams();
+      if (next !== 'mo-hinh-3d') {
+        p.set('cheDo', next);
+      }
+      dayUrlAnToan(router, taoUrlTuQuery(pathname, p));
+    },
+    [cheDo, pathname, router, searchParams],
+  );
+
   const [moThem, setMoThem] = useState(false);
   const [maKhoaPhong, setMaKhoaPhong] = useState('');
   const [tenKhoaPhong, setTenKhoaPhong] = useState('');
   const [truongKhoa, setTruongKhoa] = useState('');
   const [khoaCanXoa, setKhoaCanXoa] = useState<KhoaPhongNode | null>(null);
+  const coQuyenQuanLyKhoa = coQuyen(MA_QUYEN.KHOA_PHONG_QUAN_LY);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (laPhimTatBiChan(e)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (dangNhapLieu(e.target) || coOverlayDangMo()) return;
+
+      if (e.key === '1') {
+        e.preventDefault();
+        chuyenCheDo('mo-hinh-3d');
+      } else if (e.key === '2') {
+        e.preventDefault();
+        chuyenCheDo('cay');
+      } else if (e.key === '3') {
+        e.preventDefault();
+        chuyenCheDo('bang');
+      } else if (e.key.toLowerCase() === 'n' && coQuyenQuanLyKhoa) {
+        e.preventDefault();
+        setMoThem(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [coQuyenQuanLyKhoa, chuyenCheDo]);
 
   const bangQuery = useQuery<KhoaPhongNode[]>({
     queryKey: ['khoa-phong', 'list'],
@@ -90,7 +130,7 @@ function KhoaPhongNoiDung() {
           <MacSegmentedControl
             nhanAria="Chế độ xem khoa phòng"
             giaTri={cheDo}
-            onChange={setCheDo}
+            onChange={chuyenCheDo}
             danhSach={[
               {
                 giaTri: 'mo-hinh-3d',
@@ -195,7 +235,12 @@ function KhoaPhongNoiDung() {
         <SoDoCayBenhVien />
       )}
 
-      <Dialog open={moThem} onOpenChange={setMoThem}>
+      <Dialog
+        open={moThem}
+        onOpenChange={(open) => {
+          if (!taoMutation.isPending) setMoThem(open);
+        }}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Thêm khoa phòng mới</DialogTitle>
@@ -203,6 +248,7 @@ function KhoaPhongNoiDung() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (taoMutation.isPending) return;
               taoMutation.mutate();
             }}
             className="space-y-3"
@@ -220,7 +266,12 @@ function KhoaPhongNoiDung() {
               <Input value={truongKhoa} onChange={(e) => setTruongKhoa(e.target.value)} />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setMoThem(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={taoMutation.isPending}
+                onClick={() => setMoThem(false)}
+              >
                 Hủy
               </Button>
               <Button type="submit" dangTai={taoMutation.isPending}>
@@ -239,7 +290,7 @@ function KhoaPhongNoiDung() {
         nhanXacNhan="Xác nhận xóa"
         dangXuLy={xoaMutation.isPending}
         onConfirm={() => {
-          if (khoaCanXoa) xoaMutation.mutate(khoaCanXoa.id);
+          if (khoaCanXoa && !xoaMutation.isPending) xoaMutation.mutate(khoaCanXoa.id);
         }}
       />
     </div>

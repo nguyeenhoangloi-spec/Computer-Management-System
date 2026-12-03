@@ -33,6 +33,16 @@ export function InTemQrDialog({
   const [temList, setTemList] = useState<TemQrData[]>([]);
 
   useEffect(() => {
+    if (!open) return;
+    document.documentElement.dataset.printMode = 'tem-qr';
+    return () => {
+      if (document.documentElement.dataset.printMode === 'tem-qr') {
+        delete document.documentElement.dataset.printMode;
+      }
+    };
+  }, [open]);
+
+  useEffect(() => {
     if (!open || danhSachMay.length === 0) return;
     let active = true;
     const sizePx = kichThuoc === 'nho' ? 88 : kichThuoc === 'vua' ? 116 : 148;
@@ -60,8 +70,8 @@ export function InTemQrDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl">
-        <DialogHeader>
+      <DialogContent className="khung-in-tem-qr max-w-3xl print:static print:translate-x-0 print:translate-y-0">
+        <DialogHeader className="khong-in">
           <DialogTitle>In tem QR Code tài sản ({danhSachMay.length} tem)</DialogTitle>
           <DialogDescription>
             Mã QR chỉ chứa mã tài sản định danh QLTSBV — không chứa địa chỉ IP nội bộ hoặc dữ liệu
@@ -96,11 +106,14 @@ export function InTemQrDialog({
           </Button>
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 md:grid-cols-3">
+        <div
+          data-size={kichThuoc}
+          className="luoi-tem-qr grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 md:grid-cols-3"
+        >
           {temList.map((t) => (
             <div
               key={t.maTaiSan}
-              className="flex min-w-0 w-full items-center gap-3 overflow-hidden rounded-[var(--radius-6)] border border-[var(--border-strong)] bg-white p-3 text-slate-900"
+              className="the-tem-qr flex min-w-0 w-full items-center gap-3 overflow-hidden rounded-[var(--radius-6)] border border-[var(--border-strong)] bg-white p-3 text-slate-900"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img

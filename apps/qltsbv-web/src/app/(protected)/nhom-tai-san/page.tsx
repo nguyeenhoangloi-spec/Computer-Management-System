@@ -92,7 +92,12 @@ export default function NhomTaiSanPage() {
         </div>
       )}
 
-      <Dialog open={moThem} onOpenChange={setMoThem}>
+      <Dialog
+        open={moThem}
+        onOpenChange={(open) => {
+          if (!taoMutation.isPending) setMoThem(open);
+        }}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Thêm nhóm tài sản mới</DialogTitle>
@@ -100,6 +105,7 @@ export default function NhomTaiSanPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              if (taoMutation.isPending) return;
               taoMutation.mutate();
             }}
             className="space-y-3"
@@ -117,7 +123,12 @@ export default function NhomTaiSanPage() {
               <Input value={moTa} onChange={(e) => setMoTa(e.target.value)} />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setMoThem(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={taoMutation.isPending}
+                onClick={() => setMoThem(false)}
+              >
                 Hủy
               </Button>
               <Button type="submit" dangTai={taoMutation.isPending}>

@@ -21,7 +21,7 @@ export function DialogContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay
         className={cn(
-          'fixed inset-0 z-50 bg-black/22 backdrop-blur-[12px] dark:bg-black/45',
+          'mac-dialog-overlay-el fixed inset-0 z-50 bg-black/22 backdrop-blur-[12px] dark:bg-black/45',
           !khongHieuUng && 'mac-dialog-overlay',
         )}
       />
@@ -36,7 +36,7 @@ export function DialogContent({
         {children}
         <DialogPrimitive.Close
           aria-label="Đóng hộp thoại"
-          className="mac-btn-glass-press absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle-hover)] cursor-pointer"
+          className="khong-in mac-btn-glass-press absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle-hover)] cursor-pointer"
         >
           <X className="h-4 w-4" />
         </DialogPrimitive.Close>

@@ -1,11 +1,11 @@
 'use client';
 
 import type { MayTinhListItem } from '@qltsbv/types';
-import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowRight, Edit, Trash2 } from '@/components/icons/qltsbv-icons';
+import { Edit, Trash2 } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
+import { NavIconButton } from '@/components/ui/nav-icon-button';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { cn } from '@/lib/utils';
 
@@ -226,13 +226,6 @@ export function PopoverThongTinMayTinh({
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-2">
-          <Link
-            href={`/may-tinh/${mayTinh.id}`}
-            className="mac-btn-glass-press inline-flex items-center gap-1 rounded-full bg-[var(--primary-soft)] px-3 py-1.5 text-xs font-medium text-[var(--primary)] hover:opacity-90"
-          >
-            Chi tiết <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-
           <div className="flex items-center gap-1">
             {coTheSua ? (
               <Button
@@ -257,6 +250,16 @@ export function PopoverThongTinMayTinh({
               </Button>
             ) : null}
           </div>
+
+          <NavIconButton
+            huong="tien"
+            href={`/may-tinh/${mayTinh.id}`}
+            nhan="Xem chi tiết máy tính"
+            variant="primary"
+            size="sm"
+            tooltipSide="left"
+            className="ml-auto"
+          />
         </div>
       </div>
     </div>,

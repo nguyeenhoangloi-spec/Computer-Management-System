@@ -7,8 +7,8 @@ import {
 } from '@qltsbv/types';
 import { useQuery } from '@tanstack/react-query';
 import { Boxes, FolderTree, LayoutDashboard } from '@/components/icons/qltsbv-icons';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect } from 'react';
 import {
   Bar,
   BarChart,
@@ -29,6 +29,8 @@ import { MacSelect } from '@/components/ui/mac-select';
 import { MacSegmentedControl } from '@/components/ui/segmented-control';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo, dinhDangTienVnd } from '@/lib/format';
+import { coOverlayDangMo, dangNhapLieu, laPhimTatBiChan } from '@/lib/keyboard-shortcuts';
+import { dayUrlAnToan, taoUrlTuQuery, thayTheUrlAnToan } from '@/lib/lich-su-dieu-huong';
 import { cn } from '@/lib/utils';
 
 const CHART_COLORS = ['#0E6B45', '#0071E3', '#B25000', '#D70015', '#1E8E3E', '#8E8E93'];
@@ -109,21 +111,66 @@ type CheDoXemTongQuan = 'mo-hinh-3d' | 'so-do' | 'thong-ke';
 
 function TongQuanNoiDung() {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const cheDoParam = searchParams.get('cheDo');
   const khoaParam = searchParams.get('khoa');
   const phongParam = searchParams.get('phong');
   const mayParam = searchParams.get('may');
+  const khoaCayParam = searchParams.get('khoaCay');
+  const khoaPhongId = searchParams.get('khoaPhongId') ?? '';
+  const khoangNgayRaw = searchParams.get('khoangNgay');
+  const khoangNgay = khoangNgayRaw === '30' || khoangNgayRaw === '90' ? khoangNgayRaw : 'tat-ca';
 
-  const cheDoKhoiTao: CheDoXemTongQuan =
+  const cheDoXem: CheDoXemTongQuan =
     cheDoParam === 'mo-hinh-3d' || cheDoParam === 'so-do' || cheDoParam === 'thong-ke'
       ? cheDoParam
       : 'mo-hinh-3d';
+  const dangXemChiTietKhoa = cheDoXem === 'so-do' && Boolean(khoaCayParam);
 
-  const [cheDoXem, setCheDoXem] = useState<CheDoXemTongQuan>(cheDoKhoiTao);
-  const [dangXemChiTietKhoa, setDangXemChiTietKhoa] = useState(false);
-  const [khoaPhongId, setKhoaPhongId] = useState('');
-  const [khoangNgay, setKhoangNgay] = useState('tat-ca');
+  const chuyenCheDoXem = useCallback(
+    (next: CheDoXemTongQuan) => {
+      if (next === cheDoXem && !searchParams.toString()) return;
+      const p = new URLSearchParams();
+      if (next !== 'mo-hinh-3d') {
+        p.set('cheDo', next);
+      }
+      dayUrlAnToan(router, taoUrlTuQuery(pathname, p));
+    },
+    [cheDoXem, pathname, router, searchParams],
+  );
+
+  const capNhatBoLocThongKe = useCallback(
+    (nextKhoa: string, nextNgay: string) => {
+      const p = new URLSearchParams();
+      p.set('cheDo', 'thong-ke');
+      if (nextKhoa) p.set('khoaPhongId', nextKhoa);
+      if (nextNgay !== 'tat-ca') p.set('khoangNgay', nextNgay);
+      thayTheUrlAnToan(router, taoUrlTuQuery(pathname, p));
+    },
+    [pathname, router],
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (laPhimTatBiChan(e)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (dangNhapLieu(e.target) || coOverlayDangMo()) return;
+
+      if (e.key === '1') {
+        e.preventDefault();
+        chuyenCheDoXem('mo-hinh-3d');
+      } else if (e.key === '2') {
+        e.preventDefault();
+        chuyenCheDoXem('so-do');
+      } else if (e.key === '3') {
+        e.preventDefault();
+        chuyenCheDoXem('thong-ke');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [chuyenCheDoXem]);
 
   const khoaPhongQuery = useQuery<KhoaPhongNode[]>({
     queryKey: ['khoa-phong', 'list'],
@@ -195,10 +242,7 @@ function TongQuanNoiDung() {
               nhanAria="Chế độ xem tổng quan"
               cuonNgang
               giaTri={cheDoXem}
-              onChange={(next) => {
-                setCheDoXem(next);
-                if (next !== 'so-do') setDangXemChiTietKhoa(false);
-              }}
+              onChange={chuyenCheDoXem}
               className="w-fit max-w-full"
               danhSach={[
                 {
@@ -226,7 +270,7 @@ function TongQuanNoiDung() {
                   align="end"
                   ariaLabel="Lọc theo đơn vị"
                   value={khoaPhongId}
-                  onChange={setKhoaPhongId}
+                  onChange={(val) => capNhatBoLocThongKe(val, khoangNgay)}
                   searchPlaceholder="Tìm đơn vị..."
                   className="w-full sm:w-auto sm:max-w-[230px]"
                   options={[
@@ -244,7 +288,7 @@ function TongQuanNoiDung() {
                   align="end"
                   ariaLabel="Lọc khoảng thời gian"
                   value={khoangNgay}
-                  onChange={setKhoangNgay}
+                  onChange={(val) => capNhatBoLocThongKe(khoaPhongId, val)}
                   searchable={false}
                   className="w-full sm:w-auto"
                   options={[
@@ -259,10 +303,7 @@ function TongQuanNoiDung() {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={() => {
-                      setKhoaPhongId('');
-                      setKhoangNgay('tat-ca');
-                    }}
+                    onClick={() => capNhatBoLocThongKe('', 'tat-ca')}
                     className="col-span-2 rounded-full sm:col-span-1"
                   >
                     Đặt lại
@@ -282,7 +323,7 @@ function TongQuanNoiDung() {
             mayMacDinhId={mayParam}
           />
         ) : cheDoXem === 'so-do' ? (
-          <SoDoCayBenhVien onKhoaChonChange={setDangXemChiTietKhoa} />
+          <SoDoCayBenhVien />
         ) : dashboardQuery.isLoading ? (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

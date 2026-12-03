@@ -5,12 +5,19 @@
 
 :root {
   /* Light Mode Semantic Tokens — Chuẩn macOS Neutral */
-  --bg-canvas: #f5f5f7;
+  --bg-canvas: #f2f3f6;
   --bg-surface: #ffffff;
   --bg-surface-hover: #ffffff;
-  --bg-surface-elevated: #fbfbfd;
-  --bg-subtle: rgba(0, 0, 0, 0.04);
-  --bg-subtle-hover: rgba(0, 0, 0, 0.07);
+  --bg-surface-elevated: #f8f9fb;
+  --bg-subtle: rgba(15, 23, 42, 0.055);
+  --bg-subtle-hover: rgba(15, 23, 42, 0.095);
+  --bg-control: #ffffff;
+  --bg-control-hover: #e9ecf1;
+  --bg-control-surface: #eef0f4;
+  --bg-control-surface-hover: #e3e6ec;
+  --bg-control-focus: #ffffff;
+  --ring-focus: rgba(14, 107, 69, 0.72);
+  --shadow-control: var(--shadow-subtle);
   --scrollbar-thumb: rgba(0, 0, 0, 0.16);
   --scrollbar-thumb-hover: rgba(0, 0, 0, 0.32);
 
@@ -155,6 +162,13 @@
   --bg-surface-elevated: #2c2c2e;
   --bg-subtle: rgba(255, 255, 255, 0.065);
   --bg-subtle-hover: rgba(255, 255, 255, 0.1);
+  --bg-control: #1c1c1e;
+  --bg-control-hover: #27272b;
+  --bg-control-surface: rgba(255, 255, 255, 0.08);
+  --bg-control-surface-hover: rgba(255, 255, 255, 0.13);
+  --bg-control-focus: #26262a;
+  --ring-focus: rgba(48, 194, 125, 0.78);
+  --shadow-control: var(--shadow-subtle);
   --scrollbar-thumb: rgba(255, 255, 255, 0.18);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.34);
 

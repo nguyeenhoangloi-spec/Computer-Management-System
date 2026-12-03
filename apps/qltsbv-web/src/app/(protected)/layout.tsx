@@ -1,13 +1,28 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, type ReactNode } from 'react';
 import { KhungUngDung } from '@/components/layout/khung-ung-dung';
 import { Button } from '@/components/ui/button';
 import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { ApiClientError } from '@/lib/api-client';
+import { ghiNhanDieuHuong } from '@/lib/lich-su-dieu-huong';
+
+function TheoDoiLichSuDieuHuong() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const search = searchParams.toString();
+
+  useEffect(() => {
+    if (pathname) {
+      ghiNhanDieuHuong(pathname, search);
+    }
+  }, [pathname, search]);
+
+  return null;
+}
 
 export default function ProtectedLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -59,5 +74,12 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
     );
   }
 
-  return <KhungUngDung nguoiDung={nguoiDung}>{children}</KhungUngDung>;
+  return (
+    <KhungUngDung nguoiDung={nguoiDung}>
+      <Suspense fallback={null}>
+        <TheoDoiLichSuDieuHuong />
+      </Suspense>
+      {children}
+    </KhungUngDung>
+  );
 }

@@ -181,7 +181,7 @@ export default function MaTranPhanQuyenPage() {
         bienThe="primary"
         dangXuLy={luuMutation.isPending}
         onConfirm={() => {
-          if (!roleCanXacNhan) return;
+          if (!roleCanXacNhan || luuMutation.isPending) return;
           setRoleDangChonLuu(roleCanXacNhan.id);
           luuMutation.mutate({
             vaiTroId: roleCanXacNhan.id,

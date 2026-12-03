@@ -135,7 +135,8 @@ export function MacSelect({
           aria-label={ariaLabel}
           disabled={disabled}
           className={cn(
-            'mac-btn-glass-press inline-flex min-w-0 max-w-full items-center justify-between gap-2 bg-[var(--bg-surface)] text-left text-[var(--text-primary)] shadow-[var(--shadow-subtle)] transition-[background-color,box-shadow,transform] duration-200 ease-[var(--ease-apple)] hover:bg-[var(--bg-surface-elevated)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
+            'mac-btn-glass-press inline-flex min-w-0 max-w-full items-center justify-between gap-2 bg-[var(--bg-control)] text-left text-[var(--text-primary)] shadow-[var(--shadow-control)] transition-[background-color,box-shadow,transform] duration-200 ease-[var(--ease-apple)] hover:bg-[var(--bg-control-hover)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
+            open && 'bg-[var(--bg-control-hover)]',
             size === 'sm'
               ? 'min-h-[34px] rounded-full px-3.5 text-xs font-medium'
               : 'min-h-[38px] rounded-[var(--radius-6)] px-3.5 text-sm',

@@ -23,6 +23,7 @@ import {
   luuGhiNhoDangNhap,
   xoaGhiNhoDangNhap,
 } from '@/lib/remember-login';
+import { cn } from '@/lib/utils';
 import type { NguoiDungHienTai } from '@qltsbv/types';
 
 type FormValues = z.input<typeof dangNhapSchema>;
@@ -43,6 +44,8 @@ export default function DangNhapPage() {
   const [hienMatKhau, setHienMatKhau] = useState(false);
   const [yeuCauMfa, setYeuCauMfa] = useState(false);
   const [loiHeThong, setLoiHeThong] = useState<string | null>(null);
+  const [dangDangNhap, setDangDangNhap] = useState(false);
+  const dangGuiRef = useRef(false);
   const taiKhoanDaNho = useSyncExternalStore(
     dangKyThayDoiGhiNho,
     layTenDangNhapDaNho,
@@ -118,7 +121,12 @@ export default function DangNhapPage() {
   }
 
   async function onSubmit(values: FormValues) {
-    setLoiHeThong(null);
+    if (dangGuiRef.current) return;
+    dangGuiRef.current = true;
+    setDangDangNhap(true);
+    const batDau = Date.now();
+    let thanhCong = false;
+
     try {
       const payload = {
         ...values,
@@ -130,6 +138,8 @@ export default function DangNhapPage() {
         method: 'POST',
         body: JSON.stringify(payload),
       });
+      thanhCong = true;
+      setLoiHeThong(null);
       if (payload.ghiNho) {
         luuGhiNhoDangNhap(payload.tenDangNhap);
       } else {
@@ -139,16 +149,24 @@ export default function DangNhapPage() {
       toast.success(`Chào mừng ${res.nguoiDung.hoTen}`);
       router.replace('/tong-quan');
     } catch (err) {
-      if (err instanceof ApiClientError) {
-        if (err.maLoi === 'YEU_CAU_MFA') {
-          setYeuCauMfa(true);
-          setLoiHeThong(err.message);
-          return;
-        }
-        setLoiHeThong(err.message);
-        return;
+      const thongDiepLoi =
+        err instanceof ApiClientError
+          ? err.message
+          : 'Không thể đăng nhập. Vui lòng thử lại.';
+      if (err instanceof ApiClientError && err.maLoi === 'YEU_CAU_MFA') {
+        setYeuCauMfa(true);
       }
-      setLoiHeThong('Không thể đăng nhập. Vui lòng thử lại.');
+      // Giữ trạng thái khóa tối thiểu 280ms khi lỗi phản hồi quá nhanh để tránh nhấp nháy & bấm dồn
+      const conLai = 280 - (Date.now() - batDau);
+      if (conLai > 0) {
+        await new Promise((resolve) => setTimeout(resolve, conLai));
+      }
+      setLoiHeThong(thongDiepLoi);
+    } finally {
+      if (!thanhCong) {
+        dangGuiRef.current = false;
+        setDangDangNhap(false);
+      }
     }
   }
 
@@ -183,13 +201,22 @@ export default function DangNhapPage() {
             <div
               role="alert"
               aria-live="polite"
-              className="mb-4 rounded-[var(--radius-6)] border border-[var(--error)] bg-[var(--error-soft)] px-3 py-2 text-xs font-medium text-[var(--error)]"
+              className={cn(
+                'mb-4 rounded-[14px] bg-[var(--error-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--error)] transition-opacity duration-150',
+                dangDangNhap && 'opacity-60',
+              )}
             >
               {loiHeThong}
             </div>
           ) : null}
 
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <form
+            onSubmit={(e) => {
+              void form.handleSubmit(onSubmit)(e);
+            }}
+            className="space-y-4"
+            noValidate
+          >
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <label
@@ -201,9 +228,10 @@ export default function DangNhapPage() {
                 {taiKhoanDaNho ? (
                   <button
                     type="button"
+                    disabled={dangDangNhap}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={xuLyXoaTaiKhoanDaNho}
-                    className="text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] hover:underline cursor-pointer"
+                    className="text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] hover:underline disabled:pointer-events-none disabled:opacity-50 cursor-pointer"
                   >
                     Xóa tên đã nhớ
                   </button>
@@ -218,6 +246,10 @@ export default function DangNhapPage() {
                   form.formState.errors.tenDangNhap ? 'tenDangNhap-error' : undefined
                 }
                 {...tenDangNhapField}
+                onChange={(e) => {
+                  if (loiHeThong) setLoiHeThong(null);
+                  void tenDangNhapField.onChange(e);
+                }}
                 ref={(el) => {
                   tenDangNhapField.ref(el);
                   tenDangNhapInputRef.current = el;
@@ -247,6 +279,10 @@ export default function DangNhapPage() {
                   aria-invalid={Boolean(form.formState.errors.matKhau)}
                   aria-describedby={form.formState.errors.matKhau ? 'matKhau-error' : undefined}
                   {...matKhauField}
+                  onChange={(e) => {
+                    if (loiHeThong) setLoiHeThong(null);
+                    void matKhauField.onChange(e);
+                  }}
                   onBlur={(e) => {
                     // Khong hien loi som khi nguoi dung chua go gi va chi roi khoi o mat khau tu dong focus
                     if (!e.target.value && !form.getFieldState('matKhau').isDirty) return;
@@ -334,7 +370,7 @@ export default function DangNhapPage() {
               type="submit"
               size="lg"
               className="w-full rounded-[14px]"
-              dangTai={form.formState.isSubmitting}
+              dangTai={dangDangNhap}
             >
               <Lock className="h-4 w-4" aria-hidden="true" />
               Đăng nhập

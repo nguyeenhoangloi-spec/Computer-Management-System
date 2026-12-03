@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, MonitorSmartphone, ShieldCheck, Trash2 } from '@/components/icons/qltsbv-icons';
 import { useRouter, useSearchParams } from 'next/navigation';
 import QRCode from 'qrcode';
-import { Suspense, useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -45,7 +45,17 @@ function HoSoNoiDung() {
   } | null>(null);
   const [phienCanThuHoi, setPhienCanThuHoi] = useState<PhienItem | null>(null);
   const [maTotpCanTatMfa, setMaTotpCanTatMfa] = useState<string | null>(null);
+  const [duLieuDoiMkCanXacNhan, setDuLieuDoiMkCanXacNhan] = useState<z.infer<
+    typeof doiMatKhauSchema
+  > | null>(null);
+  const [dangDoiMatKhau, setDangDoiMatKhau] = useState(false);
+  const [dangThietLapMfa, setDangThietLapMfa] = useState(false);
+  const [dangXacNhanMfa, setDangXacNhanMfa] = useState(false);
   const [dangTatMfa, setDangTatMfa] = useState(false);
+  const dangDoiMkRef = useRef(false);
+  const dangThietLapMfaRef = useRef(false);
+  const dangXacNhanMfaRef = useRef(false);
+  const dangTatMfaRef = useRef(false);
 
   const phienQuery = useQuery<PhienItem[]>({
     queryKey: ['xac-thuc', 'phien'],
@@ -76,21 +86,41 @@ function HoSoNoiDung() {
     },
   });
 
-  async function onDoiMatKhau(values: z.infer<typeof doiMatKhauSchema>) {
+  function onDoiMatKhau(values: z.infer<typeof doiMatKhauSchema>) {
+    if (dangDoiMkRef.current) return;
+    setDuLieuDoiMkCanXacNhan(values);
+  }
+
+  async function thucHienDoiMatKhau() {
+    if (!duLieuDoiMkCanXacNhan || dangDoiMkRef.current) return;
+    dangDoiMkRef.current = true;
+    setDangDoiMatKhau(true);
+    let thanhCong = false;
     try {
       await goiApi('/xac-thuc/doi-mat-khau', {
         method: 'POST',
-        body: JSON.stringify(values),
+        body: JSON.stringify(duLieuDoiMkCanXacNhan),
       });
+      thanhCong = true;
+      setDuLieuDoiMkCanXacNhan(null);
       toast.success('Đổi mật khẩu thành công. Vui lòng đăng nhập lại.');
       queryClient.clear();
       router.replace('/dang-nhap');
     } catch (err) {
+      setDuLieuDoiMkCanXacNhan(null);
       toast.error(err instanceof Error ? err.message : 'Đổi mật khẩu thất bại');
+    } finally {
+      if (!thanhCong) {
+        dangDoiMkRef.current = false;
+        setDangDoiMatKhau(false);
+      }
     }
   }
 
   async function batDauThietLapMfa() {
+    if (dangThietLapMfaRef.current) return;
+    dangThietLapMfaRef.current = true;
+    setDangThietLapMfa(true);
     try {
       const res = await goiApi<{ secretThuCong: string; otpauthUrl: string }>(
         '/xac-thuc/mfa/thiet-lap',
@@ -100,14 +130,21 @@ function HoSoNoiDung() {
       setMfaSetup({ secretThuCong: res.secretThuCong, qrDataUrl });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Không thể khởi tạo MFA');
+    } finally {
+      dangThietLapMfaRef.current = false;
+      setDangThietLapMfa(false);
     }
   }
 
   async function xacNhanMfa(values: z.infer<typeof xacNhanMfaSchema>) {
     if (nguoiDung?.mfaDaBat) {
+      if (dangTatMfaRef.current) return;
       setMaTotpCanTatMfa(values.maTotp);
       return;
     }
+    if (dangXacNhanMfaRef.current) return;
+    dangXacNhanMfaRef.current = true;
+    setDangXacNhanMfa(true);
     try {
       await goiApi('/xac-thuc/mfa/xac-nhan', {
         method: 'POST',
@@ -119,11 +156,15 @@ function HoSoNoiDung() {
       await queryClient.invalidateQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Mã TOTP không hợp lệ');
+    } finally {
+      dangXacNhanMfaRef.current = false;
+      setDangXacNhanMfa(false);
     }
   }
 
   async function thucHienTatMfa() {
-    if (!maTotpCanTatMfa) return;
+    if (!maTotpCanTatMfa || dangTatMfaRef.current) return;
+    dangTatMfaRef.current = true;
     setDangTatMfa(true);
     try {
       await goiApi('/xac-thuc/mfa/tat', {
@@ -138,6 +179,7 @@ function HoSoNoiDung() {
       setMaTotpCanTatMfa(null);
       toast.error(err instanceof Error ? err.message : 'Mã TOTP không hợp lệ');
     } finally {
+      dangTatMfaRef.current = false;
       setDangTatMfa(false);
     }
   }
@@ -201,27 +243,50 @@ function HoSoNoiDung() {
 
         <TabsContent value="mat-khau">
           <form
-            onSubmit={doiMkForm.handleSubmit(onDoiMatKhau)}
+            onSubmit={(e) => {
+              void doiMkForm.handleSubmit(onDoiMatKhau)(e);
+            }}
             className="max-w-md space-y-4 rounded-[var(--radius-8)] border border-[var(--border)] bg-[var(--bg-surface)] p-5"
           >
             <div className="space-y-1.5">
               <label htmlFor="mk-cu" className="block text-xs font-medium">
                 Mật khẩu hiện tại
               </label>
-              <Input id="mk-cu" type="password" {...doiMkForm.register('matKhauHienTai')} />
+              <Input
+                id="mk-cu"
+                type="password"
+                autoComplete="current-password"
+                aria-invalid={Boolean(doiMkForm.formState.errors.matKhauHienTai) || undefined}
+                aria-describedby={
+                  doiMkForm.formState.errors.matKhauHienTai ? 'mk-cu-error' : undefined
+                }
+                {...doiMkForm.register('matKhauHienTai')}
+              />
+              {doiMkForm.formState.errors.matKhauHienTai ? (
+                <p id="mk-cu-error" role="alert" className="text-xs text-[var(--error)]">
+                  {doiMkForm.formState.errors.matKhauHienTai.message}
+                </p>
+              ) : null}
             </div>
             <div className="space-y-1.5">
               <label htmlFor="mk-moi" className="block text-xs font-medium">
                 Mật khẩu mới (tối thiểu 12 ký tự, gồm hoa, thường, số, ký tự đặc biệt)
               </label>
-              <Input id="mk-moi" type="password" {...doiMkForm.register('matKhauMoi')} />
+              <Input
+                id="mk-moi"
+                type="password"
+                autoComplete="new-password"
+                aria-invalid={Boolean(doiMkForm.formState.errors.matKhauMoi) || undefined}
+                aria-describedby={doiMkForm.formState.errors.matKhauMoi ? 'mk-moi-error' : undefined}
+                {...doiMkForm.register('matKhauMoi')}
+              />
               {doiMkForm.formState.errors.matKhauMoi ? (
-                <p className="text-xs text-[var(--error)]">
+                <p id="mk-moi-error" role="alert" className="text-xs text-[var(--error)]">
                   {doiMkForm.formState.errors.matKhauMoi.message}
                 </p>
               ) : null}
             </div>
-            <Button type="submit" dangTai={doiMkForm.formState.isSubmitting}>
+            <Button type="submit" dangTai={dangDoiMatKhau}>
               <KeyRound className="h-4 w-4" />
               Cập nhật mật khẩu
             </Button>
@@ -243,7 +308,7 @@ function HoSoNoiDung() {
                 </div>
               </div>
               {!nguoiDung.mfaDaBat && !mfaSetup ? (
-                <Button type="button" onClick={batDauThietLapMfa}>
+                <Button type="button" dangTai={dangThietLapMfa} onClick={batDauThietLapMfa}>
                   Thiết lập MFA
                 </Button>
               ) : null}
@@ -266,14 +331,21 @@ function HoSoNoiDung() {
                   <p className="rounded bg-[var(--bg-subtle)] px-3 py-1.5 font-mono text-xs select-all">
                     {mfaSetup.secretThuCong}
                   </p>
-                  <form onSubmit={mfaForm.handleSubmit(xacNhanMfa)} className="flex gap-2">
+                  <form
+                    onSubmit={(e) => {
+                      void mfaForm.handleSubmit(xacNhanMfa)(e);
+                    }}
+                    className="flex gap-2"
+                  >
                     <Input
                       maxLength={6}
                       placeholder="Mã 6 số"
                       className="w-36 font-mono"
                       {...mfaForm.register('maTotp')}
                     />
-                    <Button type="submit">Xác nhận bật</Button>
+                    <Button type="submit" dangTai={dangXacNhanMfa}>
+                      Xác nhận bật
+                    </Button>
                   </form>
                 </div>
               </div>
@@ -281,7 +353,9 @@ function HoSoNoiDung() {
 
             {nguoiDung.mfaDaBat ? (
               <form
-                onSubmit={mfaForm.handleSubmit(xacNhanMfa)}
+                onSubmit={(e) => {
+                  void mfaForm.handleSubmit(xacNhanMfa)(e);
+                }}
                 className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-4"
               >
                 <Input
@@ -290,7 +364,7 @@ function HoSoNoiDung() {
                   className="w-56 font-mono"
                   {...mfaForm.register('maTotp')}
                 />
-                <Button type="submit" variant="destructive">
+                <Button type="submit" variant="destructive" dangTai={dangTatMfa}>
                   Tắt MFA
                 </Button>
               </form>
@@ -373,7 +447,9 @@ function HoSoNoiDung() {
         nhanXacNhan="Thu hồi phiên"
         dangXuLy={thuHoiMutation.isPending}
         onConfirm={() => {
-          if (phienCanThuHoi) thuHoiMutation.mutate(phienCanThuHoi.id);
+          if (phienCanThuHoi && !thuHoiMutation.isPending) {
+            thuHoiMutation.mutate(phienCanThuHoi.id);
+          }
         }}
       />
 
@@ -385,6 +461,17 @@ function HoSoNoiDung() {
         nhanXacNhan="Tắt MFA"
         dangXuLy={dangTatMfa}
         onConfirm={() => void thucHienTatMfa()}
+      />
+
+      <ConfirmDestructiveDialog
+        open={Boolean(duLieuDoiMkCanXacNhan)}
+        onOpenChange={(open) => !open && setDuLieuDoiMkCanXacNhan(null)}
+        tieuDe="Đổi mật khẩu tài khoản?"
+        moTa="Mật khẩu mới sẽ được áp dụng ngay và phiên làm việc hiện tại sẽ tự động đăng xuất. Bạn cần đăng nhập lại bằng mật khẩu mới."
+        nhanXacNhan="Đổi mật khẩu"
+        bienThe="primary"
+        dangXuLy={dangDoiMatKhau}
+        onConfirm={() => void thucHienDoiMatKhau()}
       />
     </div>
   );

@@ -47,8 +47,17 @@ export function MacSegmentedControl<T extends string>({
     };
 
     capNhatViTri();
-    if (cuonNgang && typeof activeBtn.scrollIntoView === 'function') {
-      activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    // Chỉ cuộn ngang bên trong container, không dùng scrollIntoView để tránh kéo cuộn dọc toàn trang
+    if (cuonNgang && container.scrollWidth > container.clientWidth) {
+      const btnLeft = activeBtn.offsetLeft;
+      const btnRight = btnLeft + activeBtn.offsetWidth;
+      const viewLeft = container.scrollLeft;
+      const viewRight = viewLeft + container.clientWidth;
+      if (btnLeft < viewLeft) {
+        container.scrollTo({ left: Math.max(0, btnLeft - 8), behavior: 'smooth' });
+      } else if (btnRight > viewRight) {
+        container.scrollTo({ left: btnRight - container.clientWidth + 8, behavior: 'smooth' });
+      }
     }
 
     if (typeof ResizeObserver === 'undefined') return;

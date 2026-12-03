@@ -25,7 +25,7 @@ import {
   taoDieuKienTaiSanTheoPhamVi,
 } from '../../common/guards/khoa-phong-scope.helper';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import type { LocMayTinhParams } from './may-tinh.service';
+import { dinhDangTomTatOCung, type LocMayTinhParams } from './may-tinh.service';
 
 interface ParsedRow {
   soDong: number;
@@ -93,10 +93,10 @@ export class MayTinhExcelService {
       trangThai: 'DANG_SU_DUNG',
       hangSanXuat: 'Dell',
       model: 'OptiPlex 7010',
-      cpu: 'Intel Core i5-13500',
-      ramGb: 16,
-      loaiOCung: 'NVME',
-      dungLuongOCungGb: 512,
+      cpu: 'Intel Core i5-10400 @ 2.90GHz',
+      ramGb: 8,
+      loaiOCung: 'SSD',
+      dungLuongOCungGb: 256,
       heDieuHanh: 'Windows 11 Pro',
       ip: '10.1.1.15',
       mac: 'A4:5E:60:C1:09:01',
@@ -185,7 +185,7 @@ export class MayTinhExcelService {
         ramGb: ramRaw ? Number(ramRaw) : null,
         loaiOCung: (Object.values(LoaiOCung).includes(oCungRaw as LoaiOCung)
           ? oCungRaw
-          : LoaiOCung.NVME) as LoaiOCung,
+          : LoaiOCung.SSD) as LoaiOCung,
         dungLuongOCungGb: diskCapRaw ? Number(diskCapRaw) : null,
         heDieuHanh: cellText(row, 'heDieuHanh'),
         ip: cellText(row, 'ip'),
@@ -449,6 +449,7 @@ export class MayTinhExcelService {
                   cauHinh: {
                     create: {
                       cpu: r.cpu || null,
+                      gpu: 'Intel UHD Graphics 630',
                       ramGb: r.ramGb,
                       heDieuHanh: r.heDieuHanh || null,
                     },
@@ -458,7 +459,7 @@ export class MayTinhExcelService {
                         oCung: {
                           create: [
                             {
-                              tenOCung: 'Ổ hệ thống',
+                              tenOCung: 'Lexar',
                               loaiOCung: r.loaiOCung,
                               dungLuongGb: r.dungLuongOCungGb,
                             },
@@ -471,7 +472,7 @@ export class MayTinhExcelService {
                         cardMang: {
                           create: [
                             {
-                              tenAdapter: 'Adapter chính',
+                              tenAdapter: 'Realtek PCIe GbE Family Controller',
                               diaChiIp: ipChuan,
                               diaChiMac: macChuan,
                               laCardChinh: true,
@@ -552,9 +553,7 @@ export class MayTinhExcelService {
       serialNumber: chongExcelFormulaInjection(mt.taiSan.serialNumber ?? ''),
       cpu: chongExcelFormulaInjection(mt.cauHinh?.cpu ?? ''),
       ramGb: mt.cauHinh?.ramGb ?? '',
-      oCung: chongExcelFormulaInjection(
-        mt.oCung.map((o) => `${o.dungLuongGb}GB ${o.loaiOCung}`).join(' + '),
-      ),
+      oCung: chongExcelFormulaInjection(dinhDangTomTatOCung(mt.oCung) ?? ''),
       heDieuHanh: chongExcelFormulaInjection(mt.cauHinh?.heDieuHanh ?? ''),
       ip: chongExcelFormulaInjection(mt.cardMang[0]?.diaChiIp ?? ''),
       mac: chongExcelFormulaInjection(mt.cardMang[0]?.diaChiMac ?? ''),

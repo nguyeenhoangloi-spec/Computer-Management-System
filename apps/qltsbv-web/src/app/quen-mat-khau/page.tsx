@@ -1,6 +1,5 @@
-import Link from 'next/link';
-import { ArrowLeft, MacIconTile, ShieldAlert } from '@/components/icons/qltsbv-icons';
-import { Button } from '@/components/ui/button';
+import { MacIconTile, ShieldAlert } from '@/components/icons/qltsbv-icons';
+import { NavIconButton } from '@/components/ui/nav-icon-button';
 
 export default function QuenMatKhauPage() {
   return (
@@ -13,13 +12,15 @@ export default function QuenMatKhauPage() {
         <p className="mt-2 text-sm text-[var(--text-secondary)]">
           Liên hệ Phòng CNTT để xác minh danh tính và cấp mật khẩu tạm.
         </p>
-        <div className="mt-6">
-          <Button asChild variant="outline" size="lg" className="w-full rounded-[14px]">
-            <Link href="/dang-nhap">
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Quay lại đăng nhập
-            </Link>
-          </Button>
+        <div className="mt-6 flex justify-center">
+          <NavIconButton
+            huong="lui"
+            href="/dang-nhap"
+            nhan="Quay lại đăng nhập"
+            variant="subtle"
+            size="md"
+            tooltipSide="bottom"
+          />
         </div>
       </div>
     </main>

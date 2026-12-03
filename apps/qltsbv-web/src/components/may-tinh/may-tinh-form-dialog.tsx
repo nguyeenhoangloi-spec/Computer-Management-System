@@ -5,12 +5,15 @@ import {
   NHAN_LOAI_MAY_TINH,
   NHAN_MUC_DO_QUAN_TRONG,
   NHAN_TRANG_THAI_TAI_SAN,
+  TRANG_THAI_TAI_SAN,
   type KhoaPhongNode,
   type MayTinhChiTiet,
+  type TrangThaiTaiSan,
 } from '@qltsbv/types';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Plus, Trash2 } from '@/components/icons/qltsbv-icons';
+import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -22,6 +25,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { ApiClientError, goiApi } from '@/lib/api-client';
+import { cn } from '@/lib/utils';
 
 interface OCungFormRow {
   tenOCung: string;
@@ -47,12 +51,20 @@ interface CardMangFormRow {
   laCardChinh: boolean;
 }
 
+const TRANG_THAI_NGHIEM_TRONG = new Set<string>([
+  TRANG_THAI_TAI_SAN.HU_HONG,
+  TRANG_THAI_TAI_SAN.CHO_THANH_LY,
+  TRANG_THAI_TAI_SAN.DA_THANH_LY,
+  TRANG_THAI_TAI_SAN.DA_THU_HOI,
+]);
+
 function MayTinhFormBody({
   khoaPhongList,
   viTriList,
   macDinhKhoaPhongId,
   macDinhViTriId,
   mayTinhSua,
+  onKhoaDongChange,
   onClose,
   onSaved,
 }: {
@@ -61,11 +73,14 @@ function MayTinhFormBody({
   macDinhKhoaPhongId?: string;
   macDinhViTriId?: string;
   mayTinhSua?: MayTinhChiTiet | null;
+  onKhoaDongChange: (locked: boolean) => void;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const [dangLuu, setDangLuu] = useState(false);
+  const [moXacNhanThayDoi, setMoXacNhanThayDoi] = useState(false);
   const [xungDotLoi, setXungDotLoi] = useState<string | null>(null);
+  const dangLuuRef = useRef(false);
 
   const [maTaiSan, setMaTaiSan] = useState(mayTinhSua?.maTaiSan ?? '');
   const [maMayTinh, setMaMayTinh] = useState(mayTinhSua?.maMayTinh ?? '');
@@ -86,12 +101,13 @@ function MayTinhFormBody({
   const [mucDoQuanTrong, setMucDoQuanTrong] = useState<string>(
     mayTinhSua?.mucDoQuanTrong ?? 'TRUNG_BINH',
   );
-  const [cpu, setCpu] = useState(mayTinhSua?.cauHinh?.cpu ?? 'Intel Core i5-13500');
+  const [cpu, setCpu] = useState(mayTinhSua?.cauHinh?.cpu ?? 'Intel Core i5-10400 @ 2.90GHz');
   const [mainboard, setMainboard] = useState(
     mayTinhSua?.cauHinh?.mainboard ?? mayTinhSua?.mainboard ?? 'ASUS PRIME B760M-A',
   );
+  const [gpu, setGpu] = useState(mayTinhSua?.cauHinh?.gpu ?? 'Intel UHD Graphics 630');
   const [ramGb, setRamGb] = useState(
-    mayTinhSua?.cauHinh?.ramGb ? String(mayTinhSua.cauHinh.ramGb) : '16',
+    mayTinhSua?.cauHinh?.ramGb ? String(mayTinhSua.cauHinh.ramGb) : '8',
   );
   const [heDieuHanh, setHeDieuHanh] = useState(
     mayTinhSua?.cauHinh?.heDieuHanh ?? 'Windows 11 Home',
@@ -104,7 +120,7 @@ function MayTinhFormBody({
           loaiOCung: o.loaiOCung,
           dungLuongGb: o.dungLuongGb,
         }))
-      : [{ tenOCung: 'Ổ hệ thống 0', loaiOCung: 'NVME', dungLuongGb: 512 }],
+      : [{ tenOCung: 'Lexar', loaiOCung: 'SSD', dungLuongGb: 256 }],
   );
   const [cardMang, setCardMang] = useState<CardMangFormRow[]>(
     mayTinhSua && mayTinhSua.cardMang.length > 0
@@ -117,7 +133,7 @@ function MayTinhFormBody({
         }))
       : [
           {
-            tenAdapter: 'Ethernet chính',
+            tenAdapter: 'Realtek PCIe GbE Family Controller',
             diaChiIp: '',
             diaChiMac: '',
             vlan: '',
@@ -126,9 +142,32 @@ function MayTinhFormBody({
         ],
   );
 
-  async function xuLyLuu(e: React.FormEvent) {
+  useEffect(() => {
+    onKhoaDongChange(dangLuu || moXacNhanThayDoi);
+    return () => onKhoaDongChange(false);
+  }, [dangLuu, moXacNhanThayDoi, onKhoaDongChange]);
+
+  const coChuyenKhoa = Boolean(
+    mayTinhSua && khoaPhongId && khoaPhongId !== mayTinhSua.khoaPhongId,
+  );
+  const coChuyenTrangThaiNghiemTrong = Boolean(
+    mayTinhSua && trangThai !== mayTinhSua.trangThai && TRANG_THAI_NGHIEM_TRONG.has(trangThai),
+  );
+  const canXacNhanThayDoi = coChuyenKhoa || coChuyenTrangThaiNghiemTrong;
+
+  function xuLyLuu(e: React.FormEvent) {
     e.preventDefault();
-    setXungDotLoi(null);
+    if (dangLuuRef.current) return;
+    if (canXacNhanThayDoi) {
+      setMoXacNhanThayDoi(true);
+      return;
+    }
+    void thucHienLuu();
+  }
+
+  async function thucHienLuu() {
+    if (dangLuuRef.current) return;
+    dangLuuRef.current = true;
     setDangLuu(true);
     try {
       const payload = {
@@ -148,6 +187,7 @@ function MayTinhFormBody({
         cauHinh: {
           cpu: cpu || null,
           mainboard: mainboard.trim() || null,
+          gpu: gpu.trim() || null,
           ramGb: ramGb ? Number(ramGb) : null,
           heDieuHanh: heDieuHanh || null,
           phienBanOs: null,
@@ -181,15 +221,21 @@ function MayTinhFormBody({
         });
         toast.success(`Đã thêm mới máy tính ${maTaiSan.toUpperCase()}`);
       }
+      setXungDotLoi(null);
+      setMoXacNhanThayDoi(false);
+      onKhoaDongChange(false);
       onClose();
       onSaved();
     } catch (err) {
+      setMoXacNhanThayDoi(false);
       if (err instanceof ApiClientError && err.status === 409) {
         setXungDotLoi(err.message);
       } else {
+        setXungDotLoi(null);
         toast.error(err instanceof Error ? err.message : 'Không thể lưu thông tin máy tính');
       }
     } finally {
+      dangLuuRef.current = false;
       setDangLuu(false);
     }
   }
@@ -199,7 +245,10 @@ function MayTinhFormBody({
       {xungDotLoi ? (
         <div
           role="alert"
-          className="mb-4 rounded-[var(--radius-6)] border border-[var(--error)] bg-[var(--error-soft)] p-3 text-xs text-[var(--error)]"
+          className={cn(
+            'mb-4 rounded-[14px] bg-[var(--error-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--error)] transition-opacity duration-150',
+            dangLuu && 'opacity-60',
+          )}
         >
           {xungDotLoi}
         </div>
@@ -390,6 +439,15 @@ function MayTinhFormBody({
               ]}
             />
           </div>
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-xs font-medium">Card đồ họa (GPU)</label>
+            <Input
+              aria-label="Card đồ họa (GPU)"
+              placeholder="VD: Intel UHD Graphics 630"
+              value={gpu}
+              onChange={(e) => setGpu(e.target.value)}
+            />
+          </div>
         </div>
 
         <div className="rounded-[var(--radius-6)] border border-[var(--border)] p-3 space-y-2">
@@ -402,7 +460,7 @@ function MayTinhFormBody({
               onClick={() =>
                 setOCung((prev) => [
                   ...prev,
-                  { tenOCung: `Ổ phụ ${prev.length}`, loaiOCung: 'HDD', dungLuongGb: 1000 },
+                  { tenOCung: 'Lexar', loaiOCung: 'SSD', dungLuongGb: 256 },
                 ])
               }
             >
@@ -412,6 +470,8 @@ function MayTinhFormBody({
           {oCung.map((disk, idx) => (
             <div key={idx} className="flex flex-wrap items-center gap-2">
               <Input
+                aria-label="Hãng hoặc tên ổ cứng"
+                placeholder="Hãng / tên ổ cứng (VD: Lexar)"
                 className="flex-1 min-w-[140px]"
                 value={disk.tenOCung}
                 onChange={(e) =>
@@ -438,6 +498,7 @@ function MayTinhFormBody({
               <Input
                 type="number"
                 min={1}
+                aria-label="Dung lượng ổ cứng (GB)"
                 className="w-24 font-mono"
                 value={disk.dungLuongGb}
                 onChange={(e) =>
@@ -555,7 +616,7 @@ function MayTinhFormBody({
         ) : null}
 
         <div className="flex justify-end gap-2 border-t border-[var(--border)] pt-4">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button type="button" variant="outline" disabled={dangLuu} onClick={onClose}>
             Hủy bỏ
           </Button>
           <Button type="submit" dangTai={dangLuu}>
@@ -563,6 +624,33 @@ function MayTinhFormBody({
           </Button>
         </div>
       </form>
+
+      <ConfirmDestructiveDialog
+        open={moXacNhanThayDoi}
+        onOpenChange={setMoXacNhanThayDoi}
+        tieuDe={`Lưu thay đổi cho máy tính "${mayTinhSua?.maTaiSan ?? ''}"?`}
+        moTa={(() => {
+          if (!mayTinhSua) return '';
+          const muc: string[] = [];
+          if (coChuyenTrangThaiNghiemTrong) {
+            const tu = NHAN_TRANG_THAI_TAI_SAN[mayTinhSua.trangThai] ?? mayTinhSua.trangThai;
+            const sang = NHAN_TRANG_THAI_TAI_SAN[trangThai as TrangThaiTaiSan] ?? trangThai;
+            muc.push(`Đổi trạng thái từ "${tu}" sang "${sang}"`);
+          }
+          if (coChuyenKhoa) {
+            const khoaMoi =
+              khoaPhongList.find((k) => k.id === khoaPhongId)?.tenKhoaPhong ?? 'đơn vị mới';
+            muc.push(`Điều chuyển từ "${mayTinhSua.tenKhoaPhong}" sang "${khoaMoi}"`);
+          }
+          return `${muc.join(' · ')}. Thay đổi sẽ được ghi nhận vào lịch sử trạng thái và nhật ký kiểm toán.`;
+        })()}
+        nhanXacNhan="Lưu thay đổi"
+        bienThe={coChuyenTrangThaiNghiemTrong ? 'destructive' : 'primary'}
+        dangXuLy={dangLuu}
+        onConfirm={() => {
+          void thucHienLuu();
+        }}
+      />
     </>
   );
 }
@@ -586,8 +674,19 @@ export function MayTinhFormDialog({
   mayTinhSua?: MayTinhChiTiet | null;
   onSaved: () => void;
 }) {
+  const khoaDongRef = useRef(false);
+  const xuLyKhoaDong = useCallback((locked: boolean) => {
+    khoaDongRef.current = locked;
+  }, []);
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && khoaDongRef.current) return;
+        onOpenChange(nextOpen);
+      }}
+    >
       <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>
@@ -605,6 +704,7 @@ export function MayTinhFormDialog({
           macDinhKhoaPhongId={macDinhKhoaPhongId}
           macDinhViTriId={macDinhViTriId}
           mayTinhSua={mayTinhSua}
+          onKhoaDongChange={xuLyKhoaDong}
           onClose={() => onOpenChange(false)}
           onSaved={onSaved}
         />
