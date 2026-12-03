@@ -29,6 +29,11 @@ import {
   PopoverThongTinMayTinh,
   type NeoPopoverRect,
 } from '@/components/so-do/popover-thong-tin-may-tinh';
+import {
+  MA_KHOA_AN_TREN_MO_HINH,
+  MO_TA_TANG_3D,
+  layThuTuTangChuan,
+} from '@/components/so-do/bo-cuc-khong-gian-3d';
 import { layIconKhoaPhong } from '@/components/so-do/icon-khoa-phong';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
@@ -166,47 +171,89 @@ export function SoDoCayBenhVien({
     queryFn: () => goiApi<ViTriLuaChon[]>('/vi-tri'),
   });
 
-  const danhSachTang = useMemo<TangTrongCay[]>(() => {
+  const { danhSachTang, danhSachTangTrongDb, tatCaKhoaTrongCay } = useMemo(() => {
+    // Lưu ánh xạ ID tầng thật trong DB theo thứ tự để giữ nguyên hợp đồng khi Thêm đơn vị mới
+    const dbTangByThuTu = new Map<
+      number,
+      { id: string; toaNhaId: string; tenTang: string; thuTu: number; coKhoa: boolean }
+    >();
     const byThuTu = new Map<number, TangTrongCay>();
+    for (let thuTu = 0; thuTu <= 10; thuTu++) {
+      const meta = MO_TA_TANG_3D[thuTu];
+      byThuTu.set(thuTu, {
+        id: `tang-chuan-${thuTu}`,
+        toaNhaId: '',
+        tenTang: meta?.tenTangChuan ?? (thuTu === 0 ? 'Tầng Hầm (B)' : `Tầng ${thuTu}`),
+        thuTu,
+        khoaList: [],
+      });
+    }
+
+    const tatCaKhoa: KhoaPhangTrongCay[] = [];
     for (const cs of cayQuery.data ?? []) {
       for (const tn of cs.toaNha) {
         for (const tg of tn.tang) {
-          const items: KhoaPhangTrongCay[] = tg.khoaPhong.map((kp) => ({
-            id: kp.id,
-            maKhoaPhong: kp.maKhoaPhong,
-            tenKhoaPhong: kp.tenKhoaPhong,
-            tenToaNha: tn.tenToaNha,
-            tenTang: tg.tenTang,
-            thuTuTang: tg.thuTu,
-            tongMayTinh: kp._count.taiSan,
-            phongLamViec: kp.phongLamViec,
-          }));
-          const prev = byThuTu.get(tg.thuTu);
-          if (!prev) {
-            byThuTu.set(tg.thuTu, {
+          const prevDb = dbTangByThuTu.get(tg.thuTu);
+          const coKhoa = tg.khoaPhong.length > 0;
+          if (!prevDb || (coKhoa && !prevDb.coKhoa)) {
+            dbTangByThuTu.set(tg.thuTu, {
               id: tg.id,
               toaNhaId: tn.id,
-              tenTang: tg.tenTang,
+              tenTang: MO_TA_TANG_3D[tg.thuTu]?.tenTangChuan ?? tg.tenTang,
               thuTu: tg.thuTu,
-              khoaList: items,
+              coKhoa,
             });
-          } else {
-            if (items.length > 0 && prev.khoaList.length === 0) {
-              prev.id = tg.id;
-              prev.toaNhaId = tn.id;
+          }
+
+          for (const kp of tg.khoaPhong) {
+            const thuTuChuan = layThuTuTangChuan(kp.maKhoaPhong, tg.thuTu);
+            const tenTangChuan =
+              MO_TA_TANG_3D[thuTuChuan]?.tenTangChuan ??
+              (thuTuChuan === 0 ? 'Tầng Hầm (B)' : `Tầng ${thuTuChuan}`);
+            const item: KhoaPhangTrongCay = {
+              id: kp.id,
+              maKhoaPhong: kp.maKhoaPhong,
+              tenKhoaPhong: kp.tenKhoaPhong,
+              tenToaNha: tn.tenToaNha,
+              tenTang: tenTangChuan,
+              thuTuTang: thuTuChuan,
+              tongMayTinh: kp._count.taiSan,
+              phongLamViec: kp.phongLamViec,
+            };
+            tatCaKhoa.push(item);
+
+            if (MA_KHOA_AN_TREN_MO_HINH.has(kp.maKhoaPhong)) continue;
+
+            const bucket = byThuTu.get(thuTuChuan);
+            if (bucket) {
+              bucket.khoaList.push(item);
             }
-            prev.khoaList.push(...items);
           }
         }
       }
     }
-    return Array.from(byThuTu.values()).sort((a, b) => a.thuTu - b.thuTu);
-  }, [cayQuery.data]);
 
-  const tatCaKhoaTrongCay = useMemo<KhoaPhangTrongCay[]>(
-    () => danhSachTang.flatMap((t) => t.khoaList),
-    [danhSachTang],
-  );
+    // Gắn ID tầng thật trong DB nếu tồn tại vào 11 tầng chuẩn
+    for (const [thuTu, dbTang] of dbTangByThuTu.entries()) {
+      const bucket = byThuTu.get(thuTu);
+      if (bucket) {
+        bucket.id = dbTang.id;
+        bucket.toaNhaId = dbTang.toaNhaId;
+      }
+    }
+
+    const tangList =
+      tatCaKhoa.length > 0
+        ? Array.from(byThuTu.values()).sort((a, b) => a.thuTu - b.thuTu)
+        : [];
+    const tangDbList = Array.from(dbTangByThuTu.values()).sort((a, b) => a.thuTu - b.thuTu);
+
+    return {
+      danhSachTang: tangList,
+      danhSachTangTrongDb: tangDbList,
+      tatCaKhoaTrongCay: tatCaKhoa,
+    };
+  }, [cayQuery.data]);
 
   const nhomTangHienThi = useMemo<TangTrongCay[]>(() => {
     const q = tuKhoaKhoa.trim().toLowerCase();
@@ -279,7 +326,8 @@ export function SoDoCayBenhVien({
 
   const taoKhoaMutation = useMutation({
     mutationFn: () => {
-      const tangChon = danhSachTang.find((t) => t.id === tangIdMoi) ?? danhSachTang[0];
+      const tangChon =
+        danhSachTangTrongDb.find((t) => t.id === tangIdMoi) ?? danhSachTangTrongDb[0];
       return goiApi<{ id: string }>('/khoa-phong', {
         method: 'POST',
         body: JSON.stringify({
@@ -293,7 +341,8 @@ export function SoDoCayBenhVien({
       });
     },
     onSuccess: (created) => {
-      const tangChon = danhSachTang.find((t) => t.id === tangIdMoi) ?? danhSachTang[0];
+      const tangChon =
+        danhSachTangTrongDb.find((t) => t.id === tangIdMoi) ?? danhSachTangTrongDb[0];
       toast.success(`Đã thêm đơn vị ${tenKhoaMoi.trim()}.`);
       if (tangChon) setTangThuTuLoc(String(tangChon.thuTu));
       setKhoaDangChonId(created.id);
@@ -548,7 +597,8 @@ export function SoDoCayBenhVien({
                   size="sm"
                   onClick={() => {
                     const tangHienTai =
-                      danhSachTang.find((t) => String(t.thuTu) === tangThuTuLoc) ?? danhSachTang[0];
+                      danhSachTangTrongDb.find((t) => String(t.thuTu) === tangThuTuLoc) ??
+                      danhSachTangTrongDb[0];
                     setTangIdMoi(tangHienTai?.id ?? '');
                     setMoThemKhoa(true);
                   }}
@@ -569,6 +619,7 @@ export function SoDoCayBenhVien({
             <div key={`${tangThuTuLoc}-${tuKhoaKhoa}`} className="space-y-8">
               {nhomTangHienThi.map((tang, idx) => {
                 const delayMs = [0, 40, 72, 96][Math.min(idx, 3)];
+                const khongGianThem = MO_TA_TANG_3D[tang.thuTu]?.khongGianThem ?? [];
                 return (
                   <section
                     key={tang.id}
@@ -576,18 +627,25 @@ export function SoDoCayBenhVien({
                     className="apple-floor-tier space-y-3"
                     style={{ '--tier-delay': `${delayMs}ms` } as CSSProperties}
                   >
-                    <div className="flex items-baseline gap-2.5">
+                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
                       <h2 className="text-[18px] font-semibold tracking-[-0.022em] text-[var(--text-primary)]">
                         {tang.tenTang}
                       </h2>
                       <span className="text-xs font-medium text-[var(--text-secondary)] tabular-nums">
                         {tang.khoaList.length} đơn vị
                       </span>
+                      {khongGianThem.length > 0 ? (
+                        <span className="text-xs text-[var(--text-muted)]">
+                          · {khongGianThem.map((k) => k.ten).join(' · ')}
+                        </span>
+                      ) : null}
                     </div>
 
                     {tang.khoaList.length === 0 ? (
                       <div className="rounded-[28px] bg-[var(--bg-surface)]/70 px-5 py-6 text-xs text-[var(--text-muted)] shadow-[var(--shadow-subtle)]">
-                        Chưa có đơn vị ở tầng này.
+                        {khongGianThem.length > 0
+                          ? `${khongGianThem.map((k) => k.ten).join(' · ')} — Khu vực vận hành chung, không bố trí máy tính quản lý.`
+                          : 'Chưa có đơn vị ở tầng này.'}
                       </div>
                     ) : (
                       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
@@ -1044,10 +1102,10 @@ export function SoDoCayBenhVien({
                 onChange={setTangIdMoi}
                 searchable={false}
                 className="w-full"
-                options={danhSachTang.map((t) => ({
+                options={danhSachTangTrongDb.map((t) => ({
                   value: t.id,
                   label: t.tenTang,
-                  meta: `${t.khoaList.length} đơn vị`,
+                  meta: `${danhSachTang.find((x) => x.thuTu === t.thuTu)?.khoaList.length ?? 0} đơn vị`,
                 }))}
               />
             </div>

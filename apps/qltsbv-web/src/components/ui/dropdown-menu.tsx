@@ -15,17 +15,22 @@ export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 export const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 8, ...props }, ref) => (
+>(({ className, sideOffset = 8, collisionPadding = 12, children, ...props }, ref) => (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
       ref={ref}
       sideOffset={sideOffset}
+      collisionPadding={collisionPadding}
       className={cn(
         'mac-popover-content mac-glass-popup z-50 min-w-[208px] overflow-hidden p-2 text-[var(--text-primary)]',
         className,
       )}
       {...props}
-    />
+    >
+      <div className="mac-scroll-clean max-h-[min(24rem,calc(var(--radix-dropdown-menu-content-available-height,24rem)-16px))] overflow-y-auto">
+        {children}
+      </div>
+    </DropdownMenuPrimitive.Content>
   </DropdownMenuPrimitive.Portal>
 ));
 DropdownMenuContent.displayName = 'DropdownMenuContent';

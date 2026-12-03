@@ -2,9 +2,12 @@
 
 import { MA_QUYEN, type KhoaPhongNode } from '@qltsbv/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FolderTree, Plus, Table2, Trash2 } from '@/components/icons/qltsbv-icons';
-import { useState } from 'react';
+import { Boxes, FolderTree, Plus, Table2, Trash2 } from '@/components/icons/qltsbv-icons';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
 import { toast } from 'sonner';
+import { layTenTangChuan } from '@/components/so-do/bo-cuc-khong-gian-3d';
+import { MoHinhToaNha3D } from '@/components/so-do/mo-hinh-toa-nha-3d';
 import { SoDoCayBenhVien } from '@/components/so-do/so-do-cay-benh-vien';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
@@ -16,10 +19,23 @@ import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
 
-export default function KhoaPhongPage() {
+type CheDoXemKhoaPhong = 'mo-hinh-3d' | 'cay' | 'bang';
+
+function KhoaPhongNoiDung() {
   const { coQuyen } = useNguoiDungHienTai();
   const queryClient = useQueryClient();
-  const [cheDo, setCheDo] = useState<'bang' | 'cay'>('cay');
+  const searchParams = useSearchParams();
+  const cheDoParam = searchParams.get('cheDo');
+  const khoaParam = searchParams.get('khoa');
+  const phongParam = searchParams.get('phong');
+  const mayParam = searchParams.get('may');
+
+  const cheDoKhoiTao: CheDoXemKhoaPhong =
+    cheDoParam === 'mo-hinh-3d' || cheDoParam === 'bang' || cheDoParam === 'cay'
+      ? cheDoParam
+      : 'mo-hinh-3d';
+
+  const [cheDo, setCheDo] = useState<CheDoXemKhoaPhong>(cheDoKhoiTao);
   const [moThem, setMoThem] = useState(false);
   const [maKhoaPhong, setMaKhoaPhong] = useState('');
   const [tenKhoaPhong, setTenKhoaPhong] = useState('');
@@ -77,6 +93,11 @@ export default function KhoaPhongPage() {
             onChange={setCheDo}
             danhSach={[
               {
+                giaTri: 'mo-hinh-3d',
+                nhan: 'Mô hình 3D',
+                icon: <Boxes className="h-3.5 w-3.5 shrink-0" />,
+              },
+              {
                 giaTri: 'cay',
                 nhan: 'Sơ đồ cây',
                 icon: <FolderTree className="h-3.5 w-3.5 shrink-0" />,
@@ -120,6 +141,7 @@ export default function KhoaPhongPage() {
               <tbody className="divide-y divide-[var(--border)]">
                 {(bangQuery.data ?? []).map((kp) => {
                   const tenToaNhaGon = kp.tenToaNha?.split('—')[0]?.trim() || null;
+                  const tenTangChuan = layTenTangChuan(kp.maKhoaPhong, kp.tenTang);
                   return (
                   <tr key={kp.id} className="hover:bg-[var(--bg-subtle)]">
                     <td className="px-3 py-2.5 font-mono font-semibold text-[var(--primary)]">
@@ -127,11 +149,11 @@ export default function KhoaPhongPage() {
                     </td>
                     <td className="px-3 py-2.5 font-medium">{kp.tenKhoaPhong}</td>
                     <td className="px-3 py-2.5 text-[var(--text-secondary)]">
-                      {kp.tenTang ? (
-                        <span className="font-medium text-[var(--text-primary)]">{kp.tenTang}</span>
+                      {tenTangChuan ? (
+                        <span className="font-medium text-[var(--text-primary)]">{tenTangChuan}</span>
                       ) : null}
-                      {kp.tenTang && tenToaNhaGon ? ' · ' : ''}
-                      {tenToaNhaGon ?? (!kp.tenTang ? '—' : '')}
+                      {tenTangChuan && tenToaNhaGon ? ' · ' : ''}
+                      {tenToaNhaGon ?? (!tenTangChuan ? '—' : '')}
                     </td>
                     <td className="px-3 py-2.5">{kp.truongKhoa ?? '—'}</td>
                     <td className="px-3 py-2.5 tabular-nums">
@@ -163,6 +185,12 @@ export default function KhoaPhongPage() {
             </div>
           </div>
         )
+      ) : cheDo === 'mo-hinh-3d' ? (
+        <MoHinhToaNha3D
+          khoaMacDinhId={khoaParam}
+          phongMacDinhId={phongParam}
+          mayMacDinhId={mayParam}
+        />
       ) : (
         <SoDoCayBenhVien />
       )}
@@ -215,5 +243,13 @@ export default function KhoaPhongPage() {
         }}
       />
     </div>
+  );
+}
+
+export default function KhoaPhongPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <KhoaPhongNoiDung />
+    </Suspense>
   );
 }

@@ -8,7 +8,7 @@ import {
   type MayTinhListItem,
   type PaginatedResponse,
 } from '@qltsbv/types';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   flexRender,
   getCoreRowModel,
@@ -67,6 +67,20 @@ import { goiApi, taiXuongFile } from '@/lib/api-client';
 import { dinhDangNgayGio, dinhDangSo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useGiaoDienStore, type MatDoBang } from '@/stores/giao-dien.store';
+
+const NHAN_COT_MAY_TINH: Record<string, string> = {
+  maTaiSan: 'Mã tài sản',
+  tenMay: 'Tên máy',
+  cpu: 'CPU',
+  ramGb: 'RAM',
+  tomTatOCung: 'Ổ cứng',
+  heDieuHanh: 'Hệ điều hành',
+  ipChinh: 'IP',
+  tenKhoaPhong: 'Khoa phòng',
+  nguoiSuDung: 'Người sử dụng',
+  trangThai: 'Tình trạng',
+  ngayCapNhat: 'Cập nhật gần nhất',
+};
 
 function DanhSachMayTinhNoiDung() {
   const router = useRouter();
@@ -166,6 +180,7 @@ function DanhSachMayTinhNoiDung() {
   const listQuery = useQuery<PaginatedResponse<MayTinhListItem>>({
     queryKey: ['may-tinh', 'list', queryString],
     queryFn: () => goiApi<PaginatedResponse<MayTinhListItem>>(`/may-tinh?${queryString}`),
+    placeholderData: keepPreviousData,
   });
 
   const bulkMutation = useMutation({
@@ -208,6 +223,32 @@ function DanhSachMayTinhNoiDung() {
     }
   }
 
+  function renderNutSapXep(cot: string, nhan: string) {
+    const dangSapXep = sapXep === cot;
+    return (
+      <button
+        type="button"
+        onClick={() => doiSapXep(cot)}
+        aria-label={`Sắp xếp theo ${nhan}${dangSapXep ? (huongSapXep === 'asc' ? ' (đang tăng dần)' : ' (đang giảm dần)') : ''}`}
+        className={cn(
+          'inline-flex items-center gap-1 font-semibold transition-colors cursor-pointer',
+          dangSapXep
+            ? 'text-[var(--primary)]'
+            : 'text-[var(--text-primary)] hover:text-[var(--primary)]',
+        )}
+      >
+        <span>{nhan}</span>
+        <span className="inline-flex h-3.5 w-3.5 items-center justify-center" aria-hidden="true">
+          {dangSapXep ? (
+            <span className="text-[11px] leading-none">{huongSapXep === 'asc' ? '↑' : '↓'}</span>
+          ) : (
+            <ArrowDownUp className="h-3 w-3 opacity-60" />
+          )}
+        </span>
+      </button>
+    );
+  }
+
   const columns = useMemo<ColumnDef<MayTinhListItem>[]>(
     () => [
       {
@@ -231,15 +272,7 @@ function DanhSachMayTinhNoiDung() {
       },
       {
         accessorKey: 'maTaiSan',
-        header: () => (
-          <button
-            type="button"
-            onClick={() => doiSapXep('maTaiSan')}
-            className="inline-flex items-center gap-1 font-semibold text-[var(--text-primary)] cursor-pointer"
-          >
-            Mã tài sản <ArrowDownUp className="h-3 w-3" />
-          </button>
-        ),
+        header: () => renderNutSapXep('maTaiSan', 'Mã tài sản'),
         size: 125,
         cell: ({ row }) => (
           <Link
@@ -252,15 +285,7 @@ function DanhSachMayTinhNoiDung() {
       },
       {
         accessorKey: 'tenMay',
-        header: () => (
-          <button
-            type="button"
-            onClick={() => doiSapXep('tenMay')}
-            className="inline-flex items-center gap-1 font-semibold text-[var(--text-primary)] cursor-pointer"
-          >
-            Tên máy <ArrowDownUp className="h-3 w-3" />
-          </button>
-        ),
+        header: () => renderNutSapXep('tenMay', 'Tên máy'),
         size: 170,
         cell: ({ row }) => (
           <div>
@@ -282,15 +307,7 @@ function DanhSachMayTinhNoiDung() {
       },
       {
         accessorKey: 'ramGb',
-        header: () => (
-          <button
-            type="button"
-            onClick={() => doiSapXep('ramGb')}
-            className="inline-flex items-center gap-1 font-semibold text-[var(--text-primary)] cursor-pointer"
-          >
-            RAM <ArrowDownUp className="h-3 w-3" />
-          </button>
-        ),
+        header: () => renderNutSapXep('ramGb', 'RAM'),
         size: 86,
         cell: ({ row }) => (
           <span className="text-xs tabular-nums">
@@ -334,15 +351,7 @@ function DanhSachMayTinhNoiDung() {
       },
       {
         accessorKey: 'tenKhoaPhong',
-        header: () => (
-          <button
-            type="button"
-            onClick={() => doiSapXep('khoaPhong')}
-            className="inline-flex items-center gap-1 font-semibold text-[var(--text-primary)] cursor-pointer"
-          >
-            Khoa phòng <ArrowDownUp className="h-3 w-3" />
-          </button>
-        ),
+        header: () => renderNutSapXep('khoaPhong', 'Khoa phòng'),
         size: 170,
         cell: ({ row }) => <span className="text-xs">{row.original.tenKhoaPhong}</span>,
       },
@@ -358,29 +367,13 @@ function DanhSachMayTinhNoiDung() {
       },
       {
         accessorKey: 'trangThai',
-        header: () => (
-          <button
-            type="button"
-            onClick={() => doiSapXep('trangThai')}
-            className="inline-flex items-center gap-1 font-semibold text-[var(--text-primary)] cursor-pointer"
-          >
-            Tình trạng <ArrowDownUp className="h-3 w-3" />
-          </button>
-        ),
+        header: () => renderNutSapXep('trangThai', 'Tình trạng'),
         size: 140,
         cell: ({ row }) => <StatusBadge trangThai={row.original.trangThai} />,
       },
       {
         accessorKey: 'ngayCapNhat',
-        header: () => (
-          <button
-            type="button"
-            onClick={() => doiSapXep('ngayCapNhat')}
-            className="inline-flex items-center gap-1 font-semibold text-[var(--text-primary)] cursor-pointer"
-          >
-            Cập nhật gần nhất <ArrowDownUp className="h-3 w-3" />
-          </button>
-        ),
+        header: () => renderNutSapXep('ngayCapNhat', 'Cập nhật gần nhất'),
         size: 145,
         cell: ({ row }) => (
           <span className="text-xs text-[var(--text-muted)]">
@@ -857,7 +850,7 @@ function DanhSachMayTinhNoiDung() {
                 <Columns3 className="h-3.5 w-3.5" /> Cột
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="max-h-72 overflow-y-auto">
+            <DropdownMenuContent align="end">
               {table
                 .getAllLeafColumns()
                 .filter((col) => col.id !== 'select' && col.id !== 'thaoTac')
@@ -870,7 +863,10 @@ function DanhSachMayTinhNoiDung() {
                     }}
                   >
                     <Checkbox checked={col.getIsVisible()} className="pointer-events-none" />
-                    <span>{typeof col.columnDef.header === 'string' ? col.columnDef.header : col.id}</span>
+                    <span>
+                      {NHAN_COT_MAY_TINH[col.id] ??
+                        (typeof col.columnDef.header === 'string' ? col.columnDef.header : col.id)}
+                    </span>
                   </DropdownMenuItem>
                 ))}
             </DropdownMenuContent>

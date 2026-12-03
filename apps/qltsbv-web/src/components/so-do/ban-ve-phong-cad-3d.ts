@@ -1,0 +1,1808 @@
+/**
+ * Bản vẽ kỹ thuật chi tiết từng phòng/khu vực (Cấp 3 — Góc phòng 3D)
+ * được số hóa trực tiếp từ 9 mặt bằng CAD `HETHONGMANGLAN-BVNCT-HC.pdf`
+ * của Bệnh viện Đại học Nam Cần Thơ (kích thước mét thực, vách ngăn nội bộ,
+ * cửa sổ, cửa mở, nội thất chuyên môn, tọa độ đặt máy, hướng xoay bàn/màn hình
+ * và mã cổng LAN `Tx.SWxx.xx`).
+ *
+ * Quy ước hệ tọa độ phòng (nhìn từ trên xuống trong chế độ Bằng 2D):
+ * - X: 0 (Tây/Trái)  -> rw (Đông/Phải)
+ * - Y: 0 (Bắc/Sau)   -> rd (Nam/Trước)
+ * - huongQuay (độ):
+ *     0°   = Nhân viên ngồi phía Bắc nhìn về Nam (+Y), màn hình hướng về phía Nam (+Y) / hoặc bàn hướng Nam
+ *            (Cụ thể trong veGocPhong3D: local +Y là phía người ngồi / ghế xoay; màn hình đặt ở local -Y hướng về người ngồi ở +Y)
+ *     180° = Xoay ngược: ghế ở phía Bắc (-Y), màn hình sát mép Nam (+Y) nhìn lên Bắc
+ *     90°  = Ghế phía Tây (-X), màn hình ở mép Đông (+X) sát tường Đông
+ *    -90°  = Ghế phía Đông (+X), màn hình ở mép Tây (-X) sát tường Tây
+ *     45° / -45° = Xoay dọc theo cánh chéo 45° đặc trưng của Khối Tháp Chữ V (Tầng 3–8)
+ */
+
+export interface TuongPhongCad {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  /** Chiều cao tường (m): 3.4 tường bao, 2.5 vách phòng, 1.15 vách lửng / quầy */
+  cao: number;
+  loai: 'vach' | 'kinh' | 'quay';
+}
+
+export interface CuaSoPhongCad {
+  canh: 'bac' | 'tay';
+  tu: number;
+  den: number;
+}
+
+export interface CuaRaVaoPhongCad {
+  canh: 'bac' | 'tay';
+  viTri: number;
+  rong: number;
+}
+
+export interface NoiThatPhongCad {
+  loai:
+    | 'giuong-benh'
+    | 'ban-mo'
+    | 'may-cdha'
+    | 'ban-lab'
+    | 'ghe-nha'
+    | 'tu-server'
+    | 'ban-hop'
+    | 'sofa'
+    | 'tu-ho-so'
+    | 'tu-thuoc'
+    | 'ghe-cho'
+    | 'ban-can-tin'
+    | 'cay-xanh'
+    | 'man-hinh-tv'
+    | 'quay-dai';
+  /** Tọa độ tâm (mét) */
+  cx: number;
+  cy: number;
+  /** Rộng X (m) & Sâu Y (m) */
+  w: number;
+  d: number;
+  /** Góc xoay quanh trục Z (độ) */
+  goc?: number;
+}
+
+export interface NhanKhuTrongPhongCad {
+  nhan: string;
+  x: number;
+  y: number;
+}
+
+export interface ViTriMayTheoCad {
+  /** Từ khóa ưu tiên khớp tên máy (chữ thường); để trống sẽ gán theo thứ tự */
+  khopTen?: string[];
+  /** Tọa độ tâm bàn (mét) */
+  x: number;
+  y: number;
+  /** Kích thước bàn (mét) */
+  w: number;
+  d: number;
+  /** Góc xoay (độ): 0 = ghế phía Nam (+Y), 180 = ghế phía Bắc (-Y), 90 = ghế phía Tây (-X), -90 = ghế phía Đông (+X), ±45 = cánh chéo */
+  huongQuay: number;
+  kieuBan: 'quay' | 'lanh-dao' | 'rack' | 'ban-may';
+  /** Mã ổ mạng LAN thực tế trên bản vẽ CAD (VD: T5.SW02.02, T3.SW02.11) */
+  congLanCad: string;
+  /** Mô tả góc vị trí cụ thể theo bản vẽ CAD */
+  moTaGocCad: string;
+}
+
+export interface BanVePhongCad3D {
+  rw: number;
+  rd: number;
+  trucCadPhong: string;
+  huongHanhLang: string;
+  loaiSan: 'gach-y-te' | 'go-lanh-dao' | 'vo-trung' | 'ky-thuat';
+  vachNoiBo: TuongPhongCad[];
+  cuaSo: CuaSoPhongCad[];
+  cuaRaVao: CuaRaVaoPhongCad[];
+  noiThat: NoiThatPhongCad[];
+  nhanKhu: NhanKhuTrongPhongCad[];
+  viTriMay: ViTriMayTheoCad[];
+}
+
+/**
+ * Tạo khuôn chuẩn "Quầy Điều dưỡng trực cánh chéo 45° + Khối Phòng Trưởng khoa / Bác sĩ"
+ * dùng chung cho các Khoa lâm sàng Khối Tháp Chữ V (Tầng 4, 5, 6, 7 — khớp 100% tang-4..6.webp).
+ */
+function taoKhuonQuayTrucThapChuV(opts: {
+  tang: number;
+  canh: 'trai' | 'phai';
+  trucCad: string;
+  coPhongTruongKhoa?: boolean;
+  coGiuongBenh?: boolean;
+  prefixLan: string;
+  portsQuay: string[];
+  portTruongKhoa?: string;
+}): BanVePhongCad3D {
+  const { tang, canh, trucCad, coPhongTruongKhoa = false, coGiuongBenh = true, prefixLan, portsQuay, portTruongKhoa } = opts;
+  const isLeft = canh === 'trai';
+
+  // Mặt bằng 18m × 12m mô phỏng đúng ngã ba Hành lang chính (Bắc, Y=0..2.2) + Quầy Đ.D Trực góc 45° + Phòng Trưởng khoa / Buồng bệnh
+  const vachNoiBo: TuongPhongCad[] = [
+    // Khối vách ngăn phân khu Quầy Đ.D trực & Phòng Chuẩn bị / P. Trưởng khoa
+    ...(isLeft
+      ? [
+          { x1: 11.2, y1: 2.4, x2: 11.2, y2: 11.6, cao: 2.55, loai: 'vach' as const },
+          { x1: 11.2, y1: 6.8, x2: 17.6, y2: 6.8, cao: 2.55, loai: 'vach' as const },
+          // Vách quầy Đ.D trực phía hành lang Bắc & cánh chéo 45° (mép ngoài bàn 1.05m, không cắt bàn)
+          { x1: 2.2, y1: 2.6, x2: 9.2, y2: 2.6, cao: 1.12, loai: 'quay' as const },
+          { x1: 2.2, y1: 2.6, x2: 7.0, y2: 10.0, cao: 1.12, loai: 'quay' as const },
+        ]
+      : [
+          { x1: 6.8, y1: 2.4, x2: 6.8, y2: 11.6, cao: 2.55, loai: 'vach' as const },
+          { x1: 0.4, y1: 6.8, x2: 6.8, y2: 6.8, cao: 2.55, loai: 'vach' as const },
+          // Vách quầy Đ.D trực phía Bắc & cánh chéo -45°
+          { x1: 8.8, y1: 2.6, x2: 15.8, y2: 2.6, cao: 1.12, loai: 'quay' as const },
+          { x1: 15.8, y1: 2.6, x2: 11.0, y2: 10.0, cao: 1.12, loai: 'quay' as const },
+        ]),
+  ];
+
+  const noiThat: NoiThatPhongCad[] = [
+    // Cây xanh điểm nhấn góc sảnh hành lang
+    { loai: 'cay-xanh', cx: isLeft ? 1.1 : 16.9, cy: 1.2, w: 0.9, d: 0.9 },
+    // Tủ thuốc trực phía sau quầy Đ.D
+    { loai: 'tu-thuoc', cx: isLeft ? 9.9 : 8.1, cy: 5.4, w: 0.95, d: 2.8 },
+  ];
+
+  if (coGiuongBenh) {
+    // 2 giường buồng bệnh đối diện dãy hành lang chéo đúng bản vẽ T4–T6
+    noiThat.push(
+      { loai: 'giuong-benh', cx: isLeft ? 2.1 : 15.9, cy: 8.2, w: 2.1, d: 1.05, goc: isLeft ? 45 : -45 },
+      { loai: 'giuong-benh', cx: isLeft ? 3.9 : 14.1, cy: 10.2, w: 2.1, d: 1.05, goc: isLeft ? 45 : -45 },
+    );
+  }
+  if (coPhongTruongKhoa) {
+    noiThat.push(
+      { loai: 'tu-ho-so', cx: isLeft ? 17.0 : 1.0, cy: 4.5, w: 0.85, d: 2.2 },
+      { loai: 'sofa', cx: isLeft ? 14.6 : 3.4, cy: 9.4, w: 2.4, d: 0.95 },
+    );
+  } else {
+    noiThat.push(
+      { loai: 'ban-lab', cx: isLeft ? 14.6 : 3.4, cy: 4.6, w: 2.8, d: 1.2 },
+      { loai: 'tu-thuoc', cx: isLeft ? 17.0 : 1.0, cy: 9.2, w: 0.9, d: 2.4 },
+    );
+  }
+
+  const nhanKhu: NhanKhuTrongPhongCad[] = isLeft
+    ? [
+        { nhan: 'HÀNH LANG CHÍNH', x: 5.8, y: 1.1 },
+        { nhan: 'QUẦY Đ.D TRỰC (GÓC 45°)', x: 6.4, y: 5.1 },
+        { nhan: coPhongTruongKhoa ? 'P. TRƯỞNG KHOA' : 'P. CHUẨN BỊ / THUỐC', x: 14.5, y: 3.1 },
+        { nhan: 'P. BÁC SỸ · HÀNH CHÍNH', x: 14.5, y: 7.7 },
+      ]
+    : [
+        { nhan: 'HÀNH LANG CHÍNH', x: 12.2, y: 1.1 },
+        { nhan: 'QUẦY Đ.D TRỰC (GÓC 45°)', x: 11.6, y: 5.1 },
+        { nhan: coPhongTruongKhoa ? 'P. TRƯỞNG KHOA' : 'P. CHUẨN BỊ / THUỐC', x: 3.5, y: 3.1 },
+        { nhan: 'P. BÁC SỸ · HÀNH CHÍNH', x: 3.5, y: 7.7 },
+      ];
+
+  // Các vị trí đặt máy tại Quầy Đ.D Trực khớp chính xác T4/T5/T6.SW02.02..06 (trái) và .15..19 (phải)
+  const viTriMay: ViTriMayTheoCad[] = [];
+
+  if (coPhongTruongKhoa) {
+    viTriMay.push({
+      khopTen: ['trưởng khoa', 'trưởng phòng', 'bác sĩ', 'khám bác sĩ'],
+      x: isLeft ? 14.2 : 3.8,
+      y: 4.9,
+      w: 2.2,
+      d: 1.25,
+      huongQuay: 0,
+      kieuBan: 'lanh-dao',
+      congLanCad: portTruongKhoa ?? `${prefixLan}.09`,
+      moTaGocCad: `Phòng Trưởng khoa (Tầng ${tang}) · Bàn điều hành sát vách trong`,
+    });
+  }
+
+  // 2 vị trí dãy Bắc (ngồi phía Nam nhìn ra Hành lang chính)
+  viTriMay.push(
+    {
+      khopTen: ['1', 'quầy 1'],
+      x: isLeft ? 4.8 : 13.2,
+      y: 3.55,
+      w: 1.85,
+      d: 1.0,
+      huongQuay: 0,
+      kieuBan: 'quay',
+      congLanCad: portsQuay[0] ?? `${prefixLan}.02`,
+      moTaGocCad: 'Quầy Đ.D Trực (cạnh Bắc) · Vị trí 1 hướng hành lang chính',
+    },
+    {
+      khopTen: ['2', 'quầy 2'],
+      x: isLeft ? 7.8 : 10.2,
+      y: 3.55,
+      w: 1.85,
+      d: 1.0,
+      huongQuay: 0,
+      kieuBan: 'quay',
+      congLanCad: portsQuay[1] ?? `${prefixLan}.03`,
+      moTaGocCad: 'Quầy Đ.D Trực (cạnh Bắc) · Vị trí 2 gần sảnh thang máy',
+    },
+    // 3 vị trí dọc cạnh vát chéo 45° nằm gọn bên trong quầy (song song 100% vách quầy, không giao cắt!)
+    {
+      khopTen: ['3', 'quầy 3'],
+      x: isLeft ? 5.25 : 12.75,
+      y: 5.55,
+      w: 1.75,
+      d: 0.96,
+      huongQuay: isLeft ? -123 : 123,
+      kieuBan: 'quay',
+      congLanCad: portsQuay[2] ?? `${prefixLan}.04`,
+      moTaGocCad: 'Quầy Đ.D Trực (cánh chéo 45°) · Vị trí 3 quan sát dãy buồng bệnh',
+    },
+    {
+      khopTen: ['4', 'quầy 4'],
+      x: isLeft ? 6.65 : 11.35,
+      y: 7.65,
+      w: 1.75,
+      d: 0.96,
+      huongQuay: isLeft ? -123 : 123,
+      kieuBan: 'quay',
+      congLanCad: portsQuay[3] ?? `${prefixLan}.05`,
+      moTaGocCad: 'Quầy Đ.D Trực (cánh chéo 45°) · Vị trí 4 góc ngã ba hành lang',
+    },
+    {
+      khopTen: ['5', 'quầy 5'],
+      x: isLeft ? 8.05 : 9.95,
+      y: 9.75,
+      w: 1.75,
+      d: 0.96,
+      huongQuay: isLeft ? -123 : 123,
+      kieuBan: 'quay',
+      congLanCad: portsQuay[4] ?? `${prefixLan}.06`,
+      moTaGocCad: 'Quầy Đ.D Trực (cánh chéo 45°) · Vị trí 5 đầu hành lang cánh chéo',
+    },
+    {
+      khopTen: ['6', 'hành chính'],
+      x: isLeft ? 14.3 : 3.7,
+      y: 9.4,
+      w: 2.0,
+      d: 1.15,
+      huongQuay: isLeft ? 90 : -90,
+      kieuBan: 'ban-may',
+      congLanCad: portsQuay[5] ?? `${prefixLan}.11`,
+      moTaGocCad: 'Phòng Bác sỹ / Hành chính khoa · Bàn áp tường ngoài',
+    },
+  );
+
+  return {
+    rw: 18,
+    rd: 12,
+    trucCadPhong: trucCad,
+    huongHanhLang: 'Hành lang chính phía Bắc · Cánh chéo 45° phía Nam',
+    loaiSan: 'gach-y-te',
+    vachNoiBo,
+    cuaSo: [{ canh: 'bac', tu: 2.5, den: 15.5 }],
+    cuaRaVao: [{ canh: 'tay', viTri: 0.7, rong: 1.5 }],
+    noiThat,
+    nhanKhu,
+    viTriMay,
+  };
+}
+
+/** Khuôn chuẩn dãy Phòng Khám đối lưng (Khu Khám 1, Khu Khám 2, Khu Khám 3 — khớp tang-1.webp & tang-2.webp) */
+function taoKhuonDayPhongKham(opts: {
+  trucCad: string;
+  soBuong: number;
+  nhanBuong: string[];
+  prefixLan: string;
+  startPort: number;
+  laVip?: boolean;
+}): BanVePhongCad3D {
+  const { trucCad, soBuong, nhanBuong, prefixLan, startPort, laVip = false } = opts;
+  const cols = Math.min(5, Math.max(3, Math.ceil(soBuong / 2)));
+  const rows = soBuong > cols ? 2 : 1;
+  const rw = cols >= 5 ? 20 : 18;
+  const rd = rows === 2 ? 13 : 11;
+  const cellW = (rw - 1.2) / cols;
+
+  const vachNoiBo: TuongPhongCad[] = [];
+  const noiThat: NoiThatPhongCad[] = [];
+  const nhanKhu: NhanKhuTrongPhongCad[] = [];
+  const viTriMay: ViTriMayTheoCad[] = [];
+
+  // Vách ngăn dọc hành lang giữa (khi có 2 dãy phòng khám đối diện)
+  if (rows === 2) {
+    vachNoiBo.push(
+      { x1: 0.6, y1: 5.2, x2: rw - 0.6, y2: 5.2, cao: 2.35, loai: 'vach' },
+      { x1: 0.6, y1: 7.8, x2: rw - 0.6, y2: 7.8, cao: 2.35, loai: 'vach' },
+    );
+    nhanKhu.push({ nhan: laVip ? 'SẢNH CHỜ KHÁM VIP' : 'HÀNH LANG CHỜ KHÁM BỆNH', x: rw * 0.5, y: 6.5 });
+    noiThat.push(
+      { loai: 'ghe-cho', cx: rw * 0.28, cy: 6.5, w: 3.4, d: 0.9 },
+      { loai: 'ghe-cho', cx: rw * 0.72, cy: 6.5, w: 3.4, d: 0.9 },
+    );
+  } else {
+    vachNoiBo.push({ x1: 0.6, y1: 6.4, x2: rw - 0.6, y2: 6.4, cao: 2.35, loai: 'vach' });
+    nhanKhu.push({ nhan: laVip ? 'KHU CHỜ KHÁM VIP' : 'KHU CHỜ KHÁM BỆNH', x: rw * 0.5, y: 8.6 });
+    noiThat.push(
+      { loai: laVip ? 'sofa' : 'ghe-cho', cx: rw * 0.3, cy: 9.2, w: 3.4, d: 1.0 },
+      { loai: laVip ? 'sofa' : 'ghe-cho', cx: rw * 0.7, cy: 9.2, w: 3.4, d: 1.0 },
+    );
+  }
+
+  // Vách chia từng buồng khám + bàn bác sĩ đặt ĐỐI LƯNG sát vách chung đúng bản vẽ tang-1.webp / tang-2.webp!
+  for (let c = 1; c < cols; c++) {
+    const wx = 0.6 + c * cellW;
+    if (rows === 2) {
+      vachNoiBo.push(
+        { x1: wx, y1: 0.2, x2: wx, y2: 5.2, cao: 2.4, loai: 'vach' },
+        { x1: wx, y1: 7.8, x2: wx, y2: rd - 0.2, cao: 2.4, loai: 'vach' },
+      );
+    } else {
+      vachNoiBo.push({ x1: wx, y1: 0.2, x2: wx, y2: 6.4, cao: 2.4, loai: 'vach' });
+    }
+  }
+
+  for (let i = 0; i < soBuong; i++) {
+    const r = rows === 2 ? Math.floor(i / cols) : 0;
+    const c = i % cols;
+    const x0 = 0.6 + c * cellW;
+    const isEvenPair = c % 2 === 0;
+    // Bàn bác sĩ đặt sát vách chia giữa 2 phòng kề nhau (đối lưng ổ mạng LAN đôi theo đúng bản vẽ CAD!)
+    const deskX = isEvenPair ? x0 + cellW - 1.15 : x0 + 1.15;
+    const bedX = isEvenPair ? x0 + 1.05 : x0 + cellW - 1.05;
+    const deskY = rows === 2 ? (r === 0 ? 2.45 : 10.35) : 3.2;
+    const bedY = rows === 2 ? (r === 0 ? 1.55 : 11.2) : 1.75;
+    const tenBuong = nhanBuong[i] ?? `Phòng khám ${i + 1}`;
+    const portNum = String(startPort + i).padStart(2, '0');
+
+    nhanKhu.push({ nhan: tenBuong.toUpperCase(), x: x0 + cellW * 0.5, y: rows === 2 ? (r === 0 ? 4.4 : 8.5) : 5.55 });
+    noiThat.push({ loai: 'giuong-benh', cx: bedX, cy: bedY, w: 1.55, d: 0.82 });
+
+    viTriMay.push({
+      khopTen: [tenBuong.toLowerCase()],
+      x: deskX,
+      y: deskY,
+      w: 1.55,
+      d: 0.95,
+      // Đặt áp vách chung: phòng trái quay mặt sang Tây (ghế phía Tây, 90°), phòng phải quay mặt sang Đông (-90°)
+      huongQuay: isEvenPair ? 90 : -90,
+      kieuBan: laVip ? 'lanh-dao' : 'ban-may',
+      congLanCad: `${prefixLan}.${portNum}`,
+      moTaGocCad: `${tenBuong} · Bàn bác sĩ áp vách chung (ổ mạng đôi đối lưng CAD)`,
+    });
+  }
+
+  return {
+    rw,
+    rd,
+    trucCadPhong: trucCad,
+    huongHanhLang: rows === 2 ? 'Hành lang chờ ở giữa hai dãy buồng khám' : 'Cửa sổ mặt tiền phía Bắc · Khu chờ phía Nam',
+    loaiSan: laVip ? 'go-lanh-dao' : 'gach-y-te',
+    vachNoiBo,
+    cuaSo: [
+      { canh: 'bac', tu: 1.6, den: rw * 0.44 },
+      { canh: 'bac', tu: rw * 0.56, den: rw - 1.6 },
+    ],
+    cuaRaVao: [{ canh: 'tay', viTri: rows === 2 ? 5.6 : 7.8, rong: 1.7 }],
+    noiThat,
+    nhanKhu,
+    viTriMay,
+  };
+}
+
+/** Khuôn chuẩn Văn phòng Hành chính Tầng 2 (Trưởng/Phó phòng góc cửa sổ + cụm chuyên viên áp tường) */
+function taoKhuonVanPhongHanhChinh(opts: {
+  tenPhongNgan: string;
+  trucCad: string;
+  prefixLan: string;
+  startPort: number;
+  soMay: number;
+}): BanVePhongCad3D {
+  const { tenPhongNgan, trucCad, prefixLan, startPort, soMay } = opts;
+  const rw = soMay >= 7 ? 18 : 16;
+  const rd = 11.5;
+
+  const vachNoiBo: TuongPhongCad[] =
+    soMay >= 5
+      ? [
+          // Vách kính phân tách nhẹ góc Trưởng/Phó phòng gần cửa sổ với dãy nhân viên
+          { x1: 6.4, y1: 0.2, x2: 6.4, y2: 5.4, cao: 2.4, loai: 'kinh' },
+        ]
+      : [];
+
+  const noiThat: NoiThatPhongCad[] = [
+    { loai: 'cay-xanh', cx: 1.1, cy: 1.1, w: 0.85, d: 0.85 },
+    { loai: 'tu-ho-so', cx: rw - 0.85, cy: 2.2, w: 0.85, d: 3.0 },
+    { loai: 'tu-ho-so', cx: rw - 0.85, cy: 6.2, w: 0.85, d: 2.6 },
+  ];
+
+  const nhanKhu: NhanKhuTrongPhongCad[] = [
+    { nhan: tenPhongNgan.toUpperCase(), x: rw * 0.5, y: 10.6 },
+  ];
+  if (soMay >= 5) {
+    nhanKhu.push({ nhan: 'GÓC LÃNH ĐẠO PHÒNG', x: 3.4, y: 0.9 });
+  }
+
+  const slots: Array<{ khopTen?: string[]; x: number; y: number; huongQuay: number; kieuBan: ViTriMayTheoCad['kieuBan']; moTa: string }> = [
+    { khopTen: ['trưởng phòng', 'trưởng khoa'], x: 3.3, y: 2.8, huongQuay: 0, kieuBan: 'lanh-dao', moTa: 'Góc trong trái sát cửa sổ · Bàn Trưởng phòng' },
+    { khopTen: ['phó phòng'], x: soMay >= 5 ? 9.4 : 11.6, y: 2.8, huongQuay: 0, kieuBan: 'lanh-dao', moTa: 'Góc trong sát cửa sổ · Bàn Phó phòng' },
+    { khopTen: ['hành chính 1', '1'], x: 4.0, y: 7.2, huongQuay: 180, kieuBan: 'ban-may', moTa: 'Cụm bàn chuyên viên dãy trái · Vị trí 1' },
+    { khopTen: ['hành chính 2', '2'], x: 7.4, y: 7.2, huongQuay: 180, kieuBan: 'ban-may', moTa: 'Cụm bàn chuyên viên dãy giữa · Vị trí 2' },
+    { khopTen: ['hành chính 3', '3'], x: 10.8, y: 7.2, huongQuay: 180, kieuBan: 'ban-may', moTa: 'Cụm bàn chuyên viên dãy phải · Vị trí 3' },
+    { khopTen: ['hành chính 4', '4'], x: 4.0, y: 9.0, huongQuay: 0, kieuBan: 'ban-may', moTa: 'Cụm bàn chuyên viên đối diện · Vị trí 4' },
+    { khopTen: ['hành chính 5', '5'], x: 7.4, y: 9.0, huongQuay: 0, kieuBan: 'ban-may', moTa: 'Cụm bàn chuyên viên đối diện · Vị trí 5' },
+    { khopTen: ['hành chính 6', '6'], x: 10.8, y: 9.0, huongQuay: 0, kieuBan: 'ban-may', moTa: 'Cụm bàn chuyên viên đối diện · Vị trí 6' },
+  ];
+
+  const viTriMay: ViTriMayTheoCad[] = slots.map((s, idx) => ({
+    khopTen: s.khopTen,
+    x: s.x,
+    y: s.y,
+    w: s.kieuBan === 'lanh-dao' ? 2.2 : 1.85,
+    d: s.kieuBan === 'lanh-dao' ? 1.2 : 1.05,
+    huongQuay: s.huongQuay,
+    kieuBan: s.kieuBan,
+    congLanCad: `${prefixLan}.${String(startPort + idx).padStart(2, '0')}`,
+    moTaGocCad: s.moTa,
+  }));
+
+  return {
+    rw,
+    rd,
+    trucCadPhong: trucCad,
+    huongHanhLang: 'Cửa sổ lấy sáng phía Bắc · Lối vào hành lang bên trái',
+    loaiSan: 'gach-y-te',
+    vachNoiBo,
+    cuaSo: [
+      { canh: 'bac', tu: 1.8, den: 5.6 },
+      { canh: 'bac', tu: 7.6, den: rw - 2.2 },
+    ],
+    cuaRaVao: [{ canh: 'tay', viTri: 7.6, rong: 1.5 }],
+    noiThat,
+    nhanKhu,
+    viTriMay,
+  };
+}
+
+/**
+ * TRẢ VỀ BẢN VẼ KỸ THUẬT PHÒNG CAD 3D CHÍNH XÁC CHO TỪNG KHOA & PHÒNG LÀM VIỆC
+ * (Bao phủ 100% 43 đơn vị và ~60 phòng làm việc thực tế trong toàn bệnh viện).
+ */
+export function layBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCad3D {
+  const p = tenPhong.toLowerCase();
+
+  // ================= TẦNG HẦM (B) — BAN QUẢN TRỊ TÒA NHÀ =================
+  if (maKhoaPhong === 'BQTTN') {
+    if (p.includes('kỹ thuật') || p.includes('hệ thống')) {
+      return {
+        rw: 18,
+        rd: 12,
+        trucCadPhong: 'Trục 6–10 · D–F (Tầng Hầm)',
+        huongHanhLang: 'Tường màn hình BMS phía Bắc · Dãy tủ Rack phía Đông',
+        loaiSan: 'ky-thuat',
+        vachNoiBo: [{ x1: 13.4, y1: 0.2, x2: 13.4, y2: 11.6, cao: 2.55, loai: 'kinh' }],
+        cuaSo: [],
+        cuaRaVao: [{ canh: 'tay', viTri: 8.0, rong: 1.6 }],
+        noiThat: [
+          { loai: 'man-hinh-tv', cx: 4.2, cy: 0.35, w: 3.4, d: 0.22 },
+          { loai: 'man-hinh-tv', cx: 8.6, cy: 0.35, w: 3.4, d: 0.22 },
+          { loai: 'tu-server', cx: 15.6, cy: 2.2, w: 1.6, d: 1.2 },
+          { loai: 'tu-server', cx: 15.6, cy: 4.4, w: 1.6, d: 1.2 },
+          { loai: 'tu-server', cx: 15.6, cy: 6.6, w: 1.6, d: 1.2 },
+          { loai: 'tu-server', cx: 15.6, cy: 8.8, w: 1.6, d: 1.2 },
+        ],
+        nhanKhu: [
+          { nhan: 'TRUNG TÂM ĐIỀU KHIỂN BMS / HVAC', x: 6.8, y: 10.6 },
+          { nhan: 'PHÒNG RACK SERVER', x: 15.6, y: 10.6 },
+        ],
+        viTriMay: [
+          { khopTen: ['hvac', 'tòa nhà 1'], x: 3.2, y: 4.2, w: 2.1, d: 1.2, huongQuay: 0, kieuBan: 'rack', congLanCad: 'B1.SW01.01', moTaGocCad: 'Trạm điều khiển HVAC · Dãy bàn điều hành số 1' },
+          { khopTen: ['xlnt', 'tòa nhà 2'], x: 6.4, y: 4.2, w: 2.1, d: 1.2, huongQuay: 0, kieuBan: 'rack', congLanCad: 'B1.SW01.02', moTaGocCad: 'Trạm điều khiển Xử lý nước thải · Dãy điều hành số 2' },
+          { khopTen: ['chuyển mẫu'], x: 9.6, y: 4.2, w: 2.1, d: 1.2, huongQuay: 0, kieuBan: 'rack', congLanCad: 'B1.SW01.03', moTaGocCad: 'Trạm vận chuyển mẫu bệnh phẩm khí nén · Dãy số 3' },
+          { khopTen: ['báo gọi'], x: 6.4, y: 7.8, w: 2.4, d: 1.2, huongQuay: 0, kieuBan: 'quay', congLanCad: 'B1.SW01.04', moTaGocCad: 'Bàn giám sát trung tâm Báo gọi y tá' },
+        ],
+      };
+    }
+    return {
+      rw: 18,
+      rd: 12,
+      trucCadPhong: 'Trục 4–9 · C–E (Tầng Hầm)',
+      huongHanhLang: 'Tường Camera an ninh phía Bắc · Cửa vào hành lang bên trái',
+      loaiSan: 'ky-thuat',
+      vachNoiBo: [{ x1: 6.8, y1: 0.2, x2: 6.8, y2: 5.2, cao: 2.4, loai: 'kinh' }],
+      cuaSo: [],
+      cuaRaVao: [{ canh: 'tay', viTri: 7.8, rong: 1.5 }],
+      noiThat: [
+        { loai: 'man-hinh-tv', cx: 11.4, cy: 0.35, w: 4.2, d: 0.22 },
+        { loai: 'tu-server', cx: 16.6, cy: 2.0, w: 1.3, d: 1.2 },
+        { loai: 'tu-ho-so', cx: 16.8, cy: 6.8, w: 0.9, d: 3.4 },
+      ],
+      nhanKhu: [
+        { nhan: 'GÓC TRƯỞNG PHÒNG', x: 3.4, y: 0.95 },
+        { nhan: 'GIÁM SÁT CAMERA AN NINH', x: 11.4, y: 1.3 },
+      ],
+      viTriMay: [
+        { khopTen: ['trưởng phòng'], x: 3.4, y: 2.8, w: 2.2, d: 1.25, huongQuay: 0, kieuBan: 'lanh-dao', congLanCad: 'B1.SW02.01', moTaGocCad: 'Góc trong trái · Bàn Trưởng Ban Quản trị tòa nhà' },
+        { khopTen: ['phó phòng', 'camera'], x: 11.2, y: 3.1, w: 2.4, d: 1.25, huongQuay: 0, kieuBan: 'rack', congLanCad: 'B1.SW02.02', moTaGocCad: 'Trước tường màn hình Camera · Trạm Phó phòng Giám sát' },
+        { khopTen: ['hành chính 1'], x: 3.8, y: 7.2, w: 1.85, d: 1.05, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'B1.SW02.03', moTaGocCad: 'Cụm bàn kỹ thuật hành chính · Vị trí 1' },
+        { khopTen: ['hành chính 2'], x: 7.2, y: 7.2, w: 1.85, d: 1.05, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'B1.SW02.04', moTaGocCad: 'Cụm bàn kỹ thuật hành chính · Vị trí 2' },
+        { khopTen: ['hành chính 3'], x: 10.6, y: 7.2, w: 1.85, d: 1.05, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'B1.SW02.05', moTaGocCad: 'Cụm bàn kỹ thuật hành chính · Vị trí 3' },
+        { khopTen: ['hành chính 4'], x: 5.5, y: 9.4, w: 1.85, d: 1.05, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'B1.SW02.06', moTaGocCad: 'Dãy bàn hành chính đối diện · Vị trí 4' },
+        { khopTen: ['hành chính 5'], x: 9.0, y: 9.4, w: 1.85, d: 1.05, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'B1.SW02.07', moTaGocCad: 'Dãy bàn hành chính đối diện · Vị trí 5' },
+      ],
+    };
+  }
+
+  // ================= TẦNG 1 — CẤP CỨU & HỒI SỨC TÍCH CỰC (ICU) =================
+  if (maKhoaPhong === 'KCC') {
+    if (p.includes('icu') || p.includes('hồi sức')) {
+      return {
+        rw: 18,
+        rd: 12,
+        trucCadPhong: 'Trục 1–4 · F–G (Tầng 1 · Khoa Hồi sức tích cực)',
+        huongHanhLang: 'Dãy giường ICU sát tường Bắc · Bàn trực trung tâm quan sát toàn khu',
+        loaiSan: 'vo-trung',
+        vachNoiBo: [
+          // Vách kính chia khoang ICU đúng bản vẽ t1-capcuu-kham1.png
+          { x1: 4.5, y1: 0.2, x2: 4.5, y2: 4.6, cao: 2.35, loai: 'kinh' },
+          { x1: 9.0, y1: 0.2, x2: 9.0, y2: 4.6, cao: 2.35, loai: 'kinh' },
+          { x1: 13.5, y1: 0.2, x2: 13.5, y2: 4.6, cao: 2.35, loai: 'kinh' },
+          // Quầy trung tâm ICU phía Nam đối diện dãy giường (T1.SW02.20..23)
+          { x1: 3.4, y1: 7.4, x2: 14.6, y2: 7.4, cao: 1.12, loai: 'quay' },
+        ],
+        cuaSo: [{ canh: 'bac', tu: 1.5, den: 16.5 }],
+        cuaRaVao: [{ canh: 'tay', viTri: 8.4, rong: 1.8 }],
+        noiThat: [
+          { loai: 'giuong-benh', cx: 2.3, cy: 2.3, w: 1.35, d: 2.4 },
+          { loai: 'giuong-benh', cx: 6.75, cy: 2.3, w: 1.35, d: 2.4 },
+          { loai: 'giuong-benh', cx: 11.25, cy: 2.3, w: 1.35, d: 2.4 },
+          { loai: 'giuong-benh', cx: 15.7, cy: 2.3, w: 1.35, d: 2.4 },
+          { loai: 'tu-thuoc', cx: 16.8, cy: 9.4, w: 0.9, d: 2.8 },
+        ],
+        nhanKhu: [
+          { nhan: 'KHU GIƯỜNG HỒI SỨC TÍCH CỰC (ICU)', x: 9.0, y: 5.2 },
+          { nhan: 'TRẠM GIÁM SÁT TRUNG TÂM ICU', x: 9.0, y: 10.6 },
+        ],
+        viTriMay: [
+          { khopTen: ['icu 1'], x: 5.2, y: 8.6, w: 2.2, d: 1.15, huongQuay: 0, kieuBan: 'quay', congLanCad: 'T1.SW02.20', moTaGocCad: 'Trạm trung tâm ICU · Vị trí 1 quan sát giường 1–2' },
+          { khopTen: ['icu 2'], x: 9.0, y: 8.6, w: 2.2, d: 1.15, huongQuay: 0, kieuBan: 'quay', congLanCad: 'T1.SW02.21', moTaGocCad: 'Trạm trung tâm ICU · Vị trí 2 trung tâm monitor' },
+          { khopTen: ['icu 3'], x: 12.8, y: 8.6, w: 2.2, d: 1.15, huongQuay: 0, kieuBan: 'quay', congLanCad: 'T1.SW02.22', moTaGocCad: 'Trạm trung tâm ICU · Vị trí 3 quan sát giường 3–4' },
+        ],
+      };
+    }
+    // Tiếp nhận & Phân loại Cấp cứu (t1-capcuu-kham1.png: T1.SW02.12..19)
+    return {
+      rw: 18,
+      rd: 12.5,
+      trucCadPhong: 'Trục 1–4 · C–F (Tầng 1 · Khoa Cấp cứu)',
+      huongHanhLang: 'Cổng xe Cấp cứu bên Tây · Phòng Cấp cứu 15 giường phía Đông',
+      loaiSan: 'gach-y-te',
+      vachNoiBo: [
+        // Quầy tiếp nhận cấp cứu dọc cổng Tây (T1.SW02.12..14)
+        { x1: 4.6, y1: 6.2, x2: 4.6, y2: 11.4, cao: 1.12, loai: 'quay' },
+        // Vách ngăn P. Trực cấp cứu phía Bắc (T1.SW02.15..19)
+        { x1: 10.4, y1: 0.4, x2: 10.4, y2: 6.2, cao: 2.35, loai: 'kinh' },
+      ],
+      cuaSo: [{ canh: 'tay', tu: 1.4, den: 5.2 }],
+      cuaRaVao: [{ canh: 'tay', viTri: 7.6, rong: 2.2 }],
+      noiThat: [
+        { loai: 'giuong-benh', cx: 13.4, cy: 2.2, w: 2.2, d: 1.05 },
+        { loai: 'giuong-benh', cx: 13.4, cy: 4.5, w: 2.2, d: 1.05 },
+        { loai: 'giuong-benh', cx: 13.4, cy: 7.4, w: 2.2, d: 1.05 },
+        { loai: 'giuong-benh', cx: 13.4, cy: 9.8, w: 2.2, d: 1.05 },
+        { loai: 'tu-thuoc', cx: 16.8, cy: 6.0, w: 0.9, d: 3.6 },
+      ],
+      nhanKhu: [
+        { nhan: 'SẢNH TIẾP NHẬN CẤP CỨU', x: 2.3, y: 11.4 },
+        { nhan: 'PHÒNG TRỰC CẤP CỨU', x: 6.2, y: 1.1 },
+        { nhan: 'P. CẤP CỨU (15 GIƯỜNG)', x: 13.6, y: 11.6 },
+      ],
+      viTriMay: [
+        { khopTen: ['tiếp nhận'], x: 5.8, y: 8.8, w: 2.2, d: 1.15, huongQuay: -90, kieuBan: 'quay', congLanCad: 'T1.SW02.13', moTaGocCad: 'Quầy Tiếp nhận Cấp cứu · Hướng mặt ra Cổng xe cứu thương (Tây)' },
+        { khopTen: ['cấp cứu 1'], x: 3.4, y: 2.6, w: 1.85, d: 1.05, huongQuay: -90, kieuBan: 'quay', congLanCad: 'T1.SW02.17', moTaGocCad: 'Phòng Trực Cấp cứu · Tường Tây vị trí 1' },
+        { khopTen: ['cấp cứu 2'], x: 3.4, y: 4.8, w: 1.85, d: 1.05, huongQuay: -90, kieuBan: 'quay', congLanCad: 'T1.SW02.16', moTaGocCad: 'Phòng Trực Cấp cứu · Tường Tây vị trí 2' },
+        { khopTen: ['cấp cứu 3'], x: 8.4, y: 2.6, w: 1.85, d: 1.05, huongQuay: 90, kieuBan: 'quay', congLanCad: 'T1.SW02.19', moTaGocCad: 'Phòng Trực Cấp cứu · Tường kính Đông quan sát giường bệnh (1)' },
+        { khopTen: ['cấp cứu 4'], x: 8.4, y: 4.8, w: 1.85, d: 1.05, huongQuay: 90, kieuBan: 'quay', congLanCad: 'T1.SW02.18', moTaGocCad: 'Phòng Trực Cấp cứu · Tường kính Đông quan sát giường bệnh (2)' },
+      ],
+    };
+  }
+
+  // ================= TẦNG 1 — KHOA KHÁM BỆNH KHU 1 =================
+  if (maKhoaPhong === 'KKB') {
+    if (p.includes('sinh hiệu') || p.includes('niệu')) {
+      return {
+        rw: 16,
+        rd: 11,
+        trucCadPhong: 'Trục 2–4 · B–C (Tầng 1 · Khu Khám 1)',
+        huongHanhLang: 'Hành lang chờ khám phía Nam · P. Niệu dòng đồ ngăn vách phía Đông',
+        loaiSan: 'gach-y-te',
+        vachNoiBo: [{ x1: 8.6, y1: 0.2, x2: 8.6, y2: 7.4, cao: 2.4, loai: 'vach' }],
+        cuaSo: [{ canh: 'bac', tu: 2.0, den: 14.0 }],
+        cuaRaVao: [{ canh: 'tay', viTri: 7.8, rong: 1.6 }],
+        noiThat: [
+          { loai: 'giuong-benh', cx: 13.6, cy: 2.6, w: 2.1, d: 1.0 },
+          { loai: 'ghe-cho', cx: 4.4, cy: 8.8, w: 4.0, d: 0.95 },
+          { loai: 'tu-thuoc', cx: 15.0, cy: 6.2, w: 0.85, d: 2.2 },
+        ],
+        nhanKhu: [
+          { nhan: 'BÀN ĐO SINH HIỆU KHU 1', x: 4.3, y: 5.8 },
+          { nhan: 'PHÒNG NIỆU DÒNG ĐỒ', x: 12.2, y: 5.8 },
+        ],
+        viTriMay: [
+          { khopTen: ['sinh hiệu'], x: 4.4, y: 3.4, w: 2.2, d: 1.15, huongQuay: 0, kieuBan: 'quay', congLanCad: 'T1.SW02.07', moTaGocCad: 'Bàn đo sinh hiệu Khu 1 · Đối diện hành lang chờ' },
+          { khopTen: ['niệu'], x: 10.6, y: 3.4, w: 1.9, d: 1.1, huongQuay: -90, kieuBan: 'ban-may', congLanCad: 'T1.SW02.08', moTaGocCad: 'Phòng Niệu dòng đồ · Bàn bác sĩ áp vách trái cạnh giường đo' },
+        ],
+      };
+    }
+    return taoKhuonDayPhongKham({
+      trucCad: 'Trục 1–5 · A–B (Tầng 1 · Khu Khám 1)',
+      soBuong: 6,
+      nhanBuong: ['Phòng 1', 'Phòng 4', 'Phòng 5', 'Phòng 6', 'Phòng 7', 'Phòng 8'],
+      prefixLan: 'T1.SW02',
+      startPort: 1,
+    });
+  }
+
+  // ================= TẦNG 1 — CHẨN ĐOÁN HÌNH ẢNH (MRI, CT, X-QUANG, SIÊU ÂM) =================
+  if (maKhoaPhong === 'CDHA') {
+    if (p.includes('hành chính')) {
+      return taoKhuonVanPhongHanhChinh({
+        tenPhongNgan: 'Phòng Hành chính CĐHA',
+        trucCad: 'Trục 8–9 · F–G (Tầng 1)',
+        prefixLan: 'T1.SW02',
+        startPort: 28,
+        soMay: 2,
+      });
+    }
+    return {
+      rw: 20,
+      rd: 13,
+      trucCadPhong: 'Trục 5–9 · D–G (Tầng 1 · Khoa CĐHA)',
+      huongHanhLang: 'Buồng chụp MRI/CT/X-Quang phía Bắc · Quầy tiếp nhận & trả KQ phía Nam',
+      loaiSan: 'gach-y-te',
+      vachNoiBo: [
+        // 3 buồng chụp MRI, CT/X-Quang có vách kính chì quan sát (t1-cdha-duoc-sanh.png)
+        { x1: 6.6, y1: 0.2, x2: 6.6, y2: 6.4, cao: 2.6, loai: 'vach' },
+        { x1: 13.2, y1: 0.2, x2: 13.2, y2: 6.4, cao: 2.6, loai: 'vach' },
+        { x1: 0.4, y1: 6.4, x2: 19.6, y2: 6.4, cao: 2.4, loai: 'kinh' },
+        // Quầy tiếp nhận siêu âm phía Nam (T1.SW02.39..42)
+        { x1: 2.6, y1: 9.6, x2: 9.6, y2: 9.6, cao: 1.12, loai: 'quay' },
+      ],
+      cuaSo: [{ canh: 'bac', tu: 2.0, den: 18.0 }],
+      cuaRaVao: [{ canh: 'tay', viTri: 7.6, rong: 1.8 }],
+      noiThat: [
+        { loai: 'may-cdha', cx: 3.3, cy: 2.8, w: 3.4, d: 2.2 },
+        { loai: 'may-cdha', cx: 9.9, cy: 2.8, w: 3.4, d: 2.2 },
+        { loai: 'giuong-benh', cx: 16.4, cy: 2.6, w: 2.1, d: 1.05 },
+        { loai: 'giuong-benh', cx: 16.4, cy: 4.8, w: 2.1, d: 1.05 },
+        { loai: 'ghe-cho', cx: 14.2, cy: 11.4, w: 4.6, d: 1.0 },
+      ],
+      nhanKhu: [
+        { nhan: 'P. CHỤP MRI & ĐỌC PHIM', x: 3.3, y: 5.5 },
+        { nhan: 'P. CT SCAN & X-QUANG', x: 9.9, y: 5.5 },
+        { nhan: 'P. SIÊU ÂM 1 & 2', x: 16.4, y: 5.5 },
+        { nhan: 'QUẦY TIẾP NHẬN · TRẢ KQ', x: 6.1, y: 11.8 },
+      ],
+      viTriMay: [
+        { khopTen: ['tiếp nhận'], x: 6.0, y: 10.6, w: 2.3, d: 1.15, huongQuay: 0, kieuBan: 'quay', congLanCad: 'T1.SW02.39', moTaGocCad: 'Quầy tiếp nhận & trả kết quả CĐHA · Hướng mặt ra khu chờ (Trục 6–7)' },
+        { khopTen: ['efilm 1'], x: 3.0, y: 7.7, w: 1.9, d: 1.05, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T1.SW02.24', moTaGocCad: 'Bàn đọc phim eFilm 1 · Sát kính chì phòng MRI' },
+        { khopTen: ['efilm 2'], x: 6.2, y: 7.7, w: 1.9, d: 1.05, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T1.SW02.25', moTaGocCad: 'Bàn đọc phim eFilm 2 · Sát kính chì khu Chẩn đoán' },
+        { khopTen: ['x-quang', 'ct'], x: 10.2, y: 7.7, w: 2.1, d: 1.1, huongQuay: 180, kieuBan: 'rack', congLanCad: 'T1.SW02.30', moTaGocCad: 'Bàn điều khiển CT Scan & X-Quang · Trước cửa kính chì' },
+        { khopTen: ['siêu âm 1'], x: 14.4, y: 8.2, w: 1.85, d: 1.05, huongQuay: -90, kieuBan: 'ban-may', congLanCad: 'T1.SW02.31', moTaGocCad: 'Phòng Siêu âm 1 · Bàn bác sĩ cạnh giường siêu âm' },
+        { khopTen: ['siêu âm 2'], x: 17.6, y: 8.2, w: 1.85, d: 1.05, huongQuay: 90, kieuBan: 'ban-may', congLanCad: 'T1.SW02.32', moTaGocCad: 'Phòng Siêu âm 2 · Bàn bác sĩ đối xứng vách ngăn' },
+      ],
+    };
+  }
+
+  // ================= TẦNG 1 — THĂM DÒ CHỨC NĂNG & NỘI SOI =================
+  if (maKhoaPhong === 'KNS') {
+    if (p.includes('43') || p.includes('44')) {
+      return taoKhuonDayPhongKham({
+        trucCad: 'Trục 11–13 · D–E (Tầng 1 · Siêu âm / TDCN)',
+        soBuong: 4,
+        nhanBuong: ['Phòng 43', 'Phòng 44', 'Phòng 45', 'Phòng 46'],
+        prefixLan: 'T1.SW03',
+        startPort: 29,
+      });
+    }
+    if (p.includes('điện tim') || p.includes('điện cơ')) {
+      return {
+        rw: 16,
+        rd: 11,
+        trucCadPhong: 'Trục 13–15 · D–E (Tầng 1 · Điện tim & Điện cơ)',
+        huongHanhLang: 'Hai buồng đo chuyên khoa chia vách · Cửa mở ra hành lang Bắc',
+        loaiSan: 'gach-y-te',
+        vachNoiBo: [{ x1: 8.0, y1: 0.2, x2: 8.0, y2: 9.0, cao: 2.45, loai: 'vach' }],
+        cuaSo: [{ canh: 'bac', tu: 2.0, den: 14.0 }],
+        cuaRaVao: [{ canh: 'tay', viTri: 8.4, rong: 1.6 }],
+        noiThat: [
+          { loai: 'giuong-benh', cx: 3.0, cy: 2.8, w: 2.1, d: 1.05 },
+          { loai: 'giuong-benh', cx: 13.0, cy: 2.8, w: 2.1, d: 1.05 },
+        ],
+        nhanKhu: [
+          { nhan: 'PHÒNG ĐIỆN TIM (ECG)', x: 4.0, y: 9.6 },
+          { nhan: 'PHÒNG ĐIỆN CƠ / ĐIỆN NÃO', x: 12.0, y: 9.6 },
+        ],
+        viTriMay: [
+          { khopTen: ['điện tim'], x: 6.4, y: 4.8, w: 1.9, d: 1.05, huongQuay: 90, kieuBan: 'ban-may', congLanCad: 'T1.SW03.35', moTaGocCad: 'Phòng Điện tim · Bàn máy đo áp vách ngăn giữa (T1.SW03.35)' },
+          { khopTen: ['điện cơ'], x: 9.6, y: 4.8, w: 1.9, d: 1.05, huongQuay: -90, kieuBan: 'ban-may', congLanCad: 'T1.SW03.36', moTaGocCad: 'Phòng Điện cơ · Bàn máy đo đối lưng vách ngăn giữa (T1.SW03.36)' },
+        ],
+      };
+    }
+    // Khu Nội soi (Quầy, Hành chính & 2 Phòng Nội soi) — khớp t1-cdha-duoc-sanh.png (T1.SW02.35..38)
+    return {
+      rw: 18,
+      rd: 12,
+      trucCadPhong: 'Trục 11–14 · E–G (Tầng 1 · Khu Nội soi)',
+      huongHanhLang: 'Quầy tiếp nhận & Hành chính bên Tây · 2 Phòng Nội soi & Hồi tỉnh phía Đông',
+      loaiSan: 'vo-trung',
+      vachNoiBo: [
+        { x1: 7.2, y1: 0.2, x2: 7.2, y2: 11.4, cao: 2.45, loai: 'vach' },
+        { x1: 7.2, y1: 6.0, x2: 17.6, y2: 6.0, cao: 2.45, loai: 'vach' },
+        { x1: 1.2, y1: 7.4, x2: 6.4, y2: 7.4, cao: 1.12, loai: 'quay' },
+      ],
+      cuaSo: [{ canh: 'bac', tu: 2.0, den: 16.0 }],
+      cuaRaVao: [{ canh: 'tay', viTri: 9.0, rong: 1.7 }],
+      noiThat: [
+        { loai: 'giuong-benh', cx: 14.5, cy: 2.4, w: 2.2, d: 1.05 },
+        { loai: 'giuong-benh', cx: 14.5, cy: 8.6, w: 2.2, d: 1.05 },
+        { loai: 'tu-thuoc', cx: 16.8, cy: 4.2, w: 0.9, d: 2.2 },
+      ],
+      nhanKhu: [
+        { nhan: 'TIẾP NHẬN & HC NỘI SOI', x: 3.6, y: 10.6 },
+        { nhan: 'PHÒNG NỘI SOI 1', x: 12.6, y: 4.8 },
+        { nhan: 'PHÒNG NỘI SOI 2', x: 12.6, y: 10.8 },
+      ],
+      viTriMay: [
+        { khopTen: ['quầy', 'tiếp nhận'], x: 3.8, y: 8.3, w: 2.2, d: 1.1, huongQuay: 0, kieuBan: 'quay', congLanCad: 'T1.SW02.35', moTaGocCad: 'Quầy Tiếp nhận Nội soi · Cạnh lối vào sảnh thang máy' },
+        { khopTen: ['hành chính'], x: 3.8, y: 3.2, w: 2.0, d: 1.1, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T1.SW02.36', moTaGocCad: 'Phòng Hành chính Nội soi · Sát cửa sổ phía Bắc' },
+        { khopTen: ['nội soi 1'], x: 9.8, y: 3.0, w: 1.9, d: 1.05, huongQuay: -90, kieuBan: 'ban-may', congLanCad: 'T1.SW02.37', moTaGocCad: 'Phòng Nội soi 1 · Bàn kết quả áp vách ngăn Tây' },
+        { khopTen: ['nội soi 2'], x: 9.8, y: 8.8, w: 1.9, d: 1.05, huongQuay: -90, kieuBan: 'ban-may', congLanCad: 'T1.SW02.38', moTaGocCad: 'Phòng Nội soi 2 · Bàn kết quả áp vách ngăn Tây' },
+      ],
+    };
+  }
+
+  // ================= TẦNG 1 — NHÀ THUỐC / QUẦY PHÁT THUỐC (DỌC BẮC-NAM HƯỚNG ĐÔNG!) =================
+  if (maKhoaPhong === 'QPT') {
+    return {
+      rw: 16,
+      rd: 12.5,
+      trucCadPhong: 'Trục 7–9 · B–D (Tầng 1 · Nhà thuốc)',
+      huongHanhLang: 'Kho tủ thuốc bên Tây · Dãy quầy phát thuốc chạy dọc Bắc–Nam quay mặt sang Đông',
+      loaiSan: 'gach-y-te',
+      vachNoiBo: [
+        // Quầy phát thuốc DỌC Bắc-Nam đúng 100% t1-cdha-duoc-sanh.png (T1.SW02.44..T1.SW03.08)!
+        { x1: 10.5, y1: 1.0, x2: 10.5, y2: 11.4, cao: 1.15, loai: 'quay' },
+      ],
+      cuaSo: [],
+      cuaRaVao: [{ canh: 'bac', viTri: 1.8, rong: 1.5 }],
+      noiThat: [
+        // 3 dãy kệ kho thuốc song song phía sau nhân viên dược sĩ
+        { loai: 'tu-thuoc', cx: 2.0, cy: 3.4, w: 1.2, d: 4.4 },
+        { loai: 'tu-thuoc', cx: 2.0, cy: 9.0, w: 1.2, d: 4.2 },
+        { loai: 'tu-thuoc', cx: 5.2, cy: 3.4, w: 1.1, d: 4.2 },
+        { loai: 'tu-thuoc', cx: 5.2, cy: 9.0, w: 1.1, d: 4.0 },
+        // Ghế chờ lấy thuốc bên phía Đông (Sảnh chính)
+        { loai: 'ghe-cho', cx: 13.8, cy: 3.8, w: 1.2, d: 3.8 },
+        { loai: 'ghe-cho', cx: 13.8, cy: 8.8, w: 1.2, d: 3.8 },
+      ],
+      nhanKhu: [
+        { nhan: 'KHO KỆ THUỐC', x: 3.6, y: 11.7 },
+        { nhan: 'QUẦY PHÁT THUỐC (HƯỚNG ĐÔNG)', x: 8.6, y: 0.7 },
+        { nhan: 'KHU CHỜ LẤY THUỐC', x: 13.8, y: 11.7 },
+      ],
+      viTriMay: [
+        { khopTen: ['1-1', 'dược tầng 1-1'], x: 9.2, y: 2.9, w: 2.1, d: 1.15, huongQuay: 90, kieuBan: 'quay', congLanCad: 'T1.SW02.45', moTaGocCad: 'Quầy Phát thuốc cửa 1 (phía Bắc) · Quay mặt ra sảnh chờ Đông' },
+        { khopTen: ['1-2', 'dược tầng 1-2'], x: 9.2, y: 6.2, w: 2.1, d: 1.15, huongQuay: 90, kieuBan: 'quay', congLanCad: 'T1.SW03.02', moTaGocCad: 'Quầy Phát thuốc cửa 2 (giữa) · Quay mặt ra sảnh chờ Đông' },
+        { khopTen: ['bhyt', 'thu dược'], x: 9.2, y: 9.5, w: 2.1, d: 1.15, huongQuay: 90, kieuBan: 'quay', congLanCad: 'T1.SW03.06', moTaGocCad: 'Quầy Thu Dược - BHYT (phía Nam) · Quay mặt ra sảnh chờ Đông' },
+      ],
+    };
+  }
+
+  // ================= TẦNG 1 — SẢNH TIẾP NHẬN: ĐĂNG KÝ / TIẾP NHẬP / THU TIỀN / HƯỚNG DẪN =================
+  if (maKhoaPhong === 'QHD') {
+    return {
+      rw: 16,
+      rd: 11,
+      trucCadPhong: 'Trục 10–11 · A–B (Tầng 1 · Trung tâm Sảnh chính)',
+      huongHanhLang: 'Quầy đảo đón tiếp đối diện Lối vào chính phía Nam',
+      loaiSan: 'gach-y-te',
+      vachNoiBo: [{ x1: 3.6, y1: 6.4, x2: 12.4, y2: 6.4, cao: 1.12, loai: 'quay' }],
+      cuaSo: [],
+      cuaRaVao: [],
+      noiThat: [
+        { loai: 'cay-xanh', cx: 1.8, cy: 2.0, w: 1.1, d: 1.1 },
+        { loai: 'cay-xanh', cx: 14.2, cy: 2.0, w: 1.1, d: 1.1 },
+        { loai: 'ghe-cho', cx: 4.5, cy: 9.4, w: 3.6, d: 0.95 },
+        { loai: 'ghe-cho', cx: 11.5, cy: 9.4, w: 3.6, d: 0.95 },
+      ],
+      nhanKhu: [
+        { nhan: 'QUẦY HƯỚNG DẪN SẢNH CHÍNH', x: 8.0, y: 2.2 },
+        { nhan: 'LỐI VÀO CHÍNH BỆNH VIỆN', x: 8.0, y: 10.4 },
+      ],
+      viTriMay: [
+        { khopTen: ['1'], x: 5.8, y: 5.2, w: 2.3, d: 1.15, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T1.SW03.12', moTaGocCad: 'Quầy Hướng dẫn bên trái · Quay mặt về Lối vào chính (Nam)' },
+        { khopTen: ['2'], x: 10.2, y: 5.2, w: 2.3, d: 1.15, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T1.SW03.13', moTaGocCad: 'Quầy Hướng dẫn bên phải · Quay mặt về Lối vào chính (Nam)' },
+      ],
+    };
+  }
+
+  if (maKhoaPhong === 'QDK' || maKhoaPhong === 'QTN' || maKhoaPhong === 'QTHU') {
+    const startPort = maKhoaPhong === 'QDK' ? 15 : maKhoaPhong === 'QTN' ? 19 : 23;
+    const labelZone =
+      maKhoaPhong === 'QDK'
+        ? 'DÃY QUẦY ĐĂNG KÝ KHÁM BỆNH (1–4)'
+        : maKhoaPhong === 'QTN'
+          ? 'DÃY QUẦY TIẾP NHẬP MỞ RỘNG'
+          : 'DÃY QUẦY THU TIỀN · BHYT (1–4)';
+    return {
+      rw: 18,
+      rd: 11.5,
+      trucCadPhong: maKhoaPhong === 'QTHU' ? 'Trục 12–13 · B–D (Tầng 1)' : 'Trục 10–12 · C–D (Tầng 1)',
+      huongHanhLang: 'Dãy quầy ngang mặt tiền Sảnh chính · Nhân viên ngồi phía Bắc quay về Nam',
+      loaiSan: 'gach-y-te',
+      vachNoiBo: [{ x1: 1.4, y1: 5.4, x2: 16.6, y2: 5.4, cao: 1.12, loai: 'quay' }],
+      cuaSo: [],
+      cuaRaVao: [{ canh: 'tay', viTri: 2.0, rong: 1.5 }],
+      noiThat: [
+        { loai: 'tu-ho-so', cx: 9.0, cy: 1.0, w: 8.4, d: 0.9 },
+        { loai: 'ghe-cho', cx: 4.8, cy: 8.6, w: 4.4, d: 1.0 },
+        { loai: 'ghe-cho', cx: 13.2, cy: 8.6, w: 4.4, d: 1.0 },
+      ],
+      nhanKhu: [
+        { nhan: labelZone, x: 9.0, y: 2.3 },
+        { nhan: 'SẢNH CHỜ TIẾP NHẬN BỆNH NHÂN', x: 9.0, y: 10.5 },
+      ],
+      viTriMay: [0, 1, 2, 3].map((i) => ({
+        khopTen: [`-${i + 1}`, ` ${i + 1}`],
+        x: 3.3 + i * 3.8,
+        y: 4.3,
+        w: 2.2,
+        d: 1.15,
+        huongQuay: 180, // Nhân viên ngồi phía Bắc nhìn xuống Nam ra sảnh chờ!
+        kieuBan: 'quay',
+        congLanCad: `T1.SW03.${String(startPort + i).padStart(2, '0')}`,
+        moTaGocCad: `Ô quầy số ${i + 1} · Dãy quầy tiếp nhận mặt tiền Sảnh chính`,
+      })),
+    };
+  }
+
+  // ================= TẦNG 2 — KHOA XÉT NGHIỆM =================
+  if (maKhoaPhong === 'KXN') {
+    if (p.includes('hành chính') || p.includes('mẫu')) {
+      return {
+        rw: 18,
+        rd: 12,
+        trucCadPhong: 'Trục 1–4 · D–E (Tầng 2 · P. Lấy mẫu & Hành chính XN)',
+        huongHanhLang: 'Quầy lấy mẫu & nhận phiếu phía Nam · Khu đọc kết quả & Hành chính phía Bắc',
+        loaiSan: 'gach-y-te',
+        vachNoiBo: [
+          { x1: 0.4, y1: 6.4, x2: 17.6, y2: 6.4, cao: 1.12, loai: 'quay' },
+          { x1: 11.2, y1: 0.2, x2: 11.2, y2: 6.4, cao: 2.35, loai: 'kinh' },
+        ],
+        cuaSo: [{ canh: 'tay', tu: 1.5, den: 5.5 }],
+        cuaRaVao: [{ canh: 'tay', viTri: 8.4, rong: 1.8 }],
+        noiThat: [
+          { loai: 'ban-lab', cx: 14.5, cy: 3.2, w: 3.8, d: 1.4 },
+          { loai: 'ghe-cho', cx: 5.4, cy: 9.8, w: 4.4, d: 0.95 },
+          { loai: 'ghe-cho', cx: 13.0, cy: 9.8, w: 4.4, d: 0.95 },
+        ],
+        nhanKhu: [
+          { nhan: 'HÀNH CHÍNH · P. ĐỌC KẾT QUẢ', x: 5.6, y: 1.0 },
+          { nhan: 'KHU LY TÂM & MẪU BỆNH PHẨM', x: 14.5, y: 1.0 },
+          { nhan: 'KHU CHỜ LẤY MẪU XÉT NGHIỆM', x: 9.0, y: 11.1 },
+        ],
+        viTriMay: [
+          { khopTen: ['hành chính 1'], x: 2.6, y: 3.2, w: 1.9, d: 1.05, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T2.SW03.43', moTaGocCad: 'Hành chính Xét nghiệm · Góc trái gần P. Đọc KQ' },
+          { khopTen: ['hành chính 2'], x: 5.8, y: 3.2, w: 1.9, d: 1.05, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T2.SW03.44', moTaGocCad: 'Hành chính Xét nghiệm · Bàn giữa' },
+          { khopTen: ['hành chính 3'], x: 9.0, y: 3.2, w: 1.9, d: 1.05, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T2.SW03.45', moTaGocCad: 'Hành chính Xét nghiệm · Cạnh vách kính Lab' },
+          { khopTen: ['nhận phiếu'], x: 5.2, y: 7.4, w: 2.2, d: 1.1, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T2.SW02.22', moTaGocCad: 'Quầy nhận phiếu lấy mẫu · Phía trước hành lang chờ' },
+          { khopTen: ['ly tâm'], x: 13.8, y: 7.4, w: 2.2, d: 1.1, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T2.SW02.21', moTaGocCad: 'Quầy máy ly tâm phân loại mẫu · Sát cửa hành lang' },
+        ],
+      };
+    }
+    // Phòng Lab & Xét nghiệm VIP (t2-xn-kham2-nha.png: Khu đặt máy XN tự động + Sinh hóa - Huyết học)
+    return {
+      rw: 19,
+      rd: 12.5,
+      trucCadPhong: 'Trục 1–4 · E–G (Tầng 2 · Khu đặt máy Xét nghiệm tự động)',
+      huongHanhLang: '3 dãy đảo máy phân tích Sinh hóa – Huyết học & Khoang XN VIP',
+      loaiSan: 'vo-trung',
+      vachNoiBo: [{ x1: 13.2, y1: 0.2, x2: 13.2, y2: 11.6, cao: 2.45, loai: 'kinh' }],
+      cuaSo: [{ canh: 'bac', tu: 2.0, den: 17.0 }],
+      cuaRaVao: [{ canh: 'tay', viTri: 9.2, rong: 1.8 }],
+      noiThat: [
+        { loai: 'ban-lab', cx: 6.6, cy: 2.4, w: 9.6, d: 1.4 },
+        { loai: 'ban-lab', cx: 6.6, cy: 6.4, w: 9.6, d: 1.4 },
+        { loai: 'ban-lab', cx: 16.0, cy: 3.0, w: 3.6, d: 1.4 },
+        { loai: 'tu-thuoc', cx: 18.0, cy: 8.6, w: 0.9, d: 3.2 },
+      ],
+      nhanKhu: [
+        { nhan: 'KHU MÁY XÉT NGHIỆM TỰ ĐỘNG (SINH HÓA · HUYẾT HỌC)', x: 6.6, y: 11.3 },
+        { nhan: 'KHOANG XÉT NGHIỆM VIP', x: 16.0, y: 11.3 },
+      ],
+      viTriMay: [
+        { khopTen: ['xét nghiệm 1'], x: 3.0, y: 4.1, w: 1.85, d: 1.0, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T2.SW03.46', moTaGocCad: 'Đảo phân tích Sinh hóa 1 · Dãy Bắc' },
+        { khopTen: ['xét nghiệm 2'], x: 6.6, y: 4.1, w: 1.85, d: 1.0, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T2.SW03.47', moTaGocCad: 'Đảo phân tích Sinh hóa 2 · Dãy Bắc' },
+        { khopTen: ['xét nghiệm 3'], x: 10.2, y: 4.1, w: 1.85, d: 1.0, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T2.SW03.48', moTaGocCad: 'Đảo phân tích Huyết học · Dãy Bắc' },
+        { khopTen: ['lis', 'xét nghiệm 4'], x: 4.4, y: 8.4, w: 2.1, d: 1.05, huongQuay: 0, kieuBan: 'rack', congLanCad: 'T2.SW03.49', moTaGocCad: 'Trạm trung tâm kết nối máy phân tích (LIS) · Dãy Nam' },
+        { khopTen: ['xét nghiệm 5'], x: 8.8, y: 8.4, w: 1.9, d: 1.05, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T2.SW03.50', moTaGocCad: 'Trạm duyệt kết quả xét nghiệm · Dãy Nam' },
+        { khopTen: ['vip'], x: 15.8, y: 6.4, w: 2.0, d: 1.1, huongQuay: 0, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.51', moTaGocCad: 'Khoang Xét nghiệm VIP ngăn kính phía Đông' },
+      ],
+    };
+  }
+
+  // ================= TẦNG 2 — KHU KHÁM 2, KHU KHÁM 3, KHU VIP =================
+  if (maKhoaPhong === 'KK2') {
+    if (p.includes('vip')) {
+      return taoKhuonDayPhongKham({
+        trucCad: 'Trục 11–14 · B–D (Tầng 2 · Khu Khám VIP)',
+        soBuong: 6,
+        nhanBuong: ['Phòng VIP 1', 'Phòng VIP 2', 'Phòng VIP 3', 'Phòng VIP 4', 'Phòng VIP 5', 'Phòng VIP 6'],
+        prefixLan: 'T2.SW03',
+        startPort: 1,
+        laVip: true,
+      });
+    }
+    if (p.includes('sinh hiệu')) {
+      return {
+        rw: 14,
+        rd: 10,
+        trucCadPhong: 'Trục 4–5 · B–C (Tầng 2 · Sảnh Khu Khám 2)',
+        huongHanhLang: 'Bàn đo sinh hiệu ngay lối vào hành lang Khu Khám 2',
+        loaiSan: 'gach-y-te',
+        vachNoiBo: [],
+        cuaSo: [{ canh: 'bac', tu: 2.4, den: 11.6 }],
+        cuaRaVao: [{ canh: 'tay', viTri: 6.4, rong: 1.6 }],
+        noiThat: [
+          { loai: 'ghe-cho', cx: 4.5, cy: 7.8, w: 3.8, d: 0.95 },
+          { loai: 'ghe-cho', cx: 9.8, cy: 7.8, w: 3.8, d: 0.95 },
+          { loai: 'cay-xanh', cx: 1.2, cy: 1.2, w: 0.9, d: 0.9 },
+        ],
+        nhanKhu: [{ nhan: 'TRẠM ĐO SINH HIỆU KHU KHÁM 2', x: 7.0, y: 1.4 }],
+        viTriMay: [
+          { x: 7.0, y: 4.0, w: 2.4, d: 1.2, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T2.SW02.07', moTaGocCad: 'Bàn đo sinh hiệu Tầng 2-1 · Sảnh giao Khu Khám 2' },
+        ],
+      };
+    }
+    return taoKhuonDayPhongKham({
+      trucCad: 'Trục 1–5 · A–D (Tầng 2 · Khu Khám 2)',
+      soBuong: 10,
+      nhanBuong: ['Phòng 9', 'Phòng 10-1', 'Phòng 10-2', 'Phòng 11-1', 'Phòng 11-2', 'Phòng 12A', 'Phòng 14', 'Phòng 16', 'Phòng 17', 'Phòng 37'],
+      prefixLan: 'T2.SW02',
+      startPort: 1,
+    });
+  }
+
+  if (maKhoaPhong === 'KK3') {
+    if (p.includes('sinh hiệu')) {
+      return {
+        rw: 16,
+        rd: 10.5,
+        trucCadPhong: 'Trục 6–9 · C–D (Tầng 2 · Hành lang Khu Khám 3)',
+        huongHanhLang: '3 trạm đo sinh hiệu dọc trục hành lang nối Xét nghiệm — Phòng 19',
+        loaiSan: 'gach-y-te',
+        vachNoiBo: [],
+        cuaSo: [{ canh: 'bac', tu: 2.0, den: 14.0 }],
+        cuaRaVao: [{ canh: 'tay', viTri: 7.2, rong: 1.7 }],
+        noiThat: [
+          { loai: 'ghe-cho', cx: 4.4, cy: 8.4, w: 4.0, d: 0.95 },
+          { loai: 'ghe-cho', cx: 11.6, cy: 8.4, w: 4.0, d: 0.95 },
+        ],
+        nhanKhu: [{ nhan: 'TRẠM ĐO SINH HIỆU KHU KHÁM 3', x: 8.0, y: 1.2 }],
+        viTriMay: [
+          { khopTen: ['tầng 2-2'], x: 3.8, y: 4.2, w: 2.1, d: 1.1, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T2.SW02.29', moTaGocCad: 'Bàn đo sinh hiệu Tầng 2-2 · Khu chờ giữa' },
+          { khopTen: ['xét nghiệm'], x: 8.0, y: 4.2, w: 2.1, d: 1.1, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T2.SW02.30', moTaGocCad: 'Bàn sinh hiệu gần Khoa Xét nghiệm' },
+          { khopTen: ['p.19', '19'], x: 12.2, y: 4.2, w: 2.1, d: 1.1, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T2.SW02.31', moTaGocCad: 'Phòng sinh hiệu kế Phòng khám 19' },
+        ],
+      };
+    }
+    if (p.includes('29')) {
+      return taoKhuonDayPhongKham({
+        trucCad: 'Trục 8–10 · A–D (Tầng 2 · Khu Khám 3 · P.29–36)',
+        soBuong: 7,
+        nhanBuong: ['Phòng 29', 'Phòng 30', 'Phòng 32', 'Phòng 33', 'Phòng 34', 'Phòng 35', 'Phòng 36'],
+        prefixLan: 'T2.SW02',
+        startPort: 32,
+      });
+    }
+    return taoKhuonDayPhongKham({
+      trucCad: 'Trục 7–9 · A–D (Tầng 2 · Khu Khám 3 · P.19–28)',
+      soBuong: 10,
+      nhanBuong: ['Phòng 19', 'Phòng 20', 'Phòng 21', 'Phòng 22', 'Phòng 23', 'Phòng 24', 'Phòng 25', 'Phòng 26', 'Phòng 27', 'Phòng 28'],
+      prefixLan: 'T2.SW02',
+      startPort: 11,
+    });
+  }
+
+  // ================= TẦNG 2 — TRUNG TÂM NHA KHOA (t2-xn-kham2-nha.png: P. NHA + 3 GHẾ NHA + QUẦY T2.SW02.40) =================
+  if (maKhoaPhong === 'KRH') {
+    return {
+      rw: 18,
+      rd: 11.5,
+      trucCadPhong: 'Trục 5–9 · D–E (Tầng 2 · Trung tâm Nha Khoa)',
+      huongHanhLang: '3 khoang ghế Nha khoa dọc tường Bắc · Quầy tiếp nhận Nha góc Đông (T2.SW02.40)',
+      loaiSan: 'gach-y-te',
+      vachNoiBo: [
+        // 3 vách kính lửng ngăn khoang ghế nha khoa đúng bản vẽ P. NHA
+        { x1: 4.5, y1: 0.2, x2: 4.5, y2: 6.2, cao: 2.1, loai: 'kinh' },
+        { x1: 9.0, y1: 0.2, x2: 9.0, y2: 6.2, cao: 2.1, loai: 'kinh' },
+        { x1: 13.5, y1: 0.2, x2: 13.5, y2: 6.2, cao: 2.1, loai: 'kinh' },
+        { x1: 13.8, y1: 7.4, x2: 17.4, y2: 7.4, cao: 1.12, loai: 'quay' },
+      ],
+      cuaSo: [{ canh: 'bac', tu: 1.5, den: 16.5 }],
+      cuaRaVao: [{ canh: 'tay', viTri: 8.2, rong: 1.7 }],
+      noiThat: [
+        { loai: 'ghe-nha', cx: 2.2, cy: 2.6, w: 1.4, d: 2.3 },
+        { loai: 'ghe-nha', cx: 6.7, cy: 2.6, w: 1.4, d: 2.3 },
+        { loai: 'ghe-nha', cx: 11.2, cy: 2.6, w: 1.4, d: 2.3 },
+        { loai: 'ghe-cho', cx: 5.4, cy: 9.6, w: 4.2, d: 0.95 },
+      ],
+      nhanKhu: [
+        { nhan: 'PHÒNG KHÁM NHA 1 (SIDEXIS)', x: 2.2, y: 6.8 },
+        { nhan: 'PHÒNG KHÁM NHA 2', x: 6.7, y: 6.8 },
+        { nhan: 'PHÒNG KHÁM NHA 3', x: 11.2, y: 6.8 },
+        { nhan: 'QUẦY NHA KHOA', x: 15.6, y: 9.6 },
+      ],
+      viTriMay: [
+        { khopTen: ['quầy'], x: 15.6, y: 6.1, w: 2.2, d: 1.1, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T2.SW02.40', moTaGocCad: 'Quầy Nha 1 · Góc cửa vào phía Đông sát hành lang thang máy' },
+        { khopTen: ['khám 1', 'sidexis'], x: 3.4, y: 4.6, w: 1.5, d: 0.95, huongQuay: 90, kieuBan: 'ban-may', congLanCad: 'T2.SW02.40A', moTaGocCad: 'Khoang ghế Nha 1 (SIDEXIS) · Bàn bác sĩ áp vách kính' },
+        { khopTen: ['khám 2'], x: 7.9, y: 4.6, w: 1.5, d: 0.95, huongQuay: 90, kieuBan: 'ban-may', congLanCad: 'T2.SW02.40B', moTaGocCad: 'Khoang ghế Nha 2 · Bàn bác sĩ áp vách kính' },
+        { khopTen: ['khám 3'], x: 12.4, y: 4.6, w: 1.5, d: 0.95, huongQuay: 90, kieuBan: 'ban-may', congLanCad: 'T2.SW02.40C', moTaGocCad: 'Khoang ghế Nha 3 · Bàn bác sĩ áp vách kính' },
+      ],
+    };
+  }
+
+  // ================= TẦNG 2 — PHÒNG CÔNG NGHỆ THÔNG TIN (IT) (t2-it-hc-bgd-vip.png: P. IT & P. MÁY TÍNH T2.SW02.43..44) =================
+  if (maKhoaPhong === 'PCNTT') {
+    if (p.includes('kiosk')) {
+      return {
+        rw: 16,
+        rd: 10.5,
+        trucCadPhong: 'Trục 10–11 · B–D (Kiosk Sảnh chính & Tầng 2)',
+        huongHanhLang: 'Dãy trụ Kiosk bốc số và tra cứu đặt tại mặt tiền Sảnh đón bệnh',
+        loaiSan: 'gach-y-te',
+        vachNoiBo: [],
+        cuaSo: [{ canh: 'bac', tu: 2.2, den: 13.8 }],
+        cuaRaVao: [],
+        noiThat: [
+          { loai: 'cay-xanh', cx: 1.4, cy: 1.4, w: 1.0, d: 1.0 },
+          { loai: 'cay-xanh', cx: 14.6, cy: 1.4, w: 1.0, d: 1.0 },
+          { loai: 'ghe-cho', cx: 8.0, cy: 8.6, w: 5.6, d: 1.0 },
+        ],
+        nhanKhu: [{ nhan: 'CỤM KIOSK TỰ ĐỘNG & MINI PC SẢNH CHÍNH', x: 8.0, y: 1.4 }],
+        viTriMay: [
+          { khopTen: ['bốc số'], x: 4.0, y: 4.8, w: 1.7, d: 1.1, huongQuay: 180, kieuBan: 'rack', congLanCad: 'T1.SW03.09', moTaGocCad: 'Trụ Kiosk bốc số tự động · Góc trái lối vào sảnh' },
+          { khopTen: ['thông tin'], x: 8.0, y: 4.8, w: 1.7, d: 1.1, huongQuay: 180, kieuBan: 'rack', congLanCad: 'T1.SW03.10', moTaGocCad: 'Mini PC Kiosk tra cứu thông tin · Trung tâm sảnh' },
+          { khopTen: ['dự phòng'], x: 12.0, y: 4.8, w: 1.7, d: 1.1, huongQuay: 180, kieuBan: 'rack', congLanCad: 'T1.SW03.11', moTaGocCad: 'Mini PC dự phòng · Góc phải lối vào sảnh' },
+        ],
+      };
+    }
+    return {
+      rw: 18,
+      rd: 12,
+      trucCadPhong: 'Trục 10–11 · D–E (Tầng 2 · P. IT & P. Máy tính)',
+      huongHanhLang: 'P. IT phía Bắc (T2.SW02.43) · P. Máy tính & Server phía Nam (T2.SW02.44)',
+      loaiSan: 'ky-thuat',
+      vachNoiBo: [{ x1: 12.8, y1: 0.2, x2: 12.8, y2: 11.4, cao: 2.5, loai: 'kinh' }],
+      cuaSo: [{ canh: 'bac', tu: 2.0, den: 11.6 }],
+      cuaRaVao: [{ canh: 'tay', viTri: 7.8, rong: 1.5 }],
+      noiThat: [
+        { loai: 'man-hinh-tv', cx: 0.35, cy: 3.4, w: 0.22, d: 3.4 },
+        { loai: 'tu-server', cx: 15.4, cy: 2.2, w: 1.6, d: 1.2 },
+        { loai: 'tu-server', cx: 15.4, cy: 4.4, w: 1.6, d: 1.2 },
+        { loai: 'tu-server', cx: 15.4, cy: 6.6, w: 1.6, d: 1.2 },
+        { loai: 'tu-server', cx: 15.4, cy: 8.8, w: 1.6, d: 1.2 },
+      ],
+      nhanKhu: [
+        { nhan: 'P. IT · ĐIỀU HÀNH & KỸ THUẬT', x: 6.4, y: 10.9 },
+        { nhan: 'P. MÁY TÍNH · SERVER ROOM', x: 15.4, y: 10.9 },
+      ],
+      viTriMay: [
+        { khopTen: ['phó phòng 1'], x: 3.4, y: 2.5, w: 2.1, d: 1.15, huongQuay: 0, kieuBan: 'lanh-dao', congLanCad: 'T2.SW02.43A', moTaGocCad: 'P. IT · Góc trong trái sát cửa sổ (Phó phòng 1)' },
+        { khopTen: ['phó phòng 2'], x: 8.6, y: 2.5, w: 2.1, d: 1.15, huongQuay: 0, kieuBan: 'lanh-dao', congLanCad: 'T2.SW02.43B', moTaGocCad: 'P. IT · Sát vách kính phòng Server (Phó phòng 2)' },
+        { khopTen: ['hành chính 1'], x: 3.6, y: 6.2, w: 1.9, d: 1.05, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T2.SW02.44A', moTaGocCad: 'Cụm bàn kỹ thuật CNTT dãy trên · Vị trí 1' },
+        { khopTen: ['hành chính 2'], x: 7.8, y: 6.2, w: 1.9, d: 1.05, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T2.SW02.44B', moTaGocCad: 'Cụm bàn kỹ thuật CNTT dãy trên · Vị trí 2' },
+        { khopTen: ['hành chính 3'], x: 3.6, y: 8.6, w: 1.9, d: 1.05, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T2.SW02.44C', moTaGocCad: 'Cụm bàn kỹ thuật CNTT dãy dưới · Vị trí 3' },
+        { khopTen: ['hành chính 4'], x: 7.8, y: 8.6, w: 1.9, d: 1.05, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T2.SW02.44D', moTaGocCad: 'Cụm bàn kỹ thuật CNTT dãy dưới · Vị trí 4' },
+      ],
+    };
+  }
+
+  // ================= TẦNG 2 — PHÒNG TÀI CHÍNH - KẾ TOÁN (t2-it-hc-bgd-vip.png: T2.SW03.16..24 & Quầy thu T2) =================
+  if (maKhoaPhong === 'PTCKT') {
+    if (p.includes('quầy thu')) {
+      return {
+        rw: 18,
+        rd: 11,
+        trucCadPhong: 'Trục 7–8 · B–C (Tầng 2 · Quầy thu Tầng 2)',
+        huongHanhLang: 'Dãy 4 cửa Quầy thu ngân Tầng 2 hướng về Khu Khám 2–3',
+        loaiSan: 'gach-y-te',
+        vachNoiBo: [{ x1: 1.6, y1: 5.4, x2: 16.4, y2: 5.4, cao: 1.12, loai: 'quay' }],
+        cuaSo: [],
+        cuaRaVao: [{ canh: 'tay', viTri: 2.2, rong: 1.5 }],
+        noiThat: [
+          { loai: 'tu-ho-so', cx: 9.0, cy: 1.1, w: 7.6, d: 0.9 },
+          { loai: 'ghe-cho', cx: 5.2, cy: 8.6, w: 4.0, d: 0.95 },
+          { loai: 'ghe-cho', cx: 12.8, cy: 8.6, w: 4.0, d: 0.95 },
+        ],
+        nhanKhu: [
+          { nhan: 'QUẦY THU NGÂN TẦNG 2 & TRỰC ĐÊM', x: 9.0, y: 2.4 },
+          { nhan: 'HÀNH LANG CHỜ THANH TOÁN', x: 9.0, y: 10.2 },
+        ],
+        viTriMay: [
+          { khopTen: ['2-1'], x: 3.3, y: 4.3, w: 2.1, d: 1.1, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T2.SW01.17', moTaGocCad: 'Quầy thu Tầng 2 · Cửa số 1' },
+          { khopTen: ['2-2'], x: 7.1, y: 4.3, w: 2.1, d: 1.1, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T2.SW01.18', moTaGocCad: 'Quầy thu Tầng 2 · Cửa số 2' },
+          { khopTen: ['2-3'], x: 10.9, y: 4.3, w: 2.1, d: 1.1, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T2.SW02.26', moTaGocCad: 'Quầy thu Tầng 2 · Cửa số 3' },
+          { khopTen: ['trực đêm'], x: 14.7, y: 4.3, w: 2.1, d: 1.1, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T2.SW02.27', moTaGocCad: 'Quầy thu Trực đêm · Cửa góc phải sát hành lang' },
+        ],
+      };
+    }
+    return taoKhuonVanPhongHanhChinh({
+      tenPhongNgan: 'Phòng Tài chính - Kế toán (P. Tài chính T2.SW03.16–24)',
+      trucCad: 'Trục 12–13 · F–G (Tầng 2)',
+      prefixLan: 'T2.SW03',
+      startPort: 16,
+      soMay: 8,
+    });
+  }
+
+  // ================= TẦNG 2 — BAN GIÁM ĐỐC (t2-it-hc-bgd-vip.png: T2.SW03.06, 07, 26, 28) =================
+  if (maKhoaPhong === 'PBGD') {
+    if (p.includes('phó giám đốc')) {
+      return {
+        rw: 18,
+        rd: 12,
+        trucCadPhong: 'Trục 14–16 · E–G (Tầng 2 · Cụm Phòng Phó Giám đốc)',
+        huongHanhLang: '3 phòng Phó Giám đốc ngăn vách kính độc lập dọc tường cửa sổ phía Bắc',
+        loaiSan: 'go-lanh-dao',
+        vachNoiBo: [
+          { x1: 6.0, y1: 0.2, x2: 6.0, y2: 8.6, cao: 2.6, loai: 'kinh' },
+          { x1: 12.0, y1: 0.2, x2: 12.0, y2: 8.6, cao: 2.6, loai: 'kinh' },
+        ],
+        cuaSo: [
+          { canh: 'bac', tu: 1.2, den: 4.8 },
+          { canh: 'bac', tu: 7.2, den: 10.8 },
+          { canh: 'bac', tu: 13.2, den: 16.8 },
+        ],
+        cuaRaVao: [{ canh: 'tay', viTri: 9.4, rong: 1.6 }],
+        noiThat: [
+          { loai: 'tu-ho-so', cx: 3.0, cy: 0.9, w: 2.8, d: 0.75 },
+          { loai: 'tu-ho-so', cx: 9.0, cy: 0.9, w: 2.8, d: 0.75 },
+          { loai: 'tu-ho-so', cx: 15.0, cy: 0.9, w: 2.8, d: 0.75 },
+          { loai: 'sofa', cx: 3.0, cy: 7.4, w: 2.4, d: 0.95 },
+          { loai: 'sofa', cx: 9.0, cy: 7.4, w: 2.4, d: 0.95 },
+          { loai: 'sofa', cx: 15.0, cy: 7.4, w: 2.4, d: 0.95 },
+        ],
+        nhanKhu: [
+          { nhan: 'P. PHÓ GIÁM ĐỐC 1', x: 3.0, y: 9.6 },
+          { nhan: 'P. PHÓ GIÁM ĐỐC 2', x: 9.0, y: 9.6 },
+          { nhan: 'P. PHÓ GIÁM ĐỐC 3', x: 15.0, y: 9.6 },
+        ],
+        viTriMay: [
+          { khopTen: ['1'], x: 3.0, y: 3.6, w: 2.3, d: 1.25, huongQuay: 180, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.07', moTaGocCad: 'Phòng Phó Giám đốc 1 · Bàn lãnh đạo quay mặt về sảnh tiếp khách' },
+          { khopTen: ['2'], x: 9.0, y: 3.6, w: 2.3, d: 1.25, huongQuay: 180, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.26', moTaGocCad: 'Phòng Phó Giám đốc 2 · Bàn lãnh đạo trung tâm' },
+          { khopTen: ['3'], x: 15.0, y: 3.6, w: 2.3, d: 1.25, huongQuay: 180, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.28', moTaGocCad: 'Phòng Phó Giám đốc 3 · Bàn lãnh đạo góc Đông' },
+        ],
+      };
+    }
+    // Phòng Giám đốc (t2-it-hc-bgd-vip.png: T2.SW03.06)
+    return {
+      rw: 16,
+      rd: 12,
+      trucCadPhong: 'Trục 14–15 · D–E (Tầng 2 · Phòng Giám đốc)',
+      huongHanhLang: 'Bàn Giám đốc góc trang trọng phía Bắc · Khu bàn họp & tiếp khách phía Nam',
+      loaiSan: 'go-lanh-dao',
+      vachNoiBo: [],
+      cuaSo: [
+        { canh: 'bac', tu: 2.0, den: 6.4 },
+        { canh: 'bac', tu: 9.6, den: 14.0 },
+      ],
+      cuaRaVao: [{ canh: 'tay', viTri: 8.6, rong: 1.6 }],
+      noiThat: [
+        { loai: 'tu-ho-so', cx: 8.0, cy: 0.9, w: 4.8, d: 0.8 },
+        { loai: 'cay-xanh', cx: 1.4, cy: 1.4, w: 0.95, d: 0.95 },
+        { loai: 'cay-xanh', cx: 14.6, cy: 1.4, w: 0.95, d: 0.95 },
+        { loai: 'ban-hop', cx: 5.2, cy: 8.6, w: 4.2, d: 1.8 },
+        { loai: 'sofa', cx: 12.2, cy: 8.6, w: 3.2, d: 1.1 },
+      ],
+      nhanKhu: [
+        { nhan: 'KHU LÀM VIỆC GIÁM ĐỐC', x: 8.0, y: 6.1 },
+        { nhan: 'BÀN HỌP GIAO BAN', x: 5.2, y: 10.9 },
+        { nhan: 'KHU TIẾP KHÁCH', x: 12.2, y: 10.9 },
+      ],
+      viTriMay: [
+        { x: 8.0, y: 3.3, w: 3.0, d: 1.5, huongQuay: 180, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.06', moTaGocCad: 'Trung tâm Phòng Giám đốc · Bàn điều hành quay mặt về khu tiếp khách' },
+      ],
+    };
+  }
+
+  // ================= TẦNG 2 — CÁC PHÒNG HÀNH CHÍNH & KHO =================
+  if (maKhoaPhong === 'PQTTB') {
+    if (p.includes('kho')) {
+      return {
+        rw: 14, rd: 10, trucCadPhong: 'Trục 12–13 · D–E (Tầng 2 · Kho VTYT)', huongHanhLang: 'Kệ vật tư y tế dọc tường Bắc & Đông · Bàn kiểm kê sát cửa',
+        loaiSan: 'ky-thuat', vachNoiBo: [], cuaSo: [], cuaRaVao: [{ canh: 'tay', viTri: 6.4, rong: 1.6 }],
+        noiThat: [
+          { loai: 'tu-thuoc', cx: 5.0, cy: 1.3, w: 6.2, d: 1.1 },
+          { loai: 'tu-thuoc', cx: 12.4, cy: 4.6, w: 1.1, d: 5.8 },
+          { loai: 'ban-lab', cx: 6.8, cy: 5.2, w: 3.6, d: 1.3 },
+        ],
+        nhanKhu: [{ nhan: 'KHO VẬT TƯ Y TẾ · BÀN KIỂM KÊ', x: 7.0, y: 9.0 }],
+        viTriMay: [{ x: 3.8, y: 7.2, w: 2.1, d: 1.1, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T2.SW03.11', moTaGocCad: 'Bàn xuất nhập Kho VTYT · Cạnh cửa ra vào hành lang' }],
+      };
+    }
+    return taoKhuonVanPhongHanhChinh({ tenPhongNgan: 'Phòng Quản trị thiết bị - VTYT', trucCad: 'Trục 12–13 · D–E (Tầng 2)', prefixLan: 'T2.SW03', startPort: 11, soMay: 8 });
+  }
+  if (maKhoaPhong === 'PKHTH') {
+    if (p.includes('kho')) {
+      return {
+        rw: 14, rd: 10, trucCadPhong: 'Trục 10–12 · F–G (Tầng 2 · Kho hồ sơ)', huongHanhLang: 'Hệ kệ lưu trữ bệnh án song song · Bàn tra cứu góc cửa',
+        loaiSan: 'gach-y-te', vachNoiBo: [], cuaSo: [], cuaRaVao: [{ canh: 'tay', viTri: 6.6, rong: 1.5 }],
+        noiThat: [
+          { loai: 'tu-ho-so', cx: 7.6, cy: 1.4, w: 8.0, d: 1.0 },
+          { loai: 'tu-ho-so', cx: 7.6, cy: 3.8, w: 8.0, d: 1.0 },
+          { loai: 'tu-ho-so', cx: 12.6, cy: 7.2, w: 1.0, d: 3.8 },
+        ],
+        nhanKhu: [{ nhan: 'KHO HỒ SƠ BỆNH ÁN LƯU TRỮ', x: 7.4, y: 9.1 }],
+        viTriMay: [{ x: 4.4, y: 7.2, w: 2.1, d: 1.1, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T2.SW03.34', moTaGocCad: 'Bàn tra cứu & nhập kho hồ sơ lưu trữ · Sát cửa ra vào' }],
+      };
+    }
+    return taoKhuonVanPhongHanhChinh({ tenPhongNgan: 'Phòng Kế hoạch tổng hợp', trucCad: 'Trục 10–12 · F–G (Tầng 2)', prefixLan: 'T2.SW03', startPort: 35, soMay: 6 });
+  }
+  if (maKhoaPhong === 'PHCQT') {
+    return taoKhuonVanPhongHanhChinh({ tenPhongNgan: 'Phòng Tổ chức - Hành chính', trucCad: 'Trục 5–7 · F–G (Tầng 2)', prefixLan: 'T2.SW03', startPort: 41, soMay: 4 });
+  }
+  if (maKhoaPhong === 'PQLCL') {
+    return taoKhuonVanPhongHanhChinh({ tenPhongNgan: 'Phòng Quản lý chất lượng', trucCad: 'Trục 7–8 · F–G (Tầng 2)', prefixLan: 'T2.SW03', startPort: 37, soMay: 4 });
+  }
+  if (maKhoaPhong === 'PDD') {
+    return taoKhuonVanPhongHanhChinh({ tenPhongNgan: 'Phòng Điều dưỡng & Loa gọi', trucCad: 'Trục 8–9 · F–G (Tầng 2)', prefixLan: 'T2.SW03', startPort: 31, soMay: 3 });
+  }
+  if (maKhoaPhong === 'PCSKH') {
+    if (p.includes('tiếp nhận')) {
+      return {
+        rw: 14, rd: 10, trucCadPhong: 'Trục 10–11 · C–D (Tầng 2 · Tiếp nhận CSKH)', huongHanhLang: 'Quầy đón tiếp khách hàng ngay cạnh sảnh thang máy Tầng 2',
+        loaiSan: 'gach-y-te', vachNoiBo: [{ x1: 3.4, y1: 5.4, x2: 10.6, y2: 5.4, cao: 1.12, loai: 'quay' }],
+        cuaSo: [{ canh: 'bac', tu: 2.5, den: 11.5 }], cuaRaVao: [{ canh: 'tay', viTri: 7.4, rong: 1.5 }],
+        noiThat: [{ loai: 'sofa', cx: 7.0, cy: 8.2, w: 3.6, d: 1.0 }, { loai: 'cay-xanh', cx: 1.4, cy: 1.4, w: 0.9, d: 0.9 }],
+        nhanKhu: [{ nhan: 'QUẦY TIẾP NHẬN CHĂM SÓC KHÁCH HÀNG', x: 7.0, y: 1.6 }],
+        viTriMay: [{ x: 7.0, y: 4.3, w: 2.4, d: 1.15, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T2.SW02.41', moTaGocCad: 'Quầy tiếp nhận khách hàng · Hướng mặt ra sảnh VIP' }],
+      };
+    }
+    return taoKhuonVanPhongHanhChinh({ tenPhongNgan: 'Phòng Chăm sóc khách hàng', trucCad: 'Trục 10–11 · C–D (Tầng 2)', prefixLan: 'T2.SW02', startPort: 41, soMay: 3 });
+  }
+  if (maKhoaPhong === 'PKHDV') {
+    return taoKhuonVanPhongHanhChinh({ tenPhongNgan: 'Phòng Phát triển dịch vụ', trucCad: 'Trục 12–13 · C–D (Tầng 2)', prefixLan: 'T2.SW02', startPort: 45, soMay: 4 });
+  }
+  if (maKhoaPhong === 'PTTR') {
+    return taoKhuonVanPhongHanhChinh({ tenPhongNgan: 'Ban Thanh tra - Kiểm tra', trucCad: 'Trục 10–11 · B–C (Tầng 2)', prefixLan: 'T2.SW02', startPort: 38, soMay: 2 });
+  }
+
+  // ================= TẦNG 3 — KHOA PHẪU THUẬT - GÂY MÊ HỒI SỨC (t3-phauthuat-ksnk.png) =================
+  if (maKhoaPhong === 'KGM') {
+    if (p.includes('phòng mổ') || p.includes('pm')) {
+      return {
+        rw: 20,
+        rd: 14,
+        trucCadPhong: 'Trục 1–4 · B–G (Tầng 3 · Khu 5 Phòng mổ áp lực dương)',
+        huongHanhLang: 'Hành lang vô trùng ở giữa · Các máy tính gắn đúng góc tường chì theo CAD',
+        loaiSan: 'vo-trung',
+        vachNoiBo: [
+          // 5 buồng Phòng mổ chia ô lưới giống hệt t3-phauthuat-ksnk.png!
+          { x1: 6.8, y1: 0.2, x2: 6.8, y2: 6.2, cao: 2.75, loai: 'vach' },
+          { x1: 13.2, y1: 0.2, x2: 13.2, y2: 6.2, cao: 2.75, loai: 'vach' },
+          { x1: 0.2, y1: 6.2, x2: 19.8, y2: 6.2, cao: 2.75, loai: 'vach' },
+          { x1: 0.2, y1: 8.2, x2: 19.8, y2: 8.2, cao: 2.75, loai: 'vach' },
+          { x1: 9.8, y1: 8.2, x2: 9.8, y2: 13.8, cao: 2.75, loai: 'vach' },
+        ],
+        cuaSo: [],
+        cuaRaVao: [{ canh: 'tay', viTri: 6.4, rong: 1.7 }],
+        noiThat: [
+          // 5 bàn mổ trung tâm + đèn mổ LED tròn trong 5 phòng mổ (PM2, PM3, PM4, PM5, PM9)
+          { loai: 'ban-mo', cx: 3.1, cy: 3.1, w: 2.4, d: 1.2 },
+          { loai: 'ban-mo', cx: 10.0, cy: 3.1, w: 2.4, d: 1.2 },
+          { loai: 'ban-mo', cx: 16.5, cy: 3.1, w: 2.4, d: 1.2 },
+          { loai: 'ban-mo', cx: 4.8, cy: 11.0, w: 2.4, d: 1.2 },
+          { loai: 'ban-mo', cx: 14.8, cy: 11.0, w: 2.4, d: 1.2 },
+        ],
+        nhanKhu: [
+          { nhan: 'PHÒNG MỔ 2 (ỐP CHÌ)', x: 2.8, y: 1.1 },
+          { nhan: 'PHÒNG MỔ 3', x: 10.0, y: 1.1 },
+          { nhan: 'PHÒNG MỔ 4', x: 16.8, y: 1.1 },
+          { nhan: 'HÀNH LANG VÔ TRÙNG', x: 10.0, y: 7.2 },
+          { nhan: 'PHÒNG MỔ 5 (ỐP CHÌ)', x: 3.4, y: 13.0 },
+          { nhan: 'PHÒNG MỔ 9', x: 16.4, y: 13.0 },
+        ],
+        viTriMay: [
+          { khopTen: ['mổ 2'], x: 5.55, y: 4.5, w: 1.45, d: 0.9, huongQuay: 90, kieuBan: 'rack', congLanCad: 'T3.SW02.11', moTaGocCad: 'Phòng mổ 2 · Góc tường Đông cạnh cửa P. Chuẩn bị' },
+          { khopTen: ['mổ 3'], x: 10.0, y: 5.1, w: 1.55, d: 0.9, huongQuay: 180, kieuBan: 'rack', congLanCad: 'T3.SW02.10', moTaGocCad: 'Phòng mổ 3 · Áp tường Nam giáp Hành lang vô trùng' },
+          { khopTen: ['mổ 4'], x: 14.4, y: 4.5, w: 1.45, d: 0.9, huongQuay: -90, kieuBan: 'rack', congLanCad: 'T3.SW02.08', moTaGocCad: 'Phòng mổ 4 · Góc tường Tây gần hành lang sạch' },
+          { khopTen: ['mổ 5'], x: 8.55, y: 11.0, w: 1.45, d: 0.9, huongQuay: 90, kieuBan: 'rack', congLanCad: 'T3.SW02.09', moTaGocCad: 'Phòng mổ 5 (ốp chì) · Áp vách chung phía Đông (đối lưng PM9)' },
+          { khopTen: ['mổ 9'], x: 11.05, y: 11.0, w: 1.45, d: 0.9, huongQuay: -90, kieuBan: 'rack', congLanCad: 'T3.SW02.05', moTaGocCad: 'Phòng mổ 9 · Áp vách chung phía Tây (đối lưng PM5)' },
+        ],
+      };
+    }
+    // Hành chính & Chuẩn bị mổ (t3-duoc-san.png: P. Chuẩn bị mổ + Quầy T3.SW02.17..19 + P. Trưởng khoa T3.SW02.20)
+    return {
+      rw: 18,
+      rd: 12.5,
+      trucCadPhong: 'Trục 5–9 · C–F (Tầng 3 · Chuẩn bị mổ & Hành chính GMHS)',
+      huongHanhLang: 'P. Chuẩn bị mổ phía Bắc · Quầy trực dọc phía Tây · P. Trưởng khoa & Hành chính phía Nam',
+      loaiSan: 'vo-trung',
+      vachNoiBo: [
+        { x1: 0.4, y1: 5.6, x2: 17.6, y2: 5.6, cao: 2.45, loai: 'kinh' },
+        { x1: 9.8, y1: 5.6, x2: 9.8, y2: 12.2, cao: 2.5, loai: 'vach' },
+        { x1: 4.8, y1: 6.4, x2: 4.8, y2: 11.2, cao: 1.12, loai: 'quay' },
+      ],
+      cuaSo: [{ canh: 'bac', tu: 2.0, den: 16.0 }],
+      cuaRaVao: [{ canh: 'tay', viTri: 7.4, rong: 1.8 }],
+      noiThat: [
+        { loai: 'giuong-benh', cx: 3.4, cy: 2.2, w: 2.2, d: 1.05 },
+        { loai: 'giuong-benh', cx: 7.4, cy: 2.2, w: 2.2, d: 1.05 },
+        { loai: 'giuong-benh', cx: 11.4, cy: 2.2, w: 2.2, d: 1.05 },
+        { loai: 'giuong-benh', cx: 15.2, cy: 2.2, w: 2.2, d: 1.05 },
+        { loai: 'tu-ho-so', cx: 17.0, cy: 8.8, w: 0.9, d: 3.2 },
+      ],
+      nhanKhu: [
+        { nhan: 'PHÒNG CHUẨN BỊ MỔ & HỒI TỈNH', x: 9.0, y: 4.6 },
+        { nhan: 'QUẦY ĐIỀU HÀNH PHẪU THUẬT', x: 7.2, y: 11.4 },
+        { nhan: 'P. TRƯỞNG KHOA & HÀNH CHÍNH', x: 13.8, y: 11.4 },
+      ],
+      viTriMay: [
+        { khopTen: ['chờ mổ'], x: 14.8, y: 4.4, w: 1.9, d: 1.0, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T3.SW02.17', moTaGocCad: 'Phòng Chờ mổ · Bàn theo dõi cạnh dãy giường chuẩn bị' },
+        { khopTen: ['quầy 1'], x: 6.2, y: 7.5, w: 2.0, d: 1.15, huongQuay: -90, kieuBan: 'quay', congLanCad: 'T3.SW02.18', moTaGocCad: 'Quầy trực GMHS 1 · Dãy quầy dọc hướng hành lang vô trùng' },
+        { khopTen: ['quầy 2'], x: 6.2, y: 10.1, w: 2.0, d: 1.15, huongQuay: -90, kieuBan: 'quay', congLanCad: 'T3.SW02.19', moTaGocCad: 'Quầy trực GMHS 2 · Cạnh cửa P. Hồi tỉnh' },
+        { khopTen: ['trưởng khoa'], x: 13.4, y: 7.6, w: 2.2, d: 1.2, huongQuay: 0, kieuBan: 'lanh-dao', congLanCad: 'T3.SW02.20', moTaGocCad: 'Phòng Trưởng khoa Phẫu thuật - GMHS' },
+        { khopTen: ['hành chính'], x: 13.4, y: 10.2, w: 2.0, d: 1.1, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T3.SW02.22', moTaGocCad: 'Bàn Hành chính tổng hợp lịch mổ' },
+      ],
+    };
+  }
+
+  // ================= TẦNG 3 — KHOA KIỂM SOÁT NHIỄM KHUẨN (t3-phauthuat-ksnk.png: TIẾP LIỆU THANH TRÙNG) =================
+  if (maKhoaPhong === 'KKS') {
+    return {
+      rw: 18,
+      rd: 11,
+      trucCadPhong: 'Trục 1–5 · A–B (Tầng 3 · Tiếp liệu Thanh trùng / KSNK)',
+      huongHanhLang: 'Quy trình 1 chiều Tây → Đông: Rửa phân loại → Đóng gói (T3.SW02.01) → Kho tiệt trùng (T3.SW02.02)',
+      loaiSan: 'vo-trung',
+      vachNoiBo: [
+        { x1: 6.0, y1: 0.2, x2: 6.0, y2: 10.6, cao: 2.5, loai: 'kinh' },
+        { x1: 12.2, y1: 0.2, x2: 12.2, y2: 10.6, cao: 2.5, loai: 'kinh' },
+      ],
+      cuaSo: [{ canh: 'bac', tu: 1.5, den: 16.5 }],
+      cuaRaVao: [{ canh: 'tay', viTri: 7.8, rong: 1.6 }],
+      noiThat: [
+        { loai: 'ban-lab', cx: 3.0, cy: 3.2, w: 4.0, d: 1.5 },
+        { loai: 'ban-lab', cx: 9.1, cy: 6.2, w: 4.2, d: 1.6 },
+        { loai: 'tu-thuoc', cx: 15.2, cy: 2.2, w: 4.2, d: 1.2 },
+        { loai: 'tu-thuoc', cx: 15.2, cy: 5.2, w: 4.2, d: 1.2 },
+      ],
+      nhanKhu: [
+        { nhan: 'KHU RỬA · PHÂN LOẠI', x: 3.0, y: 9.8 },
+        { nhan: 'KHU ĐÓNG GÓI TIỆT KHUẨN', x: 9.1, y: 9.8 },
+        { nhan: 'KHO TIỆT TRÙNG', x: 15.2, y: 9.8 },
+      ],
+      viTriMay: [
+        { khopTen: ['1'], x: 8.6, y: 2.8, w: 2.0, d: 1.1, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T3.SW02.01', moTaGocCad: 'Khu Đóng gói thanh trùng · Bàn hành chính 1 (T3.SW02.01)' },
+        { khopTen: ['2'], x: 15.0, y: 8.0, w: 2.0, d: 1.1, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T3.SW02.02', moTaGocCad: 'Cửa cấp phát Kho Tiệt trùng · Bàn hành chính 2 (T3.SW02.02)' },
+      ],
+    };
+  }
+
+  // ================= TẦNG 3 — KHOA DƯỢC (t3-duoc-san.png: KHO CHẴN, KHO LẺ, P. HÀNH CHÍNH & CẤP PHÁT T3.SW02.14..16) =================
+  if (maKhoaPhong === 'KDU') {
+    if (p.includes('lãnh đạo') || p.includes('hành chính')) {
+      return taoKhuonVanPhongHanhChinh({
+        tenPhongNgan: 'Hành chính & Lãnh đạo Khoa Dược (T3.SW02.14–16)',
+        trucCad: 'Trục 8–10 · F–G (Tầng 3 · Khoa Dược)',
+        prefixLan: 'T3.SW02',
+        startPort: 14,
+        soMay: 3,
+      });
+    }
+    return {
+      rw: 19,
+      rd: 12,
+      trucCadPhong: 'Trục 5–10 · F–G (Tầng 3 · Kho Chẵn, Kho Lẻ & Cấp phát nội trú)',
+      huongHanhLang: 'Kho Chẵn & Kho Lẻ bên Tây · Cửa Cấp phát thuốc nội trú bên Đông',
+      loaiSan: 'gach-y-te',
+      vachNoiBo: [
+        { x1: 11.4, y1: 0.2, x2: 11.4, y2: 11.4, cao: 2.55, loai: 'vach' },
+        { x1: 11.4, y1: 5.8, x2: 18.4, y2: 5.8, cao: 1.15, loai: 'quay' },
+      ],
+      cuaSo: [{ canh: 'bac', tu: 2.0, den: 17.0 }],
+      cuaRaVao: [{ canh: 'tay', viTri: 8.6, rong: 1.7 }],
+      noiThat: [
+        { loai: 'tu-thuoc', cx: 3.4, cy: 2.0, w: 4.8, d: 1.1 },
+        { loai: 'tu-thuoc', cx: 3.4, cy: 5.0, w: 4.8, d: 1.1 },
+        { loai: 'tu-thuoc', cx: 8.8, cy: 2.0, w: 3.8, d: 1.1 },
+        { loai: 'tu-thuoc', cx: 8.8, cy: 5.0, w: 3.8, d: 1.1 },
+      ],
+      nhanKhu: [
+        { nhan: 'KHO CHẴN · KHO LẺ KHOA DƯỢC', x: 5.7, y: 11.0 },
+        { nhan: 'CẤP PHÁT THUỐC NỘI TRÚ', x: 15.0, y: 11.0 },
+      ],
+      viTriMay: [
+        { khopTen: ['kho chẵn 1'], x: 3.4, y: 8.4, w: 2.0, d: 1.1, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T3.SW02.14A', moTaGocCad: 'Kho Chẵn Khoa Dược · Bàn nhập xuất 1' },
+        { khopTen: ['kho chẵn 2'], x: 8.0, y: 8.4, w: 2.0, d: 1.1, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T3.SW02.14B', moTaGocCad: 'Kho Lẻ & Kho Chẵn · Bàn kiểm kê 2' },
+        { khopTen: ['nội trú 1'], x: 13.6, y: 4.6, w: 2.0, d: 1.1, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T3.SW02.15', moTaGocCad: 'Quầy cấp phát thuốc nội trú 1 · Tường vách Đông (T3.SW02.15)' },
+        { khopTen: ['nội trú 2'], x: 16.6, y: 4.6, w: 2.0, d: 1.1, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T3.SW02.16', moTaGocCad: 'Quầy cấp phát thuốc nội trú 2 · Sát hành lang thang máy (T3.SW02.16)' },
+      ],
+    };
+  }
+
+  // ================= TẦNG 3 — KHOA SẢN PHỤ KHOA (t3-duoc-san.png: T3.SW02.28..35) =================
+  if (maKhoaPhong === 'KSN') {
+    if (p.includes('hành chính')) {
+      return taoKhuonVanPhongHanhChinh({
+        tenPhongNgan: 'Hành chính & Trưởng khoa Sản (T3.SW02.28–31)',
+        trucCad: 'Trục 10–11 · C–E (Tầng 3 · Khoa Sản)',
+        prefixLan: 'T3.SW02',
+        startPort: 28,
+        soMay: 2,
+      });
+    }
+    return taoKhuonQuayTrucThapChuV({
+      tang: 3,
+      canh: 'phai',
+      trucCad: 'Trục 11–14 · C–E (Tầng 3 · Quầy Đ.D Trực Khoa Sản)',
+      prefixLan: 'T3.SW02',
+      portsQuay: ['T3.SW02.32', 'T3.SW02.33', 'T3.SW02.34', 'T3.SW02.35', 'T3.SW02.36'],
+    });
+  }
+
+  // ================= TẦNG 4 — TIM MẠCH & CAN THIỆP (DSA) + NỘI TỔNG HỢP (t4-timmach-noi.png) =================
+  if (maKhoaPhong === 'KTM') {
+    if (p.includes('dsa') || p.includes('can thiệp')) {
+      return {
+        rw: 18,
+        rd: 12,
+        trucCadPhong: 'Trục 7–9 · F–G (Tầng 4 · Phòng Chụp & Can thiệp DSA)',
+        huongHanhLang: 'Phòng Điều khiển có vách kính chì nhìn thẳng sang Phòng Chụp DSA (T4.SW02.01)',
+        loaiSan: 'vo-trung',
+        vachNoiBo: [
+          { x1: 6.8, y1: 0.2, x2: 6.8, y2: 11.4, cao: 2.7, loai: 'kinh' },
+        ],
+        cuaSo: [{ canh: 'bac', tu: 1.5, den: 5.5 }],
+        cuaRaVao: [{ canh: 'tay', viTri: 8.2, rong: 1.6 }],
+        noiThat: [
+          // Máy chụp mạch DSA C-arm lớn giữa buồng can thiệp bên phải đúng bản vẽ t4-timmach-noi.png!
+          { loai: 'may-cdha', cx: 12.6, cy: 5.2, w: 4.8, d: 2.8 },
+          { loai: 'tu-thuoc', cx: 16.8, cy: 9.0, w: 0.9, d: 3.0 },
+          { loai: 'man-hinh-tv', cx: 12.6, cy: 0.4, w: 3.6, d: 0.22 },
+        ],
+        nhanKhu: [
+          { nhan: 'P. ĐIỀU KHIỂN DSA', x: 3.4, y: 10.6 },
+          { nhan: 'PHÒNG CHỤP & CAN THIỆP MẠCH DSA', x: 12.6, y: 10.6 },
+        ],
+        viTriMay: [
+          { x: 5.0, y: 5.6, w: 2.6, d: 1.25, huongQuay: 90, kieuBan: 'rack', congLanCad: 'T4.SW02.01', moTaGocCad: 'P. Điều khiển DSA · Bàn trạm hướng Đông nhìn xuyên kính chì vào bàn chụp DSA' },
+        ],
+      };
+    }
+    return taoKhuonQuayTrucThapChuV({
+      tang: 4,
+      canh: 'phai',
+      trucCad: 'Trục 11–14 · C–E (Tầng 4 · Quầy Khoa Tim mạch)',
+      prefixLan: 'T4.SW02',
+      portsQuay: ['T4.SW02.15', 'T4.SW02.16', 'T4.SW02.17', 'T4.SW02.18', 'T4.SW02.19'],
+    });
+  }
+
+  if (maKhoaPhong === 'KNT') {
+    return taoKhuonQuayTrucThapChuV({
+      tang: 4,
+      canh: 'trai',
+      trucCad: 'Trục 7–10 · C–E (Tầng 4 · Quầy Khoa Nội tổng hợp)',
+      prefixLan: 'T4.SW02',
+      portsQuay: ['T4.SW02.02', 'T4.SW02.03', 'T4.SW02.04', 'T4.SW02.05', 'T4.SW02.06', 'T4.SW02.07'],
+    });
+  }
+
+  // ================= TẦNG 5 — KHOA UNG BƯỚU (TRÁI) & KHOA NGOẠI TỔNG HỢP (PHẢI) (t5-ward-suite.png) =================
+  if (maKhoaPhong === 'KUB') {
+    return taoKhuonQuayTrucThapChuV({
+      tang: 5,
+      canh: 'trai',
+      trucCad: 'Trục 7–10 · C–E (Tầng 5 · Cánh Trái Khoa Ung bướu)',
+      coPhongTruongKhoa: true,
+      prefixLan: 'T5.SW02',
+      portsQuay: ['T5.SW02.02', 'T5.SW02.03', 'T5.SW02.04', 'T5.SW02.05'],
+      portTruongKhoa: 'T5.SW02.09',
+    });
+  }
+
+  if (maKhoaPhong === 'KNK') {
+    if (p.includes('hành chính')) {
+      return taoKhuonVanPhongHanhChinh({
+        tenPhongNgan: 'Hành chính & P. Bác sĩ Khoa Ngoại (T5.SW02.12–14)',
+        trucCad: 'Trục 10–11 · C–D (Tầng 5 · Khối Trung tâm)',
+        prefixLan: 'T5.SW02',
+        startPort: 12,
+        soMay: 2,
+      });
+    }
+    return taoKhuonQuayTrucThapChuV({
+      tang: 5,
+      canh: 'phai',
+      trucCad: 'Trục 11–14 · C–E (Tầng 5 · Cánh Phải Khoa Ngoại tổng hợp)',
+      prefixLan: 'T5.SW02',
+      portsQuay: ['T5.SW02.15', 'T5.SW02.16', 'T5.SW02.17', 'T5.SW02.18', 'T5.SW02.19', 'T5.SW02.10'],
+    });
+  }
+
+  // ================= TẦNG 6 — LIÊN CHUYÊN KHOA (TRÁI) & KHOA NHI (PHẢI) =================
+  if (maKhoaPhong === 'KMH') {
+    return taoKhuonQuayTrucThapChuV({
+      tang: 6,
+      canh: 'trai',
+      trucCad: 'Trục 7–10 · C–E (Tầng 6 · Khoa Liên chuyên khoa Mắt-TMH-RHM)',
+      prefixLan: 'T6.SW02',
+      portsQuay: ['T6.SW02.02', 'T6.SW02.03', 'T6.SW02.04', 'T6.SW02.05'],
+    });
+  }
+
+  if (maKhoaPhong === 'KNH') {
+    if (p.includes('sơ sinh')) {
+      return {
+        rw: 16,
+        rd: 11,
+        trucCadPhong: 'Trục 12–14 · C–D (Tầng 6 · Phòng Sơ sinh)',
+        huongHanhLang: 'Khu lồng ấp / nôi sơ sinh sát vách kính · Bàn điều dưỡng trực góc cửa',
+        loaiSan: 'vo-trung',
+        vachNoiBo: [{ x1: 9.2, y1: 0.2, x2: 9.2, y2: 7.8, cao: 2.35, loai: 'kinh' }],
+        cuaSo: [{ canh: 'bac', tu: 2.0, den: 14.0 }],
+        cuaRaVao: [{ canh: 'tay', viTri: 8.2, rong: 1.5 }],
+        noiThat: [
+          { loai: 'giuong-benh', cx: 12.6, cy: 2.2, w: 1.8, d: 1.0 },
+          { loai: 'giuong-benh', cx: 12.6, cy: 4.8, w: 1.8, d: 1.0 },
+          { loai: 'giuong-benh', cx: 12.6, cy: 7.4, w: 1.8, d: 1.0 },
+          { loai: 'tu-thuoc', cx: 1.0, cy: 2.4, w: 0.85, d: 2.4 },
+        ],
+        nhanKhu: [
+          { nhan: 'TRẠM THEO DÕI SƠ SINH', x: 4.6, y: 9.8 },
+          { nhan: 'KHU CHĂM SÓC SƠ SINH', x: 12.6, y: 9.8 },
+        ],
+        viTriMay: [
+          { x: 5.4, y: 4.8, w: 2.2, d: 1.15, huongQuay: 90, kieuBan: 'quay', congLanCad: 'T6.SW02.19', moTaGocCad: 'Phòng Sơ sinh · Bàn trực hướng Đông nhìn xuyên vách kính sang khu sơ sinh' },
+        ],
+      };
+    }
+    return taoKhuonQuayTrucThapChuV({
+      tang: 6,
+      canh: 'phai',
+      trucCad: 'Trục 11–14 · C–E (Tầng 6 · Cánh Phải Khoa Nhi)',
+      prefixLan: 'T6.SW02',
+      portsQuay: ['T6.SW02.15', 'T6.SW02.16', 'T6.SW02.17', 'T6.SW02.18'],
+    });
+  }
+
+  // ================= TẦNG 7 — TRUNG TÂM THẨM MỸ DNC - LA RATIO & ĐƠN VỊ THẬN NHÂN TẠO =================
+  if (maKhoaPhong === 'QTM') {
+    if (p.includes('tầng 1') || p.includes('tiếp nhận')) {
+      return {
+        rw: 14, rd: 10, trucCadPhong: 'Trục 13–15 · C–D (Quầy Tiếp nhận Thẩm mỹ)', huongHanhLang: 'Quầy lễ tân đón khách thẩm mỹ sang trọng',
+        loaiSan: 'go-lanh-dao', vachNoiBo: [{ x1: 3.6, y1: 5.4, x2: 10.4, y2: 5.4, cao: 1.12, loai: 'quay' }],
+        cuaSo: [{ canh: 'bac', tu: 2.4, den: 11.6 }], cuaRaVao: [{ canh: 'tay', viTri: 7.4, rong: 1.6 }],
+        noiThat: [{ loai: 'sofa', cx: 7.0, cy: 8.2, w: 3.6, d: 1.0 }, { loai: 'cay-xanh', cx: 1.4, cy: 1.4, w: 0.9, d: 0.9 }],
+        nhanKhu: [{ nhan: 'QUẦY ĐÓN TIẾP THẨM MỸ DNC - LA RATIO', x: 7.0, y: 1.6 }],
+        viTriMay: [{ x: 7.0, y: 4.3, w: 2.4, d: 1.15, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T7.SW02.01', moTaGocCad: 'Quầy lễ tân Thẩm mỹ · Hướng mặt về sảnh đón khách' }],
+      };
+    }
+    return {
+      rw: 18,
+      rd: 12,
+      trucCadPhong: 'Trục 6–10 · C–E (Tầng 7 · Trung tâm Thẩm mỹ DNC - La Ratio)',
+      huongHanhLang: 'Quầy lễ tân chữ L đón khách · Phòng tư vấn thẩm mỹ ngăn kính',
+      loaiSan: 'go-lanh-dao',
+      vachNoiBo: [
+        { x1: 11.4, y1: 0.2, x2: 11.4, y2: 11.4, cao: 2.5, loai: 'kinh' },
+        { x1: 2.0, y1: 5.6, x2: 10.2, y2: 5.6, cao: 1.12, loai: 'quay' },
+      ],
+      cuaSo: [{ canh: 'bac', tu: 2.0, den: 16.0 }],
+      cuaRaVao: [{ canh: 'tay', viTri: 8.4, rong: 1.7 }],
+      noiThat: [
+        { loai: 'sofa', cx: 6.0, cy: 9.2, w: 4.6, d: 1.1 },
+        { loai: 'cay-xanh', cx: 1.4, cy: 9.6, w: 0.95, d: 0.95 },
+        { loai: 'giuong-benh', cx: 14.8, cy: 3.0, w: 2.2, d: 1.1 },
+        { loai: 'tu-thuoc', cx: 17.0, cy: 8.4, w: 0.9, d: 2.8 },
+      ],
+      nhanKhu: [
+        { nhan: 'SẢNH LỄ TÂN THẨM MỸ LA RATIO', x: 6.0, y: 11.0 },
+        { nhan: 'PHÒNG TƯ VẤN & CHĂM SÓC', x: 14.8, y: 11.0 },
+      ],
+      viTriMay: [
+        { khopTen: ['1'], x: 3.6, y: 4.4, w: 2.1, d: 1.1, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T7.SW02.02', moTaGocCad: 'Quầy Trung tâm Thẩm mỹ · Vị trí 1' },
+        { khopTen: ['2'], x: 7.4, y: 4.4, w: 2.1, d: 1.1, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T7.SW02.03', moTaGocCad: 'Quầy Trung tâm Thẩm mỹ · Vị trí 2' },
+        { khopTen: ['3'], x: 14.4, y: 7.6, w: 2.1, d: 1.15, huongQuay: 0, kieuBan: 'lanh-dao', congLanCad: 'T7.SW02.04', moTaGocCad: 'Bàn tư vấn chuyên môn · Phòng thẩm mỹ bên phải' },
+      ],
+    };
+  }
+
+  if (maKhoaPhong === 'DNTNT') {
+    return {
+      rw: 19,
+      rd: 12.5,
+      trucCadPhong: 'Trục 11–15 · C–F (Tầng 7 · Đơn vị Thận nhân tạo)',
+      huongHanhLang: 'Khu giường lọc máu dọc tường Bắc · Trạm điều dưỡng trung tâm & Phòng khám bác sĩ',
+      loaiSan: 'vo-trung',
+      vachNoiBo: [
+        { x1: 12.6, y1: 0.2, x2: 12.6, y2: 11.8, cao: 2.5, loai: 'kinh' },
+        { x1: 12.6, y1: 6.2, x2: 18.6, y2: 6.2, cao: 2.5, loai: 'vach' },
+        { x1: 2.6, y1: 7.6, x2: 10.6, y2: 7.6, cao: 1.12, loai: 'quay' },
+      ],
+      cuaSo: [{ canh: 'bac', tu: 1.8, den: 17.2 }],
+      cuaRaVao: [{ canh: 'tay', viTri: 9.0, rong: 1.7 }],
+      noiThat: [
+        { loai: 'giuong-benh', cx: 2.4, cy: 2.5, w: 1.35, d: 2.3 },
+        { loai: 'giuong-benh', cx: 5.4, cy: 2.5, w: 1.35, d: 2.3 },
+        { loai: 'giuong-benh', cx: 8.4, cy: 2.5, w: 1.35, d: 2.3 },
+        { loai: 'giuong-benh', cx: 11.0, cy: 2.5, w: 1.35, d: 2.3 },
+        { loai: 'tu-thuoc', cx: 18.0, cy: 3.0, w: 0.85, d: 2.6 },
+      ],
+      nhanKhu: [
+        { nhan: 'KHU GIƯỜNG LỌC MÁU THẬN NHÂN TẠO', x: 6.4, y: 5.4 },
+        { nhan: 'QUẦY ĐIỀU DƯỠNG TRỰC THẬN', x: 6.6, y: 11.1 },
+        { nhan: 'P. KHÁM BÁC SĨ', x: 15.6, y: 5.3 },
+        { nhan: 'HÀNH CHÍNH', x: 15.6, y: 11.1 },
+      ],
+      viTriMay: [
+        { khopTen: ['thận 1'], x: 4.8, y: 8.8, w: 2.2, d: 1.15, huongQuay: 0, kieuBan: 'quay', congLanCad: 'T7.SW02.27', moTaGocCad: 'Quầy Thận nhân tạo 1 · Quan sát trực diện giường lọc máu' },
+        { khopTen: ['thận 2'], x: 8.6, y: 8.8, w: 2.2, d: 1.15, huongQuay: 0, kieuBan: 'quay', congLanCad: 'T7.SW02.28', moTaGocCad: 'Quầy Thận nhân tạo 2 · Theo dõi chu kỳ lọc máu' },
+        { khopTen: ['bác sĩ'], x: 15.4, y: 2.8, w: 2.1, d: 1.15, huongQuay: 0, kieuBan: 'lanh-dao', congLanCad: 'T7.SW02.29', moTaGocCad: 'Phòng khám bác sĩ Thận nhân tạo · Góc cửa sổ Đông' },
+        { khopTen: ['hành chính'], x: 15.4, y: 8.8, w: 2.1, d: 1.1, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T7.SW02.30', moTaGocCad: 'Bàn Hành chính Thận nhân tạo · Cạnh cửa ra vào' },
+      ],
+    };
+  }
+
+  // ================= TẦNG 8 — CHỦ TỊCH HĐT, HỌP HĐQT & PHÒNG TRUYỀN THÔNG (t8-exec-media.png) =================
+  if (maKhoaPhong === 'CTY' || maKhoaPhong === 'BTLCC') {
+    const laChuTich = maKhoaPhong === 'CTY';
+    return {
+      rw: 18,
+      rd: 12.5,
+      trucCadPhong: laChuTich ? 'Trục 9–11 · D–E (Tầng 8 · Phòng Chủ tịch HĐT)' : 'Trục 9–11 · C–D (Tầng 8 · Phòng Họp HĐQT & Cố vấn)',
+      huongHanhLang: 'Khối Lãnh đạo Trung tâm Tầng 8 · Bàn họp HĐQT & Khu tiếp khách sang trọng',
+      loaiSan: 'go-lanh-dao',
+      vachNoiBo: laChuTich ? [] : [{ x1: 9.0, y1: 0.2, x2: 9.0, y2: 5.8, cao: 2.55, loai: 'kinh' }],
+      cuaSo: [
+        { canh: 'bac', tu: 2.0, den: 7.4 },
+        { canh: 'bac', tu: 10.6, den: 16.0 },
+      ],
+      cuaRaVao: [{ canh: 'tay', viTri: 8.8, rong: 1.7 }],
+      noiThat: [
+        { loai: 'tu-ho-so', cx: 9.0, cy: 0.9, w: 5.2, d: 0.8 },
+        { loai: 'ban-hop', cx: 6.2, cy: 8.8, w: 5.4, d: 2.0 },
+        { loai: 'sofa', cx: 14.2, cy: 8.8, w: 3.2, d: 1.1 },
+        { loai: 'cay-xanh', cx: 1.3, cy: 1.3, w: 1.0, d: 1.0 },
+        { loai: 'cay-xanh', cx: 16.7, cy: 1.3, w: 1.0, d: 1.0 },
+      ],
+      nhanKhu: [
+        { nhan: laChuTich ? 'PHÒNG CHỦ TỊCH HỘI ĐỒNG TRƯỜNG' : 'PHÒNG CỐ VẤN Y KHOA & TRỢ LÝ', x: 9.0, y: 5.6 },
+        { nhan: 'BÀN HỌP HỘI ĐỒNG QUẢN TRỊ', x: 6.2, y: 11.4 },
+      ],
+      viTriMay: laChuTich
+        ? [{ x: 9.0, y: 3.2, w: 3.2, d: 1.5, huongQuay: 180, kieuBan: 'lanh-dao', congLanCad: 'T8.SW02.19', moTaGocCad: 'Trung tâm Phòng Chủ tịch HĐT · Bàn gỗ lớn quay về bàn họp HĐQT' }]
+        : [
+            { khopTen: ['1'], x: 4.5, y: 3.2, w: 2.4, d: 1.25, huongQuay: 180, kieuBan: 'lanh-dao', congLanCad: 'T8.SW02.25', moTaGocCad: 'Phòng Cố vấn Y khoa 1 · Khoang trái sát cửa sổ' },
+            { khopTen: ['2'], x: 13.5, y: 3.2, w: 2.4, d: 1.25, huongQuay: 180, kieuBan: 'lanh-dao', congLanCad: 'T8.SW02.26', moTaGocCad: 'Phòng Cố vấn Y khoa 2 · Khoang phải sát cửa sổ' },
+          ],
+    };
+  }
+
+  if (maKhoaPhong === 'PTT') {
+    return {
+      rw: 18,
+      rd: 12,
+      trucCadPhong: 'Trục 12–15 · D–F (Tầng 8 · Phòng Truyền thông)',
+      huongHanhLang: 'Góc Lãnh đạo sát cửa sổ Bắc · 2 máy Thiết kế đồ họa & TV Truyền thông treo tường Tây',
+      loaiSan: 'gach-y-te',
+      vachNoiBo: [{ x1: 11.4, y1: 0.2, x2: 11.4, y2: 5.4, cao: 2.4, loai: 'kinh' }],
+      cuaSo: [{ canh: 'bac', tu: 2.0, den: 16.0 }],
+      cuaRaVao: [{ canh: 'tay', viTri: 8.4, rong: 1.5 }],
+      noiThat: [
+        { loai: 'man-hinh-tv', cx: 0.35, cy: 3.4, w: 0.22, d: 3.6 },
+        { loai: 'ban-hop', cx: 14.6, cy: 8.6, w: 3.6, d: 1.6 },
+        { loai: 'tu-ho-so', cx: 17.1, cy: 2.8, w: 0.85, d: 2.8 },
+      ],
+      nhanKhu: [
+        { nhan: 'KHU THIẾT KẾ & MEDIA', x: 5.6, y: 10.9 },
+        { nhan: 'BÀN HỌP Ý TƯỞNG', x: 14.6, y: 10.9 },
+      ],
+      viTriMay: [
+        { khopTen: ['trưởng phòng'], x: 14.4, y: 2.7, w: 2.2, d: 1.2, huongQuay: 180, kieuBan: 'lanh-dao', congLanCad: 'T8.SW02.37', moTaGocCad: 'Góc trong phải sát cửa sổ · Bàn Trưởng phòng Truyền thông' },
+        { khopTen: ['phó phòng'], x: 8.2, y: 2.7, w: 2.1, d: 1.15, huongQuay: 180, kieuBan: 'lanh-dao', congLanCad: 'T8.SW02.38', moTaGocCad: 'Góc giữa sát cửa sổ · Bàn Phó phòng Truyền thông' },
+        { khopTen: ['tv', 'chiếu'], x: 2.4, y: 3.4, w: 2.0, d: 1.15, huongQuay: -90, kieuBan: 'rack', congLanCad: 'T8.SW02.39', moTaGocCad: 'Sát tường Tây dưới màn hình TV lớn · Máy chiếu TV Truyền thông' },
+        { khopTen: ['thiết kế 1'], x: 4.4, y: 8.0, w: 2.2, d: 1.15, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T8.SW02.35', moTaGocCad: 'Trạm đồ họa & dựng phim 1 · Cụm trung tâm' },
+        { khopTen: ['thiết kế 2'], x: 8.4, y: 8.0, w: 2.2, d: 1.15, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T8.SW02.36', moTaGocCad: 'Trạm đồ họa & dựng phim 2 · Cụm trung tâm' },
+      ],
+    };
+  }
+
+  // ================= TẦNG 9 — CĂN TIN / NHÀ HÀNG & KHU BẾP (TỔ DINH DƯỠNG — t9-hall-canteen.png: T9.SW02.02) =================
+  if (maKhoaPhong === 'TDD') {
+    return {
+      rw: 19,
+      rd: 12,
+      trucCadPhong: 'Trục 11–15 · D–F (Tầng 9 · Căn tin / Nhà hàng & Khu Bếp)',
+      huongHanhLang: 'Bàn Hành chính / Thu ngân đặt đúng góc Tây-Bắc sát cửa đôi hành lang (T9.SW02.02) · Bàn ăn giữa · Khu Bếp bên Đông',
+      loaiSan: 'gach-y-te',
+      vachNoiBo: [
+        // Vách ngăn Khu Bếp cánh phải giống hệt t9-hall-canteen.png
+        { x1: 13.8, y1: 0.2, x2: 13.8, y2: 11.4, cao: 2.55, loai: 'vach' },
+        { x1: 1.2, y1: 4.2, x2: 4.8, y2: 4.2, cao: 1.12, loai: 'quay' },
+      ],
+      cuaSo: [{ canh: 'bac', tu: 5.5, den: 13.0 }],
+      cuaRaVao: [{ canh: 'bac', viTri: 5.0, rong: 1.8 }],
+      noiThat: [
+        // Cụm 6 bàn ăn Căn tin 4 ghế khớp bản vẽ t9-hall-canteen.png
+        { loai: 'ban-can-tin', cx: 7.4, cy: 3.4, w: 1.8, d: 1.8 },
+        { loai: 'ban-can-tin', cx: 11.0, cy: 3.4, w: 1.8, d: 1.8 },
+        { loai: 'ban-can-tin', cx: 4.0, cy: 8.2, w: 1.8, d: 1.8 },
+        { loai: 'ban-can-tin', cx: 7.6, cy: 8.2, w: 1.8, d: 1.8 },
+        { loai: 'ban-can-tin', cx: 11.2, cy: 8.2, w: 1.8, d: 1.8 },
+        // Đảo bếp & quầy sơ chế trong Khu Bếp cánh Đông
+        { loai: 'ban-lab', cx: 16.4, cy: 3.2, w: 3.2, d: 1.6 },
+        { loai: 'ban-lab', cx: 16.4, cy: 7.8, w: 3.2, d: 1.6 },
+      ],
+      nhanKhu: [
+        { nhan: 'KHU NHÀ HÀNG · CĂN TIN TẦNG 9', x: 7.8, y: 11.0 },
+        { nhan: 'KHU BẾP DINH DƯỠNG', x: 16.4, y: 11.0 },
+      ],
+      viTriMay: [
+        { x: 2.8, y: 2.6, w: 2.1, d: 1.15, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T9.SW02.02', moTaGocCad: 'Góc Tây-Bắc Căn tin sát cửa đôi ra hành lang (đúng tọa độ ổ mạng T9.SW02.02)' },
+      ],
+    };
+  }
+
+  // ================= ĐƠN VỊ PHỤ (KPH — YHCT & PHCN, TTTC — TIÊM CHỦNG) =================
+  if (maKhoaPhong === 'KPH') {
+    return {
+      rw: 18, rd: 12, trucCadPhong: 'Khu YHCT & Phục hồi chức năng', huongHanhLang: 'Quầy tiếp nhận phía trước · 2 phòng khám YHCT ngăn vách phía trong',
+      loaiSan: 'gach-y-te',
+      vachNoiBo: [
+        { x1: 0.4, y1: 6.4, x2: 17.6, y2: 6.4, cao: 2.4, loai: 'vach' },
+        { x1: 9.0, y1: 0.2, x2: 9.0, y2: 6.4, cao: 2.4, loai: 'vach' },
+        { x1: 3.2, y1: 8.4, x2: 11.4, y2: 8.4, cao: 1.12, loai: 'quay' },
+      ],
+      cuaSo: [{ canh: 'bac', tu: 2.0, den: 16.0 }], cuaRaVao: [{ canh: 'tay', viTri: 8.8, rong: 1.7 }],
+      noiThat: [{ loai: 'giuong-benh', cx: 2.8, cy: 2.6, w: 2.2, d: 1.05 }, { loai: 'giuong-benh', cx: 15.2, cy: 2.6, w: 2.2, d: 1.05 }],
+      nhanKhu: [
+        { nhan: 'PHÒNG KHÁM YHCT 1', x: 4.5, y: 5.5 },
+        { nhan: 'PHÒNG KHÁM YHCT 2', x: 13.5, y: 5.5 },
+        { nhan: 'QUẦY TIẾP NHẬN YHCT', x: 7.3, y: 11.1 },
+      ],
+      viTriMay: [
+        { khopTen: ['khám 1'], x: 6.6, y: 3.4, w: 1.9, d: 1.05, huongQuay: 90, kieuBan: 'ban-may', congLanCad: 'YHCT.01', moTaGocCad: 'Phòng khám YHCT 1 · Áp vách giữa' },
+        { khopTen: ['khám 2'], x: 11.4, y: 3.4, w: 1.9, d: 1.05, huongQuay: -90, kieuBan: 'ban-may', congLanCad: 'YHCT.02', moTaGocCad: 'Phòng khám YHCT 2 · Đối lưng vách giữa' },
+        { khopTen: ['quầy', '1'], x: 5.4, y: 9.4, w: 2.0, d: 1.1, huongQuay: 180, kieuBan: 'quay', congLanCad: 'YHCT.03', moTaGocCad: 'Quầy YHCT 1 · Khu tiếp nhận' },
+        { khopTen: ['quầy', '2'], x: 9.2, y: 9.4, w: 2.0, d: 1.1, huongQuay: 180, kieuBan: 'quay', congLanCad: 'YHCT.04', moTaGocCad: 'Quầy YHCT 2 · Khu tiếp nhận' },
+      ],
+    };
+  }
+
+  if (maKhoaPhong === 'TTTC') {
+    return {
+      rw: 16, rd: 11, trucCadPhong: 'Trục 13–15 · D–E (Trung tâm Tiêm chủng)', huongHanhLang: 'Quầy đón tiếp tiêm chủng phía Nam · Buồng khám sàng lọc phía Bắc',
+      loaiSan: 'gach-y-te',
+      vachNoiBo: [{ x1: 8.6, y1: 0.2, x2: 8.6, y2: 10.4, cao: 2.45, loai: 'kinh' }, { x1: 1.8, y1: 6.4, x2: 7.6, y2: 6.4, cao: 1.12, loai: 'quay' }],
+      cuaSo: [{ canh: 'bac', tu: 2.0, den: 14.0 }], cuaRaVao: [{ canh: 'tay', viTri: 8.0, rong: 1.6 }],
+      noiThat: [{ loai: 'giuong-benh', cx: 13.6, cy: 2.8, w: 2.1, d: 1.05 }, { loai: 'tu-thuoc', cx: 14.8, cy: 8.2, w: 0.9, d: 2.4 }],
+      nhanKhu: [
+        { nhan: 'QUẦY ĐÓN TIẾP TIÊM CHỦNG', x: 4.5, y: 9.8 },
+        { nhan: 'PHÒNG KHÁM SÀNG LỌC', x: 12.2, y: 9.8 },
+      ],
+      viTriMay: [
+        { khopTen: ['quầy'], x: 4.8, y: 5.3, w: 2.3, d: 1.15, huongQuay: 180, kieuBan: 'quay', congLanCad: 'TTTC.01', moTaGocCad: 'Quầy tiêm chủng · Cạnh cửa ra vào' },
+        { khopTen: ['khám', 'sàng lọc'], x: 11.4, y: 5.4, w: 2.0, d: 1.1, huongQuay: -90, kieuBan: 'ban-may', congLanCad: 'TTTC.02', moTaGocCad: 'Phòng khám sàng lọc · Bàn bác sĩ sát vách kính' },
+      ],
+    };
+  }
+
+  // Fallback chuẩn CAD cho khoa/phòng mới được người dùng thêm về sau
+  return taoKhuonVanPhongHanhChinh({
+    tenPhongNgan: tenPhong,
+    trucCad: 'Mặt bằng chuẩn CAD',
+    prefixLan: 'LAN',
+    startPort: 1,
+    soMay: 6,
+  });
+}

@@ -9,6 +9,7 @@ import {
 } from '@qltsbv/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Boxes,
   Building2,
   ChevronRight,
   Cpu,
@@ -23,6 +24,7 @@ import {
   ShieldCheck,
   UserCheck,
 } from '@/components/icons/qltsbv-icons';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { InTemQrDialog } from '@/components/may-tinh/in-tem-qr-dialog';
@@ -185,6 +187,13 @@ export default function ChiTietMayTinhPage() {
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link
+              href={`/tong-quan?cheDo=mo-hinh-3d&khoa=${m.khoaPhongId}${m.phongLamViecId ? `&phong=${m.phongLamViecId}` : ''}&may=${m.id}`}
+            >
+              <Boxes className="h-4 w-4" /> Vị trí 3D
+            </Link>
+          </Button>
           <Button type="button" variant="outline" size="sm" onClick={() => setMoQr(true)}>
             <QrCode className="h-4 w-4" /> Tem QR
           </Button>

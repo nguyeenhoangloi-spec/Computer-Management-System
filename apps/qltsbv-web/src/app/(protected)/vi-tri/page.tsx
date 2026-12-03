@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { MapPin } from '@/components/icons/qltsbv-icons';
+import { layTenTangChuan } from '@/components/so-do/bo-cuc-khong-gian-3d';
 import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
@@ -60,7 +61,12 @@ export default function ViTriPage() {
                     </span>
                   </td>
                   <td className="px-3 py-2.5">{vt.phongLamViec.tenPhong}</td>
-                  <td className="px-3 py-2.5">{vt.phongLamViec.tang?.tenTang ?? '—'}</td>
+                  <td className="px-3 py-2.5">
+                    {layTenTangChuan(
+                      vt.phongLamViec.khoaPhong.maKhoaPhong,
+                      vt.phongLamViec.tang?.tenTang,
+                    ) ?? '—'}
+                  </td>
                   <td className="px-3 py-2.5">{vt.phongLamViec.khoaPhong.tenKhoaPhong}</td>
                   <td className="px-3 py-2.5 font-mono tabular-nums">
                     {dinhDangSo(vt._count.taiSan)}

@@ -6,9 +6,9 @@ import {
   TRANG_THAI_TAI_SAN,
 } from '@qltsbv/types';
 import { useQuery } from '@tanstack/react-query';
-import { FolderTree, LayoutDashboard } from '@/components/icons/qltsbv-icons';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { Boxes, FolderTree, LayoutDashboard } from '@/components/icons/qltsbv-icons';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -21,6 +21,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { MoHinhToaNha3D } from '@/components/so-do/mo-hinh-toa-nha-3d';
 import { SoDoCayBenhVien } from '@/components/so-do/so-do-cay-benh-vien';
 import { Button } from '@/components/ui/button';
 import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
@@ -104,9 +105,22 @@ function YAxisSingleLineTick({
   );
 }
 
-export default function TongQuanPage() {
+type CheDoXemTongQuan = 'mo-hinh-3d' | 'so-do' | 'thong-ke';
+
+function TongQuanNoiDung() {
   const router = useRouter();
-  const [cheDoXem, setCheDoXem] = useState<'so-do' | 'thong-ke'>('so-do');
+  const searchParams = useSearchParams();
+  const cheDoParam = searchParams.get('cheDo');
+  const khoaParam = searchParams.get('khoa');
+  const phongParam = searchParams.get('phong');
+  const mayParam = searchParams.get('may');
+
+  const cheDoKhoiTao: CheDoXemTongQuan =
+    cheDoParam === 'mo-hinh-3d' || cheDoParam === 'so-do' || cheDoParam === 'thong-ke'
+      ? cheDoParam
+      : 'mo-hinh-3d';
+
+  const [cheDoXem, setCheDoXem] = useState<CheDoXemTongQuan>(cheDoKhoiTao);
   const [dangXemChiTietKhoa, setDangXemChiTietKhoa] = useState(false);
   const [khoaPhongId, setKhoaPhongId] = useState('');
   const [khoangNgay, setKhoangNgay] = useState('tat-ca');
@@ -172,20 +186,26 @@ export default function TongQuanPage() {
       {!(cheDoXem === 'so-do' && dangXemChiTietKhoa) ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <h1 className="min-w-0 text-[clamp(20px,2vw,26px)] font-semibold tracking-[-0.028em] leading-[1.2] text-[var(--text-primary)]">
-            {cheDoXem === 'so-do' ? 'Bệnh viện Đại học Nam Cần Thơ' : 'Thống kê thiết bị'}
+            {cheDoXem === 'thong-ke' ? 'Thống kê thiết bị' : 'Bệnh viện Đại học Nam Cần Thơ'}
           </h1>
 
           <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
             <MacSegmentedControl
               vaiTro="tablist"
               nhanAria="Chế độ xem tổng quan"
+              cuonNgang
               giaTri={cheDoXem}
               onChange={(next) => {
                 setCheDoXem(next);
-                if (next === 'thong-ke') setDangXemChiTietKhoa(false);
+                if (next !== 'so-do') setDangXemChiTietKhoa(false);
               }}
-              className="grid w-full grid-cols-2 sm:inline-flex sm:w-fit"
+              className="w-fit max-w-full"
               danhSach={[
+                {
+                  giaTri: 'mo-hinh-3d',
+                  nhan: 'Mô hình 3D',
+                  icon: <Boxes className="h-3.5 w-3.5 shrink-0" />,
+                },
                 {
                   giaTri: 'so-do',
                   nhan: 'Sơ đồ tầng',
@@ -255,7 +275,13 @@ export default function TongQuanPage() {
       ) : null}
 
       <div key={cheDoXem} className="mac-stage-enter">
-        {cheDoXem === 'so-do' ? (
+        {cheDoXem === 'mo-hinh-3d' ? (
+          <MoHinhToaNha3D
+            khoaMacDinhId={khoaParam}
+            phongMacDinhId={phongParam}
+            mayMacDinhId={mayParam}
+          />
+        ) : cheDoXem === 'so-do' ? (
           <SoDoCayBenhVien onKhoaChonChange={setDangXemChiTietKhoa} />
         ) : dashboardQuery.isLoading ? (
           <div className="space-y-4">
@@ -508,5 +534,13 @@ export default function TongQuanPage() {
         ) : null}
       </div>
     </div>
+  );
+}
+
+export default function TongQuanPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <TongQuanNoiDung />
+    </Suspense>
   );
 }

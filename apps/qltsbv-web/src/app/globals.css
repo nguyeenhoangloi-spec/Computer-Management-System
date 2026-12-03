@@ -932,6 +932,114 @@ p {
   }
 }
 
+/* ============================================================================
+ * Mô hình kiến trúc 3D tương tác Bệnh viện (2.5D/3D Isometric Cutaway Diorama)
+ * Toàn bộ chuyển động chỉ dùng transform + opacity, hỗ trợ Light/Dark & reduced-motion
+ * ============================================================================ */
+:root {
+  --bv3d-stage-bg: radial-gradient(circle at 46% 32%, #ffffff 0%, #f1f6f4 58%, #e2ebe7 100%);
+  --bv3d-floor-top: #f9fbfa;
+  --bv3d-floor-grid: rgba(12, 48, 36, 0.075);
+  --bv3d-floor-front: linear-gradient(180deg, #dce6e2 0%, #c6d5cf 100%);
+  --bv3d-floor-side: linear-gradient(180deg, #b8cac4 0%, #9fb5ad 100%);
+  --bv3d-cornice: rgba(255, 255, 255, 0.92);
+  --bv3d-facade-glass: linear-gradient(135deg, rgba(114, 198, 232, 0.85) 0%, rgba(186, 234, 250, 0.65) 48%, rgba(84, 168, 206, 0.78) 100%);
+  --bv3d-facade-glass-side: linear-gradient(135deg, rgba(72, 148, 184, 0.78) 0%, rgba(126, 194, 220, 0.52) 55%, rgba(56, 122, 156, 0.78) 100%);
+  --bv3d-wall-back: linear-gradient(180deg, #ffffff 0%, #edf3f0 100%);
+  --bv3d-wall-left: linear-gradient(180deg, #e5eee9 0%, #cedcd6 100%);
+  --bv3d-wall-edge: #b4c7c0;
+  --bv3d-baseboard: #a5bab2;
+  --bv3d-corridor: rgba(14, 107, 69, 0.08);
+  --bv3d-window-glass: linear-gradient(135deg, rgba(144, 218, 246, 0.68) 0%, rgba(226, 248, 255, 0.42) 52%, rgba(128, 206, 238, 0.58) 100%);
+  --bv3d-window-frame: rgba(15, 45, 36, 0.28);
+  --bv3d-door-fill: linear-gradient(180deg, #d7e4df 0%, #bdcfc8 100%);
+  --bv3d-desk-top: linear-gradient(135deg, #f5ead9 0%, #e7d5bc 100%);
+  --bv3d-desk-front: #d4bd9c;
+  --bv3d-desk-side: #b99f7c;
+  --bv3d-chair: #334155;
+  --bv3d-rack-top: linear-gradient(135deg, #43525e 0%, #313d47 100%);
+  --bv3d-rack-front: #263038;
+  --bv3d-rack-side: #1a2229;
+  --bv3d-counter-top: linear-gradient(135deg, #edf9f3 0%, #d5efe2 100%);
+  --bv3d-counter-front: #b5ddc9;
+  --bv3d-counter-side: #8ec5ab;
+  --bv3d-exec-top: linear-gradient(135deg, #dec19b 0%, #c6a47b 100%);
+  --bv3d-exec-front: #ab875f;
+  --bv3d-exec-side: #8c6a45;
+  --bv3d-shadow-floor: rgba(10, 34, 26, 0.22);
+}
+
+.dark {
+  --bv3d-stage-bg: radial-gradient(circle at 46% 32%, #1d262f 0%, #131920 58%, #0b0f14 100%);
+  --bv3d-floor-top: #232d37;
+  --bv3d-floor-grid: rgba(255, 255, 255, 0.075);
+  --bv3d-floor-front: linear-gradient(180deg, #354351 0%, #26313c 100%);
+  --bv3d-floor-side: linear-gradient(180deg, #212a33 0%, #161d24 100%);
+  --bv3d-cornice: rgba(255, 255, 255, 0.24);
+  --bv3d-facade-glass: linear-gradient(135deg, rgba(96, 196, 236, 0.62) 0%, rgba(164, 228, 252, 0.34) 48%, rgba(56, 146, 186, 0.56) 100%);
+  --bv3d-facade-glass-side: linear-gradient(135deg, rgba(58, 134, 172, 0.52) 0%, rgba(92, 168, 204, 0.28) 55%, rgba(36, 98, 130, 0.52) 100%);
+  --bv3d-wall-back: linear-gradient(180deg, #313d49 0%, #242e38 100%);
+  --bv3d-wall-left: linear-gradient(180deg, #26303a 0%, #1b222a 100%);
+  --bv3d-wall-edge: #495a6a;
+  --bv3d-baseboard: #141a20;
+  --bv3d-corridor: rgba(52, 211, 153, 0.11);
+  --bv3d-window-glass: linear-gradient(135deg, rgba(94, 198, 232, 0.44) 0%, rgba(160, 228, 248, 0.22) 52%, rgba(44, 128, 160, 0.36) 100%);
+  --bv3d-window-frame: rgba(255, 255, 255, 0.24);
+  --bv3d-door-fill: linear-gradient(180deg, #344350 0%, #25303a 100%);
+  --bv3d-desk-top: linear-gradient(135deg, #685948 0%, #524538 100%);
+  --bv3d-desk-front: #41362c;
+  --bv3d-desk-side: #302820;
+  --bv3d-chair: #64748b;
+  --bv3d-rack-top: linear-gradient(135deg, #435668 0%, #32414f 100%);
+  --bv3d-rack-front: #263440;
+  --bv3d-rack-side: #1a242d;
+  --bv3d-counter-top: linear-gradient(135deg, #265041 0%, #1c3d31 100%);
+  --bv3d-counter-front: #163329;
+  --bv3d-counter-side: #0f251d;
+  --bv3d-exec-top: linear-gradient(135deg, #7a5e44 0%, #614934 100%);
+  --bv3d-exec-front: #4c3827;
+  --bv3d-exec-side: #38281c;
+  --bv3d-shadow-floor: rgba(0, 0, 0, 0.62);
+}
+
+.bv3d-stage {
+  background: var(--bv3d-stage-bg);
+  perspective: 1450px;
+  perspective-origin: 50% 44%;
+  touch-action: none;
+}
+
+.bv3d-preserve {
+  transform-style: preserve-3d;
+}
+
+.bv3d-floor-grid {
+  background-color: var(--bv3d-floor-top);
+  background-image:
+    linear-gradient(to right, var(--bv3d-floor-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--bv3d-floor-grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+@keyframes bv3dBeaconPulse {
+  0% {
+    transform: translate(-50%, -50%) scale(0.72);
+    opacity: 0.92;
+  }
+  70% {
+    transform: translate(-50%, -50%) scale(1.65);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.65);
+    opacity: 0;
+  }
+}
+
+.bv3d-beacon-ring {
+  animation: bv3dBeaconPulse 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -940,6 +1048,11 @@ p {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .bv3d-beacon-ring {
+    animation: none !important;
+    opacity: 0.65;
   }
 
   .mac-back-link:active,
