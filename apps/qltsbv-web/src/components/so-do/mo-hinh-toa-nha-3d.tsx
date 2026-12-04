@@ -7,6 +7,7 @@ import {
   type PaginatedResponse,
 } from '@qltsbv/types';
 import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   useCallback,
@@ -74,6 +75,7 @@ import {
 } from '@/components/ui/dialog';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { Input } from '@/components/ui/input';
+import { MacSelect } from '@/components/ui/mac-select';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { goiApi } from '@/lib/api-client';
 import {
@@ -88,6 +90,7 @@ import {
   taoUrlTuQuery,
   thayTheUrlAnToan,
 } from '@/lib/lich-su-dieu-huong';
+import { giaiMaLocKhoaVaTang, taoTuyChonLocKhoa } from '@/lib/nhom-khoa-nhieu-tang';
 import { dinhDangSo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -457,7 +460,8 @@ export function MoHinhToaNha3D({
     };
   }, [huyHenAnPopover3D]);
 
-  // Tìm kiếm định vị nhanh toàn bệnh viện
+  // Tìm kiếm định vị nhanh toàn bệnh viện & lọc theo khoa nhiều tầng
+  const [khoaLoc3D, setKhoaLoc3D] = useState(searchParams.get('khoaLoc') ?? '');
   const [tuKhoaTim, setTuKhoaTim] = useState('');
   const [tuKhoaDebounce, setTuKhoaDebounce] = useState('');
   const [moGoiYTim, setMoGoiYTim] = useState(false);
@@ -828,6 +832,34 @@ export function MoHinhToaNha3D({
     [tangDangChon],
   );
 
+  const tuyChonKhoa3D = useMemo(
+    () => taoTuyChonLocKhoa(khoaPhongQuery.data ?? [], 'Tất cả khoa'),
+    [khoaPhongQuery.data],
+  );
+
+  const khoaLoc3DResolved = useMemo(
+    () => giaiMaLocKhoaVaTang(khoaPhongQuery.data ?? [], khoaLoc3D, ''),
+    [khoaPhongQuery.data, khoaLoc3D],
+  );
+
+  const tangNoiBatSet = useMemo(
+    () => new Set(khoaLoc3DResolved.cacTangCuaKhoa.map((t) => t.thuTu)),
+    [khoaLoc3DResolved.cacTangCuaKhoa],
+  );
+
+  const khoaLocIdSet = useMemo(
+    () =>
+      khoaLoc3DResolved.khoaPhongIds !== null
+        ? new Set(khoaLoc3DResolved.khoaPhongIds)
+        : null,
+    [khoaLoc3DResolved.khoaPhongIds],
+  );
+
+  const khoaTrongMoHinhById = useMemo(
+    () => new Map(tatCaKhoa.map((k) => [k.id, k])),
+    [tatCaKhoa],
+  );
+
   // Giữ snapshot tham số mới nhất trong ref để vòng lặp rAF 60 FPS không phải đăng ký lại liên tục
   const sceneRef = useRef({
     capXem,
@@ -836,6 +868,7 @@ export function MoHinhToaNha3D({
     tangRenderList,
     tangHieuLucThuTu,
     tangHoverThuTu,
+    tangNoiBatSet,
     khuNgoaiHoverMa,
     tangDangChon,
     khoaRenderList,
@@ -1024,6 +1057,7 @@ export function MoHinhToaNha3D({
         danhSachTang: s.tangRenderList,
         tangChonThuTu: s.tangHieuLucThuTu,
         tangHoverThuTu: s.tangHoverThuTu,
+        tangNoiBatThuTu: s.tangNoiBatSet.size > 0 ? s.tangNoiBatSet : undefined,
         khuNgoaiHoverMa: s.khuNgoaiHoverMa,
       });
       hitTangRef.current = kq.daGiacChieuTang;
@@ -1220,6 +1254,7 @@ export function MoHinhToaNha3D({
       tangRenderList,
       tangHieuLucThuTu,
       tangHoverThuTu,
+      tangNoiBatSet,
       khuNgoaiHoverMa,
       tangDangChon,
       khoaRenderList,
@@ -1252,6 +1287,7 @@ export function MoHinhToaNha3D({
     tangRenderList,
     tangHieuLucThuTu,
     tangHoverThuTu,
+    tangNoiBatSet,
     khuNgoaiHoverMa,
     tangDangChon,
     khoaRenderList,
@@ -1361,6 +1397,27 @@ export function MoHinhToaNha3D({
     chuyenCapCamera('toa-nha');
     luiVeHoacDieuHuong(router, taoUrl3D({ cap: 'toa-nha' }));
   }, [anPopover3DNgay, chuyenCapCamera, router, taoUrl3D]);
+
+  const xuLyChonKhoa3D = useCallback(
+    (val: string) => {
+      setKhoaLoc3D(val);
+      anPopover3DNgay();
+      if (val) {
+        setTangThuTuChon(null);
+        setKhoaChonId(null);
+        setPhongChonId(null);
+        setMayChonId(null);
+        setKhoaHoverId(null);
+        setMayHoverId(null);
+        if (capXem !== 'toa-nha') {
+          setCapXem('toa-nha');
+          chuyenCapCamera('toa-nha');
+          thayTheUrlAnToan(router, taoUrl3D({ cap: 'toa-nha' }));
+        }
+      }
+    },
+    [anPopover3DNgay, capXem, chuyenCapCamera, router, taoUrl3D],
+  );
 
   const vaoSanTang = useCallback(
     (thuTu: number, opts?: { thayThe?: boolean }) => {
@@ -2050,7 +2107,19 @@ export function MoHinhToaNha3D({
           ) : null}
         </nav>
 
-        <div className="relative w-full sm:w-64">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+          <MacSelect
+            size="sm"
+            align="end"
+            ariaLabel="Lọc theo khoa trên mô hình 3D"
+            value={khoaLoc3D}
+            onChange={xuLyChonKhoa3D}
+            searchPlaceholder="Tìm khoa, đơn vị..."
+            className="w-full sm:w-auto sm:max-w-[235px]"
+            options={tuyChonKhoa3D}
+          />
+
+          <div className="relative w-full sm:w-56">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
           <Input
             data-phim-tat-tim-kiem="true"
@@ -2118,6 +2187,7 @@ export function MoHinhToaNha3D({
               )}
             </div>
           ) : null}
+          </div>
         </div>
       </div>
 
@@ -2374,8 +2444,10 @@ export function MoHinhToaNha3D({
 
               {danhSachTang.map((tang) => {
                 const key = `t-${tang.thuTu}`;
-                const laDangChon = tang.thuTu === tangHieuLucThuTu;
+                const laNoiBatKhoa = tangNoiBatSet.has(tang.thuTu);
+                const laDangChon = tang.thuTu === tangHieuLucThuTu || laNoiBatKhoa;
                 const laDangHover = tang.thuTu === tangHoverThuTu && !laDangChon;
+                const moNheKhongKhop = tangNoiBatSet.size > 0 && !laDangChon && !laDangHover;
                 const meta = MO_TA_TANG_3D[tang.thuTu];
                 const coCanhBao = tang.huHong > 0 || tang.dangSuaChua > 0;
                 return (
@@ -2408,12 +2480,13 @@ export function MoHinhToaNha3D({
                       else setTangThuTuChon(tang.thuTu);
                     }}
                     className={cn(
-                      'pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs leading-none shadow-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
+                      'pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs leading-none shadow-md transition-[background-color,color,opacity] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                       laDangChon
                         ? 'z-20 bg-[var(--primary-solid)] text-white'
                         : laDangHover
                           ? 'z-10 bg-[var(--bg-subtle)] text-[var(--text-primary)]'
                           : 'bg-[var(--bg-surface)] text-[var(--text-primary)]',
+                      moNheKhongKhop && 'opacity-55',
                     )}
                   >
                     <span className="font-bold">{meta?.nhanNgan ?? `T${tang.thuTu}`}</span>
@@ -2995,8 +3068,107 @@ export function MoHinhToaNha3D({
 
         {/* THANH QUẢN LÝ PHẢI SIÊU GỌN 296PX — MẶC ĐỊNH KHÔNG CHỌN SẴN TẦNG NÀO */}
         <aside className="mac-card flex flex-col gap-3 p-3.5">
-          {/* --- Cấp 1 (chưa chọn tầng): Tổng quan toàn bệnh viện + Danh sách tầng --- */}
-          {capXem === 'toa-nha' && !tangDangChon ? (
+          {/* --- Cấp 1 (đang lọc theo 1 Khoa cụ thể / Khoa nhiều tầng): Hiển thị phân bố các tầng của khoa --- */}
+          {capXem === 'toa-nha' && !tangDangChon && khoaLoc3D && khoaLoc3DResolved.cacTangCuaKhoa.length > 0 ? (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setKhoaLoc3D('')}
+                  className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-[var(--bg-control)] px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-control-hover)] hover:text-[var(--text-primary)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                >
+                  Tất cả tầng
+                </button>
+                <span className="rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--primary)]">
+                  {dinhDangSo(
+                    khoaLoc3DResolved.cacTangCuaKhoa.reduce((acc, t) => acc + t.tongMay, 0),
+                  )}{' '}
+                  máy
+                </span>
+              </div>
+
+              <div>
+                <h2 className="text-base font-semibold leading-snug text-[var(--text-primary)]">
+                  {khoaLoc3DResolved.tenKhoaHienThi}
+                </h2>
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                  {khoaLoc3DResolved.cacTangCuaKhoa.length > 1
+                    ? `Phân bố tại ${khoaLoc3DResolved.cacTangCuaKhoa.length} tầng: ${khoaLoc3DResolved.cacTangCuaKhoa.map((t) => t.tenTang).join(', ')}`
+                    : khoaLoc3DResolved.cacTangCuaKhoa[0]?.tenTang}
+                </p>
+              </div>
+
+              <div className="flex-1 space-y-3 border-t border-[var(--border)] pt-2.5">
+                {khoaLoc3DResolved.cacTangCuaKhoa.map((nhomTang) => (
+                  <div key={nhomTang.thuTu} className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[var(--primary)]">
+                        {nhomTang.tenTang}
+                      </span>
+                      {nhomTang.thuTu >= 0 ? (
+                        <button
+                          type="button"
+                          onMouseEnter={() => setTangHoverThuTu(nhomTang.thuTu)}
+                          onMouseLeave={() => setTangHoverThuTu(null)}
+                          onClick={() => vaoSanTang(nhomTang.thuTu)}
+                          className="text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--primary)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                        >
+                          Mở mặt bằng →
+                        </button>
+                      ) : null}
+                    </div>
+                    <div className="space-y-1">
+                      {nhomTang.donVi.map((dv) => {
+                        const kp3D = khoaTrongMoHinhById.get(dv.id);
+                        return (
+                          <button
+                            key={dv.id}
+                            type="button"
+                            disabled={!kp3D}
+                            onMouseEnter={() => {
+                              if (nhomTang.thuTu >= 0) setTangHoverThuTu(nhomTang.thuTu);
+                              else setKhuNgoaiHoverMa(dv.maKhoaPhong);
+                            }}
+                            onMouseLeave={() => {
+                              setTangHoverThuTu(null);
+                              setKhuNgoaiHoverMa(null);
+                            }}
+                            onClick={() => {
+                              if (kp3D) vaoGocPhong(kp3D);
+                            }}
+                            className="flex min-h-[38px] w-full items-center justify-between gap-2 rounded-[var(--radius-8)] bg-[var(--bg-control)] px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-[var(--bg-control-hover)] disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                          >
+                            <span className="flex min-w-0 items-center gap-1.5 font-medium text-[var(--text-primary)]">
+                              <span
+                                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                style={{ backgroundColor: layMauTrangThaiDonVi(dv) }}
+                              />
+                              <span className="truncate">{dv.tenKhoaPhong}</span>
+                            </span>
+                            <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-[var(--primary)]">
+                              {dv.tongMayTinh}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="border-t border-[var(--border)] pt-2.5">
+                <Link
+                  href={`/may-tinh?khoaPhongId=${encodeURIComponent(khoaLoc3D)}`}
+                  className="inline-flex min-h-[36px] w-full items-center justify-center rounded-full bg-[var(--primary-soft)] px-3 text-xs font-semibold text-[var(--primary)] transition-colors hover:bg-[var(--primary-soft)]/80"
+                >
+                  Xem danh sách máy →
+                </Link>
+              </div>
+            </>
+          ) : null}
+
+          {/* --- Cấp 1 (chưa chọn tầng và chưa lọc khoa): Tổng quan toàn bệnh viện + Danh sách tầng --- */}
+          {capXem === 'toa-nha' && !tangDangChon && !(khoaLoc3D && khoaLoc3DResolved.cacTangCuaKhoa.length > 0) ? (
             <>
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-base font-semibold text-[var(--text-primary)]">
@@ -3294,6 +3466,7 @@ export function MoHinhToaNha3D({
                     tangDangChon.khoaList.length,
                   );
                   const isHover = khoaHoverId === kp.id;
+                  const khopLocKhoa = Boolean(khoaLocIdSet?.has(kp.id));
                   return (
                     <button
                       key={kp.id}
@@ -3303,7 +3476,7 @@ export function MoHinhToaNha3D({
                       onClick={() => vaoGocPhong(kp)}
                       className={cn(
                         'flex min-h-[42px] w-full items-center justify-between gap-2 rounded-[var(--radius-4)] px-3 py-2 text-left transition-colors cursor-pointer',
-                        isHover
+                        isHover || khopLocKhoa
                           ? 'bg-[var(--primary-soft)]'
                           : 'bg-[var(--bg-subtle)]/55 hover:bg-[var(--bg-subtle)]',
                       )}

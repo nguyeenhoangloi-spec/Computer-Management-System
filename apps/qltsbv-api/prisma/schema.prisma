@@ -74,6 +74,19 @@ enum KetQuaNhatKy {
   TU_CHOI
 }
 
+enum NhomThietBiCntt {
+  HA_TANG_CNTT
+  MAY_IN_NGOAI_VI
+  DUNG_CU_KY_THUAT
+  NOI_THAT_VAN_PHONG
+}
+
+enum TanSuatSuDung {
+  THUONG_XUYEN
+  IT_SU_DUNG
+  KHONG_SU_DUNG
+}
+
 // ============================================================================
 // 1. XAC THUC & PHAN QUYEN (7 BANG)
 // ============================================================================
@@ -940,4 +953,35 @@ model CauHinhHeThong {
   ngayCapNhat  DateTime @updatedAt @map("ngay_cap_nhat") @db.Timestamptz(6)
 
   @@map("cau_hinh_he_thong")
+}
+
+// ============================================================================
+// 8. QUAN TRI THIET BI RIENG PHONG CNTT (1 BANG)
+// ============================================================================
+
+model ThietBiPhongCntt {
+  id              String           @id @default(uuid()) @db.Uuid
+  thuTu           Int              @default(1) @map("thu_tu")
+  tenThietBi      String           @map("ten_thiet_bi") @db.Text
+  nhomThietBi     NhomThietBiCntt  @default(HA_TANG_CNTT) @map("nhom_thiet_bi")
+  model           String?          @db.VarChar(160)
+  serialNumber    String?          @map("serial_number") @db.VarChar(120)
+  hangSanXuat     String?          @map("hang_san_xuat") @db.VarChar(120)
+  xuatXu          String?          @map("xuat_xu") @db.VarChar(120)
+  namSanXuat      Int?             @map("nam_san_xuat")
+  soLuongBanGiao  Int              @default(1) @map("so_luong_ban_giao")
+  soLuongThucTe   Int?             @map("so_luong_thuc_te")
+  soLuongHong     Int              @default(0) @map("so_luong_hong")
+  tanSuatSuDung   TanSuatSuDung?   @map("tan_suat_su_dung")
+  nguoiPhuTrach   String?          @map("nguoi_phu_trach") @db.VarChar(160)
+  ghiChu          String?          @map("ghi_chu") @db.Text
+  ngayTao         DateTime         @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+  ngayCapNhat     DateTime         @updatedAt @map("ngay_cap_nhat") @db.Timestamptz(6)
+  nguoiTaoId      String?          @map("nguoi_tao_id") @db.Uuid
+  nguoiCapNhatId  String?          @map("nguoi_cap_nhat_id") @db.Uuid
+  ngayLuuTru      DateTime?        @map("ngay_luu_tru") @db.Timestamptz(6)
+
+  @@index([nhomThietBi, ngayLuuTru])
+  @@index([thuTu])
+  @@map("thiet_bi_phong_cntt")
 }

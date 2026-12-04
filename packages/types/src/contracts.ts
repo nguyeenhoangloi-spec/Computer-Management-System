@@ -3,7 +3,9 @@ import type {
   LoaiMayTinh,
   LoaiOCung,
   MucDoQuanTrong,
+  NhomThietBiCntt,
   PhamViDuLieu,
+  TanSuatSuDung,
   TrangThaiTaiSan,
 } from './enums';
 
@@ -293,4 +295,47 @@ export interface CauHinhHeThongItem {
   moTa: string | null;
   nhom: string;
   ngayCapNhat: string;
+}
+
+export interface ThietBiPhongCnttItem {
+  id: string;
+  thuTu: number;
+  tenThietBi: string;
+  nhomThietBi: NhomThietBiCntt;
+  model: string | null;
+  serialNumber: string | null;
+  hangSanXuat: string | null;
+  xuatXu: string | null;
+  namSanXuat: number | null;
+  soLuongBanGiao: number;
+  soLuongThucTe: number | null;
+  soLuongHong: number;
+  tanSuatSuDung: TanSuatSuDung | null;
+  nguoiPhuTrach: string | null;
+  ghiChu: string | null;
+  ngayTao: string;
+  ngayCapNhat: string;
+}
+
+export interface ThongKeThietBiCntt {
+  tongDanhMuc: number;
+  tongSoLuongBanGiao: number;
+  tongSoLuongThucTe: number;
+  tongSoLuongHong: number;
+  soMucHong: number;
+  soMucChenhLech: number;
+  theoNhom: Array<{ nhom: NhomThietBiCntt; soMuc: number; tongSoLuong: number }>;
+}
+
+export interface DanhSachThietBiCnttResponse {
+  danhSach: ThietBiPhongCnttItem[];
+  thongKe: ThongKeThietBiCntt;
+}
+
+export interface KetQuaNhapThietBiCntt {
+  tongDong: number;
+  daTaoMoi: number;
+  daCapNhat: number;
+  boQua: number;
+  loi: Array<{ soDong: number; tenThietBi: string; lyDo: string }>;
 }

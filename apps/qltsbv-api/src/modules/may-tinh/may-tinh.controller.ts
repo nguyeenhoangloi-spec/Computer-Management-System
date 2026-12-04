@@ -51,6 +51,7 @@ export class MayTinhController {
     @Query('huongSapXep') huongSapXep: string | undefined,
     @Query('timKiem') timKiem: string | undefined,
     @Query('khoaPhongId') khoaPhongId: string | undefined,
+    @Query('khoaPhongIds') khoaPhongIdsRaw: string | undefined,
     @Query('phongLamViecId') phongLamViecId: string | undefined,
     @Query('viTriId') viTriId: string | undefined,
     @Query('trangThai') trangThai: string | undefined,
@@ -64,6 +65,13 @@ export class MayTinhController {
     @Query('chuaKiemKe') chuaKiemKe: string | undefined,
     @CurrentUser() user: NguoiDungXacThuc,
   ) {
+    const khoaPhongIds = khoaPhongIdsRaw
+      ? khoaPhongIdsRaw
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : undefined;
+
     return this.service.danhSach(
       {
         trang: trang ? Number(trang) : undefined,
@@ -72,6 +80,7 @@ export class MayTinhController {
         huongSapXep: huongSapXep === 'desc' ? 'desc' : 'asc',
         timKiem,
         khoaPhongId,
+        khoaPhongIds,
         phongLamViecId,
         viTriId,
         trangThai,
@@ -147,15 +156,22 @@ export class MayTinhController {
   async xuatDuLieu(
     @Query('dinhDang') dinhDang: string | undefined,
     @Query('khoaPhongId') khoaPhongId: string | undefined,
+    @Query('khoaPhongIds') khoaPhongIdsRaw: string | undefined,
     @Query('trangThai') trangThai: string | undefined,
     @CurrentUser() user: NguoiDungXacThuc,
     @Req() req: Request & { requestId?: string },
     @Res() res: Response,
   ) {
     const format = dinhDang === 'csv' ? 'csv' : 'xlsx';
+    const khoaPhongIds = khoaPhongIdsRaw
+      ? khoaPhongIdsRaw
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : undefined;
     const buffer = await this.excelService.xuatDuLieu(
       format,
-      { khoaPhongId, trangThai },
+      { khoaPhongId, khoaPhongIds, trangThai },
       user,
       { ip: req.ip ?? null, requestId: req.requestId ?? null },
     );

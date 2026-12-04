@@ -76,6 +76,15 @@ import {
   xuLyEscOTimKiem,
 } from '@/lib/keyboard-shortcuts';
 import { taoUrlTuQuery, thayTheUrlAnToan } from '@/lib/lich-su-dieu-huong';
+import {
+  UUID_KHONG_KHOP,
+  dinhDangNhanTangNgan,
+  giaiMaLocKhoaVaTang,
+  laGiaTriNhomKhoa,
+  layThuTuTangDonVi,
+  taoTuyChonLocKhoa,
+  taoTuyChonLocTang,
+} from '@/lib/nhom-khoa-nhieu-tang';
 import { cn } from '@/lib/utils';
 import { useGiaoDienStore, type MatDoBang } from '@/stores/giao-dien.store';
 
@@ -125,6 +134,7 @@ function DanhSachMayTinhNoiDung() {
   const [oTimKiem, setOTimKiem] = useState(searchParams.get('timKiem') ?? '');
   const [timKiemDebounce, setTimKiemDebounce] = useState(searchParams.get('timKiem') ?? '');
   const [khoaPhongId, setKhoaPhongId] = useState(searchParams.get('khoaPhongId') ?? '');
+  const [tangLoc, setTangLoc] = useState(searchParams.get('tang') ?? '');
   const [trangThai, setTrangThai] = useState(searchParams.get('trangThai') ?? '');
   const [nhomCpu, setNhomCpu] = useState(searchParams.get('nhomCpu') ?? '');
   const [ramMinGb, setRamMinGb] = useState(searchParams.get('ramMinGb') ?? '');
@@ -181,6 +191,7 @@ function DanhSachMayTinhNoiDung() {
     if (huongSapXep !== 'desc') p.set('huongSapXep', huongSapXep);
     if (timKiemDebounce.trim()) p.set('timKiem', timKiemDebounce.trim());
     if (khoaPhongId) p.set('khoaPhongId', khoaPhongId);
+    if (tangLoc) p.set('tang', tangLoc);
     if (trangThai) p.set('trangThai', trangThai);
     if (nhomCpu.trim()) p.set('nhomCpu', nhomCpu.trim());
     if (ramMinGb) p.set('ramMinGb', ramMinGb);
@@ -203,6 +214,7 @@ function DanhSachMayTinhNoiDung() {
     router,
     sapHetBaoHanh,
     sapXep,
+    tangLoc,
     timKiemDebounce,
     trang,
     trangThai,
@@ -213,6 +225,24 @@ function DanhSachMayTinhNoiDung() {
     queryFn: () => goiApi<KhoaPhongNode[]>('/khoa-phong'),
   });
 
+  const khoaPhongList = useMemo(() => khoaPhongQuery.data ?? [], [khoaPhongQuery.data]);
+
+  const khoaPhongById = useMemo(
+    () => new Map(khoaPhongList.map((k) => [k.id, k])),
+    [khoaPhongList],
+  );
+
+  const tuyChonKhoa = useMemo(() => taoTuyChonLocKhoa(khoaPhongList), [khoaPhongList]);
+  const tuyChonTang = useMemo(() => taoTuyChonLocTang(khoaPhongList), [khoaPhongList]);
+
+  const khoaTangResolved = useMemo(
+    () => giaiMaLocKhoaVaTang(khoaPhongList, khoaPhongId, tangLoc),
+    [khoaPhongList, khoaPhongId, tangLoc],
+  );
+
+  const choTaiKhoaPhong =
+    (laGiaTriNhomKhoa(khoaPhongId) || Boolean(tangLoc)) && !khoaPhongQuery.data;
+
   const queryString = useMemo(() => {
     const p = new URLSearchParams();
     p.set('trang', String(trang));
@@ -220,7 +250,15 @@ function DanhSachMayTinhNoiDung() {
     p.set('sapXep', sapXep);
     p.set('huongSapXep', huongSapXep);
     if (timKiemDebounce.trim()) p.set('timKiem', timKiemDebounce.trim());
-    if (khoaPhongId) p.set('khoaPhongId', khoaPhongId);
+    if (khoaTangResolved.khoaPhongIds !== null) {
+      if (khoaTangResolved.khoaPhongIds.length === 0) {
+        p.set('khoaPhongIds', UUID_KHONG_KHOP);
+      } else if (khoaTangResolved.khoaPhongIds.length === 1) {
+        p.set('khoaPhongId', khoaTangResolved.khoaPhongIds[0]!);
+      } else {
+        p.set('khoaPhongIds', khoaTangResolved.khoaPhongIds.join(','));
+      }
+    }
     if (trangThai) p.set('trangThai', trangThai);
     if (nhomCpu.trim()) p.set('nhomCpu', nhomCpu.trim());
     if (ramMinGb) p.set('ramMinGb', ramMinGb);
@@ -235,7 +273,7 @@ function DanhSachMayTinhNoiDung() {
     sapXep,
     huongSapXep,
     timKiemDebounce,
-    khoaPhongId,
+    khoaTangResolved.khoaPhongIds,
     trangThai,
     nhomCpu,
     ramMinGb,
@@ -245,10 +283,27 @@ function DanhSachMayTinhNoiDung() {
     chuaKiemKe,
   ]);
 
+  const exportFilterQuery = useMemo(() => {
+    const p = new URLSearchParams();
+    if (khoaTangResolved.khoaPhongIds !== null) {
+      if (khoaTangResolved.khoaPhongIds.length === 0) {
+        p.set('khoaPhongIds', UUID_KHONG_KHOP);
+      } else if (khoaTangResolved.khoaPhongIds.length === 1) {
+        p.set('khoaPhongId', khoaTangResolved.khoaPhongIds[0]!);
+      } else {
+        p.set('khoaPhongIds', khoaTangResolved.khoaPhongIds.join(','));
+      }
+    }
+    if (trangThai) p.set('trangThai', trangThai);
+    const qs = p.toString();
+    return qs ? `&${qs}` : '';
+  }, [khoaTangResolved.khoaPhongIds, trangThai]);
+
   const listQuery = useQuery<PaginatedResponse<MayTinhListItem>>({
     queryKey: ['may-tinh', 'list', queryString],
     queryFn: () => goiApi<PaginatedResponse<MayTinhListItem>>(`/may-tinh?${queryString}`),
     placeholderData: keepPreviousData,
+    enabled: !choTaiKhoaPhong,
   });
 
   const bulkMutation = useMutation({
@@ -438,8 +493,21 @@ function DanhSachMayTinhNoiDung() {
       {
         accessorKey: 'tenKhoaPhong',
         header: () => renderNutSapXep('khoaPhong', 'Khoa phòng'),
-        size: 170,
-        cell: ({ row }) => <span className="text-xs">{row.original.tenKhoaPhong}</span>,
+        size: 195,
+        cell: ({ row }) => {
+          const kp = khoaPhongById.get(row.original.khoaPhongId);
+          const nhanTang = kp ? dinhDangNhanTangNgan(layThuTuTangDonVi(kp)) : null;
+          return (
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-[var(--text-primary)]">{row.original.tenKhoaPhong}</span>
+              {nhanTang ? (
+                <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
+                  · {nhanTang}
+                </span>
+              ) : null}
+            </div>
+          );
+        },
       },
       {
         accessorKey: 'nguoiSuDung',
@@ -494,7 +562,7 @@ function DanhSachMayTinhNoiDung() {
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sapXep, huongSapXep],
+    [sapXep, huongSapXep, khoaPhongById],
   );
 
   const danhSach = listQuery.data?.danhSach ?? [];
@@ -592,6 +660,7 @@ function DanhSachMayTinhNoiDung() {
     const p = boLocDaLuu.find((b) => b.id === id);
     if (!p) return;
     setKhoaPhongId(p.khoaPhongId);
+    setTangLoc(p.tangLoc ?? '');
     setTrangThai(p.trangThai);
     setNhomCpu(p.nhomCpu);
     setRamMinGb(p.ramMinGb ?? '');
@@ -615,6 +684,7 @@ function DanhSachMayTinhNoiDung() {
       id: `custom-${Date.now()}`,
       ten,
       khoaPhongId,
+      tangLoc,
       trangThai,
       nhomCpu,
       ramMinGb,
@@ -628,11 +698,20 @@ function DanhSachMayTinhNoiDung() {
     toast.success('Đã lưu bộ lọc vào trình duyệt.');
   }
 
-  const tenKhoaPhongDangLoc = khoaPhongId
-    ? khoaPhongQuery.data?.find((k) => k.id === khoaPhongId)?.tenKhoaPhong
-    : null;
+  function xuLyChonKhoa(val: string) {
+    setKhoaPhongId(val);
+    if (val && tangLoc) {
+      const kqMoi = giaiMaLocKhoaVaTang(khoaPhongList, val, tangLoc);
+      if (kqMoi.khoaPhongIds !== null && kqMoi.khoaPhongIds.length === 0) {
+        setTangLoc('');
+      }
+    }
+    setTrang(1);
+  }
+
   const boLocTomTatIn = [
-    tenKhoaPhongDangLoc ? `Khoa phòng: ${tenKhoaPhongDangLoc}` : null,
+    khoaTangResolved.tenKhoaHienThi ? `Khoa phòng: ${khoaTangResolved.tenKhoaHienThi}` : null,
+    khoaTangResolved.tenTangHienThi ? `Tầng: ${khoaTangResolved.tenTangHienThi}` : null,
     trangThai
       ? `Tình trạng: ${NHAN_TRANG_THAI_TAI_SAN[trangThai as TrangThaiTaiSan] ?? trangThai}`
       : null,
@@ -698,7 +777,7 @@ function DanhSachMayTinhNoiDung() {
                   <DropdownMenuItem
                     onSelect={() =>
                       void taiXuongFile(
-                        `/may-tinh/xuat?dinhDang=xlsx&khoaPhongId=${khoaPhongId}&trangThai=${trangThai}`,
+                        `/may-tinh/xuat?dinhDang=xlsx${exportFilterQuery}`,
                         'danh-sach-may-tinh-qltsbv.xlsx',
                       )
                     }
@@ -708,7 +787,7 @@ function DanhSachMayTinhNoiDung() {
                   <DropdownMenuItem
                     onSelect={() =>
                       void taiXuongFile(
-                        `/may-tinh/xuat?dinhDang=csv&khoaPhongId=${khoaPhongId}&trangThai=${trangThai}`,
+                        `/may-tinh/xuat?dinhDang=csv${exportFilterQuery}`,
                         'danh-sach-may-tinh-qltsbv.csv',
                       )
                     }
@@ -765,7 +844,7 @@ function DanhSachMayTinhNoiDung() {
                 <DropdownMenuItem
                   onSelect={() =>
                     void taiXuongFile(
-                      `/may-tinh/xuat?dinhDang=xlsx&khoaPhongId=${khoaPhongId}&trangThai=${trangThai}`,
+                      `/may-tinh/xuat?dinhDang=xlsx${exportFilterQuery}`,
                       'danh-sach-may-tinh-qltsbv.xlsx',
                     )
                   }
@@ -775,7 +854,7 @@ function DanhSachMayTinhNoiDung() {
                 <DropdownMenuItem
                   onSelect={() =>
                     void taiXuongFile(
-                      `/may-tinh/xuat?dinhDang=csv&khoaPhongId=${khoaPhongId}&trangThai=${trangThai}`,
+                      `/may-tinh/xuat?dinhDang=csv${exportFilterQuery}`,
                       'danh-sach-may-tinh-qltsbv.csv',
                     )
                   }
@@ -818,7 +897,7 @@ function DanhSachMayTinhNoiDung() {
       {/* Thanh cong cu tim kiem, loc va tuy chinh bang */}
       <div className="mac-card min-w-0 space-y-3 p-3 khong-in">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-full min-w-0 sm:min-w-[220px] sm:flex-1">
+          <div className="relative w-full min-w-0 sm:min-w-[155px] sm:flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
             <Input
               data-phim-tat-tim-kiem="true"
@@ -840,21 +919,25 @@ function DanhSachMayTinhNoiDung() {
           <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:contents">
             <MacSelect
               size="sm"
-              ariaLabel="Lọc khoa phòng"
+              ariaLabel="Lọc theo khoa hoặc đơn vị"
               value={khoaPhongId}
+              onChange={xuLyChonKhoa}
+              searchPlaceholder="Tìm khoa, phòng, tầng..."
+              className="col-span-2 w-full sm:col-span-1 sm:w-auto sm:max-w-[215px]"
+              options={tuyChonKhoa}
+            />
+
+            <MacSelect
+              size="sm"
+              ariaLabel="Lọc theo tầng"
+              value={tangLoc}
               onChange={(val) => {
-                setKhoaPhongId(val);
+                setTangLoc(val);
                 setTrang(1);
               }}
-              searchPlaceholder="Tìm đơn vị..."
-              className="w-full sm:w-auto sm:max-w-[230px]"
-              options={[
-                { value: '', label: 'Tất cả đơn vị' },
-                ...(khoaPhongQuery.data ?? []).map((k) => ({
-                  value: k.id,
-                  label: k.tenKhoaPhong,
-                })),
-              ]}
+              searchable={false}
+              className="w-full sm:w-auto"
+              options={tuyChonTang}
             />
 
             <MacSelect
@@ -1118,6 +1201,67 @@ function DanhSachMayTinhNoiDung() {
             </button>
           </div>
         </div>
+
+        {khoaTangResolved.cacTangCuaKhoa.length > 1 ? (
+          <div
+            role="group"
+            aria-label={`Các tầng thuộc ${khoaTangResolved.tenKhoaHienThi ?? 'khoa đang chọn'}`}
+            className="flex flex-wrap items-center gap-1.5 pt-0.5"
+          >
+            <span className="text-xs font-medium text-[var(--text-muted)]">
+              {khoaTangResolved.tenKhoaHienThi}:
+            </span>
+            <button
+              type="button"
+              aria-pressed={tangLoc === ''}
+              onClick={() => {
+                setTangLoc('');
+                setTrang(1);
+              }}
+              className={cn(
+                'inline-flex min-h-[36px] sm:min-h-[30px] items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]',
+                tangLoc === ''
+                  ? 'bg-[var(--primary-soft)] font-semibold text-[var(--primary)]'
+                  : 'bg-[var(--bg-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-control-hover)] hover:text-[var(--text-primary)]',
+              )}
+            >
+              <span>Tất cả tầng</span>
+              <span aria-hidden="true" className="opacity-50">
+                ·
+              </span>
+              <span className="font-mono tabular-nums opacity-85">
+                {khoaTangResolved.cacTangCuaKhoa.reduce((acc, t) => acc + t.tongMay, 0)}
+              </span>
+            </button>
+            {khoaTangResolved.cacTangCuaKhoa.map((t) => {
+              const active = tangLoc === String(t.thuTu);
+              return (
+                <button
+                  key={t.thuTu}
+                  type="button"
+                  aria-pressed={active}
+                  title={t.donVi.map((d) => d.tenKhoaPhong).join(' · ')}
+                  onClick={() => {
+                    setTangLoc(active ? '' : String(t.thuTu));
+                    setTrang(1);
+                  }}
+                  className={cn(
+                    'inline-flex min-h-[36px] sm:min-h-[30px] items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]',
+                    active
+                      ? 'bg-[var(--primary-solid)] font-semibold text-[var(--text-on-primary)]'
+                      : 'bg-[var(--bg-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-control-hover)] hover:text-[var(--text-primary)]',
+                  )}
+                >
+                  <span>{t.tenTang}</span>
+                  <span aria-hidden="true" className="opacity-50">
+                    ·
+                  </span>
+                  <span className="font-mono tabular-nums opacity-85">{t.tongMay}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
 
       {/* Thanh thao tac hang loat */}
@@ -1310,6 +1454,10 @@ function DanhSachMayTinhNoiDung() {
                 </p>
                 <p className="mt-1 truncate text-xs text-[var(--text-secondary)]">
                   {item.tenKhoaPhong}
+                  {(() => {
+                    const kp = khoaPhongById.get(item.khoaPhongId);
+                    return kp ? ` · ${dinhDangNhanTangNgan(layThuTuTangDonVi(kp))}` : '';
+                  })()}
                 </p>
               </div>
               <div className="mt-3.5 space-y-0.5 border-t border-[var(--border)] pt-2.5 pr-8 text-xs tabular-nums text-[var(--text-muted)]">

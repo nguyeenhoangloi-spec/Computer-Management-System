@@ -8,7 +8,12 @@
 
 import { TRANG_THAI_TAI_SAN } from '@qltsbv/types';
 import type { BanVePhongCad3D } from './ban-ve-phong-cad-3d';
-import type { BanMayTinh3D, KieuPhong3D, NhomMauKhuVuc } from './bo-cuc-khong-gian-3d';
+import {
+  THU_TU_KHU_NGOAI,
+  type BanMayTinh3D,
+  type KieuPhong3D,
+  type NhomMauKhuVuc,
+} from './bo-cuc-khong-gian-3d';
 import {
   chiaNhoDoanTuong,
   DA_GIAC_KHOI_DE,
@@ -1812,6 +1817,7 @@ export function veToaNha10Tang3D(params: {
   danhSachTang: TangRenderInput[];
   tangChonThuTu: number | null;
   tangHoverThuTu: number | null;
+  tangNoiBatThuTu?: ReadonlySet<number>;
   khuNgoaiHoverMa?: string | null;
 }): KetQuaVeToaNha {
   const {
@@ -1824,6 +1830,7 @@ export function veToaNha10Tang3D(params: {
     danhSachTang,
     tangChonThuTu,
     tangHoverThuTu,
+    tangNoiBatThuTu,
     khuNgoaiHoverMa = null,
   } = params;
 
@@ -2109,7 +2116,8 @@ export function veToaNha10Tang3D(params: {
 
   // Hàm vẽ Khối nhà Kiểm soát nhiễm khuẩn (KKS) độc lập ngoài trời + Cổng bệnh viện góc Tây-Nam
   const veKhuKsnkVaCong = () => {
-    const laHoverKks = khuNgoaiHoverMa === 'KKS';
+    const laHoverKks =
+      khuNgoaiHoverMa === 'KKS' || Boolean(tangNoiBatThuTu?.has(THU_TU_KHU_NGOAI));
     const zoneStyle = palette.zones['ky-thuat'];
 
     // Bóng đổ mềm xuống sân kỹ thuật
@@ -2230,7 +2238,9 @@ export function veToaNha10Tang3D(params: {
     const hinh = HINH_HOC_SAN_TANG[tang.thuTu];
     const daGiac = hinh?.daGiacSan ?? (tang.thuTu >= 4 ? DA_GIAC_THAP_CHU_V : DA_GIAC_KHOI_DE);
     const laDangChon = tangChonThuTu !== null && tang.thuTu === tangChonThuTu;
-    const laDangHover = tang.thuTu === tangHoverThuTu && !laDangChon;
+    const laTangNoiBat = Boolean(tangNoiBatThuTu?.has(tang.thuTu));
+    const duocToSang = laDangChon || laTangNoiBat;
+    const laDangHover = tang.thuTu === tangHoverThuTu && !duocToSang;
     const namTrenChon = tangChonIdx >= 0 && idx > tangChonIdx && tangChonIdx < danhSachTang.length - 1;
     const namTren = explodeT < 0.5 && namTrenChon;
     const extraGap = namTrenChon ? lerp(4.6, 0, explodeT) * flatKeepAbove : 0;
@@ -2314,21 +2324,21 @@ export function veToaNha10Tang3D(params: {
 
     // Khối tầng đa giác thực kèm hệ mặt đứng chuẩn Bệnh viện ĐH Nam Cần Thơ (kem ấm, cánh chéo gạch đỏ T4–8, kính sảnh trung tâm, mặt kính vát Sảnh chính)
     veKhoiDaGiac3D(ctx, daGiac, zBot, zTop, proj, palette, {
-      topFill: laDangChon ? palette.slabSelectedTop : palette.slabTop,
-      topStroke: laDangChon
+      topFill: duocToSang ? palette.slabSelectedTop : palette.slabTop,
+      topStroke: duocToSang
         ? palette.primary
         : isDark
           ? 'rgba(255,255,255,0.22)'
           : 'rgba(92, 76, 48, 0.28)',
-      topStrokeWidth: laDangChon ? 2.2 : 1.05,
+      topStrokeWidth: duocToSang ? 2.2 : 1.05,
       coKinh: tang.thuTu >= 1,
-      laTangChon: laDangChon || laDangHover,
+      laTangChon: duocToSang || laDangHover,
       veBongDay: !laMatBang2D && (explodeT > 0.25 || idx === 0),
       thuTuTangKienTruc: tang.thuTu,
     });
 
-    // Hiện phân khu khoa phòng gọn trên tầng đang chọn, tầng trên cùng, hoặc khi tách tầng / nhìn Bằng 2D
-    if ((explodeT > 0.25 || laDangChon || idx === danhSachTang.length - 1) && hinh) {
+    // Hiện phân khu khoa phòng gọn trên tầng đang chọn, tầng nổi bật theo bộ lọc khoa, tầng trên cùng, hoặc khi tách tầng / nhìn Bằng 2D
+    if ((explodeT > 0.25 || duocToSang || idx === danhSachTang.length - 1) && hinh) {
       if (laMatBang2D && laDangChon) {
         veLuoiKetCauTrenSan(ctx, daGiac, zTop + 0.04, proj, palette);
         for (const hl of hinh.hanhLang) {
@@ -2347,9 +2357,9 @@ export function veToaNha10Tang3D(params: {
         veDaGiac2D(
           ctx,
           vung.daGiac.map(([x, y]) => chieuDiem3D(x, y, zTop + 0.08, proj)),
-          laDangChon ? zColor.fillHover : zColor.fill,
-          laDangChon ? zColor.borderHover : zColor.border,
-          laDangChon ? (laMatBang2D ? 1.5 : 1.15) : 0.8,
+          duocToSang ? zColor.fillHover : zColor.fill,
+          duocToSang ? zColor.borderHover : zColor.border,
+          duocToSang ? (laMatBang2D ? 1.5 : 1.15) : 0.8,
         );
       }
       if (laMatBang2D && laDangChon) {

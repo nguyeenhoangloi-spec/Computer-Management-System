@@ -9,6 +9,7 @@ export interface BoLocDaLuu {
   id: string;
   ten: string;
   khoaPhongId: string;
+  tangLoc?: string;
   trangThai: string;
   nhomCpu: string;
   ramMinGb?: string;

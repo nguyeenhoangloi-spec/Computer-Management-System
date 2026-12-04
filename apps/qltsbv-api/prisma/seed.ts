@@ -12,6 +12,7 @@ import {
 import { argon2Sync, randomBytes } from 'node:crypto';
 import { MA_QUYEN, MA_VAI_TRO } from '@qltsbv/types';
 import { DU_LIEU_9_TANG_BVDHNCT, OS_META } from './du-lieu-benh-vien';
+import { DU_LIEU_THIET_BI_PHONG_CNTT } from './du-lieu-thiet-bi-cntt';
 
 const prisma = new PrismaClient();
 
@@ -51,6 +52,16 @@ const DANH_SACH_QUYEN: Array<{ maQuyen: string; tenQuyen: string; nhomQuyen: str
   { maQuyen: MA_QUYEN.VAI_TRO_QUAN_LY, tenQuyen: 'Quản lý vai trò & phân quyền', nhomQuyen: 'quan_tri' },
   { maQuyen: MA_QUYEN.NHAT_KY_XEM, tenQuyen: 'Xem nhật ký hoạt động hệ thống', nhomQuyen: 'quan_tri' },
   { maQuyen: MA_QUYEN.CAU_HINH_QUAN_LY, tenQuyen: 'Cấu hình tham số hệ thống', nhomQuyen: 'quan_tri' },
+  {
+    maQuyen: MA_QUYEN.THIET_BI_CNTT_XEM,
+    tenQuyen: 'Xem danh mục thiết bị riêng Phòng CNTT',
+    nhomQuyen: 'thiet_bi_cntt',
+  },
+  {
+    maQuyen: MA_QUYEN.THIET_BI_CNTT_QUAN_LY,
+    tenQuyen: 'Quản lý & xuất phiếu thiết bị riêng Phòng CNTT',
+    nhomQuyen: 'thiet_bi_cntt',
+  },
 ];
 
 const CAU_HINH_VAI_TRO: Array<{
@@ -94,6 +105,8 @@ const CAU_HINH_VAI_TRO: Array<{
       MA_QUYEN.BAO_TRI_QUAN_LY,
       MA_QUYEN.SUA_CHUA_PHAN_CONG,
       MA_QUYEN.BAO_CAO_XUAT,
+      MA_QUYEN.THIET_BI_CNTT_XEM,
+      MA_QUYEN.THIET_BI_CNTT_QUAN_LY,
     ],
   },
   {
@@ -109,6 +122,8 @@ const CAU_HINH_VAI_TRO: Array<{
       MA_QUYEN.MAY_TINH_CAP_NHAT,
       MA_QUYEN.KHOA_PHONG_XEM,
       MA_QUYEN.BAO_TRI_QUAN_LY,
+      MA_QUYEN.THIET_BI_CNTT_XEM,
+      MA_QUYEN.THIET_BI_CNTT_QUAN_LY,
     ],
   },
   {
@@ -186,12 +201,13 @@ const CAU_HINH_VAI_TRO: Array<{
 ];
 
 function thongTinCpu(cpuStr?: string): { cpu: string; theHe: string; soNhan: number; soLuong: number } {
-  const name = cpuStr ?? 'Intel Core i5-10400 @ 2.90GHz';
+  const name = cpuStr ?? 'Intel Core i3-10105 @ 3.70GHz';
   if (name.includes('i7-13700')) return { cpu: name, theHe: 'Gen 13', soNhan: 16, soLuong: 24 };
   if (name.includes('i5-13500')) return { cpu: name, theHe: 'Gen 13', soNhan: 14, soLuong: 20 };
   if (name.includes('i5-12400')) return { cpu: name, theHe: 'Gen 12', soNhan: 6, soLuong: 12 };
   if (name.includes('i5-11400')) return { cpu: name, theHe: 'Gen 11', soNhan: 6, soLuong: 12 };
   if (name.includes('i5-10400')) return { cpu: name, theHe: 'Gen 10', soNhan: 6, soLuong: 12 };
+  if (name.includes('i3-10105')) return { cpu: name, theHe: 'Gen 10', soNhan: 4, soLuong: 8 };
   return { cpu: name, theHe: 'Gen 10', soNhan: 4, soLuong: 8 };
 }
 
@@ -816,6 +832,30 @@ async function main() {
       where: { khoaCauHinh: khoa },
       update: {},
       create: { khoaCauHinh: khoa, giaTri, moTa, nhom },
+    });
+  }
+
+  // 7. Du lieu thiet bi rieng Phong CNTT (33 dau muc tu Phieu bao cao tinh trang tai san)
+  const existingCnttCount = await prisma.thietBiPhongCntt.count({ where: { ngayLuuTru: null } });
+  if (existingCnttCount === 0) {
+    await prisma.thietBiPhongCntt.createMany({
+      data: DU_LIEU_THIET_BI_PHONG_CNTT.map((item) => ({
+        thuTu: item.thuTu,
+        tenThietBi: item.tenThietBi,
+        nhomThietBi: item.nhomThietBi,
+        model: item.model ?? null,
+        serialNumber: item.serialNumber ?? null,
+        hangSanXuat: item.hangSanXuat ?? null,
+        xuatXu: item.xuatXu ?? null,
+        namSanXuat: item.namSanXuat ?? null,
+        soLuongBanGiao: item.soLuongBanGiao,
+        soLuongThucTe: item.soLuongThucTe,
+        soLuongHong: item.soLuongHong,
+        tanSuatSuDung: item.tanSuatSuDung,
+        nguoiPhuTrach: item.nguoiPhuTrach,
+        ghiChu: item.ghiChu ?? null,
+        nguoiTaoId: adminUserId || null,
+      })),
     });
   }
 

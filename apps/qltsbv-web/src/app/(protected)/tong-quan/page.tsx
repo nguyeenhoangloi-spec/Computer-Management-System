@@ -8,7 +8,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Boxes, FolderTree, LayoutDashboard } from '@/components/icons/qltsbv-icons';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect } from 'react';
+import { Suspense, useCallback, useEffect, useMemo } from 'react';
 import {
   Bar,
   BarChart,
@@ -31,6 +31,12 @@ import { goiApi } from '@/lib/api-client';
 import { dinhDangSo, dinhDangTienVnd } from '@/lib/format';
 import { coOverlayDangMo, dangNhapLieu, laPhimTatBiChan } from '@/lib/keyboard-shortcuts';
 import { dayUrlAnToan, taoUrlTuQuery, thayTheUrlAnToan } from '@/lib/lich-su-dieu-huong';
+import {
+  UUID_KHONG_KHOP,
+  giaiMaLocKhoaVaTang,
+  laGiaTriNhomKhoa,
+  taoTuyChonLocKhoa,
+} from '@/lib/nhom-khoa-nhieu-tang';
 import { cn } from '@/lib/utils';
 
 const CHART_COLORS = ['#0E6B45', '#0071E3', '#B25000', '#D70015', '#1E8E3E', '#8E8E93'];
@@ -177,11 +183,35 @@ function TongQuanNoiDung() {
     queryFn: () => goiApi<KhoaPhongNode[]>('/khoa-phong'),
   });
 
+  const khoaPhongList = useMemo(() => khoaPhongQuery.data ?? [], [khoaPhongQuery.data]);
+  const tuyChonKhoaThongKe = useMemo(
+    () => taoTuyChonLocKhoa(khoaPhongList, 'Tất cả khoa / đơn vị'),
+    [khoaPhongList],
+  );
+  const khoaThongKeResolved = useMemo(
+    () => giaiMaLocKhoaVaTang(khoaPhongList, khoaPhongId, ''),
+    [khoaPhongList, khoaPhongId],
+  );
+  const choTaiKhoaThongKe = laGiaTriNhomKhoa(khoaPhongId) && !khoaPhongQuery.data;
+
   const dashboardQuery = useQuery<DashboardTongQuanResponse>({
-    queryKey: ['tong-quan', 'dashboard', khoaPhongId, khoangNgay],
+    queryKey: [
+      'tong-quan',
+      'dashboard',
+      khoaThongKeResolved.khoaPhongIds?.join(',') ?? '',
+      khoangNgay,
+    ],
     queryFn: () => {
       const queryParams = new URLSearchParams();
-      if (khoaPhongId) queryParams.set('khoaPhongId', khoaPhongId);
+      if (khoaThongKeResolved.khoaPhongIds !== null) {
+        if (khoaThongKeResolved.khoaPhongIds.length === 0) {
+          queryParams.set('khoaPhongIds', UUID_KHONG_KHOP);
+        } else if (khoaThongKeResolved.khoaPhongIds.length === 1) {
+          queryParams.set('khoaPhongId', khoaThongKeResolved.khoaPhongIds[0]!);
+        } else {
+          queryParams.set('khoaPhongIds', khoaThongKeResolved.khoaPhongIds.join(','));
+        }
+      }
       if (khoangNgay === '30') {
         const tu = new Date(Date.now() - 30 * 24 * 60 * 60_000).toISOString();
         queryParams.set('tuNgay', tu);
@@ -191,38 +221,52 @@ function TongQuanNoiDung() {
       }
       return goiApi<DashboardTongQuanResponse>(`/tong-quan/dashboard?${queryParams}`);
     },
+    enabled: !choTaiKhoaThongKe,
   });
 
   const data = dashboardQuery.data;
+
+  const taoLinkMayTinh = (extra?: Record<string, string>) => {
+    const p = new URLSearchParams();
+    if (khoaPhongId) p.set('khoaPhongId', khoaPhongId);
+    if (extra) {
+      for (const [k, v] of Object.entries(extra)) p.set(k, v);
+    }
+    const qs = p.toString();
+    return qs ? `/may-tinh?${qs}` : '/may-tinh';
+  };
 
   const kpiChinh = data
     ? [
         {
           nhan: 'Tổng máy',
           giaTri: dinhDangSo(data.chiSo.tongMayTinh),
-          moTa: `${dinhDangSo(khoaPhongQuery.data?.length ?? 0)} đơn vị`,
-          href: '/may-tinh',
+          moTa:
+            khoaThongKeResolved.cacTangCuaKhoa.length > 1
+              ? `${khoaThongKeResolved.cacTangCuaKhoa.map((t) => t.tenTang).join(', ')} · ${khoaThongKeResolved.donViThuocKhoa.length} đơn vị`
+              : `${dinhDangSo(khoaPhongId ? khoaThongKeResolved.donViThuocKhoa.length || 1 : khoaPhongList.length)} đơn vị`,
+          href: taoLinkMayTinh(),
           tone: 'text-[var(--primary)]',
         },
         {
           nhan: 'Đang dùng',
           giaTri: dinhDangSo(data.chiSo.dangSuDung),
           moTa: `${dinhDangSo(data.chiSo.duPhong)} dự phòng`,
-          href: `/may-tinh?trangThai=${TRANG_THAI_TAI_SAN.DANG_SU_DUNG}`,
+          href: taoLinkMayTinh({ trangThai: TRANG_THAI_TAI_SAN.DANG_SU_DUNG }),
           tone: 'text-[var(--success)]',
         },
         {
           nhan: 'Bảo trì · Sửa chữa',
           giaTri: dinhDangSo(data.chiSo.dangSuaChua + data.chiSo.dangBaoTri),
           moTa: `${data.chiSo.dangSuaChua} sửa · ${data.chiSo.dangBaoTri} bảo trì`,
-          href: `/may-tinh?trangThai=${TRANG_THAI_TAI_SAN.DANG_SUA_CHUA}`,
+          href: taoLinkMayTinh({ trangThai: TRANG_THAI_TAI_SAN.DANG_SUA_CHUA }),
           tone: 'text-[var(--warning)]',
         },
         {
           nhan: 'Cần xử lý',
           giaTri: dinhDangSo(data.chiSo.sapHetBaoHanh + data.chiSo.canNangCap),
           moTa: `${data.chiSo.sapHetBaoHanh} hết BH · ${data.chiSo.canNangCap} nâng cấp`,
-          href: '/may-tinh?sapHetBaoHanh=true',
+          href: taoLinkMayTinh({ sapHetBaoHanh: 'true' }),
           tone: 'text-[var(--error)]',
         },
       ]
@@ -268,19 +312,12 @@ function TongQuanNoiDung() {
                 <MacSelect
                   size="sm"
                   align="end"
-                  ariaLabel="Lọc theo đơn vị"
+                  ariaLabel="Lọc theo khoa hoặc đơn vị"
                   value={khoaPhongId}
                   onChange={(val) => capNhatBoLocThongKe(val, khoangNgay)}
-                  searchPlaceholder="Tìm đơn vị..."
-                  className="w-full sm:w-auto sm:max-w-[230px]"
-                  options={[
-                    { value: '', label: 'Tất cả đơn vị' },
-                    ...(khoaPhongQuery.data ?? []).map((k) => ({
-                      value: k.id,
-                      label: k.tenKhoaPhong,
-                      meta: `${k.tongMayTinh}`,
-                    })),
-                  ]}
+                  searchPlaceholder="Tìm khoa, đơn vị..."
+                  className="w-full sm:w-auto sm:max-w-[250px]"
+                  options={tuyChonKhoaThongKe}
                 />
 
                 <MacSelect

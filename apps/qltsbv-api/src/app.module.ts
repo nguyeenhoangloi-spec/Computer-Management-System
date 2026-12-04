@@ -17,6 +17,7 @@ import { MayTinhModule } from './modules/may-tinh/may-tinh.module';
 import { NguoiDungModule } from './modules/nguoi-dung/nguoi-dung.module';
 import { NhatKyModule } from './modules/nhat-ky/nhat-ky.module';
 import { TaiSanModule } from './modules/tai-san/tai-san.module';
+import { ThietBiCnttModule } from './modules/thiet-bi-cntt/thiet-bi-cntt.module';
 import { TongQuanModule } from './modules/tong-quan/tong-quan.module';
 import { VaiTroModule } from './modules/vai-tro/vai-tro.module';
 import { XacThucModule } from './modules/xac-thuc/xac-thuc.module';
@@ -57,6 +58,7 @@ import { XacThucModule } from './modules/xac-thuc/xac-thuc.module';
     KhoaPhongModule,
     TaiSanModule,
     MayTinhModule,
+    ThietBiCnttModule,
     TongQuanModule,
     NhatKyModule,
     CauHinhModule,

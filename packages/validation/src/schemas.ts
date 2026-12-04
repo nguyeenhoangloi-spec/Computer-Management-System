@@ -3,7 +3,9 @@ import {
   LOAI_MAY_TINH,
   LOAI_O_CUNG,
   MUC_DO_QUAN_TRONG,
+  NHOM_THIET_BI_CNTT,
   PHAM_VI_DU_LIEU,
+  TAN_SUAT_SU_DUNG,
   TRANG_THAI_TAI_SAN,
 } from '@qltsbv/types';
 import { kiemTraIpHopLe, kiemTraMacHopLe } from './normalizers';
@@ -13,6 +15,8 @@ const mucDoValues = Object.values(MUC_DO_QUAN_TRONG) as [string, ...string[]];
 const loaiMayValues = Object.values(LOAI_MAY_TINH) as [string, ...string[]];
 const loaiOCungValues = Object.values(LOAI_O_CUNG) as [string, ...string[]];
 const phamViValues = Object.values(PHAM_VI_DU_LIEU) as [string, ...string[]];
+const nhomThietBiCnttValues = Object.values(NHOM_THIET_BI_CNTT) as [string, ...string[]];
+const tanSuatSuDungValues = Object.values(TAN_SUAT_SU_DUNG) as [string, ...string[]];
 
 export const dangNhapSchema = z.object({
   tenDangNhap: z
@@ -237,3 +241,22 @@ export const taoPhongLamViecSchema = z.object({
   maPhong: z.string().trim().min(2, 'Mã phòng tối thiểu 2 ký tự').max(32),
   tenPhong: z.string().trim().min(2, 'Tên phòng tối thiểu 2 ký tự').max(160),
 });
+
+export const taoThietBiCnttSchema = z.object({
+  thuTu: z.number().int().min(1).max(9999).optional(),
+  tenThietBi: z.string().trim().min(2, 'Tên thiết bị tối thiểu 2 ký tự').max(1000),
+  nhomThietBi: z.enum(nhomThietBiCnttValues).default(NHOM_THIET_BI_CNTT.HA_TANG_CNTT),
+  model: z.string().trim().max(160).nullable().optional(),
+  serialNumber: z.string().trim().max(120).nullable().optional(),
+  hangSanXuat: z.string().trim().max(120).nullable().optional(),
+  xuatXu: z.string().trim().max(120).nullable().optional(),
+  namSanXuat: z.number().int().min(1990).max(2100).nullable().optional(),
+  soLuongBanGiao: z.number().int().min(0).max(100000).default(1),
+  soLuongThucTe: z.number().int().min(0).max(100000).nullable().optional(),
+  soLuongHong: z.number().int().min(0).max(100000).default(0),
+  tanSuatSuDung: z.enum(tanSuatSuDungValues).nullable().optional(),
+  nguoiPhuTrach: z.string().trim().max(160).nullable().optional(),
+  ghiChu: z.string().trim().max(1500).nullable().optional(),
+});
+
+export const capNhatThietBiCnttSchema = taoThietBiCnttSchema.partial();

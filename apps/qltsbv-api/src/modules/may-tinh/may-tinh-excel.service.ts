@@ -93,7 +93,7 @@ export class MayTinhExcelService {
       trangThai: 'DANG_SU_DUNG',
       hangSanXuat: 'Dell',
       model: 'OptiPlex 7010',
-      cpu: 'Intel Core i5-10400 @ 2.90GHz',
+      cpu: 'Intel Core i3-10105 @ 3.70GHz',
       ramGb: 8,
       loaiOCung: 'SSD',
       dungLuongOCungGb: 256,
@@ -527,13 +527,18 @@ export class MayTinhExcelService {
     context: { ip: string | null; requestId: string | null },
   ): Promise<Buffer> {
     const scope = taoDieuKienTaiSanTheoPhamVi(user);
+    const khoaFilter =
+      params.khoaPhongIds && params.khoaPhongIds.length > 0
+        ? { khoaPhongId: { in: params.khoaPhongIds } }
+        : params.khoaPhongId
+          ? { khoaPhongId: params.khoaPhongId }
+          : undefined;
+
     const rows = await this.prisma.mayTinh.findMany({
       take: 5000,
       where: {
         taiSan: {
-          ngayLuuTru: null,
-          ...scope,
-          ...(params.khoaPhongId ? { khoaPhongId: params.khoaPhongId } : {}),
+          AND: [{ ngayLuuTru: null }, scope, ...(khoaFilter ? [khoaFilter] : [])],
           ...(params.trangThai ? { trangThai: params.trangThai as TrangThaiTaiSan } : {}),
         },
       },

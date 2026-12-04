@@ -58,6 +58,7 @@ export interface LocMayTinhParams {
   huongSapXep?: 'asc' | 'desc';
   timKiem?: string;
   khoaPhongId?: string;
+  khoaPhongIds?: string[];
   phongLamViecId?: string;
   viTriId?: string;
   trangThai?: string;
@@ -119,10 +120,19 @@ export class MayTinhService {
     const hanBaoHanhCanhBao = new Date(now.getTime() + nguong.soNgayBaoHanh * 24 * 60 * 60_000);
     const mocQuaTuoiTruoc = new Date(now.getTime() - nguong.tuoiDoiToiDaNam * 365 * 24 * 60 * 60_000);
 
+    const khoaPhongFilter: Prisma.TaiSanWhereInput | undefined =
+      params.khoaPhongIds && params.khoaPhongIds.length > 0
+        ? { khoaPhongId: { in: params.khoaPhongIds } }
+        : params.khoaPhongId
+          ? { khoaPhongId: params.khoaPhongId }
+          : undefined;
+
     const taiSanWhere: Prisma.TaiSanWhereInput = {
-      ngayLuuTru: null,
-      ...taoDieuKienTaiSanTheoPhamVi(user),
-      ...(params.khoaPhongId ? { khoaPhongId: params.khoaPhongId } : {}),
+      AND: [
+        { ngayLuuTru: null },
+        taoDieuKienTaiSanTheoPhamVi(user),
+        ...(khoaPhongFilter ? [khoaPhongFilter] : []),
+      ],
       ...(params.viTriId ? { viTriId: params.viTriId } : {}),
       ...(params.phongLamViecId ? { viTri: { phongLamViecId: params.phongLamViecId } } : {}),
       ...(params.trangThai ? { trangThai: params.trangThai as TrangThaiTaiSan } : {}),

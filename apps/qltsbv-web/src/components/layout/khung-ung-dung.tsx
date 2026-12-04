@@ -21,6 +21,7 @@ import {
   Building2,
   ChevronRight,
   Contrast,
+  HardDrive,
   History,
   Keyboard,
   KeyRound,
@@ -88,6 +89,12 @@ const NHOM_MENU: Array<{ nhom: string; muc: MucMenu[] }> = [
     muc: [
       { href: '/tai-san', nhan: 'Tài sản', quyen: MA_QUYEN.TAI_SAN_XEM, icon: Boxes },
       { href: '/may-tinh', nhan: 'Máy tính', quyen: MA_QUYEN.MAY_TINH_XEM, icon: Monitor },
+      {
+        href: '/thiet-bi-cntt',
+        nhan: 'Thiết bị CNTT',
+        quyen: MA_QUYEN.THIET_BI_CNTT_XEM,
+        icon: HardDrive,
+      },
       { href: '/nhom-tai-san', nhan: 'Nhóm tài sản', quyen: MA_QUYEN.TAI_SAN_XEM, icon: Boxes },
       { href: '/vi-tri', nhan: 'Vị trí', quyen: MA_QUYEN.KHOA_PHONG_XEM, icon: MapPin },
     ],
@@ -135,6 +142,7 @@ const BREADCRUMB_MAP: Array<[string, string[]]> = [
   ['/may-tinh/nhap-excel', ['Máy tính', 'Nhập Excel']],
   ['/may-tinh/', ['Máy tính', 'Chi tiết']],
   ['/may-tinh', ['Máy tính']],
+  ['/thiet-bi-cntt', ['Thiết bị CNTT']],
   ['/tai-san', ['Tài sản']],
   ['/nhom-tai-san', ['Nhóm tài sản']],
   ['/vi-tri', ['Vị trí']],
@@ -296,6 +304,7 @@ export function KhungUngDung({
     const BANG_CHUYEN_NHANH: Record<string, { href: string; quyen?: string }> = {
       t: { href: '/tong-quan', quyen: MA_QUYEN.TONG_QUAN_XEM },
       m: { href: '/may-tinh', quyen: MA_QUYEN.MAY_TINH_XEM },
+      c: { href: '/thiet-bi-cntt', quyen: MA_QUYEN.THIET_BI_CNTT_XEM },
       a: { href: '/tai-san', quyen: MA_QUYEN.TAI_SAN_XEM },
       k: { href: '/khoa-phong', quyen: MA_QUYEN.KHOA_PHONG_XEM },
       v: { href: '/vi-tri', quyen: MA_QUYEN.KHOA_PHONG_XEM },

@@ -74,6 +74,12 @@ import {
   taoUrlTuQuery,
   thayTheUrlAnToan,
 } from '@/lib/lich-su-dieu-huong';
+import {
+  boDauTimKiem,
+  giaiMaLocKhoaVaTang,
+  layNhomKhoaTheoMaDonVi,
+  taoTuyChonLocKhoa,
+} from '@/lib/nhom-khoa-nhieu-tang';
 import { cn } from '@/lib/utils';
 
 export interface CoSoTreeNode {
@@ -146,10 +152,12 @@ export function SoDoCayBenhVien({
   const coTheQuanLyPhong = coQuyen(MA_QUYEN.KHOA_PHONG_QUAN_LY);
 
   const urlTangLoc = searchParams.get('tangLoc') ?? 'tat-ca';
+  const urlKhoaLoc = searchParams.get('khoaLoc') ?? '';
   const urlKhoaCay = searchParams.get('khoaCay');
   const urlPhongLoc = searchParams.get('phongLoc') ?? 'tat-ca';
 
   const [tangThuTuLoc, setTangThuTuLoc] = useState<string>(urlTangLoc);
+  const [khoaLoc, setKhoaLoc] = useState<string>(urlKhoaLoc);
   const [tuKhoaKhoa, setTuKhoaKhoa] = useState('');
   const [khoaDangChonId, setKhoaDangChonId] = useState<string | null>(urlKhoaCay);
   const [huongChuyen, setHuongChuyen] = useState<'idle' | 'forward' | 'back'>('idle');
@@ -158,7 +166,7 @@ export function SoDoCayBenhVien({
   const [tuKhoaMay, setTuKhoaMay] = useState('');
 
   const taoUrlSoDo = useCallback(
-    (next: { tangLoc?: string; khoaCay?: string | null; phongLoc?: string }) => {
+    (next: { tangLoc?: string; khoaLoc?: string; khoaCay?: string | null; phongLoc?: string }) => {
       const current = new URLSearchParams(
         typeof window !== 'undefined' ? window.location.search : searchParams.toString(),
       );
@@ -166,16 +174,18 @@ export function SoDoCayBenhVien({
       const cheDoHienTai = current.get('cheDo') ?? searchParams.get('cheDo');
       if (cheDoHienTai) p.set('cheDo', cheDoHienTai);
       const tLoc = next.tangLoc ?? tangThuTuLoc;
+      const kLoc = next.khoaLoc ?? khoaLoc;
       const kCay = next.khoaCay === undefined ? khoaDangChonId : next.khoaCay;
       const pLoc = next.phongLoc ?? phongLocId;
       if (tLoc && tLoc !== 'tat-ca') p.set('tangLoc', tLoc);
+      if (kLoc) p.set('khoaLoc', kLoc);
       if (kCay) {
         p.set('khoaCay', kCay);
         if (pLoc && pLoc !== 'tat-ca') p.set('phongLoc', pLoc);
       }
       return taoUrlTuQuery(pathname, p);
     },
-    [khoaDangChonId, pathname, phongLocId, searchParams, tangThuTuLoc],
+    [khoaDangChonId, khoaLoc, pathname, phongLocId, searchParams, tangThuTuLoc],
   );
 
   // Dialog thêm khoa/phòng mới lên tầng
@@ -313,21 +323,45 @@ export function SoDoCayBenhVien({
     };
   }, [cayQuery.data]);
 
+  const tuyChonKhoa = useMemo(
+    () => taoTuyChonLocKhoa(khoaPhongQuery.data ?? [], 'Tất cả khoa'),
+    [khoaPhongQuery.data],
+  );
+
+  const khoaLocResolved = useMemo(
+    () => giaiMaLocKhoaVaTang(khoaPhongQuery.data ?? [], khoaLoc, ''),
+    [khoaPhongQuery.data, khoaLoc],
+  );
+
   const nhomTangHienThi = useMemo<TangTrongCay[]>(() => {
-    const q = tuKhoaKhoa.trim().toLowerCase();
+    const q = boDauTimKiem(tuKhoaKhoa.trim());
+    const locIdSet =
+      khoaLocResolved.khoaPhongIds !== null ? new Set(khoaLocResolved.khoaPhongIds) : null;
+    const dangLocNangCao = q.length > 0 || locIdSet !== null;
+
     return danhSachTang
       .filter((tg) => q.length > 0 || tangThuTuLoc === 'tat-ca' || String(tg.thuTu) === tangThuTuLoc)
       .map((tg) => ({
         ...tg,
-        khoaList: tg.khoaList.filter(
-          (kp) =>
-            !q ||
-            kp.tenKhoaPhong.toLowerCase().includes(q) ||
-            kp.maKhoaPhong.toLowerCase().includes(q),
-        ),
+        khoaList: tg.khoaList.filter((kp) => {
+          if (locIdSet !== null && !locIdSet.has(kp.id)) return false;
+          if (!q) return true;
+          if (
+            boDauTimKiem(kp.tenKhoaPhong).includes(q) ||
+            boDauTimKiem(kp.maKhoaPhong).includes(q)
+          ) {
+            return true;
+          }
+          const nhom = layNhomKhoaTheoMaDonVi(kp.maKhoaPhong);
+          if (!nhom) return false;
+          return (
+            boDauTimKiem(nhom.tenKhoa).includes(q) ||
+            nhom.tuKhoaTim.some((kw) => kw.includes(q))
+          );
+        }),
       }))
-      .filter((tg) => (q.length > 0 ? tg.khoaList.length > 0 : true));
-  }, [danhSachTang, tangThuTuLoc, tuKhoaKhoa]);
+      .filter((tg) => (dangLocNangCao ? tg.khoaList.length > 0 : true));
+  }, [danhSachTang, khoaLocResolved.khoaPhongIds, tangThuTuLoc, tuKhoaKhoa]);
 
   const khoaHienTai = useMemo(() => {
     if (!khoaDangChonId) return null;
@@ -344,13 +378,16 @@ export function SoDoCayBenhVien({
   const pendingScrollActionRef = useRef<'none' | 'top' | 'restore'>('none');
 
   const [prevUrlKeySoDo, setPrevUrlKeySoDo] = useState(
-    `${urlTangLoc}|${urlKhoaCay ?? ''}|${urlPhongLoc}`,
+    `${urlTangLoc}|${urlKhoaLoc}|${urlKhoaCay ?? ''}|${urlPhongLoc}`,
   );
-  const urlKeySoDo = `${urlTangLoc}|${urlKhoaCay ?? ''}|${urlPhongLoc}`;
+  const urlKeySoDo = `${urlTangLoc}|${urlKhoaLoc}|${urlKhoaCay ?? ''}|${urlPhongLoc}`;
   if (urlKeySoDo !== prevUrlKeySoDo) {
     setPrevUrlKeySoDo(urlKeySoDo);
     if (urlTangLoc !== tangThuTuLoc) {
       setTangThuTuLoc(urlTangLoc);
+    }
+    if (urlKhoaLoc !== khoaLoc) {
+      setKhoaLoc(urlKhoaLoc);
     }
     if (urlKhoaCay !== khoaDangChonId) {
       setHuongChuyen(urlKhoaCay ? 'forward' : 'back');
@@ -719,8 +756,34 @@ export function SoDoCayBenhVien({
               />
             ) : null}
 
-            <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:w-auto sm:justify-end">
-              <div className="relative min-w-0 flex-1 sm:w-48 sm:flex-none">
+            <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 sm:w-auto sm:flex-nowrap sm:justify-end">
+              <MacSelect
+                size="sm"
+                align="end"
+                ariaLabel="Lọc theo khoa"
+                value={khoaLoc}
+                onChange={(val) => {
+                  setHuongChuyen('idle');
+                  setKhoaLoc(val);
+                  if (val) {
+                    setTangThuTuLoc('tat-ca');
+                  }
+                  setHoveredMay(null);
+                  thayTheUrlAnToan(
+                    router,
+                    taoUrlSoDo({
+                      khoaLoc: val,
+                      tangLoc: val ? 'tat-ca' : tangThuTuLoc,
+                      khoaCay: null,
+                    }),
+                  );
+                }}
+                searchPlaceholder="Tìm khoa, đơn vị..."
+                className="min-w-0 flex-1 sm:w-auto sm:max-w-[235px] sm:flex-none"
+                options={tuyChonKhoa}
+              />
+
+              <div className="relative min-w-0 flex-1 sm:w-44 sm:flex-none">
                 <Search
                   className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
                   aria-hidden="true"
@@ -757,10 +820,10 @@ export function SoDoCayBenhVien({
           {nhomTangHienThi.length === 0 ? (
             <EmptyState
               tieuDe="Không tìm thấy đơn vị"
-              moTa="Thử xóa từ khóa hoặc chọn Tất cả."
+              moTa="Thử xóa từ khóa hoặc đặt lại bộ lọc khoa và tầng."
             />
           ) : (
-            <div key={`${tangThuTuLoc}-${tuKhoaKhoa}`} className="space-y-8">
+            <div key={`${tangThuTuLoc}-${khoaLoc}-${tuKhoaKhoa}`} className="space-y-8">
               {nhomTangHienThi.map((tang, idx) => {
                 const delayMs = [0, 40, 72, 96][Math.min(idx, 3)];
                 const khongGianThem = MO_TA_TANG_3D[tang.thuTu]?.khongGianThem ?? [];

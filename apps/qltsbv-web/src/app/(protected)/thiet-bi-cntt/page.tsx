@@ -1,0 +1,1225 @@
+'use client';
+
+import {
+  MA_QUYEN,
+  NHAN_NHOM_THIET_BI_CNTT,
+  NHAN_TAN_SUAT_SU_DUNG,
+  NHOM_THIET_BI_CNTT,
+  TAN_SUAT_SU_DUNG,
+  type DanhSachThietBiCnttResponse,
+  type KetQuaNhapThietBiCntt,
+  type TanSuatSuDung,
+  type ThietBiPhongCnttItem,
+} from '@qltsbv/types';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import {
+  CheckCircle2,
+  Download,
+  Edit,
+  FileSpreadsheet,
+  Plus,
+  Printer,
+  Search,
+  Trash2,
+  Upload,
+  X,
+} from '@/components/icons/qltsbv-icons';
+import {
+  ThietBiCnttFormDialog,
+  type ThietBiCnttFormPayload,
+} from '@/components/thiet-bi-cntt/thiet-bi-cntt-form-dialog';
+import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { MacSelect } from '@/components/ui/mac-select';
+import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
+import { ApiClientError, goiApi, taiXuongFile } from '@/lib/api-client';
+import { dinhDangSo } from '@/lib/format';
+import { xuLyEscOTimKiem } from '@/lib/keyboard-shortcuts';
+import { cn } from '@/lib/utils';
+
+const THIET_BI_CNTT_QUERY_KEY = ['thiet-bi-cntt'] as const;
+
+const TINH_TRANG_OPTIONS = [
+  { value: '', label: 'Tất cả tình trạng' },
+  { value: 'hong', label: 'Có thiết bị hỏng' },
+  { value: 'chenh_lech', label: 'Lệch SL / chưa kiểm kê' },
+  { value: 'binh_thuong', label: 'Đủ & hoạt động tốt' },
+];
+
+const TAN_SUAT_FILTER_OPTIONS = [
+  { value: '', label: 'Tất cả tần suất' },
+  ...Object.values(TAN_SUAT_SU_DUNG).map((val) => ({
+    value: val,
+    label: NHAN_TAN_SUAT_SU_DUNG[val],
+  })),
+  { value: 'CHUA_CAP_NHAT', label: 'Chưa cập nhật' },
+];
+
+const THANG_OPTIONS = Array.from({ length: 12 }, (_, idx) => {
+  const m = idx + 1;
+  return { value: String(m), label: `Tháng ${String(m).padStart(2, '0')}` };
+});
+
+function taoDanhSachNam(): Array<{ value: string; label: string }> {
+  const currentYear = new Date().getFullYear();
+  const years: number[] = [];
+  for (let y = currentYear - 2; y <= currentYear + 2; y += 1) {
+    years.push(y);
+  }
+  return years.map((y) => ({ value: String(y), label: `Năm ${y}` }));
+}
+
+function coChenhLech(item: ThietBiPhongCnttItem): boolean {
+  return item.soLuongThucTe === null || item.soLuongThucTe !== item.soLuongBanGiao;
+}
+
+function tomTatThongSo(item: ThietBiPhongCnttItem): string[] {
+  const parts: string[] = [];
+  if (item.model) parts.push(item.model);
+  if (item.hangSanXuat) parts.push(item.hangSanXuat);
+  if (item.xuatXu) parts.push(item.xuatXu);
+  if (item.namSanXuat) parts.push(String(item.namSanXuat));
+  if (item.serialNumber) parts.push(`S/N: ${item.serialNumber}`);
+  return parts;
+}
+
+function nhanVaMauTanSuat(tanSuat: TanSuatSuDung | null): {
+  label: string;
+  className: string;
+} {
+  if (tanSuat === TAN_SUAT_SU_DUNG.THUONG_XUYEN) {
+    return {
+      label: NHAN_TAN_SUAT_SU_DUNG.THUONG_XUYEN,
+      className: 'bg-[var(--success-soft)] text-[var(--success)]',
+    };
+  }
+  if (tanSuat === TAN_SUAT_SU_DUNG.IT_SU_DUNG) {
+    return {
+      label: NHAN_TAN_SUAT_SU_DUNG.IT_SU_DUNG,
+      className: 'bg-[var(--info-soft)] text-[var(--info)]',
+    };
+  }
+  if (tanSuat === TAN_SUAT_SU_DUNG.KHONG_SU_DUNG) {
+    return {
+      label: NHAN_TAN_SUAT_SU_DUNG.KHONG_SU_DUNG,
+      className: 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
+    };
+  }
+  return {
+    label: 'Chưa cập nhật',
+    className: 'bg-[var(--bg-subtle)] text-[var(--text-muted)]',
+  };
+}
+
+export default function TrangThietBiCntt() {
+  const queryClient = useQueryClient();
+  const { coQuyen, isLoading: dangTaiNguoiDung } = useNguoiDungHienTai();
+
+  const coQuyenXem = coQuyen(MA_QUYEN.THIET_BI_CNTT_XEM);
+  const coQuyenQuanLy = coQuyen(MA_QUYEN.THIET_BI_CNTT_QUAN_LY);
+
+  const [timKiemInput, setTimKiemInput] = useState('');
+  const [timKiem, setTimKiem] = useState('');
+  const [nhomThietBi, setNhomThietBi] = useState('');
+  const [tanSuatSuDung, setTanSuatSuDung] = useState('');
+  const [tinhTrang, setTinhTrang] = useState('');
+
+  // Dialog states
+  const [moFormDialog, setMoFormDialog] = useState(false);
+  const [itemDangSua, setItemDangSua] = useState<ThietBiPhongCnttItem | null>(null);
+  const [loiForm, setLoiForm] = useState<string | null>(null);
+  const [itemCanXoa, setItemCanXoa] = useState<ThietBiPhongCnttItem | null>(null);
+
+  // Export & Print period
+  const now = useMemo(() => new Date(), []);
+  const [thangBaoCao, setThangBaoCao] = useState(String(now.getMonth() + 1));
+  const [namBaoCao, setNamBaoCao] = useState(String(now.getFullYear()));
+  const [moDialogXuat, setMoDialogXuat] = useState(false);
+  const [dangXuat, setDangXuat] = useState<'xlsx' | 'csv' | null>(null);
+
+  // Import dialog
+  const [moDialogNhap, setMoDialogNhap] = useState(false);
+  const [tepNhap, setTepNhap] = useState<File | null>(null);
+  const [ghiDeTrungTen, setGhiDeTrungTen] = useState(false);
+  const [ketQuaNhap, setKetQuaNhap] = useState<KetQuaNhapThietBiCntt | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const namOptions = useMemo(() => taoDanhSachNam(), []);
+
+  useEffect(() => {
+    const t = setTimeout(() => setTimKiem(timKiemInput.trim()), 220);
+    return () => clearTimeout(t);
+  }, [timKiemInput]);
+
+  const queryParams = useMemo(() => {
+    const sp = new URLSearchParams();
+    if (timKiem) sp.set('timKiem', timKiem);
+    if (nhomThietBi) sp.set('nhomThietBi', nhomThietBi);
+    if (tanSuatSuDung) sp.set('tanSuatSuDung', tanSuatSuDung);
+    if (tinhTrang) sp.set('tinhTrang', tinhTrang);
+    const qs = sp.toString();
+    return qs ? `?${qs}` : '';
+  }, [timKiem, nhomThietBi, tanSuatSuDung, tinhTrang]);
+
+  const { data, isLoading, isError, error, refetch } = useQuery<DanhSachThietBiCnttResponse>({
+    queryKey: [...THIET_BI_CNTT_QUERY_KEY, timKiem, nhomThietBi, tanSuatSuDung, tinhTrang],
+    queryFn: () => goiApi<DanhSachThietBiCnttResponse>(`/thiet-bi-cntt${queryParams}`),
+    enabled: coQuyenXem,
+    placeholderData: keepPreviousData,
+  });
+
+  const taoHoacSuaMutation = useMutation({
+    mutationFn: async (payload: ThietBiCnttFormPayload) => {
+      if (itemDangSua) {
+        return goiApi<ThietBiPhongCnttItem>(`/thiet-bi-cntt/${itemDangSua.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        });
+      }
+      return goiApi<ThietBiPhongCnttItem>('/thiet-bi-cntt', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+    onSuccess: () => {
+      setLoiForm(null);
+      setMoFormDialog(false);
+      setItemDangSua(null);
+      void queryClient.invalidateQueries({ queryKey: THIET_BI_CNTT_QUERY_KEY });
+      toast.success(
+        itemDangSua ? 'Đã cập nhật thiết bị Phòng CNTT.' : 'Đã thêm thiết bị mới vào danh mục CNTT.',
+      );
+    },
+    onError: (err) => {
+      const msg =
+        err instanceof ApiClientError
+          ? err.message
+          : 'Không thể lưu thiết bị. Vui lòng thử lại.';
+      setLoiForm(msg);
+      toast.error(msg);
+    },
+  });
+
+  const xoaMutation = useMutation({
+    mutationFn: async (id: string) =>
+      goiApi<{ thanhCong: true; id: string }>(`/thiet-bi-cntt/${id}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: () => {
+      const tenDaXoa = itemCanXoa?.tenThietBi.split('\n')[0] ?? 'thiết bị';
+      setItemCanXoa(null);
+      void queryClient.invalidateQueries({ queryKey: THIET_BI_CNTT_QUERY_KEY });
+      toast.success(`Đã xóa "${tenDaXoa}" khỏi danh mục Phòng CNTT.`);
+    },
+    onError: (err) => {
+      toast.error(
+        err instanceof ApiClientError ? err.message : 'Không thể xóa thiết bị. Vui lòng thử lại.',
+      );
+    },
+  });
+
+  const nhapFileMutation = useMutation({
+    mutationFn: async ({ file, ghiDe }: { file: File; ghiDe: boolean }) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('ghiDeTrungTen', ghiDe ? 'true' : 'false');
+      return goiApi<KetQuaNhapThietBiCntt>('/thiet-bi-cntt/nhap-file', {
+        method: 'POST',
+        body: formData,
+      });
+    },
+    onSuccess: (res) => {
+      setKetQuaNhap(res);
+      void queryClient.invalidateQueries({ queryKey: THIET_BI_CNTT_QUERY_KEY });
+      toast.success(
+        `Đã xử lý ${res.tongDong} dòng: thêm ${res.daTaoMoi}, cập nhật ${res.daCapNhat}, bỏ qua ${res.boQua}.`,
+      );
+    },
+    onError: (err) => {
+      toast.error(
+        err instanceof ApiClientError
+          ? err.message
+          : 'Không thể nhập tệp. Vui lòng kiểm tra định dạng tệp .xlsx hoặc .csv.',
+      );
+    },
+  });
+
+  const nhomOptions = useMemo(() => {
+    const demTheoNhom = new Map(
+      (data?.thongKe.theoNhom ?? []).map((n) => [n.nhom, n.soMuc]),
+    );
+    return [
+      { value: '', label: 'Tất cả nhóm' },
+      ...Object.values(NHOM_THIET_BI_CNTT).map((val) => ({
+        value: val,
+        label: NHAN_NHOM_THIET_BI_CNTT[val],
+        meta: demTheoNhom.has(val) ? String(demTheoNhom.get(val)) : undefined,
+      })),
+    ];
+  }, [data?.thongKe.theoNhom]);
+
+  const dangCoBoLoc = Boolean(timKiemInput || nhomThietBi || tanSuatSuDung || tinhTrang);
+  const danhSach = data?.danhSach ?? [];
+  const thongKe = data?.thongKe;
+  const thangStr = thangBaoCao.padStart(2, '0');
+
+  function datLaiBoLoc() {
+    setTimKiemInput('');
+    setTimKiem('');
+    setNhomThietBi('');
+    setTanSuatSuDung('');
+    setTinhTrang('');
+  }
+
+  function moThemMoi() {
+    setItemDangSua(null);
+    setLoiForm(null);
+    setMoFormDialog(true);
+  }
+
+  function moChinhSua(item: ThietBiPhongCnttItem) {
+    setItemDangSua(item);
+    setLoiForm(null);
+    setMoFormDialog(true);
+  }
+
+  async function xuLyXuatPhieu(dinhDang: 'xlsx' | 'csv') {
+    setDangXuat(dinhDang);
+    try {
+      const tenFile = `phieu-bao-cao-tai-san-phong-cntt-${thangStr}-${namBaoCao}.${dinhDang}`;
+      await taiXuongFile(
+        `/thiet-bi-cntt/xuat-phieu?dinhDang=${dinhDang}&thang=${encodeURIComponent(thangBaoCao)}&nam=${encodeURIComponent(namBaoCao)}`,
+        tenFile,
+      );
+      toast.success(`Đã tải xuống ${tenFile}.`);
+    } catch (err) {
+      toast.error(
+        err instanceof ApiClientError ? err.message : 'Không thể xuất phiếu báo cáo.',
+      );
+    } finally {
+      setDangXuat(null);
+    }
+  }
+
+  function xuLyInPhieu() {
+    setMoDialogXuat(false);
+    setTimeout(() => {
+      window.print();
+    }, 120);
+  }
+
+  if (dangTaiNguoiDung) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-10 w-64" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+          <Skeleton className="h-28" />
+        </div>
+        <Skeleton className="h-96" />
+      </div>
+    );
+  }
+
+  if (!coQuyenXem) {
+    return (
+      <ErrorState
+        tieuDe="Không có quyền truy cập"
+        thongDiep="Danh mục Thiết bị CNTT chỉ dành riêng cho nhân sự thuộc Phòng Công nghệ thông tin và Quản trị hệ thống."
+      />
+    );
+  }
+
+  return (
+    <div className="vung-in-ngang space-y-4">
+      {/* Header màn hình */}
+      <div className="khong-in flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+            Thiết bị CNTT
+          </h1>
+          {thongKe ? (
+            <span className="rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 font-mono text-xs font-medium text-[var(--text-secondary)] shadow-[var(--shadow-subtle)] tabular-nums">
+              {dinhDangSo(thongKe.tongDanhMuc)}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {coQuyenQuanLy ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="rounded-full"
+              onClick={() => {
+                setTepNhap(null);
+                setKetQuaNhap(null);
+                setGhiDeTrungTen(false);
+                setMoDialogNhap(true);
+              }}
+            >
+              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+              Nhập Excel
+            </Button>
+          ) : null}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="rounded-full"
+            onClick={() => setMoDialogXuat(true)}
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            Xuất
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="rounded-full"
+            onClick={xuLyInPhieu}
+          >
+            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+            In
+          </Button>
+
+          {coQuyenQuanLy ? (
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              className="rounded-full"
+              onClick={moThemMoi}
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Thêm thiết bị
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      {/* 4 KPI Cards — nhấn để lọc nhanh */}
+      <div className="khong-in grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <button
+          type="button"
+          onClick={() => setTinhTrang('')}
+          aria-pressed={tinhTrang === ''}
+          aria-label="Hiển thị tất cả danh mục thiết bị"
+          className={cn(
+            'apple-store-card flex flex-col justify-between px-4 py-3.5 text-left cursor-pointer',
+            tinhTrang === '' && 'ring-2 ring-[var(--primary)]/50',
+          )}
+        >
+          <span className="text-xs font-medium text-[var(--text-secondary)]">Danh mục</span>
+          <p className="mt-1.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums">
+            {thongKe ? dinhDangSo(thongKe.tongDanhMuc) : '—'}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setTinhTrang(tinhTrang === 'binh_thuong' ? '' : 'binh_thuong')}
+          aria-pressed={tinhTrang === 'binh_thuong'}
+          aria-label="Lọc mục đủ số lượng và hoạt động tốt"
+          className={cn(
+            'apple-store-card flex flex-col justify-between px-4 py-3.5 text-left cursor-pointer',
+            tinhTrang === 'binh_thuong' && 'ring-2 ring-[var(--success)]/60',
+          )}
+        >
+          <span className="text-xs font-medium text-[var(--text-secondary)]">
+            Thực tế / Bàn giao
+          </span>
+          <p className="mt-1.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums">
+            {thongKe ? dinhDangSo(thongKe.tongSoLuongThucTe) : '—'}
+            {thongKe ? (
+              <span className="ml-1 text-sm font-medium text-[var(--text-muted)]">
+                / {dinhDangSo(thongKe.tongSoLuongBanGiao)}
+              </span>
+            ) : null}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setTinhTrang(tinhTrang === 'hong' ? '' : 'hong')}
+          aria-pressed={tinhTrang === 'hong'}
+          aria-label="Lọc mục có thiết bị hư hỏng"
+          className={cn(
+            'apple-store-card flex flex-col justify-between px-4 py-3.5 text-left cursor-pointer',
+            tinhTrang === 'hong' && 'ring-2 ring-[var(--error)]/60',
+          )}
+        >
+          <span className="text-xs font-medium text-[var(--text-secondary)]">Hư hỏng</span>
+          <div className="mt-1.5 flex items-baseline gap-2">
+            <p
+              className={cn(
+                'text-2xl font-semibold tracking-tight tabular-nums',
+                (thongKe?.soMucHong ?? 0) > 0
+                  ? 'text-[var(--error)]'
+                  : 'text-[var(--text-primary)]',
+              )}
+            >
+              {thongKe ? dinhDangSo(thongKe.soMucHong) : '—'}
+            </p>
+            {thongKe && thongKe.tongSoLuongHong !== thongKe.soMucHong ? (
+              <span className="text-xs text-[var(--text-muted)] tabular-nums">
+                ({dinhDangSo(thongKe.tongSoLuongHong)} cái)
+              </span>
+            ) : null}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setTinhTrang(tinhTrang === 'chenh_lech' ? '' : 'chenh_lech')}
+          aria-pressed={tinhTrang === 'chenh_lech'}
+          aria-label="Lọc mục lệch số lượng hoặc chưa kiểm kê"
+          className={cn(
+            'apple-store-card flex flex-col justify-between px-4 py-3.5 text-left cursor-pointer',
+            tinhTrang === 'chenh_lech' && 'ring-2 ring-[var(--warning)]/60',
+          )}
+        >
+          <span className="text-xs font-medium text-[var(--text-secondary)]">
+            Lệch SL / chưa KK
+          </span>
+          <p
+            className={cn(
+              'mt-1.5 text-2xl font-semibold tracking-tight tabular-nums',
+              (thongKe?.soMucChenhLech ?? 0) > 0
+                ? 'text-[var(--warning)]'
+                : 'text-[var(--text-primary)]',
+            )}
+          >
+            {thongKe ? dinhDangSo(thongKe.soMucChenhLech) : '—'}
+          </p>
+        </button>
+      </div>
+
+      {/* Thanh tìm kiếm & bộ lọc */}
+      <div className="khong-in mac-card p-3">
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
+          <div className="relative min-w-0 flex-1">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              data-phim-tat-tim-kiem="true"
+              value={timKiemInput}
+              onChange={(e) => setTimKiemInput(e.target.value)}
+              onKeyDown={(e) =>
+                xuLyEscOTimKiem(e, timKiemInput, () => {
+                  setTimKiemInput('');
+                  setTimKiem('');
+                })
+              }
+              placeholder="Tìm thiết bị, model, hãng, ghi chú..."
+              aria-label="Tìm kiếm thiết bị Phòng CNTT"
+              className="h-9 w-full rounded-full bg-[var(--bg-control)] pl-9 pr-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[box-shadow,background-color] duration-200 ease-[var(--ease-apple)] hover:bg-[var(--bg-control-hover)] focus-visible:bg-[var(--bg-control-focus)] focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ring-focus)]"
+            />
+            {timKiemInput ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setTimKiemInput('');
+                  setTimKiem('');
+                }}
+                aria-label="Xóa từ khóa tìm kiếm"
+                className="absolute right-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-subtle-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <MacSelect
+              size="sm"
+              value={nhomThietBi}
+              onChange={setNhomThietBi}
+              options={nhomOptions}
+              ariaLabel="Lọc theo nhóm thiết bị"
+              className="w-full sm:w-auto sm:min-w-[168px]"
+            />
+            <MacSelect
+              size="sm"
+              value={tanSuatSuDung}
+              onChange={setTanSuatSuDung}
+              options={TAN_SUAT_FILTER_OPTIONS}
+              ariaLabel="Lọc theo tần suất sử dụng"
+              className="w-full sm:w-auto sm:min-w-[155px]"
+            />
+            <MacSelect
+              size="sm"
+              value={tinhTrang}
+              onChange={setTinhTrang}
+              options={TINH_TRANG_OPTIONS}
+              ariaLabel="Lọc theo tình trạng thiết bị"
+              className="w-full sm:w-auto sm:min-w-[168px]"
+            />
+            {dangCoBoLoc ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={datLaiBoLoc}
+                className="rounded-full text-[var(--text-secondary)]"
+              >
+                Đặt lại
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      {/* Trạng thái tải / lỗi / trống */}
+      {isLoading ? (
+        <div className="khong-in mac-card p-5 space-y-3">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <Skeleton key={idx} className="h-12 w-full" />
+          ))}
+        </div>
+      ) : isError ? (
+        <ErrorState
+          tieuDe="Không tải được danh mục thiết bị CNTT"
+          thongDiep={
+            error instanceof ApiClientError
+              ? error.message
+              : 'Đã xảy ra lỗi khi kết nối máy chủ. Vui lòng thử lại.'
+          }
+          onThuLai={() => {
+            void refetch();
+          }}
+        />
+      ) : danhSach.length === 0 ? (
+        <EmptyState
+          tieuDe={dangCoBoLoc ? 'Không có thiết bị khớp bộ lọc' : 'Chưa có thiết bị nào'}
+          moTa={
+            dangCoBoLoc
+              ? 'Thử thay đổi từ khóa tìm kiếm hoặc đặt lại các điều kiện lọc hiện tại.'
+              : 'Bắt đầu bằng cách thêm mới thiết bị hoặc nhập từ Phiếu báo cáo tình trạng tài sản (.xlsx / .csv).'
+          }
+          hanhDong={
+            dangCoBoLoc ? (
+              <Button type="button" variant="outline" size="sm" onClick={datLaiBoLoc}>
+                Đặt lại bộ lọc
+              </Button>
+            ) : coQuyenQuanLy ? (
+              <Button type="button" size="sm" onClick={moThemMoi}>
+                <Plus className="h-3.5 w-3.5" />
+                Thêm thiết bị đầu tiên
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <>
+          {/* Bảng hiển thị trên Desktop & Tablet */}
+          <div className="khong-in hidden md:block mac-card overflow-hidden">
+            {dangCoBoLoc ? (
+              <div className="flex items-center justify-between px-4 py-2 text-xs text-[var(--text-secondary)]">
+                <span className="tabular-nums">
+                  Tìm thấy{' '}
+                  <strong className="font-semibold text-[var(--text-primary)]">
+                    {danhSach.length}
+                  </strong>{' '}
+                  / {thongKe?.tongDanhMuc ?? danhSach.length}
+                </span>
+              </div>
+            ) : null}
+
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="bg-[var(--bg-subtle)] text-xs font-semibold text-[var(--text-secondary)]">
+                    <th className="w-12 px-3.5 py-2.5 text-center">STT</th>
+                    <th className="min-w-[230px] px-3.5 py-2.5">Tên thiết bị</th>
+                    <th className="min-w-[140px] px-3.5 py-2.5">Model / Hãng</th>
+                    <th className="w-[74px] px-2.5 py-2.5 text-center">Bàn giao</th>
+                    <th className="w-[88px] px-2.5 py-2.5 text-center">Thực tế</th>
+                    <th className="w-[64px] px-2.5 py-2.5 text-center">Hỏng</th>
+                    <th className="w-[136px] px-3 py-2.5">Tần suất</th>
+                    <th className="w-[146px] px-3 py-2.5">Phụ trách</th>
+                    <th className="min-w-[165px] px-3.5 py-2.5">Ghi chú</th>
+                    {coQuyenQuanLy ? (
+                      <th className="w-[86px] px-3.5 py-2.5 text-right">Thao tác</th>
+                    ) : null}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border)]/60">
+                  {danhSach.map((item) => {
+                    const specs = tomTatThongSo(item);
+                    const lech = coChenhLech(item);
+                    const hong = item.soLuongHong > 0;
+                    const ts = nhanVaMauTanSuat(item.tanSuatSuDung);
+                    const tenNgan = item.tenThietBi.split('\n')[0] ?? item.tenThietBi;
+
+                    return (
+                      <tr
+                        key={item.id}
+                        className="align-top transition-colors hover:bg-[var(--bg-subtle)]/55"
+                      >
+                        <td className="px-3.5 py-2.5 text-center text-xs font-medium text-[var(--text-muted)] tabular-nums">
+                          {item.thuTu}
+                        </td>
+                        <td className="px-3.5 py-2.5">
+                          <div className="whitespace-pre-line font-medium leading-snug text-[var(--text-primary)]">
+                            {item.tenThietBi}
+                          </div>
+                        </td>
+                        <td className="px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                          {specs.length > 0 ? (
+                            <span>{specs.join(' · ')}</span>
+                          ) : (
+                            <span className="text-[var(--text-muted)]">—</span>
+                          )}
+                        </td>
+                        <td className="px-2.5 py-2.5 text-center font-medium text-[var(--text-primary)] tabular-nums">
+                          {dinhDangSo(item.soLuongBanGiao)}
+                        </td>
+                        <td className="px-2.5 py-2.5 text-center tabular-nums">
+                          {item.soLuongThucTe === null ? (
+                            <span className="inline-flex items-center rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--warning)] whitespace-nowrap">
+                              Chưa KK
+                            </span>
+                          ) : lech ? (
+                            <span className="inline-flex items-center rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--warning)] tabular-nums">
+                              {dinhDangSo(item.soLuongThucTe)}
+                            </span>
+                          ) : (
+                            <span className="text-[var(--text-primary)]">
+                              {dinhDangSo(item.soLuongThucTe)}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-2.5 py-2.5 text-center tabular-nums">
+                          {hong ? (
+                            <span className="inline-flex items-center rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--error)] tabular-nums">
+                              {dinhDangSo(item.soLuongHong)}
+                            </span>
+                          ) : (
+                            <span className="text-[var(--text-muted)]">0</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <span
+                            className={cn(
+                              'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+                              ts.className,
+                            )}
+                          >
+                            {ts.label}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5 text-xs leading-snug text-[var(--text-secondary)]">
+                          {item.nguoiPhuTrach ?? <span className="text-[var(--text-muted)]">—</span>}
+                        </td>
+                        <td className="px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-secondary)] whitespace-pre-line">
+                          {item.ghiChu ?? <span className="text-[var(--text-muted)]">—</span>}
+                        </td>
+                        {coQuyenQuanLy ? (
+                          <td className="px-3.5 py-2.5 text-right">
+                            <div className="inline-flex items-center justify-end gap-1">
+                              <button
+                                type="button"
+                                onClick={() => moChinhSua(item)}
+                                aria-label={`Sửa ${tenNgan}`}
+                                title="Chỉnh sửa"
+                                className="mac-btn-glass-press inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+                              >
+                                <Edit className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setItemCanXoa(item)}
+                                aria-label={`Xóa ${tenNgan}`}
+                                title="Xóa thiết bị"
+                                className="mac-btn-glass-press inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--error-soft)] hover:text-[var(--error)] cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            </div>
+                          </td>
+                        ) : null}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Thẻ hiển thị trên Mobile (< 768px) */}
+          <div className="khong-in space-y-3 md:hidden">
+            {danhSach.map((item) => {
+              const specs = tomTatThongSo(item);
+              const lech = coChenhLech(item);
+              const hong = item.soLuongHong > 0;
+              const ts = nhanVaMauTanSuat(item.tanSuatSuDung);
+              const tenNgan = item.tenThietBi.split('\n')[0] ?? item.tenThietBi;
+
+              return (
+                <article key={item.id} className="mac-card p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--text-secondary)] tabular-nums">
+                      #{item.thuTu}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {hong ? (
+                        <span className="inline-flex items-center rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--error)] tabular-nums">
+                          Hỏng {dinhDangSo(item.soLuongHong)}
+                        </span>
+                      ) : null}
+                      {lech ? (
+                        <span className="inline-flex items-center rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--warning)]">
+                          {item.soLuongThucTe === null ? 'Chưa kiểm kê' : 'Lệch SL'}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div>
+                    <h2 className="whitespace-pre-line text-sm font-semibold leading-snug text-[var(--text-primary)]">
+                      {item.tenThietBi}
+                    </h2>
+                    {specs.length > 0 ? (
+                      <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                        {specs.join(' · ')}
+                      </p>
+                    ) : null}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 rounded-[var(--radius-6)] bg-[var(--bg-subtle)] p-2.5 text-center">
+                    <div>
+                      <p className="text-xs text-[var(--text-muted)]">Bàn giao</p>
+                      <p className="mt-0.5 text-sm font-semibold text-[var(--text-primary)] tabular-nums">
+                        {dinhDangSo(item.soLuongBanGiao)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-[var(--text-muted)]">Thực tế</p>
+                      <p
+                        className={cn(
+                          'mt-0.5 text-sm font-semibold tabular-nums',
+                          lech ? 'text-[var(--warning)]' : 'text-[var(--text-primary)]',
+                        )}
+                      >
+                        {item.soLuongThucTe === null ? '—' : dinhDangSo(item.soLuongThucTe)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-[var(--text-muted)]">Hỏng</p>
+                      <p
+                        className={cn(
+                          'mt-0.5 text-sm font-semibold tabular-nums',
+                          hong ? 'text-[var(--error)]' : 'text-[var(--text-muted)]',
+                        )}
+                      >
+                        {dinhDangSo(item.soLuongHong)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {item.ghiChu ? (
+                    <p className="rounded-[var(--radius-6)] bg-[var(--bg-subtle)]/70 px-3 py-2 text-xs leading-relaxed text-[var(--text-secondary)] whitespace-pre-line">
+                      {item.ghiChu}
+                    </p>
+                  ) : null}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <span
+                        className={cn(
+                          'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
+                          ts.className,
+                        )}
+                      >
+                        {ts.label}
+                      </span>
+                      {item.nguoiPhuTrach ? (
+                        <span className="truncate text-xs text-[var(--text-secondary)]">
+                          {item.nguoiPhuTrach}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    {coQuyenQuanLy ? (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => moChinhSua(item)}
+                          aria-label={`Sửa ${tenNgan}`}
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] cursor-pointer"
+                        >
+                          <Edit className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setItemCanXoa(item)}
+                          aria-label={`Xóa ${tenNgan}`}
+                          className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--error-soft)] text-[var(--error)] cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Mẫu in chuẩn A4 ngang: PHIẾU BÁO CÁO TÌNH TRẠNG TÀI SẢN */}
+          <section className="chi-hien-khi-in" aria-label="Bản in Phiếu báo cáo tình trạng tài sản">
+            <div className="mb-3">
+              <p className="text-xs font-bold uppercase">BỆNH VIỆN ĐẠI HỌC NAM CẦN THƠ</p>
+              <p className="text-[11px] italic">
+                168, đường song hành QL 1A, KDC Hồng Loan, Phường Cái Răng, TP. Cần Thơ
+              </p>
+              <h2 className="mt-2 text-center text-base font-bold uppercase">
+                PHIẾU BÁO CÁO TÌNH TRẠNG TÀI SẢN THÁNG {thangStr}/{namBaoCao}
+              </h2>
+              <p className="text-center text-xs italic">Số phiếu:...............................</p>
+              <p className="mt-2 text-xs font-bold">
+                ĐƠN VỊ BÁO CÁO: PHÒNG CÔNG NGHỆ THÔNG TIN
+              </p>
+            </div>
+
+            <div className="khung-bang-in">
+              <table>
+                <thead>
+                  <tr>
+                    <th colSpan={8} style={{ textAlign: 'center' }}>
+                      Phòng QTTB - VTYT nhập
+                    </th>
+                    <th colSpan={5} style={{ textAlign: 'center' }}>
+                      Đơn vị sử dụng nhập
+                    </th>
+                  </tr>
+                  <tr>
+                    <th style={{ textAlign: 'center' }}>STT</th>
+                    <th>Tên thiết bị y tế</th>
+                    <th>Chủng loại (Model)</th>
+                    <th>Số Serial</th>
+                    <th>Hãng sản xuất</th>
+                    <th>Xuất xứ</th>
+                    <th style={{ textAlign: 'center' }}>Năm sản xuất</th>
+                    <th style={{ textAlign: 'center' }}>Số lượng bàn giao</th>
+                    <th style={{ textAlign: 'center' }}>Số lượng thực tế</th>
+                    <th style={{ textAlign: 'center' }}>Số lượng hỏng</th>
+                    <th>Tần suất sử dụng</th>
+                    <th>Người phụ trách quản lý</th>
+                    <th>Ghi chú</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {danhSach.map((item, idx) => (
+                    <tr key={item.id}>
+                      <td style={{ textAlign: 'center' }}>{idx + 1}</td>
+                      <td style={{ whiteSpace: 'pre-line' }}>{item.tenThietBi}</td>
+                      <td>{item.model ?? ''}</td>
+                      <td>{item.serialNumber ?? ''}</td>
+                      <td>{item.hangSanXuat ?? ''}</td>
+                      <td>{item.xuatXu ?? ''}</td>
+                      <td style={{ textAlign: 'center' }}>{item.namSanXuat ?? ''}</td>
+                      <td style={{ textAlign: 'center' }}>{item.soLuongBanGiao}</td>
+                      <td style={{ textAlign: 'center' }}>{item.soLuongThucTe ?? ''}</td>
+                      <td style={{ textAlign: 'center' }}>{item.soLuongHong}</td>
+                      <td>
+                        {item.tanSuatSuDung ? NHAN_TAN_SUAT_SU_DUNG[item.tanSuatSuDung] : ''}
+                      </td>
+                      <td>{item.nguoiPhuTrach ?? ''}</td>
+                      <td style={{ whiteSpace: 'pre-line' }}>{item.ghiChu ?? ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="khoi-tranh-cat-in mt-6 border-0 p-0">
+              <div className="flex justify-end pr-6 text-xs italic">
+                Cần Thơ, ngày ...... tháng ...... năm {namBaoCao}
+              </div>
+              <div className="mt-2 grid grid-cols-2 text-center text-xs font-bold">
+                <div>
+                  <p>Trưởng/ Phó đơn vị</p>
+                  <p className="mt-14 font-normal italic">(Ký, ghi rõ họ tên)</p>
+                </div>
+                <div>
+                  <p>Người lập</p>
+                  <p className="mt-14 font-normal italic">(Ký, ghi rõ họ tên)</p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </>
+      )}
+
+      {/* Dialog Thêm / Sửa thiết bị */}
+      <ThietBiCnttFormDialog
+        open={moFormDialog}
+        onOpenChange={(nextOpen) => {
+          setMoFormDialog(nextOpen);
+          if (!nextOpen) {
+            setItemDangSua(null);
+            setLoiForm(null);
+          }
+        }}
+        itemDangSua={itemDangSua}
+        dangLuu={taoHoacSuaMutation.isPending}
+        loiMayChu={loiForm}
+        onSubmit={(payload) => {
+          void taoHoacSuaMutation.mutateAsync(payload);
+        }}
+      />
+
+      {/* Dialog Xuất phiếu báo cáo định kỳ */}
+      <Dialog open={moDialogXuat} onOpenChange={setMoDialogXuat}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Xuất phiếu báo cáo</DialogTitle>
+            <DialogDescription className="sr-only">
+              Chọn kỳ báo cáo tháng và năm để xuất hoặc in phiếu tình trạng tài sản Phòng CNTT.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 rounded-[var(--radius-8)] bg-[var(--bg-subtle)] p-4 [--bg-control:var(--bg-surface)] [--bg-control-hover:var(--bg-surface-hover)]">
+              <div className="space-y-1.5">
+                <span className="block text-xs font-medium text-[var(--text-primary)]">
+                  Tháng
+                </span>
+                <MacSelect
+                  value={thangBaoCao}
+                  onChange={setThangBaoCao}
+                  options={THANG_OPTIONS}
+                  ariaLabel="Tháng báo cáo"
+                  className="w-full"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <span className="block text-xs font-medium text-[var(--text-primary)]">
+                  Năm
+                </span>
+                <MacSelect
+                  value={namBaoCao}
+                  onChange={setNamBaoCao}
+                  options={namOptions}
+                  ariaLabel="Năm báo cáo"
+                  className="w-full"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Button
+                type="button"
+                variant="primary"
+                className="w-full justify-center"
+                dangTai={dangXuat === 'xlsx'}
+                disabled={dangXuat !== null}
+                onClick={() => {
+                  void xuLyXuatPhieu('xlsx');
+                }}
+              >
+                <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+                Xuất Excel (.xlsx)
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full justify-center"
+                dangTai={dangXuat === 'csv'}
+                disabled={dangXuat !== null}
+                onClick={() => {
+                  void xuLyXuatPhieu('csv');
+                }}
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Xuất CSV (.csv)
+              </Button>
+
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full justify-center"
+                disabled={dangXuat !== null}
+                onClick={xuLyInPhieu}
+              >
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                In khổ A4 ngang ({thangStr}/{namBaoCao})
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Nhập file Excel / CSV */}
+      <Dialog
+        open={moDialogNhap}
+        onOpenChange={(nextOpen) => {
+          if (nhapFileMutation.isPending) return;
+          setMoDialogNhap(nextOpen);
+        }}
+      >
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Nhập thiết bị CNTT</DialogTitle>
+            <DialogDescription>
+              Tệp .xlsx hoặc .csv theo mẫu phiếu báo cáo (tối đa 5 MB).
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="rounded-[var(--radius-8)] bg-[var(--bg-subtle)] p-4 space-y-3">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".xlsx,.csv"
+                aria-label="Chọn tệp Excel hoặc CSV để nhập"
+                className="sr-only"
+                onChange={(e) => {
+                  const f = e.target.files?.[0] ?? null;
+                  setTepNhap(f);
+                  setKetQuaNhap(null);
+                }}
+              />
+
+              <div className="flex flex-col items-center justify-center gap-2 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-4 py-6 text-center">
+                <FileSpreadsheet
+                  className="h-7 w-7 text-[var(--primary)]"
+                  aria-hidden="true"
+                />
+                {tepNhap ? (
+                  <>
+                    <p className="text-sm font-medium text-[var(--text-primary)] break-all">
+                      {tepNhap.name}
+                    </p>
+                    <p className="text-xs text-[var(--text-muted)] tabular-nums">
+                      {(tepNhap.size / 1024).toFixed(1)} KB
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-sm font-medium text-[var(--text-primary)]">
+                    Chọn tệp .xlsx hoặc .csv
+                  </p>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-1 rounded-full"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {tepNhap ? 'Đổi tệp khác' : 'Chọn tệp từ máy'}
+                </Button>
+              </div>
+
+              <label className="flex items-start gap-2.5 text-xs text-[var(--text-primary)] cursor-pointer select-none">
+                <Checkbox
+                  checked={ghiDeTrungTen}
+                  onCheckedChange={(checked) => setGhiDeTrungTen(checked === true)}
+                  className="mt-0.5"
+                />
+                <span>Ghi đè nếu trùng tên thiết bị</span>
+              </label>
+            </div>
+
+            {ketQuaNhap ? (
+              <div className="rounded-[var(--radius-8)] bg-[var(--success-soft)] p-3.5 text-xs space-y-2">
+                <div className="flex items-center gap-2 font-semibold text-[var(--success)]">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Hoàn tất xử lý {dinhDangSo(ketQuaNhap.tongDong)} dòng dữ liệu</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
+                  <div className="rounded-[var(--radius-4)] bg-[var(--bg-surface)] py-1.5">
+                    <p className="text-[var(--text-muted)]">Tạo mới</p>
+                    <p className="font-semibold text-[var(--text-primary)]">
+                      {ketQuaNhap.daTaoMoi}
+                    </p>
+                  </div>
+                  <div className="rounded-[var(--radius-4)] bg-[var(--bg-surface)] py-1.5">
+                    <p className="text-[var(--text-muted)]">Cập nhật</p>
+                    <p className="font-semibold text-[var(--text-primary)]">
+                      {ketQuaNhap.daCapNhat}
+                    </p>
+                  </div>
+                  <div className="rounded-[var(--radius-4)] bg-[var(--bg-surface)] py-1.5">
+                    <p className="text-[var(--text-muted)]">Bỏ qua</p>
+                    <p className="font-semibold text-[var(--text-primary)]">{ketQuaNhap.boQua}</p>
+                  </div>
+                </div>
+                {ketQuaNhap.loi.length > 0 ? (
+                  <div className="max-h-28 overflow-y-auto rounded-[var(--radius-4)] bg-[var(--error-soft)] p-2 text-[var(--error)] space-y-1">
+                    {ketQuaNhap.loi.map((l) => (
+                      <p key={`${l.soDong}-${l.tenThietBi}`}>
+                        Dòng {l.soDong} ({l.tenThietBi}): {l.lyDo}
+                      </p>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={nhapFileMutation.isPending}
+                onClick={() => setMoDialogNhap(false)}
+              >
+                Đóng
+              </Button>
+              <Button
+                type="button"
+                dangTai={nhapFileMutation.isPending}
+                disabled={!tepNhap}
+                onClick={() => {
+                  if (!tepNhap) return;
+                  void nhapFileMutation.mutateAsync({ file: tepNhap, ghiDe: ghiDeTrungTen });
+                }}
+              >
+                Nhập dữ liệu
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Xác nhận xóa thiết bị */}
+      <ConfirmDestructiveDialog
+        open={Boolean(itemCanXoa)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setItemCanXoa(null);
+        }}
+        tieuDe={`Xóa thiết bị "${itemCanXoa?.tenThietBi.split('\n')[0] ?? ''}"?`}
+        moTa="Thiết bị sẽ bị ẩn khỏi danh mục và các phiếu báo cáo tiếp theo."
+        nhanXacNhan="Xóa thiết bị"
+        bienThe="destructive"
+        dangXuLy={xoaMutation.isPending}
+        onConfirm={() => {
+          if (!itemCanXoa) return;
+          void xoaMutation.mutateAsync(itemCanXoa.id);
+        }}
+      />
+    </div>
+  );
+}

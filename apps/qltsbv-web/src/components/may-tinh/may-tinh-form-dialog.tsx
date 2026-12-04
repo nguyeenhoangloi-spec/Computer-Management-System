@@ -101,7 +101,7 @@ function MayTinhFormBody({
   const [mucDoQuanTrong, setMucDoQuanTrong] = useState<string>(
     mayTinhSua?.mucDoQuanTrong ?? 'TRUNG_BINH',
   );
-  const [cpu, setCpu] = useState(mayTinhSua?.cauHinh?.cpu ?? 'Intel Core i5-10400 @ 2.90GHz');
+  const [cpu, setCpu] = useState(mayTinhSua?.cauHinh?.cpu ?? 'Intel Core i3-10105 @ 3.70GHz');
   const [mainboard, setMainboard] = useState(
     mayTinhSua?.cauHinh?.mainboard ?? mayTinhSua?.mainboard ?? 'ASUS PRIME B760M-A',
   );

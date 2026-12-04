@@ -9,6 +9,8 @@ export interface MacSelectOption {
   value: string;
   label: string;
   meta?: string;
+  group?: string;
+  dividerBefore?: boolean;
 }
 
 function boDauTiengViet(str: string): string {
@@ -215,40 +217,59 @@ export function MacSelect({
               filteredOptions.map((opt, idx) => {
                 const isSelected = opt.value === value;
                 const isHighlighted = idx === safeActiveIdx;
+                const prevGroup = idx > 0 ? filteredOptions[idx - 1]?.group : undefined;
+                const showGroupHeader = Boolean(opt.group && opt.group !== prevGroup);
                 return (
-                  <button
-                    key={`${opt.value}-${idx}`}
-                    ref={(el) => {
-                      itemRefs.current[idx] = el;
-                    }}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    onMouseEnter={() => setActiveIdx(idx)}
-                    onClick={() => handleSelect(opt.value)}
-                    className={cn(
-                      'flex w-full items-center justify-between gap-2.5 rounded-[14px] px-3 py-2 text-left text-[13px] text-[var(--text-primary)] transition-[background-color,transform] duration-150 ease-[var(--ease-apple)] active:scale-[0.985] cursor-pointer',
-                      isSelected
-                        ? 'bg-[var(--primary-soft)] font-semibold'
-                        : isHighlighted
-                          ? 'bg-black/[0.055] dark:bg-white/[0.09]'
-                          : 'bg-transparent',
-                    )}
-                  >
-                    <span className="min-w-0 flex-1 truncate">{opt.label}</span>
-                    <span className="flex shrink-0 items-center gap-1.5">
-                      {opt.meta ? (
-                        <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
-                          {opt.meta}
-                        </span>
-                      ) : null}
-                      {isSelected ? (
-                        <Check className="h-3.5 w-3.5 text-[var(--primary)]" strokeWidth={2.4} />
-                      ) : (
-                        <span className="h-3.5 w-3.5" aria-hidden="true" />
+                  <div key={`${opt.value}-${idx}`}>
+                    {showGroupHeader ? (
+                      <div
+                        role="presentation"
+                        className={cn(
+                          'px-3 pb-1 text-xs font-semibold tracking-tight text-[var(--text-muted)] select-none',
+                          idx > 0 ? 'mt-2 border-t border-[var(--border)] pt-2' : 'pt-1',
+                        )}
+                      >
+                        {opt.group}
+                      </div>
+                    ) : idx > 0 && opt.dividerBefore ? (
+                      <div
+                        role="separator"
+                        className="my-1.5 border-t border-[var(--border)]"
+                      />
+                    ) : null}
+                    <button
+                      ref={(el) => {
+                        itemRefs.current[idx] = el;
+                      }}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onMouseEnter={() => setActiveIdx(idx)}
+                      onClick={() => handleSelect(opt.value)}
+                      className={cn(
+                        'flex w-full items-center justify-between gap-2.5 rounded-[14px] px-3 py-2 text-left text-[13px] text-[var(--text-primary)] transition-[background-color,transform] duration-150 ease-[var(--ease-apple)] active:scale-[0.985] cursor-pointer',
+                        isSelected
+                          ? 'bg-[var(--primary-soft)] font-semibold'
+                          : isHighlighted
+                            ? 'bg-black/[0.055] dark:bg-white/[0.09]'
+                            : 'bg-transparent',
                       )}
-                    </span>
-                  </button>
+                    >
+                      <span className="min-w-0 flex-1 truncate">{opt.label}</span>
+                      <span className="flex shrink-0 items-center gap-1.5">
+                        {opt.meta ? (
+                          <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                            {opt.meta}
+                          </span>
+                        ) : null}
+                        {isSelected ? (
+                          <Check className="h-3.5 w-3.5 text-[var(--primary)]" strokeWidth={2.4} />
+                        ) : (
+                          <span className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                      </span>
+                    </button>
+                  </div>
                 );
               })
             )}

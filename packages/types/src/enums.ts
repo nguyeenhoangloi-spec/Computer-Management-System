@@ -103,8 +103,38 @@ export const MA_QUYEN = {
   NHAT_KY_XEM: 'nhat_ky.xem',
   CAU_HINH_QUAN_LY: 'cau_hinh.quan_ly',
   TONG_QUAN_XEM: 'tong_quan.xem',
+  THIET_BI_CNTT_XEM: 'thiet_bi_cntt.xem',
+  THIET_BI_CNTT_QUAN_LY: 'thiet_bi_cntt.quan_ly',
 } as const;
 export type MaQuyen = (typeof MA_QUYEN)[keyof typeof MA_QUYEN];
+
+export const NHOM_THIET_BI_CNTT = {
+  HA_TANG_CNTT: 'HA_TANG_CNTT',
+  MAY_IN_NGOAI_VI: 'MAY_IN_NGOAI_VI',
+  DUNG_CU_KY_THUAT: 'DUNG_CU_KY_THUAT',
+  NOI_THAT_VAN_PHONG: 'NOI_THAT_VAN_PHONG',
+} as const;
+export type NhomThietBiCntt = (typeof NHOM_THIET_BI_CNTT)[keyof typeof NHOM_THIET_BI_CNTT];
+
+export const NHAN_NHOM_THIET_BI_CNTT: Record<NhomThietBiCntt, string> = {
+  HA_TANG_CNTT: 'Hạ tầng CNTT',
+  MAY_IN_NGOAI_VI: 'Máy in & Ngoại vi',
+  DUNG_CU_KY_THUAT: 'Dụng cụ kỹ thuật',
+  NOI_THAT_VAN_PHONG: 'Nội thất văn phòng',
+};
+
+export const TAN_SUAT_SU_DUNG = {
+  THUONG_XUYEN: 'THUONG_XUYEN',
+  IT_SU_DUNG: 'IT_SU_DUNG',
+  KHONG_SU_DUNG: 'KHONG_SU_DUNG',
+} as const;
+export type TanSuatSuDung = (typeof TAN_SUAT_SU_DUNG)[keyof typeof TAN_SUAT_SU_DUNG];
+
+export const NHAN_TAN_SUAT_SU_DUNG: Record<TanSuatSuDung, string> = {
+  THUONG_XUYEN: 'Thường xuyên',
+  IT_SU_DUNG: 'Ít SD/<5 lần/Th',
+  KHONG_SU_DUNG: 'Không sử dụng',
+};
 
 export const KET_QUA_NHAT_KY = {
   THANH_CONG: 'THANH_CONG',

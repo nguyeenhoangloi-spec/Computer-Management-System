@@ -21,6 +21,7 @@ export class TongQuanService {
   async layDashboard(
     query: {
       khoaPhongId?: string;
+      khoaPhongIds?: string[];
       coSoId?: string;
       nhomTaiSanId?: string;
       tuNgay?: string;
@@ -69,10 +70,15 @@ export class TongQuanService {
     const mocQuaTuoi = new Date(now.getTime() - tuoiDoiToiDaNam * 365 * 24 * 60 * 60_000);
     const mocHeartbeat = new Date(now.getTime() - heartbeatPhut * 60_000);
 
+    const khoaFilter =
+      query.khoaPhongIds && query.khoaPhongIds.length > 0
+        ? { khoaPhongId: { in: query.khoaPhongIds } }
+        : query.khoaPhongId
+          ? { khoaPhongId: query.khoaPhongId }
+          : undefined;
+
     const baseTaiSanWhere = {
-      ngayLuuTru: null,
-      ...scope,
-      ...(query.khoaPhongId ? { khoaPhongId: query.khoaPhongId } : {}),
+      AND: [{ ngayLuuTru: null }, scope, ...(khoaFilter ? [khoaFilter] : [])],
       ...(query.coSoId ? { khoaPhong: { coSoId: query.coSoId } } : {}),
       ...(query.nhomTaiSanId ? { nhomTaiSanId: query.nhomTaiSanId } : {}),
       ...(query.tuNgay || query.denNgay
@@ -288,14 +294,21 @@ export class TongQuanController {
   @Get('dashboard')
   dashboard(
     @Query('khoaPhongId') khoaPhongId: string | undefined,
+    @Query('khoaPhongIds') khoaPhongIdsRaw: string | undefined,
     @Query('coSoId') coSoId: string | undefined,
     @Query('nhomTaiSanId') nhomTaiSanId: string | undefined,
     @Query('tuNgay') tuNgay: string | undefined,
     @Query('denNgay') denNgay: string | undefined,
     @CurrentUser() user: NguoiDungXacThuc,
   ) {
+    const khoaPhongIds = khoaPhongIdsRaw
+      ? khoaPhongIdsRaw
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : undefined;
     return this.service.layDashboard(
-      { khoaPhongId, coSoId, nhomTaiSanId, tuNgay, denNgay },
+      { khoaPhongId, khoaPhongIds, coSoId, nhomTaiSanId, tuNgay, denNgay },
       user,
     );
   }
