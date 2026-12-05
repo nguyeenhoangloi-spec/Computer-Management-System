@@ -11,8 +11,15 @@ import { MoHinhToaNha3D } from '@/components/so-do/mo-hinh-toa-nha-3d';
 import { SoDoCayBenhVien } from '@/components/so-do/so-do-cay-benh-vien';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { MacSegmentedControl } from '@/components/ui/segmented-control';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
@@ -243,7 +250,10 @@ function KhoaPhongNoiDung() {
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Thêm khoa phòng mới</DialogTitle>
+            <DialogTitle>Thêm khoa phòng</DialogTitle>
+            <DialogDescription className="sr-only">
+              Nhập mã, tên khoa phòng và người phụ trách để thêm đơn vị mới.
+            </DialogDescription>
           </DialogHeader>
           <form
             onSubmit={(e) => {
@@ -251,21 +261,38 @@ function KhoaPhongNoiDung() {
               if (taoMutation.isPending) return;
               taoMutation.mutate();
             }}
-            className="space-y-3"
+            className="space-y-4"
           >
-            <div>
-              <label className="mb-1 block text-xs font-medium">Mã khoa phòng *</label>
-              <Input required value={maKhoaPhong} onChange={(e) => setMaKhoaPhong(e.target.value)} placeholder="KDL" />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Tên khoa phòng *</label>
-              <Input required value={tenKhoaPhong} onChange={(e) => setTenKhoaPhong(e.target.value)} placeholder="Khoa Da liễu" />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Người phụ trách</label>
-              <Input value={truongKhoa} onChange={(e) => setTruongKhoa(e.target.value)} />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
+            <FormSection>
+              <FormField nhan="Mã khoa phòng" htmlFor="kp-ma" batBuoc>
+                <Input
+                  id="kp-ma"
+                  required
+                  value={maKhoaPhong}
+                  onChange={(e) => setMaKhoaPhong(e.target.value)}
+                  placeholder="KDL"
+                  className="font-mono"
+                />
+              </FormField>
+              <FormField nhan="Tên khoa phòng" htmlFor="kp-ten" batBuoc>
+                <Input
+                  id="kp-ten"
+                  required
+                  value={tenKhoaPhong}
+                  onChange={(e) => setTenKhoaPhong(e.target.value)}
+                  placeholder="Khoa Da liễu"
+                />
+              </FormField>
+              <FormField nhan="Người phụ trách" htmlFor="kp-phutrach">
+                <Input
+                  id="kp-phutrach"
+                  value={truongKhoa}
+                  onChange={(e) => setTruongKhoa(e.target.value)}
+                  placeholder="Họ và tên người phụ trách"
+                />
+              </FormField>
+            </FormSection>
+            <FormActions>
               <Button
                 type="button"
                 variant="outline"
@@ -277,7 +304,7 @@ function KhoaPhongNoiDung() {
               <Button type="submit" dangTai={taoMutation.isPending}>
                 Lưu khoa phòng
               </Button>
-            </div>
+            </FormActions>
           </form>
         </DialogContent>
       </Dialog>

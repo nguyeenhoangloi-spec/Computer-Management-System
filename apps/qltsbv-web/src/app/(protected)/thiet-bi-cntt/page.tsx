@@ -41,6 +41,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { MacSelect } from '@/components/ui/mac-select';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { ApiClientError, goiApi, taiXuongFile } from '@/lib/api-client';
@@ -1001,11 +1002,8 @@ export default function TrangThietBiCntt() {
           </DialogHeader>
 
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 rounded-[var(--radius-8)] bg-[var(--bg-subtle)] p-4 [--bg-control:var(--bg-surface)] [--bg-control-hover:var(--bg-surface-hover)]">
-              <div className="space-y-1.5">
-                <span className="block text-xs font-medium text-[var(--text-primary)]">
-                  Tháng
-                </span>
+            <FormSection className="grid grid-cols-2 gap-3 space-y-0">
+              <FormField nhan="Tháng">
                 <MacSelect
                   value={thangBaoCao}
                   onChange={setThangBaoCao}
@@ -1013,11 +1011,8 @@ export default function TrangThietBiCntt() {
                   ariaLabel="Tháng báo cáo"
                   className="w-full"
                 />
-              </div>
-              <div className="space-y-1.5">
-                <span className="block text-xs font-medium text-[var(--text-primary)]">
-                  Năm
-                </span>
+              </FormField>
+              <FormField nhan="Năm">
                 <MacSelect
                   value={namBaoCao}
                   onChange={setNamBaoCao}
@@ -1025,8 +1020,8 @@ export default function TrangThietBiCntt() {
                   ariaLabel="Năm báo cáo"
                   className="w-full"
                 />
-              </div>
-            </div>
+              </FormField>
+            </FormSection>
 
             <div className="space-y-2">
               <Button
@@ -1089,7 +1084,7 @@ export default function TrangThietBiCntt() {
           </DialogHeader>
 
           <div className="space-y-4">
-            <div className="rounded-[var(--radius-8)] bg-[var(--bg-subtle)] p-4 space-y-3">
+            <FormSection className="space-y-3">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -1141,7 +1136,7 @@ export default function TrangThietBiCntt() {
                 />
                 <span>Ghi đè nếu trùng tên thiết bị</span>
               </label>
-            </div>
+            </FormSection>
 
             {ketQuaNhap ? (
               <div className="rounded-[var(--radius-8)] bg-[var(--success-soft)] p-3.5 text-xs space-y-2">
@@ -1179,7 +1174,7 @@ export default function TrangThietBiCntt() {
               </div>
             ) : null}
 
-            <div className="flex flex-wrap justify-end gap-2">
+            <FormActions>
               <Button
                 type="button"
                 variant="outline"
@@ -1199,7 +1194,7 @@ export default function TrangThietBiCntt() {
               >
                 Nhập dữ liệu
               </Button>
-            </div>
+            </FormActions>
           </div>
         </DialogContent>
       </Dialog>

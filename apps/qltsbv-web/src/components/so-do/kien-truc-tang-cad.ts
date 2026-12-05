@@ -9,6 +9,7 @@
  */
 
 import type { NhomMauKhuVuc } from './bo-cuc-khong-gian-3d';
+import { VACH_NOI_BO_DWG_THEO_TANG } from './tuong-noi-bo-dwg';
 
 export type Diem2D = readonly [number, number];
 
@@ -52,7 +53,8 @@ export interface ChiTietNoiThat3D {
     | 'gian-hoa'
     | 'bai-xe-may'
     | 'ram-doc'
-    | 'may-phat-dien';
+    | 'may-phat-dien'
+    | 'kiosk-boc-so';
   x: number;
   y: number;
   w: number;
@@ -132,12 +134,18 @@ export interface VungKhoaKienTruc {
   vachNoiBo?: DoanTuong3D[];
   /** Các vật thể nội thất biểu trưng bên trong khoa */
   noiThat?: ChiTietNoiThat3D[];
-  /** Phân khu kiến trúc nổi bật gắn trực tiếp tới 1 tab phòng của khoa gốc (VD: Khu Khám VIP -> KK2) */
+  /** Các phòng/phân khu chức năng thực tế bên trong khoa theo bản vẽ DWG chi tiết */
+  phongCon?: Array<{ nhan: string; x: number; y: number }>;
+  /** Phân khu kiến trúc nổi bật gắn trực tiếp tới 1 tab phòng của khoa gốc (VD: Khu Khám VIP -> KK2, Kiosk Bốc số T1 -> PCNTT) */
   khoaLienKet?: {
     maKhoa: string;
     tuKhoaPhong: string;
     tenHienThi: string;
     nhanNgan: string;
+    /** Mô tả khu vực ngắn gọn trên tầng (dùng cho popover & danh sách bên phải) */
+    viTriMoTa?: string;
+    /** Tóm tắt chi tiết các phòng/thiết bị trong phân khu */
+    tomTatPhong?: string;
   };
 }
 
@@ -213,209 +221,275 @@ export function chiaNhoDoanTuong(tuong: DoanTuong3D, doDaiToiDa = 11): DoanTuong
   return res;
 }
 
-/** Sinh các vách ngăn phòng dọc theo dải chữ nhật (tự chừa cửa mở về phía hành lang) */
-function taoDayPhongDoc(
-  xStart: number,
-  xEnd: number,
-  yBack: number,
-  yFront: number,
-  soPhong: number,
-  cao = 2.1,
-): DoanTuong3D[] {
-  const walls: DoanTuong3D[] = [];
-  const step = (xEnd - xStart) / soPhong;
-  for (let i = 1; i < soPhong; i++) {
-    const x = xStart + i * step;
-    walls.push({ x1: x, y1: yBack, x2: x, y2: yFront, cao, day: 0.35, loai: 'vach-ngan' });
-  }
-  return walls;
+/** Chuyển đổi danh sách vách ngăn nội bộ trích trực tiếp từ DWG sang đoạn tường 3D tỷ lệ thực */
+function taoVachDwgTheoTang(thuTuTang: number, cao = 2.18, day = 0.22): DoanTuong3D[] {
+  const ds = VACH_NOI_BO_DWG_THEO_TANG[thuTuTang];
+  if (!ds) return [];
+  return ds.map(([x1, y1, x2, y2]) => ({
+    x1,
+    y1,
+    x2,
+    y2,
+    cao,
+    day,
+    loai: 'vach-ngan',
+  }));
 }
 
 /**
- * ĐA GIÁC KHỐI ĐẾ VÁT GÓC 45° SẢNH CHÍNH (Hầm B, Tầng 1, Tầng 2 — Trục 1..16 × G..A)
- * Cạnh vát 45° mặt tiền Đông-Nam đúng bản vẽ tang-1.webp & tang-2.webp: từ (X16=99.45, YD=27.8) xuống (74.85, YA=52.4)
+ * ĐA GIÁC KHỐI ĐẾ KHỚP 100% DWG TẦNG 1 & TẦNG 2:
+ * - Giật cấp Bắc tại Trục 14 (X = 89.70), nhô hốc Thang 3 + Thang máy Đông (96.30..99.70)
+ * - Góc lũng lớn mặt tiền Đông-Nam: từ (96.30, 27.80) lũng vào (83.40, 27.80) -> đi thẳng xuống (83.40, 36.57)
+ * - Cạnh vát 45° Sảnh chính: từ (83.40, 36.57) xuống (67.55, 52.45)
  */
 export const DA_GIAC_KHOI_DE: Diem2D[] = [
-  [X1, YG],
-  [92.6, YG],
-  [92.6, YF],
-  [X16, YF],
-  [X16, YD],
-  [74.85, YA],
-  [X1, YA],
+  [0.45, 5.05],
+  [89.7, 5.05],
+  [89.7, 11.65],
+  [96.3, 11.65],
+  [96.3, 10.65],
+  [99.7, 10.65],
+  [99.7, 24.2],
+  [96.3, 24.2],
+  [96.3, 27.8],
+  [83.4, 27.8],
+  [83.4, 36.57],
+  [67.55, 52.45],
+  [0.45, 52.45],
 ];
 
 /**
- * ĐA GIÁC TẦNG 3 (Khối chuyển tiếp khớp 100% tang-3.webp):
- * - Cánh Tây (Trục 1–5, G–A): 8 Phòng mổ áp lực dương + Tiếp liệu thanh trùng (KSNK) + P. Hội chẩn (Trục 5–7, B–A)
- * - Dải Bắc (Trục 5–12, G–F): Khoa Dược giật cấp chính xác tại Trục 12 (73.70)
- * - Trung tâm & Cánh Đông: Khối chữ V đối xứng Trục 10 (58.10) chứa Hồi tỉnh, Hành chính Phẫu thuật & Khoa Sản phụ khoa
+ * ĐA GIÁC TẦNG 3 KHỚP 100% DWG:
+ * - Dải Bắc dừng chuẩn tại Trục 11 (X = 65.15), nhô hốc Thang 2 (Y = 11.25) và Thang 3 + Thang máy Đông
+ * - Đủ 2 mũi chữ V vát phẳng đối xứng (46.74..47.74 & 68.92..69.92, Y = 41.43) + hốc giật cấp P. Kỹ thuật
  */
 export const DA_GIAC_TANG_3: Diem2D[] = [
-  [X1, YG],
-  [X12, YG],
-  [X12, YF],
-  [X16, YF],
-  [X16, YD],
-  [X13, YD],
-  [69.2, 41.3],
-  [X11, YC],
-  [X11, 38.6],
-  [X9, 38.6],
-  [X9, YC],
-  [47.0, 41.3],
-  [X7, YD],
-  [X5, YD],
-  [X5, YB],
-  [X7, YB],
-  [X7, YA],
-  [X1, YA],
+  [0.45, 4.95],
+  [65.15, 4.95],
+  [65.15, 11.25],
+  [73.65, 11.25],
+  [73.65, 11.7],
+  [96.3, 11.7],
+  [96.3, 10.65],
+  [99.7, 10.65],
+  [99.7, 24.2],
+  [96.3, 24.2],
+  [96.3, 27.75],
+  [83.05, 27.75],
+  [69.92, 40.95],
+  [69.92, 41.43],
+  [68.92, 41.43],
+  [65.17, 37.2],
+  [64.38, 37.2],
+  [64.38, 38.1],
+  [52.28, 38.1],
+  [52.28, 37.2],
+  [51.48, 37.2],
+  [47.74, 41.43],
+  [46.74, 41.43],
+  [46.74, 40.95],
+  [33.6, 27.75],
+  [20.35, 27.75],
+  [20.35, 45.8],
+  [33.6, 45.8],
+  [33.6, 52.45],
+  [0.45, 52.45],
 ];
 
 /**
- * ĐA GIÁC TẦNG 4 (Khớp 100% tang-4.webp):
- * - Khối tháp chữ V chuẩn Trục 4..16 đối xứng Trục 10 (58.10) + dải Bắc DSA/Hồi tỉnh từ Trục 5..12 lên tận Trục G (5.60)
- * - Toàn bộ cánh Tây Trục 1..4 (G–A) & dải Nam Trục 4..7 là Công viên Tâm linh ngoài trời
+ * ĐA GIÁC TẦNG 4 KHỚP 100% DWG:
+ * - Khối mở rộng DSA Bắc (Trục 5–11, Y = 4.90) + Khối tháp chữ V đối xứng chuẩn trục X = 58.33
  */
 export const DA_GIAC_TANG_4: Diem2D[] = [
-  [X4, YF],
-  [X5, YF],
-  [X5, YG],
-  [X12, YG],
-  [X12, YF],
-  [X16, YF],
-  [X16, 25.0],
-  [X15, 25.0],
-  [X15, YD],
-  [X13, YD],
-  [69.2, 41.3],
-  [X11, YC],
-  [X11, 38.6],
-  [X9, 38.6],
-  [X9, YC],
-  [47.0, 41.3],
-  [X7, YD],
-  [X5, YD],
-  [X5, 22.0],
-  [X4, 22.0],
+  [16.95, 10.65],
+  [20.35, 10.65],
+  [20.35, 4.9],
+  [65.15, 4.9],
+  [65.15, 11.25],
+  [73.65, 11.25],
+  [73.65, 11.7],
+  [96.3, 11.7],
+  [96.3, 10.65],
+  [99.7, 10.65],
+  [99.7, 24.2],
+  [96.3, 24.2],
+  [96.3, 27.75],
+  [83.05, 27.75],
+  [69.92, 40.95],
+  [69.92, 41.43],
+  [68.92, 41.43],
+  [65.17, 37.2],
+  [64.38, 37.2],
+  [64.38, 38.1],
+  [52.28, 38.1],
+  [52.28, 37.2],
+  [51.48, 37.2],
+  [47.74, 41.43],
+  [46.74, 41.43],
+  [46.74, 40.95],
+  [33.6, 27.75],
+  [20.35, 27.75],
+  [20.35, 21.15],
+  [16.95, 21.15],
 ];
 
 /**
- * ĐA GIÁC KHỐI THÁP CHỮ V / CÁNH BƯỚM ĐẶC TRƯNG (Tầng 5, 6, 7, 8 — Trục 4..16 = 82,70 m)
- * Đối xứng chính xác từng milimét qua Trục 10 (X = 58.10 m), có 2 khối thang bộ giật lùi hai đầu (Thang 1 & Thang 3)
- * và 2 cánh chéo 45° đối xứng hoàn hảo (7→8.5 & 13→11.5).
+ * ĐA GIÁC KHỐI THÁP CHỮ V / CÁNH BƯỚM CHUẨN DWG (Tầng 5, 6, 7, 8):
+ * Đối xứng chính xác qua trục X = 58.33m với hốc Thang 1, Thang 2, Thang 3 + Thang máy Đông,
+ * mũi chữ V vát phẳng (46.74..47.74 & 68.92..69.92, Y = 41.43) và hốc giật cấp P. Kỹ thuật.
  */
 export const DA_GIAC_THAP_CHU_V: Diem2D[] = [
-  [X4, 11.8],
-  [X5, 11.8],
-  [X5, YF],
-  [X15, YF],
-  [X15, 11.8],
-  [X16, 11.8],
-  [X16, 25.0],
-  [X15, 25.0],
-  [X15, YD],
-  [X13, YD],
-  [69.2, 41.3],
-  [X11, YC],
-  [X11, 38.6],
-  [X9, 38.6],
-  [X9, YC],
-  [47.0, 41.3],
-  [X7, YD],
-  [X5, YD],
-  [X5, 22.0],
-  [X4, 22.0],
+  [16.95, 10.65],
+  [20.35, 10.65],
+  [20.35, 11.7],
+  [65.15, 11.7],
+  [65.15, 11.25],
+  [73.65, 11.25],
+  [73.65, 11.7],
+  [96.3, 11.7],
+  [96.3, 10.65],
+  [99.7, 10.65],
+  [99.7, 24.2],
+  [96.3, 24.2],
+  [96.3, 27.75],
+  [83.05, 27.75],
+  [69.92, 40.95],
+  [69.92, 41.43],
+  [68.92, 41.43],
+  [65.17, 37.2],
+  [64.38, 37.2],
+  [64.38, 38.1],
+  [52.28, 38.1],
+  [52.28, 37.2],
+  [51.48, 37.2],
+  [47.74, 41.43],
+  [46.74, 41.43],
+  [46.74, 40.95],
+  [33.6, 27.75],
+  [20.35, 27.75],
+  [20.35, 21.15],
+  [16.95, 21.15],
 ];
 
 /**
- * ĐA GIÁC TẦNG 9 — KHỐI NHÀ KÍN (Trục 9..16 khớp 100% tang-9.webp):
- * Sảnh thang máy + Hội trường lớn (Trục 9–11, E–C) + Nhà hàng VIP / Căn tin / Khu Bếp (Trục 11–16, F–D)
+ * ĐA GIÁC TẦNG 9 — KHỐI NHÀ KÍN CHUẨN DWG:
+ * Sảnh thang máy + Hội trường lớn (có 2 cánh bậc thoát hiểm hai bên sân khấu 50.05..66.60) + Nhà hàng / Bếp / Thang 3
  */
 export const DA_GIAC_TANG_9_NHA: Diem2D[] = [
-  [X9, YF],
-  [X15, YF],
-  [X15, 11.8],
-  [X16, 11.8],
-  [X16, 25.0],
-  [X15, 25.0],
-  [X15, YD],
-  [X11, YD],
-  [X11, 39.2],
-  [X9, 39.2],
+  [51.45, 11.6],
+  [65.15, 11.6],
+  [65.15, 11.25],
+  [73.65, 11.25],
+  [73.65, 11.7],
+  [96.3, 11.7],
+  [96.3, 10.65],
+  [99.7, 10.65],
+  [99.7, 24.2],
+  [96.3, 24.2],
+  [96.3, 27.75],
+  [64.75, 27.75],
+  [64.75, 34.4],
+  [66.6, 35.8],
+  [66.6, 37.25],
+  [64.75, 37.25],
+  [64.75, 38.15],
+  [51.5, 38.15],
+  [51.5, 37.25],
+  [50.05, 37.25],
+  [50.05, 35.8],
+  [51.5, 34.4],
 ];
 
-/** Vườn mái Công viên Hải Thượng Lãn Ông (Nửa cánh Tây Tầng 9: Trục 4..9 gồm cả cánh chéo 45° trái) */
+/** Vườn mái Công viên Hải Thượng Lãn Ông (Nửa cánh Tây Tầng 9 khớp chuẩn mũi chữ V DWG) */
 export const DA_GIAC_TANG_9_VUON_MAI: Diem2D[] = [
-  [X4, 11.8],
-  [X5, 11.8],
-  [X5, YF],
-  [X9, YF],
-  [X9, YC],
-  [47.0, 41.3],
-  [X7, YD],
-  [X5, YD],
-  [X5, 22.0],
-  [X4, 22.0],
+  [16.95, 10.65],
+  [20.35, 10.65],
+  [20.35, 11.7],
+  [51.45, 11.7],
+  [51.45, 34.4],
+  [50.05, 35.8],
+  [50.05, 37.25],
+  [47.74, 41.43],
+  [46.74, 41.43],
+  [46.74, 40.95],
+  [33.6, 27.75],
+  [20.35, 27.75],
+  [20.35, 21.15],
+  [16.95, 21.15],
 ];
 
 /**
- * ĐA GIÁC TẦNG HẦM (Khớp 100% bản vẽ cập nhật 13/09/2024 `tang-0.webp`, cốt -3.200 / -3.150):
- * - Khối chính Trục 5..15 × Trục I..D (82,70 m × 35,40 m — mở rộng 2 nhịp H–I lên phía Bắc dưới sân nội bộ)
- * - Nhô hốc Thang 1 + P. Đệm phía Tây (Trục 4..5, F–E)
- * - Nhô hốc Thang 3 + P. Đệm + P. Đồ dơ phía Đông (Trục 15..16, F–D) & hộp lỗ thông gió máy phát (Trục 13..16, D)
+ * ĐA GIÁC TẦNG HẦM CHUẨN DWG (cốt -3.200 / -3.150):
+ * - Khối chính Trục 5..15 × Trục I..D + hốc Thang 1 Tây + hốc Thang 3 / Rác thải Đông + hộp lỗ thông gió Nam
  */
 export const DA_GIAC_TANG_HAM: Diem2D[] = [
-  [X5, YI],
-  [X15, YI],
-  [X15, 10.6],
-  [X16, 10.6],
-  [X16, YD + 1.0],
-  [X13, YD + 1.0],
-  [X13, YD],
-  [X5, YD],
-  [X5, 19.4],
-  [X4, 19.4],
-  [X4, 10.6],
-  [X5, 10.6],
+  [20.35, -7.75],
+  [96.3, -7.75],
+  [96.3, 10.65],
+  [99.7, 10.65],
+  [99.7, 28.6],
+  [82.7, 28.6],
+  [82.7, 27.75],
+  [20.35, 27.75],
+  [20.35, 18.15],
+  [16.95, 18.15],
+  [16.95, 10.65],
+  [20.35, 10.65],
 ];
 
 /**
- * ĐA GIÁC TẦNG 10 / TẦNG KỸ THUẬT (Khớp 100% bản vẽ cập nhật 13/09/2024 `tang-10.webp`, cốt +36.450):
- * - Dải nhà kín phía Bắc Trục 9..15 × Trục F..E (P. Kỹ thuật thang máy, Thang 2, Khu Nhà giặt, Kho hóa chất/KT)
- * - Nhô khối P. Quản lý phía Nam Trục E (Trục 14..15) + hốc Thang 3 / Lô-gia (Trục 15..16)
+ * ĐA GIÁC TẦNG 10 / TẦNG KỸ THUẬT CHUẨN DWG (+36.450):
+ * - Dải nhà kín phía Bắc (P. KT thang máy, Thang 2, Khu Nhà giặt, Kho hóa chất/KT) + khối nhô P. Quản lý + Thang 3 & Thang máy Đông
  */
 export const DA_GIAC_TANG_10: Diem2D[] = [
-  [X9, YF],
-  [X15, YF],
-  [X15, 11.4],
-  [X16, 11.4],
-  [X16, YE + 3.4],
-  [X14, YE + 3.4],
-  [X14, YE],
-  [X9, YE],
+  [51.45, 11.6],
+  [65.15, 11.6],
+  [65.15, 11.25],
+  [73.65, 11.25],
+  [73.65, 11.7],
+  [96.3, 11.7],
+  [96.3, 10.65],
+  [99.7, 10.65],
+  [99.7, 24.2],
+  [89.3, 24.2],
+  [89.3, 20.75],
+  [51.45, 20.75],
 ];
 
-/** Lõi 6 thang máy chuẩn xuyên suốt từ Hầm đến Tầng 10 (thẳng trục giữa Trục 9 = 51.50 và Trục 11 = 64.70) */
+/** 6 lõi thang máy xuyên suốt khối tháp (4 thang chính Trục 9–11, 1 thang dịch vụ dưới Thang 2, 1 thang đồ dơ Đông Thang 3) */
 const THANG_MAY_CHUAN: Array<{ x: number; y: number; w: number; h: number }> = [
-  { x: X9 + 0.2, y: YF + 0.4, w: 3.2, h: 7.8 },
-  { x: X11 - 3.4, y: YF + 0.4, w: 3.2, h: 7.8 },
+  { x: 51.75, y: 11.8, w: 3.1, h: 2.15 },
+  { x: 51.75, y: 14.55, w: 3.1, h: 2.15 },
+  { x: 61.75, y: 11.4, w: 3.1, h: 2.5 },
+  { x: 61.75, y: 14.15, w: 3.1, h: 2.15 },
+  { x: 68.35, y: 16.05, w: 2.95, h: 1.9 },
+  { x: 96.45, y: 21.85, w: 2.95, h: 2.15 },
 ];
 
-const THANG_BO_KHOI_DE: KhungThangBo[] = [
-  { x: X4 + 0.2, y: YF + 0.3, w: 3.1, h: 6.2, huong: 'doc' }, // Thang 1 (Trục 4–5)
-  { x: 68.5, y: YF + 0.3, w: 4.5, h: 5.4, huong: 'doc' }, // Thang 2 (Trục 11–12)
-  { x: X15 + 0.2, y: YF + 0.3, w: 3.1, h: 6.2, huong: 'doc' }, // Thang 3 (Trục 15–16)
-  { x: 23.6, y: 40.8, w: 8.6, h: 4.6, huong: 'ngang' }, // Thang 4 (Trục 5–7, B)
+/** Đủ 9 lõi thang máy khối đế Tầng 1–3 (thêm 1 thang y tế nội bộ cánh Tây + 2 thang máy khu Thang 4) */
+const THANG_MAY_KHOI_DE: Array<{ x: number; y: number; w: number; h: number }> = [
+  ...THANG_MAY_CHUAN,
+  { x: 10.85, y: 12.1, w: 3.05, h: 2.2 },
+  { x: 24.95, y: 42.95, w: 1.95, h: 2.55 },
+  { x: 27.35, y: 42.95, w: 1.95, h: 2.55 },
 ];
 
-const THANG_BO_THAP_V: KhungThangBo[] = [
-  { x: X4 + 0.2, y: YF + 0.2, w: 3.1, h: 6.2, huong: 'doc' }, // Thang 1
-  { x: 68.5, y: YF + 0.2, w: 4.5, h: 5.4, huong: 'doc' }, // Thang 2
-  { x: X15 + 0.2, y: YF + 0.2, w: 3.1, h: 6.2, huong: 'doc' }, // Thang 3
+/** Đủ 5 cầu thang bộ Tầng 1 & Tầng 2 (Thang 1–4 + Thang 5 góc Nam Sảnh chính) */
+const THANG_BO_T1_T2: KhungThangBo[] = [
+  { x: 17.1, y: 10.75, w: 3.15, h: 7.25, huong: 'doc' }, // Thang 1
+  { x: 65.4, y: 11.35, w: 8.1, h: 4.55, huong: 'doc' }, // Thang 2
+  { x: 96.45, y: 10.75, w: 3.15, h: 7.25, huong: 'doc' }, // Thang 3
+  { x: 22.15, y: 40.05, w: 10.0, h: 2.55, huong: 'ngang' }, // Thang 4
+  { x: 58.35, y: 47.6, w: 6.55, h: 4.75, huong: 'ngang' }, // Thang 5
 ];
 
-/** Dựng một tầng Khối Tháp Chữ V tiêu chuẩn (Tầng 5, Tầng 6, Tầng 7) khớp chính xác tang-5/6/7.webp */
+/** 4 cầu thang bộ Tầng 3 (Thang 1–4, không có Thang 5) */
+const THANG_BO_T3: KhungThangBo[] = THANG_BO_T1_T2.slice(0, 4);
+
+/** 3 cầu thang bộ Khối tháp (Tầng Hầm, T4–T9: Thang 1, Thang 2, Thang 3) */
+const THANG_BO_THAP_V: KhungThangBo[] = THANG_BO_T1_T2.slice(0, 3);
+
+/** Dựng một tầng Khối Tháp Chữ V tiêu chuẩn (Tầng 5, Tầng 6, Tầng 7) khớp 100% DWG */
 function taoTangThapChuVDoiXung(
   thuTu: number,
   khoaTrai: { ma: string; nhomMau: NhomMauKhuVuc },
@@ -423,37 +497,7 @@ function taoTangThapChuVDoiXung(
   laPhongDaoTaoHoacThamMy = false,
 ): HinhHocSanTangCad {
   const tuongBao = taoTuongBaoTuDaGiac(DA_GIAC_THAP_CHU_V, 3.0, 'ngoai-kinh');
-  const tuongNoiBoChung: DoanTuong3D[] = [
-    // Tường dọc hai bên hành lang ngang chính (Trục E: Y = 19.6 .. 22.0)
-    { x1: X5, y1: 19.6, x2: X9, y2: 19.6, cao: 2.25, day: 0.36, loai: 'vach-ngan' },
-    { x1: X11, y1: 19.6, x2: X15, y2: 19.6, cao: 2.25, day: 0.36, loai: 'vach-ngan' },
-    { x1: X5, y1: 22.0, x2: 39.2, y2: 22.0, cao: 2.25, day: 0.36, loai: 'vach-ngan' },
-    { x1: 77.0, y1: 22.0, x2: X15, y2: 22.0, cao: 2.25, day: 0.36, loai: 'vach-ngan' },
-    // Khối hành chính trung tâm giữa 2 cánh chữ V (Trục 9–11: P. ĐD trưởng, P. Trưởng khoa, P. Bác sĩ, P. Nhân viên)
-    { x1: X9, y1: 22.0, x2: X9, y2: 37.8, cao: 2.25, day: 0.38, loai: 'vach-ngan' },
-    { x1: X11, y1: 22.0, x2: X11, y2: 37.8, cao: 2.25, day: 0.38, loai: 'vach-ngan' },
-    { x1: X10, y1: 22.0, x2: X10, y2: 36.6, cao: 2.1, day: 0.32, loai: 'vach-ngan' },
-    { x1: X9, y1: 26.8, x2: X11, y2: 26.8, cao: 2.0, day: 0.3, loai: 'vach-ngan' },
-    { x1: X9, y1: 31.6, x2: X11, y2: 31.6, cao: 2.0, day: 0.3, loai: 'vach-ngan' },
-    { x1: X9, y1: 35.8, x2: X11, y2: 35.8, cao: 2.0, day: 0.3, loai: 'vach-ngan' },
-  ];
-
-  // Vách chia buồng bệnh/phòng chức năng cho Cánh Trái & Cánh Phải (gồm cả vách chéo 45° chuẩn CAD!)
-  const vachTrai: DoanTuong3D[] = [
-    ...taoDayPhongDoc(X5, X9, YF + 0.3, 19.4, 4, 2.15),
-    ...taoDayPhongDoc(X5, X7, 22.2, YD - 0.3, 2, 2.1),
-    // Vách ngăn 3 buồng bệnh dọc cánh chéo 45° bên trái
-    { x1: 38.0, y1: 32.2, x2: 43.2, y2: 27.0, cao: 2.1, day: 0.32, loai: 'vach-ngan' },
-    { x1: 42.6, y1: 36.8, x2: 47.8, y2: 31.6, cao: 2.1, day: 0.32, loai: 'vach-ngan' },
-  ];
-
-  const vachPhai: DoanTuong3D[] = [
-    ...taoDayPhongDoc(X12, X15, YF + 0.3, 19.4, 3, 2.15),
-    ...taoDayPhongDoc(X13, X15, 22.2, YD - 0.3, 2, 2.1),
-    // Vách ngăn 3 buồng bệnh dọc cánh chéo 45° bên phải (đối xứng qua X10 = 58.1)
-    { x1: 78.2, y1: 32.2, x2: 73.0, y2: 27.0, cao: 2.1, day: 0.32, loai: 'vach-ngan' },
-    { x1: 73.6, y1: 36.8, x2: 68.4, y2: 31.6, cao: 2.1, day: 0.32, loai: 'vach-ngan' },
-  ];
+  const tuongNoiBoDwg = taoVachDwgTheoTang(thuTu, 2.18, 0.22);
 
   const itemLoai: ChiTietNoiThat3D['loai'] = laPhongDaoTaoHoacThamMy ? 'ban-huan-luyen' : 'giuong-benh';
 
@@ -498,68 +542,87 @@ function taoTangThapChuVDoiXung(
     loaiKhoi: 'thap-chu-v',
     daGiacSan: DA_GIAC_THAP_CHU_V,
     hanhLang: [
-      // Hành lang ngang chính (Trục E)
+      // Hành lang ngang chính chuẩn DWG (Y = 18.20 .. 20.60)
       [
-        [X5, 19.6],
-        [X15, 19.6],
-        [X15, 22.0],
-        [X5, 22.0],
+        [20.45, 18.2],
+        [96.2, 18.2],
+        [96.2, 20.6],
+        [20.45, 20.6],
       ],
       // Nhánh hành lang chéo trái 45°
       [
-        [39.0, 21.8],
-        [42.4, 21.8],
-        [51.2, 30.8],
-        [48.4, 33.4],
+        [39.2, 20.6],
+        [42.6, 20.6],
+        [51.2, 29.8],
+        [48.4, 32.4],
       ],
       // Nhánh hành lang chéo phải 45°
       [
-        [73.8, 21.8],
-        [77.2, 21.8],
-        [67.8, 33.4],
-        [65.0, 30.8],
+        [74.0, 20.6],
+        [77.4, 20.6],
+        [68.0, 32.4],
+        [65.2, 29.8],
       ],
     ],
     thangMay: THANG_MAY_CHUAN,
     thangBo: THANG_BO_THAP_V,
-    tuongChinh: [...tuongBao, ...tuongNoiBoChung],
+    tuongChinh: [...tuongBao, ...tuongNoiBoDwg],
     chiTietCongCong: [],
     vungKhoa: {
       [khoaTrai.ma]: {
         maKhoaPhong: khoaTrai.ma,
         daGiac: [
-          [X5 + 0.3, YF + 0.4],
-          [X9 - 0.3, YF + 0.4],
-          [X9 - 0.3, 19.4],
-          [X10 - 0.2, 22.2],
-          [X10 - 0.2, 38.2],
-          [X9, 38.2],
-          [47.0, 40.8],
-          [X7, 27.4],
-          [X5 + 0.3, 27.4],
+          [20.45, 11.75],
+          [51.35, 11.75],
+          [51.35, 20.65],
+          [58.2, 20.65],
+          [58.2, 38.0],
+          [52.3, 38.0],
+          [52.3, 37.2],
+          [51.48, 37.2],
+          [47.74, 41.35],
+          [46.78, 41.35],
+          [46.78, 40.92],
+          [33.6, 27.65],
+          [20.45, 27.65],
         ],
         tamNhan: [38.2, 24.5],
         nhomMau: khoaTrai.nhomMau,
-        vachNoiBo: vachTrai,
         noiThat: noiThatTrai,
+        phongCon: [
+          { nhan: 'P. Bệnh 2–5G', x: 30.5, y: 15.0 },
+          { nhan: 'P. Huấn luyện', x: 44.8, y: 15.0 },
+          { nhan: 'Quầy ĐD trực', x: 44.6, y: 22.8 },
+          { nhan: 'Hành chánh · TK', x: 55.6, y: 26.8 },
+        ],
       },
       [khoaPhai.ma]: {
         maKhoaPhong: khoaPhai.ma,
         daGiac: [
-          [X11 + 0.3, YF + 0.4],
-          [X15 - 0.3, YF + 0.4],
-          [X15 - 0.3, 27.4],
-          [X13, 27.4],
-          [69.2, 40.8],
-          [X11, 38.2],
-          [X10 + 0.2, 38.2],
-          [X10 + 0.2, 22.2],
-          [X11 + 0.3, 19.4],
+          [73.75, 11.75],
+          [96.2, 11.75],
+          [96.2, 18.15],
+          [93.0, 18.15],
+          [93.0, 27.65],
+          [83.0, 27.65],
+          [69.85, 40.92],
+          [69.85, 41.35],
+          [68.95, 41.35],
+          [65.17, 37.2],
+          [64.38, 37.2],
+          [64.38, 38.0],
+          [58.45, 38.0],
+          [58.45, 20.65],
+          [73.75, 20.65],
         ],
-        tamNhan: [78.0, 24.5],
+        tamNhan: [77.8, 24.5],
         nhomMau: khoaPhai.nhomMau,
-        vachNoiBo: vachPhai,
         noiThat: noiThatPhai,
+        phongCon: [
+          { nhan: 'P. Bệnh 2–5G', x: 84.5, y: 15.0 },
+          { nhan: 'Quầy ĐD trực', x: 71.8, y: 22.8 },
+          { nhan: 'Hành chánh · TK', x: 61.2, y: 26.8 },
+        ],
       },
     },
   };
@@ -603,30 +666,10 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
       ],
     ],
     thangMay: THANG_MAY_CHUAN,
-    thangBo: [
-      { x: X4 + 0.25, y: 11.2, w: 3.0, h: 5.4, huong: 'doc' }, // Thang 1 (Trục 4–5) + P. Đệm -3.150
-      { x: 68.5, y: YF + 0.3, w: 4.5, h: 5.4, huong: 'doc' }, // Thang 2 (Trục 11–12)
-      { x: X15 + 0.25, y: 11.2, w: 3.0, h: 5.4, huong: 'doc' }, // Thang 3 (Trục 15–16) + P. Đệm -3.150
-    ],
+    thangBo: THANG_BO_THAP_V,
     tuongChinh: [
       ...taoTuongBaoTuDaGiac(DA_GIAC_TANG_HAM, 3.0, 'ngoai-dac'),
-      // Tường chắn dải kỹ thuật & 2 ram dốc phía Bắc (dọc Trục H = -1.0)
-      { x1: X5, y1: YH, x2: 34.8, y2: YH, cao: 2.35, day: 0.42, loai: 'vach-ngan' },
-      { x1: 81.4, y1: YH, x2: X15, y2: YH, cao: 2.35, day: 0.42, loai: 'vach-ngan' },
-      { x1: X6, y1: YI, x2: X6, y2: YH, cao: 2.35, day: 0.38, loai: 'vach-ngan' }, // P. Xử lý nước thải | Ram Tây
-      { x1: 34.8, y1: YI, x2: 34.8, y2: YH, cao: 2.35, day: 0.38, loai: 'vach-ngan' }, // Mép Đông Ram Tây
-      { x1: 81.4, y1: YI, x2: 81.4, y2: YH, cao: 2.35, day: 0.38, loai: 'vach-ngan' }, // Mép Tây Ram Đông
-      { x1: X14, y1: YI, x2: X14, y2: YH, cao: 2.35, day: 0.38, loai: 'vach-ngan' }, // Ram Đông | P. Máy bơm
-      // Tường bao cụm phòng kỹ thuật phía Nam (Trục 9–16, E–D) & các phòng cơ điện độc lập đúng tang-0.webp
-      { x1: X9, y1: 19.6, x2: X9, y2: YD, cao: 2.4, day: 0.42, loai: 'vach-ngan' },
-      { x1: X9, y1: YE + 0.3, x2: X15, y2: YE + 0.3, cao: 2.4, day: 0.42, loai: 'vach-ngan' },
-      { x1: X11, y1: YE + 0.3, x2: X11, y2: YD - 0.1, cao: 2.25, day: 0.36, loai: 'vach-ngan' }, // P. Xử lý KK | P. Thiết bị (BQTTN)
-      { x1: X12, y1: YE + 0.3, x2: X12, y2: YD - 0.1, cao: 2.25, day: 0.36, loai: 'vach-ngan' }, // P. Thiết bị (BQTTN) | P. Lưu trữ điện
-      { x1: 78.2, y1: YE + 0.3, x2: 78.2, y2: YD - 0.1, cao: 2.2, day: 0.32, loai: 'vach-ngan' }, // P. Lưu trữ điện | P. Tủ điện
-      { x1: X13, y1: YE + 0.3, x2: X13, y2: YD + 0.6, cao: 2.25, day: 0.38, loai: 'vach-ngan' }, // P. Tủ điện | P. Máy phát điện
-      { x1: 92.2, y1: YE + 0.3, x2: 92.2, y2: YD + 0.6, cao: 2.25, day: 0.36, loai: 'vach-ngan' }, // P. Máy phát | Sảnh đồ dơ
-      { x1: X15, y1: YE + 0.3, x2: X15, y2: YD + 0.6, cao: 2.25, day: 0.36, loai: 'vach-ngan' }, // Sảnh đồ dơ | P. Đồ dơ
-      { x1: 92.2, y1: 25.4, x2: X15, y2: 25.4, cao: 2.1, day: 0.3, loai: 'vach-ngan' }, // Sảnh tập kết | P. Đồ thải
+      ...taoVachDwgTheoTang(0, 2.25, 0.24),
     ],
     chiTietCongCong: [
       // P. Xử lý nước thải (Trục 5–6, I–H) & P. Máy bơm (Trục 14–15, I–H)
@@ -647,606 +690,754 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
       { loai: 'bai-xe-may', x: 23.0, y: 11.8, w: 16.5, h: 3.8 },
       { loai: 'bai-xe-may', x: 42.8, y: 11.8, w: 6.8, h: 3.8 },
       { loai: 'bai-xe-may', x: 77.6, y: 11.8, w: 15.2, h: 3.8 },
-      // Bãi để xe máy khu Tây-Nam (Trục 5–9, E–D) & sát gờ chắn dầu Đông
+      // Bãi để xe máy khu Tây-Nam (Trục 5–7.8, E–D, chừa gọn ô bên trái P. Chiller cho Ban QT Tòa nhà) & sát gờ chắn dầu Đông
       { loai: 'bai-xe-may', x: 23.2, y: 20.6, w: 15.2, h: 3.6 },
-      { loai: 'bai-xe-may', x: 41.8, y: 20.6, w: 7.8, h: 3.6 },
-      { loai: 'bai-xe-may', x: 23.0, y: 25.1, w: 26.8, h: 1.9 },
+      { loai: 'bai-xe-may', x: 23.0, y: 25.1, w: 15.4, h: 1.9 },
       { loai: 'bai-xe-may', x: 75.5, y: 16.8, w: 17.2, h: 2.1 },
-      // Thiết bị các phòng cơ điện phụ trợ phía Nam (AHU Trục 9–11, UPS/MSB Trục 12–13, Máy phát Trục 13–14.5)
+      // Thiết bị các phòng cơ điện phụ trợ phía Nam (Chiller Trục 9–11, P. Thiết bị Trục 11–12, UPS/MSB Trục 12–13, Máy phát Trục 13–14.5)
       { loai: 'tu-server', x: 53.2, y: 23.0, w: 4.2, h: 2.8 },
       { loai: 'tu-server', x: 58.8, y: 23.0, w: 4.2, h: 2.8 },
+      { loai: 'tu-server', x: 66.4, y: 23.2, w: 2.8, h: 2.8 },
+      { loai: 'tu-server', x: 70.0, y: 23.2, w: 2.8, h: 2.8 },
       { loai: 'tu-server', x: 74.6, y: 23.2, w: 2.8, h: 2.8 },
       { loai: 'tu-server', x: 79.1, y: 23.2, w: 2.8, h: 2.8 },
       { loai: 'may-phat-dien', x: 83.8, y: 22.8, w: 7.4, h: 3.4 },
     ],
     nhanKhuVucSan: [
-      { nhan: 'P. XLNT', x: 23.6, y: -5.6 },
-      { nhan: 'RAM LÊN', x: 31.2, y: -2.4 },
-      { nhan: 'BÃI ĐỂ XE MÁY (-3.200)', x: 58.1, y: 0.9 },
-      { nhan: 'RAM XUỐNG', x: 85.0, y: -2.4 },
-      { nhan: 'P. MÁY BƠM', x: 92.6, y: -5.6 },
-      { nhan: 'BÃI ĐỂ XE MÁY', x: 34.5, y: 18.2 },
-      { nhan: 'P. XỬ LÝ KK', x: 58.1, y: 24.8 },
-      { nhan: 'P. MÁY PHÁT', x: 87.5, y: 24.8 },
+      { nhan: 'P. XLNT', x: 23.2, y: -4.6 },
+      { nhan: 'XE LÊN', x: 32.0, y: -4.6 },
+      { nhan: 'BÃI ĐỂ XE MÁY (-3.200)', x: 58.3, y: 1.4 },
+      { nhan: 'XE XUỐNG', x: 83.4, y: -4.6 },
+      { nhan: 'P. MÁY BƠM', x: 93.4, y: -4.6 },
+      { nhan: 'BÃI ĐỂ XE MÁY', x: 32.0, y: 14.9 },
+      { nhan: 'P. CHILLER', x: 59.6, y: 24.4 },
+      { nhan: 'P. THIẾT BỊ', x: 69.4, y: 24.4 },
+      { nhan: 'P. MÁY PHÁT', x: 86.2, y: 24.4 },
+      { nhan: 'P. RÁC', x: 95.8, y: 24.4 },
     ],
     vungKhoa: {
-      // Ban QT Tòa nhà nằm gọn trong 1 phòng duy nhất `P. THIẾT BỊ (-3.150)` Trục 11–12 · D–E (KHÔNG chia phòng!)
+      // Ban QT Tòa nhà (dời sang khu bên trái P. Chiller, Trục 8–9 · E–D, Khóa H-15)
       BQTTN: {
         maKhoaPhong: 'BQTTN',
         daGiac: [
-          [X11 + 0.15, YE + 0.45],
-          [X12 - 0.15, YE + 0.45],
-          [X12 - 0.15, YD - 0.2],
-          [X11 + 0.15, YD - 0.2],
+          [39.8, 20.2],
+          [51.3, 20.2],
+          [51.3, 27.55],
+          [39.8, 27.55],
         ],
-        tamNhan: [69.2, 24.6],
+        tamNhan: [45.55, 23.85],
         nhomMau: 'ky-thuat',
-        vachNoiBo: [],
+        vachNoiBo: [
+          { x1: 39.8, y1: 20.2, x2: 39.8, y2: 27.55, cao: 2.25, day: 0.24, loai: 'vach-ngan' },
+          { x1: 39.8, y1: 20.2, x2: 43.4, y2: 20.2, cao: 2.25, day: 0.24, loai: 'vach-ngan' },
+          { x1: 45.8, y1: 20.2, x2: 51.3, y2: 20.2, cao: 2.25, day: 0.24, loai: 'vach-ngan' },
+        ],
+        phongCon: [{ nhan: 'Ban QT Tòa nhà (H-15)', x: 45.55, y: 23.85 }],
         noiThat: [
-          { loai: 'quay-le-tan', x: 66.2, y: 22.8, w: 5.8, h: 1.8 },
-          { loai: 'tu-server', x: 66.4, y: 25.2, w: 2.4, h: 1.7 },
-          { loai: 'tu-server', x: 69.6, y: 25.2, w: 2.4, h: 1.7 },
+          { loai: 'quay-le-tan', x: 41.4, y: 21.8, w: 7.4, h: 1.8 },
+          { loai: 'tu-server', x: 41.6, y: 24.7, w: 3.0, h: 1.8 },
+          { loai: 'tu-server', x: 46.0, y: 24.7, w: 3.0, h: 1.8 },
         ],
       },
     },
   },
 
-  // === TẦNG 1 (Khớp 100% tang-1.webp: Cấp cứu-ICU trái, CĐHA Bắc giữa, TDCN & Nội soi Bắc+Đông phải, Nhà thuốc & Sảnh chính 1 dãy Quầy ĐK-TN-Thu) ===
+  // === TẦNG 1: Khớp 100% DWG từng góc lũng, vách phòng, 9 thang máy, 5 cầu thang & góc lũng Đông-Nam ===
   1: {
     thuTu: 1,
     loaiKhoi: 'khoi-de',
     daGiacSan: DA_GIAC_KHOI_DE,
     hanhLang: [
-      // Hành lang ngang nhánh Tây–Giữa dọc Trục E–D nối Cấp cứu -> CĐHA -> Sảnh thang
+      // Khu chờ ngang nhánh Tây–Giữa dọc Trục E–D nối Cấp cứu -> CĐHA -> Sảnh thang
       [
-        [X5, 22.6],
-        [X11, 22.6],
-        [X11, 26.2],
-        [X5, 26.2],
+        [20.45, 21.3],
+        [58.2, 21.3],
+        [58.2, 27.1],
+        [20.45, 27.1],
       ],
       // Hành lang ngang nhánh Đông dọc Trục E nối Sảnh thang -> Nội soi (Bắc) & Siêu âm / Điện tim / Điện cơ (Nam)
       [
-        [X11, 19.6],
-        [X15, 19.6],
-        [X15, 21.8],
-        [X11, 21.8],
+        [65.3, 18.2],
+        [96.2, 18.2],
+        [96.2, 20.6],
+        [65.3, 20.6],
       ],
-      // Hành lang dọc từ Sảnh 6 thang máy (Trục 9–11) xuống Sảnh chính
+      // Hành lang dọc từ Sảnh 4 thang máy trung tâm xuống Sảnh chính
       [
-        [52.0, 20.4],
-        [59.5, 20.4],
-        [59.5, YA - 0.6],
-        [52.0, YA - 0.6],
+        [54.9, 18.2],
+        [61.7, 18.2],
+        [61.7, 47.4],
+        [54.9, 47.4],
       ],
-      // Sảnh chính thông thoáng tiếp giáp mặt kính vát 45° Đông-Nam
+      // Sảnh chính thông thoáng bám đúng góc lũng & mặt kính vát 45° Đông-Nam (83.40, 36.57 -> 67.55, 52.45)
       [
-        [56.0, 32.0],
-        [91.0, 32.0],
-        [74.2, YA - 0.6],
-        [56.0, YA - 0.6],
+        [55.2, 31.3],
+        [83.2, 31.3],
+        [83.2, 36.45],
+        [67.4, 52.2],
+        [65.1, 52.2],
+        [65.1, 47.3],
+        [55.2, 47.3],
       ],
     ],
-    thangMay: THANG_MAY_CHUAN,
-    thangBo: THANG_BO_KHOI_DE,
+    thangMay: THANG_MAY_KHOI_DE,
+    thangBo: THANG_BO_T1_T2,
     tuongChinh: [
       ...taoTuongBaoTuDaGiac(DA_GIAC_KHOI_DE, 3.3, 'ngoai-kinh'),
-      // Tường tách Cấp cứu – ICU cánh Tây (Trục 4)
-      { x1: X4, y1: YG, x2: X4, y2: 36.2, cao: 2.4, day: 0.4, loai: 'vach-ngan' },
-      // Tường tách Khu Khám 1 (góc Nam-Tây, Trục 1–5)
-      { x1: X5, y1: 37.5, x2: X5, y2: YA, cao: 2.3, day: 0.36, loai: 'vach-ngan' },
-      // Tường hành lang sau tách cụm CĐHA & cụm Nội soi / TDCN (Trục E)
-      { x1: X5, y1: 22.4, x2: X9, y2: 22.4, cao: 2.4, day: 0.4, loai: 'vach-ngan' },
-      { x1: X12, y1: 19.4, x2: X15, y2: 19.4, cao: 2.35, day: 0.36, loai: 'vach-ngan' },
-      // Tường lưng tách dãy P. Siêu âm / Điện tim / Điện cơ với dãy Quầy Đăng ký – Tiếp nhập – Thu
-      { x1: X11, y1: 26.1, x2: X15, y2: 26.1, cao: 2.35, day: 0.38, loai: 'vach-ngan' },
+      ...taoVachDwgTheoTang(1, 2.2, 0.22),
     ],
     chiTietCongCong: [
-      // Sân vườn thông tầng trong nhà (Trục 5–7, D–B khớp tang-1.webp!)
+      // Sân vườn thông tầng trong nhà (Trục 5–7, D–B khớp 100% DWG)
       { loai: 'cay-xanh', x: 24.5, y: 31.5, w: 3.0, h: 3.0 },
       { loai: 'cay-xanh', x: 29.0, y: 36.5, w: 3.0, h: 3.0 },
-      // Ghế ngồi khu chờ khám & khu giải khát (Trục 6–10)
-      { loai: 'ghe-cho', x: 23.0, y: 27.6, w: 11.5, h: 2.0 },
-      { loai: 'ghe-cho', x: 37.5, y: 27.6, w: 11.0, h: 2.0 },
-      { loai: 'ghe-cho', x: 54.2, y: 45.2, w: 9.0, h: 2.0 },
-      { loai: 'ghe-cho', x: 54.2, y: 48.6, w: 9.0, h: 2.0 },
-      // Cây xanh trước sảnh vát 45° mặt tiền
-      { loai: 'cay-xanh', x: 87.5, y: 47.0, w: 3.8, h: 3.8 },
-      { loai: 'cay-xanh', x: 94.5, y: 40.0, w: 3.8, h: 3.8 },
+      // Ghế ngồi khu chờ khám & Khu chờ Sảnh chính (khớp tọa độ DWG KHU CHỜ 73.98, 34.14)
+      { loai: 'ghe-cho', x: 23.0, y: 24.2, w: 11.0, h: 1.8 },
+      { loai: 'ghe-cho', x: 37.5, y: 24.2, w: 11.0, h: 1.8 },
+      { loai: 'ghe-cho', x: 66.2, y: 33.2, w: 10.6, h: 1.8 },
+      { loai: 'ghe-cho', x: 52.0, y: 48.2, w: 5.6, h: 1.8 },
+    ],
+    nhanKhuVucSan: [
+      { nhan: 'P. MDF · HỌP', x: 68.2, y: 8.4 },
+      { nhan: 'KHU PHỤ TRỢ', x: 86.2, y: 9.8 },
+      { nhan: 'SÂN VƯỜN', x: 26.8, y: 35.5 },
     ],
     vungKhoa: {
+      // KHOA CẤP CỨU - HSTC: Khớp 100% DWG sát tường Đông X=17.10, né hoàn toàn Thang 1, P. Đồ dơ & WC Tây
       KCC: {
         maKhoaPhong: 'KCC',
         daGiac: [
-          [X1 + 0.5, YG + 0.5],
-          [X4 - 0.3, YG + 0.5],
-          [X4 - 0.3, 36.2],
-          [X1 + 0.5, 36.2],
+          [0.55, 5.15],
+          [17.1, 5.15],
+          [17.1, 41.7],
+          [0.55, 41.7],
         ],
-        tamNhan: [8.6, 21.0],
+        tamNhan: [8.8, 22.0],
         nhomMau: 'lam-sang',
-        vachNoiBo: [
-          { x1: X1 + 0.8, y1: 17.0, x2: X4 - 0.5, y2: 17.0, cao: 2.1, day: 0.34, loai: 'vach-ngan' },
-          { x1: X1 + 0.8, y1: 27.0, x2: X4 - 0.5, y2: 27.0, cao: 2.1, day: 0.34, loai: 'vach-ngan' },
+        phongCon: [
+          { nhan: 'P. Hồi sức tích cực (10G)', x: 10.6, y: 8.4 },
+          { nhan: 'P. Cấp cứu (15G)', x: 10.8, y: 22.0 },
+          { nhan: 'P. Sơ cứu - Phân loại', x: 4.8, y: 25.4 },
+          { nhan: 'Quầy Tiếp nhận', x: 7.8, y: 34.8 },
+          { nhan: 'P. Cách ly · BS · TK', x: 8.8, y: 39.6 },
         ],
         noiThat: [
-          { loai: 'giuong-benh', x: 3.0, y: 8.5, w: 3.4, h: 1.8 },
-          { loai: 'giuong-benh', x: 10.2, y: 8.5, w: 3.4, h: 1.8 },
-          { loai: 'giuong-benh', x: 3.0, y: 12.6, w: 3.4, h: 1.8 },
-          { loai: 'giuong-benh', x: 10.2, y: 12.6, w: 3.4, h: 1.8 },
-          { loai: 'giuong-benh', x: 3.0, y: 20.5, w: 3.4, h: 1.8 },
-          { loai: 'giuong-benh', x: 10.2, y: 20.5, w: 3.4, h: 1.8 },
-          { loai: 'quay-le-tan', x: 3.2, y: 30.8, w: 6.4, h: 2.0 },
+          { loai: 'giuong-benh', x: 2.8, y: 8.4, w: 3.2, h: 1.6 },
+          { loai: 'giuong-benh', x: 10.2, y: 8.4, w: 3.2, h: 1.6 },
+          { loai: 'giuong-benh', x: 2.8, y: 20.5, w: 3.2, h: 1.6 },
+          { loai: 'giuong-benh', x: 10.2, y: 20.5, w: 3.2, h: 1.6 },
+          { loai: 'quay-le-tan', x: 4.2, y: 33.4, w: 6.2, h: 1.8 },
         ],
       },
+      // KHOA KHÁM BỆNH KHU 1: Bám sát tường P. Khám 6–8 & P. Khám 1–5 + P. Tiếp nhận ngoại trú, khoét sạch WC Tây
       KKB: {
         maKhoaPhong: 'KKB',
         daGiac: [
-          [X1 + 0.5, 37.6],
-          [X5 - 0.3, 37.6],
-          [X5 - 0.3, YA - 0.5],
-          [X1 + 0.5, YA - 0.5],
+          [7.15, 41.8],
+          [17.15, 41.8],
+          [17.15, 46.8],
+          [19.85, 46.8],
+          [19.85, 52.3],
+          [0.55, 52.3],
+          [0.55, 45.8],
+          [7.15, 45.8],
         ],
-        tamNhan: [10.4, 45.2],
+        tamNhan: [10.8, 47.8],
         nhomMau: 'lam-sang',
-        vachNoiBo: taoDayPhongDoc(X1 + 0.8, X5 - 0.5, 43.2, YA - 0.8, 3, 2.0),
+        phongCon: [
+          { nhan: 'P. Khám 6–8', x: 12.0, y: 43.8 },
+          { nhan: 'P. Khám 1–5 · Tiếp nhận', x: 10.5, y: 50.2 },
+        ],
         noiThat: [
-          { loai: 'ban-lab', x: 2.6, y: 47.4, w: 3.2, h: 1.8 },
-          { loai: 'ban-lab', x: 8.8, y: 47.4, w: 3.2, h: 1.8 },
-          { loai: 'ban-lab', x: 15.0, y: 47.4, w: 3.2, h: 1.8 },
+          { loai: 'ban-lab', x: 2.6, y: 49.4, w: 2.6, h: 1.5 },
+          { loai: 'ban-lab', x: 8.8, y: 49.4, w: 2.6, h: 1.5 },
+          { loai: 'ban-lab', x: 15.0, y: 49.4, w: 2.6, h: 1.5 },
         ],
       },
+      // KHOA CHẨN ĐOÁN HÌNH ẢNH: Sát tường P. MRI, CT, X-Quang 1–3, P. Trưởng khoa, P. Hành chánh (dừng 9.75) & P. Kỹ thuật (54.78)
       CDHA: {
         maKhoaPhong: 'CDHA',
         daGiac: [
-          [X5 + 0.4, YG + 0.5],
-          [X9 - 0.3, YG + 0.5],
-          [X9 - 0.3, 22.0],
-          [X5 + 0.4, 22.0],
+          [22.5, 5.15],
+          [58.45, 5.15],
+          [58.45, 9.75],
+          [51.4, 9.75],
+          [51.4, 18.15],
+          [54.78, 18.15],
+          [54.78, 21.15],
+          [22.5, 21.15],
         ],
-        tamNhan: [35.8, 13.8],
+        tamNhan: [38.0, 13.8],
         nhomMau: 'can-lam-sang',
-        vachNoiBo: taoDayPhongDoc(X5 + 0.8, X9 - 0.5, YG + 0.8, 21.8, 4, 2.2),
+        phongCon: [
+          { nhan: 'P. MRI · Đọc phim', x: 30.8, y: 7.4 },
+          { nhan: 'P. TK · Hành chánh CĐHA', x: 52.8, y: 7.4 },
+          { nhan: 'P. CT · X-Quang 1–3', x: 41.2, y: 18.2 },
+        ],
         noiThat: [
-          { loai: 'may-cdha', x: 23.2, y: 10.6, w: 4.4, h: 3.4 },
-          { loai: 'may-cdha', x: 31.0, y: 10.6, w: 4.4, h: 3.4 },
-          { loai: 'may-cdha', x: 38.8, y: 10.6, w: 4.4, h: 3.4 },
-          { loai: 'may-cdha', x: 45.6, y: 10.6, w: 4.0, h: 3.2 },
+          { loai: 'may-cdha', x: 28.0, y: 8.2, w: 4.2, h: 3.0 },
+          { loai: 'may-cdha', x: 29.8, y: 16.2, w: 3.6, h: 2.8 },
+          { loai: 'may-cdha', x: 39.2, y: 16.2, w: 3.0, h: 2.6 },
+          { loai: 'may-cdha', x: 43.8, y: 16.2, w: 3.0, h: 2.6 },
+          { loai: 'may-cdha', x: 47.8, y: 16.2, w: 2.8, h: 2.6 },
         ],
       },
+      // NHÀ THUỐC · QUẦY PHÁT THUỐC: Hình chữ L sát tường 42.75 & 33.65, né sạch cụm WC Nữ/Nam
       QPT: {
         maKhoaPhong: 'QPT',
         daGiac: [
-          [38.2, 33.0],
-          [51.2, 33.0],
-          [51.2, 47.5],
-          [38.2, 47.5],
+          [42.75, 27.3],
+          [54.85, 27.3],
+          [54.85, 30.65],
+          [50.45, 30.65],
+          [50.45, 45.65],
+          [33.65, 45.65],
+          [33.65, 41.45],
+          [42.75, 41.45],
         ],
-        tamNhan: [44.8, 40.5],
+        tamNhan: [46.4, 37.5],
         nhomMau: 'tiep-don',
+        phongCon: [
+          { nhan: 'Kho thuốc · Tư vấn Dược', x: 48.2, y: 29.0 },
+          { nhan: 'Nhà thuốc', x: 46.4, y: 37.5 },
+          { nhan: 'P. Pha chế', x: 38.0, y: 43.4 },
+        ],
         noiThat: [
-          // Quầy Phát thuốc 11 cửa chạy dọc Bắc–Nam quay mặt sang Đông + 2 dãy kệ thuốc sau lưng (khớp 100% tang-1.webp!)
-          { loai: 'quay-le-tan', x: 48.2, y: 34.4, w: 2.2, h: 11.8 },
-          { loai: 'ban-lab', x: 40.4, y: 35.0, w: 2.2, h: 10.6 },
-          { loai: 'ban-lab', x: 44.0, y: 35.0, w: 2.2, h: 10.6 },
+          { loai: 'quay-le-tan', x: 48.0, y: 32.8, w: 1.8, h: 11.0 },
+          { loai: 'ban-lab', x: 43.8, y: 33.4, w: 2.0, h: 9.8 },
         ],
       },
-      // Khoa TDCN & Nội soi khớp 100% t1-cdha-duoc-sanh.png: Nội soi + Hồi tỉnh (G–E) & Siêu âm 43–46, Điện tim, Điện cơ (E–D, T1.SW03.29–39), né Thang 2!
+      // KHOA TDCN & NỘI SOI: Sát tường Nội soi + Hồi tỉnh + Siêu âm 1–6 + Điện tim/GS + Điện não/cơ (né MDF, P. Họp, Phụ trợ, WC, Sảnh thang Đông)
       KNS: {
         maKhoaPhong: 'KNS',
         daGiac: [
-          [X11 + 0.4, YG + 0.5],
-          [92.2, YG + 0.5],
-          [92.2, YF + 0.4],
-          [X15 - 0.3, YF + 0.4],
-          [X15 - 0.3, 25.8],
-          [X11 + 0.4, 25.8],
-          [X11 + 0.4, 22.0],
-          [X12 + 0.1, 22.0],
-          [X12 + 0.1, 12.1],
-          [X11 + 0.4, 12.1],
+          [73.75, 6.85],
+          [82.65, 6.85],
+          [82.65, 13.75],
+          [88.35, 13.75],
+          [88.35, 20.65],
+          [92.85, 20.65],
+          [92.85, 27.6],
+          [67.85, 27.6],
+          [67.85, 20.65],
+          [73.75, 20.65],
         ],
-        tamNhan: [83.2, 15.6],
+        tamNhan: [79.8, 23.6],
         nhomMau: 'can-lam-sang',
-        vachNoiBo: [
-          ...taoDayPhongDoc(X12 + 0.2, 92.0, YG + 0.8, 19.2, 3, 2.15),
-          ...taoDayPhongDoc(X11 + 0.6, X15 - 0.5, 22.1, 25.7, 4, 2.05),
+        phongCon: [
+          { nhan: 'P. Nội soi · Hồi tỉnh', x: 79.2, y: 14.5 },
+          { nhan: 'P. Siêu âm 1–6', x: 75.2, y: 23.8 },
+          { nhan: 'Điện tim · Điện não · Cơ', x: 87.6, y: 23.8 },
         ],
         noiThat: [
-          { loai: 'giuong-benh', x: 75.6, y: 11.4, w: 3.4, h: 1.8 },
-          { loai: 'giuong-benh', x: 82.0, y: 11.4, w: 3.4, h: 1.8 },
-          { loai: 'giuong-benh', x: 87.6, y: 11.4, w: 3.4, h: 1.8 },
-          { loai: 'giuong-benh', x: 67.2, y: 23.0, w: 3.0, h: 1.6 },
-          { loai: 'giuong-benh', x: 75.0, y: 23.0, w: 3.0, h: 1.6 },
-          { loai: 'giuong-benh', x: 82.6, y: 23.0, w: 3.0, h: 1.6 },
-          { loai: 'giuong-benh', x: 90.2, y: 23.0, w: 3.0, h: 1.6 },
+          { loai: 'giuong-benh', x: 75.6, y: 8.6, w: 3.2, h: 1.6 },
+          { loai: 'giuong-benh', x: 75.6, y: 14.8, w: 3.2, h: 1.6 },
+          { loai: 'giuong-benh', x: 83.6, y: 15.2, w: 3.2, h: 1.6 },
+          { loai: 'giuong-benh', x: 70.2, y: 22.8, w: 2.8, h: 1.5 },
+          { loai: 'giuong-benh', x: 76.2, y: 22.8, w: 2.8, h: 1.5 },
+          { loai: 'giuong-benh', x: 83.4, y: 22.8, w: 2.8, h: 1.5 },
         ],
       },
-      // 1 dãy liên tiếp chuẩn thực tế & tang-1.webp (T1.SW03.15..28): Quầy Đăng ký — Quầy Tiếp nhập — Quầy Thu
+      // 1 dãy liên tiếp nằm GỌN TRONG khung quầy thật DWG `QUẦY TIẾP NHẬN BỆNH - THU TIỀN` (X = 65.30..83.30, dừng sát mặt kính Đông 83.40!)
       QDK: {
         maKhoaPhong: 'QDK',
         daGiac: [
-          [63.0, 26.6],
-          [72.8, 26.6],
-          [72.8, 33.2],
-          [63.0, 33.2],
+          [65.3, 27.8],
+          [71.3, 27.8],
+          [71.3, 31.1],
+          [65.3, 31.1],
         ],
-        tamNhan: [67.9, 30.0],
+        tamNhan: [68.3, 29.45],
         nhomMau: 'tiep-don',
-        noiThat: [{ loai: 'quay-le-tan', x: 63.8, y: 29.0, w: 8.6, h: 2.2 }],
+        noiThat: [{ loai: 'quay-le-tan', x: 65.7, y: 28.6, w: 5.2, h: 1.7 }],
       },
       QTN: {
         maKhoaPhong: 'QTN',
         daGiac: [
-          [73.2, 26.6],
-          [81.4, 26.6],
-          [81.4, 33.2],
-          [73.2, 33.2],
+          [71.4, 27.8],
+          [77.3, 27.8],
+          [77.3, 31.1],
+          [71.4, 31.1],
         ],
-        tamNhan: [77.3, 30.0],
+        tamNhan: [74.35, 29.45],
         nhomMau: 'tiep-don',
-        noiThat: [{ loai: 'quay-le-tan', x: 73.5, y: 29.0, w: 7.6, h: 2.2 }],
+        noiThat: [{ loai: 'quay-le-tan', x: 71.8, y: 28.6, w: 5.1, h: 1.7 }],
       },
       QTHU: {
         maKhoaPhong: 'QTHU',
         daGiac: [
-          [81.8, 26.6],
-          [92.6, 26.6],
-          [92.6, 33.2],
-          [81.8, 33.2],
+          [77.4, 27.8],
+          [83.3, 27.8],
+          [83.3, 31.1],
+          [77.4, 31.1],
         ],
-        tamNhan: [87.2, 30.0],
+        tamNhan: [80.35, 29.45],
         nhomMau: 'tiep-don',
-        noiThat: [{ loai: 'quay-le-tan', x: 82.1, y: 29.0, w: 9.4, h: 2.2 }],
+        noiThat: [{ loai: 'quay-le-tan', x: 77.8, y: 28.6, w: 5.1, h: 1.7 }],
       },
       QHD: {
         maKhoaPhong: 'QHD',
         daGiac: [
-          [60.2, 36.2],
-          [68.4, 36.2],
-          [68.4, 42.6],
-          [60.2, 42.6],
+          [60.55, 36.1],
+          [64.75, 36.1],
+          [64.75, 39.4],
+          [60.55, 39.4],
         ],
-        tamNhan: [64.4, 39.6],
+        tamNhan: [62.65, 37.75],
         nhomMau: 'tiep-don',
-        noiThat: [{ loai: 'quay-le-tan', x: 61.2, y: 38.4, w: 6.2, h: 2.0 }],
+        noiThat: [{ loai: 'quay-le-tan', x: 61.1, y: 36.9, w: 3.2, h: 1.6 }],
+      },
+      // KIOSK THÔNG TIN (PHÒNG CNTT): Đặt ngay cạnh Quầy Hướng dẫn tại Sảnh chính Tầng 1
+      KIOSKTT: {
+        maKhoaPhong: 'KIOSKTT',
+        khoaLienKet: {
+          maKhoa: 'PCNTT',
+          tuKhoaPhong: 'thông tin',
+          tenHienThi: 'Kiosk Thông tin (CNTT)',
+          nhanNgan: 'Kiosk Thông tin',
+          viTriMoTa: 'Sảnh chính · Cạnh Quầy Hướng dẫn',
+          tomTatPhong: 'Mini PC Kiosk tra cứu thông tin cạnh Quầy Hướng dẫn (Phòng CNTT quản lý)',
+        },
+        daGiac: [
+          [65.1, 36.6],
+          [67.9, 36.6],
+          [67.9, 39.3],
+          [65.1, 39.3],
+        ],
+        tamNhan: [66.5, 37.95],
+        nhomMau: 'ky-thuat',
+        phongCon: [{ nhan: 'Kiosk tra cứu thông tin', x: 66.5, y: 37.95 }],
+        noiThat: [{ loai: 'kiosk-boc-so', x: 65.5, y: 37.0, w: 2.0, h: 2.0, goc: 0 }],
+      },
+      // KIOSK BỐC SỐ THỨ TỰ (PHÒNG CNTT): Đúng tọa độ DWG `MÁY LẤY SỐ THỨ TỰ (76.41, 38.12)` ngay sau cửa `LỐI VÀO CHÍNH (76.21, 47.6)`
+      KIOSK: {
+        maKhoaPhong: 'KIOSK',
+        khoaLienKet: {
+          maKhoa: 'PCNTT',
+          tuKhoaPhong: 'bốc số',
+          tenHienThi: 'Kiosk Bốc số thứ tự (CNTT)',
+          nhanNgan: 'Kiosk Bốc số',
+          viTriMoTa: 'Sảnh chính · Ngay cửa Lối vào chính',
+          tomTatPhong: 'Kiosk bốc số thứ tự tự động ngay cửa Lối vào chính (Phòng CNTT quản lý)',
+        },
+        daGiac: [
+          [72.5, 40.12],
+          [76.32, 36.3],
+          [78.3, 38.28],
+          [74.48, 42.1],
+        ],
+        tamNhan: [75.4, 39.2],
+        nhomMau: 'ky-thuat',
+        phongCon: [{ nhan: 'Kiosk bốc số thứ tự', x: 75.4, y: 39.2 }],
+        noiThat: [{ loai: 'kiosk-boc-so', x: 74.3, y: 38.0, w: 2.2, h: 2.4, goc: -45 }],
       },
     },
   },
 
-  // === TẦNG 2 (Khớp 100% HETHONGMANGLAN-BVNCT-HC.pdf trang 2 & bản cập nhật 13/09/2024: XN 1–7, Nha 5–9, CSKH 9.5–10.5, IT 10.5–11.2, TCHC 12–13.3 G–F, TCKT 12–13.6 F–E, ĐD 14–15 F–E, BGĐ 12–15 E–D, Khu Khám VIP 11–14.5 E–B) ===
+  // === TẦNG 2: Khớp 100% DWG từng phòng, góc lũng Thông tầng/Lô-gia/WC, Khu VIP bám cạnh vát 45° & 15 đơn vị ===
   2: {
     thuTu: 2,
     loaiKhoi: 'khoi-de',
     daGiacSan: DA_GIAC_KHOI_DE,
     thongTang: [
-      // Ô thông tầng trái phía trên sân vườn trong nhà Tầng 1 (Trục 5–7, D–B)
+      // Ô thông tầng Tây-Bắc cạnh Thang 1 (Trục 5, G–F)
       [
-        [X5 + 0.6, YD + 0.6],
-        [X7 - 0.6, YD + 0.6],
-        [X7 - 0.6, 40.0],
-        [X5 + 0.6, 40.0],
+        [20.5, 5.2],
+        [22.4, 5.2],
+        [22.4, 12.1],
+        [20.5, 12.1],
       ],
-      // Ô thông tầng Sảnh chính (Trục 10–12, B–A — đúng bản vẽ 13/09/2024, nằm gọn phía dưới Khu Khám VIP!)
+      // Ô thông tầng trái phía trên Sân vườn Tầng 1 (Trục 5–7, D–B)
       [
-        [58.8, 45.4],
-        [76.8, 45.4],
-        [71.2, 51.4],
-        [58.8, 51.4],
+        [20.6, 28.0],
+        [33.3, 28.0],
+        [33.3, 39.8],
+        [20.6, 39.8],
+      ],
+      // Ô thông tầng lớn Sảnh chính (dưới Khu Khám VIP & né trọn Thang 5 góc Tây-Nam!)
+      [
+        [58.5, 38.9],
+        [73.6, 38.9],
+        [77.1, 42.4],
+        [67.5, 52.1],
+        [65.1, 52.1],
+        [65.1, 47.2],
+        [58.5, 47.2],
       ],
     ],
     hanhLang: [
-      // Hành lang phụ phía Bắc dải Hành chính (giữa G–F và F–E)
+      // Hành lang phụ phía Bắc dải Hành chính (Y = 9.80 .. 11.60)
       [
-        [X7, 11.2],
-        [86.6, 11.2],
-        [86.6, 12.5],
-        [X7, 12.5],
+        [45.1, 9.8],
+        [89.5, 9.8],
+        [89.5, 11.6],
+        [45.1, 11.6],
       ],
-      // Hành lang ngang chính dọc Trục E (nối XN -> Khu Hành chính -> Sảnh thang -> TCKT/ĐD/BGĐ -> Thang 3)
+      // Hành lang ngang chính chuẩn DWG (Y = 18.20 .. 20.60)
       [
-        [X5, 19.6],
-        [X15, 19.6],
-        [X15, 22.2],
-        [X5, 22.2],
+        [17.3, 18.2],
+        [96.2, 18.2],
+        [96.2, 20.6],
+        [17.3, 20.6],
       ],
-      // Hành lang dọc Trung tâm từ Sảnh thang máy xuống Khu Khám 2 & Khu Khám VIP
+      // Hành lang dọc Trung tâm nối Sảnh thang -> Khu Khám 2 & Khu VIP
       [
-        [52.6, 19.6],
-        [56.0, 19.6],
-        [56.0, YA - 0.6],
-        [52.6, YA - 0.6],
+        [54.9, 18.2],
+        [58.0, 18.2],
+        [58.0, 52.1],
+        [54.9, 52.1],
       ],
     ],
-    thangMay: THANG_MAY_CHUAN,
-    thangBo: THANG_BO_KHOI_DE,
+    thangMay: THANG_MAY_KHOI_DE,
+    thangBo: THANG_BO_T1_T2,
     tuongChinh: [
       ...taoTuongBaoTuDaGiac(DA_GIAC_KHOI_DE, 3.2, 'ngoai-kinh'),
-      // Tường hành lang Bắc (G–F) và Hành lang chính (Trục E)
-      { x1: X7, y1: 11.1, x2: 85.8, y2: 11.1, cao: 2.25, day: 0.34, loai: 'vach-ngan' },
-      { x1: X5, y1: 19.4, x2: X9, y2: 19.4, cao: 2.3, day: 0.36, loai: 'vach-ngan' },
-      { x1: X11, y1: 19.4, x2: X15, y2: 19.4, cao: 2.3, day: 0.36, loai: 'vach-ngan' },
-      // Vách chia Cánh Tây (KXN / KK3) & Hành lang giữa (KRH / KK2 | PCSKH / VIP)
-      { x1: X5, y1: 22.4, x2: X5, y2: YA, cao: 2.3, day: 0.38, loai: 'vach-ngan' },
-      { x1: 52.5, y1: 22.4, x2: 52.5, y2: YA, cao: 2.25, day: 0.34, loai: 'vach-ngan' },
-      // Tường tách cụm CSKH / IT / Ban Giám đốc với Khu Khám VIP phía Nam (chừa lối vào Tiếp tân VIP 67..73.8)
-      { x1: 56.4, y1: 30.8, x2: 66.8, y2: 30.8, cao: 2.25, day: 0.34, loai: 'vach-ngan' },
-      { x1: 74.0, y1: 30.8, x2: 95.5, y2: 30.8, cao: 2.25, day: 0.36, loai: 'vach-ngan' },
-      // Vách ngăn khu vệ sinh/kho Đông-Bắc (86..92.4) và P. Phó Giám đốc (T2.SW03.26, 87..89.6 F–E)
-      { x1: 86.0, y1: YG, x2: 86.0, y2: 11.1, cao: 2.2, day: 0.34, loai: 'vach-ngan' },
-      { x1: 87.0, y1: 12.6, x2: 87.0, y2: 19.4, cao: 2.2, day: 0.34, loai: 'vach-ngan' },
-      { x1: 89.6, y1: 12.6, x2: 89.6, y2: 19.4, cao: 2.2, day: 0.34, loai: 'vach-ngan' },
+      ...taoVachDwgTheoTang(2, 2.2, 0.22),
     ],
     chiTietCongCong: [
-      // Bàn P. Phó Giám đốc (T2.SW03.26, giữa P. TCKT và P. ĐD Trưởng trên bản vẽ CAD)
-      { loai: 'ban-hop', x: 87.3, y: 14.4, w: 2.0, h: 3.4 },
+      // Quầy Tiếp (TIẾP TÂN) ngay giữa cửa Phòng Server và vách kính Phòng KHTH (khớp ảnh thực tế)
+      { loai: 'quay-le-tan', x: 66.85, y: 20.8, w: 2.45, h: 1.35 },
+      // Bàn trực Phòng Trực lãnh đạo (ô T2-12, bên trái Phòng Điều dưỡng)
+      { loai: 'ban-lab', x: 52.35, y: 6.6, w: 2.0, h: 1.8 },
     ],
     vungKhoa: {
-      // KHOA XÉT NGHIỆM: đúng 100% chữ in CAD `KHOA XÉT NGHIỆM` Trục 1–7 · G–E (gồm Lab tự động 1–4 + Lab Vi sinh & Giải phẫu bệnh 5–7, né Thang 1)
+      // KHOA XÉT NGHIỆM: 100% DWG khoét sạch Thang 1, VS. Nữ/Nam (17.15..20.3), Thông tầng & Lô-gia (20.3..22.55)
       KXN: {
         maKhoaPhong: 'KXN',
         daGiac: [
-          [X1 + 0.4, YG + 0.4],
-          [X7 - 0.3, YG + 0.4],
-          [X7 - 0.3, 19.3],
-          [X5 + 0.25, 19.3],
-          [X5 + 0.25, 12.1],
-          [X4 - 0.15, 12.1],
-          [X4 - 0.15, 25.5],
-          [X1 + 0.4, 25.5],
+          [0.55, 5.15],
+          [17.15, 5.15],
+          [17.15, 18.25],
+          [22.55, 18.25],
+          [22.55, 5.15],
+          [33.85, 5.15],
+          [33.85, 18.95],
+          [17.25, 18.95],
+          [17.25, 24.45],
+          [0.55, 24.45],
         ],
-        tamNhan: [11.8, 15.8],
+        tamNhan: [9.5, 14.5],
         nhomMau: 'can-lam-sang',
-        vachNoiBo: [
-          { x1: X1 + 0.8, y1: 15.6, x2: X4 - 0.3, y2: 15.6, cao: 2.1, day: 0.34, loai: 'vach-ngan' },
-          { x1: X6, y1: YG + 0.6, x2: X6, y2: 19.1, cao: 2.1, day: 0.32, loai: 'vach-ngan' },
-          { x1: X5 + 0.4, y1: 12.4, x2: X7 - 0.5, y2: 12.4, cao: 2.1, day: 0.32, loai: 'vach-ngan' },
+        phongCon: [
+          { nhan: 'XN Tự động · Sinh hóa', x: 7.4, y: 12.8 },
+          { nhan: 'Lab Vi sinh · GPB', x: 28.2, y: 10.6 },
+          { nhan: 'Lấy mẫu · Đọc KQ', x: 9.8, y: 22.2 },
         ],
         noiThat: [
-          { loai: 'ban-lab', x: 2.8, y: 9.2, w: 11.4, h: 2.4 },
-          { loai: 'ban-lab', x: 2.8, y: 19.0, w: 11.4, h: 2.4 },
-          { loai: 'ban-lab', x: 21.8, y: 8.2, w: 4.2, h: 2.0 },
-          { loai: 'ban-lab', x: 28.0, y: 8.2, w: 4.2, h: 2.0 },
-          { loai: 'ban-lab', x: 21.8, y: 14.8, w: 4.2, h: 2.0 },
+          { loai: 'ban-lab', x: 2.8, y: 9.2, w: 7.0, h: 2.2 },
+          { loai: 'ban-lab', x: 2.8, y: 18.6, w: 10.0, h: 2.0 },
+          { loai: 'ban-lab', x: 23.2, y: 8.2, w: 3.4, h: 1.8 },
+          { loai: 'ban-lab', x: 28.2, y: 8.2, w: 4.0, h: 1.8 },
+          { loai: 'ban-lab', x: 23.2, y: 14.8, w: 3.4, h: 1.8 },
         ],
       },
-      // KHU KHÁM 3: Trục 1–5 · D–A (đã đổi chỗ chuẩn thực tế với Khu Khám 2)
+      // KHU KHÁM 3: P. Khám 19–36 + P. Tiếp nhận; khoét sạch cụm VS. Nữ / VS. Nam / Kho (0.55..7.15, 41.75..45.80)
       KK3: {
         maKhoaPhong: 'KK3',
         daGiac: [
-          [X1 + 0.5, 26.8],
-          [X5 - 0.3, 26.8],
-          [X5 - 0.3, YA - 0.5],
-          [X1 + 0.5, YA - 0.5],
+          [0.55, 31.1],
+          [17.15, 31.1],
+          [17.15, 46.8],
+          [19.85, 46.8],
+          [19.85, 52.3],
+          [0.55, 52.3],
+          [0.55, 45.8],
+          [7.15, 45.8],
+          [7.15, 41.75],
+          [0.55, 41.75],
         ],
-        tamNhan: [10.4, 39.8],
+        tamNhan: [11.6, 39.2],
         nhomMau: 'lam-sang',
-        vachNoiBo: [
-          ...taoDayPhongDoc(X1 + 0.8, X5 - 0.5, 27.2, 38.6, 3, 2.05),
-          ...taoDayPhongDoc(X1 + 0.8, X5 - 0.5, 41.2, YA - 0.8, 3, 2.05),
+        phongCon: [
+          { nhan: 'P. Khám 27–36', x: 8.8, y: 35.0 },
+          { nhan: 'P. Khám 24–26', x: 12.2, y: 43.8 },
+          { nhan: 'P. Khám 19–23 · Tiếp nhận', x: 10.2, y: 50.2 },
         ],
         noiThat: [
-          { loai: 'ban-lab', x: 2.8, y: 31.8, w: 3.2, h: 1.8 },
-          { loai: 'ban-lab', x: 9.2, y: 31.8, w: 3.2, h: 1.8 },
-          { loai: 'ban-lab', x: 2.8, y: 45.8, w: 3.2, h: 1.8 },
-          { loai: 'ban-lab', x: 9.2, y: 45.8, w: 3.2, h: 1.8 },
+          { loai: 'ban-lab', x: 2.8, y: 33.4, w: 2.6, h: 1.5 },
+          { loai: 'ban-lab', x: 9.2, y: 33.4, w: 2.6, h: 1.5 },
+          { loai: 'ban-lab', x: 2.8, y: 49.6, w: 2.6, h: 1.5 },
+          { loai: 'ban-lab', x: 9.2, y: 49.6, w: 2.6, h: 1.5 },
         ],
       },
-      // TRUNG TÂM NHA KHOA: đúng 100% CAD Trục 5–9 · E–D (`LABO. RĂNG GIẢ` Trục 5–7 + `P. NHA` 5 ghế Trục 7–9, T2.SW02.40)
+      // TRUNG TÂM NHA KHOA: Sát tường 25.70..44.50 kèm 2 P. Tiểu phẫu nhô dưới Trục D (khóa T2-65/66)
       KRH: {
         maKhoaPhong: 'KRH',
         daGiac: [
-          [X5 + 0.4, 22.6],
-          [52.2, 22.6],
-          [52.2, 31.0],
-          [X5 + 0.4, 31.0],
+          [25.7, 20.65],
+          [44.5, 20.65],
+          [44.5, 27.65],
+          [41.55, 27.65],
+          [41.55, 30.3],
+          [33.85, 30.3],
+          [33.85, 27.65],
+          [25.7, 27.65],
         ],
-        tamNhan: [36.4, 26.8],
+        tamNhan: [35.2, 24.6],
         nhomMau: 'lam-sang',
-        vachNoiBo: [
-          { x1: X7, y1: 22.8, x2: X7, y2: 30.8, cao: 2.1, day: 0.34, loai: 'vach-ngan' },
-          ...taoDayPhongDoc(X7 + 0.3, 52.0, 23.0, 30.6, 4, 2.0),
+        phongCon: [
+          { nhan: 'Labo Răng giả · X-Quang', x: 29.8, y: 24.4 },
+          { nhan: 'P. Nha · Tiểu phẫu', x: 38.8, y: 26.8 },
         ],
         noiThat: [
-          { loai: 'ban-lab', x: 22.4, y: 25.4, w: 8.6, h: 2.2 },
-          { loai: 'ghe-nha', x: 35.0, y: 25.6, w: 3.2, h: 1.8 },
-          { loai: 'ghe-nha', x: 39.6, y: 25.6, w: 3.2, h: 1.8 },
-          { loai: 'ghe-nha', x: 44.2, y: 25.6, w: 3.2, h: 1.8 },
-          { loai: 'quay-le-tan', x: 48.6, y: 25.4, w: 2.8, h: 2.2 },
+          { loai: 'ban-lab', x: 26.2, y: 25.0, w: 5.4, h: 1.8 },
+          { loai: 'ghe-nha', x: 35.0, y: 24.6, w: 2.6, h: 1.5 },
+          { loai: 'ghe-nha', x: 39.6, y: 24.6, w: 2.6, h: 1.5 },
         ],
       },
-      // KHU KHÁM 2: Trục 7–9.2 · D–A (đã đổi chỗ chuẩn thực tế với Khu Khám 3)
+      // KHU KHÁM 2: Bám sát tường P. VIP, P. Khám 1–2, 9–18, Tiếp nhận & Kho (né sạch cụm WC Nữ/Nam 33.65..42.45)
       KK2: {
         maKhoaPhong: 'KK2',
         daGiac: [
-          [X7 + 0.4, 32.4],
-          [52.2, 32.4],
-          [52.2, YA - 0.5],
-          [X7 + 0.4, YA - 0.5],
+          [42.45, 30.9],
+          [54.85, 30.9],
+          [54.85, 52.3],
+          [33.65, 52.3],
+          [33.65, 41.8],
+          [42.45, 41.8],
         ],
-        tamNhan: [43.0, 42.2],
+        tamNhan: [48.0, 41.5],
         nhomMau: 'lam-sang',
-        vachNoiBo: [
-          ...taoDayPhongDoc(X7 + 0.7, 52.0, 32.8, 41.2, 3, 2.05),
-          ...taoDayPhongDoc(X7 + 0.7, 52.0, 43.8, YA - 0.8, 3, 2.05),
+        phongCon: [
+          { nhan: 'P. VIP · Khám 1–2', x: 48.2, y: 32.8 },
+          { nhan: 'P. Khám 16–18', x: 46.8, y: 37.5 },
+          { nhan: 'P. Khám 9–15', x: 46.8, y: 47.0 },
         ],
         noiThat: [
-          { loai: 'ban-lab', x: 35.8, y: 36.2, w: 3.4, h: 1.8 },
-          { loai: 'ban-lab', x: 44.6, y: 36.2, w: 3.4, h: 1.8 },
-          { loai: 'ban-lab', x: 35.8, y: 47.0, w: 3.4, h: 1.8 },
-          { loai: 'ban-lab', x: 44.6, y: 47.0, w: 3.4, h: 1.8 },
+          { loai: 'ban-lab', x: 43.4, y: 35.8, w: 2.6, h: 1.5 },
+          { loai: 'ban-lab', x: 49.2, y: 35.8, w: 2.6, h: 1.5 },
+          { loai: 'ban-lab', x: 43.4, y: 49.6, w: 2.6, h: 1.5 },
+          { loai: 'ban-lab', x: 49.2, y: 49.6, w: 2.6, h: 1.5 },
         ],
       },
-      // KHỐI HÀNH CHÍNH BẮC — Trục 7–8.5 · G–F: Phòng Quản trị thiết bị - VTYT (khoang lớn 9 PC + Kho VTYT)
-      PQTTB: {
-        maKhoaPhong: 'PQTTB',
-        daGiac: [
-          [X7 + 0.4, YG + 0.4],
-          [46.6, YG + 0.4],
-          [46.6, 11.0],
-          [X7 + 0.4, 11.0],
-        ],
-        tamNhan: [40.2, 8.5],
-        nhomMau: 'ky-thuat',
-        noiThat: [{ loai: 'ban-huan-luyen', x: 36.0, y: 7.1, w: 8.6, h: 2.8 }],
-      },
-      // KHỐI HÀNH CHÍNH BẮC — Trục 7–8.5 · F–E: Phòng Phát triển dịch vụ (mặt hành lang E, đối diện Nha khoa & CSKH)
-      PKHDV: {
-        maKhoaPhong: 'PKHDV',
-        daGiac: [
-          [X7 + 0.4, 12.7],
-          [46.6, 12.7],
-          [46.6, 19.3],
-          [X7 + 0.4, 19.3],
-        ],
-        tamNhan: [40.2, 16.0],
-        nhomMau: 'hanh-chinh',
-        noiThat: [{ loai: 'ban-huan-luyen', x: 36.0, y: 14.3, w: 8.6, h: 3.4 }],
-      },
-      // KHỐI HÀNH CHÍNH BẮC — Trục 8.6–9.8 · G–F: Ban Thanh tra - Kiểm tra (`Hành chánh K. XN`, T2.SW03.42–44)
-      PTTR: {
-        maKhoaPhong: 'PTTR',
-        daGiac: [
-          [47.1, YG + 0.4],
-          [55.6, YG + 0.4],
-          [55.6, 11.0],
-          [47.1, 11.0],
-        ],
-        tamNhan: [51.4, 8.5],
-        nhomMau: 'hanh-chinh',
-        noiThat: [{ loai: 'ban-lab', x: 48.6, y: 7.4, w: 5.4, h: 2.2 }],
-      },
-      // KHỐI HÀNH CHÍNH BẮC — Trục 9.8–11 · G–F: Phòng Quản lý chất lượng (`Hành chánh K. Khám Tây`, ngay trên Sảnh thang)
-      PQLCL: {
-        maKhoaPhong: 'PQLCL',
-        daGiac: [
-          [56.1, YG + 0.4],
-          [64.3, YG + 0.4],
-          [64.3, 11.0],
-          [56.1, 11.0],
-        ],
-        tamNhan: [60.2, 8.5],
-        nhomMau: 'hanh-chinh',
-        noiThat: [{ loai: 'ban-lab', x: 57.6, y: 7.4, w: 5.2, h: 2.2 }],
-      },
-      // KHỐI HÀNH CHÍNH BẮC — Trục 11–12 · G–F: Phòng Kế hoạch tổng hợp (`Hành chánh K. Khám Đông`, T2.SW03.35–39)
-      PKHTH: {
-        maKhoaPhong: 'PKHTH',
-        daGiac: [
-          [64.8, YG + 0.4],
-          [73.4, YG + 0.4],
-          [73.4, 11.0],
-          [64.8, 11.0],
-        ],
-        tamNhan: [69.1, 8.5],
-        nhomMau: 'hanh-chinh',
-        noiThat: [{ loai: 'ban-lab', x: 66.2, y: 7.4, w: 5.8, h: 2.2 }],
-      },
-      // PHÒNG TỔ CHỨC - HÀNH CHÍNH: đúng 100% chữ in CAD `P. NHÂN SỰ` + `P. HÀNH CHÍNH QUẢN TRỊ` (Trục 12–13.3 · G–F, T2.SW03.28–34)
-      PHCQT: {
-        maKhoaPhong: 'PHCQT',
-        daGiac: [
-          [X12 + 0.2, YG + 0.4],
-          [85.6, YG + 0.4],
-          [85.6, 11.0],
-          [X12 + 0.2, 11.0],
-        ],
-        tamNhan: [79.8, 8.5],
-        nhomMau: 'hanh-chinh',
-        vachNoiBo: [
-          { x1: 79.4, y1: YG + 0.6, x2: 79.4, y2: 10.8, cao: 2.1, day: 0.32, loai: 'vach-ngan' },
-        ],
-        noiThat: [
-          { loai: 'ban-lab', x: 75.0, y: 7.4, w: 3.6, h: 2.2 },
-          { loai: 'ban-lab', x: 80.6, y: 7.4, w: 4.0, h: 2.2 },
-        ],
-      },
-      // PHÒNG TÀI CHÍNH - KẾ TOÁN: đúng 100% chữ in CAD `P. TÀI CHÍNH KẾ TOÁN` + `P. TRƯỞNG PHÒNG` + `THỦ QUỸ` (Trục 12–13.6 · F–E, T2.SW03.11–25)
-      PTCKT: {
-        maKhoaPhong: 'PTCKT',
-        daGiac: [
-          [X12 + 0.2, 12.7],
-          [86.7, 12.7],
-          [86.7, 19.3],
-          [X12 + 0.2, 19.3],
-        ],
-        tamNhan: [80.3, 16.0],
-        nhomMau: 'hanh-chinh',
-        vachNoiBo: [
-          { x1: 82.2, y1: 12.9, x2: 82.2, y2: 19.1, cao: 2.1, day: 0.32, loai: 'vach-ngan' },
-        ],
-        noiThat: [
-          { loai: 'ban-lab', x: 75.0, y: 14.0, w: 6.2, h: 1.8 },
-          { loai: 'ban-lab', x: 75.0, y: 16.8, w: 6.2, h: 1.8 },
-          { loai: 'quay-le-tan', x: 83.2, y: 15.0, w: 2.6, h: 2.4 },
-        ],
-      },
-      // PHÒNG ĐIỀU DƯỠNG: đúng 100% chữ in CAD `P. ĐD TRƯỞNG` (Trục 14–15 · F–E, T2.SW03.27, sát Thang 3)
+      // PHÒNG ĐIỀU DƯỠNG: Dải Bắc Tầng 2 giữa P. Trực lãnh đạo (T2-12) & CSKH (54.88..58.20 × 5.15..9.70, khóa T2-13)
       PDD: {
         maKhoaPhong: 'PDD',
         daGiac: [
-          [89.9, 12.7],
-          [X15 - 0.3, 12.7],
-          [X15 - 0.3, 19.3],
-          [89.9, 19.3],
+          [54.88, 5.15],
+          [58.2, 5.15],
+          [58.2, 9.7],
+          [54.88, 9.7],
         ],
-        tamNhan: [92.8, 16.0],
+        tamNhan: [56.54, 7.45],
         nhomMau: 'hanh-chinh',
-        noiThat: [{ loai: 'ban-lab', x: 91.0, y: 14.6, w: 3.6, h: 2.4 }],
+        noiThat: [{ loai: 'ban-lab', x: 55.4, y: 6.6, w: 2.3, h: 1.8 }],
       },
-      // PHÒNG CHĂM SÓC KHÁCH HÀNG: đúng 100% chữ in CAD `P. CHĂM SÓC KH.` (Trục 9.5–10.5 · E–D, T2.SW02.41–42, giữa P. Nha & P. IT)
+      // PHÒNG CHĂM SÓC KHÁCH HÀNG (cskh): Dải Bắc Tầng 2 kế Phòng Điều dưỡng (58.30..61.70 × 5.15..9.70, khóa T2-14)
       PCSKH: {
         maKhoaPhong: 'PCSKH',
         daGiac: [
-          [56.4, 22.6],
-          [61.4, 22.6],
-          [61.4, 30.6],
-          [56.4, 30.6],
+          [58.3, 5.15],
+          [61.7, 5.15],
+          [61.7, 9.7],
+          [58.3, 9.7],
         ],
-        tamNhan: [58.9, 26.6],
+        tamNhan: [60.0, 7.45],
         nhomMau: 'tiep-don',
-        noiThat: [{ loai: 'quay-le-tan', x: 57.2, y: 25.0, w: 3.4, h: 2.6 }],
+        noiThat: [{ loai: 'ban-lab', x: 58.85, y: 6.6, w: 2.3, h: 1.8 }],
       },
-      // PHÒNG CÔNG NGHỆ THÔNG TIN (IT): đúng 100% chữ in CAD `P. IT` + `P. MÁY TÍNH` + `P. SERVER` (Trục 10.5–11.2 · E–D, T2.SW02.43–44)
+      // PHÒNG PHÓ GIÁM ĐỐC (Phó GĐ): Dải Bắc Tầng 2 kế CSKH (61.85..65.10 × 5.15..9.70, khóa T2-15) liên kết sang Ban Giám đốc
+      PHOGD: {
+        maKhoaPhong: 'PHOGD',
+        khoaLienKet: {
+          maKhoa: 'PBGD',
+          tuKhoaPhong: 'phó giám đốc',
+          tenHienThi: 'Phòng Phó Giám đốc (Dải Bắc)',
+          nhanNgan: 'Phó GĐ',
+          viTriMoTa: 'Dải Hành chính Bắc · Giữa CSKH & PTDV',
+          tomTatPhong: 'Phòng làm việc Phó Giám đốc (thuộc Ban Giám đốc)',
+        },
+        daGiac: [
+          [61.85, 5.15],
+          [65.1, 5.15],
+          [65.1, 9.7],
+          [61.85, 9.7],
+        ],
+        tamNhan: [63.48, 7.45],
+        nhomMau: 'hanh-chinh',
+        noiThat: [{ loai: 'ban-hop', x: 62.35, y: 6.4, w: 2.2, h: 2.0 }],
+      },
+      // PHÒNG PHÁT TRIỂN DỊCH VỤ (PTDV): 1 phòng Dải Bắc Tầng 2 giữa Phó GĐ & Chất lượng (65.25..68.25 × 5.15..9.70, khóa T2-16)
+      PKHDV: {
+        maKhoaPhong: 'PKHDV',
+        daGiac: [
+          [65.25, 5.15],
+          [68.25, 5.15],
+          [68.25, 9.7],
+          [65.25, 9.7],
+        ],
+        tamNhan: [66.75, 7.45],
+        nhomMau: 'hanh-chinh',
+        noiThat: [{ loai: 'ban-lab', x: 65.7, y: 6.6, w: 2.1, h: 1.8 }],
+      },
+      // PHÒNG QUẢN LÝ CHẤT LƯỢNG (Chất lượng): Dải Bắc Tầng 2 (68.35..71.25 × 5.15..9.70, khóa T2-17)
+      PQLCL: {
+        maKhoaPhong: 'PQLCL',
+        daGiac: [
+          [68.35, 5.15],
+          [71.25, 5.15],
+          [71.25, 9.7],
+          [68.35, 9.7],
+        ],
+        tamNhan: [69.8, 7.45],
+        nhomMau: 'hanh-chinh',
+        noiThat: [{ loai: 'ban-lab', x: 68.75, y: 6.6, w: 2.1, h: 1.8 }],
+      },
+      // BAN THANH TRA - KIỂM TRA (Thanh tra): Dải Bắc Tầng 2 sát Tổ chức HC (71.35..74.20 × 5.15..9.70, khóa T2-18)
+      PTTR: {
+        maKhoaPhong: 'PTTR',
+        daGiac: [
+          [71.35, 5.15],
+          [74.2, 5.15],
+          [74.2, 9.7],
+          [71.35, 9.7],
+        ],
+        tamNhan: [72.78, 7.45],
+        nhomMau: 'hanh-chinh',
+        noiThat: [{ loai: 'ban-lab', x: 71.75, y: 6.6, w: 2.1, h: 1.8 }],
+      },
+      // PHÒNG TỔ CHỨC - HÀNH CHÍNH: Dải Bắc Tầng 2 (74.25..79.25 × 5.15..9.70, khóa T2-19/20)
+      PHCQT: {
+        maKhoaPhong: 'PHCQT',
+        daGiac: [
+          [74.25, 5.15],
+          [79.25, 5.15],
+          [79.25, 9.7],
+          [74.25, 9.7],
+        ],
+        tamNhan: [76.75, 7.45],
+        nhomMau: 'hanh-chinh',
+        noiThat: [{ loai: 'ban-lab', x: 75.1, y: 6.6, w: 3.3, h: 1.8 }],
+      },
+      // PHÒNG QUẢN TRỊ THIẾT BỊ - VTYT (Thiết bị): Nửa Bắc cụm phòng Đông Thang 2 (76.25..86.20 × 11.70..14.95, khóa T2-36/48)
+      PQTTB: {
+        maKhoaPhong: 'PQTTB',
+        daGiac: [
+          [76.25, 11.7],
+          [86.2, 11.7],
+          [86.2, 14.95],
+          [76.25, 14.95],
+        ],
+        tamNhan: [81.2, 13.32],
+        nhomMau: 'ky-thuat',
+        noiThat: [
+          { loai: 'ban-lab', x: 77.0, y: 12.5, w: 4.8, h: 1.7 },
+          { loai: 'ban-lab', x: 83.2, y: 12.5, w: 2.3, h: 1.7 },
+        ],
+      },
+      // PHÒNG TÀI CHÍNH - KẾ TOÁN (Kế toán): Nửa Nam mặt hành lang chính + P. Thủ quỹ (76.25..86.20 × 15.05..18.05, khóa T2-47/49)
+      PTCKT: {
+        maKhoaPhong: 'PTCKT',
+        daGiac: [
+          [76.25, 15.05],
+          [86.2, 15.05],
+          [86.2, 18.05],
+          [76.25, 18.05],
+        ],
+        tamNhan: [81.2, 16.55],
+        nhomMau: 'hanh-chinh',
+        phongCon: [
+          { nhan: 'Kế toán · Thủ quỹ', x: 81.2, y: 16.55 },
+        ],
+        noiThat: [
+          { loai: 'ban-lab', x: 77.0, y: 15.7, w: 4.8, h: 1.7 },
+          { loai: 'quay-le-tan', x: 83.2, y: 15.5, w: 2.2, h: 1.9 },
+        ],
+      },
+      // BAN GIÁM ĐỐC (PHÍA BẮC HÀNH LANG ĐÔNG): Ô đối diện Phòng Giám đốc (89.25..92.80 × 11.75..18.05, khóa T2-50/51)
+      BGDDONG: {
+        maKhoaPhong: 'BGDDONG',
+        khoaLienKet: {
+          maKhoa: 'PBGD',
+          tuKhoaPhong: 'phó giám đốc',
+          tenHienThi: 'Ban Giám đốc (P. Phó GĐ Đông)',
+          nhanNgan: 'Ban GĐ',
+          viTriMoTa: 'Cánh Phải · Đối diện Phòng Giám đốc',
+          tomTatPhong: 'Phòng làm việc Ban Giám đốc / Phó Giám đốc (T2-50, T2-51)',
+        },
+        daGiac: [
+          [89.25, 11.75],
+          [92.8, 11.75],
+          [92.8, 18.05],
+          [89.25, 18.05],
+        ],
+        tamNhan: [91.02, 14.5],
+        nhomMau: 'hanh-chinh',
+        noiThat: [{ loai: 'ban-hop', x: 89.8, y: 12.9, w: 2.2, h: 2.6 }],
+      },
+      // PHÒNG TRUYỀN THÔNG (P TRUYỀN THÔNG): Sát bên trái Phòng CNTT/Server (58.10..61.60 × 20.65..27.60, khóa T2-67/68)
+      PTT: {
+        maKhoaPhong: 'PTT',
+        daGiac: [
+          [58.1, 20.65],
+          [61.6, 20.65],
+          [61.6, 27.6],
+          [58.1, 27.6],
+        ],
+        tamNhan: [59.85, 24.15],
+        nhomMau: 'hanh-chinh',
+        phongCon: [{ nhan: 'P. Truyền thông', x: 59.85, y: 24.15 }],
+        noiThat: [{ loai: 'ban-lab', x: 58.6, y: 22.8, w: 2.4, h: 2.8 }],
+      },
+      // PHÒNG CÔNG NGHỆ THÔNG TIN (IT) & PHÒNG SERVER: Thực tế ô P. Chuẩn bị góc Khu VIP (63.0..65.15 × 27.65..31.75, khóa T2-137) là P. CNTT, qua cửa EXIT là Phòng Server (61.7..65.15 × 20.65..27.65, khóa T2-69/70); né sạch VS Nam/Nữ & Khu VIP
       PCNTT: {
         maKhoaPhong: 'PCNTT',
         daGiac: [
-          [61.8, 22.6],
-          [66.8, 22.6],
-          [66.8, 30.6],
-          [61.8, 30.6],
+          [61.7, 20.65],
+          [65.15, 20.65],
+          [65.15, 31.75],
+          [63.0, 31.75],
+          [63.0, 27.65],
+          [61.7, 27.65],
         ],
-        tamNhan: [64.3, 26.6],
+        tamNhan: [63.5, 25.8],
         nhomMau: 'ky-thuat',
-        vachNoiBo: [
-          { x1: 62.0, y1: 26.6, x2: 66.6, y2: 26.6, cao: 2.1, day: 0.3, loai: 'vach-ngan' },
+        phongCon: [
+          { nhan: 'P. Server (T2-69/70)', x: 63.45, y: 23.8 },
+          { nhan: 'P. CNTT (T2-137)', x: 64.1, y: 29.8 },
         ],
         noiThat: [
-          { loai: 'ban-lab', x: 62.6, y: 23.6, w: 3.4, h: 2.0 },
-          { loai: 'tu-server', x: 62.6, y: 27.6, w: 3.4, h: 2.0 },
+          { loai: 'tu-server', x: 62.1, y: 21.5, w: 2.5, h: 1.7 },
+          { loai: 'tu-server', x: 62.1, y: 24.9, w: 2.5, h: 1.7 },
+          { loai: 'ban-lab', x: 63.3, y: 28.5, w: 1.5, h: 2.5 },
         ],
       },
-      // BAN GIÁM ĐỐC: đúng 100% chữ in CAD `P. HỌP` (T2.SW03.03) + `P. GIÁM ĐỐC` (T2.SW03.06) + `P. PHÓ GIÁM ĐỐC` (T2.SW03.07) — Trục 12–15 · E–D!
+      // PHÒNG KẾ HOẠCH TỔNG HỢP: Thực tế nằm ngay sát Quầy Tiếp (vách kính 69.55..73.55 × 20.65..27.60, khóa T2-74) cạnh Ban Giám đốc
+      PKHTH: {
+        maKhoaPhong: 'PKHTH',
+        daGiac: [
+          [69.55, 20.65],
+          [73.55, 20.65],
+          [73.55, 27.6],
+          [69.55, 27.6],
+        ],
+        tamNhan: [71.55, 24.15],
+        nhomMau: 'hanh-chinh',
+        phongCon: [{ nhan: 'P. Kế hoạch Tổng hợp', x: 71.55, y: 24.15 }],
+        noiThat: [{ loai: 'ban-lab', x: 70.1, y: 22.8, w: 2.8, h: 2.8 }],
+      },
+      // BAN GIÁM ĐỐC: Sát tường 73.75..92.85 × 20.65..27.60 (Phòng họp 73.75..83.15 + P. Giám đốc 83.25..89.20 + P. Phó GĐ 89.30..92.85)
       PBGD: {
         maKhoaPhong: 'PBGD',
         daGiac: [
-          [X12 + 0.3, 22.6],
-          [X15 - 0.3, 22.6],
-          [X15 - 0.3, 30.6],
-          [X12 + 0.3, 30.6],
+          [73.75, 20.65],
+          [92.85, 20.65],
+          [92.85, 27.6],
+          [73.75, 27.6],
         ],
-        tamNhan: [84.8, 26.6],
+        tamNhan: [88.5, 23.9],
         nhomMau: 'hanh-chinh',
-        vachNoiBo: [
-          { x1: X13, y1: 22.8, x2: X13, y2: 30.4, cao: 2.2, day: 0.34, loai: 'vach-ngan' },
-          { x1: X14, y1: 22.8, x2: X14, y2: 30.4, cao: 2.2, day: 0.34, loai: 'vach-ngan' },
+        phongCon: [
+          { nhan: 'Phòng họp', x: 78.4, y: 24.2 },
+          { nhan: 'P. Giám đốc', x: 86.2, y: 24.2 },
+          { nhan: 'P. Phó GĐ', x: 91.0, y: 24.2 },
         ],
         noiThat: [
-          { loai: 'ban-hop', x: 75.6, y: 24.4, w: 5.6, h: 3.6 },
-          { loai: 'ban-hop', x: 84.0, y: 24.8, w: 4.0, h: 3.0 },
-          { loai: 'ban-hop', x: 90.4, y: 24.8, w: 4.0, h: 3.0 },
+          { loai: 'ban-hop', x: 75.4, y: 22.6, w: 5.8, h: 3.2 },
+          { loai: 'ban-hop', x: 84.2, y: 22.8, w: 3.6, h: 2.8 },
+          { loai: 'ban-hop', x: 89.8, y: 22.8, w: 2.4, h: 2.8 },
         ],
       },
-      // KHU KHÁM BỆNH VIP: đúng 100% chữ in CAD Trục 11–14.5 · E–B (`TIẾP TÂN`, `P. TIẾP KHÁCH`, `P. LẤY MẪU XN`, `KHU CHỜ KHÁM VIP`, 6 `P. KHÁM VIP`, `P. TƯ VẤN`) — nhấn mở thẳng Khu Phòng VIP 1–6 (KK2)!
+      // KHU KHÁM BỆNH VIP: Đa giác 8 đỉnh chuẩn 100% DWG (bám tường Đông 83.30, 3 phòng P. Tư vấn chéo 45° xuống 77.37, 42.28, khoét sạch VS/P. Chuẩn bị & né Thông tầng!)
       KHUVIP: {
         maKhoaPhong: 'KHUVIP',
         khoaLienKet: {
@@ -1254,217 +1445,243 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           tuKhoaPhong: 'vip',
           tenHienThi: 'Khu Khám Bệnh VIP (Phòng VIP 1–6)',
           nhanNgan: 'Khu VIP',
+          viTriMoTa: 'Cánh Phải · Mặt tiền Đông-Nam',
+          tomTatPhong: 'Phòng VIP 1–6 · Tiếp tân & Khu chờ VIP',
         },
         daGiac: [
-          [67.2, 22.6],
-          [73.6, 22.6],
-          [73.6, 31.1],
-          [95.3, 31.1],
-          [81.8, 44.6],
-          [56.6, 44.6],
-          [56.6, 31.1],
-          [67.2, 31.1],
+          [65.2, 27.75],
+          [83.3, 27.75],
+          [83.3, 36.55],
+          [77.37, 42.28],
+          [73.7, 38.7],
+          [58.15, 38.7],
+          [58.15, 31.85],
+          [65.2, 31.85],
         ],
-        tamNhan: [74.6, 37.8],
+        tamNhan: [71.5, 35.0],
         nhomMau: 'tiep-don',
-        vachNoiBo: [
-          // Vách ngăn Tiếp tân VIP & P. Tiếp khách (Trục 11–12 · E–D)
-          { x1: 70.4, y1: 22.8, x2: 70.4, y2: 30.8, cao: 2.1, day: 0.32, loai: 'vach-ngan' },
-          // Dãy 4 Phòng khám VIP dọc Trục D–C (T2.SW03.01, .02, .04, .05) & P. Lấy mẫu XN (T2.SW02.46)
-          { x1: 66.8, y1: 31.3, x2: 66.8, y2: 36.6, cao: 2.1, day: 0.32, loai: 'vach-ngan' },
-          { x1: 72.2, y1: 31.3, x2: 72.2, y2: 36.6, cao: 2.1, day: 0.32, loai: 'vach-ngan' },
-          { x1: 77.6, y1: 31.3, x2: 77.6, y2: 36.6, cao: 2.1, day: 0.32, loai: 'vach-ngan' },
-          { x1: 83.4, y1: 31.3, x2: 83.4, y2: 36.6, cao: 2.1, day: 0.32, loai: 'vach-ngan' },
-          { x1: 66.8, y1: 36.6, x2: 83.4, y2: 36.6, cao: 2.05, day: 0.32, loai: 'vach-ngan' },
+        phongCon: [
+          { nhan: 'Lấy mẫu XN · P. VIP', x: 74.0, y: 29.8 },
+          { nhan: 'Khu chờ VIP', x: 67.8, y: 35.6 },
+          { nhan: 'P. Tư vấn VIP', x: 79.4, y: 36.2 },
         ],
         noiThat: [
-          { loai: 'quay-le-tan', x: 67.8, y: 24.2, w: 2.2, h: 4.4 },
-          { loai: 'ban-hop', x: 70.9, y: 24.8, w: 2.2, h: 3.4 },
-          { loai: 'quay-le-tan', x: 58.0, y: 38.6, w: 5.2, h: 1.8 },
-          { loai: 'ghe-cho', x: 67.4, y: 39.8, w: 7.6, h: 2.2 },
-          { loai: 'ban-lab', x: 68.0, y: 32.8, w: 3.0, h: 1.6 },
-          { loai: 'ban-lab', x: 73.4, y: 32.8, w: 3.0, h: 1.6 },
-          { loai: 'ban-lab', x: 78.8, y: 32.8, w: 3.0, h: 1.6 },
-          { loai: 'ban-lab', x: 84.4, y: 33.4, w: 3.2, h: 1.6, goc: -45 },
+          { loai: 'quay-le-tan', x: 60.2, y: 34.8, w: 4.8, h: 1.7 },
+          { loai: 'ghe-cho', x: 67.4, y: 34.6, w: 6.4, h: 2.0 },
+          { loai: 'ban-lab', x: 67.4, y: 29.0, w: 2.0, h: 1.5 },
+          { loai: 'ban-lab', x: 71.2, y: 29.0, w: 2.0, h: 1.5 },
+          { loai: 'ban-lab', x: 75.0, y: 29.0, w: 2.0, h: 1.5 },
+          { loai: 'ban-lab', x: 79.4, y: 29.0, w: 2.0, h: 1.5 },
         ],
       },
     },
-    nhanKhuVucSan: [],
+    nhanKhuVucSan: [
+      { nhan: 'TRỰC LÃNH ĐẠO', x: 53.36, y: 7.45 },
+      { nhan: 'PHÒNG HỌP', x: 78.4, y: 26.2 },
+      { nhan: 'THÔNG TẦNG', x: 65.8, y: 44.0 },
+    ],
   },
 
-  // === TẦNG 3 (Khớp 100% tang-3.webp: 8 Phòng mổ, KSNK, Khoa Dược giật cấp Trục 12, Sản phụ khoa, Sân thượng Pergola) ===
+  // === TẦNG 3: Khớp 100% DWG từng góc lũng, 9 Phòng mổ, Khoa Dược, Sản phụ khoa, Sân thượng bắt đầu từ Trục 11 ===
   3: {
     thuTu: 3,
     loaiKhoi: 'chuyen-tiep',
     daGiacSan: DA_GIAC_TANG_3,
     sanThuong: [
-      // Sân thượng lớn mặt Nam-Đông bao quanh 2 cánh chữ V + giàn pergola dọc Trục A–B
+      // Sân thượng lớn mặt Nam-Đông ôm chuẩn 2 mũi cánh chữ V & góc lũng Đông-Nam Khối đế
       {
         loai: 'vuon-cay',
         daGiac: [
-          [X7, 28.2],
-          [47.0, 41.6],
-          [X9, 38.8],
-          [X11, 38.8],
-          [69.2, 41.6],
-          [X13, 28.2],
-          [99.0, 28.2],
-          [74.85, YA],
-          [X7, YA],
+          [33.6, 27.9],
+          [46.74, 41.55],
+          [47.74, 41.55],
+          [51.48, 37.35],
+          [52.28, 38.25],
+          [64.38, 38.25],
+          [65.17, 37.35],
+          [68.92, 41.55],
+          [69.92, 41.55],
+          [83.05, 27.9],
+          [83.4, 27.9],
+          [83.4, 36.57],
+          [67.55, 52.45],
+          [33.6, 52.45],
         ],
       },
-      // Sân lát phía sau giật cấp Trục 12..15 (G–F khớp tang-3.webp!)
+      // Sân lát phía Bắc giật cấp bắt đầu đúng tại Trục 11 (X = 65.25 .. 89.65, G–F)
       {
         loai: 'san-lat',
         daGiac: [
-          [X12 + 0.3, YG + 0.2],
-          [92.4, YG + 0.2],
-          [92.4, YF - 0.2],
-          [X12 + 0.3, YF - 0.2],
+          [65.25, 5.1],
+          [89.65, 5.1],
+          [89.65, 11.55],
+          [73.75, 11.55],
+          [73.75, 11.15],
+          [65.25, 11.15],
         ],
       },
     ],
     thongTang: [
+      // Ô thông tầng Tây-Bắc cạnh Thang 1
+      [
+        [20.5, 5.1],
+        [22.4, 5.1],
+        [22.4, 12.1],
+        [20.5, 12.1],
+      ],
       // Ô thông tầng lớn Trục 5–7, D–B
       [
-        [X5 + 0.5, YD + 0.5],
-        [X7 - 0.5, YD + 0.5],
-        [X7 - 0.5, 40.2],
-        [X5 + 0.5, 40.2],
+        [20.6, 28.0],
+        [33.3, 28.0],
+        [33.3, 39.8],
+        [20.6, 39.8],
       ],
     ],
     hanhLang: [
       [
-        [X5, 19.6],
-        [X15, 19.6],
-        [X15, 22.0],
-        [X5, 22.0],
+        [20.45, 18.2],
+        [96.2, 18.2],
+        [96.2, 20.6],
+        [20.45, 20.6],
       ],
     ],
-    thangMay: THANG_MAY_CHUAN,
-    thangBo: THANG_BO_KHOI_DE,
+    thangMay: THANG_MAY_KHOI_DE,
+    thangBo: THANG_BO_T3,
     tuongChinh: [
       ...taoTuongBaoTuDaGiac(DA_GIAC_TANG_3, 3.1, 'ngoai-kinh'),
-      { x1: X5, y1: 19.4, x2: X9, y2: 19.4, cao: 2.25, day: 0.36, loai: 'vach-ngan' },
-      { x1: X11, y1: 19.4, x2: X15, y2: 19.4, cao: 2.25, day: 0.36, loai: 'vach-ngan' },
-      { x1: X4, y1: YG, x2: X4, y2: YA, cao: 2.3, day: 0.4, loai: 'vach-ngan' },
-      { x1: X9, y1: 22.2, x2: X9, y2: 38.2, cao: 2.1, day: 0.34, loai: 'vach-ngan' },
-      { x1: X10, y1: 22.2, x2: X10, y2: 38.2, cao: 2.1, day: 0.34, loai: 'vach-ngan' },
-      { x1: X11, y1: 22.2, x2: X11, y2: 38.2, cao: 2.1, day: 0.34, loai: 'vach-ngan' },
+      ...taoVachDwgTheoTang(3, 2.2, 0.22),
     ],
     chiTietCongCong: [
-      // Khu Thân nhân chờ (Trục 10.5–12, G–F đúng bản vẽ t3-duoc-san.png)
-      { loai: 'ghe-cho', x: 63.0, y: 7.6, w: 9.2, h: 2.2 },
-      // Giàn pergola lấy sáng & 5 bồn cây tròn đúng bản vẽ tang-3.webp
-      { loai: 'gian-hoa', x: 35.0, y: 47.0, w: 38.0, h: 4.4 },
-      { loai: 'cay-xanh', x: 38.0, y: 42.2, w: 3.6, h: 3.6 },
-      { loai: 'cay-xanh', x: 46.5, y: 44.2, w: 3.6, h: 3.6 },
-      { loai: 'cay-xanh', x: 56.5, y: 44.2, w: 3.8, h: 3.8 },
-      { loai: 'cay-xanh', x: 66.5, y: 44.2, w: 3.6, h: 3.6 },
-      { loai: 'cay-xanh', x: 76.5, y: 40.5, w: 3.6, h: 3.6 },
+      // Khu Thân nhân chờ (Trục 10–11, G–F)
+      { loai: 'ghe-cho', x: 59.2, y: 7.4, w: 5.2, h: 1.8 },
+      // Giàn pergola lấy sáng & 5 bồn cây sân thượng Nam
+      { loai: 'gian-hoa', x: 35.0, y: 47.0, w: 31.0, h: 4.2 },
+      { loai: 'cay-xanh', x: 38.0, y: 42.2, w: 3.4, h: 3.4 },
+      { loai: 'cay-xanh', x: 46.5, y: 44.2, w: 3.4, h: 3.4 },
+      { loai: 'cay-xanh', x: 56.5, y: 44.2, w: 3.6, h: 3.6 },
+      { loai: 'cay-xanh', x: 66.5, y: 44.2, w: 3.4, h: 3.4 },
+      { loai: 'cay-xanh', x: 75.5, y: 38.5, w: 3.4, h: 3.4 },
     ],
     nhanKhuVucSan: [
-      { nhan: 'THÂN NHÂN CHỜ', x: 67.6, y: 8.8 },
-      { nhan: 'SÂN THƯỢNG', x: 58.1, y: 48.2 },
+      { nhan: 'THÂN NHÂN CHỜ', x: 61.8, y: 8.6 },
+      { nhan: 'TIẾP LIỆU THANH TRÙNG', x: 9.5, y: 49.0 },
+      { nhan: 'P. HỘI CHẨN', x: 29.8, y: 50.1 },
+      { nhan: 'SÂN THƯỢNG', x: 56.8, y: 48.2 },
     ],
     vungKhoa: {
-      // KHOA PHẪU THUẬT - GMHS: 8 Phòng mổ (Trục 1–4) + P. Chuẩn bị mổ (Trục 5–9, F–E) + Hành chính GMHS (Trục 7–10, E–C) — khớp 100% t3-duoc-san.png!
+      // KHOA PHẪU THUẬT - GMHS: 100% DWG khoét sạch Thang 1, Thông tầng, Lô-gia (17.05..22.55) & cụm VS/T.Đồ (49.00..51.45), khớp mũi chữ V + P. Kỹ thuật
       KGM: {
         maKhoaPhong: 'KGM',
         daGiac: [
-          [X1 + 0.5, YG + 0.5],
-          [X4 - 0.3, YG + 0.5],
-          [X4 - 0.3, 19.3],
-          [X5 + 0.3, 19.3],
-          [X5 + 0.3, 12.5],
-          [X9 - 0.3, 12.5],
-          [X9 - 0.3, 19.3],
-          [X10 - 0.2, 22.3],
-          [X10 - 0.2, 38.2],
-          [X9, 38.2],
-          [47.0, 40.8],
-          [X7, 27.4],
-          [X4 - 0.3, 27.4],
-          [X4 - 0.3, 45.2],
-          [X1 + 0.5, 45.2],
+          [0.55, 5.05],
+          [17.05, 5.05],
+          [17.05, 18.25],
+          [22.55, 18.25],
+          [22.55, 11.75],
+          [49.0, 11.75],
+          [49.0, 20.65],
+          [58.2, 20.65],
+          [58.2, 38.0],
+          [52.3, 38.0],
+          [52.3, 37.2],
+          [51.48, 37.2],
+          [47.74, 41.35],
+          [46.78, 41.35],
+          [46.78, 40.92],
+          [33.6, 27.65],
+          [18.6, 27.65],
+          [18.6, 45.45],
+          [0.55, 45.45],
         ],
-        tamNhan: [10.8, 25.0],
+        tamNhan: [11.0, 24.0],
         nhomMau: 'can-lam-sang',
-        vachNoiBo: [
-          { x1: 8.6, y1: YG + 0.8, x2: 8.6, y2: 44.8, cao: 2.15, day: 0.34, loai: 'vach-ngan' },
-          { x1: X1 + 0.8, y1: 15.6, x2: X4 - 0.5, y2: 15.6, cao: 2.15, day: 0.34, loai: 'vach-ngan' },
-          { x1: X1 + 0.8, y1: 25.6, x2: X4 - 0.5, y2: 25.6, cao: 2.15, day: 0.34, loai: 'vach-ngan' },
-          { x1: X1 + 0.8, y1: 35.6, x2: X4 - 0.5, y2: 35.6, cao: 2.15, day: 0.34, loai: 'vach-ngan' },
+        phongCon: [
+          { nhan: 'Phòng mổ 1–3', x: 9.2, y: 10.2 },
+          { nhan: 'Phòng mổ 4–9', x: 9.2, y: 34.6 },
+          { nhan: 'P. Chuẩn bị mổ · HL', x: 39.2, y: 15.0 },
+          { nhan: 'P. Hồi tỉnh', x: 29.8, y: 24.1 },
+          { nhan: 'Hành chánh GMHS', x: 44.5, y: 33.4 },
         ],
         noiThat: [
-          // Đủ 8 Phòng mổ áp lực dương (PM 2..9) xếp 2 cột × 4 hàng khớp 100% tang-3.webp!
-          { loai: 'ban-mo', x: 2.6, y: 9.2, w: 3.8, h: 2.8 },
-          { loai: 'ban-mo', x: 10.4, y: 9.2, w: 3.8, h: 2.8 },
-          { loai: 'ban-mo', x: 2.6, y: 19.2, w: 3.8, h: 2.8 },
-          { loai: 'ban-mo', x: 10.4, y: 19.2, w: 3.8, h: 2.8 },
-          { loai: 'ban-mo', x: 2.6, y: 29.2, w: 3.8, h: 2.8 },
-          { loai: 'ban-mo', x: 10.4, y: 29.2, w: 3.8, h: 2.8 },
-          { loai: 'ban-mo', x: 2.6, y: 39.0, w: 3.8, h: 2.8 },
-          { loai: 'ban-mo', x: 10.4, y: 39.0, w: 3.8, h: 2.8 },
-          // P. Chuẩn bị mổ (Trục 5–9, F–E) & P. Hồi tỉnh / Hành chính GMHS
-          { loai: 'giuong-benh', x: 24.0, y: 14.8, w: 3.4, h: 1.8 },
-          { loai: 'giuong-benh', x: 31.8, y: 14.8, w: 3.4, h: 1.8 },
-          { loai: 'giuong-benh', x: 39.6, y: 14.8, w: 3.4, h: 1.8 },
-          { loai: 'quay-le-tan', x: 39.8, y: 24.6, w: 4.8, h: 2.0 },
+          // Đủ 9 Phòng mổ áp lực dương (PM 1..9) khớp 100% DWG
+          { loai: 'ban-mo', x: 14.4, y: 7.4, w: 2.2, h: 1.8 },
+          { loai: 'ban-mo', x: 2.6, y: 9.2, w: 3.4, h: 2.4 },
+          { loai: 'ban-mo', x: 2.6, y: 14.8, w: 3.4, h: 2.4 },
+          { loai: 'ban-mo', x: 2.6, y: 22.8, w: 3.4, h: 2.4 },
+          { loai: 'ban-mo', x: 10.4, y: 22.8, w: 3.4, h: 2.4 },
+          { loai: 'ban-mo', x: 2.6, y: 31.8, w: 3.4, h: 2.4 },
+          { loai: 'ban-mo', x: 10.4, y: 31.8, w: 3.4, h: 2.4 },
+          { loai: 'ban-mo', x: 2.6, y: 40.2, w: 3.4, h: 2.4 },
+          { loai: 'ban-mo', x: 10.4, y: 40.2, w: 3.4, h: 2.4 },
+          { loai: 'giuong-benh', x: 24.0, y: 14.8, w: 3.2, h: 1.6 },
+          { loai: 'giuong-benh', x: 31.8, y: 14.8, w: 3.2, h: 1.6 },
+          { loai: 'giuong-benh', x: 39.6, y: 14.8, w: 3.2, h: 1.6 },
+          { loai: 'quay-le-tan', x: 39.8, y: 24.6, w: 4.4, h: 1.8 },
         ],
       },
-      // KHOA DƯỢC: đúng 100% t3-duoc-san.png Trục 5–10.5 · G–F (Kho chẵn, Kho lẻ, P. Hành chính & Cấp phát thuốc)
+      // KHOA DƯỢC: Sát tường 30.55..58.55 × 5.05..9.70 (Kho chẵn, Kho lẻ, P. Hành chánh, P. Cấp phát thuốc)
       KDU: {
         maKhoaPhong: 'KDU',
         daGiac: [
-          [X5 + 0.4, YG + 0.5],
-          [61.8, YG + 0.5],
-          [61.8, 12.0],
-          [X5 + 0.4, 12.0],
+          [30.55, 5.05],
+          [58.55, 5.05],
+          [58.55, 9.7],
+          [30.55, 9.7],
         ],
-        tamNhan: [41.2, 8.8],
+        tamNhan: [44.6, 7.45],
         nhomMau: 'can-lam-sang',
-        vachNoiBo: taoDayPhongDoc(X5 + 0.8, 61.5, YG + 0.8, 11.8, 3, 2.1),
+        phongCon: [
+          { nhan: 'Kho chẵn', x: 36.6, y: 7.45 },
+          { nhan: 'Kho lẻ', x: 47.2, y: 7.45 },
+          { nhan: 'HC · Cấp phát', x: 55.2, y: 7.45 },
+        ],
         noiThat: [
-          { loai: 'ban-lab', x: 22.8, y: 7.8, w: 7.2, h: 2.4 },
-          { loai: 'ban-lab', x: 36.2, y: 7.8, w: 7.2, h: 2.4 },
-          { loai: 'quay-le-tan', x: 50.8, y: 7.8, w: 6.4, h: 2.2 },
+          { loai: 'ban-lab', x: 32.8, y: 6.6, w: 7.6, h: 1.8 },
+          { loai: 'ban-lab', x: 44.0, y: 6.6, w: 6.2, h: 1.8 },
+          { loai: 'quay-le-tan', x: 52.2, y: 6.6, w: 5.2, h: 1.8 },
         ],
       },
-      // KHOA SẢN PHỤ KHOA: đúng 100% t3-duoc-san.png Trục 10–15 · F–C (Hành chính Sản Trục 10–11 + P. Chờ sanh, P. Sanh, Hậu sản, Trẻ sơ sinh)
+      // KHOA SẢN PHỤ KHOA: Sát tường mũi chữ V + P. Kỹ thuật, khoét sạch Thang 2 + P. Đệm & Sảnh thang Đông
       KSN: {
         maKhoaPhong: 'KSN',
         daGiac: [
-          [X11 + 0.4, YF + 0.4],
-          [X15 - 0.3, YF + 0.4],
-          [X15 - 0.3, 27.4],
-          [X13, 27.4],
-          [69.2, 40.8],
-          [X11, 38.2],
-          [X10 + 0.2, 38.2],
-          [X10 + 0.2, 22.3],
-          [X11 + 0.4, 19.4],
+          [73.75, 11.75],
+          [96.2, 11.75],
+          [96.2, 18.15],
+          [93.0, 18.15],
+          [93.0, 27.65],
+          [83.0, 27.65],
+          [69.85, 40.92],
+          [69.85, 41.35],
+          [68.95, 41.35],
+          [65.17, 37.2],
+          [64.38, 37.2],
+          [64.38, 38.0],
+          [58.45, 38.0],
+          [58.45, 20.65],
+          [73.75, 20.65],
         ],
-        tamNhan: [78.6, 24.5],
+        tamNhan: [77.5, 24.5],
         nhomMau: 'lam-sang',
-        vachNoiBo: [
-          ...taoDayPhongDoc(X12, X15 - 0.5, YF + 0.6, 19.2, 3, 2.1),
-          ...taoDayPhongDoc(X13, X15 - 0.5, 22.2, 27.2, 3, 2.1),
-          { x1: 78.2, y1: 32.2, x2: 73.0, y2: 27.0, cao: 2.1, day: 0.34, loai: 'vach-ngan' },
+        phongCon: [
+          { nhan: 'Tắm bé · Chờ sanh 1–2 · VIP', x: 84.5, y: 14.8 },
+          { nhan: 'Sơ sinh · P. Sanh 1–3', x: 86.2, y: 24.8 },
+          { nhan: 'Hậu sản · VIP', x: 74.2, y: 32.8 },
+          { nhan: 'TK · HC Sản · BS', x: 60.8, y: 27.0 },
         ],
         noiThat: [
-          { loai: 'giuong-benh', x: 75.5, y: 14.8, w: 3.4, h: 1.8 },
-          { loai: 'giuong-benh', x: 83.2, y: 14.8, w: 3.4, h: 1.8 },
-          { loai: 'giuong-benh', x: 90.2, y: 14.8, w: 3.4, h: 1.8 },
-          { loai: 'giuong-benh', x: 74.8, y: 31.8, w: 3.2, h: 1.7, goc: -45 },
-          { loai: 'giuong-benh', x: 70.6, y: 36.0, w: 3.2, h: 1.7, goc: -45 },
-          { loai: 'quay-le-tan', x: 70.4, y: 23.6, w: 4.5, h: 2.0 },
+          { loai: 'giuong-benh', x: 78.0, y: 14.8, w: 3.2, h: 1.6 },
+          { loai: 'giuong-benh', x: 85.0, y: 14.8, w: 3.2, h: 1.6 },
+          { loai: 'giuong-benh', x: 90.0, y: 14.8, w: 2.4, h: 1.6 },
+          { loai: 'giuong-benh', x: 74.8, y: 31.8, w: 3.0, h: 1.6, goc: -45 },
+          { loai: 'giuong-benh', x: 70.6, y: 36.0, w: 3.0, h: 1.6, goc: -45 },
+          { loai: 'quay-le-tan', x: 70.4, y: 22.0, w: 4.2, h: 1.7 },
         ],
       },
     },
   },
 
-  // === TẦNG 4 (Khớp 100% t4-timmach-noi.png & Bảng thang máy: Công viên Tâm linh + Cánh Trái Khoa Tim mạch & Can thiệp DSA + Cánh Phải Khoa Nội tổng quát) ===
+  // === TẦNG 4: Khớp 100% DWG (Công viên Tâm linh + 3 Lỗ thông tầng + Khoa Tim mạch DSA + Khoa Nội tổng hợp) ===
   4: {
     thuTu: 4,
     loaiKhoi: 'thap-chu-v',
@@ -1473,119 +1690,156 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
       {
         loai: 'vuon-cay',
         daGiac: [
-          [X1, YG],
-          [X4, YG],
-          [X4, 28.0],
-          [X5, 28.0],
-          [X5, 45.8],
-          [X7, 45.8],
-          [X7, YA],
-          [X1, YA],
+          [0.45, 5.05],
+          [20.25, 5.05],
+          [20.25, 10.55],
+          [16.85, 10.55],
+          [16.85, 21.25],
+          [20.25, 21.25],
+          [20.25, 45.8],
+          [33.6, 45.8],
+          [33.6, 52.45],
+          [0.45, 52.45],
         ],
       },
     ],
     thongTang: [
+      // Ô thông tầng Tây-Bắc trong khối mở rộng T4 (20.5..22.4, 5.05..11.2)
       [
-        [X5 + 0.5, YD + 0.5],
-        [X7 - 0.5, YD + 0.5],
-        [X7 - 0.5, 45.2],
-        [X5 + 0.5, 45.2],
+        [20.5, 5.05],
+        [22.4, 5.05],
+        [22.4, 11.2],
+        [20.5, 11.2],
+      ],
+      // Ô thông tầng lớn Trục 5–7, D–B
+      [
+        [20.6, 28.0],
+        [33.3, 28.0],
+        [33.3, 45.2],
+        [20.6, 45.2],
+      ],
+      // 3 Lỗ thông tầng kỹ thuật dọc trục 2–3 trên Công viên Tâm linh (đúng DWG T4)
+      [
+        [7.3, 8.6],
+        [13.6, 8.6],
+        [13.6, 14.0],
+        [7.3, 14.0],
+      ],
+      [
+        [7.3, 15.0],
+        [13.6, 15.0],
+        [13.6, 21.0],
+        [7.3, 21.0],
+      ],
+      [
+        [7.3, 22.0],
+        [13.6, 22.0],
+        [13.6, 27.4],
+        [7.3, 27.4],
       ],
     ],
     hanhLang: [
       [
-        [X5, 19.6],
-        [X15, 19.6],
-        [X15, 22.0],
-        [X5, 22.0],
+        [20.45, 18.2],
+        [96.2, 18.2],
+        [96.2, 20.6],
+        [20.45, 20.6],
       ],
     ],
     thangMay: THANG_MAY_CHUAN,
     thangBo: THANG_BO_THAP_V,
     tuongChinh: [
       ...taoTuongBaoTuDaGiac(DA_GIAC_TANG_4, 3.0, 'ngoai-kinh'),
-      { x1: X5, y1: 19.4, x2: X9, y2: 19.4, cao: 2.25, day: 0.36, loai: 'vach-ngan' },
-      { x1: X11, y1: 19.4, x2: X15, y2: 19.4, cao: 2.25, day: 0.36, loai: 'vach-ngan' },
-      { x1: X9, y1: 22.0, x2: X9, y2: 38.0, cao: 2.2, day: 0.36, loai: 'vach-ngan' },
-      { x1: X11, y1: 22.0, x2: X11, y2: 38.0, cao: 2.2, day: 0.36, loai: 'vach-ngan' },
-      { x1: X10, y1: 22.0, x2: X10, y2: 37.5, cao: 2.15, day: 0.32, loai: 'vach-ngan' },
+      ...taoVachDwgTheoTang(4, 2.18, 0.22),
     ],
     chiTietCongCong: [
-      // Khối P. Xử lý không khí & 6 bồn cây tròn Công viên Tâm linh xếp 2×3 đúng tang-4.webp!
-      { loai: 'tu-server', x: 6.5, y: 10.5, w: 7.0, h: 12.0 },
-      { loai: 'cay-xanh', x: 5.5, y: 31.0, w: 3.6, h: 3.6 },
-      { loai: 'cay-xanh', x: 13.5, y: 31.0, w: 3.6, h: 3.6 },
-      { loai: 'cay-xanh', x: 5.5, y: 39.5, w: 3.6, h: 3.6 },
-      { loai: 'cay-xanh', x: 13.5, y: 39.5, w: 3.6, h: 3.6 },
-      { loai: 'cay-xanh', x: 5.5, y: 47.8, w: 3.6, h: 3.6 },
-      { loai: 'cay-xanh', x: 13.5, y: 47.8, w: 3.6, h: 3.6 },
-      { loai: 'cay-xanh', x: 25.0, y: 48.2, w: 3.6, h: 3.6 },
+      // 7 bồn cây tròn Công viên Tâm linh đúng vị trí DWG T4
+      { loai: 'cay-xanh', x: 5.5, y: 31.0, w: 3.4, h: 3.4 },
+      { loai: 'cay-xanh', x: 14.5, y: 31.0, w: 3.4, h: 3.4 },
+      { loai: 'cay-xanh', x: 5.5, y: 39.5, w: 3.4, h: 3.4 },
+      { loai: 'cay-xanh', x: 14.5, y: 39.5, w: 3.4, h: 3.4 },
+      { loai: 'cay-xanh', x: 5.5, y: 47.8, w: 3.4, h: 3.4 },
+      { loai: 'cay-xanh', x: 14.5, y: 47.8, w: 3.4, h: 3.4 },
+      { loai: 'cay-xanh', x: 25.2, y: 48.0, w: 3.4, h: 3.4 },
     ],
     nhanKhuVucSan: [
-      { nhan: 'CÔNG VIÊN TÂM LINH', x: 10.2, y: 26.5 },
-      { nhan: 'PHÒNG CHỤP DSA', x: 46.0, y: 8.8 },
+      { nhan: 'CÔNG VIÊN TÂM LINH', x: 10.2, y: 35.5 },
+      { nhan: 'PHÒNG CHỤP DSA', x: 46.0, y: 8.6 },
     ],
     vungKhoa: {
-      // KHOA TIM MẠCH & CAN THIỆP TIM MẠCH (DSA): đúng 100% t4-timmach-noi.png & Bảng thang máy — Cánh Trái + Khối DSA phía Bắc (Trục 5–11, G–F)!
+      // KHOA TIM MẠCH & CAN THIỆP TIM MẠCH (DSA): Khoét sạch Thông tầng Tây-Bắc (20.45..22.55, 5.0..11.75), bám mũi chữ V + P. Kỹ thuật
       KTM: {
         maKhoaPhong: 'KTM',
         daGiac: [
-          [X5 + 0.4, YG + 0.5],
-          [X11 - 0.2, YG + 0.5],
-          [X11 - 0.2, 12.0],
-          [X9 - 0.3, 12.0],
-          [X9 - 0.3, 19.2],
-          [X10 - 0.2, 22.2],
-          [X10 - 0.2, 38.2],
-          [X9, 38.2],
-          [47.0, 40.8],
-          [X7, 27.4],
-          [X5 + 0.4, 27.4],
+          [22.55, 5.0],
+          [65.05, 5.0],
+          [65.05, 11.45],
+          [51.35, 11.45],
+          [51.35, 20.65],
+          [58.2, 20.65],
+          [58.2, 38.0],
+          [52.3, 38.0],
+          [52.3, 37.2],
+          [51.48, 37.2],
+          [47.74, 41.35],
+          [46.78, 41.35],
+          [46.78, 40.92],
+          [33.6, 27.65],
+          [20.45, 27.65],
+          [20.45, 11.75],
+          [22.55, 11.75],
         ],
-        tamNhan: [38.0, 24.5],
+        tamNhan: [38.5, 23.5],
         nhomMau: 'can-lam-sang',
-        vachNoiBo: [
-          ...taoDayPhongDoc(X5 + 0.8, X9 - 0.5, YG + 0.8, 19.0, 3, 2.1),
-          { x1: 38.0, y1: 32.2, x2: 43.2, y2: 27.0, cao: 2.05, day: 0.32, loai: 'vach-ngan' },
-          { x1: 42.6, y1: 36.8, x2: 47.8, y2: 31.6, cao: 2.05, day: 0.32, loai: 'vach-ngan' },
+        phongCon: [
+          { nhan: 'Phòng chụp DSA · CPU', x: 47.0, y: 8.2 },
+          { nhan: 'P. Cấp cứu · Hồi tỉnh', x: 42.0, y: 15.0 },
+          { nhan: 'P. VIP 4.1–4.4', x: 26.8, y: 24.8 },
+          { nhan: 'P. Bệnh 4.5–4.7', x: 41.6, y: 32.4 },
         ],
         noiThat: [
-          // Phòng chụp DSA C-arm (T4.SW02.01, Trục 8–9 · G–F) + P. Cấp cứu / Hồi tỉnh + Quầy ĐD Trực Tim mạch (T4.SW02.02–06)
-          { loai: 'may-cdha', x: 43.2, y: 7.4, w: 5.2, h: 3.8 },
-          { loai: 'giuong-benh', x: 22.8, y: 13.8, w: 3.4, h: 1.8 },
-          { loai: 'giuong-benh', x: 31.2, y: 13.8, w: 3.4, h: 1.8 },
-          { loai: 'giuong-benh', x: 38.0, y: 31.8, w: 3.2, h: 1.7, goc: 45 },
-          { loai: 'giuong-benh', x: 42.4, y: 36.2, w: 3.2, h: 1.7, goc: 45 },
-          { loai: 'quay-le-tan', x: 40.6, y: 22.8, w: 4.2, h: 1.8 },
+          { loai: 'may-cdha', x: 43.2, y: 7.4, w: 5.0, h: 3.4 },
+          { loai: 'giuong-benh', x: 22.8, y: 13.8, w: 3.2, h: 1.6 },
+          { loai: 'giuong-benh', x: 31.2, y: 13.8, w: 3.2, h: 1.6 },
+          { loai: 'giuong-benh', x: 38.0, y: 31.8, w: 3.0, h: 1.6, goc: 45 },
+          { loai: 'giuong-benh', x: 42.4, y: 36.2, w: 3.0, h: 1.6, goc: 45 },
+          { loai: 'quay-le-tan', x: 40.6, y: 22.8, w: 4.0, h: 1.7 },
         ],
       },
-      // KHOA NỘI TỔNG QUÁT / NỘI TỔNG HỢP: đúng 100% t4-timmach-noi.png & Bảng thang máy — Cánh Phải (Trục 10–15 · F–C)!
+      // KHOA NỘI TỔNG HỢP: Sát tường mũi chữ V + P. Kỹ thuật, khoét sạch Thang 2 + P. Đệm & Sảnh thang Đông
       KNT: {
         maKhoaPhong: 'KNT',
         daGiac: [
-          [X11 + 0.4, YF + 0.4],
-          [X15 - 0.3, YF + 0.4],
-          [X15 - 0.3, 27.4],
-          [X13, 27.4],
-          [69.2, 40.8],
-          [X11, 38.2],
-          [X10 + 0.2, 38.2],
-          [X10 + 0.2, 22.2],
-          [X11 + 0.4, 19.4],
+          [73.75, 11.75],
+          [96.2, 11.75],
+          [96.2, 18.15],
+          [93.0, 18.15],
+          [93.0, 27.65],
+          [83.0, 27.65],
+          [69.85, 40.92],
+          [69.85, 41.35],
+          [68.95, 41.35],
+          [65.17, 37.2],
+          [64.38, 37.2],
+          [64.38, 38.0],
+          [58.45, 38.0],
+          [58.45, 20.65],
+          [73.75, 20.65],
         ],
         tamNhan: [77.5, 24.5],
         nhomMau: 'lam-sang',
-        vachNoiBo: [
-          ...taoDayPhongDoc(X12, X15 - 0.5, YF + 0.6, 19.2, 3, 2.1),
-          { x1: 78.2, y1: 32.2, x2: 73.0, y2: 27.0, cao: 2.1, day: 0.32, loai: 'vach-ngan' },
+        phongCon: [
+          { nhan: 'P. Bệnh 4.16–4.17 · VIP 4.14–4.15', x: 85.2, y: 14.5 },
+          { nhan: 'P. VIP 4.11–4.13', x: 86.8, y: 24.8 },
+          { nhan: 'P. Bệnh 4.8–4.10', x: 72.8, y: 32.4 },
         ],
         noiThat: [
-          { loai: 'giuong-benh', x: 75.5, y: 14.8, w: 3.2, h: 1.7 },
-          { loai: 'giuong-benh', x: 83.2, y: 14.8, w: 3.2, h: 1.7 },
-          { loai: 'giuong-benh', x: 90.2, y: 14.8, w: 3.2, h: 1.7 },
-          { loai: 'giuong-benh', x: 74.8, y: 31.8, w: 3.2, h: 1.7, goc: -45 },
-          { loai: 'giuong-benh', x: 70.6, y: 36.0, w: 3.2, h: 1.7, goc: -45 },
-          { loai: 'quay-le-tan', x: 71.0, y: 22.8, w: 4.2, h: 1.8 },
+          { loai: 'giuong-benh', x: 75.5, y: 14.8, w: 3.0, h: 1.6 },
+          { loai: 'giuong-benh', x: 83.2, y: 14.8, w: 3.0, h: 1.6 },
+          { loai: 'giuong-benh', x: 90.2, y: 14.8, w: 3.0, h: 1.6 },
+          { loai: 'giuong-benh', x: 74.8, y: 31.8, w: 3.0, h: 1.6, goc: -45 },
+          { loai: 'giuong-benh', x: 70.6, y: 36.0, w: 3.0, h: 1.6, goc: -45 },
+          { loai: 'quay-le-tan', x: 71.0, y: 22.8, w: 4.0, h: 1.7 },
         ],
       },
     },
@@ -1613,120 +1867,118 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
     true,
   ),
 
-  // === TẦNG 8: Khoa Y học cổ truyền & PHCN (Cánh Trái) + Chủ tịch HĐT & Họp HĐQT (Trục 9–11) + Truyền thông (Cánh Phải) ===
+  // === TẦNG 8: Khớp 100% DWG từng phòng & góc lũng — YHCT (KPH), P. Chủ tịch HĐQT góc Tây (CTY), Ban Trợ lý & Họp HĐQT (BTLCC) ===
   8: {
     thuTu: 8,
     loaiKhoi: 'thap-chu-v',
     daGiacSan: DA_GIAC_THAP_CHU_V,
     hanhLang: [
       [
-        [X5, 19.6],
-        [X15, 19.6],
-        [X15, 22.0],
-        [X5, 22.0],
+        [20.45, 18.2],
+        [96.2, 18.2],
+        [96.2, 20.6],
+        [20.45, 20.6],
       ],
       [
-        [39.0, 21.8],
-        [42.4, 21.8],
-        [51.2, 30.8],
-        [48.4, 33.4],
+        [39.2, 20.6],
+        [42.6, 20.6],
+        [51.2, 29.8],
+        [48.4, 32.4],
       ],
       [
-        [73.8, 21.8],
-        [77.2, 21.8],
-        [67.8, 33.4],
-        [65.0, 30.8],
+        [74.0, 20.6],
+        [77.4, 20.6],
+        [68.0, 32.4],
+        [65.2, 29.8],
       ],
     ],
     thangMay: THANG_MAY_CHUAN,
     thangBo: THANG_BO_THAP_V,
     tuongChinh: [
       ...taoTuongBaoTuDaGiac(DA_GIAC_THAP_CHU_V, 3.0, 'ngoai-kinh'),
-      { x1: X5, y1: 19.4, x2: X9, y2: 19.4, cao: 2.2, day: 0.35, loai: 'vach-ngan' },
-      { x1: X11, y1: 19.4, x2: X15, y2: 19.4, cao: 2.2, day: 0.35, loai: 'vach-ngan' },
-      ...taoDayPhongDoc(X5, X9, YF + 0.3, 19.2, 4, 2.1),
-      ...taoDayPhongDoc(X5, X7, 22.2, YD - 0.3, 2, 2.1),
-      { x1: X9, y1: 22.0, x2: X9, y2: 38.2, cao: 2.2, day: 0.36, loai: 'vach-ngan' },
-      { x1: X11, y1: 22.0, x2: X11, y2: 38.2, cao: 2.2, day: 0.36, loai: 'vach-ngan' },
+      ...taoVachDwgTheoTang(8, 2.18, 0.22),
     ],
-    chiTietCongCong: [],
-    nhanKhuVucSan: [],
+    chiTietCongCong: [
+      { loai: 'ban-hop', x: 75.5, y: 14.0, w: 5.4, h: 2.8 },
+      { loai: 'ban-hop', x: 84.0, y: 14.0, w: 5.4, h: 2.8 },
+    ],
+    nhanKhuVucSan: [
+      { nhan: 'KHU ĐÀO TẠO · HỌP', x: 82.0, y: 15.2 },
+      { nhan: 'P. KHO LƯU TRỮ HSBA', x: 69.4, y: 37.2 },
+    ],
     vungKhoa: {
+      // KHOA YHCT & PHCN: Cánh Trái Tầng 8 bám sát mũi chữ V + P. Kỹ thuật, chừa chuẩn ô CTY (20.45..27.10, 20.70..27.65)
       KPH: {
         maKhoaPhong: 'KPH',
         daGiac: [
-          [X5 + 0.3, YF + 0.4],
-          [X9 - 0.4, YF + 0.4],
-          [X9 - 0.4, 36.2],
-          [47.0, 40.8],
-          [X7, 27.4],
-          [X5 + 0.3, 27.4],
+          [20.45, 11.75],
+          [51.35, 11.75],
+          [51.35, 20.65],
+          [52.0, 20.65],
+          [52.0, 37.2],
+          [51.48, 37.2],
+          [47.74, 41.35],
+          [46.78, 41.35],
+          [46.78, 40.92],
+          [33.6, 27.65],
+          [27.25, 27.65],
+          [27.25, 20.55],
+          [20.45, 20.55],
         ],
-        tamNhan: [37.7, 24.5],
+        tamNhan: [35.8, 15.8],
         nhomMau: 'lam-sang',
-        vachNoiBo: [
-          { x1: 38.0, y1: 32.2, x2: 43.2, y2: 27.0, cao: 2.1, day: 0.32, loai: 'vach-ngan' },
+        phongCon: [
+          { nhan: 'Khu điều trị YHCT', x: 35.2, y: 15.0 },
+          { nhan: 'P. Hành chánh · Họp', x: 49.0, y: 24.0 },
         ],
         noiThat: [
-          { loai: 'giuong-benh', x: 22.0, y: 14.0, w: 3.4, h: 1.8 },
-          { loai: 'giuong-benh', x: 29.2, y: 14.0, w: 3.4, h: 1.8 },
-          { loai: 'giuong-benh', x: 36.6, y: 14.0, w: 3.4, h: 1.8 },
-          { loai: 'ban-lab', x: 44.0, y: 14.2, w: 4.8, h: 2.2 },
-          { loai: 'quay-le-tan', x: 40.6, y: 22.8, w: 4.6, h: 1.8 },
-          { loai: 'giuong-benh', x: 37.8, y: 30.2, w: 3.0, h: 1.6, goc: 45 },
-          { loai: 'giuong-benh', x: 41.6, y: 34.0, w: 3.0, h: 1.6, goc: 45 },
+          { loai: 'giuong-benh', x: 22.0, y: 14.0, w: 3.2, h: 1.6 },
+          { loai: 'giuong-benh', x: 29.2, y: 14.0, w: 3.2, h: 1.6 },
+          { loai: 'giuong-benh', x: 36.6, y: 14.0, w: 3.2, h: 1.6 },
+          { loai: 'ban-lab', x: 44.0, y: 14.2, w: 4.4, h: 2.0 },
+          { loai: 'quay-le-tan', x: 40.6, y: 22.8, w: 4.2, h: 1.7 },
+          { loai: 'giuong-benh', x: 37.8, y: 30.2, w: 2.8, h: 1.5, goc: 45 },
+          { loai: 'giuong-benh', x: 41.6, y: 34.0, w: 2.8, h: 1.5, goc: 45 },
         ],
       },
+      // CHỦ TỊCH HỘI ĐỒNG QUẢN TRỊ / HỘI ĐỒNG TRƯỜNG: Sát tường 20.45..27.10 × 20.70..27.65 (khóa T8-24, không nhô hành lang!)
       CTY: {
         maKhoaPhong: 'CTY',
         daGiac: [
-          [X9 + 0.4, 22.4],
-          [X11 - 0.4, 22.4],
-          [X11 - 0.4, 30.2],
-          [X9 + 0.4, 30.2],
+          [20.45, 20.7],
+          [27.1, 20.7],
+          [27.1, 27.65],
+          [20.45, 27.65],
         ],
-        tamNhan: [X10, 26.3],
+        tamNhan: [23.8, 24.2],
         nhomMau: 'hanh-chinh',
-        noiThat: [{ loai: 'ban-hop', x: 54.0, y: 24.8, w: 8.2, h: 3.2 }],
+        phongCon: [{ nhan: 'P. Chủ tịch HĐQT (T8-24)', x: 23.8, y: 24.2 }],
+        noiThat: [{ loai: 'ban-hop', x: 21.8, y: 22.8, w: 4.0, h: 2.6 }],
       },
+      // BAN TRỢ LÝ CẤP CAO & PHÒNG HỌP HĐQT: Sát tường 53.55..63.08 × 20.70..37.90 (4 P. Giảng viên + P. Họp lớn, khóa T8-35..50)
       BTLCC: {
         maKhoaPhong: 'BTLCC',
         daGiac: [
-          [X9 + 0.4, 30.8],
-          [X11 - 0.4, 30.8],
-          [X11 - 0.4, 38.2],
-          [X9 + 0.4, 38.2],
+          [53.55, 20.7],
+          [63.08, 20.7],
+          [63.08, 37.9],
+          [53.55, 37.9],
         ],
-        tamNhan: [X10, 34.6],
+        tamNhan: [58.3, 29.5],
         nhomMau: 'hanh-chinh',
-        noiThat: [{ loai: 'ban-hop', x: 53.2, y: 32.8, w: 9.8, h: 3.6 }],
-      },
-      PTT: {
-        maKhoaPhong: 'PTT',
-        daGiac: [
-          [X11 + 0.4, YF + 0.4],
-          [X15 - 0.3, YF + 0.4],
-          [X15 - 0.3, 27.4],
-          [X13, 27.4],
-          [69.2, 40.8],
-          [X11 + 0.4, 36.2],
-        ],
-        tamNhan: [78.5, 24.5],
-        nhomMau: 'hanh-chinh',
-        vachNoiBo: [
-          ...taoDayPhongDoc(X12, X15 - 0.5, YF + 0.6, 19.2, 3, 2.1),
-          { x1: 78.2, y1: 32.2, x2: 73.0, y2: 27.0, cao: 2.1, day: 0.32, loai: 'vach-ngan' },
+        phongCon: [
+          { nhan: 'Ban Trợ lý · Giảng viên', x: 58.3, y: 24.2 },
+          { nhan: 'P. Họp HĐQT · HL', x: 58.3, y: 32.8 },
         ],
         noiThat: [
-          { loai: 'ban-hop', x: 75.5, y: 14.0, w: 5.8, h: 3.2 },
-          { loai: 'ban-hop', x: 84.0, y: 14.0, w: 5.8, h: 3.2 },
-          { loai: 'ban-lab', x: 71.0, y: 23.4, w: 6.4, h: 2.4 },
+          { loai: 'ban-hop', x: 54.2, y: 22.6, w: 8.2, h: 2.6 },
+          { loai: 'ban-hop', x: 54.0, y: 31.2, w: 8.6, h: 3.4 },
         ],
       },
     },
   },
 
-  // === TẦNG 9 (Khớp 100% tang-9.webp: Công viên Hải Thượng Lãn Ông Trục 4–9 + Hội trường Trục 9–11 + Căn tin/Bếp Trục 11–16 + vườn chéo phải) ===
+  // === TẦNG 9: Khớp 100% DWG — Công viên Hải Thượng Lãn Ông + Hội trường có 2 cánh thoát hiểm + Nhà hàng/Căn tin (TDD) ===
   9: {
     thuTu: 9,
     loaiKhoi: 'vuon-mai',
@@ -1736,23 +1988,26 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         loai: 'vuon-cay',
         daGiac: DA_GIAC_TANG_9_VUON_MAI,
       },
-      // Vườn chéo 45° cánh phải kế bên Hội trường (đúng bản vẽ tang-9.webp!)
+      // Vườn chéo 45° cánh phải kế bên Hội trường khớp chuẩn mũi chữ V DWG
       {
         loai: 'vuon-cay',
         daGiac: [
-          [X11 + 0.2, YD + 0.2],
-          [X13 - 0.2, YD + 0.2],
-          [69.2, 41.1],
-          [X11 + 0.2, YC],
+          [64.9, 27.9],
+          [82.8, 27.9],
+          [69.92, 41.35],
+          [68.92, 41.35],
+          [66.7, 37.25],
+          [66.7, 35.7],
+          [64.9, 34.3],
         ],
       },
     ],
     hanhLang: [
       [
-        [X9, 19.6],
-        [X15, 19.6],
-        [X15, 22.0],
-        [X9, 22.0],
+        [51.6, 18.2],
+        [96.2, 18.2],
+        [96.2, 20.6],
+        [51.6, 20.6],
       ],
     ],
     thangMay: THANG_MAY_CHUAN,
@@ -1760,150 +2015,144 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
     tuongChinh: [
       ...taoTuongBaoTuDaGiac(DA_GIAC_TANG_9_NHA, 3.3, 'ngoai-kinh'),
       ...taoTuongBaoTuDaGiac(DA_GIAC_TANG_9_VUON_MAI, 1.15, 'lan-can', [3]),
-      { x1: X11, y1: 19.4, x2: X11, y2: YD, cao: 2.3, day: 0.38, loai: 'vach-ngan' },
+      ...taoVachDwgTheoTang(9, 2.25, 0.22),
     ],
     chiTietCongCong: [
-      // Công viên Hải Thượng Lãn Ông (4 cây lớn + giàn lam dọc Trục E khớp tang-9.webp!)
-      { loai: 'gian-hoa', x: 21.5, y: 18.6, w: 28.0, h: 3.2 },
-      { loai: 'cay-xanh', x: 28.5, y: 14.5, w: 4.2, h: 4.2 },
-      { loai: 'cay-xanh', x: 43.0, y: 14.5, w: 4.2, h: 4.2 },
-      { loai: 'cay-xanh', x: 26.5, y: 24.5, w: 3.8, h: 3.8 },
-      { loai: 'cay-xanh', x: 37.5, y: 29.0, w: 4.0, h: 4.0 },
-      { loai: 'cay-xanh', x: 45.2, y: 36.2, w: 3.6, h: 3.6 },
-      { loai: 'cay-xanh', x: 70.5, y: 33.2, w: 3.4, h: 3.4 },
-      // Hội trường lớn trung tâm (đúng giữa Trục 9–11 với các dãy ghế & Sân khấu phía Nam khớp tang-9.webp!)
-      { loai: 'ghe-hoi-truong', x: 52.8, y: 23.0, w: 10.6, h: 1.7 },
-      { loai: 'ghe-hoi-truong', x: 52.8, y: 25.8, w: 10.6, h: 1.7 },
-      { loai: 'ghe-hoi-truong', x: 52.8, y: 28.6, w: 10.6, h: 1.7 },
-      { loai: 'ghe-hoi-truong', x: 52.8, y: 31.4, w: 10.6, h: 1.7 },
-      { loai: 'san-khau', x: 52.4, y: 34.8, w: 11.4, h: 3.4 },
+      // Công viên Hải Thượng Lãn Ông (đúng 4 cây lớn vườn Tây + cây vườn chéo phải DWG T9)
+      { loai: 'gian-hoa', x: 21.5, y: 18.4, w: 28.0, h: 2.8 },
+      { loai: 'cay-xanh', x: 30.8, y: 14.5, w: 3.8, h: 3.8 },
+      { loai: 'cay-xanh', x: 46.2, y: 14.5, w: 3.8, h: 3.8 },
+      { loai: 'cay-xanh', x: 26.8, y: 24.5, w: 3.6, h: 3.6 },
+      { loai: 'cay-xanh', x: 38.8, y: 29.0, w: 3.8, h: 3.8 },
+      { loai: 'cay-xanh', x: 70.5, y: 33.2, w: 3.2, h: 3.2 },
+      // Hội trường lớn trung tâm (các dãy ghế & Sân khấu sát Nam)
+      { loai: 'ghe-hoi-truong', x: 52.8, y: 23.0, w: 10.6, h: 1.6 },
+      { loai: 'ghe-hoi-truong', x: 52.8, y: 25.8, w: 10.6, h: 1.6 },
+      { loai: 'ghe-hoi-truong', x: 52.8, y: 28.6, w: 10.6, h: 1.6 },
+      { loai: 'ghe-hoi-truong', x: 52.8, y: 31.4, w: 10.6, h: 1.6 },
+      { loai: 'san-khau', x: 52.4, y: 34.8, w: 11.4, h: 2.8 },
     ],
     nhanKhuVucSan: [
       { nhan: 'CÔNG VIÊN HẢI THƯỢNG LÃN ÔNG', x: 34.5, y: 22.8 },
-      { nhan: 'HỘI TRƯỜNG', x: X10, y: 30.2 },
+      { nhan: 'HỘI TRƯỜNG', x: 58.3, y: 30.0 },
     ],
     vungKhoa: {
+      // CĂN TIN · TỔ DINH DƯỠNG: Sát tường Nhà hàng VIP, Khu Bếp, Nhà hàng & Kho (né Thang 2 & Sảnh thang Đông)
       TDD: {
         maKhoaPhong: 'TDD',
         daGiac: [
-          [X11 + 0.4, YF + 0.4],
-          [X15 - 0.3, YF + 0.4],
-          [X15 - 0.3, 27.4],
-          [X11 + 0.4, 27.4],
+          [73.75, 11.75],
+          [96.2, 11.75],
+          [96.2, 18.15],
+          [93.0, 18.15],
+          [93.0, 24.25],
+          [96.2, 24.25],
+          [96.2, 27.65],
+          [64.85, 27.65],
+          [64.85, 20.65],
+          [73.75, 20.65],
         ],
-        tamNhan: [80.2, 20.0],
+        tamNhan: [80.8, 23.2],
         nhomMau: 'ky-thuat',
-        vachNoiBo: [
-          { x1: 87.6, y1: YF + 0.6, x2: 87.6, y2: 27.2, cao: 2.2, day: 0.35, loai: 'vach-ngan' },
-          { x1: X11 + 0.6, y1: 19.4, x2: 87.6, y2: 19.4, cao: 2.1, day: 0.32, loai: 'vach-ngan' },
+        phongCon: [
+          { nhan: 'Nhà hàng VIP', x: 84.5, y: 15.2 },
+          { nhan: 'Khu Bếp', x: 92.6, y: 15.2 },
+          { nhan: 'Nhà hàng · Căn tin', x: 78.6, y: 24.0 },
         ],
         noiThat: [
-          // Nhà hàng VIP (Bắc) + Căn tin/Nhà hàng (Nam) + Khu Bếp (Đông Trục 14–15) đúng tang-9.webp!
-          { loai: 'ban-can-tin', x: 74.5, y: 14.0, w: 3.6, h: 3.6 },
-          { loai: 'ban-can-tin', x: 81.2, y: 14.0, w: 3.6, h: 3.6 },
-          { loai: 'ban-can-tin', x: 67.8, y: 22.4, w: 3.6, h: 3.6 },
-          { loai: 'ban-can-tin', x: 74.5, y: 22.4, w: 3.6, h: 3.6 },
-          { loai: 'ban-can-tin', x: 81.2, y: 22.4, w: 3.6, h: 3.6 },
-          { loai: 'ban-lab', x: 89.2, y: 14.2, w: 5.4, h: 2.6 },
-          { loai: 'quay-le-tan', x: 89.2, y: 22.4, w: 5.4, h: 2.4 },
+          { loai: 'ban-can-tin', x: 74.8, y: 14.0, w: 3.4, h: 3.2 },
+          { loai: 'ban-can-tin', x: 81.4, y: 14.0, w: 3.4, h: 3.2 },
+          { loai: 'ban-can-tin', x: 67.8, y: 22.4, w: 3.4, h: 3.2 },
+          { loai: 'ban-can-tin', x: 74.5, y: 22.4, w: 3.4, h: 3.2 },
+          { loai: 'ban-can-tin', x: 81.2, y: 22.4, w: 3.4, h: 3.2 },
+          { loai: 'ban-lab', x: 89.8, y: 14.2, w: 4.8, h: 2.4 },
+          { loai: 'quay-le-tan', x: 88.2, y: 22.4, w: 4.0, h: 2.2 },
         ],
       },
     },
   },
 
-  // === TẦNG 10 / TẦNG KỸ THUẬT: Khớp 100% bản vẽ cập nhật 13/09/2024 `tang-10.webp` (+36.450 / +36.400) ===
+  // === TẦNG 10 / TẦNG KỸ THUẬT: Khớp 100% DWG (+36.450 / +36.400) ===
   10: {
     thuTu: 10,
     loaiKhoi: 'vuon-mai',
     daGiacSan: DA_GIAC_TANG_10,
     sanThuong: [
-      // Mái tôn sóng che trên Hội trường Tầng 9 (Trục 9–11, E–C)
+      // Mái tôn sóng che trên Hội trường Tầng 9
       {
         loai: 'mai-ton',
         daGiac: [
-          [X9, YE],
-          [X11, YE],
-          [X11, 38.0],
-          [X9, 38.0],
+          [51.5, 20.85],
+          [64.75, 20.85],
+          [64.75, 38.05],
+          [51.5, 38.05],
         ],
       },
-      // Sân thượng lộ thiên (+36.400) phía trước Khu Nhà giặt, ôm quanh khối P. Quản lý (Trục 11–15, E–D)
+      // Sân thượng lộ thiên (+36.400) ôm quanh khối nhô P. Quản lý
       {
         loai: 'san-lat',
         daGiac: [
-          [X11, YE],
-          [X14, YE],
-          [X14, YE + 3.4],
-          [X15, YE + 3.4],
-          [X15, YD],
-          [X11, YD],
+          [64.85, 20.85],
+          [89.2, 20.85],
+          [89.2, 24.3],
+          [96.3, 24.3],
+          [96.3, 27.75],
+          [64.85, 27.75],
         ],
       },
-      // Mái BTCT trên nóc Thang 1 cánh Tây (Trục 4–5, F–E)
+      // Mái BTCT trên nóc Thang 1 cánh Tây (khớp hốc Thang 1 16.95..20.35)
       {
         loai: 'san-lat',
         daGiac: [
-          [X4, 11.4],
-          [X5, 11.4],
-          [X5, YE],
-          [X4, YE],
+          [16.95, 10.65],
+          [20.35, 10.65],
+          [20.35, 21.15],
+          [16.95, 21.15],
         ],
       },
     ],
     hanhLang: [
-      // Hành lang +36.450 nối Thang 2 -> Khu Nhà giặt -> P. Quản lý -> Lô-gia Thang 3
       [
-        [X11, 18.8],
-        [X15, 18.8],
-        [X15, YE - 0.15],
-        [X11, YE - 0.15],
+        [65.2, 18.2],
+        [96.2, 18.2],
+        [96.2, 20.6],
+        [65.2, 20.6],
       ],
     ],
-    thangMay: THANG_MAY_CHUAN,
+    thangMay: [{ x: 96.45, y: 21.85, w: 2.95, h: 2.15 }],
     thangBo: [
-      { x: 68.5, y: YF + 0.3, w: 4.5, h: 5.4, huong: 'doc' }, // Thang 2 (Trục 11–12)
-      { x: X15 + 0.25, y: 11.9, w: 3.0, h: 5.4, huong: 'doc' }, // Thang 3 (Trục 15–16)
+      { x: 65.4, y: 11.35, w: 8.1, h: 4.55, huong: 'doc' }, // Thang 2
+      { x: 96.45, y: 10.75, w: 3.15, h: 7.25, huong: 'doc' }, // Thang 3
     ],
     tuongChinh: [
       ...taoTuongBaoTuDaGiac(DA_GIAC_TANG_10, 3.2, 'ngoai-dac'),
-      // Lan can bao Sân thượng +36.400 (mặt Nam Trục D & mép Đông Trục 15)
-      { x1: X11, y1: YD, x2: X15, y2: YD, cao: 1.1, day: 0.26, loai: 'lan-can' },
-      { x1: X15, y1: YE + 3.4, x2: X15, y2: YD, cao: 1.1, day: 0.26, loai: 'lan-can' },
-      // Vách ngăn nội bộ khớp 100% t10-penthouse-detail.png
-      { x1: X11, y1: YF + 0.3, x2: X11, y2: YE - 0.2, cao: 2.35, day: 0.4, loai: 'vach-ngan' }, // P. Kỹ thuật thang máy | Thang 2
-      { x1: X12, y1: YF + 0.3, x2: X12, y2: 18.8, cao: 2.35, day: 0.38, loai: 'vach-ngan' }, // Thang 2 | Khu Nhà giặt
-      { x1: X12, y1: 18.8, x2: X15, y2: 18.8, cao: 2.3, day: 0.34, loai: 'vach-ngan' }, // Dọc Hành lang +36.450
-      { x1: 78.6, y1: YF + 0.3, x2: 78.6, y2: 18.8, cao: 2.2, day: 0.32, loai: 'vach-ngan' }, // Khoang nhận đồ | Khoang ủi gấp
-      { x1: 83.4, y1: YF + 0.3, x2: 83.4, y2: 18.8, cao: 2.2, day: 0.32, loai: 'vach-ngan' }, // Khoang ủi gấp | Xưởng giặt chính
-      { x1: 92.4, y1: YF + 0.3, x2: 92.4, y2: 18.8, cao: 2.25, day: 0.34, loai: 'vach-ngan' }, // Xưởng giặt | Kho hóa chất & Kho KT
-      { x1: 92.4, y1: 15.6, x2: X15, y2: 15.6, cao: 2.15, day: 0.3, loai: 'vach-ngan' }, // Kho hóa chất | Kho kỹ thuật
-      { x1: X14, y1: YE, x2: X15, y2: YE, cao: 2.2, day: 0.32, loai: 'vach-ngan' }, // Vách cửa P. Quản lý
-      { x1: X15, y1: 11.5, x2: X15, y2: YE + 3.3, cao: 2.35, day: 0.36, loai: 'vach-ngan' }, // Vách tách Thang 3 & Lô-gia
+      // Lan can bao Sân thượng +36.400
+      { x1: 64.85, y1: 27.75, x2: 96.3, y2: 27.75, cao: 1.1, day: 0.24, loai: 'lan-can' },
+      { x1: 96.3, y1: 24.3, x2: 96.3, y2: 27.75, cao: 1.1, day: 0.24, loai: 'lan-can' },
+      ...taoVachDwgTheoTang(10, 2.25, 0.22),
     ],
     chiTietCongCong: [
-      // P. Kỹ thuật thang máy (tủ điều khiển tời máy thẳng trục 6 thang máy)
-      { loai: 'tu-server', x: 55.4, y: 13.8, w: 5.4, h: 2.4 },
-      { loai: 'tu-server', x: 55.4, y: 17.2, w: 5.4, h: 2.2 },
-      // Khu Nhà giặt công nghiệp (+36.450): bàn phân loại, bàn ủi/gấp & 3 máy giặt công nghiệp + kho hóa chất
-      { loai: 'ban-lab', x: 74.6, y: 14.0, w: 3.2, h: 3.2 },
-      { loai: 'ban-hop', x: 79.4, y: 14.6, w: 3.2, h: 2.0 },
-      { loai: 'may-giat-cn', x: 84.4, y: 13.4, w: 2.3, h: 2.2 },
-      { loai: 'may-giat-cn', x: 87.2, y: 13.4, w: 2.3, h: 2.2 },
-      { loai: 'may-giat-cn', x: 89.8, y: 13.4, w: 2.2, h: 2.2 },
-      { loai: 'ban-lab', x: 84.8, y: 16.4, w: 6.4, h: 1.6 },
-      // Kho hóa chất & Kho kỹ thuật (Trục 14.5–15)
-      { loai: 'tu-server', x: 93.1, y: 13.0, w: 2.1, h: 2.0 },
-      { loai: 'tu-server', x: 93.1, y: 16.3, w: 2.1, h: 2.0 },
-      // P. Quản lý (nhô phía Nam Trục E, Trục 14–15)
-      { loai: 'ban-hop', x: 90.5, y: 22.1, w: 4.2, h: 1.6 },
+      // P. Kỹ thuật thang máy (tủ điều khiển tời máy thẳng trục 4 thang máy chính)
+      { loai: 'tu-server', x: 55.4, y: 13.6, w: 5.4, h: 2.2 },
+      { loai: 'tu-server', x: 55.4, y: 16.8, w: 5.4, h: 2.0 },
+      // Khu Nhà giặt công nghiệp (+36.450): Kho vải sạch, P. Giặt ủi, Kho hóa chất & Kho KT
+      { loai: 'ban-lab', x: 74.6, y: 13.8, w: 3.0, h: 2.8 },
+      { loai: 'ban-hop', x: 79.4, y: 14.4, w: 3.0, h: 1.8 },
+      { loai: 'may-giat-cn', x: 84.0, y: 13.2, w: 2.2, h: 2.0 },
+      { loai: 'may-giat-cn', x: 86.8, y: 13.2, w: 2.2, h: 2.0 },
+      { loai: 'may-giat-cn', x: 89.6, y: 13.2, w: 2.2, h: 2.0 },
+      { loai: 'tu-server', x: 93.8, y: 12.6, w: 2.0, h: 1.8 },
+      { loai: 'tu-server', x: 93.8, y: 15.2, w: 2.0, h: 1.8 },
+      // P. Quản lý (nhô phía Nam 89.3..93.6, 20.8..24.1)
+      { loai: 'ban-hop', x: 90.0, y: 21.8, w: 3.0, h: 1.5 },
     ],
     nhanKhuVucSan: [
-      { nhan: 'MÁI BTCT', x: 18.5, y: 16.5 },
-      { nhan: 'P. KỸ THUẬT THANG MÁY', x: X10, y: 16.5 },
-      { nhan: 'KHU NHÀ GIẶT (+36.450)', x: 84.2, y: 15.6 },
-      { nhan: 'P. QUẢN LÝ', x: 92.6, y: 23.0 },
-      { nhan: 'SÂN THƯỢNG (+36.400)', x: 76.5, y: 24.6 },
-      { nhan: 'MÁI TÔN (HỘI TRƯỜNG)', x: X10, y: 29.8 },
+      { nhan: 'MÁI BTCT', x: 18.6, y: 16.0 },
+      { nhan: 'P. KỸ THUẬT THANG MÁY', x: 58.3, y: 16.0 },
+      { nhan: 'KHU NHÀ GIẶT (+36.450)', x: 84.2, y: 15.2 },
+      { nhan: 'P. QUẢN LÝ', x: 91.5, y: 22.6 },
+      { nhan: 'SÂN THƯỢNG (+36.400)', x: 76.5, y: 24.4 },
+      { nhan: 'MÁI TÔN (HỘI TRƯỜNG)', x: 58.3, y: 29.8 },
     ],
     vungKhoa: {},
   },

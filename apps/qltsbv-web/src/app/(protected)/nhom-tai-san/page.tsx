@@ -6,8 +6,15 @@ import { Boxes, Plus } from '@/components/icons/qltsbv-icons';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
@@ -100,7 +107,10 @@ export default function NhomTaiSanPage() {
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Thêm nhóm tài sản mới</DialogTitle>
+            <DialogTitle>Thêm nhóm tài sản</DialogTitle>
+            <DialogDescription className="sr-only">
+              Nhập mã nhóm, tên nhóm và mô tả để tạo nhóm tài sản mới.
+            </DialogDescription>
           </DialogHeader>
           <form
             onSubmit={(e) => {
@@ -108,21 +118,38 @@ export default function NhomTaiSanPage() {
               if (taoMutation.isPending) return;
               taoMutation.mutate();
             }}
-            className="space-y-3"
+            className="space-y-4"
           >
-            <div>
-              <label className="mb-1 block text-xs font-medium">Mã nhóm *</label>
-              <Input required value={maNhom} onChange={(e) => setMaNhom(e.target.value)} placeholder="BO_LUU_DIEN" />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Tên nhóm *</label>
-              <Input required value={tenNhom} onChange={(e) => setTenNhom(e.target.value)} placeholder="Bộ lưu điện (UPS)" />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Mô tả</label>
-              <Input value={moTa} onChange={(e) => setMoTa(e.target.value)} />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
+            <FormSection>
+              <FormField nhan="Mã nhóm" htmlFor="nts-ma" batBuoc>
+                <Input
+                  id="nts-ma"
+                  required
+                  value={maNhom}
+                  onChange={(e) => setMaNhom(e.target.value)}
+                  placeholder="BO_LUU_DIEN"
+                  className="font-mono"
+                />
+              </FormField>
+              <FormField nhan="Tên nhóm" htmlFor="nts-ten" batBuoc>
+                <Input
+                  id="nts-ten"
+                  required
+                  value={tenNhom}
+                  onChange={(e) => setTenNhom(e.target.value)}
+                  placeholder="Bộ lưu điện (UPS)"
+                />
+              </FormField>
+              <FormField nhan="Mô tả" htmlFor="nts-mota">
+                <Input
+                  id="nts-mota"
+                  value={moTa}
+                  onChange={(e) => setMoTa(e.target.value)}
+                  placeholder="Mô tả ngắn (tùy chọn)"
+                />
+              </FormField>
+            </FormSection>
+            <FormActions>
               <Button
                 type="button"
                 variant="outline"
@@ -134,7 +161,7 @@ export default function NhomTaiSanPage() {
               <Button type="submit" dangTai={taoMutation.isPending}>
                 Lưu nhóm
               </Button>
-            </div>
+            </FormActions>
           </form>
         </DialogContent>
       </Dialog>

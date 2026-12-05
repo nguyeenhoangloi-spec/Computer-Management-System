@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { NGUOI_DUNG_QUERY_KEY, useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
@@ -246,50 +247,51 @@ function HoSoNoiDung() {
             onSubmit={(e) => {
               void doiMkForm.handleSubmit(onDoiMatKhau)(e);
             }}
-            className="max-w-md space-y-4 rounded-[var(--radius-8)] border border-[var(--border)] bg-[var(--bg-surface)] p-5"
+            className="mac-card max-w-md space-y-4 p-5"
           >
-            <div className="space-y-1.5">
-              <label htmlFor="mk-cu" className="block text-xs font-medium">
-                Mật khẩu hiện tại
-              </label>
-              <Input
-                id="mk-cu"
-                type="password"
-                autoComplete="current-password"
-                aria-invalid={Boolean(doiMkForm.formState.errors.matKhauHienTai) || undefined}
-                aria-describedby={
-                  doiMkForm.formState.errors.matKhauHienTai ? 'mk-cu-error' : undefined
-                }
-                {...doiMkForm.register('matKhauHienTai')}
-              />
-              {doiMkForm.formState.errors.matKhauHienTai ? (
-                <p id="mk-cu-error" role="alert" className="text-xs text-[var(--error)]">
-                  {doiMkForm.formState.errors.matKhauHienTai.message}
-                </p>
-              ) : null}
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="mk-moi" className="block text-xs font-medium">
-                Mật khẩu mới (tối thiểu 12 ký tự, gồm hoa, thường, số, ký tự đặc biệt)
-              </label>
-              <Input
-                id="mk-moi"
-                type="password"
-                autoComplete="new-password"
-                aria-invalid={Boolean(doiMkForm.formState.errors.matKhauMoi) || undefined}
-                aria-describedby={doiMkForm.formState.errors.matKhauMoi ? 'mk-moi-error' : undefined}
-                {...doiMkForm.register('matKhauMoi')}
-              />
-              {doiMkForm.formState.errors.matKhauMoi ? (
-                <p id="mk-moi-error" role="alert" className="text-xs text-[var(--error)]">
-                  {doiMkForm.formState.errors.matKhauMoi.message}
-                </p>
-              ) : null}
-            </div>
-            <Button type="submit" dangTai={dangDoiMatKhau}>
-              <KeyRound className="h-4 w-4" />
-              Cập nhật mật khẩu
-            </Button>
+            <FormSection tieuDe="Đổi mật khẩu">
+              <FormField
+                nhan="Mật khẩu hiện tại"
+                htmlFor="mk-cu"
+                batBuoc
+                loi={doiMkForm.formState.errors.matKhauHienTai?.message}
+                loiId="mk-cu-error"
+              >
+                <Input
+                  id="mk-cu"
+                  type="password"
+                  autoComplete="current-password"
+                  aria-invalid={Boolean(doiMkForm.formState.errors.matKhauHienTai) || undefined}
+                  aria-describedby={
+                    doiMkForm.formState.errors.matKhauHienTai ? 'mk-cu-error' : undefined
+                  }
+                  {...doiMkForm.register('matKhauHienTai')}
+                />
+              </FormField>
+              <FormField
+                nhan="Mật khẩu mới"
+                htmlFor="mk-moi"
+                batBuoc
+                loi={doiMkForm.formState.errors.matKhauMoi?.message}
+                loiId="mk-moi-error"
+              >
+                <Input
+                  id="mk-moi"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="Tối thiểu 12 ký tự (hoa, thường, số, ký tự)"
+                  aria-invalid={Boolean(doiMkForm.formState.errors.matKhauMoi) || undefined}
+                  aria-describedby={doiMkForm.formState.errors.matKhauMoi ? 'mk-moi-error' : undefined}
+                  {...doiMkForm.register('matKhauMoi')}
+                />
+              </FormField>
+            </FormSection>
+            <FormActions>
+              <Button type="submit" dangTai={dangDoiMatKhau}>
+                <KeyRound className="h-4 w-4" />
+                Cập nhật mật khẩu
+              </Button>
+            </FormActions>
           </form>
         </TabsContent>
 

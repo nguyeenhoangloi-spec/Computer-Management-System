@@ -18,9 +18,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  FormActions,
+  FormErrorBanner,
+  FormField,
+  FormSection,
+  Textarea,
+} from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
-import { cn } from '@/lib/utils';
 
 export interface ThietBiCnttFormPayload {
   thuTu?: number;
@@ -186,9 +192,6 @@ const ALL_VALIDATED_KEYS: FieldErrorKey[] = [
   'soLuongHong',
 ];
 
-const TEXTAREA_CLASS =
-  'flex w-full rounded-[var(--radius-6)] bg-[var(--bg-control)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] shadow-[var(--shadow-control)] placeholder:text-[var(--text-muted)] transition-[box-shadow,background-color] duration-200 ease-[var(--ease-apple)] hover:bg-[var(--bg-control-hover)] focus-visible:bg-[var(--bg-control-focus)] focus-visible:outline-2 focus-visible:outline-transparent focus-visible:shadow-[inset_0_0_0_2px_var(--ring-focus)] disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:shadow-[inset_0_0_0_2px_var(--error)]';
-
 function ThietBiCnttFormBody({
   itemDangSua,
   dangLuu,
@@ -275,30 +278,19 @@ function ThietBiCnttFormBody({
 
   return (
     <>
-      {loiMayChu ? (
-        <div
-          role="alert"
-          className="mb-4 rounded-[var(--radius-8)] bg-[var(--error-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--error)]"
-        >
-          {loiMayChu}
-        </div>
-      ) : null}
+      {loiMayChu ? <FormErrorBanner className="mb-4">{loiMayChu}</FormErrorBanner> : null}
 
       <form onSubmit={xuLyGuiForm} noValidate className="space-y-4">
         {/* Phần 1: Phòng QTTB - VTYT bàn giao */}
-        <section className="rounded-[var(--radius-8)] bg-[var(--bg-subtle)] p-4 space-y-3.5 [--bg-control:var(--bg-surface)] [--bg-control-hover:var(--bg-surface-hover)] [--bg-control-focus:var(--bg-surface)]">
-          <h3 className="text-xs font-semibold text-[var(--text-secondary)]">
-            Thông tin bàn giao (QTTB – VTYT)
-          </h3>
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor={`${uid}-ten`}
-              className="block text-xs font-medium text-[var(--text-primary)]"
-            >
-              Tên thiết bị <span className="text-[var(--error)]">*</span>
-            </label>
-            <textarea
+        <FormSection tieuDe="Thông tin bàn giao (QTTB – VTYT)">
+          <FormField
+            nhan="Tên thiết bị"
+            htmlFor={`${uid}-ten`}
+            batBuoc
+            loi={errors.tenThietBi}
+            loiId={`${uid}-ten-err`}
+          >
+            <Textarea
               id={`${uid}-ten`}
               ref={(el) => {
                 fieldRefs.current.tenThietBi = el;
@@ -310,20 +302,12 @@ function ThietBiCnttFormBody({
               aria-invalid={Boolean(errors.tenThietBi)}
               aria-describedby={errors.tenThietBi ? `${uid}-ten-err` : undefined}
               placeholder="Ví dụ: Máy in màu HP 8210, Bộ dụng cụ sửa chữa..."
-              className={cn(TEXTAREA_CLASS, 'min-h-[68px] resize-y')}
+              className="min-h-[68px] resize-y"
             />
-            {errors.tenThietBi ? (
-              <p id={`${uid}-ten-err`} className="text-xs text-[var(--error)]">
-                {errors.tenThietBi}
-              </p>
-            ) : null}
-          </div>
+          </FormField>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="space-y-1.5 sm:col-span-2">
-              <span className="block text-xs font-medium text-[var(--text-primary)]">
-                Nhóm thiết bị
-              </span>
+            <FormField nhan="Nhóm thiết bị" className="sm:col-span-2">
               <MacSelect
                 value={values.nhomThietBi}
                 onChange={(val) => capNhatField('nhomThietBi', val as NhomThietBiCntt)}
@@ -331,15 +315,14 @@ function ThietBiCnttFormBody({
                 ariaLabel="Nhóm thiết bị"
                 className="w-full"
               />
-            </div>
+            </FormField>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor={`${uid}-stt`}
-                className="block text-xs font-medium text-[var(--text-primary)]"
-              >
-                Số thứ tự (STT)
-              </label>
+            <FormField
+              nhan="Số thứ tự (STT)"
+              htmlFor={`${uid}-stt`}
+              loi={errors.thuTu}
+              loiId={`${uid}-stt-err`}
+            >
               <Input
                 id={`${uid}-stt`}
                 ref={(el) => {
@@ -357,84 +340,54 @@ function ThietBiCnttFormBody({
                 placeholder="Tự động"
                 className="tabular-nums"
               />
-              {errors.thuTu ? (
-                <p id={`${uid}-stt-err`} className="text-xs text-[var(--error)]">
-                  {errors.thuTu}
-                </p>
-              ) : null}
-            </div>
+            </FormField>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label
-                htmlFor={`${uid}-model`}
-                className="block text-xs font-medium text-[var(--text-primary)]"
-              >
-                Chủng loại (Model)
-              </label>
+            <FormField nhan="Chủng loại (Model)" htmlFor={`${uid}-model`}>
               <Input
                 id={`${uid}-model`}
                 value={values.model}
                 onChange={(e) => capNhatField('model', e.target.value)}
                 placeholder="Ví dụ: PowerEdge R760xs, ZK9500"
               />
-            </div>
+            </FormField>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor={`${uid}-serial`}
-                className="block text-xs font-medium text-[var(--text-primary)]"
-              >
-                Số Serial
-              </label>
+            <FormField nhan="Số Serial" htmlFor={`${uid}-serial`}>
               <Input
                 id={`${uid}-serial`}
                 value={values.serialNumber}
                 onChange={(e) => capNhatField('serialNumber', e.target.value)}
                 placeholder="Nhập số Serial (nếu có)"
               />
-            </div>
+            </FormField>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <label
-                htmlFor={`${uid}-hang`}
-                className="block text-xs font-medium text-[var(--text-primary)]"
-              >
-                Hãng sản xuất
-              </label>
+            <FormField nhan="Hãng sản xuất" htmlFor={`${uid}-hang`}>
               <Input
                 id={`${uid}-hang`}
                 value={values.hangSanXuat}
                 onChange={(e) => capNhatField('hangSanXuat', e.target.value)}
                 placeholder="Dell, Canon, HP..."
               />
-            </div>
+            </FormField>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor={`${uid}-xuatxu`}
-                className="block text-xs font-medium text-[var(--text-primary)]"
-              >
-                Xuất xứ
-              </label>
+            <FormField nhan="Xuất xứ" htmlFor={`${uid}-xuatxu`}>
               <Input
                 id={`${uid}-xuatxu`}
                 value={values.xuatXu}
                 onChange={(e) => capNhatField('xuatXu', e.target.value)}
                 placeholder="Việt Nam, Trung Quốc..."
               />
-            </div>
+            </FormField>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor={`${uid}-namsx`}
-                className="block text-xs font-medium text-[var(--text-primary)]"
-              >
-                Năm sản xuất
-              </label>
+            <FormField
+              nhan="Năm sản xuất"
+              htmlFor={`${uid}-namsx`}
+              loi={errors.namSanXuat}
+              loiId={`${uid}-namsx-err`}
+            >
               <Input
                 id={`${uid}-namsx`}
                 ref={(el) => {
@@ -452,29 +405,20 @@ function ThietBiCnttFormBody({
                 placeholder="2024"
                 className="tabular-nums"
               />
-              {errors.namSanXuat ? (
-                <p id={`${uid}-namsx-err`} className="text-xs text-[var(--error)]">
-                  {errors.namSanXuat}
-                </p>
-              ) : null}
-            </div>
+            </FormField>
           </div>
-        </section>
+        </FormSection>
 
         {/* Phần 2: Đơn vị sử dụng (Phòng CNTT) kiểm kê & theo dõi */}
-        <section className="rounded-[var(--radius-8)] bg-[var(--bg-subtle)] p-4 space-y-3.5 [--bg-control:var(--bg-surface)] [--bg-control-hover:var(--bg-surface-hover)] [--bg-control-focus:var(--bg-surface)]">
-          <h3 className="text-xs font-semibold text-[var(--text-secondary)]">
-            Kiểm kê &amp; sử dụng (Phòng CNTT)
-          </h3>
-
+        <FormSection tieuDe="Kiểm kê & sử dụng (Phòng CNTT)">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <label
-                htmlFor={`${uid}-slbg`}
-                className="block text-xs font-medium text-[var(--text-primary)]"
-              >
-                SL bàn giao <span className="text-[var(--error)]">*</span>
-              </label>
+            <FormField
+              nhan="SL bàn giao"
+              htmlFor={`${uid}-slbg`}
+              batBuoc
+              loi={errors.soLuongBanGiao}
+              loiId={`${uid}-slbg-err`}
+            >
               <Input
                 id={`${uid}-slbg`}
                 ref={(el) => {
@@ -490,20 +434,14 @@ function ThietBiCnttFormBody({
                 aria-describedby={errors.soLuongBanGiao ? `${uid}-slbg-err` : undefined}
                 className="tabular-nums"
               />
-              {errors.soLuongBanGiao ? (
-                <p id={`${uid}-slbg-err`} className="text-xs text-[var(--error)]">
-                  {errors.soLuongBanGiao}
-                </p>
-              ) : null}
-            </div>
+            </FormField>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor={`${uid}-sltt`}
-                className="block text-xs font-medium text-[var(--text-primary)]"
-              >
-                SL thực tế
-              </label>
+            <FormField
+              nhan="SL thực tế"
+              htmlFor={`${uid}-sltt`}
+              loi={errors.soLuongThucTe}
+              loiId={`${uid}-sltt-err`}
+            >
               <Input
                 id={`${uid}-sltt`}
                 ref={(el) => {
@@ -520,20 +458,15 @@ function ThietBiCnttFormBody({
                 placeholder="Chưa kiểm kê"
                 className="tabular-nums"
               />
-              {errors.soLuongThucTe ? (
-                <p id={`${uid}-sltt-err`} className="text-xs text-[var(--error)]">
-                  {errors.soLuongThucTe}
-                </p>
-              ) : null}
-            </div>
+            </FormField>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor={`${uid}-slhong`}
-                className="block text-xs font-medium text-[var(--text-primary)]"
-              >
-                SL hỏng <span className="text-[var(--error)]">*</span>
-              </label>
+            <FormField
+              nhan="SL hỏng"
+              htmlFor={`${uid}-slhong`}
+              batBuoc
+              loi={errors.soLuongHong}
+              loiId={`${uid}-slhong-err`}
+            >
               <Input
                 id={`${uid}-slhong`}
                 ref={(el) => {
@@ -549,19 +482,11 @@ function ThietBiCnttFormBody({
                 aria-describedby={errors.soLuongHong ? `${uid}-slhong-err` : undefined}
                 className="tabular-nums"
               />
-              {errors.soLuongHong ? (
-                <p id={`${uid}-slhong-err`} className="text-xs text-[var(--error)]">
-                  {errors.soLuongHong}
-                </p>
-              ) : null}
-            </div>
+            </FormField>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <span className="block text-xs font-medium text-[var(--text-primary)]">
-                Tần suất sử dụng
-              </span>
+            <FormField nhan="Tần suất sử dụng">
               <MacSelect
                 value={values.tanSuatSuDung}
                 onChange={(val) => capNhatField('tanSuatSuDung', val)}
@@ -569,50 +494,38 @@ function ThietBiCnttFormBody({
                 ariaLabel="Tần suất sử dụng"
                 className="w-full"
               />
-            </div>
+            </FormField>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor={`${uid}-phutrach`}
-                className="block text-xs font-medium text-[var(--text-primary)]"
-              >
-                Người phụ trách quản lý
-              </label>
+            <FormField nhan="Người phụ trách quản lý" htmlFor={`${uid}-phutrach`}>
               <Input
                 id={`${uid}-phutrach`}
                 value={values.nguoiPhuTrach}
                 onChange={(e) => capNhatField('nguoiPhuTrach', e.target.value)}
                 placeholder="Nhập họ tên người phụ trách"
               />
-            </div>
+            </FormField>
           </div>
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor={`${uid}-ghichu`}
-              className="block text-xs font-medium text-[var(--text-primary)]"
-            >
-              Ghi chú tình trạng / vị trí
-            </label>
-            <textarea
+          <FormField nhan="Ghi chú tình trạng / vị trí" htmlFor={`${uid}-ghichu`}>
+            <Textarea
               id={`${uid}-ghichu`}
               rows={2}
               value={values.ghiChu}
               onChange={(e) => capNhatField('ghiChu', e.target.value)}
               placeholder="Ví dụ: Đã làm biên bản sự việc, 1 máy đặt tại Kiosk bốc số..."
-              className={cn(TEXTAREA_CLASS, 'min-h-[64px] resize-y')}
+              className="min-h-[64px] resize-y"
             />
-          </div>
-        </section>
+          </FormField>
+        </FormSection>
 
-        <div className="flex flex-wrap justify-end gap-2 pt-1">
+        <FormActions>
           <Button type="button" variant="outline" disabled={dangLuu} onClick={onCancel}>
             Hủy
           </Button>
           <Button type="submit" dangTai={dangLuu}>
             {itemDangSua ? 'Lưu thay đổi' : 'Thêm thiết bị'}
           </Button>
-        </div>
+        </FormActions>
       </form>
     </>
   );

@@ -31,6 +31,7 @@ import {
   type DoanTuong3D,
   type HinhHocSanTangCad,
   type KhungThangBo,
+  type VungKhoaKienTruc,
 } from './kien-truc-tang-cad';
 
 export interface CameraKienTruc3D {
@@ -366,14 +367,14 @@ export function taoThongSoChieu(params: {
 
   if (cheDo === 'toa-nha') {
     const laBang2D = camera.pitchDeg < 14;
-    const fitW = (width * (laManHinhRong ? 0.68 : 0.86)) / 138;
-    const fitH = (height * 0.78) / lerp(88, 118, explodeT);
+    const fitW = (width * (laManHinhRong ? 0.61 : 0.86)) / 138;
+    const fitH = (height * 0.79) / lerp(86, 118, explodeT);
     baseScale = Math.min(fitW, fitH);
-    centerX = laManHinhRong ? (laBang2D ? width * 0.35 : width * 0.39) : width * 0.46;
-    centerY = lerp(height * 0.495, height * 0.49, explodeT);
-    worldCx = 42;
-    worldCy = 30;
-    worldCz = lerp(20, 32, explodeT);
+    centerX = laManHinhRong ? (laBang2D ? width * 0.33 : width * 0.345) : width * 0.46;
+    centerY = lerp(height * 0.51, height * 0.495, explodeT);
+    worldCx = 46;
+    worldCy = 31;
+    worldCz = lerp(16.8, 30.2, explodeT);
   } else if (cheDo === 'san-tang') {
     const laTangHam = thuTuTang === 0;
     const laTang10 = thuTuTang === 10;
@@ -486,18 +487,91 @@ function tinhHeSoAnhSang(nx: number, ny: number): number {
   return (nx * sunX + ny * sunY + 1) * 0.5;
 }
 
-/** Nền studio chuyển sắc tự nhiên + ánh sáng đỉnh mềm (không bệt, không ám xanh) */
-function veNenStudio(ctx: CanvasRenderingContext2D, width: number, height: number, palette: BangMauKienTruc) {
+/** Nền studio chuyển sắc tự nhiên (trời xanh nắng ấm ở nền Sáng, ánh hoàng hôn kiến trúc chiều sâu ở nền Tối) */
+function veNenStudio(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  palette: BangMauKienTruc,
+  laNgoaiThat = false,
+) {
+  if (laNgoaiThat) {
+    const sky = ctx.createLinearGradient(0, 0, 0, height);
+    if (palette.isDark) {
+      sky.addColorStop(0, '#07101b');
+      sky.addColorStop(0.46, '#0d1b29');
+      sky.addColorStop(0.82, '#101d28');
+      sky.addColorStop(1, '#081018');
+    } else {
+      sky.addColorStop(0, '#cde3f4');
+      sky.addColorStop(0.38, '#e8f2f7');
+      sky.addColorStop(0.72, '#f2f6f5');
+      sky.addColorStop(1, '#e4ede9');
+    }
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, width, height);
+
+    // Quầng nắng sáng ấm góc trên trái (Sáng) hoặc ánh trăng/chân trời dịu (Tối)
+    const sunHalo = ctx.createRadialGradient(
+      width * 0.28,
+      height * 0.16,
+      10,
+      width * 0.30,
+      height * 0.24,
+      Math.max(width, height) * 0.65,
+    );
+    if (palette.isDark) {
+      sunHalo.addColorStop(0, 'rgba(56, 189, 248, 0.11)');
+      sunHalo.addColorStop(0.48, 'rgba(14, 116, 144, 0.04)');
+      sunHalo.addColorStop(1, 'rgba(8, 16, 24, 0)');
+    } else {
+      sunHalo.addColorStop(0, 'rgba(255, 251, 236, 0.82)');
+      sunHalo.addColorStop(0.45, 'rgba(255, 255, 255, 0.36)');
+      sunHalo.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    }
+    ctx.fillStyle = sunHalo;
+    ctx.fillRect(0, 0, width, height);
+
+    // Sắc trời sáng dịu (Sáng) hoặc ánh ấm chân trời cực nhẹ (Tối) bằng gradient tan hoàn toàn, không để lại đường viền cứng
+    if (!palette.isDark) {
+      const airGlow = ctx.createRadialGradient(
+        width * 0.66,
+        height * 0.14,
+        12,
+        width * 0.66,
+        height * 0.14,
+        Math.max(width, height) * 0.34,
+      );
+      airGlow.addColorStop(0, 'rgba(255, 255, 255, 0.38)');
+      airGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = airGlow;
+      ctx.fillRect(0, 0, width, height);
+    } else {
+      const duskGlow = ctx.createRadialGradient(
+        width * 0.44,
+        height * 0.78,
+        16,
+        width * 0.44,
+        height * 0.78,
+        Math.max(width, height) * 0.56,
+      );
+      duskGlow.addColorStop(0, 'rgba(251, 191, 36, 0.06)');
+      duskGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = duskGlow;
+      ctx.fillRect(0, 0, width, height);
+    }
+    return;
+  }
   const grad = ctx.createRadialGradient(
-    width * 0.44,
-    height * 0.28,
+    width * 0.42,
+    height * 0.26,
     18,
     width * 0.5,
     height * 0.52,
-    Math.max(width, height) * 0.82,
+    Math.max(width, height) * 0.85,
   );
   grad.addColorStop(0, palette.stageBgCenter);
-  grad.addColorStop(0.55, palette.stageBgMid);
+  grad.addColorStop(0.56, palette.stageBgMid);
   grad.addColorStop(1, palette.stageBgEdge);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
@@ -511,6 +585,85 @@ type KieuMatDungToaNha =
   | 'kinh-sanh-trung-tam'
   | 'sanh-chinh-kinh-do'
   | 'logo-dnc-t9';
+
+/** Chiều cao kiến trúc thực từng tầng (m) khớp bản vẽ DWG (-3.200 -> +36.450) & ảnh thực tế Bệnh viện ĐH Nam Cần Thơ */
+const CHIEU_CAO_THUC_TANG: Record<number, number> = {
+  0: 3.4,  // Tầng Hầm (B) -3.200
+  1: 4.55, // Tầng 1 Sảnh chính & Cấp cứu
+  2: 4.15, // Tầng 2 Khám 2–3, VIP, Hành chính
+  3: 3.95, // Tầng 3 Phẫu thuật, Sản, Dược + Sân thượng Pergola
+  4: 3.55, // Tầng 4 Khối tháp chữ V
+  5: 3.55, // Tầng 5
+  6: 3.55, // Tầng 6
+  7: 3.55, // Tầng 7
+  8: 3.55, // Tầng 8
+  9: 4.25, // Tầng 9 Hội trường + Logo tròn DNC
+  10: 3.75, // Tầng 10 Nhà giặt & KT Thang máy
+};
+
+interface CaoDoTang3D {
+  zBot: number;
+  zTop: number;
+  slabThick: number;
+  namTrenChon: boolean;
+  namTren: boolean;
+}
+
+/**
+ * Tính cao độ Z đồng bộ 1:1 giữa khối 3D `veToaNha10Tang3D` và dây nhãn `tinhViTriNhanTang2D`:
+ * - Ở chế độ Tổng thể (explodeT = 0): Tầng Hầm nằm gọn đúng cốt ngầm dưới mặt sân (-3.35..0) để Tầng 1 chạm đất bằng nhà xe/đảo cọ y như ảnh thật!
+ * - Khi bật Tách tầng (explodeT -> 1) hoặc chọn Hầm: Tầng Hầm trồi rõ & các tầng phía trên tách đều mượt mà.
+ */
+function tinhCaoDoCacTangToaNha(
+  danhSachTang: TangRenderInput[],
+  explodeT: number,
+  tangChonThuTu: number | null,
+  pitchDeg: number,
+): { caoDoList: CaoDoTang3D[]; topRoofZ: number; tangChonIdx: number; flatKeepAbove: number } {
+  const tangChonIdx =
+    tangChonThuTu === null ? -1 : danhSachTang.findIndex((t) => t.thuTu === tangChonThuTu);
+  const flatKeepAbove = Math.min(1, Math.max(0, (pitchDeg - 4) / 18));
+  const explodeGap = lerp(0, 3.55, explodeT);
+
+  const caoDoList: CaoDoTang3D[] = [];
+  let zCursorAbove = lerp(0.06, 6.8, explodeT);
+
+  for (let idx = 0; idx < danhSachTang.length; idx++) {
+    const tang = danhSachTang[idx];
+    const hThuc = CHIEU_CAO_THUC_TANG[tang.thuTu] ?? 3.6;
+    const namTrenChon = tangChonIdx >= 0 && idx > tangChonIdx && tangChonIdx < danhSachTang.length - 1;
+    const namTren = explodeT < 0.5 && namTrenChon;
+    const extraGap = namTrenChon ? lerp(4.8, 0, explodeT) * flatKeepAbove : 0;
+
+    if (tang.thuTu === 0) {
+      // Tầng Hầm nằm cốt ngầm khi Tổng thể, trượt lên 0.08m khi Tách tầng
+      const zBot = lerp(-3.35, 0.08, explodeT);
+      const slabThick = lerp(3.22, 2.7, explodeT);
+      caoDoList.push({
+        zBot,
+        zTop: zBot + slabThick,
+        slabThick,
+        namTrenChon,
+        namTren,
+      });
+    } else {
+      const slabThick = lerp(hThuc - 0.14, Math.min(2.85, hThuc * 0.72), explodeT);
+      const zBot = zCursorAbove + extraGap;
+      caoDoList.push({
+        zBot,
+        zTop: zBot + slabThick,
+        slabThick,
+        namTrenChon,
+        namTren,
+      });
+      zCursorAbove += lerp(hThuc, slabThick + explodeGap, explodeT);
+    }
+  }
+
+  const last = caoDoList[caoDoList.length - 1];
+  const topRoofZ = last ? last.zTop : 38.4;
+  return { caoDoList, topRoofZ, tangChonIdx, flatKeepAbove };
+}
 
 /** Phân loại vật liệu mặt đứng thực tế của Bệnh viện ĐH Nam Cần Thơ theo từng tầng & cạnh đa giác */
 function phanLoaiMatDungToaNha(
@@ -599,79 +752,136 @@ function veMatDungKienTruc(
     const creamFill =
       light > 0.62
         ? isDark
-          ? '#b8b09c'
-          : '#f0e8d6'
+          ? '#c4bca9'
+          : '#f6f2e7'
         : light > 0.34
           ? isDark
-            ? '#928a79'
-            : '#e1d6be'
+            ? '#9d9584'
+            : '#eae2cf'
           : isDark
-            ? '#6c6659'
-            : '#cbbda2';
+            ? '#746e60'
+            : '#d4c9b2';
+    const slabBandFill =
+      light > 0.5
+        ? isDark
+          ? '#dad3c2'
+          : '#fcfaf4'
+        : isDark
+          ? '#b2aa99'
+          : '#ece5d4';
     const goldPierFill =
       light > 0.55
         ? isDark
-          ? '#a99360'
-          : '#ddc484'
+          ? '#b8a067'
+          : '#e4cc8a'
         : isDark
-          ? '#827048'
-          : '#c5aa6b';
+          ? '#8e7a4c'
+          : '#cbb16e';
     const brickFill =
       light > 0.55
         ? isDark
-          ? '#8c3a2d'
-          : '#9f4133'
+          ? '#963d2f'
+          : '#9f3e30'
         : isDark
-          ? '#6a2a20'
-          : '#7d3126';
+          ? '#6f2b21'
+          : '#7f3024';
     const winColor = options.laTangChon
       ? isDark
-        ? 'rgba(253, 214, 122, 0.85)'
+        ? 'rgba(253, 214, 122, 0.88)'
         : 'rgba(255, 240, 186, 0.96)'
       : isDark
-        ? '#1a3646'
-        : '#2b5870';
-    const winFrame = isDark ? 'rgba(226, 232, 240, 0.25)' : 'rgba(255, 255, 255, 0.55)';
+        ? '#173446'
+        : '#275973';
+    const winFrame = isDark ? 'rgba(236, 242, 248, 0.36)' : 'rgba(255, 255, 255, 0.78)';
     const h = zTop - zBot;
     const ux = dx / len;
     const uy = dy / len;
 
-    // 1. Nền tường chính (kem ngà ấm hoặc cột góc vàng cát)
+    // 1. Nền tường chính với chuyển sắc nắng đứng tự nhiên (trên bắt sáng trời, chân tường dịu AO tạo chiều sâu khối thật)
+    const wallTopColor = kieu === 'cot-goc-vang' ? goldPierFill : creamFill;
+    const wallBotColor =
+      kieu === 'cot-goc-vang'
+        ? isDark
+          ? '#75633c'
+          : '#bfa25d'
+        : light > 0.62
+          ? isDark
+            ? '#aba390'
+            : '#ebe3d0'
+          : light > 0.34
+            ? isDark
+              ? '#857e6e'
+              : '#dcd2bb'
+            : isDark
+              ? '#605a4e'
+              : '#c3b79f';
+    const wallGrad = ctx.createLinearGradient(t1.x, t1.y, b1.x, b1.y);
+    wallGrad.addColorStop(0, wallTopColor);
+    wallGrad.addColorStop(1, wallBotColor);
     veDaGiac2D(
       ctx,
       [b1, b2, t2, t1],
-      kieu === 'cot-goc-vang' ? goldPierFill : creamFill,
-      isDark ? 'rgba(0,0,0,0.14)' : 'rgba(92, 76, 48, 0.14)',
+      wallGrad,
+      isDark ? 'rgba(0,0,0,0.20)' : 'rgba(84, 72, 48, 0.16)',
       0.55,
     );
 
-    // Gờ phào chỉ trắng/kem mảnh ở đỉnh mỗi tầng
-    if (light > 0.45) {
+    // Đường bóng chân sàn + gờ phào chỉ trắng kem sắc nét tách rõ từng tầng
+    ctx.beginPath();
+    ctx.moveTo(b1.x, b1.y);
+    ctx.lineTo(b2.x, b2.y);
+    ctx.strokeStyle = isDark ? 'rgba(0, 0, 0, 0.36)' : 'rgba(62, 52, 36, 0.24)';
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+
+    if (light > 0.38) {
       ctx.beginPath();
       ctx.moveTo(t1.x, t1.y);
       ctx.lineTo(t2.x, t2.y);
-      ctx.strokeStyle = isDark ? 'rgba(255, 248, 232, 0.22)' : 'rgba(255, 253, 246, 0.72)';
-      ctx.lineWidth = 0.8;
+      ctx.strokeStyle = isDark ? 'rgba(255, 250, 238, 0.34)' : 'rgba(255, 255, 252, 0.92)';
+      ctx.lineWidth = 1.0;
       ctx.stroke();
     }
 
-    // 2. Cánh vát chéo 45° ốp gạch / lam đỏ đất nung đặc trưng (Tầng 4–8) — gom nét vẽ hàng loạt để giữ 60 FPS
+    // 2. Cánh vát chéo 45° ốp gạch / lam đỏ đất nung đặc trưng (Tầng 4–8) với gờ sàn trắng kem rõ từng tầng
     if (kieu === 'canh-cheo-gach-do' && len >= 6) {
-      const cols = Math.max(4, Math.round(len / 2.75));
-      const pad = 0.65;
+      const cols = Math.max(5, Math.round(len / 2.55));
+      const pad = 0.55;
       const span = len - pad * 2;
       const step = span / cols;
-      const zBrickBot = zBot + h * 0.04;
-      const zBrickTop = zTop - h * 0.06;
-      const zWinBot = zBot + h * 0.24;
-      const zWinTop = zBot + h * 0.78;
+      const zBrickBot = zBot + h * 0.11;
+      const zBrickTop = zTop - h * 0.11;
+      const zWinBot = zBot + h * 0.22;
+      const zWinTop = zBot + h * 0.79;
       const litIndices: number[] = [];
 
-      // Lượt 1: Gom toàn bộ trụ gạch đỏ đất nung vào 1 lệnh fill + stroke duy nhất
+      // Dải gờ sàn ngang kem sáng ở đáy & đỉnh tầng tạo nhịp gạch đỏ 5 tầng đặc trưng y ảnh drone thật!
+      veDaGiac2D(
+        ctx,
+        [
+          b1,
+          b2,
+          chieuDiem3D(x2, y2, zBrickBot, proj),
+          chieuDiem3D(x1, y1, zBrickBot, proj),
+        ],
+        slabBandFill,
+      );
+      veDaGiac2D(
+        ctx,
+        [
+          chieuDiem3D(x1, y1, zBrickTop, proj),
+          chieuDiem3D(x2, y2, zBrickTop, proj),
+          t2,
+          t1,
+        ],
+        slabBandFill,
+      );
+
+      // Lượt 1: Các trụ gạch đỏ đất nung thẳng đứng sắc nét
       ctx.beginPath();
       for (let i = 0; i < cols; i++) {
         const s0 = pad + i * step;
-        const sBrickEnd = s0 + step * 0.56;
+        const sBrickEnd = s0 + step * 0.58;
         themTuGiacVaoPath(
           ctx,
           chieuDiem3D(x1 + ux * s0, y1 + uy * s0, zBrickBot, proj),
@@ -682,26 +892,26 @@ function veMatDungKienTruc(
       }
       ctx.fillStyle = brickFill;
       ctx.fill();
-      ctx.strokeStyle = isDark ? 'rgba(40,12,8,0.35)' : 'rgba(72,22,16,0.22)';
+      ctx.strokeStyle = isDark ? 'rgba(38, 12, 8, 0.42)' : 'rgba(84, 26, 18, 0.28)';
       ctx.lineWidth = 0.45;
       ctx.lineJoin = 'round';
       ctx.stroke();
 
-      // Lượt 2: Gom toàn bộ ô cửa sổ tối kẹp giữa trụ gạch vào 1 lệnh fill + stroke duy nhất
+      // Lượt 2: Khe cửa sổ kính xanh đậm hẹp kẹp giữa các trụ gạch đỏ
       ctx.beginPath();
       let hasDarkWin = false;
       for (let i = 0; i < cols; i++) {
         const litNight =
           isDark &&
           !options.laTangChon &&
-          (Math.abs(Math.sin(x1 * 1.9 + zBot * 3.7 + i * 4.3) * 1000) % 1) < 0.25;
+          (Math.abs(Math.sin(x1 * 1.9 + zBot * 3.7 + i * 4.3) * 1000) % 1) < 0.24;
         if (litNight) {
           litIndices.push(i);
           continue;
         }
         hasDarkWin = true;
         const s0 = pad + i * step;
-        const sWinStart = s0 + step * 0.62;
+        const sWinStart = s0 + step * 0.63;
         const sWinEnd = s0 + step * 0.94;
         themTuGiacVaoPath(
           ctx,
@@ -715,16 +925,30 @@ function veMatDungKienTruc(
         ctx.fillStyle = winColor;
         ctx.fill();
         ctx.strokeStyle = winFrame;
-        ctx.lineWidth = 0.45;
+        ctx.lineWidth = 0.48;
         ctx.stroke();
       }
 
-      // Lượt 3 (chỉ chế độ tối): Gom các ô sáng đèn đêm vào 1 lệnh duy nhất
+      // Đố ngang trắng mảnh chia đôi khung kính khe gạch đỏ
+      ctx.beginPath();
+      const zWinMid = (zWinBot + zWinTop) * 0.52;
+      for (let i = 0; i < cols; i++) {
+        const s0 = pad + i * step;
+        const pM1 = chieuDiem3D(x1 + ux * (s0 + step * 0.63), y1 + uy * (s0 + step * 0.63), zWinMid, proj);
+        const pM2 = chieuDiem3D(x1 + ux * (s0 + step * 0.94), y1 + uy * (s0 + step * 0.94), zWinMid, proj);
+        ctx.moveTo(pM1.x, pM1.y);
+        ctx.lineTo(pM2.x, pM2.y);
+      }
+      ctx.strokeStyle = winFrame;
+      ctx.lineWidth = 0.45;
+      ctx.stroke();
+
+      // Lượt 3 (chế độ tối): Ô sáng đèn đêm ấm áp
       if (litIndices.length > 0) {
         ctx.beginPath();
         for (const i of litIndices) {
           const s0 = pad + i * step;
-          const sWinStart = s0 + step * 0.62;
+          const sWinStart = s0 + step * 0.63;
           const sWinEnd = s0 + step * 0.94;
           themTuGiacVaoPath(
             ctx,
@@ -734,7 +958,7 @@ function veMatDungKienTruc(
             chieuDiem3D(x1 + ux * sWinStart, y1 + uy * sWinStart, zWinTop, proj),
           );
         }
-        ctx.fillStyle = 'rgba(254, 224, 158, 0.45)';
+        ctx.fillStyle = 'rgba(254, 224, 158, 0.56)';
         ctx.fill();
         ctx.strokeStyle = winFrame;
         ctx.lineWidth = 0.45;
@@ -743,32 +967,67 @@ function veMatDungKienTruc(
       return;
     }
 
-    // 3. Khối sảnh kính xanh ngọc lam trung tâm (Trục 9–11, Tầng 4–8)
+    // 3. Khối sảnh kính xanh ngọc lam trung tâm (Trục 9–11, Tầng 4–8) kèm 2 dải xanh dương da trời đặc trưng
     if (kieu === 'kinh-sanh-trung-tam') {
-      const pad = 1.65;
+      const bandW = Math.min(1.8, len * 0.145);
+      const blueBandFill =
+        light > 0.5
+          ? isDark
+            ? '#3c7eb5'
+            : '#6aa3d5'
+          : isDark
+            ? '#2a5d8a'
+            : '#528cc0';
+      // 2 dải trụ xanh dương kẹp 2 mép khối kính trung tâm T4–T8
+      ctx.beginPath();
+      themTuGiacVaoPath(
+        ctx,
+        chieuDiem3D(x1 + ux * 0.12, y1 + uy * 0.12, zBot, proj),
+        chieuDiem3D(x1 + ux * bandW, y1 + uy * bandW, zBot, proj),
+        chieuDiem3D(x1 + ux * bandW, y1 + uy * bandW, zTop, proj),
+        chieuDiem3D(x1 + ux * 0.12, y1 + uy * 0.12, zTop, proj),
+      );
+      themTuGiacVaoPath(
+        ctx,
+        chieuDiem3D(x2 - ux * bandW, y2 - uy * bandW, zBot, proj),
+        chieuDiem3D(x2 - ux * 0.12, y2 - uy * 0.12, zBot, proj),
+        chieuDiem3D(x2 - ux * 0.12, y2 - uy * 0.12, zTop, proj),
+        chieuDiem3D(x2 - ux * bandW, y2 - uy * bandW, zTop, proj),
+      );
+      ctx.fillStyle = blueBandFill;
+      ctx.fill();
+
+      const pad = bandW + 0.32;
       const gx1 = x1 + ux * pad;
       const gy1 = y1 + uy * pad;
       const gx2 = x2 - ux * pad;
       const gy2 = y2 - uy * pad;
-      const gb1 = chieuDiem3D(gx1, gy1, zBot + h * 0.08, proj);
-      const gb2 = chieuDiem3D(gx2, gy2, zBot + h * 0.08, proj);
+      const gb1 = chieuDiem3D(gx1, gy1, zBot + h * 0.11, proj);
+      const gb2 = chieuDiem3D(gx2, gy2, zBot + h * 0.11, proj);
       const gt2 = chieuDiem3D(gx2, gy2, zTop - h * 0.12, proj);
       const gt1 = chieuDiem3D(gx1, gy1, zTop - h * 0.12, proj);
       const grad = ctx.createLinearGradient(gt1.x, gt1.y, gb1.x, gb1.y);
       if (options.laTangChon) {
-        grad.addColorStop(0, isDark ? 'rgba(253, 211, 114, 0.78)' : 'rgba(255, 242, 195, 0.96)');
+        grad.addColorStop(0, isDark ? 'rgba(253, 211, 114, 0.80)' : 'rgba(255, 242, 195, 0.96)');
         grad.addColorStop(1, palette.glassWarmGlow);
       } else {
-        grad.addColorStop(0, isDark ? '#328297' : '#5cb6c9');
-        grad.addColorStop(1, isDark ? '#1a4c5c' : '#2d768a');
+        grad.addColorStop(0, isDark ? '#3a90a6' : '#73ccde');
+        grad.addColorStop(0.52, isDark ? '#266d82' : '#43a1b5');
+        grad.addColorStop(1, isDark ? '#164352' : '#25667a');
       }
-      veDaGiac2D(ctx, [gb1, gb2, gt2, gt1], grad as unknown as string, winFrame, 0.65);
-      // 3 đố đứng + 1 thanh ngang chia ô kính xanh sảnh trung tâm
+      veDaGiac2D(ctx, [gb1, gb2, gt2, gt1], grad as unknown as string, winFrame, 0.7);
+
+      // Vệt phản xạ ánh trời chéo trên kính rèm trung tâm
+      const glintT = { x: lerp(gt1.x, gt2.x, 0.44), y: lerp(gt1.y, gt2.y, 0.44), depth: 0 };
+      const glintB = { x: lerp(gb1.x, gb2.x, 0.20), y: lerp(gb1.y, gb2.y, 0.20), depth: 0 };
+      veDaGiac2D(ctx, [gt1, glintT, glintB, gb1], isDark ? 'rgba(210, 245, 255, 0.18)' : 'rgba(255, 255, 255, 0.34)');
+
+      // Hệ đố nhôm trắng mảnh (4 khoang đứng + thanh ngang giữa tầng)
       ctx.beginPath();
       for (const f of [0.25, 0.5, 0.75]) {
         const mx = lerp(gx1, gx2, f);
         const my = lerp(gy1, gy2, f);
-        const mb = chieuDiem3D(mx, my, zBot + h * 0.08, proj);
+        const mb = chieuDiem3D(mx, my, zBot + h * 0.11, proj);
         const mt = chieuDiem3D(mx, my, zTop - h * 0.12, proj);
         ctx.moveTo(mb.x, mb.y);
         ctx.lineTo(mt.x, mt.y);
@@ -777,106 +1036,178 @@ function veMatDungKienTruc(
       const tr2 = chieuDiem3D(gx2, gy2, zBot + h * 0.52, proj);
       ctx.moveTo(tr1.x, tr1.y);
       ctx.lineTo(tr2.x, tr2.y);
-      ctx.strokeStyle = isDark ? 'rgba(203, 232, 240, 0.35)' : 'rgba(255, 255, 255, 0.62)';
-      ctx.lineWidth = 0.7;
+      ctx.strokeStyle = isDark ? 'rgba(216, 238, 248, 0.45)' : 'rgba(255, 255, 255, 0.78)';
+      ctx.lineWidth = 0.75;
       ctx.stroke();
       return;
     }
 
-    // 4. Tường trán Tầng 9 trung tâm gắn Logo tròn xanh lá đặc trưng DNC
+    // 4. Tường trán Tầng 9 trung tâm gắn Logo tròn xanh lá viền vàng đặc trưng DNC + dải viền xanh da trời
     if (kieu === 'logo-dnc-t9') {
+      const bandW = Math.min(1.65, len * 0.13);
+      const topBlue = isDark ? '#3c7eb5' : '#6aa3d5';
+      veDaGiac2D(
+        ctx,
+        [
+          chieuDiem3D(x1 + ux * 0.12, y1 + uy * 0.12, zBot, proj),
+          chieuDiem3D(x1 + ux * bandW, y1 + uy * bandW, zBot, proj),
+          chieuDiem3D(x1 + ux * bandW, y1 + uy * bandW, zTop, proj),
+          chieuDiem3D(x1 + ux * 0.12, y1 + uy * 0.12, zTop, proj),
+        ],
+        topBlue,
+      );
+      veDaGiac2D(
+        ctx,
+        [
+          chieuDiem3D(x2 - ux * bandW, y2 - uy * bandW, zBot, proj),
+          chieuDiem3D(x2 - ux * 0.12, y2 - uy * 0.12, zBot, proj),
+          chieuDiem3D(x2 - ux * 0.12, y2 - uy * 0.12, zTop, proj),
+          chieuDiem3D(x2 - ux * bandW, y2 - uy * bandW, zTop, proj),
+        ],
+        topBlue,
+      );
       const cx = (x1 + x2) * 0.5;
       const cy = (y1 + y2) * 0.5;
       const cz = zBot + h * 0.54;
       const cpt = chieuDiem3D(cx, cy, cz, proj);
-      const r = Math.max(3.2, 1.15 * proj.scale);
+      const r = Math.max(4.0, 1.38 * proj.scale);
       if (proj.cosY > -0.1) {
+        // Vành tròn xanh lá đậm + viền vàng kim + tâm chữ thập y tế xanh-vàng sắc nét
         ctx.beginPath();
         ctx.arc(cpt.x, cpt.y, r, 0, Math.PI * 2);
-        ctx.fillStyle = '#15803d';
+        ctx.fillStyle = '#146c36';
         ctx.fill();
-        ctx.strokeStyle = '#d4a63a';
-        ctx.lineWidth = Math.max(1.0, r * 0.18);
+        ctx.strokeStyle = '#eab308';
+        ctx.lineWidth = Math.max(1.2, r * 0.18);
         ctx.stroke();
+
         ctx.beginPath();
-        ctx.arc(cpt.x, cpt.y, r * 0.45, 0, Math.PI * 2);
-        ctx.fillStyle = '#dcfce7';
+        ctx.arc(cpt.x, cpt.y, r * 0.62, 0, Math.PI * 2);
+        ctx.fillStyle = '#fefce8';
         ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(cpt.x - r * 0.34, cpt.y);
+        ctx.lineTo(cpt.x + r * 0.34, cpt.y);
+        ctx.moveTo(cpt.x, cpt.y - r * 0.34);
+        ctx.lineTo(cpt.x, cpt.y + r * 0.34);
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = Math.max(1.1, r * 0.22);
+        ctx.stroke();
       }
       return;
     }
 
-    // 5. Mặt kính vát 45° Sảnh chính Đông-Nam (Tầng 1–2): kính xanh lam đậm + lưới lam đỏ nâu đặc trưng ảnh thật
+    // 5. Mặt kính vát 45° Sảnh chính Đông-Nam (Tầng 1–2): Tầng 2 lưới lam gạch đỏ đất nung; Tầng 1 cửa kính lùa Lối vào chính phát sáng ấm!
     if (kieu === 'sanh-chinh-kinh-do') {
-      const gb1 = chieuDiem3D(x1 + ux * 0.5, y1 + uy * 0.5, zBot + h * 0.08, proj);
-      const gb2 = chieuDiem3D(x2 - ux * 0.5, y2 - uy * 0.5, zBot + h * 0.08, proj);
-      const gt2 = chieuDiem3D(x2 - ux * 0.5, y2 - uy * 0.5, zTop - h * 0.08, proj);
-      const gt1 = chieuDiem3D(x1 + ux * 0.5, y1 + uy * 0.5, zTop - h * 0.08, proj);
+      const gb1 = chieuDiem3D(x1 + ux * 0.35, y1 + uy * 0.35, zBot + h * 0.04, proj);
+      const gb2 = chieuDiem3D(x2 - ux * 0.35, y2 - uy * 0.35, zBot + h * 0.04, proj);
+      const gt2 = chieuDiem3D(x2 - ux * 0.35, y2 - uy * 0.35, zTop - h * 0.06, proj);
+      const gt1 = chieuDiem3D(x1 + ux * 0.35, y1 + uy * 0.35, zTop - h * 0.06, proj);
       const grad = ctx.createLinearGradient(gt1.x, gt1.y, gb1.x, gb1.y);
       if (options.laTangChon) {
-        grad.addColorStop(0, isDark ? '#2a8fa8' : '#2694b0');
-        grad.addColorStop(1, isDark ? '#185468' : '#18637a');
+        grad.addColorStop(0, isDark ? '#32a0bd' : '#2aa6c4');
+        grad.addColorStop(1, isDark ? '#185468' : '#18667d');
       } else {
-        grad.addColorStop(0, isDark ? '#1a6882' : '#187c96');
-        grad.addColorStop(1, isDark ? '#0e3b4d' : '#0f4c63');
+        grad.addColorStop(0, isDark ? '#1c6d87' : '#187c96');
+        grad.addColorStop(0.6, isDark ? '#124a5e' : '#105970');
+        grad.addColorStop(1, isDark ? '#0c2f3d' : '#0b3d4f');
       }
-      veDaGiac2D(ctx, [gb1, gb2, gt2, gt1], grad as unknown as string, isDark ? 'rgba(180,85,68,0.45)' : 'rgba(130,45,35,0.45)', 0.75);
-      // Lưới lam ngang & dọc sắc đỏ nâu trên tầng 2 + khung nhôm trên tầng 1
-      const ribs = Math.max(5, Math.round(len / 3.4));
+      veDaGiac2D(ctx, [gb1, gb2, gt2, gt1], grad as unknown as string, isDark ? 'rgba(194,90,70,0.52)' : 'rgba(140,48,36,0.52)', 0.85);
+
+      // Phản xạ kính chéo sắc nét trên sảnh vát 45°
+      const glT = { x: lerp(gt1.x, gt2.x, 0.38), y: lerp(gt1.y, gt2.y, 0.38), depth: 0 };
+      const glB = { x: lerp(gb1.x, gb2.x, 0.16), y: lerp(gb1.y, gb2.y, 0.16), depth: 0 };
+      veDaGiac2D(ctx, [gt1, glT, glB, gb1], isDark ? 'rgba(186,238,255,0.12)' : 'rgba(255,255,255,0.22)');
+
+      // Tầng 1: Cửa kính lùa tự động LỐI VÀO CHÍNH chính giữa tỏa ánh sáng sảnh đón ấm áp
+      if (options.thuTuTang === 1) {
+        const dStart = len * 0.33;
+        const dEnd = len * 0.67;
+        const zDoorTop = zBot + h * 0.66;
+        const db1 = chieuDiem3D(x1 + ux * dStart, y1 + uy * dStart, zBot + 0.08, proj);
+        const db2 = chieuDiem3D(x1 + ux * dEnd, y1 + uy * dEnd, zBot + 0.08, proj);
+        const dt2 = chieuDiem3D(x1 + ux * dEnd, y1 + uy * dEnd, zDoorTop, proj);
+        const dt1 = chieuDiem3D(x1 + ux * dStart, y1 + uy * dStart, zDoorTop, proj);
+        const doorGrad = ctx.createLinearGradient(dt1.x, dt1.y, db1.x, db1.y);
+        if (isDark) {
+          doorGrad.addColorStop(0, 'rgba(254, 235, 176, 0.62)');
+          doorGrad.addColorStop(1, 'rgba(251, 191, 36, 0.34)');
+        } else {
+          doorGrad.addColorStop(0, 'rgba(232, 250, 255, 0.78)');
+          doorGrad.addColorStop(1, 'rgba(254, 243, 210, 0.56)');
+        }
+        veDaGiac2D(ctx, [db1, db2, dt2, dt1], doorGrad, '#f1f5f9', 1.1);
+        const midB = chieuDiem3D(x1 + ux * (len * 0.5), y1 + uy * (len * 0.5), zBot + 0.08, proj);
+        const midT = chieuDiem3D(x1 + ux * (len * 0.5), y1 + uy * (len * 0.5), zDoorTop, proj);
+        ctx.beginPath();
+        ctx.moveTo(midB.x, midB.y);
+        ctx.lineTo(midT.x, midT.y);
+        ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.78)' : 'rgba(15, 76, 99, 0.72)';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
+
+      // Lưới lam đứng & ngang sắc đỏ đất nung dày đặc trên Tầng 2 (điểm nhận diện mặt tiền thật!) + khung nhôm trên Tầng 1
+      const ribs = Math.max(7, Math.round(len / 2.6));
       ctx.beginPath();
       for (let m = 1; m < ribs; m++) {
         const f = m / ribs;
-        const rx = lerp(x1 + ux * 0.5, x2 - ux * 0.5, f);
-        const ry = lerp(y1 + uy * 0.5, y2 - uy * 0.5, f);
-        const rb = chieuDiem3D(rx, ry, zBot + h * 0.08, proj);
-        const rt = chieuDiem3D(rx, ry, zTop - h * 0.08, proj);
+        const rx = lerp(x1 + ux * 0.35, x2 - ux * 0.35, f);
+        const ry = lerp(y1 + uy * 0.35, y2 - uy * 0.35, f);
+        const rb = chieuDiem3D(rx, ry, zBot + h * 0.04, proj);
+        const rt = chieuDiem3D(rx, ry, zTop - h * 0.06, proj);
         ctx.moveTo(rb.x, rb.y);
         ctx.lineTo(rt.x, rt.y);
       }
-      for (const zf of [0.38, 0.68]) {
-        const l1 = chieuDiem3D(x1 + ux * 0.5, y1 + uy * 0.5, zBot + h * zf, proj);
-        const l2 = chieuDiem3D(x2 - ux * 0.5, y2 - uy * 0.5, zBot + h * zf, proj);
+      const horFracs = options.thuTuTang === 2 ? [0.24, 0.5, 0.76] : [0.42, 0.72];
+      for (const zf of horFracs) {
+        const l1 = chieuDiem3D(x1 + ux * 0.35, y1 + uy * 0.35, zBot + h * zf, proj);
+        const l2 = chieuDiem3D(x2 - ux * 0.35, y2 - uy * 0.35, zBot + h * zf, proj);
         ctx.moveTo(l1.x, l1.y);
         ctx.lineTo(l2.x, l2.y);
       }
       ctx.strokeStyle =
         options.thuTuTang === 2
           ? isDark
-            ? 'rgba(186, 82, 66, 0.72)'
-            : 'rgba(154, 56, 42, 0.80)'
+            ? 'rgba(196, 86, 68, 0.84)'
+            : 'rgba(158, 54, 40, 0.88)'
           : isDark
-            ? 'rgba(148, 212, 228, 0.34)'
-            : 'rgba(206, 240, 248, 0.55)';
-      ctx.lineWidth = options.thuTuTang === 2 ? 1.1 : 0.75;
+            ? 'rgba(156, 220, 236, 0.42)'
+            : 'rgba(218, 246, 255, 0.66)';
+      ctx.lineWidth = options.thuTuTang === 2 ? 1.2 : 0.8;
       ctx.stroke();
       return;
     }
 
-    // 6. Tường kem sáng + hàng cửa sổ ô bệnh viện gọn gàng (gom nét vẽ hàng loạt để giữ 60 FPS)
+    // 6. Tường kem ngà sáng + hệ cửa sổ ô bệnh viện chia đố chữ thập sắc nét + 4 gân trụ vàng cát mặt Tây
     if (options.coKinh && len >= 3.2 && h >= 1.55) {
-      // Nếu là mặt tiền phía Nam Tầng 1–2 (y ≈ YA = 52.4), góc phải (x > 60) là vách kính xanh nối sang Sảnh chính!
+      // Nếu là mặt tiền phía Nam Tầng 1–2 (y ≈ YA = 52.4), góc phải (x > 58.2) là vách kính xanh ngọc lam nối Sảnh chính!
       const laMatTienKinh = (options.thuTuTang === 1 || options.thuTuTang === 2) && Math.abs(dy) < 0.5 && Math.abs(y1 - 52.4) < 0.8 && len > 40;
-      const winCount = Math.max(1, Math.floor((len - 1.6) / 3.9));
+      const winCount = Math.max(1, Math.floor((len - 1.6) / 3.6));
       const pad = Math.min(1.1, len * 0.08);
       const step = (len - pad * 2) / winCount;
-      const zGlassBot = zBot + h * 0.08;
-      const zGlassTop = zTop - h * 0.08;
-      const zWinBot = zBot + h * 0.24;
-      const zWinTop = zBot + h * 0.76;
+      const zGlassBot = zBot + h * 0.05;
+      const zGlassTop = zTop - h * 0.06;
+      const zWinBot = zBot + h * 0.28;
+      const zWinTop = zBot + h * 0.74;
+      const zWinMid = (zWinBot + zWinTop) * 0.5;
       const glassIndices: number[] = [];
       const litIndices: number[] = [];
+      const drawnWins: Array<{ s0: number; s1: number }> = [];
 
-      // Lượt 1: Gom toàn bộ cửa sổ tối tiêu chuẩn vào 1 path duy nhất
+      // Lượt 1: Toàn bộ cửa sổ kính xanh đậm thanh thoát (tỷ lệ thực mảnh gọn như ảnh chụp thật)
       ctx.beginPath();
       let hasDarkWin = false;
       for (let m = 0; m < winCount; m++) {
-        const s0 = pad + m * step + step * 0.16;
-        const s1 = pad + m * step + step * 0.84;
+        const s0 = pad + m * step + step * 0.21;
+        const s1 = pad + m * step + step * 0.79;
         const wxMid = x1 + ux * ((s0 + s1) * 0.5);
-        if (laMatTienKinh && wxMid > 59) {
+        if (laMatTienKinh && wxMid > 58.2) {
           glassIndices.push(m);
           continue;
         }
+        drawnWins.push({ s0, s1 });
         const litNight =
           isDark &&
           !options.laTangChon &&
@@ -899,43 +1230,118 @@ function veMatDungKienTruc(
         ctx.fillStyle = winColor;
         ctx.fill();
         ctx.strokeStyle = winFrame;
-        ctx.lineWidth = 0.48;
+        ctx.lineWidth = 0.52;
         ctx.stroke();
       }
 
-      // Lượt 2: Gom toàn bộ vách kính xanh lam nối sảnh chính (nếu có)
+      // Lượt 1b: Bóng hốc cửa sổ (lintel AO) + vệt phản xạ trời + đố nhôm chữ thập (`+`) giúp từng ô kính có chiều sâu thật!
+      if (drawnWins.length > 0 && proj.scale >= 2.8) {
+        const zLintelBot = zWinTop - (zWinTop - zWinBot) * 0.28;
+        ctx.beginPath();
+        for (const w of drawnWins) {
+          themTuGiacVaoPath(
+            ctx,
+            chieuDiem3D(x1 + ux * w.s0, y1 + uy * w.s0, zLintelBot, proj),
+            chieuDiem3D(x1 + ux * w.s1, y1 + uy * w.s1, zLintelBot, proj),
+            chieuDiem3D(x1 + ux * w.s1, y1 + uy * w.s1, zWinTop, proj),
+            chieuDiem3D(x1 + ux * w.s0, y1 + uy * w.s0, zWinTop, proj),
+          );
+        }
+        ctx.fillStyle = isDark ? 'rgba(4, 10, 18, 0.34)' : 'rgba(12, 32, 46, 0.22)';
+        ctx.fill();
+
+        // Vệt phản xạ sáng trời mảnh ở góc dưới-trái từng ô kính (khi nhìn đủ gần)
+        if (proj.scale >= 3.2) {
+          ctx.beginPath();
+          for (const w of drawnWins) {
+            const sGlint = lerp(w.s0, w.s1, 0.42);
+            const pG0 = chieuDiem3D(x1 + ux * w.s0, y1 + uy * w.s0, zWinBot, proj);
+            const pG1 = chieuDiem3D(x1 + ux * sGlint, y1 + uy * sGlint, zWinBot, proj);
+            const pG2 = chieuDiem3D(x1 + ux * lerp(w.s0, w.s1, 0.56), y1 + uy * lerp(w.s0, w.s1, 0.56), zLintelBot, proj);
+            const pG3 = chieuDiem3D(x1 + ux * w.s0, y1 + uy * w.s0, zLintelBot, proj);
+            themTuGiacVaoPath(ctx, pG0, pG1, pG2, pG3);
+          }
+          ctx.fillStyle = isDark ? 'rgba(186, 230, 253, 0.14)' : 'rgba(224, 246, 255, 0.26)';
+          ctx.fill();
+
+          ctx.beginPath();
+          for (const w of drawnWins) {
+            const sMid = (w.s0 + w.s1) * 0.5;
+            const pV1 = chieuDiem3D(x1 + ux * sMid, y1 + uy * sMid, zWinBot, proj);
+            const pV2 = chieuDiem3D(x1 + ux * sMid, y1 + uy * sMid, zWinTop, proj);
+            const pH1 = chieuDiem3D(x1 + ux * w.s0, y1 + uy * w.s0, zWinMid, proj);
+            const pH2 = chieuDiem3D(x1 + ux * w.s1, y1 + uy * w.s1, zWinMid, proj);
+            ctx.moveTo(pV1.x, pV1.y);
+            ctx.lineTo(pV2.x, pV2.y);
+            ctx.moveTo(pH1.x, pH1.y);
+            ctx.lineTo(pH2.x, pH2.y);
+          }
+          ctx.strokeStyle = isDark ? 'rgba(226, 238, 248, 0.34)' : 'rgba(255, 255, 255, 0.72)';
+          ctx.lineWidth = 0.44;
+          ctx.stroke();
+        }
+      }
+
+      // Chân tường ốp đá đỏ đô sát mặt sân đặc trưng trên Tầng 1 (khớp ảnh chụp thật phía sau nhà xe)
+      if (options.thuTuTang === 1 && len >= 6) {
+        const pPlinth1 = chieuDiem3D(x1, y1, zBot, proj);
+        const pPlinth2 = chieuDiem3D(x2, y2, zBot, proj);
+        const pPlinth3 = chieuDiem3D(x2, y2, zBot + Math.min(0.68, h * 0.16), proj);
+        const pPlinth4 = chieuDiem3D(x1, y1, zBot + Math.min(0.68, h * 0.16), proj);
+        veDaGiac2D(
+          ctx,
+          [pPlinth1, pPlinth2, pPlinth3, pPlinth4],
+          isDark ? '#4d211c' : '#632922',
+        );
+      }
+
+      // Lượt 2: Vách kính xanh ngọc lam 2 tầng mặt Nam nối Sảnh chính (x = 58.2..67.55)
       if (glassIndices.length > 0) {
+        const firstM = glassIndices[0];
+        const lastM = glassIndices[glassIndices.length - 1];
+        const gStart = pad + firstM * step;
+        const gEnd = pad + (lastM + 1) * step;
+        const gb1 = chieuDiem3D(x1 + ux * gStart, y1 + uy * gStart, zGlassBot, proj);
+        const gb2 = chieuDiem3D(x1 + ux * gEnd, y1 + uy * gEnd, zGlassBot, proj);
+        const gt2 = chieuDiem3D(x1 + ux * gEnd, y1 + uy * gEnd, zGlassTop, proj);
+        const gt1 = chieuDiem3D(x1 + ux * gStart, y1 + uy * gStart, zGlassTop, proj);
+        const gGrad = ctx.createLinearGradient(gt1.x, gt1.y, gb1.x, gb1.y);
+        if (options.laTangChon) {
+          gGrad.addColorStop(0, isDark ? '#32a8c2' : '#28b3cc');
+          gGrad.addColorStop(1, isDark ? '#1a5f75' : '#18758f');
+        } else {
+          gGrad.addColorStop(0, isDark ? '#2082a0' : '#1ca5c2');
+          gGrad.addColorStop(0.55, isDark ? '#145c75' : '#13829e');
+          gGrad.addColorStop(1, isDark ? '#0c3747' : '#0f5a73');
+        }
+        veDaGiac2D(ctx, [gb1, gb2, gt2, gt1], gGrad as unknown as string);
+        // Phản chiếu bầu trời chéo + khung nhôm mảnh
+        const glT = { x: lerp(gt1.x, gt2.x, 0.45), y: lerp(gt1.y, gt2.y, 0.45), depth: 0 };
+        const glB = { x: lerp(gb1.x, gb2.x, 0.18), y: lerp(gb1.y, gb2.y, 0.18), depth: 0 };
+        veDaGiac2D(ctx, [gt1, glT, glB, gb1], isDark ? 'rgba(186,238,255,0.18)' : 'rgba(255,255,255,0.32)');
         ctx.beginPath();
         for (const m of glassIndices) {
           const g0 = pad + m * step;
-          const g1 = pad + (m + 1) * step;
-          themTuGiacVaoPath(
-            ctx,
-            chieuDiem3D(x1 + ux * g0, y1 + uy * g0, zGlassBot, proj),
-            chieuDiem3D(x1 + ux * g1, y1 + uy * g1, zGlassBot, proj),
-            chieuDiem3D(x1 + ux * g1, y1 + uy * g1, zGlassTop, proj),
-            chieuDiem3D(x1 + ux * g0, y1 + uy * g0, zGlassTop, proj),
-          );
+          const b0 = chieuDiem3D(x1 + ux * g0, y1 + uy * g0, zGlassBot, proj);
+          const t0 = chieuDiem3D(x1 + ux * g0, y1 + uy * g0, zGlassTop, proj);
+          ctx.moveTo(b0.x, b0.y);
+          ctx.lineTo(t0.x, t0.y);
         }
-        ctx.fillStyle = options.laTangChon
-          ? isDark
-            ? '#2a8fa8'
-            : '#2694b0'
-          : isDark
-            ? '#1a6882'
-            : '#187c96';
-        ctx.fill();
-        ctx.strokeStyle = isDark ? 'rgba(148, 212, 228, 0.35)' : 'rgba(210, 240, 248, 0.55)';
-        ctx.lineWidth = 0.55;
+        const m1 = chieuDiem3D(x1 + ux * gStart, y1 + uy * gStart, (zGlassBot + zGlassTop) * 0.5, proj);
+        const m2 = chieuDiem3D(x1 + ux * gEnd, y1 + uy * gEnd, (zGlassBot + zGlassTop) * 0.5, proj);
+        ctx.moveTo(m1.x, m1.y);
+        ctx.lineTo(m2.x, m2.y);
+        ctx.strokeStyle = isDark ? 'rgba(164, 226, 242, 0.46)' : 'rgba(230, 250, 255, 0.76)';
+        ctx.lineWidth = 0.72;
         ctx.stroke();
       }
 
-      // Lượt 3 (chỉ chế độ tối): Gom toàn bộ cửa sổ sáng đèn đêm vào 1 path duy nhất
+      // Lượt 3 (chế độ tối): Ô sáng đèn đêm ấm áp
       if (litIndices.length > 0) {
         ctx.beginPath();
         for (const m of litIndices) {
-          const s0 = pad + m * step + step * 0.16;
-          const s1 = pad + m * step + step * 0.84;
+          const s0 = pad + m * step + step * 0.21;
+          const s1 = pad + m * step + step * 0.79;
           themTuGiacVaoPath(
             ctx,
             chieuDiem3D(x1 + ux * s0, y1 + uy * s0, zWinBot, proj),
@@ -944,19 +1350,20 @@ function veMatDungKienTruc(
             chieuDiem3D(x1 + ux * s0, y1 + uy * s0, zWinTop, proj),
           );
         }
-        ctx.fillStyle = 'rgba(254, 224, 158, 0.48)';
+        ctx.fillStyle = 'rgba(254, 224, 158, 0.54)';
         ctx.fill();
         ctx.strokeStyle = winFrame;
         ctx.lineWidth = 0.48;
         ctx.stroke();
       }
 
-      // Điểm nhấn trụ đứng vàng cát mảnh ở hai mép mặt đứng rộng (kiểu gân tường thật trên cánh Tây T1–T3)
+      // Gân trụ đứng vàng cát đặc trưng chạy dọc mặt đứng cánh Tây T1–T3 (khớp ảnh drone thật!)
       if (kieu === 'tuong-kem-cua-so' && len >= 20 && (options.thuTuTang ?? 0) <= 3) {
+        const pierFracs = laMatTienKinh ? [0.014, 0.24, 0.49, 0.74] : [0.02, 0.98];
         ctx.beginPath();
-        for (const frac of [0.02, 0.98]) {
-          const sA = len * frac - 0.55;
-          const sB = len * frac + 0.55;
+        for (const frac of pierFracs) {
+          const sA = Math.max(0, len * frac - 0.52);
+          const sB = Math.min(len, len * frac + 0.52);
           themTuGiacVaoPath(
             ctx,
             chieuDiem3D(x1 + ux * sA, y1 + uy * sA, zBot, proj),
@@ -972,7 +1379,7 @@ function veMatDungKienTruc(
     return;
   }
 
-  // Giữ bê tông kiến trúc trung tính sang trọng cho các cấu kiện nội thất/Cấp 2/Cấp 3
+  // Giữ bê tông kiến trúc trung tính sang trọng có chuyển sắc nắng đứng mượt cho Cấp 2 / Cấp 3
   const baseFill =
     options.fillOverride ??
     (light > 0.62
@@ -981,15 +1388,32 @@ function veMatDungKienTruc(
         ? palette.wallFaceMid
         : palette.wallFaceShade);
 
-  veDaGiac2D(ctx, [b1, b2, t2, t1], baseFill, 'rgba(0,0,0,0.06)', 0.55);
+  const wallHeightPx = Math.abs(b1.y - t1.y);
+  let verticalFill: string | CanvasGradient = baseFill;
+  if (!options.fillOverride && wallHeightPx >= 5) {
+    const wg = ctx.createLinearGradient(t1.x, t1.y, b1.x, b1.y);
+    wg.addColorStop(0, baseFill);
+    wg.addColorStop(1, light > 0.5 ? palette.wallFaceMid : palette.wallFaceShade);
+    verticalFill = wg;
+  }
 
-  // Cạnh bắt sáng mảnh dọc đỉnh tường phía đón nắng
-  if (light > 0.52) {
+  veDaGiac2D(ctx, [b1, b2, t2, t1], verticalFill, palette.isDark ? 'rgba(0,0,0,0.14)' : 'rgba(15,36,30,0.09)', 0.55);
+
+  // Cạnh bắt sáng mảnh dọc đỉnh tường phía đón nắng + vệt AO mảnh sát chân tường
+  if (light > 0.45) {
     ctx.beginPath();
     ctx.moveTo(t1.x, t1.y);
     ctx.lineTo(t2.x, t2.y);
     ctx.strokeStyle = palette.slabRimLight;
-    ctx.lineWidth = 0.85;
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+  }
+  if (wallHeightPx >= 6) {
+    ctx.beginPath();
+    ctx.moveTo(b1.x, b1.y);
+    ctx.lineTo(b2.x, b2.y);
+    ctx.strokeStyle = palette.isDark ? 'rgba(0, 0, 0, 0.32)' : 'rgba(14, 34, 28, 0.16)';
+    ctx.lineWidth = 0.7;
     ctx.stroke();
   }
 
@@ -1286,6 +1710,55 @@ function veCayXanhKienTruc3D(
   ctx.fill();
 }
 
+/** Cây cọ cảnh nhiệt đới 3D (thân mảnh hơi cong + 7 tàu lá cọ xòe rủ) cho Đảo cọ trước Sảnh chính */
+function veCayCoKienTruc3D(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  zBase: number,
+  cao: number,
+  proj: ThongSoChieu,
+  palette: BangMauKienTruc,
+) {
+  const pG = chieuDiem3D(x, y, zBase + 0.04, proj);
+  const pMid = chieuDiem3D(x + 0.18, y + 0.12, zBase + cao * 0.55, proj);
+  const pTop = chieuDiem3D(x + 0.24, y + 0.14, zBase + cao, proj);
+  const pSh = chieuDiem3D(x + cao * 0.48, y + cao * 0.44, zBase + 0.02, proj);
+  const frondR = Math.max(3.6, cao * 0.44 * proj.scale);
+
+  // Bóng đổ nắng mềm dưới mặt cỏ
+  ctx.beginPath();
+  ctx.ellipse(pSh.x, pSh.y, frondR * 0.85, frondR * 0.45, -0.35, 0, Math.PI * 2);
+  ctx.fillStyle = palette.shadowAmbient;
+  ctx.fill();
+
+  // Thân cọ cao thanh mảnh
+  ctx.beginPath();
+  ctx.moveTo(pG.x, pG.y);
+  ctx.quadraticCurveTo(pMid.x, pMid.y, pTop.x, pTop.y);
+  ctx.strokeStyle = palette.isDark ? '#78614c' : '#85674b';
+  ctx.lineWidth = Math.max(1.3, frondR * 0.14);
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // 7 tàu lá cọ cong rủ đối xứng 2 sắc xanh sâu / sáng đón nắng
+  const fronds = 7;
+  for (let i = 0; i < fronds; i++) {
+    const a = (i / fronds) * Math.PI * 2 - 0.35;
+    const fx = pTop.x + Math.cos(a) * frondR;
+    const fy = pTop.y + Math.sin(a) * frondR * 0.62 + frondR * 0.18;
+    const cxCtrl = pTop.x + Math.cos(a) * frondR * 0.55;
+    const cyCtrl = pTop.y + Math.sin(a) * frondR * 0.28 - frondR * 0.24;
+    ctx.beginPath();
+    ctx.moveTo(pTop.x, pTop.y);
+    ctx.quadraticCurveTo(cxCtrl, cyCtrl, fx, fy);
+    ctx.strokeStyle = i % 2 === 0 ? palette.treeFoliageSun : palette.treeFoliageDark;
+    ctx.lineWidth = Math.max(1.35, frondR * 0.16);
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+}
+
 /** Đoạn tường cắt lửng 3D kèm vệt bóng tiếp xúc chân tường (Ambient Occlusion) tạo cảm giác bám chặt mặt sàn */
 function veDoanTuong3D(
   ctx: CanvasRenderingContext2D,
@@ -1303,16 +1776,19 @@ function veDoanTuong3D(
   const nx = (-dy / len) * (thickness * 0.5);
   const ny = (dx / len) * (thickness * 0.5);
 
-  // Bóng chân tường AO mềm nằm sát sàn
+  // Bóng chân tường AO mềm nằm sát sàn (thu gọn nhẹ với vách nội bộ DWG mảnh để mặt bằng sắc nét)
   if (tuong.loai !== 'lan-can') {
-    const aoPad = thickness * 1.15;
+    const laVachManh = tuong.loai === 'vach-ngan' && thickness <= 0.26;
+    const aoPad = thickness * (laVachManh ? 0.85 : 1.15);
+    const aoOffX = laVachManh ? 0.2 : 0.35;
+    const aoOffY = laVachManh ? 0.26 : 0.45;
     const anx = (-dy / len) * aoPad;
     const any = (dx / len) * aoPad;
     const aoPts: Diem2D[] = [
-      [tuong.x1 + anx + 0.35, tuong.y1 + any + 0.45],
-      [tuong.x2 + anx + 0.35, tuong.y2 + any + 0.45],
-      [tuong.x2 - anx + 0.35, tuong.y2 - any + 0.45],
-      [tuong.x1 - anx + 0.35, tuong.y1 - any + 0.45],
+      [tuong.x1 + anx + aoOffX, tuong.y1 + any + aoOffY],
+      [tuong.x2 + anx + aoOffX, tuong.y2 + any + aoOffY],
+      [tuong.x2 - anx + aoOffX, tuong.y2 - any + aoOffY],
+      [tuong.x1 - anx + aoOffX, tuong.y1 - any + aoOffY],
     ];
     veDaGiac2D(ctx, aoPts.map(([x, y]) => chieuDiem3D(x, y, zBase + 0.03, proj)), palette.wallAoShadow);
   }
@@ -1441,11 +1917,23 @@ function veChiTietNoiThat(
 
     case 'tu-server': {
       veHopXoay3D(ctx, cx, cy, item.w, item.h, zBase, zBase + 2.05, goc, proj, palette, palette.rackTop, palette.rackSide, palette.slabRimLight, true);
-      // 3 chấm đèn LED trạng thái xanh ngọc / xanh dương trên tủ rack
-      for (let i = 0; i < 3; i++) {
-        const led = chieuDiem3D(cx - item.w * 0.22 + i * item.w * 0.22, cy + item.h * 0.45, zBase + 1.72, proj);
+      // Khe tản nhiệt ngang tủ rack + 3 đèn LED trạng thái xanh ngọc / xanh dương
+      if (proj.scale >= 5) {
         ctx.beginPath();
-        ctx.arc(led.x, led.y, Math.max(1.1, proj.scale * 0.14), 0, Math.PI * 2);
+        for (const vz of [0.55, 0.92, 1.28]) {
+          const v1 = chieuDiem3D(cx - item.w * 0.34, cy + item.h * 0.49, zBase + vz, proj);
+          const v2 = chieuDiem3D(cx + item.w * 0.34, cy + item.h * 0.49, zBase + vz, proj);
+          ctx.moveTo(v1.x, v1.y);
+          ctx.lineTo(v2.x, v2.y);
+        }
+        ctx.strokeStyle = palette.isDark ? 'rgba(148, 163, 184, 0.32)' : 'rgba(226, 232, 240, 0.38)';
+        ctx.lineWidth = 0.75;
+        ctx.stroke();
+      }
+      for (let i = 0; i < 3; i++) {
+        const led = chieuDiem3D(cx - item.w * 0.22 + i * item.w * 0.22, cy + item.h * 0.48, zBase + 1.72, proj);
+        ctx.beginPath();
+        ctx.arc(led.x, led.y, Math.max(1.2, proj.scale * 0.14), 0, Math.PI * 2);
         ctx.fillStyle = i === 1 ? '#38bdf8' : '#10b981';
         ctx.fill();
       }
@@ -1676,6 +2164,91 @@ function veChiTietNoiThat(
       veHopXoay3D(ctx, cx + item.w * 0.12, cy, item.w * 0.38, item.h * 0.18, zBase + 1.85, zBase + 2.15, goc, proj, palette, '#64748b', '#334155');
       return;
     }
+
+    case 'kiosk-boc-so': {
+      // Trụ Kiosk Bốc số thứ tự (cửa Lối vào chính) hoặc Kiosk Thông tin (cạnh Quầy Hướng dẫn) của Phòng CNTT trên Tầng 1
+      const rad = (goc * Math.PI) / 180;
+      const ux = Math.cos(rad);
+      const uy = Math.sin(rad);
+      const vx = -uy;
+      const vy = ux;
+      const offsets = item.w >= 3.2 ? [-item.w * 0.31, 0, item.w * 0.31] : [0];
+      for (const off of offsets) {
+        const kx = cx + ux * off;
+        const ky = cy + uy * off;
+        // Quầng sáng xanh ngọc dịu hắt từ màn hình cảm ứng Kiosk xuống mặt sàn sảnh đón
+        const glowPt = chieuDiem3D(kx + vx * 0.65, ky + vy * 0.65, zBase + 0.05, proj);
+        const glowR = Math.max(4.5, 1.15 * proj.scale);
+        const kg = ctx.createRadialGradient(glowPt.x, glowPt.y, 0, glowPt.x, glowPt.y, glowR);
+        kg.addColorStop(0, palette.isDark ? 'rgba(52, 211, 153, 0.30)' : 'rgba(16, 185, 129, 0.20)');
+        kg.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        ctx.fillStyle = kg;
+        ctx.beginPath();
+        ctx.arc(glowPt.x, glowPt.y, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Chân đế thép sơn tĩnh điện + bóng tiếp xúc
+        veHopXoay3D(
+          ctx,
+          kx,
+          ky,
+          0.95,
+          0.78,
+          zBase + 0.04,
+          zBase + 0.22,
+          goc,
+          proj,
+          palette,
+          palette.isDark ? '#334155' : '#475569',
+          '#1e293b',
+          undefined,
+          true,
+          0.35,
+        );
+        // Thân trụ Kiosk trắng/bạc đứng thanh lịch
+        veHopXoay3D(
+          ctx,
+          kx - vx * 0.06,
+          ky - vy * 0.06,
+          0.76,
+          0.42,
+          zBase + 0.22,
+          zBase + 1.62,
+          goc,
+          proj,
+          palette,
+          palette.isDark ? '#e2e8f0' : '#ffffff',
+          palette.isDark ? '#94a3b8' : '#cbd5e1',
+          palette.primary,
+        );
+        // Màn hình cảm ứng sáng xanh ngọc hướng ra phía cửa Lối vào chính (bệnh nhân bước vào thấy ngay!)
+        veHopXoay3D(
+          ctx,
+          kx + vx * 0.16,
+          ky + vy * 0.16,
+          0.66,
+          0.16,
+          zBase + 0.92,
+          zBase + 1.52,
+          goc,
+          proj,
+          palette,
+          palette.isDark ? '#34d399' : '#10b981',
+          palette.isDark ? '#059669' : '#047857',
+          '#a7f3d0',
+        );
+        // Nét thanh giao diện trắng mảnh trên mặt cảm ứng Kiosk
+        const uiL = chieuDiem3D(kx + vx * 0.26 - ux * 0.20, ky + vy * 0.26 - uy * 0.20, zBase + 1.32, proj);
+        const uiR = chieuDiem3D(kx + vx * 0.26 + ux * 0.20, ky + vy * 0.26 + uy * 0.20, zBase + 1.32, proj);
+        ctx.beginPath();
+        ctx.moveTo(uiL.x, uiL.y);
+        ctx.lineTo(uiR.x, uiR.y);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+      return;
+    }
   }
 }
 
@@ -1739,6 +2312,24 @@ function veLoiThangMay(
         palette.elevatorDoor,
         palette.wallCapExt,
       );
+      // Khe mở đôi cửa inox thang máy + đèn gọi tầng màu xanh ngọc mảnh
+      if (proj.sinP >= 0.14 && proj.scale >= 4.5) {
+        const doorX = s.x + s.w - 0.12;
+        const dBot = chieuDiem3D(doorX, cy, zBase + 0.1, proj);
+        const dTop = chieuDiem3D(doorX, cy, zBase + 1.95, proj);
+        ctx.beginPath();
+        ctx.moveTo(dBot.x, dBot.y);
+        ctx.lineTo(dTop.x, dTop.y);
+        ctx.strokeStyle = palette.isDark ? 'rgba(15, 23, 42, 0.72)' : 'rgba(51, 65, 85, 0.45)';
+        ctx.lineWidth = 0.85;
+        ctx.stroke();
+
+        const ind = chieuDiem3D(doorX, cy, zBase + 2.12, proj);
+        ctx.beginPath();
+        ctx.arc(ind.x, ind.y, 1.15, 0, Math.PI * 2);
+        ctx.fillStyle = palette.primary;
+        ctx.fill();
+      }
     }
   }
 }
@@ -1845,21 +2436,63 @@ export function veToaNha10Tang3D(params: {
     laManHinhRong,
   });
 
-  veNenStudio(ctx, width, height, palette);
+  veNenStudio(ctx, width, height, palette, true);
 
-  // 1. Bệ khuôn viên bệnh viện đại học (ôm trọn Khối KSNK góc Tây-Nam, Nhà để xe mặt tiền, Đảo cọ Đông-Nam & Thảm cỏ trước)
+  // 1. Bệ khuôn viên bệnh viện đại học (cốt ngầm -3.45..0 ôm trọn Hồ nước Tây, Khối KSNK, Nhà xe, Đảo cọ Đông-Nam & Thảm cỏ trước)
   const campusBase: Diem2D[] = [
     [-26.5, -12],
     [110, -12],
-    [110, 74],
-    [-26.5, 74],
+    [110, 74.5],
+    [-26.5, 74.5],
   ];
-  veKhoiDaGiac3D(ctx, campusBase, -2.6, 0, proj, palette, {
+  veKhoiDaGiac3D(ctx, campusBase, -3.45, 0, proj, palette, {
     topFill: palette.groundBaseTop,
     topStroke: palette.groundBaseRim,
     sideFillOverride: palette.groundBaseSide,
     veBongDay: true,
   });
+
+  // Hồ nước cảnh quan phía Tây (bên trái tòa nhà, phía sau Khối KSNK — chuyển sắc nước có chiều sâu + vệt phản chiếu bầu trời)
+  veDaGiac2D(
+    ctx,
+    [
+      chieuDiem3D(-24.8, 3.2, 0.06, proj),
+      chieuDiem3D(-7.8, 3.2, 0.06, proj),
+      chieuDiem3D(-7.8, 31.8, 0.06, proj),
+      chieuDiem3D(-24.8, 31.8, 0.06, proj),
+    ],
+    isDark ? '#1a3330' : '#7b8d72',
+    isDark ? 'rgba(94, 150, 128, 0.34)' : 'rgba(92, 118, 86, 0.45)',
+    0.9,
+  );
+  {
+    const wp0 = chieuDiem3D(-23.6, 5.2, 0.08, proj);
+    const wp1 = chieuDiem3D(-9.2, 5.2, 0.08, proj);
+    const wp2 = chieuDiem3D(-9.2, 29.8, 0.08, proj);
+    const wp3 = chieuDiem3D(-23.6, 29.8, 0.08, proj);
+    const waterGrad = ctx.createLinearGradient(wp0.x, wp0.y, wp2.x, wp2.y);
+    if (isDark) {
+      waterGrad.addColorStop(0, '#13313d');
+      waterGrad.addColorStop(0.55, '#193d4a');
+      waterGrad.addColorStop(1, '#0e242c');
+    } else {
+      waterGrad.addColorStop(0, '#729c9b');
+      waterGrad.addColorStop(0.5, '#648f8b');
+      waterGrad.addColorStop(1, '#587f78');
+    }
+    veDaGiac2D(ctx, [wp0, wp1, wp2, wp3], waterGrad);
+    // Vệt sáng phản chiếu mặt nước chéo nhẹ
+    veDaGiac2D(
+      ctx,
+      [
+        chieuDiem3D(-21.8, 9.0, 0.1, proj),
+        chieuDiem3D(-15.5, 9.0, 0.1, proj),
+        chieuDiem3D(-11.2, 19.5, 0.1, proj),
+        chieuDiem3D(-17.5, 19.5, 0.1, proj),
+      ],
+      isDark ? 'rgba(125, 211, 252, 0.10)' : 'rgba(255, 255, 255, 0.22)',
+    );
+  }
 
   // Đường nội bộ phía Bắc (chạy sát mép Bắc Tầng Hầm để 2 ram dốc xe máy lên/xuống hợp lý 100% khi xoay sau 180°)
   veDaGiac2D(
@@ -1886,31 +2519,114 @@ export function veToaNha10Tang3D(params: {
   ctx.stroke();
   ctx.restore();
 
-  // Sân đón bệnh & đường cong vào Sảnh chính vát 45° Đông-Nam kèm đảo tiểu cảnh cọ + hồ nước tròn đúng ảnh thực tế
+  // Sân đón bệnh & quảng trường đường cong vào Sảnh chính ôm sát góc lũng Đông-Nam DWG
   veDaGiac2D(
     ctx,
     [
-      chieuDiem3D(74.85, 52.4, 0.07, proj),
-      chieuDiem3D(99.45, 27.8, 0.07, proj),
-      chieuDiem3D(107.5, 35.8, 0.07, proj),
-      chieuDiem3D(107.5, 65.4, 0.07, proj),
-      chieuDiem3D(74.85, 65.4, 0.07, proj),
+      chieuDiem3D(65.5, 52.45, 0.07, proj),
+      chieuDiem3D(83.4, 36.57, 0.07, proj),
+      chieuDiem3D(83.4, 27.8, 0.07, proj),
+      chieuDiem3D(99.7, 27.8, 0.07, proj),
+      chieuDiem3D(107.8, 35.8, 0.07, proj),
+      chieuDiem3D(107.8, 65.8, 0.07, proj),
+      chieuDiem3D(65.5, 65.8, 0.07, proj),
     ],
     palette.roadFill,
     palette.roadCurb,
+    0.85,
+  );
+  // Vỉa hè lát gạch hồng đất nung bao quanh quảng trường Đông-Nam & dải đường mặt tiền (khớp ảnh drone thật!)
+  veDaGiac2D(
+    ctx,
+    [
+      chieuDiem3D(84.2, 65.8, 0.09, proj),
+      chieuDiem3D(108.2, 65.8, 0.09, proj),
+      chieuDiem3D(108.2, 71.2, 0.09, proj),
+      chieuDiem3D(84.2, 71.2, 0.09, proj),
+    ],
+    isDark ? '#4a322e' : '#dca392',
+    isDark ? 'rgba(220, 163, 146, 0.22)' : 'rgba(154, 96, 82, 0.35)',
     0.75,
   );
-  // Đảo bồn cây tròn tiểu cảnh cọ + hồ nước ngay trước Sảnh chính Đông-Nam (cx = 95.4, cy = 53.8)
+  // Đảo bùng binh tiểu cảnh cọ + đài phun nước xanh ngọc + viền bó vỉa sơn đỏ-trắng ngay trước Sảnh chính Đông-Nam!
   {
+    const segs = 24;
     const islandPts: Diem2D[] = [];
     const poolPts: Diem2D[] = [];
-    for (let k = 0; k < 18; k++) {
-      const a = (k / 18) * Math.PI * 2;
-      islandPts.push([95.4 + Math.cos(a) * 4.5, 53.8 + Math.sin(a) * 3.8]);
-      poolPts.push([95.4 + Math.cos(a) * 2.5, 53.8 + Math.sin(a) * 2.1]);
+    const innerRingPts: Diem2D[] = [];
+    for (let k = 0; k < segs; k++) {
+      const a = (k / segs) * Math.PI * 2;
+      islandPts.push([94.6 + Math.cos(a) * 5.8, 53.0 + Math.sin(a) * 4.4]);
+      poolPts.push([94.6 + Math.cos(a) * 3.1, 53.0 + Math.sin(a) * 2.3]);
+      innerRingPts.push([94.6 + Math.cos(a) * 1.4, 53.0 + Math.sin(a) * 1.05]);
     }
-    veDaGiac2D(ctx, islandPts.map(([x, y]) => chieuDiem3D(x, y, 0.14, proj)), palette.lawnTop, palette.terracePaving, 1.3);
-    veDaGiac2D(ctx, poolPts.map(([x, y]) => chieuDiem3D(x, y, 0.18, proj)), isDark ? '#14586c' : '#38bdf8', palette.slabRimLight, 0.8);
+    veDaGiac2D(
+      ctx,
+      islandPts.map(([x, y]) => chieuDiem3D(x, y, 0.14, proj)),
+      isDark ? '#1d4d35' : '#579c43',
+      palette.terracePaving,
+      1.3,
+    );
+    // Viền bó vỉa đỏ - trắng xen kẽ nổi bật quanh đảo bùng binh
+    for (let k = 0; k < segs; k++) {
+      const pA = chieuDiem3D(islandPts[k][0], islandPts[k][1], 0.17, proj);
+      const pB = chieuDiem3D(islandPts[(k + 1) % segs][0], islandPts[(k + 1) % segs][1], 0.17, proj);
+      ctx.beginPath();
+      ctx.moveTo(pA.x, pA.y);
+      ctx.lineTo(pB.x, pB.y);
+      ctx.strokeStyle = k % 2 === 0 ? (isDark ? '#ef4444' : '#dc2626') : '#ffffff';
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+    }
+    // Hồ đài phun nước xanh ngọc + vòng sóng nước + tia nước phun vòm trắng lấp lánh
+    veDaGiac2D(
+      ctx,
+      poolPts.map(([x, y]) => chieuDiem3D(x, y, 0.2, proj)),
+      isDark ? '#0e6680' : '#29b6d8',
+      isDark ? '#7dd3fc' : '#e0f2fe',
+      0.9,
+    );
+    veDaGiac2D(
+      ctx,
+      innerRingPts.map(([x, y]) => chieuDiem3D(x, y, 0.23, proj)),
+      isDark ? 'rgba(186, 230, 253, 0.28)' : 'rgba(255, 255, 255, 0.45)',
+      isDark ? '#bae6fd' : '#ffffff',
+      0.7,
+    );
+    if (camera.pitchDeg >= 14) {
+      const fBase = chieuDiem3D(94.6, 53.0, 0.28, proj);
+      const fPeak = chieuDiem3D(94.6, 53.0, 1.85, proj);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(fBase.x, fBase.y);
+      ctx.lineTo(fPeak.x, fPeak.y);
+      ctx.strokeStyle = isDark ? 'rgba(224, 242, 254, 0.85)' : 'rgba(255, 255, 255, 0.94)';
+      ctx.lineWidth = Math.max(1.2, proj.scale * 0.22);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // 4 vòng tia nước vòm tỏa đều rơi xuống mặt hồ
+      for (const [ox, oy] of [
+        [-1.3, 0],
+        [1.3, 0],
+        [0, -0.95],
+        [0, 0.95],
+      ]) {
+        const drop = chieuDiem3D(94.6 + ox, 53.0 + oy, 0.26, proj);
+        const ctrl = chieuDiem3D(94.6 + ox * 0.55, 53.0 + oy * 0.55, 1.55, proj);
+        ctx.beginPath();
+        ctx.moveTo(fBase.x, fBase.y);
+        ctx.quadraticCurveTo(ctrl.x, ctrl.y, drop.x, drop.y);
+        ctx.strokeStyle = isDark ? 'rgba(186, 230, 253, 0.55)' : 'rgba(255, 255, 255, 0.78)';
+        ctx.lineWidth = 0.85;
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(fPeak.x, fPeak.y, Math.max(1.5, proj.scale * 0.28), 0, Math.PI * 2);
+      ctx.fillStyle = isDark ? 'rgba(224, 242, 254, 0.88)' : 'rgba(255, 255, 255, 0.95)';
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   // Sân kỹ thuật lát gạch cho Khu Kiểm soát nhiễm khuẩn (KSNK) góc Tây-Nam + lối kết nối ra đường cổng chính
@@ -1964,30 +2680,55 @@ export function veToaNha10Tang3D(params: {
   ctx.stroke();
   ctx.restore();
 
-  // Thảm cỏ xanh lớn mặt tiền trước nhà xe (khớp ảnh thực tế Bệnh viện ĐH Nam Cần Thơ!)
+  // Thảm cỏ xanh rộng mặt tiền + vỉa hè lát gạch hồng cam phía trước (khớp ảnh drone thật Bệnh viện ĐH Nam Cần Thơ!)
   veDaGiac2D(
     ctx,
     [
-      chieuDiem3D(-4.5, 66.6, 0.08, proj),
-      chieuDiem3D(84.0, 66.6, 0.08, proj),
-      chieuDiem3D(84.0, 72.8, 0.08, proj),
-      chieuDiem3D(-4.5, 72.8, 0.08, proj),
+      chieuDiem3D(-4.5, 66.4, 0.08, proj),
+      chieuDiem3D(84.2, 66.4, 0.08, proj),
+      chieuDiem3D(84.2, 71.4, 0.08, proj),
+      chieuDiem3D(-4.5, 71.4, 0.08, proj),
     ],
-    palette.lawnTop,
+    isDark ? '#1d4a31' : '#65ab47',
     palette.lawnBorder,
     0.85,
   );
+  veDaGiac2D(
+    ctx,
+    [
+      chieuDiem3D(-25.5, 71.4, 0.09, proj),
+      chieuDiem3D(108.2, 71.4, 0.09, proj),
+      chieuDiem3D(108.2, 74.2, 0.09, proj),
+      chieuDiem3D(-25.5, 74.2, 0.09, proj),
+    ],
+    isDark ? '#4a322e' : '#dfa694',
+    isDark ? 'rgba(220, 163, 146, 0.2)' : 'rgba(154, 96, 82, 0.3)',
+    0.7,
+  );
 
-  // Vạch qua đường trắng trước Sảnh chính đón bệnh (Trục 12–14)
+  // Vạch qua đường trắng nối từ Nhà để xe sang Cửa Lối vào chính Sảnh đón bệnh (khớp ảnh thật!)
+  for (let s = 0; s < 5; s++) {
+    const sy = 56.2 + s * 1.15;
+    veDaGiac2D(
+      ctx,
+      [
+        chieuDiem3D(65.4, sy, 0.09, proj),
+        chieuDiem3D(69.8, sy, 0.09, proj),
+        chieuDiem3D(69.8, sy + 0.56, 0.09, proj),
+        chieuDiem3D(65.4, sy + 0.56, 0.09, proj),
+      ],
+      palette.roadDash,
+    );
+  }
   for (let s = 0; s < 5; s++) {
     const sy = 60.2 + s * 1.15;
     veDaGiac2D(
       ctx,
       [
-        chieuDiem3D(78, sy, 0.09, proj),
+        chieuDiem3D(78.2, sy, 0.09, proj),
         chieuDiem3D(82.4, sy, 0.09, proj),
-        chieuDiem3D(82.4, sy + 0.58, 0.09, proj),
-        chieuDiem3D(78, sy + 0.58, 0.09, proj),
+        chieuDiem3D(82.4, sy + 0.56, 0.09, proj),
+        chieuDiem3D(78.2, sy + 0.56, 0.09, proj),
       ],
       palette.roadDash,
     );
@@ -1997,63 +2738,131 @@ export function veToaNha10Tang3D(params: {
 
   // Hàm vẽ Nhà để xe mái tôn kem dài phía trước Cánh Tây + đảo cọ Đông-Nam + xe cứu thương & ô tô (tự đổi chiều sâu 360°!)
   const veXeKhuonVien = () => {
-    // Nhà để xe mái tôn kem dài đặc trưng trước cánh Tây (x = 2..57, y = 54.6..58.8) đúng ảnh thực tế!
+    // Nhà để xe mái tôn kem dài đặc trưng trước cánh Tây (x = 1.5..57.5, y = 54.6..58.9) kèm hàng xe máy & gân sóng mái tôn!
     veDaGiac2D(
       ctx,
       [
-        chieuDiem3D(2.0, 54.6, 0.08, proj),
-        chieuDiem3D(57.0, 54.6, 0.08, proj),
-        chieuDiem3D(57.0, 58.8, 0.08, proj),
-        chieuDiem3D(2.0, 58.8, 0.08, proj),
+        chieuDiem3D(1.5, 54.6, 0.08, proj),
+        chieuDiem3D(57.5, 54.6, 0.08, proj),
+        chieuDiem3D(57.5, 58.9, 0.08, proj),
+        chieuDiem3D(1.5, 58.9, 0.08, proj),
       ],
-      palette.isDark ? 'rgba(9, 14, 20, 0.65)' : 'rgba(51, 65, 85, 0.22)',
+      palette.isDark ? 'rgba(8, 13, 20, 0.72)' : 'rgba(42, 54, 72, 0.26)',
       palette.roadCurb,
-      0.6,
+      0.65,
     );
     if (!laMatBang2D) {
-      for (const px of [4, 14, 24, 34, 44, 55]) {
-        veHopXoay3D(ctx, px, 55.2, 0.36, 0.36, 0.08, 2.2, 0, proj, palette, '#64748b', '#334155');
-        veHopXoay3D(ctx, px, 58.2, 0.36, 0.36, 0.08, 2.2, 0, proj, palette, '#64748b', '#334155');
+      // Hàng xe máy đậu ngay ngắn dưới mái che nhà xe
+      for (let bx = 5.5; bx <= 54.5; bx += 3.8) {
+        veHopXoay3D(ctx, bx, 57.5, 0.75, 1.45, 0.1, 0.85, 0, proj, palette, isDark ? '#475569' : '#64748b', '#1e293b');
+      }
+      for (const px of [3.5, 14, 24.5, 35, 45.5, 55.8]) {
+        veHopXoay3D(ctx, px, 55.0, 0.34, 0.34, 0.08, 2.2, 0, proj, palette, '#94a3b8', '#475569');
+        veHopXoay3D(ctx, px, 58.4, 0.34, 0.34, 0.08, 2.2, 0, proj, palette, '#94a3b8', '#475569');
       }
     }
     veHopXoay3D(
       ctx,
       29.5,
-      56.7,
-      55.6,
-      4.5,
-      2.15,
-      2.55,
+      56.75,
+      56.4,
+      4.6,
+      2.18,
+      2.58,
       0,
       proj,
       palette,
-      isDark ? '#aba28e' : '#ede4ce',
-      isDark ? '#787163' : '#cfc2a6',
-      isDark ? 'rgba(255,248,232,0.22)' : 'rgba(130, 114, 82, 0.35)',
+      isDark ? '#c2b9a3' : '#f5eedc',
+      isDark ? '#8a8272' : '#d8ccb0',
+      isDark ? 'rgba(255,248,232,0.28)' : 'rgba(130, 114, 82, 0.4)',
       !laMatBang2D,
-      0.32,
+      0.34,
     );
-    // 3 cây cọ xanh trên đảo tròn trước Sảnh chính + hàng cây dọc thảm cỏ mặt tiền
-    for (const [tx, ty, sz] of [
-      [93.2, 53.0, 3.6],
-      [97.5, 53.4, 3.6],
-      [95.4, 55.2, 3.2],
-      [4, 71.2, 3.4],
-      [18, 71.2, 3.4],
-      [32, 71.2, 3.4],
-      [46, 71.2, 3.4],
-      [60, 71.2, 3.4],
-      [74, 71.2, 3.4],
+    // Gân sóng mái tôn mảnh trên mái nhà để xe dài 56m
+    ctx.beginPath();
+    for (let rx = 4; rx <= 55; rx += 2.6) {
+      const rA = chieuDiem3D(rx, 54.6, 2.61, proj);
+      const rB = chieuDiem3D(rx, 58.9, 2.61, proj);
+      ctx.moveTo(rA.x, rA.y);
+      ctx.lineTo(rB.x, rB.y);
+    }
+    ctx.strokeStyle = isDark ? 'rgba(255, 250, 236, 0.14)' : 'rgba(148, 134, 102, 0.28)';
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+
+    // 5 cây cọ tán xòe đặc trưng quanh đảo đài phun nước Đông-Nam!
+    for (const [px, py, ph] of [
+      [90.8, 51.8, 4.4],
+      [93.2, 50.0, 4.8],
+      [97.2, 50.6, 4.6],
+      [98.6, 53.6, 4.3],
+      [92.4, 55.6, 4.1],
     ]) {
-      veCayXanhKienTruc3D(ctx, tx, ty, 0.14, sz, proj, palette);
+      veCayCoKienTruc3D(ctx, px, py, 0.16, ph, proj, palette);
+    }
+    // Hàng cây xanh cắt tỉa dọc vỉa hè mặt tiền + cột đèn đường (hắt quầng đèn vàng ấm vào ban đêm!)
+    for (const [tx, ty, sz] of [
+      [3, 72.4, 3.3],
+      [15, 72.4, 3.3],
+      [27, 72.4, 3.3],
+      [39, 72.4, 3.3],
+      [51, 72.4, 3.3],
+      [63, 72.4, 3.3],
+      [75, 72.4, 3.3],
+      [88, 70.0, 2.8],
+      [99, 68.4, 2.8],
+    ]) {
+      veCayXanhKienTruc3D(ctx, tx, ty, 0.12, sz, proj, palette);
+    }
+    if (!laMatBang2D) {
+      for (const lx of [9, 27, 45, 63, 81]) {
+        const lBase = chieuDiem3D(lx, 66.2, 0.1, proj);
+        const lTop = chieuDiem3D(lx, 66.2, 3.8, proj);
+        const lHead = chieuDiem3D(lx, 65.4, 3.72, proj);
+        if (isDark) {
+          const poolPt = chieuDiem3D(lx, 64.2, 0.08, proj);
+          const lr = Math.max(9, 4.2 * proj.scale);
+          const lg = ctx.createRadialGradient(poolPt.x, poolPt.y, 0, poolPt.x, poolPt.y, lr);
+          lg.addColorStop(0, 'rgba(254, 224, 146, 0.26)');
+          lg.addColorStop(0.55, 'rgba(251, 191, 36, 0.09)');
+          lg.addColorStop(1, 'rgba(251, 191, 36, 0)');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.ellipse(poolPt.x, poolPt.y, lr, lr * 0.56, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.moveTo(lBase.x, lBase.y);
+        ctx.lineTo(lTop.x, lTop.y);
+        ctx.lineTo(lHead.x, lHead.y);
+        ctx.strokeStyle = isDark ? '#64748b' : '#475569';
+        ctx.lineWidth = 1.1;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(lHead.x, lHead.y, isDark ? 1.8 : 1.3, 0, Math.PI * 2);
+        ctx.fillStyle = isDark ? '#fde68a' : '#f8fafc';
+        ctx.fill();
+      }
     }
 
-    // Xe cứu thương phía Cấp cứu cánh Tây
+    // Xe cứu thương phía Cấp cứu cánh Tây + ánh đèn pha & còi ưu tiên sắc nét
     veHopXoay3D(ctx, 16, 61.8, 5.4, 2.35, 0.24, 1.88, 0, proj, palette, '#ffffff', '#d8e3e0', '#94a3b8', true, 0.25);
     veHopXoay3D(ctx, 18.2, 61.8, 1.1, 2.05, 1.0, 1.72, 0, proj, palette, palette.glassSunTop, '#334155');
     veHopXoay3D(ctx, 17.4, 61.8, 0.42, 1.25, 1.88, 2.12, 0, proj, palette, '#ef4444', '#2563eb');
     veHopXoay3D(ctx, 15.2, 61.8, 1.45, 0.52, 1.88, 1.98, 0, proj, palette, '#ef4444', '#dc2626');
     veHopXoay3D(ctx, 15.2, 61.8, 0.52, 1.45, 1.88, 1.98, 0, proj, palette, '#ef4444', '#dc2626');
+    if (isDark && !laMatBang2D) {
+      const hl = chieuDiem3D(19.6, 61.8, 0.4, proj);
+      const hr = Math.max(6, 2.5 * proj.scale);
+      const hg = ctx.createRadialGradient(hl.x, hl.y, 0, hl.x, hl.y, hr);
+      hg.addColorStop(0, 'rgba(254, 240, 138, 0.36)');
+      hg.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(hl.x, hl.y, hr, 0, Math.PI * 2);
+      ctx.fill();
+    }
     // 2 xe khách/bệnh nhân di chuyển trên trục mặt tiền
     veHopXoay3D(ctx, 48, 64.2, 4.4, 2.0, 0.22, 1.15, 0, proj, palette, '#e2e8f0', '#94a3b8', undefined, true, 0.22);
     veHopXoay3D(ctx, 48.1, 64.2, 2.2, 1.72, 1.15, 1.65, 0, proj, palette, palette.glassSunTop, '#475569');
@@ -2102,13 +2911,13 @@ export function veToaNha10Tang3D(params: {
     veCayXanhKienTruc3D(ctx, tx, ty, 0.08, 4.5, proj, palette);
   }
 
-  // 2. Xếp 11 mặt sàn (Hầm B -> Tầng 10) với nội suy mượt giữa Khối thật (explodeT = 0) & Tách tầng (explodeT = 1)
-  const floorStep = lerp(3.95, 6.7, explodeT);
-  const slabThick = lerp(3.35, 2.7, explodeT);
-  const tangChonIdx =
-    tangChonThuTu === null ? -1 : danhSachTang.findIndex((t) => t.thuTu === tangChonThuTu);
-  // Khi chuyển sang góc nhìn Bằng (pitchDeg -> 0°), ẩn mượt các tầng phía trên tầng chọn để lộ trọn mặt bằng 2D phẳng của tầng đó
-  const flatKeepAbove = Math.min(1, Math.max(0, (camera.pitchDeg - 4) / 18));
+  // 2. Xếp 11 mặt sàn (Hầm B -> Tầng 10) theo đúng cao độ kiến trúc thực từng tầng & nội suy mượt Khối thật <-> Tách tầng
+  const { caoDoList, topRoofZ, tangChonIdx, flatKeepAbove } = tinhCaoDoCacTangToaNha(
+    danhSachTang,
+    explodeT,
+    tangChonThuTu,
+    camera.pitchDeg,
+  );
 
   const diemNeoNhanTang: KetQuaVeToaNha['diemNeoNhanTang'] = [];
   const daGiacChieuTang: KetQuaVeToaNha['daGiacChieuTang'] = [];
@@ -2241,19 +3050,41 @@ export function veToaNha10Tang3D(params: {
     const laTangNoiBat = Boolean(tangNoiBatThuTu?.has(tang.thuTu));
     const duocToSang = laDangChon || laTangNoiBat;
     const laDangHover = tang.thuTu === tangHoverThuTu && !duocToSang;
-    const namTrenChon = tangChonIdx >= 0 && idx > tangChonIdx && tangChonIdx < danhSachTang.length - 1;
-    const namTren = explodeT < 0.5 && namTrenChon;
-    const extraGap = namTrenChon ? lerp(4.6, 0, explodeT) * flatKeepAbove : 0;
-    const zBot = idx * floorStep + extraGap;
-    const zTop = zBot + slabThick;
+    const caoDo = caoDoList[idx];
+    const { zBot, zTop, slabThick, namTrenChon, namTren } = caoDo;
 
     const anchorWorldX = tang.thuTu >= 4 ? 92 : 97;
     const anchorWorldY = tang.thuTu >= 4 ? 26 : 34;
-    const anchorPt = chieuDiem3D(anchorWorldX, anchorWorldY, zBot + slabThick * 0.55, proj);
+    const anchorPt = chieuDiem3D(
+      anchorWorldX,
+      anchorWorldY,
+      tang.thuTu === 0 && explodeT < 0.08 ? -1.45 : zBot + slabThick * 0.55,
+      proj,
+    );
     diemNeoNhanTang.push({ thuTu: tang.thuTu, x: anchorPt.x, y: anchorPt.y, namTren });
 
     // Ở chế độ Bằng 2D phẳng, ẩn hoàn toàn các tầng trên tầng đang chọn để nhìn trực diện mặt bằng tầng
     if (namTrenChon && flatKeepAbove < 0.04) {
+      continue;
+    }
+
+    // Ở chế độ Tổng thể (explodeT = 0), Tầng Hầm nằm gọn đúng cốt ngầm dưới sân để Tầng 1 chạm đất y ảnh thật;
+    // chỉ hiện khối Hầm khi bật Tách tầng, chọn/rê chuột vào Hầm, lọc khoa Hầm, hoặc xem Bằng 2D!
+    if (
+      tang.thuTu === 0 &&
+      explodeT < 0.04 &&
+      !duocToSang &&
+      !laDangHover &&
+      !laMatBang2D
+    ) {
+      // Vẫn đăng ký vùng click nhẹ theo rìa chân ngầm phía trước để tương tác liền mạch
+      daGiacChieuTang.push({
+        thuTu: 0,
+        pts: DA_GIAC_KHOI_DE.map(([x, y]) => {
+          const pt = chieuDiem3D(x, y, -1.6, proj);
+          return [pt.x, pt.y];
+        }),
+      });
       continue;
     }
 
@@ -2263,30 +3094,62 @@ export function veToaNha10Tang3D(params: {
       ctx.globalAlpha = baseAboveAlpha * flatKeepAbove;
     }
 
-    // Sân thượng / Vườn mái / Mái tôn sóng ngoài trời đi kèm tầng (T3, T4, T9, T10)
+    // Sân thượng / Vườn mái / Mái tôn sóng ngoài trời đi kèm tầng (T3, T4 Công viên Tâm linh, T9 Công viên Hải Thượng Lãn Ông, T10)
     if (hinh?.sanThuong) {
       for (const st of hinh.sanThuong) {
         const isMaiTon = st.loai === 'mai-ton';
-        const stTopZ = isMaiTon ? zBot + slabThick * 0.62 : zBot + slabThick * 0.42;
+        const isVuon = st.loai === 'vuon-cay';
+        const stTopZ = isMaiTon ? zBot + slabThick * 0.62 : zBot + slabThick * 0.28;
         veKhoiDaGiac3D(ctx, st.daGiac, zBot, stTopZ, proj, palette, {
-          topFill:
-            st.loai === 'vuon-cay'
-              ? palette.lawnTop
-              : isMaiTon
-                ? isDark
-                  ? '#364556'
-                  : '#9fb0be'
-                : palette.terracePaving,
-          topStroke:
-            st.loai === 'vuon-cay'
-              ? palette.lawnBorder
-              : isMaiTon
-                ? isDark
-                  ? '#64748b'
-                  : '#64748b'
-                : palette.corridorBorder,
-          sideFillOverride: isMaiTon ? palette.slabSideDark : palette.slabSideMid,
+          topFill: isVuon
+            ? isDark
+              ? '#243138'
+              : '#dad8cf'
+            : isMaiTon
+              ? isDark
+                ? '#364556'
+                : '#9fb0be'
+              : palette.terracePaving,
+          topStroke: isVuon
+            ? isDark
+              ? 'rgba(235, 228, 210, 0.34)'
+              : '#ebe5d6'
+            : isMaiTon
+              ? '#64748b'
+              : palette.corridorBorder,
+          topStrokeWidth: isVuon ? 1.55 : 0.9,
+          sideFillOverride: isMaiTon ? palette.slabSideDark : isDark ? '#8b8373' : '#e4dcc8',
         });
+        // Bồn cây xanh cắt tỉa đặt gọn trên nền bê tông sân thượng (giống ảnh thật thay cho mảng xanh bệt!)
+        if (isVuon && st.daGiac.length >= 4) {
+          const cxT = st.daGiac.reduce((a, p) => a + p[0], 0) / st.daGiac.length;
+          const cyT = st.daGiac.reduce((a, p) => a + p[1], 0) / st.daGiac.length;
+          const insetGarden = st.daGiac.map(([x, y]) =>
+            chieuDiem3D(lerp(x, cxT, 0.18), lerp(y, cyT, 0.18), stTopZ + 0.04, proj),
+          );
+          veDaGiac2D(
+            ctx,
+            insetGarden,
+            isDark ? 'rgba(34, 94, 62, 0.72)' : 'rgba(90, 152, 74, 0.78)',
+            isDark ? 'rgba(134, 239, 172, 0.22)' : 'rgba(65, 118, 56, 0.45)',
+            0.85,
+          );
+        }
+        // Đổ bóng mềm của khối tháp chữ V xuống Vườn mái T3 & T4 (chỉ ở góc 3D để tăng chiều sâu ánh sáng)
+        if (!laMatBang2D && explodeT < 0.35 && st.loai === 'vuon-cay' && (tang.thuTu === 3 || tang.thuTu === 4)) {
+          const shadowPoly = (tang.thuTu === 4 ? DA_GIAC_TANG_4 : DA_GIAC_THAP_CHU_V).map(([x, y]) =>
+            chieuDiem3D(x - 3.2, y + 3.2, stTopZ + 0.05, proj),
+          );
+          ctx.save();
+          const clipP = st.daGiac.map(([x, y]) => chieuDiem3D(x, y, stTopZ + 0.05, proj));
+          ctx.beginPath();
+          ctx.moveTo(clipP[0].x, clipP[0].y);
+          for (let ci = 1; ci < clipP.length; ci++) ctx.lineTo(clipP[ci].x, clipP[ci].y);
+          ctx.closePath();
+          ctx.clip();
+          veDaGiac2D(ctx, shadowPoly, isDark ? 'rgba(0,0,0,0.28)' : 'rgba(14, 34, 28, 0.11)');
+          ctx.restore();
+        }
         // Gân sóng đứng đặc trưng của Mái tôn che Hội trường Tầng 9 (khớp tang-10.webp!)
         if (isMaiTon && st.daGiac.length >= 4) {
           const xMin = Math.min(...st.daGiac.map((p) => p[0]));
@@ -2309,20 +3172,7 @@ export function veToaNha10Tang3D(params: {
       }
     }
 
-    // Khối móng đặc đỡ Khối đế Tầng 1 ở vùng không đào hầm (chỉ hiện ở Khối thật 3D để mặt tiền & cánh Tây Tầng 1 bám chặt mặt đất, không hở gầm!)
-    if (tang.thuTu === 0 && !laMatBang2D && explodeT < 0.35 && !laDangChon) {
-      ctx.save();
-      ctx.globalAlpha *= 1 - explodeT / 0.35;
-      veKhoiDaGiac3D(ctx, DA_GIAC_KHOI_DE, zBot, zTop, proj, palette, {
-        topFill: palette.groundBaseTop,
-        topStroke: palette.groundBaseRim,
-        sideFillOverride: palette.slabSideDark,
-        veBongDay: true,
-      });
-      ctx.restore();
-    }
-
-    // Khối tầng đa giác thực kèm hệ mặt đứng chuẩn Bệnh viện ĐH Nam Cần Thơ (kem ấm, cánh chéo gạch đỏ T4–8, kính sảnh trung tâm, mặt kính vát Sảnh chính)
+    // Khối tầng đa giác thực kèm hệ mặt đứng chuẩn Bệnh viện ĐH Nam Cần Thơ (kem ấm, cánh chéo gạch đỏ T4–8, kính sảnh trung tâm + 2 dải lam xanh dương, mặt kính vát Sảnh chính)
     veKhoiDaGiac3D(ctx, daGiac, zBot, zTop, proj, palette, {
       topFill: duocToSang ? palette.slabSelectedTop : palette.slabTop,
       topStroke: duocToSang
@@ -2333,7 +3183,7 @@ export function veToaNha10Tang3D(params: {
       topStrokeWidth: duocToSang ? 2.2 : 1.05,
       coKinh: tang.thuTu >= 1,
       laTangChon: duocToSang || laDangHover,
-      veBongDay: !laMatBang2D && (explodeT > 0.25 || idx === 0),
+      veBongDay: !laMatBang2D && (explodeT > 0.25 || tang.thuTu === 1),
       thuTuTangKienTruc: tang.thuTu,
     });
 
@@ -2352,7 +3202,7 @@ export function veToaNha10Tang3D(params: {
         }
       }
       for (const [ma, vung] of Object.entries(hinh.vungKhoa)) {
-        if (!tang.danhSachMaKhoa.includes(ma)) continue;
+        if (!tang.danhSachMaKhoa.includes(ma) && !vung.khoaLienKet) continue;
         const zColor = palette.zones[vung.nhomMau];
         veDaGiac2D(
           ctx,
@@ -2376,53 +3226,248 @@ export function veToaNha10Tang3D(params: {
         if (ct.loai === 'cay-xanh') {
           const zTree =
             hinh.loaiKhoi === 'vuon-mai' || tang.thuTu === 3 || tang.thuTu === 4
-              ? zBot + slabThick * 0.45
+              ? zBot + slabThick * 0.30
               : zTop;
           veCayXanhKienTruc3D(ctx, ct.x + ct.w * 0.5, ct.y + ct.h * 0.5, zTree, 2.7, proj, palette);
         }
       }
     }
 
-    // Mái hiên Pergola mặt tiền Tầng 3 viền vàng kim (NAM CAN THO UNIVERSITY MEDICAL CENTER) đúng ảnh thực tế
-    if (tang.thuTu === 3 && !laMatBang2D) {
+    // Khối kỹ thuật `P. Xử lý không khí` màu kem kèm cửa chớp kỹ thuật trên mái Công viên Tâm linh Tầng 4
+    if (tang.thuTu === 4 && !laMatBang2D) {
+      const zTerrace4 = zBot + slabThick * 0.28;
       veHopXoay3D(
         ctx,
-        54.5,
-        49.2,
-        38.5,
-        3.8,
-        zBot + slabThick * 0.48,
-        zBot + slabThick * 0.72,
+        10.45,
+        18.0,
+        6.2,
+        18.2,
+        zTerrace4,
+        zTerrace4 + 2.45,
         0,
         proj,
         palette,
-        isDark ? '#c2b59b' : '#f1e8d4',
-        '#c79a30',
-        '#eab308',
+        isDark ? '#c2b9a5' : '#f2ebda',
+        isDark ? '#8f8776' : '#d6cab0',
+        isDark ? 'rgba(255,248,232,0.24)' : 'rgba(92,76,48,0.3)',
+        true,
+        0.35,
+      );
+      // Cửa chớp thông gió tối màu mặt trước P. Xử lý không khí
+      veDaGiac2D(
+        ctx,
+        [
+          chieuDiem3D(8.2, 27.15, zTerrace4 + 0.5, proj),
+          chieuDiem3D(12.7, 27.15, zTerrace4 + 0.5, proj),
+          chieuDiem3D(12.7, 27.15, zTerrace4 + 1.85, proj),
+          chieuDiem3D(8.2, 27.15, zTerrace4 + 1.85, proj),
+        ],
+        isDark ? '#253340' : '#4b5b6b',
       );
     }
 
-    // Mái đón kính sảnh chính 3D góc vát 45° Tầng 1 bám khít mặt tiền (99.45, 27.8)->(74.85, 52.4) kèm trụ cột & viền xanh đậm
+    // Tháp đầu hồi Thang 1 màu vàng cát góc Tây-Bắc vươn cao kèm khung cổng mái trên Tầng 9 (khớp ảnh chụp thật!)
+    if (tang.thuTu === 9 && !laMatBang2D) {
+      veHopXoay3D(
+        ctx,
+        18.65,
+        15.9,
+        3.6,
+        10.4,
+        zBot,
+        zTop + 1.25,
+        0,
+        proj,
+        palette,
+        isDark ? '#c2aa6e' : '#e6cf91',
+        isDark ? '#927e4e' : '#ccb16f',
+        isDark ? 'rgba(255,248,232,0.24)' : 'rgba(92,76,48,0.28)',
+        true,
+        0.3,
+      );
+      // Ô khoét khung trời đặc trưng phía trên đỉnh tháp Thang 1 góc trái ảnh thật
+      veDaGiac2D(
+        ctx,
+        [
+          chieuDiem3D(17.5, 21.15, zTop - 0.1, proj),
+          chieuDiem3D(19.8, 21.15, zTop - 0.1, proj),
+          chieuDiem3D(19.8, 21.15, zTop + 0.85, proj),
+          chieuDiem3D(17.5, 21.15, zTop + 0.85, proj),
+        ],
+        isDark ? '#0e1b26' : '#e5eff6',
+      );
+    }
+
+    // Mái hiên Pergola mặt tiền Tầng 3 thanh lam kem-đồng mảnh + cột chống + chữ vàng kim sắc nét "NAM CAN THO UNIVERSITY MEDICAL CENTER"
+    if (tang.thuTu === 3 && !laMatBang2D) {
+      const zTerrace3 = zBot + slabThick * 0.28;
+      const zPergolaBot = zBot + slabThick * 0.56;
+      const zPergolaTop = zBot + slabThick * 0.78;
+      for (const px of [36.2, 43.4, 50.6, 57.8, 65.0]) {
+        veHopXoay3D(ctx, px, 50.4, 0.48, 0.48, zTerrace3, zPergolaBot, 0, proj, palette, '#8c5a32', '#5c381d');
+      }
+      veHopXoay3D(
+        ctx,
+        50.6,
+        49.2,
+        31.2,
+        3.8,
+        zPergolaBot,
+        zPergolaTop,
+        0,
+        proj,
+        palette,
+        isDark ? '#d8d0bc' : '#faf6ec',
+        isDark ? '#78502e' : '#8f5d32',
+        isDark ? '#e8c468' : '#b88628',
+        true,
+        0.35,
+      );
+      // Lam gỗ/đồng song song trên mặt Pergola
+      ctx.beginPath();
+      for (let lx = 36.4; lx <= 64.8; lx += 1.6) {
+        const lA = chieuDiem3D(lx, 47.4, zPergolaTop + 0.03, proj);
+        const lB = chieuDiem3D(lx, 51.0, zPergolaTop + 0.03, proj);
+        ctx.moveTo(lA.x, lA.y);
+        ctx.lineTo(lB.x, lB.y);
+      }
+      ctx.strokeStyle = isDark ? 'rgba(120, 80, 46, 0.55)' : 'rgba(143, 93, 50, 0.48)';
+      ctx.lineWidth = 0.65;
+      ctx.stroke();
+
+      if (proj.cosY > 0.15) {
+        const pPL = chieuDiem3D(35.8, 51.2, zPergolaTop + 0.65, proj);
+        const pPR = chieuDiem3D(65.4, 51.2, zPergolaTop + 0.65, proj);
+        const pSpan = Math.hypot(pPR.x - pPL.x, pPR.y - pPL.y);
+        if (pSpan >= 64) {
+          const pText = 'NAM CAN THO UNIVERSITY MEDICAL CENTER';
+          const angle = Math.atan2(pPR.y - pPL.y, pPR.x - pPL.x);
+          ctx.save();
+          ctx.translate((pPL.x + pPR.x) * 0.5, (pPL.y + pPR.y) * 0.5);
+          ctx.rotate(angle);
+          let fSz = Math.max(5.2, Math.min(8.4, pSpan / 23.5));
+          ctx.font = `800 ${fSz.toFixed(1)}px system-ui, -apple-system, sans-serif`;
+          const mw = ctx.measureText(pText).width;
+          if (mw > pSpan * 0.96 && mw > 0) {
+            fSz = Math.max(4.6, fSz * ((pSpan * 0.96) / mw));
+            ctx.font = `800 ${fSz.toFixed(1)}px system-ui, -apple-system, sans-serif`;
+          }
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          // Viền tối sâu + chữ vàng kim sắc nét nổi hẳn trên thanh Pergola sáng
+          ctx.strokeStyle = isDark ? 'rgba(12, 18, 28, 0.92)' : 'rgba(72, 46, 10, 0.88)';
+          ctx.lineWidth = Math.max(1.3, fSz * 0.25);
+          ctx.lineJoin = 'round';
+          ctx.strokeText(pText, 0, 0);
+          ctx.fillStyle = isDark ? '#fde047' : '#f5b818';
+          ctx.fillText(pText, 0, 0);
+          ctx.restore();
+        }
+      }
+    }
+
+    // BỤC ĐÓN SẢNH CHÍNH BẬC TAM CẤP ĐÁ GRANITE + MÁI ĐÓN THÉP KÍNH 45° ĐÔNG-NAM (điểm nhận diện số 1 mặt tiền!)
     if (tang.thuTu === 1) {
+      // Bậc tam cấp bục đón 2 lớp lát đá granite sáng trải dài dọc mặt kính vát 45°
+      const podiumOuter: Diem2D[] = [
+        [67.2, 52.8],
+        [79.6, 40.4],
+        [83.1, 43.9],
+        [70.7, 56.3],
+      ];
+      const podiumInner: Diem2D[] = [
+        [67.45, 52.6],
+        [79.2, 40.85],
+        [81.8, 43.45],
+        [70.05, 55.2],
+      ];
+      veKhoiDaGiac3D(ctx, podiumOuter, zBot - 0.04, zBot + 0.26, proj, palette, {
+        topFill: isDark ? '#3a4654' : '#d6dae0',
+        topStroke: isDark ? 'rgba(203, 213, 225, 0.25)' : '#ffffff',
+        topStrokeWidth: 0.75,
+        sideFillOverride: isDark ? '#25303b' : '#94a3b8',
+      });
+      veKhoiDaGiac3D(ctx, podiumInner, zBot + 0.26, zBot + 0.52, proj, palette, {
+        topFill: isDark ? '#4a5766' : '#e6eaef',
+        topStroke: isDark ? 'rgba(226, 232, 240, 0.35)' : '#ffffff',
+        topStrokeWidth: 0.8,
+        sideFillOverride: isDark ? '#323f4d' : '#aeb8c4',
+      });
+      // Thảm lối bước đá granite sẫm dẫn thẳng từ bậc tam cấp bục đón vào cửa kính tự động Lối vào chính
+      const welcomeStrip: Diem2D[] = [
+        [72.2, 47.9],
+        [74.9, 45.2],
+        [77.9, 48.2],
+        [75.2, 50.9],
+      ];
+      veDaGiac2D(
+        ctx,
+        welcomeStrip.map(([x, y]) => chieuDiem3D(x, y, zBot + 0.54, proj)),
+        isDark ? '#7f1d1d' : '#991b1b',
+        isDark ? 'rgba(253, 224, 152, 0.4)' : 'rgba(255, 255, 255, 0.65)',
+        0.7,
+      );
+
+      const zCanopyBot = zBot + Math.min(3.5, slabThick * 0.77);
+      const zCanopyTop = zCanopyBot + 0.62;
       if (!laMatBang2D) {
-        veHopXoay3D(ctx, 84.8, 50.8, 0.72, 0.72, zBot, zBot + 2.05, 0, proj, palette, '#e5dcc8', '#475569');
-        veHopXoay3D(ctx, 97.6, 38.0, 0.72, 0.72, zBot, zBot + 2.05, 0, proj, palette, '#e5dcc8', '#475569');
-        veHopXoay3D(ctx, 91.2, 44.4, 0.62, 0.62, zBot, zBot + 2.05, 0, proj, palette, '#e5dcc8', '#475569');
+        // Vệt sáng ấm từ 4 cụm đèn âm trần mái đón hắt xuống bục đón sảnh chính
+        veDaGiac2D(
+          ctx,
+          podiumInner.map(([x, y]) => chieuDiem3D(x, y, zBot + 0.55, proj)),
+          isDark ? 'rgba(253, 224, 152, 0.24)' : 'rgba(255, 250, 232, 0.28)',
+        );
+        for (const [dx, dy] of [
+          [70.8, 52.8],
+          [73.7, 49.9],
+          [76.6, 47.0],
+          [79.4, 44.2],
+        ]) {
+          const dlPt = chieuDiem3D(dx, dy, zBot + 0.56, proj);
+          const dr = Math.max(4.5, 1.9 * proj.scale);
+          const dg = ctx.createRadialGradient(dlPt.x, dlPt.y, 0, dlPt.x, dlPt.y, dr);
+          dg.addColorStop(0, isDark ? 'rgba(254, 240, 170, 0.36)' : 'rgba(255, 252, 235, 0.42)');
+          dg.addColorStop(1, 'rgba(254, 240, 170, 0)');
+          ctx.fillStyle = dg;
+          ctx.beginPath();
+          ctx.ellipse(dlPt.x, dlPt.y, dr, dr * 0.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // 4 cột thép mảnh đỡ mái đón sảnh chính
+        for (const [cx, cy] of [
+          [70.2, 54.6],
+          [73.9, 50.9],
+          [77.6, 47.2],
+          [81.2, 43.6],
+        ]) {
+          veHopXoay3D(ctx, cx, cy, 0.44, 0.44, zBot + 0.52, zCanopyBot, 0, proj, palette, '#cbd5e1', '#334155');
+        }
       }
       const canopy: Diem2D[] = [
-        [80.2, 47.0],
-        [93.8, 33.4],
-        [99.2, 38.8],
-        [85.6, 52.4],
+        [67.5, 52.6],
+        [79.1, 41.0],
+        [82.2, 44.1],
+        [70.6, 55.7],
       ];
-      veKhoiDaGiac3D(ctx, canopy, zBot + 2.0, zBot + 2.72, proj, palette, {
-        topFill: isDark ? '#1a5368' : '#1b7a94',
-        topStroke: isDark ? '#7dd3fc' : '#0f4c63',
-        topStrokeWidth: 1.2,
-        sideFillOverride: isDark ? '#123847' : '#164e63',
+      veKhoiDaGiac3D(ctx, canopy, zCanopyBot, zCanopyTop, proj, palette, {
+        topFill: isDark ? '#17384a' : '#1b4961',
+        topStroke: isDark ? '#94a3b8' : '#cbd5e1',
+        topStrokeWidth: 1.35,
+        sideFillOverride: isDark ? '#0f172a' : '#1e293b',
         veBongDay: !laMatBang2D,
-        tyLeBong: 0.45,
+        tyLeBong: 0.48,
       });
+      // Dải kính lấy sáng + khung thép trên mái đón sảnh chính
+      ctx.beginPath();
+      for (const f of [0.25, 0.5, 0.75]) {
+        const sA = chieuDiem3D(lerp(67.5, 79.1, f), lerp(52.6, 41.0, f), zCanopyTop + 0.04, proj);
+        const sB = chieuDiem3D(lerp(70.6, 82.2, f), lerp(55.7, 44.1, f), zCanopyTop + 0.04, proj);
+        ctx.moveTo(sA.x, sA.y);
+        ctx.lineTo(sB.x, sB.y);
+      }
+      ctx.strokeStyle = isDark ? 'rgba(186, 230, 253, 0.35)' : 'rgba(224, 242, 254, 0.55)';
+      ctx.lineWidth = 0.85;
+      ctx.stroke();
     }
 
     const ptsScreen: Diem2D[] = daGiac.map(([x, y]) => {
@@ -2434,14 +3479,10 @@ export function veToaNha10Tang3D(params: {
     ctx.restore();
   }
 
-  // 3. Tum mái kỹ thuật thang máy (thẳng trục Axis 10 = 58.1) + Cụm Chiller + Biểu trưng Chữ thập y tế 3D trên nóc Tầng 10
+  // 3. Tum mái kỹ thuật thang máy (thẳng trục Axis 10 = 58.1) + Cụm Chiller + Biển chữ đỏ 3D trên nóc Tầng 10
   const lastIdx = Math.max(0, danhSachTang.length - 1);
   const anMaiKhiXemBang = tangChonIdx >= 0 && tangChonIdx < lastIdx && flatKeepAbove < 0.04;
   if (!anMaiKhiXemBang) {
-    const topRoofZ =
-      lastIdx * floorStep +
-      slabThick +
-      (tangChonIdx >= 0 && tangChonIdx < lastIdx ? lerp(4.6, 0, explodeT) * flatKeepAbove : 0);
 
     ctx.save();
     if (tangChonIdx >= 0 && tangChonIdx < lastIdx) {
@@ -2465,14 +3506,25 @@ export function veToaNha10Tang3D(params: {
       !laMatBang2D,
       0.35,
     );
-    // Cụm máy lạnh trung tâm Chiller kỹ thuật đặt trên mái Thang 2 (Trục 11–12, F–E)
+    // Cụm máy lạnh trung tâm Chiller kỹ thuật đặt trên mái Thang 2 (Trục 11–12, F–E) kèm 2 quạt giải nhiệt tròn
     veHopXoay3D(ctx, 69.2, 16.7, 5.4, 5.2, topRoofZ, topRoofZ + 1.35, 0, proj, palette, palette.wallFaceMid, palette.slabSideDark);
-    // Biển tên chữ đỏ nổi bật trên nóc Tầng 10: "BỆNH VIỆN ĐẠI HỌC NAM CẦN THƠ" (tự khớp chiều rộng mái Tầng 10 ở mọi góc & mobile!)
+    for (const fy of [15.4, 18.0]) {
+      const fPt = chieuDiem3D(69.2, fy, topRoofZ + 1.38, proj);
+      const fr = Math.max(2.2, 0.85 * proj.scale);
+      ctx.beginPath();
+      ctx.ellipse(fPt.x, fPt.y, fr, fr * 0.62, 0, 0, Math.PI * 2);
+      ctx.fillStyle = isDark ? '#1e293b' : '#64748b';
+      ctx.fill();
+      ctx.strokeStyle = isDark ? 'rgba(203, 213, 225, 0.35)' : 'rgba(255, 255, 255, 0.65)';
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+    }
+    // Biển tên chữ đỏ nổi 3D trên nóc Tầng 10: "BỆNH VIỆN ĐẠI HỌC NAM CẦN THƠ" (tự khớp chiều rộng mái Tầng 10 ở mọi góc & mobile!)
     if (!laMatBang2D && proj.cosY > -0.15) {
-      const pSignL = chieuDiem3D(52.2, 21.2, topRoofZ + 3.1, proj);
-      const pSignR = chieuDiem3D(94.6, 21.2, topRoofZ + 3.1, proj);
-      const pBaseL = chieuDiem3D(52.2, 21.2, topRoofZ + 0.1, proj);
-      const pBaseR = chieuDiem3D(94.6, 21.2, topRoofZ + 0.1, proj);
+      const pSignL = chieuDiem3D(51.8, 21.2, topRoofZ + 3.45, proj);
+      const pSignR = chieuDiem3D(95.2, 21.2, topRoofZ + 3.45, proj);
+      const pBaseL = chieuDiem3D(51.8, 21.2, topRoofZ + 0.1, proj);
+      const pBaseR = chieuDiem3D(95.2, 21.2, topRoofZ + 0.1, proj);
       const spanPx = Math.hypot(pSignR.x - pSignL.x, pSignR.y - pSignL.y);
       if (spanPx >= 58) {
         // Thanh giằng thép mảnh đỡ biển chữ đỏ trên mái Tầng 10
@@ -2492,20 +3544,29 @@ export function veToaNha10Tang3D(params: {
         ctx.save();
         ctx.translate(midX, midY);
         ctx.rotate(angle);
-        let fontSize = Math.max(6.5, Math.min(14.5, spanPx / 17.5));
+        let fontSize = Math.max(7.0, Math.min(16.0, spanPx / 15.8));
         ctx.font = `800 ${fontSize.toFixed(1)}px system-ui, -apple-system, sans-serif`;
         const measuredW = ctx.measureText(signText).width;
-        const maxAllowedW = spanPx * 0.94;
+        const maxAllowedW = spanPx * 0.96;
         if (measuredW > maxAllowedW && measuredW > 0) {
-          fontSize = Math.max(6, fontSize * (maxAllowedW / measuredW));
+          fontSize = Math.max(6.2, fontSize * (maxAllowedW / measuredW));
           ctx.font = `800 ${fontSize.toFixed(1)}px system-ui, -apple-system, sans-serif`;
         }
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.lineWidth = Math.max(1.5, fontSize * 0.22);
-        ctx.strokeStyle = isDark ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.90)';
+        ctx.lineJoin = 'round';
+        // Quầng LED đỏ dịu về đêm bằng nét viền mờ 0ms (tránh shadowBlur tốn CPU khi xoay 60 FPS)
+        if (isDark) {
+          ctx.lineWidth = Math.max(3.6, fontSize * 0.46);
+          ctx.strokeStyle = 'rgba(248, 113, 113, 0.28)';
+          ctx.strokeText(signText, 0, 0);
+        }
+        ctx.fillStyle = isDark ? '#7f1d1d' : '#7a1212';
+        ctx.fillText(signText, 1.2, 1.35);
+        ctx.lineWidth = Math.max(1.5, fontSize * 0.20);
+        ctx.strokeStyle = isDark ? 'rgba(12, 18, 28, 0.90)' : 'rgba(255, 255, 255, 0.94)';
         ctx.strokeText(signText, 0, 0);
-        ctx.fillStyle = isDark ? '#ef4444' : '#c81e1e';
+        ctx.fillStyle = isDark ? '#f87171' : '#dc2626';
         ctx.fillText(signText, 0, 0);
         ctx.restore();
       }
@@ -2540,8 +3601,57 @@ export interface KetQuaVeMatCatTang {
   daGiacChieuKhoa: Array<{ khoaId: string; pts: Diem2D[] }>;
 }
 
+/** Cache tường chia nhỏ & tọa độ cột kết cấu lưới trục DWG theo từng tầng để giữ 60–120 FPS mượt tuyệt đối */
+const CACHE_TUONG_CHIA_NHO_TANG = new Map<number, DoanTuong3D[]>();
+const CACHE_COT_KET_CAU_TANG = new Map<number, Diem2D[]>();
+
+function layTuongChiaNhoTang(thuTuTang: number, hinh: HinhHocSanTangCad, tatCaVachNoiBo: DoanTuong3D[]): DoanTuong3D[] {
+  if (tatCaVachNoiBo.length === 0) {
+    const cached = CACHE_TUONG_CHIA_NHO_TANG.get(thuTuTang);
+    if (cached) return cached;
+    const computed = hinh.tuongChinh.flatMap((w) => chiaNhoDoanTuong(w, 5.2));
+    CACHE_TUONG_CHIA_NHO_TANG.set(thuTuTang, computed);
+    return computed;
+  }
+  const base = CACHE_TUONG_CHIA_NHO_TANG.get(thuTuTang) ?? (() => {
+    const computed = hinh.tuongChinh.flatMap((w) => chiaNhoDoanTuong(w, 5.2));
+    CACHE_TUONG_CHIA_NHO_TANG.set(thuTuTang, computed);
+    return computed;
+  })();
+  return [...base, ...tatCaVachNoiBo.flatMap((w) => chiaNhoDoanTuong(w, 5.2))];
+}
+
+function layCotKetCauTang(thuTuTang: number, hinh: HinhHocSanTangCad): Diem2D[] {
+  const cached = CACHE_COT_KET_CAU_TANG.get(thuTuTang);
+  if (cached) return cached;
+  const cols: Diem2D[] = [];
+  for (const ax of TRUC_NGANG_CAD) {
+    for (const ay of TRUC_DOC_CAD) {
+      if (!diemTrongDaGiac(ax.x, ay.y, hinh.daGiacSan)) continue;
+      if (hinh.thongTang?.some((tt) => diemTrongDaGiac(ax.x, ay.y, tt))) continue;
+      if (
+        hinh.thangMay.some(
+          (s) => ax.x >= s.x - 0.35 && ax.x <= s.x + s.w + 0.35 && ay.y >= s.y - 0.35 && ay.y <= s.y + s.h + 0.35,
+        )
+      ) {
+        continue;
+      }
+      if (
+        hinh.thangBo.some(
+          (s) => ax.x >= s.x - 0.35 && ax.x <= s.x + s.w + 0.35 && ay.y >= s.y - 0.35 && ay.y <= s.y + s.h + 0.35,
+        )
+      ) {
+        continue;
+      }
+      cols.push([ax.x, ay.y]);
+    }
+  }
+  CACHE_COT_KET_CAU_TANG.set(thuTuTang, cols);
+  return cols;
+}
+
 /**
- * CẤP 2: Mặt cắt kiến trúc từng tầng tỷ lệ thật 100m × 58m (tường cắt lửng AO, hành lang, thang máy, nội thất)
+ * CẤP 2: Mặt cắt kiến trúc từng tầng tỷ lệ thật 100m × 58m (tường cắt lửng AO, cột DWG, hành lang, thang máy, nội thất, Hover Spotlight)
  */
 export function veMatCatTang3D(params: {
   ctx: CanvasRenderingContext2D;
@@ -2552,8 +3662,10 @@ export function veMatCatTang3D(params: {
   thuTuTang: number;
   khoaList: KhoaRenderInput[];
   khoaHoverId: string | null;
+  /** Danh sách mã khoa hiện hữu trên toàn bệnh viện để hỗ trợ phân khu liên kết xuyên tầng (VD: Kiosk T1 -> PCNTT T2) */
+  tatCaMaKhoaHienCo?: ReadonlySet<string>;
 }): KetQuaVeMatCatTang {
-  const { ctx, width, height, isDark, camera, thuTuTang, khoaList, khoaHoverId } = params;
+  const { ctx, width, height, isDark, camera, thuTuTang, khoaList, khoaHoverId, tatCaMaKhoaHienCo } = params;
   const palette = isDark ? MAU_TOI : MAU_SANG;
   const proj = taoThongSoChieu({
     width,
@@ -2617,10 +3729,30 @@ export function veMatCatTang3D(params: {
 
   veKhoiDaGiac3D(ctx, hinh.daGiacSan, zFloor - slabThickness, zFloor, proj, palette, {
     topFill: palette.slabTop,
-    topStroke: isDark ? 'rgba(255,255,255,0.18)' : 'rgba(18, 46, 38, 0.20)',
-    topStrokeWidth: 1.2,
+    topStroke: isDark ? 'rgba(255,255,255,0.22)' : 'rgba(18, 46, 38, 0.24)',
+    topStrokeWidth: 1.25,
     veBongDay: true,
   });
+  // Ánh sáng nghiêng nhẹ trên mặt sàn gạch/terrazzo tạo chiều sâu không gian chân thực hơn
+  {
+    const slTL = chieuDiem3D(4, 6, zFloor + 0.015, proj);
+    const slBR = chieuDiem3D(96, 52, zFloor + 0.015, proj);
+    const slabSheen = ctx.createLinearGradient(slTL.x, slTL.y, slBR.x, slBR.y);
+    if (isDark) {
+      slabSheen.addColorStop(0, 'rgba(255, 255, 255, 0.045)');
+      slabSheen.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
+      slabSheen.addColorStop(1, 'rgba(0, 0, 0, 0.14)');
+    } else {
+      slabSheen.addColorStop(0, 'rgba(255, 255, 255, 0.44)');
+      slabSheen.addColorStop(0.52, 'rgba(255, 255, 255, 0)');
+      slabSheen.addColorStop(1, 'rgba(15, 45, 36, 0.055)');
+    }
+    veDaGiac2D(
+      ctx,
+      hinh.daGiacSan.map(([x, y]) => chieuDiem3D(x, y, zFloor + 0.015, proj)),
+      slabSheen,
+    );
+  }
   veLuoiKetCauTrenSan(ctx, hinh.daGiacSan, zFloor + 0.02, proj, palette);
 
   // Lớp 0b: Đường lưới trục kết cấu chuẩn CAD trên mặt sàn (khớp chính xác phạm vi từng tầng: Hầm 4–16/I–D, T1–T4 1–16/G–A, T5–T9 4–16/F–B, T10 4–16/F–C)
@@ -2689,17 +3821,42 @@ export function veMatCatTang3D(params: {
   const khoaByMa = new Map(khoaList.map((k) => [k.maKhoaPhong, k]));
   const tatCaVachNoiBo: DoanTuong3D[] = [];
   const tatCaNoiThat: ChiTietNoiThat3D[] = [...hinh.chiTietCongCong];
+  const coSpotlightHover = Boolean(khoaHoverId);
 
   for (const [ma, vung] of Object.entries(hinh.vungKhoa)) {
     const khoa = khoaByMa.get(ma);
     const lienKet = !khoa ? vung.khoaLienKet : undefined;
-    const khoaGoc = lienKet ? khoaByMa.get(lienKet.maKhoa) : undefined;
-    const syntheticId = khoa ? khoa.id : lienKet && khoaGoc ? `lien-ket:${ma}` : null;
+    const coKhoaGoc = lienKet
+      ? khoaByMa.has(lienKet.maKhoa) || Boolean(tatCaMaKhoaHienCo?.has(lienKet.maKhoa))
+      : false;
+    const syntheticId = khoa ? khoa.id : lienKet && coKhoaGoc ? `lien-ket:${ma}` : null;
     const isHovered = Boolean(syntheticId && khoaHoverId === syntheticId);
     const tone = palette.zones[vung.nhomMau];
     const ptsProj = vung.daGiac.map(([x, y]) => chieuDiem3D(x, y, zFloor + 0.07, proj));
 
-    veDaGiac2D(ctx, ptsProj, isHovered ? tone.fillHover : tone.fill, tone.border, 0.95);
+    // Hover Focus Spotlight: dịu nhẹ các vùng còn lại & làm bật ranh giới khoa đang xem
+    ctx.save();
+    if (coSpotlightHover && !isHovered) {
+      ctx.globalAlpha = 0.42;
+    }
+    veDaGiac2D(
+      ctx,
+      ptsProj,
+      isHovered ? tone.fillHover : tone.fill,
+      isHovered ? tone.borderHover : tone.border,
+      isHovered ? 2.2 : 0.95,
+    );
+    if (isHovered) {
+      // Viền phát sáng dịu quanh ranh giới đa giác giúp nhìn tức thì từng góc lũng của khoa
+      veDaGiac2D(
+        ctx,
+        ptsProj,
+        undefined,
+        isDark ? 'rgba(255, 255, 255, 0.34)' : 'rgba(255, 255, 255, 0.65)',
+        0.9,
+      );
+    }
+    ctx.restore();
 
     if (vung.vachNoiBo) tatCaVachNoiBo.push(...vung.vachNoiBo);
     if (vung.noiThat) tatCaNoiThat.push(...vung.noiThat);
@@ -2714,6 +3871,99 @@ export function veMatCatTang3D(params: {
         y: labelPt.y,
       });
     }
+  }
+
+  // Lớp 1b: Hệ cột kết cấu vuông theo đúng giao điểm lưới trục CAD (chuẩn kiến trúc, gom nét vẽ hàng loạt giữ 60 FPS)
+  {
+    const cols = layCotKetCauTang(thuTuTang, hinh);
+    if (cols.length > 0) {
+      const halfCol = 0.28;
+      ctx.beginPath();
+      for (const [cx, cy] of cols) {
+        themTuGiacVaoPath(
+          ctx,
+          chieuDiem3D(cx - halfCol, cy - halfCol, zFloor + 0.11, proj),
+          chieuDiem3D(cx + halfCol, cy - halfCol, zFloor + 0.11, proj),
+          chieuDiem3D(cx + halfCol, cy + halfCol, zFloor + 0.11, proj),
+          chieuDiem3D(cx - halfCol, cy + halfCol, zFloor + 0.11, proj),
+        );
+      }
+      ctx.fillStyle = isDark ? 'rgba(148, 163, 184, 0.42)' : 'rgba(38, 53, 48, 0.42)';
+      ctx.fill();
+    }
+  }
+
+  // Lớp 1c (chỉ Tầng 1): Ngưỡng cửa kính Lối vào chính + mũi tên luồng di chuyển trực quan: Cửa chính -> Kiosk Bốc số -> Quầy Tiếp nhận
+  if (thuTuTang === 1) {
+    const d1 = chieuDiem3D(72.9, 47.1, zFloor + 0.14, proj);
+    const d2 = chieuDiem3D(78.7, 41.3, zFloor + 0.14, proj);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(d1.x, d1.y);
+    ctx.lineTo(d2.x, d2.y);
+    ctx.strokeStyle = isDark ? '#34d399' : '#0e7c52';
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Đường dẫn mượt từ Cửa chính -> Kiosk Bốc số -> Quầy Đăng ký / Tiếp nhận (hiển thị dịu rõ nét giúp hiểu quy trình ngay lập tức)
+    const fStart = chieuDiem3D(77.4, 44.0, zFloor + 0.14, proj);
+    const fKiosk = chieuDiem3D(75.5, 39.4, zFloor + 0.14, proj);
+    const fCounter = chieuDiem3D(74.4, 31.6, zFloor + 0.14, proj);
+    const nhanManhKiosk =
+      khoaHoverId === 'lien-ket:KIOSK' ||
+      Boolean(
+        khoaHoverId &&
+          khoaList.some((k) => k.id === khoaHoverId && ['QDK', 'QTN', 'QTHU'].includes(k.maKhoaPhong)),
+      );
+    ctx.beginPath();
+    ctx.moveTo(fStart.x, fStart.y);
+    ctx.lineTo(fKiosk.x, fKiosk.y);
+    ctx.lineTo(fCounter.x, fCounter.y);
+    ctx.strokeStyle = nhanManhKiosk
+      ? isDark
+        ? 'rgba(52, 211, 153, 0.92)'
+        : 'rgba(14, 124, 82, 0.90)'
+      : isDark
+        ? 'rgba(52, 211, 153, 0.36)'
+        : 'rgba(14, 124, 82, 0.32)';
+    ctx.lineWidth = nhanManhKiosk ? 2.4 : 1.5;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Mũi tên nhỏ chỉ hướng vào cửa chính -> Kiosk
+    const ang1 = Math.atan2(fKiosk.y - fStart.y, fKiosk.x - fStart.x);
+    const tip1X = lerp(fStart.x, fKiosk.x, 0.52);
+    const tip1Y = lerp(fStart.y, fKiosk.y, 0.52);
+    ctx.beginPath();
+    ctx.moveTo(tip1X, tip1Y);
+    ctx.lineTo(tip1X - Math.cos(ang1 - 0.5) * 6.5, tip1Y - Math.sin(ang1 - 0.5) * 6.5);
+    ctx.lineTo(tip1X - Math.cos(ang1 + 0.5) * 6.5, tip1Y - Math.sin(ang1 + 0.5) * 6.5);
+    ctx.closePath();
+    ctx.fillStyle = nhanManhKiosk
+      ? isDark
+        ? '#34d399'
+        : '#0e7c52'
+      : isDark
+        ? 'rgba(52, 211, 153, 0.55)'
+        : 'rgba(14, 124, 82, 0.48)';
+    ctx.fill();
+
+    // Nhãn nhỏ gọn `LỐI VÀO CHÍNH` đặt thoáng bên ngoài ngưỡng cửa vát 45° (không bao giờ đè nhãn Kiosk Bốc số)
+    const entLbl = chieuDiem3D(80.6, 49.2, zFloor + 0.2, proj);
+    ctx.font = '700 9.5px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const entText = 'LỐI VÀO CHÍNH';
+    const entW = ctx.measureText(entText).width + 14;
+    ctx.beginPath();
+    ctx.roundRect(Math.round(entLbl.x - entW * 0.5), Math.round(entLbl.y - 10), entW, 20, 10);
+    ctx.fillStyle = isDark ? 'rgba(6, 78, 59, 0.90)' : 'rgba(14, 124, 82, 0.92)';
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(entText, Math.round(entLbl.x), Math.round(entLbl.y + 0.4));
+    ctx.restore();
   }
 
   const chuaCoVung = khoaList.filter((k) => !hinh.vungKhoa[k.maKhoaPhong]);
@@ -2735,56 +3985,117 @@ export function veMatCatTang3D(params: {
     viTriNhanKhoa.push({ khoaId: k.id, maKhoaPhong: k.maKhoaPhong, x: lpt.x, y: lpt.y });
   });
 
-  // Lớp 2: Painter's Algorithm theo chiều sâu camera cho toàn bộ Tường 3D, Thang máy, Nội thất & Cây xanh
-  type Renderable3D = { depth: number; draw: () => void };
-  const queue: Renderable3D[] = [];
+  // Lớp 2: Ở góc nhìn 2D phẳng (pitchDeg < 11°), vẽ gọn toàn bộ hệ tường CAD theo 2 lượt stroke siêu nhanh (tăng ~5× tốc độ & sắc nét bản vẽ);
+  // ở góc 3D dùng Painter's Algorithm đầy đủ với tường chia nhỏ đã cache theo tầng.
+  const laMatBang2DSieuNhanh = camera.pitchDeg < 11;
+  if (laMatBang2DSieuNhanh) {
+    const rawWalls = tatCaVachNoiBo.length === 0 ? hinh.tuongChinh : [...hinh.tuongChinh, ...tatCaVachNoiBo];
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    // Lượt 1: Vách ngăn nội bộ DWG sắc nét
+    ctx.beginPath();
+    for (const w of rawWalls) {
+      if (w.loai !== 'vach-ngan') continue;
+      const p1 = chieuDiem3D(w.x1, w.y1, zFloor + 0.14, proj);
+      const p2 = chieuDiem3D(w.x2, w.y2, zFloor + 0.14, proj);
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+    }
+    ctx.strokeStyle = palette.wallCapInt;
+    ctx.lineWidth = Math.max(1.15, 0.22 * proj.scale);
+    ctx.stroke();
 
-  const allWalls = [...hinh.tuongChinh, ...tatCaVachNoiBo].flatMap((w) => chiaNhoDoanTuong(w, 5.2));
-  for (const w of allWalls) {
-    const mid = chieuDiem3D((w.x1 + w.x2) * 0.5, (w.y1 + w.y2) * 0.5, zFloor + w.cao * 0.5, proj);
-    queue.push({ depth: mid.depth, draw: () => veDoanTuong3D(ctx, w, zFloor, proj, palette) });
-  }
-  for (const s of hinh.thangMay) {
-    const mid = chieuDiem3D(s.x + s.w * 0.5, s.y + s.h * 0.5, zFloor + 1.2, proj);
-    queue.push({ depth: mid.depth, draw: () => veLoiThangMay(ctx, [s], zFloor, proj, palette) });
-  }
-  for (const item of tatCaNoiThat) {
-    const mid = chieuDiem3D(item.x + item.w * 0.5, item.y + item.h * 0.5, zFloor + 0.8, proj);
-    queue.push({ depth: mid.depth, draw: () => veChiTietNoiThat(ctx, item, zFloor, proj, palette) });
+    // Lượt 2: Tường bao ngoài & mặt kính rèm đậm rõ nét
+    ctx.beginPath();
+    for (const w of rawWalls) {
+      if (w.loai === 'vach-ngan') continue;
+      const p1 = chieuDiem3D(w.x1, w.y1, zFloor + 0.18, proj);
+      const p2 = chieuDiem3D(w.x2, w.y2, zFloor + 0.18, proj);
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+    }
+    ctx.strokeStyle = palette.wallCapExt;
+    ctx.lineWidth = Math.max(2.1, 0.56 * proj.scale);
+    ctx.stroke();
+    ctx.restore();
+
+    for (const s of hinh.thangMay) veLoiThangMay(ctx, [s], zFloor, proj, palette);
+    for (const item of tatCaNoiThat) veChiTietNoiThat(ctx, item, zFloor, proj, palette);
+  } else {
+    type Renderable3D = { depth: number; draw: () => void };
+    const queue: Renderable3D[] = [];
+
+    const allWalls = layTuongChiaNhoTang(thuTuTang, hinh, tatCaVachNoiBo);
+    for (const w of allWalls) {
+      const mid = chieuDiem3D((w.x1 + w.x2) * 0.5, (w.y1 + w.y2) * 0.5, zFloor + w.cao * 0.5, proj);
+      queue.push({ depth: mid.depth, draw: () => veDoanTuong3D(ctx, w, zFloor, proj, palette) });
+    }
+    for (const s of hinh.thangMay) {
+      const mid = chieuDiem3D(s.x + s.w * 0.5, s.y + s.h * 0.5, zFloor + 1.2, proj);
+      queue.push({ depth: mid.depth, draw: () => veLoiThangMay(ctx, [s], zFloor, proj, palette) });
+    }
+    for (const item of tatCaNoiThat) {
+      const mid = chieuDiem3D(item.x + item.w * 0.5, item.y + item.h * 0.5, zFloor + 0.8, proj);
+      queue.push({ depth: mid.depth, draw: () => veChiTietNoiThat(ctx, item, zFloor, proj, palette) });
+    }
+
+    queue.sort((a, b) => a.depth - b.depth);
+    for (const r of queue) r.draw();
   }
 
-  queue.sort((a, b) => a.depth - b.depth);
-  for (const r of queue) r.draw();
-
-  // Lớp 3: Lộ trình chỉ đường trực quan từ Sảnh 6 thang máy (Trục 9–11) tới Khoa đang rê chuột
+  // Lớp 3: Lộ trình chỉ đường trực quan (Tầng 1 khu Sảnh chính xuất phát ngay từ Cửa Lối vào chính -> Kiosk; các khu khác từ Sảnh 6 thang máy)
   if (khoaHoverId) {
-    const vungHover = khoaHoverId.startsWith('lien-ket:')
-      ? hinh.vungKhoa[khoaHoverId.slice('lien-ket:'.length)]
-      : (() => {
-          const khoaHovered = khoaList.find((k) => k.id === khoaHoverId);
-          return khoaHovered ? hinh.vungKhoa[khoaHovered.maKhoaPhong] : undefined;
-        })();
-    if (vungHover) {
-      const corridorY = thuTuTang === 1 ? 24.4 : thuTuTang === 0 ? 20.6 : 20.8;
-      const startPt = chieuDiem3D(58.1, 16.8, zFloor + 0.22, proj);
-      const mid1 = chieuDiem3D(58.1, corridorY, zFloor + 0.22, proj);
-      const mid2 = chieuDiem3D(vungHover.tamNhan[0], corridorY, zFloor + 0.22, proj);
-      const endPt = chieuDiem3D(vungHover.tamNhan[0], vungHover.tamNhan[1], zFloor + 0.22, proj);
+    const maHover = khoaHoverId.startsWith('lien-ket:')
+      ? khoaHoverId.slice('lien-ket:'.length)
+      : khoaList.find((k) => k.id === khoaHoverId)?.maKhoaPhong;
+    const vungHover = maHover ? hinh.vungKhoa[maHover] : undefined;
+    if (vungHover && maHover) {
+      const laKhuSanhChinhT1 =
+        thuTuTang === 1 && ['KIOSK', 'KIOSKTT', 'QHD', 'QDK', 'QTN', 'QTHU'].includes(maHover);
+      const pathWorld: Diem2D[] = laKhuSanhChinhT1
+        ? maHover === 'KIOSK'
+          ? [
+              [77.4, 44.0],
+              [vungHover.tamNhan[0], vungHover.tamNhan[1]],
+            ]
+          : [
+              [77.4, 44.0],
+              [75.4, 39.2],
+              [vungHover.tamNhan[0], vungHover.tamNhan[1]],
+            ]
+        : (() => {
+            const corridorY = thuTuTang === 1 ? 24.4 : thuTuTang === 0 ? 19.8 : 19.4;
+            return [
+              [58.3, 15.2],
+              [58.3, corridorY],
+              [vungHover.tamNhan[0], corridorY],
+              [vungHover.tamNhan[0], vungHover.tamNhan[1]],
+            ];
+          })();
+      const pathPts = pathWorld.map(([px, py]) => chieuDiem3D(px, py, zFloor + 0.22, proj));
+      const startPt = pathPts[0];
+      const endPt = pathPts[pathPts.length - 1];
 
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(startPt.x, startPt.y);
-      ctx.lineTo(mid1.x, mid1.y);
-      ctx.lineTo(mid2.x, mid2.y);
-      ctx.lineTo(endPt.x, endPt.y);
-      ctx.strokeStyle = isDark ? 'rgba(16, 185, 129, 0.85)' : 'rgba(14, 124, 82, 0.85)';
-      ctx.lineWidth = 2.4;
+      for (let pi = 1; pi < pathPts.length; pi++) {
+        ctx.lineTo(pathPts[pi].x, pathPts[pi].y);
+      }
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
+      // Vầng sáng mềm dưới tuyến dẫn đường giúp nổi bật trên mọi nền phòng
+      ctx.strokeStyle = isDark ? 'rgba(16, 185, 129, 0.24)' : 'rgba(14, 124, 82, 0.18)';
+      ctx.lineWidth = 6.2;
+      ctx.stroke();
+
+      ctx.strokeStyle = isDark ? 'rgba(52, 211, 153, 0.94)' : 'rgba(14, 124, 82, 0.92)';
+      ctx.lineWidth = 2.4;
       ctx.setLineDash([6, 4]);
       ctx.stroke();
 
-      // Điểm xuất phát tại Sảnh thang máy
+      // Điểm xuất phát (Lối vào chính hoặc Sảnh thang máy)
       ctx.setLineDash([]);
       ctx.beginPath();
       ctx.arc(startPt.x, startPt.y, 4.2, 0, Math.PI * 2);
@@ -2794,11 +4105,21 @@ export function veMatCatTang3D(params: {
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Điểm đích tại Khoa
+      // Vòng định vị đích 2 lớp sắc nét tại Khoa / Kiosk
       ctx.beginPath();
-      ctx.arc(endPt.x, endPt.y, 4.5, 0, Math.PI * 2);
+      ctx.arc(endPt.x, endPt.y, 8.6, 0, Math.PI * 2);
+      ctx.fillStyle = isDark ? 'rgba(52, 211, 153, 0.20)' : 'rgba(14, 124, 82, 0.16)';
+      ctx.fill();
+      ctx.strokeStyle = isDark ? 'rgba(52, 211, 153, 0.55)' : 'rgba(14, 124, 82, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(endPt.x, endPt.y, 4.4, 0, Math.PI * 2);
       ctx.fillStyle = palette.primary;
       ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
       ctx.restore();
     }
   }
@@ -2875,6 +4196,57 @@ export function veMatCatTang3D(params: {
       ctx.stroke();
       ctx.fillStyle = isDark ? '#cbd5e1' : '#0f5132';
       ctx.fillText(lb.nhan, Math.round(pt.x), Math.round(pt.y + 0.5));
+    }
+    ctx.restore();
+  }
+
+  // Lớp 3d: Hiện nhãn các phòng con thực tế theo bản vẽ DWG khi rê chuột vào khoa (hoặc phóng to ở chế độ Bằng 2D)
+  const vungHienPhongCon: VungKhoaKienTruc[] = [];
+  if (khoaHoverId) {
+    const vungHover = khoaHoverId.startsWith('lien-ket:')
+      ? hinh.vungKhoa[khoaHoverId.slice('lien-ket:'.length)]
+      : (() => {
+          const khoaHovered = khoaList.find((k) => k.id === khoaHoverId);
+          return khoaHovered ? hinh.vungKhoa[khoaHovered.maKhoaPhong] : undefined;
+        })();
+    if (vungHover?.phongCon?.length) vungHienPhongCon.push(vungHover);
+  } else if (laBang2DCap2 && camera.zoom >= 1.25) {
+    for (const v of Object.values(hinh.vungKhoa)) {
+      if (v.phongCon?.length) vungHienPhongCon.push(v);
+    }
+  }
+  if (vungHienPhongCon.length > 0) {
+    ctx.save();
+    ctx.font = '600 9.5px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const daDat: Array<{ x: number; y: number; w: number }> = viTriNhanKhoa.map((lb) => ({
+      x: lb.x,
+      y: lb.y,
+      w: 112,
+    }));
+    for (const vung of vungHienPhongCon) {
+      for (const pc of vung.phongCon ?? []) {
+        const pt = chieuDiem3D(pc.x, pc.y, zFloor + (laBang2DCap2 ? 0.35 : 2.15), proj);
+        const tw = ctx.measureText(pc.nhan).width;
+        const bw = tw + 12;
+        const bh = 18;
+        if (daDat.some((d) => Math.abs(d.x - pt.x) < (d.w + bw) * 0.52 && Math.abs(d.y - pt.y) < 22)) {
+          continue;
+        }
+        daDat.push({ x: pt.x, y: pt.y, w: bw });
+        const bx = Math.round(pt.x - bw * 0.5);
+        const by = Math.round(pt.y - bh * 0.5);
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 8);
+        ctx.fillStyle = isDark ? 'rgba(15, 23, 32, 0.90)' : 'rgba(255, 255, 255, 0.94)';
+        ctx.fill();
+        ctx.strokeStyle = isDark ? 'rgba(52, 211, 153, 0.45)' : 'rgba(14, 124, 82, 0.38)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = isDark ? '#e2e8f0' : '#0f172a';
+        ctx.fillText(pc.nhan, Math.round(pt.x), Math.round(pt.y + 0.5));
+      }
     }
     ctx.restore();
   }
@@ -3010,17 +4382,38 @@ export function veGocPhong3D(params: {
   ctx.lineWidth = 0.65;
   ctx.stroke();
 
-  // Vệt nắng tự nhiên chuyển sắc tan dần mềm mại chiếu từ các ô cửa sổ chuẩn CAD
+  // Ánh sáng nền nhẹ chéo qua sàn phòng tạo độ bóng gạch/gỗ tự nhiên
+  {
+    const f0 = chieuDiem3D(0, 0, zFloor + 0.025, proj);
+    const f1 = chieuDiem3D(RW, RD, zFloor + 0.025, proj);
+    const fg = ctx.createLinearGradient(f0.x, f0.y, f1.x, f1.y);
+    if (isDark) {
+      fg.addColorStop(0, 'rgba(226, 244, 255, 0.045)');
+      fg.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
+      fg.addColorStop(1, 'rgba(0, 0, 0, 0.14)');
+    } else {
+      fg.addColorStop(0, 'rgba(255, 255, 255, 0.36)');
+      fg.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+      fg.addColorStop(1, 'rgba(15, 42, 34, 0.055)');
+    }
+    veDaGiac2D(
+      ctx,
+      floorPoly.map(([x, y]) => chieuDiem3D(x, y, zFloor + 0.025, proj)),
+      fg,
+    );
+  }
+
+  // Vệt nắng tự nhiên chuyển sắc tan dần mềm mại chiếu từ cả cửa sổ phía Bắc lẫn cửa sổ phía Tây chuẩn CAD
   const cuaSoList = banVePhong?.cuaSo ?? [
     { canh: 'bac' as const, tu: 2.2, den: 5.0 },
     { canh: 'bac' as const, tu: 6.6, den: 9.4 },
     { canh: 'bac' as const, tu: 11.0, den: 13.8 },
   ];
   for (const cs of cuaSoList) {
+    const span = cs.den - cs.tu;
+    const panes = Math.max(1, Math.min(4, Math.round(span / 2.2)));
+    const pw = span / panes;
     if (cs.canh === 'bac') {
-      const span = cs.den - cs.tu;
-      const panes = Math.max(1, Math.min(4, Math.round(span / 2.2)));
-      const pw = span / panes;
       for (let i = 0; i < panes; i++) {
         const sx = cs.tu + i * pw + 0.12;
         const ex = cs.tu + (i + 1) * pw - 0.12;
@@ -3036,14 +4429,25 @@ export function veGocPhong3D(params: {
         );
         sg.addColorStop(0, palette.roomSunlight);
         sg.addColorStop(1, 'rgba(255, 250, 224, 0)');
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.lineTo(p2.x, p2.y);
-        ctx.lineTo(p3.x, p3.y);
-        ctx.closePath();
-        ctx.fillStyle = sg;
-        ctx.fill();
+        veDaGiac2D(ctx, [p0, p1, p2, p3], sg);
+      }
+    } else {
+      for (let i = 0; i < panes; i++) {
+        const sy = cs.tu + i * pw + 0.12;
+        const ey = cs.tu + (i + 1) * pw - 0.12;
+        const p0 = chieuDiem3D(0.14, sy, zFloor + 0.03, proj);
+        const p1 = chieuDiem3D(0.14, ey, zFloor + 0.03, proj);
+        const p2 = chieuDiem3D(Math.min(RW - 0.3, 4.2), Math.min(RD - 0.2, ey + 1.15), zFloor + 0.03, proj);
+        const p3 = chieuDiem3D(Math.min(RW - 0.3, 4.2), Math.min(RD - 0.2, sy + 1.15), zFloor + 0.03, proj);
+        const sg = ctx.createLinearGradient(
+          (p0.x + p1.x) * 0.5,
+          (p0.y + p1.y) * 0.5,
+          (p2.x + p3.x) * 0.5,
+          (p2.y + p3.y) * 0.5,
+        );
+        sg.addColorStop(0, palette.roomSunlight);
+        sg.addColorStop(1, 'rgba(255, 250, 224, 0)');
+        veDaGiac2D(ctx, [p0, p1, p2, p3], sg);
       }
     }
   }
@@ -3667,10 +5071,21 @@ export function veGocPhong3D(params: {
           case 'tu-server':
             veHopXoay3D(ctx, prop.cx, prop.cy, prop.w, prop.d, zFloor, 2.25, goc, proj, palette, palette.rackTop, palette.rackSide, palette.primary, true, 0.16);
             if (!laMatBang2D) {
+              // Khe thông gió chuẩn 42U mặt tủ rack + 3 đèn LED trạng thái xanh ngọc / xanh dương
+              ctx.beginPath();
+              for (const vz of [0.55, 0.82, 1.08, 1.38, 1.68, 1.96]) {
+                const v1 = chieuDiem3D(prop.cx - prop.w * 0.51, prop.cy - prop.d * 0.34, vz, proj);
+                const v2 = chieuDiem3D(prop.cx - prop.w * 0.51, prop.cy + prop.d * 0.34, vz, proj);
+                ctx.moveTo(v1.x, v1.y);
+                ctx.lineTo(v2.x, v2.y);
+              }
+              ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(226, 232, 240, 0.42)';
+              ctx.lineWidth = 0.8;
+              ctx.stroke();
               for (const lz of [1.85, 1.55, 1.25]) {
                 const led = chieuDiem3D(prop.cx - prop.w * 0.52, prop.cy, lz, proj);
                 ctx.beginPath();
-                ctx.arc(led.x, led.y, 1.8, 0, Math.PI * 2);
+                ctx.arc(led.x, led.y, 1.9, 0, Math.PI * 2);
                 ctx.fillStyle = lz === 1.55 ? '#38bdf8' : '#10b981';
                 ctx.fill();
               }
@@ -3961,11 +5376,36 @@ export function veGocPhong3D(params: {
           }
         }
 
-        // Tấm lót chuột + Bàn phím + Chuột không dây xoay chuẩn cùng bàn
+        // Tấm lót chuột + Bàn phím + Chuột không dây + ánh hắt dịu từ màn hình xuống mặt bàn
+        const [padX, padY] = toWorld(bw * 0.16, bd * 0.19);
+        veDaGiac2D(
+          ctx,
+          [
+            chieuDiem3D(...toWorld(bw * 0.04, bd * 0.06), bh + 0.008, proj),
+            chieuDiem3D(...toWorld(bw * 0.28, bd * 0.06), bh + 0.008, proj),
+            chieuDiem3D(...toWorld(bw * 0.28, bd * 0.32), bh + 0.008, proj),
+            chieuDiem3D(...toWorld(bw * 0.04, bd * 0.32), bh + 0.008, proj),
+          ],
+          isDark ? 'rgba(15, 23, 42, 0.55)' : 'rgba(30, 41, 59, 0.22)',
+        );
+        // Ánh sáng nhẹ từ màn hình hắt ra trước mặt bàn làm việc
+        const [glX, glY] = toWorld(-bw * 0.06, bd * 0.05);
+        const deskGlowPt = chieuDiem3D(glX, glY, bh + 0.012, proj);
+        const dgR = Math.max(8, bw * 0.28 * proj.scale);
+        const deskGlow = ctx.createRadialGradient(deskGlowPt.x, deskGlowPt.y, 0, deskGlowPt.x, deskGlowPt.y, dgR);
+        deskGlow.addColorStop(
+          0,
+          isDark ? 'rgba(125, 211, 252, 0.16)' : 'rgba(255, 255, 255, 0.32)',
+        );
+        deskGlow.addColorStop(1, 'rgba(125, 211, 252, 0)');
+        ctx.fillStyle = deskGlow;
+        ctx.beginPath();
+        ctx.ellipse(deskGlowPt.x, deskGlowPt.y, dgR, dgR * 0.56, 0, 0, Math.PI * 2);
+        ctx.fill();
+
         const [kbX, kbY] = toWorld(-bw * 0.06, bd * 0.18);
-        veHopXoay3D(ctx, kbX, kbY, Math.min(0.62, bw * 0.36), 0.20, bh, bh + 0.035, rotDeg, proj, palette, '#334155', '#1e293b');
-        const [msX, msY] = toWorld(bw * 0.16, bd * 0.20);
-        veHopXoay3D(ctx, msX, msY, 0.09, 0.13, bh, bh + 0.035, rotDeg, proj, palette, '#475569', '#1e293b');
+        veHopXoay3D(ctx, kbX, kbY, Math.min(0.62, bw * 0.36), 0.20, bh, bh + 0.035, rotDeg, proj, palette, '#334155', '#1e293b', 'rgba(255,255,255,0.12)');
+        veHopXoay3D(ctx, padX, padY, 0.09, 0.13, bh, bh + 0.035, rotDeg, proj, palette, '#475569', '#1e293b');
 
         // Màn hình máy tính 3D viền mỏng + chân đế kim loại + giao diện phần mềm sống động
         const mw = Math.min(0.90, bw * 0.43);
@@ -4068,25 +5508,26 @@ export function tinhViTriNhanTang2D(params: {
     laManHinhRong,
   });
 
-  const floorStep = lerp(3.95, 6.7, explodeT);
-  const slabThick = lerp(3.35, 2.7, explodeT);
-  const tangChonIdx =
-    tangChonThuTu === null ? -1 : danhSachTang.findIndex((t) => t.thuTu === tangChonThuTu);
-  const flatKeepAbove = Math.min(1, Math.max(0, (camera.pitchDeg - 4) / 18));
+  const { caoDoList } = tinhCaoDoCacTangToaNha(
+    danhSachTang,
+    explodeT,
+    tangChonThuTu,
+    camera.pitchDeg,
+  );
 
   const raw = danhSachTang.map((tang, idx) => {
-    const namTren =
-      explodeT < 0.5 && tangChonIdx >= 0 && idx > tangChonIdx && tangChonIdx < danhSachTang.length - 1;
-    const extraGap =
-      tangChonIdx >= 0 && idx > tangChonIdx && tangChonIdx < danhSachTang.length - 1
-        ? lerp(4.6, 0, explodeT) * flatKeepAbove
-        : 0;
-    const zBot = idx * floorStep + extraGap;
-    const zMid = zBot + slabThick * 0.55;
+    const caoDo = caoDoList[idx];
+    const namTren = caoDo.namTren;
+    const zMid =
+      tang.thuTu === 0 && explodeT < 0.08
+        ? -1.45
+        : caoDo.zBot + caoDo.slabThick * 0.55;
     // Tự động chọn điểm cạnh phải nhất của mặt sàn theo góc xoay 360° hiện tại để dây nối không bao giờ vắt ngang mặt đứng!
     const daGiac =
-      HINH_HOC_SAN_TANG[tang.thuTu]?.daGiacSan ??
-      (tang.thuTu >= 4 ? DA_GIAC_THAP_CHU_V : DA_GIAC_KHOI_DE);
+      tang.thuTu === 0 && explodeT < 0.08
+        ? DA_GIAC_KHOI_DE
+        : HINH_HOC_SAN_TANG[tang.thuTu]?.daGiacSan ??
+          (tang.thuTu >= 4 ? DA_GIAC_THAP_CHU_V : DA_GIAC_KHOI_DE);
     let bestPt = chieuDiem3D(daGiac[0][0], daGiac[0][1], zMid, proj);
     for (let i = 1; i < daGiac.length; i++) {
       const cand = chieuDiem3D(daGiac[i][0], daGiac[i][1], zMid, proj);
@@ -4095,10 +5536,10 @@ export function tinhViTriNhanTang2D(params: {
     return { thuTu: tang.thuTu, anchorX: bestPt.x, anchorY: bestPt.y, pillY: bestPt.y, namTren };
   });
 
-  // Sắp xếp cố định từ tầng cao nhất (T10) xuống tầng thấp nhất (Hầm B) theo cột đều tăm tắp
+  // Sắp xếp cố định từ tầng cao nhất (T10) xuống tầng thấp nhất (Hầm B) theo cột đều tăm tắp (chừa thoáng nút Tổng thể/Tách tầng phía trên)
   const sorted = [...raw].sort((a, b) => b.thuTu - a.thuTu);
   const count = sorted.length;
-  const topBound = 72;
+  const topBound = 86;
   const bottomBound = Math.max(topBound + 200, height - 64);
   const availH = bottomBound - topBound;
   const targetStep = laManHinhRong ? 30 : 25;
@@ -4118,8 +5559,8 @@ export function tinhViTriNhanTang2D(params: {
   const maxAnchorX = sorted.length > 0 ? Math.max(...sorted.map((s) => s.anchorX)) : width * 0.55;
   const calloutColumnX = Math.round(
     Math.max(
-      Math.round(width * 0.54),
-      Math.min(maxAnchorX + (laManHinhRong ? 24 : 10), Math.max(185, width - (laManHinhRong ? 272 : 84))),
+      Math.round(width * 0.66),
+      Math.min(maxAnchorX + (laManHinhRong ? 34 : 10), Math.max(185, width - (laManHinhRong ? 210 : 84))),
     ),
   );
 
@@ -4128,8 +5569,8 @@ export function tinhViTriNhanTang2D(params: {
     maKhoaPhong: 'KKS',
     anchorX: ksnkPt.x,
     anchorY: ksnkPt.y,
-    pillX: Math.round(Math.max(laManHinhRong ? 82 : 66, Math.min(width - 90, ksnkPt.x))),
-    pillY: Math.round(Math.max(60, Math.min(height - 84, ksnkPt.y - (laManHinhRong ? 42 : 34)))),
+    pillX: Math.round(Math.max(laManHinhRong ? 76 : 64, Math.min(width - 90, ksnkPt.x - (laManHinhRong ? 14 : 0)))),
+    pillY: Math.round(Math.max(60, Math.min(height - 84, ksnkPt.y - (laManHinhRong ? 48 : 36)))),
   };
 
   return { calloutColumnX, items: sorted, khuNgoai };
@@ -4143,8 +5584,9 @@ export function tinhViTriNhanKhoa2D(params: {
   thuTuTang: number;
   khoaList: KhoaRenderInput[];
   sizeById?: ReadonlyMap<string, { w: number; h: number }>;
+  tatCaMaKhoaHienCo?: ReadonlySet<string>;
 }): Array<{ khoaId: string; maKhoaPhong: string; x: number; y: number; rx: number; ry: number }> {
-  const { width, height, camera, thuTuTang, khoaList, sizeById } = params;
+  const { width, height, camera, thuTuTang, khoaList, sizeById, tatCaMaKhoaHienCo } = params;
   const proj = taoThongSoChieu({
     width,
     height,
@@ -4161,19 +5603,24 @@ export function tinhViTriNhanKhoa2D(params: {
     y: number;
     w?: number;
     h?: number;
+    preferUp?: boolean;
   }> = [];
 
   for (const [ma, vung] of Object.entries(hinh.vungKhoa)) {
     const khoa = khoaByMa.get(ma);
+    const preferUp = vung.tamNhan[1] < 10.5 && proj.cosY >= 0;
     if (khoa) {
       const pt = chieuDiem3D(vung.tamNhan[0], vung.tamNhan[1], 2.75, proj);
       const sz = sizeById?.get(`k-${khoa.id}`);
-      raw.push({ khoaId: khoa.id, maKhoaPhong: khoa.maKhoaPhong, x: pt.x, y: pt.y, w: sz?.w, h: sz?.h });
-    } else if (vung.khoaLienKet && khoaByMa.has(vung.khoaLienKet.maKhoa)) {
+      raw.push({ khoaId: khoa.id, maKhoaPhong: khoa.maKhoaPhong, x: pt.x, y: pt.y, w: sz?.w, h: sz?.h, preferUp });
+    } else if (
+      vung.khoaLienKet &&
+      (khoaByMa.has(vung.khoaLienKet.maKhoa) || Boolean(tatCaMaKhoaHienCo?.has(vung.khoaLienKet.maKhoa)))
+    ) {
       const id = `lien-ket:${ma}`;
       const pt = chieuDiem3D(vung.tamNhan[0], vung.tamNhan[1], 2.75, proj);
       const sz = sizeById?.get(`k-${id}`);
-      raw.push({ khoaId: id, maKhoaPhong: ma, x: pt.x, y: pt.y, w: sz?.w, h: sz?.h });
+      raw.push({ khoaId: id, maKhoaPhong: ma, x: pt.x, y: pt.y, w: sz?.w, h: sz?.h, preferUp });
     }
   }
 
@@ -4205,7 +5652,9 @@ export function timIdTaiDiem<T extends { pts: Diem2D[] }>(
   return null;
 }
 
-export function chongDeNhan2D<T extends { x: number; y: number; w?: number; h?: number }>(
+export function chongDeNhan2D<
+  T extends { x: number; y: number; w?: number; h?: number; preferUp?: boolean },
+>(
   items: T[],
   minDx: number,
   minDy: number,
@@ -4220,7 +5669,7 @@ export function chongDeNhan2D<T extends { x: number; y: number; w?: number; h?: 
     _h: it.h && it.h > 0 ? it.h + 6 : minDy,
   }));
 
-  for (let iter = 0; iter < 24; iter++) {
+  for (let iter = 0; iter < 36; iter++) {
     let anyMoved = false;
     for (let i = 0; i < out.length; i++) {
       for (let j = i + 1; j < out.length; j++) {
@@ -4232,24 +5681,37 @@ export function chongDeNhan2D<T extends { x: number; y: number; w?: number; h?: 
         const overlapY = reqDy - Math.abs(dy);
         if (overlapX > 0.5 && overlapY > 0.5) {
           anyMoved = true;
-          // Ưu tiên tách theo trục dọc (ít quãng đường hơn vì nhãn rộng ngang nhưng thấp dọc!)
-          if (overlapY <= overlapX * 0.9) {
+          const upI = Boolean(out[i].preferUp);
+          const upJ = Boolean(out[j].preferUp);
+          // Dải Bắc sát tường trên: tuyệt đối đẩy lên khoảng trống phía trên thay vì rớt xuống hành lang / phòng bên dưới
+          if (upI || upJ) {
+            if (upI && upJ) {
+              // Tách nhẹ theo trục ngang để dàn gọn thành 2-3 tầng ngay phía trên dải Bắc, giữ nguyên thứ tự trái -> phải
+              const signX = Math.abs(dx) < 0.5 ? (out[j].x >= out[i].x ? 1 : -1) : dx >= 0 ? 1 : -1;
+              const horizNudge = Math.min(overlapX * 0.14, 7);
+              out[i].rx -= signX * horizNudge;
+              out[j].rx += signX * horizNudge;
+              // Đẩy 1 trong 2 nhãn lên cao hơn (không bao giờ hạ xuống quá tâm phòng gốc `it.y`)
+              if (out[i].ry < out[j].ry - 0.5 || (Math.abs(dy) <= 0.5 && i % 2 === 1)) {
+                out[i].ry -= overlapY * 0.88;
+                out[j].ry = Math.min(out[j].y, out[j].ry + overlapY * 0.12);
+              } else {
+                out[j].ry -= overlapY * 0.88;
+                out[i].ry = Math.min(out[i].y, out[i].ry + overlapY * 0.12);
+              }
+            } else if (upI) {
+              out[i].ry -= overlapY * 0.9;
+              out[j].ry += overlapY * 0.18;
+            } else {
+              out[j].ry -= overlapY * 0.9;
+              out[i].ry += overlapY * 0.18;
+            }
+          } else if (overlapY <= overlapX * 0.9) {
+            // Ưu tiên tách theo trục dọc (ít quãng đường hơn vì nhãn rộng ngang nhưng thấp dọc!)
             const push = overlapY * 0.54;
             const sign = Math.abs(dy) < 0.5 ? (out[j].x >= out[i].x ? -1 : 1) : dy >= 0 ? 1 : -1;
-            const avgY = (out[i].ry + out[j].ry) * 0.5;
-            // Cụm dải Bắc phía trên sàn ưu tiên đẩy lên khoảng trống phía trên thay vì đè xuống các phòng phía dưới
-            if (avgY < boundsH * 0.36) {
-              if (sign > 0) {
-                out[i].ry -= push * 1.45;
-                out[j].ry += push * 0.55;
-              } else {
-                out[j].ry -= push * 1.45;
-                out[i].ry += push * 0.55;
-              }
-            } else {
-              out[i].ry -= sign * push;
-              out[j].ry += sign * push;
-            }
+            out[i].ry -= sign * push;
+            out[j].ry += sign * push;
           } else {
             const push = overlapX * 0.52;
             const sign = Math.abs(dx) < 0.5 ? (i % 2 === 0 ? 1 : -1) : dx >= 0 ? 1 : -1;
@@ -4264,7 +5726,8 @@ export function chongDeNhan2D<T extends { x: number; y: number; w?: number; h?: 
       const hw = it._w * 0.5 + 4;
       const hh = it._h * 0.5 + 4;
       it.rx = Math.max(hw, Math.min(boundsW - hw, it.rx));
-      it.ry = Math.max(Math.max(48, hh), Math.min(boundsH - Math.max(66, hh), it.ry));
+      const maxY = it.preferUp ? Math.min(it.y, boundsH - Math.max(66, hh)) : boundsH - Math.max(66, hh);
+      it.ry = Math.max(Math.max(40, hh), Math.min(maxY, it.ry));
     }
     if (!anyMoved) break;
   }

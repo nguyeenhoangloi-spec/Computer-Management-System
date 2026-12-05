@@ -64,6 +64,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
@@ -1504,26 +1505,31 @@ function DanhSachMayTinhNoiDung() {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>Lưu bộ lọc hiện tại</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="sr-only">
               Bộ lọc được lưu trên trình duyệt này để mở lại nhanh các lần sau.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={xacNhanLuuBoLoc} className="space-y-3">
-            <Input
-              autoFocus
-              required
-              placeholder="Ví dụ: Máy Linux Tầng 2"
-              value={tenBoLocMoi}
-              onChange={(e) => setTenBoLocMoi(e.target.value)}
-            />
-            <div className="flex justify-end gap-2 pt-1">
+          <form onSubmit={xacNhanLuuBoLoc} className="space-y-4">
+            <FormSection>
+              <FormField nhan="Tên bộ lọc" htmlFor="may-tinh-ten-bo-loc" batBuoc>
+                <Input
+                  id="may-tinh-ten-bo-loc"
+                  autoFocus
+                  required
+                  placeholder="Ví dụ: Máy Linux Tầng 2"
+                  value={tenBoLocMoi}
+                  onChange={(e) => setTenBoLocMoi(e.target.value)}
+                />
+              </FormField>
+            </FormSection>
+            <FormActions>
               <Button type="button" variant="outline" onClick={() => setMoLuuBoLoc(false)}>
                 Hủy
               </Button>
               <Button type="submit" disabled={!tenBoLocMoi.trim()}>
                 Lưu bộ lọc
               </Button>
-            </div>
+            </FormActions>
           </form>
         </DialogContent>
       </Dialog>
@@ -1545,54 +1551,54 @@ function DanhSachMayTinhNoiDung() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Cập nhật hàng loạt ({selectedItems.length} máy tính)</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="sr-only">
               Thay đổi được ghi nhận vào nhật ký trạng thái và nhật ký kiểm toán.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium">Trạng thái mới (tùy chọn)</label>
-              <MacSelect
-                ariaLabel="Chọn trạng thái mới"
-                value={bulkTrangThai}
-                onChange={setBulkTrangThai}
-                searchable={false}
-                className="w-full"
-                options={[
-                  { value: '', label: 'Giữ nguyên trạng thái hiện tại' },
-                  ...Object.entries(NHAN_TRANG_THAI_TAI_SAN).map(([k, v]) => ({
-                    value: k,
-                    label: v,
-                  })),
-                ]}
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Chuyển khoa phòng (tùy chọn)</label>
-              <MacSelect
-                ariaLabel="Chọn khoa phòng đích"
-                value={bulkKhoaPhongId}
-                onChange={setBulkKhoaPhongId}
-                searchPlaceholder="Tìm khoa, phòng, quầy..."
-                className="w-full"
-                options={[
-                  { value: '', label: 'Giữ nguyên khoa phòng' },
-                  ...(khoaPhongQuery.data ?? []).map((k) => ({
-                    value: k.id,
-                    label: k.tenKhoaPhong,
-                  })),
-                ]}
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Lý do cập nhật *</label>
-              <Input
-                value={bulkLyDo}
-                onChange={(e) => setBulkLyDo(e.target.value)}
-                placeholder="Nhập lý do cập nhật hàng loạt"
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
+          <div className="space-y-4">
+            <FormSection>
+              <FormField nhan="Trạng thái mới (tùy chọn)">
+                <MacSelect
+                  ariaLabel="Chọn trạng thái mới"
+                  value={bulkTrangThai}
+                  onChange={setBulkTrangThai}
+                  searchable={false}
+                  className="w-full"
+                  options={[
+                    { value: '', label: 'Giữ nguyên trạng thái hiện tại' },
+                    ...Object.entries(NHAN_TRANG_THAI_TAI_SAN).map(([k, v]) => ({
+                      value: k,
+                      label: v,
+                    })),
+                  ]}
+                />
+              </FormField>
+              <FormField nhan="Chuyển khoa phòng (tùy chọn)">
+                <MacSelect
+                  ariaLabel="Chọn khoa phòng đích"
+                  value={bulkKhoaPhongId}
+                  onChange={setBulkKhoaPhongId}
+                  searchPlaceholder="Tìm khoa, phòng, quầy..."
+                  className="w-full"
+                  options={[
+                    { value: '', label: 'Giữ nguyên khoa phòng' },
+                    ...(khoaPhongQuery.data ?? []).map((k) => ({
+                      value: k.id,
+                      label: k.tenKhoaPhong,
+                    })),
+                  ]}
+                />
+              </FormField>
+              <FormField nhan="Lý do cập nhật" htmlFor="may-tinh-bulk-ly-do" batBuoc>
+                <Input
+                  id="may-tinh-bulk-ly-do"
+                  value={bulkLyDo}
+                  onChange={(e) => setBulkLyDo(e.target.value)}
+                  placeholder="Nhập lý do cập nhật hàng loạt"
+                />
+              </FormField>
+            </FormSection>
+            <FormActions>
               <Button
                 type="button"
                 variant="outline"
@@ -1612,7 +1618,7 @@ function DanhSachMayTinhNoiDung() {
               >
                 Tiếp tục
               </Button>
-            </div>
+            </FormActions>
           </div>
         </DialogContent>
       </Dialog>

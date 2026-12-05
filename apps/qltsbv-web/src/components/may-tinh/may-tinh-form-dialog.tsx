@@ -10,7 +10,7 @@ import {
   type MayTinhChiTiet,
   type TrangThaiTaiSan,
 } from '@qltsbv/types';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Plus, Trash2 } from '@/components/icons/qltsbv-icons';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
@@ -22,6 +22,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  FormActions,
+  FormErrorBanner,
+  FormField,
+  FormSection,
+} from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { ApiClientError, goiApi } from '@/lib/api-client';
@@ -77,6 +83,7 @@ function MayTinhFormBody({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const uid = useId();
   const [dangLuu, setDangLuu] = useState(false);
   const [moXacNhanThayDoi, setMoXacNhanThayDoi] = useState(false);
   const [xungDotLoi, setXungDotLoi] = useState<string | null>(null);
@@ -243,219 +250,231 @@ function MayTinhFormBody({
   return (
     <>
       {xungDotLoi ? (
-        <div
-          role="alert"
-          className={cn(
-            'mb-4 rounded-[14px] bg-[var(--error-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--error)] transition-opacity duration-150',
-            dangLuu && 'opacity-60',
-          )}
-        >
+        <FormErrorBanner className={cn('mb-4 transition-opacity duration-150', dangLuu && 'opacity-60')}>
           {xungDotLoi}
-        </div>
+        </FormErrorBanner>
       ) : null}
 
       <form onSubmit={xuLyLuu} className="space-y-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-medium">Mã tài sản *</label>
-            <Input
-              required
-              disabled={Boolean(mayTinhSua)}
-              value={maTaiSan}
-              onChange={(e) => setMaTaiSan(e.target.value)}
-              placeholder="MT-BV-0351"
-              className="font-mono"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium">Mã máy tính *</label>
-            <Input
-              required
-              disabled={Boolean(mayTinhSua)}
-              value={maMayTinh}
-              onChange={(e) => setMaMayTinh(e.target.value)}
-              placeholder="PC-0351"
-              className="font-mono"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium">Tên máy tính *</label>
-            <Input
-              required
-              value={tenMay}
-              onChange={(e) => setTenMay(e.target.value)}
-              placeholder="PC-KHAMBENH-09"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium">Hostname *</label>
-            <Input
-              required
-              value={hostname}
-              onChange={(e) => setHostname(e.target.value)}
-              placeholder="BV-KKB-09"
-              className="font-mono"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium">Serial Number</label>
-            <Input
-              value={serialNumber}
-              onChange={(e) => setSerialNumber(e.target.value)}
-              className="font-mono"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium">Khoa phòng *</label>
-            <MacSelect
-              ariaLabel="Chọn khoa phòng"
-              value={khoaPhongId}
-              onChange={(nextKhoaId) => {
-                setKhoaPhongId(nextKhoaId);
-                const firstViTri = (viTriList ?? []).find(
-                  (v) => v.phongLamViec.khoaPhong.id === nextKhoaId,
-                );
-                setViTriId(firstViTri?.id ?? '');
-              }}
-              searchPlaceholder="Tìm khoa, phòng, quầy..."
-              className="w-full"
-              options={khoaPhongList.map((k) => ({
-                value: k.id,
-                label: k.tenKhoaPhong,
-              }))}
-            />
-          </div>
-          {viTriList && viTriList.length > 0 ? (
-            <div>
-              <label className="mb-1 block text-xs font-medium">Phòng làm việc / Vị trí</label>
+        <FormSection tieuDe="Thông tin định danh & vị trí">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FormField nhan="Mã tài sản" htmlFor={`${uid}-ma-ts`} batBuoc>
+              <Input
+                id={`${uid}-ma-ts`}
+                required
+                disabled={Boolean(mayTinhSua)}
+                value={maTaiSan}
+                onChange={(e) => setMaTaiSan(e.target.value)}
+                placeholder="MT-BV-0351"
+                className="font-mono"
+              />
+            </FormField>
+            <FormField nhan="Mã máy tính" htmlFor={`${uid}-ma-mt`} batBuoc>
+              <Input
+                id={`${uid}-ma-mt`}
+                required
+                disabled={Boolean(mayTinhSua)}
+                value={maMayTinh}
+                onChange={(e) => setMaMayTinh(e.target.value)}
+                placeholder="PC-0351"
+                className="font-mono"
+              />
+            </FormField>
+            <FormField nhan="Tên máy tính" htmlFor={`${uid}-ten`} batBuoc>
+              <Input
+                id={`${uid}-ten`}
+                required
+                value={tenMay}
+                onChange={(e) => setTenMay(e.target.value)}
+                placeholder="PC-KHAMBENH-09"
+              />
+            </FormField>
+            <FormField nhan="Hostname" htmlFor={`${uid}-host`} batBuoc>
+              <Input
+                id={`${uid}-host`}
+                required
+                value={hostname}
+                onChange={(e) => setHostname(e.target.value)}
+                placeholder="BV-KKB-09"
+                className="font-mono"
+              />
+            </FormField>
+            <FormField nhan="Serial Number" htmlFor={`${uid}-sn`}>
+              <Input
+                id={`${uid}-sn`}
+                value={serialNumber}
+                onChange={(e) => setSerialNumber(e.target.value)}
+                className="font-mono"
+              />
+            </FormField>
+            <FormField nhan="Người sử dụng" htmlFor={`${uid}-nsd`}>
+              <Input
+                id={`${uid}-nsd`}
+                value={nguoiSuDung}
+                onChange={(e) => setNguoiSuDung(e.target.value)}
+              />
+            </FormField>
+            <FormField
+              nhan="Khoa phòng"
+              batBuoc
+              className={!(viTriList && viTriList.length > 0) ? 'sm:col-span-2' : undefined}
+            >
               <MacSelect
-                ariaLabel="Chọn phòng làm việc và vị trí"
-                value={viTriId}
-                onChange={setViTriId}
+                ariaLabel="Chọn khoa phòng"
+                value={khoaPhongId}
+                onChange={(nextKhoaId) => {
+                  setKhoaPhongId(nextKhoaId);
+                  const firstViTri = (viTriList ?? []).find(
+                    (v) => v.phongLamViec.khoaPhong.id === nextKhoaId,
+                  );
+                  setViTriId(firstViTri?.id ?? '');
+                }}
+                searchPlaceholder="Tìm khoa, phòng, quầy..."
+                className="w-full"
+                options={khoaPhongList.map((k) => ({
+                  value: k.id,
+                  label: k.tenKhoaPhong,
+                }))}
+              />
+            </FormField>
+            {viTriList && viTriList.length > 0 ? (
+              <FormField nhan="Phòng làm việc / Vị trí">
+                <MacSelect
+                  ariaLabel="Chọn phòng làm việc và vị trí"
+                  value={viTriId}
+                  onChange={setViTriId}
+                  className="w-full"
+                  options={[
+                    { value: '', label: 'Chưa chọn phòng cụ thể' },
+                    ...viTriList
+                      .filter((v) => v.phongLamViec.khoaPhong.id === khoaPhongId)
+                      .map((v) => ({
+                        value: v.id,
+                        label: `${v.phongLamViec.tenPhong} (${v.tenViTri})`,
+                      })),
+                  ]}
+                />
+              </FormField>
+            ) : null}
+          </div>
+        </FormSection>
+
+        <FormSection tieuDe="Cấu hình phần cứng & trạng thái">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <FormField nhan="Loại máy">
+              <MacSelect
+                ariaLabel="Chọn loại máy"
+                value={loaiMay}
+                onChange={setLoaiMay}
+                searchable={false}
+                className="w-full"
+                options={Object.entries(NHAN_LOAI_MAY_TINH).map(([k, v]) => ({
+                  value: k,
+                  label: v,
+                }))}
+              />
+            </FormField>
+            <FormField nhan="Trạng thái">
+              <MacSelect
+                ariaLabel="Chọn trạng thái"
+                value={trangThai}
+                onChange={setTrangThai}
+                searchable={false}
+                className="w-full"
+                options={Object.entries(NHAN_TRANG_THAI_TAI_SAN).map(([k, v]) => ({
+                  value: k,
+                  label: v,
+                }))}
+              />
+            </FormField>
+            <FormField nhan="Mức độ quan trọng">
+              <MacSelect
+                ariaLabel="Chọn mức độ quan trọng"
+                value={mucDoQuanTrong}
+                onChange={setMucDoQuanTrong}
+                searchable={false}
+                className="w-full"
+                options={Object.entries(NHAN_MUC_DO_QUAN_TRONG).map(([k, v]) => ({
+                  value: k,
+                  label: v,
+                }))}
+              />
+            </FormField>
+            <FormField nhan="Hệ điều hành">
+              <MacSelect
+                ariaLabel="Chọn hệ điều hành"
+                value={heDieuHanh}
+                onChange={setHeDieuHanh}
+                searchable={false}
                 className="w-full"
                 options={[
-                  { value: '', label: 'Chưa chọn phòng cụ thể' },
-                  ...viTriList
-                    .filter((v) => v.phongLamViec.khoaPhong.id === khoaPhongId)
-                    .map((v) => ({
-                      value: v.id,
-                      label: `${v.phongLamViec.tenPhong} (${v.tenViTri})`,
-                    })),
+                  { value: 'Windows 11 Home', label: 'Windows 11 Home' },
+                  { value: 'Windows 11 Pro', label: 'Windows 11 Pro' },
+                  { value: 'Windows 10 Pro', label: 'Windows 10 Pro' },
+                  { value: 'Linux', label: 'Linux' },
                 ]}
               />
-            </div>
-          ) : null}
-          <div>
-            <label className="mb-1 block text-xs font-medium">Loại máy</label>
-            <MacSelect
-              ariaLabel="Chọn loại máy"
-              value={loaiMay}
-              onChange={setLoaiMay}
-              searchable={false}
-              className="w-full"
-              options={Object.entries(NHAN_LOAI_MAY_TINH).map(([k, v]) => ({
-                value: k,
-                label: v,
-              }))}
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium">Trạng thái</label>
-            <MacSelect
-              ariaLabel="Chọn trạng thái"
-              value={trangThai}
-              onChange={setTrangThai}
-              searchable={false}
-              className="w-full"
-              options={Object.entries(NHAN_TRANG_THAI_TAI_SAN).map(([k, v]) => ({
-                value: k,
-                label: v,
-              }))}
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium">Mức độ quan trọng</label>
-            <MacSelect
-              ariaLabel="Chọn mức độ quan trọng"
-              value={mucDoQuanTrong}
-              onChange={setMucDoQuanTrong}
-              searchable={false}
-              className="w-full"
-              options={Object.entries(NHAN_MUC_DO_QUAN_TRONG).map(([k, v]) => ({
-                value: k,
-                label: v,
-              }))}
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium">Người sử dụng</label>
-            <Input value={nguoiSuDung} onChange={(e) => setNguoiSuDung(e.target.value)} />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium">Hãng sản xuất / Model</label>
-            <div className="flex gap-2">
+            </FormField>
+            <FormField nhan="Hãng sản xuất / Model">
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Hãng"
+                  aria-label="Hãng sản xuất"
+                  value={hangSanXuat}
+                  onChange={(e) => setHangSanXuat(e.target.value)}
+                />
+                <Input
+                  placeholder="Model"
+                  aria-label="Model"
+                  value={model}
+                  onChange={(e) => setModel(e.target.value)}
+                />
+              </div>
+            </FormField>
+            <FormField nhan="CPU & RAM (GB)">
+              <div className="flex gap-2">
+                <Input
+                  placeholder="CPU"
+                  aria-label="CPU"
+                  value={cpu}
+                  onChange={(e) => setCpu(e.target.value)}
+                />
+                <Input
+                  type="number"
+                  min={1}
+                  aria-label="RAM (GB)"
+                  className="w-24 font-mono tabular-nums"
+                  value={ramGb}
+                  onChange={(e) => setRamGb(e.target.value)}
+                />
+              </div>
+            </FormField>
+            <FormField nhan="Mainboard (Bo mạch chủ)" htmlFor={`${uid}-mb`}>
               <Input
-                placeholder="Hãng"
-                value={hangSanXuat}
-                onChange={(e) => setHangSanXuat(e.target.value)}
+                id={`${uid}-mb`}
+                placeholder="ASUS PRIME B760M-A / Dell Q670"
+                value={mainboard}
+                onChange={(e) => setMainboard(e.target.value)}
               />
-              <Input placeholder="Model" value={model} onChange={(e) => setModel(e.target.value)} />
-            </div>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium">CPU & RAM (GB)</label>
-            <div className="flex gap-2">
-              <Input placeholder="CPU" value={cpu} onChange={(e) => setCpu(e.target.value)} />
+            </FormField>
+            <FormField nhan="Card đồ họa (GPU)" htmlFor={`${uid}-gpu`}>
               <Input
-                type="number"
-                min={1}
-                className="w-24 font-mono"
-                value={ramGb}
-                onChange={(e) => setRamGb(e.target.value)}
+                id={`${uid}-gpu`}
+                aria-label="Card đồ họa (GPU)"
+                placeholder="VD: Intel UHD Graphics 630"
+                value={gpu}
+                onChange={(e) => setGpu(e.target.value)}
               />
-            </div>
+            </FormField>
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium">Mainboard (Bo mạch chủ)</label>
-            <Input
-              placeholder="ASUS PRIME B760M-A / Dell Q670"
-              value={mainboard}
-              onChange={(e) => setMainboard(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium">Hệ điều hành</label>
-            <MacSelect
-              ariaLabel="Chọn hệ điều hành"
-              value={heDieuHanh}
-              onChange={setHeDieuHanh}
-              searchable={false}
-              className="w-full"
-              options={[
-                { value: 'Windows 11 Home', label: 'Windows 11 Home' },
-                { value: 'Windows 11 Pro', label: 'Windows 11 Pro' },
-                { value: 'Windows 10 Pro', label: 'Windows 10 Pro' },
-                { value: 'Linux', label: 'Linux' },
-              ]}
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-medium">Card đồ họa (GPU)</label>
-            <Input
-              aria-label="Card đồ họa (GPU)"
-              placeholder="VD: Intel UHD Graphics 630"
-              value={gpu}
-              onChange={(e) => setGpu(e.target.value)}
-            />
-          </div>
-        </div>
+        </FormSection>
 
-        <div className="rounded-[var(--radius-6)] border border-[var(--border)] p-3 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold">Danh sách ổ cứng</span>
+        <FormSection
+          tieuDe="Danh sách ổ cứng"
+          hanhDong={
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="sm"
               onClick={() =>
                 setOCung((prev) => [
@@ -466,7 +485,9 @@ function MayTinhFormBody({
             >
               <Plus className="h-3.5 w-3.5" /> Thêm ổ cứng
             </Button>
-          </div>
+          }
+          className="space-y-2.5"
+        >
           {oCung.map((disk, idx) => (
             <div key={idx} className="flex flex-wrap items-center gap-2">
               <Input
@@ -499,7 +520,7 @@ function MayTinhFormBody({
                 type="number"
                 min={1}
                 aria-label="Dung lượng ổ cứng (GB)"
-                className="w-24 font-mono"
+                className="w-24 font-mono tabular-nums"
                 value={disk.dungLuongGb}
                 onChange={(e) =>
                   setOCung((prev) =>
@@ -522,14 +543,14 @@ function MayTinhFormBody({
               ) : null}
             </div>
           ))}
-        </div>
+        </FormSection>
 
-        <div className="rounded-[var(--radius-6)] border border-[var(--border)] p-3 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold">Danh sách card mạng (IP / MAC)</span>
+        <FormSection
+          tieuDe="Danh sách card mạng (IP / MAC)"
+          hanhDong={
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="sm"
               onClick={() =>
                 setCardMang((prev) => [
@@ -546,7 +567,9 @@ function MayTinhFormBody({
             >
               <Plus className="h-3.5 w-3.5" /> Thêm card mạng
             </Button>
-          </div>
+          }
+          className="space-y-2.5"
+        >
           {cardMang.map((nic, idx) => (
             <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-4">
               <Input
@@ -602,27 +625,29 @@ function MayTinhFormBody({
               </div>
             </div>
           ))}
-        </div>
+        </FormSection>
 
         {mayTinhSua ? (
-          <div>
-            <label className="mb-1 block text-xs font-medium">Lý do thay đổi</label>
-            <Input
-              value={lyDoThayDoi}
-              onChange={(e) => setLyDoThayDoi(e.target.value)}
-              placeholder="Ghi nhận lý do cập nhật cấu hình / vị trí / trạng thái"
-            />
-          </div>
+          <FormSection>
+            <FormField nhan="Lý do thay đổi" htmlFor={`${uid}-lydo`}>
+              <Input
+                id={`${uid}-lydo`}
+                value={lyDoThayDoi}
+                onChange={(e) => setLyDoThayDoi(e.target.value)}
+                placeholder="Ghi nhận lý do cập nhật cấu hình / vị trí / trạng thái"
+              />
+            </FormField>
+          </FormSection>
         ) : null}
 
-        <div className="flex justify-end gap-2 border-t border-[var(--border)] pt-4">
+        <FormActions>
           <Button type="button" variant="outline" disabled={dangLuu} onClick={onClose}>
-            Hủy bỏ
+            Hủy
           </Button>
           <Button type="submit" dangTai={dangLuu}>
             {mayTinhSua ? 'Lưu thay đổi' : 'Tạo máy tính'}
           </Button>
-        </div>
+        </FormActions>
       </form>
 
       <ConfirmDestructiveDialog
@@ -690,9 +715,9 @@ export function MayTinhFormDialog({
       <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>
-            {mayTinhSua ? `Chỉnh sửa máy tính ${mayTinhSua.maTaiSan}` : 'Thêm máy tính mới'}
+            {mayTinhSua ? `Chỉnh sửa máy tính ${mayTinhSua.maTaiSan}` : 'Thêm máy tính'}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="sr-only">
             Hỗ trợ nhiều ổ cứng và nhiều card mạng. Mã tài sản, Serial, IP và MAC được chuẩn hóa
             tự động.
           </DialogDescription>

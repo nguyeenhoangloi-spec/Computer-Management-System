@@ -55,6 +55,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { MacSegmentedControl } from '@/components/ui/segmented-control';
@@ -841,11 +842,6 @@ export function SoDoCayBenhVien({
                       <span className="text-xs font-medium text-[var(--text-secondary)] tabular-nums">
                         {tang.khoaList.length} đơn vị
                       </span>
-                      {khongGianThem.length > 0 ? (
-                        <span className="text-xs text-[var(--text-muted)]">
-                          · {khongGianThem.map((k) => k.ten).join(' · ')}
-                        </span>
-                      ) : null}
                     </div>
 
                     {tang.khoaList.length === 0 ? (
@@ -1301,8 +1297,8 @@ export function SoDoCayBenhVien({
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Thêm khoa / phòng / quầy mới</DialogTitle>
-            <DialogDescription>
+            <DialogTitle>Thêm khoa / phòng / quầy</DialogTitle>
+            <DialogDescription className="sr-only">
               Đơn vị mới sẽ được gắn vào tầng đã chọn và tạo sẵn 1 phòng làm việc mặc định.
             </DialogDescription>
           </DialogHeader>
@@ -1312,51 +1308,52 @@ export function SoDoCayBenhVien({
               if (taoKhoaMutation.isPending) return;
               taoKhoaMutation.mutate();
             }}
-            className="space-y-3"
+            className="space-y-4"
           >
-            <div>
-              <label className="mb-1 block text-xs font-medium">Thuộc tầng *</label>
-              <MacSelect
-                ariaLabel="Chọn tầng"
-                value={tangIdMoi}
-                onChange={setTangIdMoi}
-                searchable={false}
-                className="w-full"
-                options={danhSachTangTrongDb.map((t) => ({
-                  value: t.id,
-                  label: t.tenTang,
-                  meta: `${danhSachTang.find((x) => x.thuTu === t.thuTu)?.khoaList.length ?? 0} đơn vị`,
-                }))}
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Mã đơn vị *</label>
-              <Input
-                required
-                value={maKhoaMoi}
-                onChange={(e) => setMaKhoaMoi(e.target.value)}
-                placeholder="VD: PKTYS"
-                className="font-mono"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Tên khoa / phòng / quầy *</label>
-              <Input
-                required
-                value={tenKhoaMoi}
-                onChange={(e) => setTenKhoaMoi(e.target.value)}
-                placeholder="VD: Phòng Kỹ thuật Y sinh"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Người phụ trách</label>
-              <Input
-                value={truongKhoaMoi}
-                onChange={(e) => setTruongKhoaMoi(e.target.value)}
-                placeholder="Họ và tên trưởng khoa/phòng"
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
+            <FormSection>
+              <FormField nhan="Thuộc tầng" batBuoc>
+                <MacSelect
+                  ariaLabel="Chọn tầng"
+                  value={tangIdMoi}
+                  onChange={setTangIdMoi}
+                  searchable={false}
+                  className="w-full"
+                  options={danhSachTangTrongDb.map((t) => ({
+                    value: t.id,
+                    label: t.tenTang,
+                    meta: `${danhSachTang.find((x) => x.thuTu === t.thuTu)?.khoaList.length ?? 0} đơn vị`,
+                  }))}
+                />
+              </FormField>
+              <FormField nhan="Mã đơn vị" htmlFor="sd-ma-khoa" batBuoc>
+                <Input
+                  id="sd-ma-khoa"
+                  required
+                  value={maKhoaMoi}
+                  onChange={(e) => setMaKhoaMoi(e.target.value)}
+                  placeholder="VD: PKTYS"
+                  className="font-mono"
+                />
+              </FormField>
+              <FormField nhan="Tên khoa / phòng / quầy" htmlFor="sd-ten-khoa" batBuoc>
+                <Input
+                  id="sd-ten-khoa"
+                  required
+                  value={tenKhoaMoi}
+                  onChange={(e) => setTenKhoaMoi(e.target.value)}
+                  placeholder="VD: Phòng Kỹ thuật Y sinh"
+                />
+              </FormField>
+              <FormField nhan="Người phụ trách" htmlFor="sd-phu-trach">
+                <Input
+                  id="sd-phu-trach"
+                  value={truongKhoaMoi}
+                  onChange={(e) => setTruongKhoaMoi(e.target.value)}
+                  placeholder="Họ và tên trưởng khoa/phòng"
+                />
+              </FormField>
+            </FormSection>
+            <FormActions>
               <Button
                 type="button"
                 variant="outline"
@@ -1368,7 +1365,7 @@ export function SoDoCayBenhVien({
               <Button type="submit" dangTai={taoKhoaMutation.isPending}>
                 Tạo đơn vị
               </Button>
-            </div>
+            </FormActions>
           </form>
         </DialogContent>
       </Dialog>
@@ -1383,7 +1380,7 @@ export function SoDoCayBenhVien({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Thêm phòng làm việc</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="sr-only">
               Tạo phòng mới trực thuộc {khoaHienTai?.tenKhoaPhong ?? 'khoa phòng'}.
             </DialogDescription>
           </DialogHeader>
@@ -1393,28 +1390,30 @@ export function SoDoCayBenhVien({
               if (taoPhongMutation.isPending) return;
               taoPhongMutation.mutate();
             }}
-            className="space-y-3"
+            className="space-y-4"
           >
-            <div>
-              <label className="mb-1 block text-xs font-medium">Mã phòng *</label>
-              <Input
-                required
-                value={maPhongMoi}
-                onChange={(e) => setMaPhongMoi(e.target.value)}
-                placeholder="P-KKB-04"
-                className="font-mono"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Tên phòng *</label>
-              <Input
-                required
-                value={tenPhongMoi}
-                onChange={(e) => setTenPhongMoi(e.target.value)}
-                placeholder="Phòng 04 — Siêu âm chuyên sâu"
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
+            <FormSection tieuDe={khoaHienTai?.tenKhoaPhong}>
+              <FormField nhan="Mã phòng" htmlFor="sd-ma-phong" batBuoc>
+                <Input
+                  id="sd-ma-phong"
+                  required
+                  value={maPhongMoi}
+                  onChange={(e) => setMaPhongMoi(e.target.value)}
+                  placeholder="P-KKB-04"
+                  className="font-mono"
+                />
+              </FormField>
+              <FormField nhan="Tên phòng" htmlFor="sd-ten-phong" batBuoc>
+                <Input
+                  id="sd-ten-phong"
+                  required
+                  value={tenPhongMoi}
+                  onChange={(e) => setTenPhongMoi(e.target.value)}
+                  placeholder="Phòng 04 — Siêu âm chuyên sâu"
+                />
+              </FormField>
+            </FormSection>
+            <FormActions>
               <Button
                 type="button"
                 variant="outline"
@@ -1426,7 +1425,7 @@ export function SoDoCayBenhVien({
               <Button type="submit" dangTai={taoPhongMutation.isPending}>
                 Tạo phòng
               </Button>
-            </div>
+            </FormActions>
           </form>
         </DialogContent>
       </Dialog>

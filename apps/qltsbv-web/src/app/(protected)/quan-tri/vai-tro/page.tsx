@@ -7,8 +7,15 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { goiApi } from '@/lib/api-client';
 
@@ -130,6 +137,9 @@ export default function QuanTriVaiTroPage() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Tạo vai trò tùy chỉnh</DialogTitle>
+            <DialogDescription className="sr-only">
+              Nhập mã vai trò, tên vai trò và mô tả để tạo vai trò mới.
+            </DialogDescription>
           </DialogHeader>
           <form
             onSubmit={(e) => {
@@ -137,21 +147,38 @@ export default function QuanTriVaiTroPage() {
               if (taoMutation.isPending) return;
               taoMutation.mutate();
             }}
-            className="space-y-3"
+            className="space-y-4"
           >
-            <div>
-              <label className="mb-1 block text-xs font-medium">Mã vai trò (snake_case) *</label>
-              <Input required value={maVaiTro} onChange={(e) => setMaVaiTro(e.target.value)} placeholder="pho_khoa_phong" />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Tên vai trò *</label>
-              <Input required value={tenVaiTro} onChange={(e) => setTenVaiTro(e.target.value)} placeholder="Phó trưởng khoa phòng" />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium">Mô tả</label>
-              <Input value={moTa} onChange={(e) => setMoTa(e.target.value)} />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
+            <FormSection>
+              <FormField nhan="Mã vai trò (snake_case)" htmlFor="vt-ma" batBuoc>
+                <Input
+                  id="vt-ma"
+                  required
+                  value={maVaiTro}
+                  onChange={(e) => setMaVaiTro(e.target.value)}
+                  placeholder="pho_khoa_phong"
+                  className="font-mono"
+                />
+              </FormField>
+              <FormField nhan="Tên vai trò" htmlFor="vt-ten" batBuoc>
+                <Input
+                  id="vt-ten"
+                  required
+                  value={tenVaiTro}
+                  onChange={(e) => setTenVaiTro(e.target.value)}
+                  placeholder="Phó trưởng khoa phòng"
+                />
+              </FormField>
+              <FormField nhan="Mô tả" htmlFor="vt-mota">
+                <Input
+                  id="vt-mota"
+                  value={moTa}
+                  onChange={(e) => setMoTa(e.target.value)}
+                  placeholder="Mô tả ngắn (tùy chọn)"
+                />
+              </FormField>
+            </FormSection>
+            <FormActions>
               <Button
                 type="button"
                 variant="outline"
@@ -163,7 +190,7 @@ export default function QuanTriVaiTroPage() {
               <Button type="submit" dangTai={taoMutation.isPending}>
                 Lưu vai trò
               </Button>
-            </div>
+            </FormActions>
           </form>
         </DialogContent>
       </Dialog>

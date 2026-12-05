@@ -40,6 +40,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import {
+  FormActions,
+  FormErrorBanner,
+  FormField,
+  FormSection,
+} from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { MacSegmentedControl } from '@/components/ui/segmented-control';
@@ -1115,136 +1121,108 @@ function ViTriNoiDung() {
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Thêm phòng &amp; vị trí mới</DialogTitle>
-            <DialogDescription>
+            <DialogTitle>Thêm phòng &amp; vị trí</DialogTitle>
+            <DialogDescription className="sr-only">
               Hệ thống sẽ tạo phòng làm việc mới thuộc khoa đã chọn kèm vị trí đặt thiết bị mặc
               định.
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={xuLyTaoViTri} noValidate className="space-y-3.5">
-            {loiForm.chung ? (
-              <div
-                role="alert"
-                className="rounded-[var(--radius-4)] bg-[var(--error-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--error)]"
-              >
-                {loiForm.chung}
-              </div>
-            ) : null}
+          <form onSubmit={xuLyTaoViTri} noValidate className="space-y-4">
+            {loiForm.chung ? <FormErrorBanner>{loiForm.chung}</FormErrorBanner> : null}
 
-            <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-[var(--text-primary)]">
-                Khoa phòng quản lý
-              </label>
-              <MacSelect
-                ariaLabel="Chọn khoa phòng quản lý"
-                placeholder="Chọn khoa phòng..."
-                searchPlaceholder="Tìm khoa phòng..."
-                value={khoaThemId}
-                disabled={taoPhongMutation.isPending}
-                onChange={(val) => {
-                  setKhoaThemId(val);
-                  if (loiForm.khoa) setLoiForm((prev) => ({ ...prev, khoa: undefined }));
-                }}
-                options={(khoaPhongQuery.data ?? []).map((kp) => ({
-                  value: kp.id,
-                  label: kp.tenKhoaPhong,
-                  meta: layTenTangChuan(kp.maKhoaPhong, kp.tenTang) ?? undefined,
-                }))}
-              />
-              {loiForm.khoa ? (
-                <p role="alert" className="text-xs text-[var(--error)]">
-                  {loiForm.khoa}
-                </p>
-              ) : null}
-            </div>
+            <FormSection>
+              <FormField nhan="Khoa phòng quản lý" batBuoc loi={loiForm.khoa}>
+                <MacSelect
+                  ariaLabel="Chọn khoa phòng quản lý"
+                  placeholder="Chọn khoa phòng..."
+                  searchPlaceholder="Tìm khoa phòng..."
+                  className="w-full"
+                  value={khoaThemId}
+                  disabled={taoPhongMutation.isPending}
+                  onChange={(val) => {
+                    setKhoaThemId(val);
+                    if (loiForm.khoa) setLoiForm((prev) => ({ ...prev, khoa: undefined }));
+                  }}
+                  options={(khoaPhongQuery.data ?? []).map((kp) => ({
+                    value: kp.id,
+                    label: kp.tenKhoaPhong,
+                    meta: layTenTangChuan(kp.maKhoaPhong, kp.tenTang) ?? undefined,
+                  }))}
+                />
+              </FormField>
 
-            <div className="space-y-1.5">
-              <label
+              <FormField
+                nhan="Mã phòng"
                 htmlFor="vi-tri-ma-phong"
-                className="block text-xs font-medium text-[var(--text-primary)]"
+                batBuoc
+                loi={loiForm.maPhong}
+                loiId="vi-tri-ma-phong-err"
               >
-                Mã phòng
-              </label>
-              <Input
-                ref={maPhongInputRef}
-                id="vi-tri-ma-phong"
-                placeholder="Ví dụ: P201 hoặc QK-NHI"
-                value={maPhongMoi}
-                disabled={taoPhongMutation.isPending}
-                aria-invalid={Boolean(loiForm.maPhong) || undefined}
-                aria-describedby={loiForm.maPhong ? 'vi-tri-ma-phong-err' : undefined}
-                onChange={(e) => {
-                  setMaPhongMoi(e.target.value);
-                  if (loiForm.maPhong) setLoiForm((prev) => ({ ...prev, maPhong: undefined }));
-                }}
-                onBlur={() =>
-                  setLoiForm((prev) => ({
-                    ...prev,
-                    maPhong: kiemTraTruong('maPhong', maPhongMoi),
-                  }))
-                }
-              />
-              {loiForm.maPhong ? (
-                <p id="vi-tri-ma-phong-err" role="alert" className="text-xs text-[var(--error)]">
-                  {loiForm.maPhong}
-                </p>
-              ) : null}
-            </div>
+                <Input
+                  ref={maPhongInputRef}
+                  id="vi-tri-ma-phong"
+                  placeholder="Ví dụ: P201 hoặc QK-NHI"
+                  className="font-mono"
+                  value={maPhongMoi}
+                  disabled={taoPhongMutation.isPending}
+                  aria-invalid={Boolean(loiForm.maPhong) || undefined}
+                  aria-describedby={loiForm.maPhong ? 'vi-tri-ma-phong-err' : undefined}
+                  onChange={(e) => {
+                    setMaPhongMoi(e.target.value);
+                    if (loiForm.maPhong) setLoiForm((prev) => ({ ...prev, maPhong: undefined }));
+                  }}
+                  onBlur={() =>
+                    setLoiForm((prev) => ({
+                      ...prev,
+                      maPhong: kiemTraTruong('maPhong', maPhongMoi),
+                    }))
+                  }
+                />
+              </FormField>
 
-            <div className="space-y-1.5">
-              <label
+              <FormField
+                nhan="Tên phòng / khu vực đặt máy"
                 htmlFor="vi-tri-ten-phong"
-                className="block text-xs font-medium text-[var(--text-primary)]"
+                batBuoc
+                loi={loiForm.tenPhong}
+                loiId="vi-tri-ten-phong-err"
               >
-                Tên phòng / khu vực đặt máy
-              </label>
-              <Input
-                ref={tenPhongInputRef}
-                id="vi-tri-ten-phong"
-                placeholder="Ví dụ: Phòng khám chuyên khoa 05"
-                value={tenPhongMoi}
-                disabled={taoPhongMutation.isPending}
-                aria-invalid={Boolean(loiForm.tenPhong) || undefined}
-                aria-describedby={loiForm.tenPhong ? 'vi-tri-ten-phong-err' : undefined}
-                onChange={(e) => {
-                  setTenPhongMoi(e.target.value);
-                  if (loiForm.tenPhong) setLoiForm((prev) => ({ ...prev, tenPhong: undefined }));
-                }}
-                onBlur={() =>
-                  setLoiForm((prev) => ({
-                    ...prev,
-                    tenPhong: kiemTraTruong('tenPhong', tenPhongMoi),
-                  }))
-                }
-              />
-              {loiForm.tenPhong ? (
-                <p id="vi-tri-ten-phong-err" role="alert" className="text-xs text-[var(--error)]">
-                  {loiForm.tenPhong}
-                </p>
-              ) : null}
-            </div>
+                <Input
+                  ref={tenPhongInputRef}
+                  id="vi-tri-ten-phong"
+                  placeholder="Ví dụ: Phòng khám chuyên khoa 05"
+                  value={tenPhongMoi}
+                  disabled={taoPhongMutation.isPending}
+                  aria-invalid={Boolean(loiForm.tenPhong) || undefined}
+                  aria-describedby={loiForm.tenPhong ? 'vi-tri-ten-phong-err' : undefined}
+                  onChange={(e) => {
+                    setTenPhongMoi(e.target.value);
+                    if (loiForm.tenPhong) setLoiForm((prev) => ({ ...prev, tenPhong: undefined }));
+                  }}
+                  onBlur={() =>
+                    setLoiForm((prev) => ({
+                      ...prev,
+                      tenPhong: kiemTraTruong('tenPhong', tenPhongMoi),
+                    }))
+                  }
+                />
+              </FormField>
+            </FormSection>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <FormActions>
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
-                className="rounded-full"
                 disabled={taoPhongMutation.isPending}
                 onClick={() => setMoThem(false)}
               >
                 Hủy
               </Button>
-              <Button
-                type="submit"
-                size="sm"
-                className="rounded-full"
-                dangTai={taoPhongMutation.isPending}
-              >
+              <Button type="submit" dangTai={taoPhongMutation.isPending}>
                 Lưu vị trí mới
               </Button>
-            </div>
+            </FormActions>
           </form>
         </DialogContent>
       </Dialog>

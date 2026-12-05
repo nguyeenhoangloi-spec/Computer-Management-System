@@ -7,7 +7,7 @@ import {
   type PhamViDuLieu,
 } from '@qltsbv/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Lock, Plus, Unlock, UsersRound } from '@/components/icons/qltsbv-icons';
+import { Lock, Plus, Unlock } from '@/components/icons/qltsbv-icons';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
@@ -21,6 +21,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { goiApi } from '@/lib/api-client';
@@ -247,10 +248,8 @@ export default function QuanTriNguoiDungPage() {
       >
         <DialogContent className="max-w-xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <UsersRound className="h-4 w-4 text-[var(--primary)]" /> Tạo tài khoản nội bộ mới
-            </DialogTitle>
-            <DialogDescription>
+            <DialogTitle>Tạo tài khoản</DialogTitle>
+            <DialogDescription className="sr-only">
               Mật khẩu phải có tối thiểu 12 ký tự gồm chữ hoa, thường, số và ký tự đặc biệt.
             </DialogDescription>
           </DialogHeader>
@@ -260,51 +259,80 @@ export default function QuanTriNguoiDungPage() {
               if (taoMutation.isPending || vaiTroIds.length === 0) return;
               taoMutation.mutate();
             }}
-            className="space-y-3"
+            className="space-y-4"
           >
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-medium">Tên đăng nhập *</label>
-                <Input required value={tenDangNhap} onChange={(e) => setTenDangNhap(e.target.value)} />
+            <FormSection tieuDe="Thông tin tài khoản">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <FormField nhan="Tên đăng nhập" htmlFor="nd-user" batBuoc>
+                  <Input
+                    id="nd-user"
+                    required
+                    value={tenDangNhap}
+                    onChange={(e) => setTenDangNhap(e.target.value)}
+                    placeholder="nguyen.vana"
+                  />
+                </FormField>
+                <FormField nhan="Họ và tên" htmlFor="nd-hoten" batBuoc>
+                  <Input
+                    id="nd-hoten"
+                    required
+                    value={hoTen}
+                    onChange={(e) => setHoTen(e.target.value)}
+                    placeholder="Nguyễn Văn A"
+                  />
+                </FormField>
+                <FormField nhan="Email nội bộ" htmlFor="nd-email" batBuoc>
+                  <Input
+                    id="nd-email"
+                    required
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="ten@bvdnc.vn"
+                  />
+                </FormField>
+                <FormField nhan="Chức danh" htmlFor="nd-chucdanh">
+                  <Input
+                    id="nd-chucdanh"
+                    value={chucDanh}
+                    onChange={(e) => setChucDanh(e.target.value)}
+                    placeholder="Kỹ thuật viên, Điều dưỡng..."
+                  />
+                </FormField>
+                <FormField nhan="Mật khẩu khởi tạo" htmlFor="nd-mk" batBuoc>
+                  <Input
+                    id="nd-mk"
+                    required
+                    type="password"
+                    value={matKhau}
+                    onChange={(e) => setMatKhau(e.target.value)}
+                    placeholder="≥ 12 ký tự (A-z, 0-9, !@#)"
+                  />
+                </FormField>
+                <FormField nhan="Phạm vi dữ liệu">
+                  <MacSelect
+                    ariaLabel="Chọn phạm vi dữ liệu"
+                    value={phamViDuLieu}
+                    onChange={setPhamViDuLieu}
+                    searchable={false}
+                    className="w-full"
+                    options={[
+                      { value: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN, label: 'Toàn bệnh viện' },
+                      { value: PHAM_VI_DU_LIEU.THEO_KHOA_PHONG, label: 'Theo khoa phòng được gán' },
+                      { value: PHAM_VI_DU_LIEU.THEO_CO_SO, label: 'Theo cơ sở' },
+                    ]}
+                  />
+                </FormField>
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium">Họ và tên *</label>
-                <Input required value={hoTen} onChange={(e) => setHoTen(e.target.value)} />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium">Email nội bộ *</label>
-                <Input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium">Chức danh</label>
-                <Input value={chucDanh} onChange={(e) => setChucDanh(e.target.value)} />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium">Mật khẩu khởi tạo *</label>
-                <Input required type="password" value={matKhau} onChange={(e) => setMatKhau(e.target.value)} />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium">Phạm vi dữ liệu</label>
-                <MacSelect
-                  ariaLabel="Chọn phạm vi dữ liệu"
-                  value={phamViDuLieu}
-                  onChange={setPhamViDuLieu}
-                  searchable={false}
-                  className="w-full"
-                  options={[
-                    { value: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN, label: 'Toàn bệnh viện' },
-                    { value: PHAM_VI_DU_LIEU.THEO_KHOA_PHONG, label: 'Theo khoa phòng được gán' },
-                    { value: PHAM_VI_DU_LIEU.THEO_CO_SO, label: 'Theo cơ sở' },
-                  ]}
-                />
-              </div>
-            </div>
+            </FormSection>
 
-            <div className="rounded-[var(--radius-6)] border border-[var(--border)] p-3">
-              <p className="mb-2 text-xs font-semibold">Vai trò *</p>
+            <FormSection tieuDe="Vai trò" batBuoc>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {(rolesQuery.data ?? []).map((r) => (
-                  <label key={r.id} className="flex items-center gap-2 text-xs cursor-pointer">
+                  <label
+                    key={r.id}
+                    className="flex items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                  >
                     <Checkbox
                       checked={vaiTroIds.includes(r.id)}
                       onCheckedChange={(v) =>
@@ -317,14 +345,16 @@ export default function QuanTriNguoiDungPage() {
                   </label>
                 ))}
               </div>
-            </div>
+            </FormSection>
 
             {phamViDuLieu !== PHAM_VI_DU_LIEU.TOAN_BENH_VIEN ? (
-              <div className="rounded-[var(--radius-6)] border border-[var(--border)] p-3 max-h-40 overflow-y-auto">
-                <p className="mb-2 text-xs font-semibold">Khoa phòng được phép truy cập</p>
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              <FormSection tieuDe="Khoa phòng được phép truy cập">
+                <div className="mac-scroll-clean max-h-40 overflow-y-auto grid grid-cols-1 gap-1.5 sm:grid-cols-2 pr-1">
                   {(deptsQuery.data ?? []).map((kp) => (
-                    <label key={kp.id} className="flex items-center gap-2 text-xs cursor-pointer">
+                    <label
+                      key={kp.id}
+                      className="flex items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                    >
                       <Checkbox
                         checked={khoaPhongIds.includes(kp.id)}
                         onCheckedChange={(v) =>
@@ -337,10 +367,10 @@ export default function QuanTriNguoiDungPage() {
                     </label>
                   ))}
                 </div>
-              </div>
+              </FormSection>
             ) : null}
 
-            <div className="flex justify-end gap-2 pt-2">
+            <FormActions>
               <Button
                 type="button"
                 variant="outline"
@@ -352,7 +382,7 @@ export default function QuanTriNguoiDungPage() {
               <Button type="submit" disabled={vaiTroIds.length === 0} dangTai={taoMutation.isPending}>
                 Tạo tài khoản
               </Button>
-            </div>
+            </FormActions>
           </form>
         </DialogContent>
       </Dialog>
