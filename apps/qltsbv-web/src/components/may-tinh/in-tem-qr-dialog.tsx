@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { boGhiChuNgoac, dinhDangSo } from '@/lib/format';
 
 interface TemQrData {
   maTaiSan: string;
@@ -51,8 +52,8 @@ export function InTemQrDialog({
     Promise.all(
       danhSachMay.map(async (m) => ({
         maTaiSan: m.maTaiSan,
-        tenMay: m.tenMay,
-        tenKhoaPhong: m.tenKhoaPhong,
+        tenMay: boGhiChuNgoac(m.tenMay),
+        tenKhoaPhong: boGhiChuNgoac(m.tenKhoaPhong),
         dataUrl: await QRCode.toDataURL(`QLTSBV:${m.maTaiSan}`, {
           width: sizePx,
           margin: 1,
@@ -72,7 +73,7 @@ export function InTemQrDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="khung-in-tem-qr max-w-3xl print:static print:translate-x-0 print:translate-y-0">
         <DialogHeader className="khong-in">
-          <DialogTitle>In tem QR Code tài sản ({danhSachMay.length} tem)</DialogTitle>
+          <DialogTitle>In tem QR Code tài sản ({dinhDangSo(danhSachMay.length)} tem)</DialogTitle>
           <DialogDescription>
             Mã QR chỉ chứa mã tài sản định danh QLTSBV — không chứa địa chỉ IP nội bộ hoặc dữ liệu
             nhạy cảm.
@@ -93,7 +94,7 @@ export function InTemQrDialog({
                   className="h-auto flex-col gap-0 px-2 py-1.5 sm:flex-row sm:gap-1 sm:px-3 sm:py-1.5"
                 >
                   <span>{sz === 'nho' ? 'Nhỏ' : sz === 'vua' ? 'Vừa' : 'Lớn'}</span>
-                  <span className="text-[11px] opacity-80 sm:text-xs">
+                  <span className="text-xs opacity-80">
                     {sz === 'nho' ? '(40×25)' : sz === 'vua' ? '(60×40)' : '(80×50)'}
                   </span>
                 </Button>
@@ -124,12 +125,18 @@ export function InTemQrDialog({
                 className="shrink-0 max-w-[88px] sm:max-w-none h-auto"
               />
               <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="truncate text-[10px] font-bold uppercase tracking-wider text-[#0E6B45]">
+                <p className="truncate text-xs font-bold uppercase tracking-wider text-[#0E6B45]">
                   BỆNH VIỆN · QLTSBV
                 </p>
-                <p className="truncate font-mono text-xs font-bold">{t.maTaiSan}</p>
-                <p className="truncate text-xs font-medium">{t.tenMay}</p>
-                <p className="truncate text-[11px] text-slate-600">{t.tenKhoaPhong}</p>
+                <p title={t.maTaiSan} className="truncate font-mono text-xs font-bold">
+                  {t.maTaiSan}
+                </p>
+                <p title={t.tenMay} className="truncate text-xs font-medium">
+                  {t.tenMay}
+                </p>
+                <p title={t.tenKhoaPhong} className="truncate text-xs text-slate-600">
+                  {t.tenKhoaPhong}
+                </p>
               </div>
             </div>
           ))}

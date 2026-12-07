@@ -33,11 +33,11 @@ export function ConfirmDestructiveDialog({
     >
       <AlertDialogPrimitive.Portal>
         <AlertDialogPrimitive.Overlay className="mac-dialog-overlay fixed inset-0 z-[90] bg-black/22 backdrop-blur-[12px] dark:bg-black/45" />
-        <AlertDialogPrimitive.Content className="mac-glass-surface mac-dialog-content fixed left-1/2 top-1/2 z-[90] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-sheet)] p-6 outline-none">
-          <AlertDialogPrimitive.Title className="text-base font-semibold text-[var(--text-primary)]">
+        <AlertDialogPrimitive.Content className="mac-glass-surface mac-dialog-content mac-scroll-clean fixed left-1/2 top-1/2 z-[90] w-[calc(100%-max(1.5rem,env(safe-area-inset-left)+env(safe-area-inset-right)))] sm:w-[calc(100%-2rem)] max-w-md max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] overflow-x-hidden overflow-y-auto overscroll-contain -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-sheet)] p-5 sm:p-6 outline-none">
+          <AlertDialogPrimitive.Title className="text-base font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
             {tieuDe}
           </AlertDialogPrimitive.Title>
-          <AlertDialogPrimitive.Description className="mt-2 text-sm text-[var(--text-secondary)]">
+          <AlertDialogPrimitive.Description className="mt-2 text-sm text-[var(--text-secondary)] [overflow-wrap:anywhere]">
             {moTa}
           </AlertDialogPrimitive.Description>
           <div className="mt-6 flex flex-wrap justify-end gap-2">

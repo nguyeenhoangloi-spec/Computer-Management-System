@@ -25,11 +25,12 @@ import {
   DataTableTd,
   DataTableTh,
 } from '@/components/ui/data-table';
-import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
+import { dinhDangSo } from '@/lib/format';
 import { xuLyEscOTimKiem } from '@/lib/keyboard-shortcuts';
 import { cn } from '@/lib/utils';
 
@@ -92,7 +93,7 @@ function MaTranPhanQuyenNoiDung() {
         body: JSON.stringify({ quyenIds }),
       }),
     onSuccess: (_, vars) => {
-      toast.success('Đã cập nhật ma trận phân quyền, ghi nhật ký và áp dụng ngay.');
+      toast.success('Đã lưu phân quyền.');
       setRoleDangChonLuu(null);
       setRoleCanXacNhan(null);
       setThayDoi((prev) => {
@@ -165,7 +166,7 @@ function MaTranPhanQuyenNoiDung() {
       !checked
     ) {
       toast.warning(
-        `Quyền "${perm.maQuyen}" là quyền quản trị cốt lõi, không thể gỡ khỏi Quản trị hệ thống.`,
+        `Quyền "${perm.tenQuyen}" là quyền quản trị cốt lõi, không thể gỡ khỏi Quản trị hệ thống.`,
       );
       return;
     }
@@ -205,7 +206,7 @@ function MaTranPhanQuyenNoiDung() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Ma trận phân quyền</h1>
+        <h1 className="text-xl font-semibold">Phân quyền</h1>
       </div>
 
       {/* Thanh định vị khi Admin mở đường dẫn từ thông báo 403 của nhân viên */}
@@ -218,18 +219,13 @@ function MaTranPhanQuyenNoiDung() {
             <KeyRound className="h-24 w-24" strokeWidth={1.15} />
           </IconChimNen>
           <div className="relative z-10 min-w-0 space-y-0.5">
-            <p className="font-semibold text-[var(--primary)]">
-              Đang định vị đúng điểm mở quyền theo yêu cầu gửi Admin
-            </p>
+            <p className="font-semibold text-[var(--primary)]">Đang định vị quyền cần mở</p>
             <p className="text-[var(--text-primary)]">
-              Quyền:{' '}
-              <strong className="font-mono">{quyenDinhVi}</strong>
-              {quyenDinhViObj ? ` (${quyenDinhViObj.tenQuyen})` : ''}
+              <strong>{quyenDinhViObj?.tenQuyen ?? quyenDinhVi}</strong>
               {vaiTroDinhVi ? (
                 <>
                   {' '}
-                  · Vai trò:{' '}
-                  <strong>{vaiTroDinhViObj?.tenVaiTro ?? vaiTroDinhVi}</strong>
+                  · <strong>{vaiTroDinhViObj?.tenVaiTro ?? vaiTroDinhVi}</strong>
                 </>
               ) : null}
             </p>
@@ -252,8 +248,14 @@ function MaTranPhanQuyenNoiDung() {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
           <Input
             data-phim-tat-tim-kiem="true"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             className="pl-9"
-            placeholder="Tìm mã quyền, tên chức năng..."
+            placeholder="Tìm quyền..."
             value={timKiem}
             onChange={(e) => setTimKiem(e.target.value)}
             onKeyDown={(e) => xuLyEscOTimKiem(e, timKiem, () => setTimKiem(''))}
@@ -271,30 +273,66 @@ function MaTranPhanQuyenNoiDung() {
         />
       </div>
 
-      <DataTableCard>
-        <DataTableScroll className="max-h-[calc(100dvh-250px)] min-h-[280px]">
-          <DataTable>
-            <DataTableHead>
-              <tr>
-                <DataTableTh className="md:sticky md:left-0 md:z-20 min-w-[260px] md:bg-[var(--bg-surface-elevated)] py-3 md:shadow-[1px_0_0_var(--border)]">
-                  Quyền nghiệp vụ ({permsHienThi.length})
-                </DataTableTh>
-                {roles.map((r) => {
-                  const coSua = coThayDoiChuaLuu(r);
-                  const laCotDinhVi = Boolean(vaiTroDinhVi && r.maVaiTro === vaiTroDinhVi);
-                  return (
-                    <DataTableTh
-                      key={r.id}
-                      className={cn(
-                        'min-w-[136px] px-2.5 py-2 text-center align-top',
-                        laCotDinhVi && 'bg-[var(--primary-soft)]/70',
-                      )}
-                    >
-                      <p className="font-semibold text-[var(--text-primary)]">{r.tenVaiTro}</p>
-                      <p className="text-xs font-normal text-[var(--text-muted)] tabular-nums">
-                        {layTapQuyen(r).size}/{perms.length} quyền · {r.soNguoiDung} TK
-                      </p>
-                      <div className="mt-1.5 flex items-center justify-center gap-1">
+      {roles.length === 0 || permsHienThi.length === 0 ? (
+        <EmptyState
+          tieuDe={
+            roles.length === 0
+              ? 'Chưa có vai trò để phân quyền'
+              : 'Không có quyền nào khớp bộ lọc'
+          }
+          moTa={
+            roles.length === 0
+              ? 'Tạo vai trò trước khi thiết lập ma trận phân quyền.'
+              : 'Thử xóa từ khóa tìm kiếm hoặc chọn nhóm quyền khác.'
+          }
+          hanhDong={
+            timKiem || nhomLoc ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setTimKiem('');
+                  setNhomLoc('');
+                }}
+              >
+                Đặt lại bộ lọc
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <DataTableCard>
+          <DataTableScroll className="max-h-[calc(100dvh-250px)] min-h-[280px]">
+            <DataTable>
+              <DataTableHead>
+                <tr>
+                  <DataTableTh className="md:sticky md:left-0 md:z-20 min-w-[240px] max-w-[320px] md:bg-[var(--bg-surface-elevated)] py-3 md:shadow-[1px_0_0_var(--border)]">
+                    Quyền ({dinhDangSo(permsHienThi.length)})
+                  </DataTableTh>
+                  {roles.map((r) => {
+                    const coSua = coThayDoiChuaLuu(r);
+                    const laCotDinhVi = Boolean(vaiTroDinhVi && r.maVaiTro === vaiTroDinhVi);
+                    return (
+                      <DataTableTh
+                        key={r.id}
+                        className={cn(
+                          'w-[168px] min-w-[144px] max-w-[184px] whitespace-normal px-2.5 py-2 text-center align-top',
+                          laCotDinhVi && 'bg-[var(--primary-soft)]/70',
+                        )}
+                      >
+                        <p
+                          title={r.tenVaiTro}
+                          className="line-clamp-2 font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                        >
+                          {r.tenVaiTro}
+                        </p>
+                        <p className="mt-0.5 text-xs font-normal text-[var(--text-muted)] tabular-nums">
+                          {dinhDangSo(layTapQuyen(r).size)}/{dinhDangSo(perms.length)} ·{' '}
+                          {dinhDangSo(r.soNguoiDung)} TK
+                        </p>
+                      <div className="mt-1.5 inline-flex items-center justify-center gap-1">
+                        <span className="h-[30px] w-[30px] shrink-0" aria-hidden="true" />
                         <Button
                           type="button"
                           size="sm"
@@ -304,19 +342,31 @@ function MaTranPhanQuyenNoiDung() {
                           dangTai={roleDangChonLuu === r.id && luuMutation.isPending}
                           onClick={() => setRoleCanXacNhan(r)}
                         >
-                          <Save className="h-3 w-3" /> {coSua ? 'Lưu*' : 'Lưu'}
+                          <Save className="h-3 w-3" />
+                          <span className="inline-grid [&>*]:col-start-1 [&>*]:row-start-1">
+                            <span className={coSua ? 'invisible' : undefined} aria-hidden={coSua}>
+                              Lưu
+                            </span>
+                            <span className={!coSua ? 'invisible' : undefined} aria-hidden={!coSua}>
+                              Lưu*
+                            </span>
+                          </span>
                         </Button>
-                        {coSua ? (
-                          <button
-                            type="button"
-                            onClick={() => boThayDoiVaiTro(r.id)}
-                            title="Hoàn tác thay đổi chưa lưu"
-                            aria-label={`Hoàn tác thay đổi vai trò ${r.tenVaiTro}`}
-                            className="inline-flex h-[30px] w-[30px] items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => boThayDoiVaiTro(r.id)}
+                          disabled={!coSua}
+                          tabIndex={coSua ? 0 : -1}
+                          aria-hidden={!coSua}
+                          title="Hoàn tác thay đổi chưa lưu"
+                          aria-label={`Hoàn tác thay đổi vai trò ${r.tenVaiTro}`}
+                          className={cn(
+                            'inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] hover:bg-[var(--bg-subtle)] active:scale-[0.94] cursor-pointer',
+                            !coSua && 'invisible pointer-events-none',
+                          )}
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     </DataTableTh>
                   );
@@ -343,8 +393,8 @@ function MaTranPhanQuyenNoiDung() {
                       )}
                     >
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="font-mono text-xs font-semibold text-[var(--primary)]">
-                          {p.maQuyen}
+                        <p className="text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                          {p.tenQuyen}
                         </p>
                         {laDongDinhVi ? (
                           <span className="rounded-full bg-[var(--primary-solid)] px-2 py-0.5 text-xs font-semibold text-[var(--text-on-primary)] whitespace-nowrap">
@@ -357,8 +407,7 @@ function MaTranPhanQuyenNoiDung() {
                           </span>
                         ) : null}
                       </div>
-                      <p className="text-xs text-[var(--text-secondary)]">{p.tenQuyen}</p>
-                      <p className="text-xs text-[var(--text-muted)]">
+                      <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                         {NHAN_NHOM_QUYEN[p.nhomQuyen] ?? p.nhomQuyen}
                       </p>
                     </DataTableTd>
@@ -379,7 +428,7 @@ function MaTranPhanQuyenNoiDung() {
                         >
                           <div className="flex items-center justify-center gap-1">
                             <Checkbox
-                              aria-label={`${r.tenVaiTro} - ${p.maQuyen}`}
+                              aria-label={`${r.tenVaiTro} - ${p.tenQuyen}`}
                               checked={checked}
                               disabled={laQuyenBaoVe}
                               onCheckedChange={(v) => toggleQuyen(r, p, Boolean(v))}
@@ -403,14 +452,15 @@ function MaTranPhanQuyenNoiDung() {
           </DataTable>
         </DataTableScroll>
       </DataTableCard>
+      )}
 
       <ConfirmDestructiveDialog
         open={Boolean(roleCanXacNhan)}
         onOpenChange={(open) => !open && setRoleCanXacNhan(null)}
-        tieuDe={`Lưu phân quyền cho vai trò "${roleCanXacNhan?.tenVaiTro ?? ''}"?`}
+        tieuDe={`Lưu phân quyền "${roleCanXacNhan?.tenVaiTro ?? ''}"?`}
         moTa={
           roleCanXacNhan
-            ? `Áp dụng ${layTapQuyen(roleCanXacNhan).size} quyền cho vai trò này (${roleCanXacNhan.soNguoiDung} tài khoản đang sử dụng) và ghi nhật ký kiểm toán. Thay đổi có hiệu lực ngay lập tức.`
+            ? `Áp dụng ${dinhDangSo(layTapQuyen(roleCanXacNhan).size)} quyền (${dinhDangSo(roleCanXacNhan.soNguoiDung)} tài khoản). Thay đổi có hiệu lực ngay.`
             : ''
         }
         nhanXacNhan="Lưu phân quyền"

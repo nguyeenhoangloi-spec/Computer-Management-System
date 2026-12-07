@@ -7,6 +7,7 @@ import { Edit, Trash2 } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { boGhiChuNgoac } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export interface NeoPopoverRect {
@@ -187,7 +188,7 @@ export function PopoverThongTinMayTinh({
               {mayTinh.maTaiSan}
             </span>
             <h3 className="mt-0.5 truncate text-[15px] font-semibold leading-snug">
-              {mayTinh.tenMay}
+              {boGhiChuNgoac(mayTinh.tenMay)}
             </h3>
           </div>
           <StatusBadge trangThai={mayTinh.trangThai} />

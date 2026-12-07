@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 
 function KeyCap({ nhan }: { nhan: string }) {
   return (
-    <kbd className="inline-flex min-w-[24px] items-center justify-center rounded-[7px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none text-[var(--text-primary)] shadow-[0_1px_0_var(--border)]">
+    <kbd className="inline-flex min-w-[24px] items-center justify-center rounded-[7px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-xs font-semibold leading-none text-[var(--text-primary)] shadow-[0_1px_0_var(--border)]">
       {nhan}
     </kbd>
   );
@@ -88,12 +88,12 @@ export function BangPhimTatDialog({
                         {item.phim.map((k, idx) => (
                           <Fragment key={`${k}-${idx}`}>
                             {idx > 0 && item.kieuKetNoi === 'chuoi' ? (
-                              <span className="text-[10px] text-[var(--text-muted)]">rồi</span>
+                              <span className="text-xs text-[var(--text-muted)]">rồi</span>
                             ) : idx > 0 && item.kieuKetNoi === 'to-hop' ? (
-                              <span className="text-[10px] text-[var(--text-muted)]">+</span>
+                              <span className="text-xs text-[var(--text-muted)]">+</span>
                             ) : null}
                             {k === '…' ? (
-                              <span className="px-0.5 text-[11px] text-[var(--text-muted)]">…</span>
+                              <span className="px-0.5 text-xs text-[var(--text-muted)]">…</span>
                             ) : (
                               <KeyCap nhan={k} />
                             )}

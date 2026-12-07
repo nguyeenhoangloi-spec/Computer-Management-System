@@ -27,8 +27,8 @@ function taoIcon(
         strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeLinejoin="round"
-        width={size ?? width}
-        height={size ?? height}
+        width={size ?? width ?? 24}
+        height={size ?? height ?? 24}
         className={cn('shrink-0', className)}
         aria-hidden={props['aria-label'] ? undefined : true}
         {...props}
@@ -497,6 +497,13 @@ export const ArrowDownUp = taoIcon('ArrowDownUp', () => (
   <>
     <path d="M8 4.5V19.5M4.8 16.3L8 19.5L11.2 16.3" />
     <path d="M16 19.5V4.5M12.8 7.7L16 4.5L19.2 7.7" />
+  </>
+));
+
+export const ArrowLeftRight = taoIcon('ArrowLeftRight', () => (
+  <>
+    <path d="M4.5 8H19.5M16.3 4.8L19.5 8L16.3 11.2" />
+    <path d="M19.5 16H4.5M7.7 12.8L4.5 16L7.7 19.2" />
   </>
 ));
 

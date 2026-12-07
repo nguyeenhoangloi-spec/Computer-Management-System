@@ -65,7 +65,7 @@ const MAP_ICON_KHOA_PHONG: Record<string, BieuTuongKhoaPhong> = {
   },
   PCNTT: {
     duongDanIcon: '/brand/icons/bvdnc-cntt.svg',
-    nhanNhom: 'Phòng Công nghệ thông tin (IT)',
+    nhanNhom: 'Phòng Công nghệ thông tin',
   },
   PTT: {
     duongDanIcon: '/brand/icons/bvdnc-truyen-thong.svg',

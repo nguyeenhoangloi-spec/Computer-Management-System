@@ -296,6 +296,7 @@ function ThietBiCnttFormBody({
                 fieldRefs.current.tenThietBi = el;
               }}
               rows={2}
+              maxLength={1000}
               value={values.tenThietBi}
               onChange={(e) => capNhatField('tenThietBi', e.target.value)}
               onBlur={() => kiemTraKhiRoiTruong('tenThietBi')}
@@ -328,10 +329,8 @@ function ThietBiCnttFormBody({
                 ref={(el) => {
                   fieldRefs.current.thuTu = el;
                 }}
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={9999}
+                kieuNhap="so-nguyen-duong"
+                maxLength={4}
                 value={values.thuTu}
                 onChange={(e) => capNhatField('thuTu', e.target.value)}
                 onBlur={() => kiemTraKhiRoiTruong('thuTu')}
@@ -347,6 +346,7 @@ function ThietBiCnttFormBody({
             <FormField nhan="Chủng loại (Model)" htmlFor={`${uid}-model`}>
               <Input
                 id={`${uid}-model`}
+                maxLength={160}
                 value={values.model}
                 onChange={(e) => capNhatField('model', e.target.value)}
                 placeholder="Ví dụ: PowerEdge R760xs, ZK9500"
@@ -356,6 +356,8 @@ function ThietBiCnttFormBody({
             <FormField nhan="Số Serial" htmlFor={`${uid}-serial`}>
               <Input
                 id={`${uid}-serial`}
+                kieuNhap="ma-dinh-danh"
+                maxLength={120}
                 value={values.serialNumber}
                 onChange={(e) => capNhatField('serialNumber', e.target.value)}
                 placeholder="Nhập số Serial (nếu có)"
@@ -367,6 +369,7 @@ function ThietBiCnttFormBody({
             <FormField nhan="Hãng sản xuất" htmlFor={`${uid}-hang`}>
               <Input
                 id={`${uid}-hang`}
+                maxLength={120}
                 value={values.hangSanXuat}
                 onChange={(e) => capNhatField('hangSanXuat', e.target.value)}
                 placeholder="Dell, Canon, HP..."
@@ -376,6 +379,7 @@ function ThietBiCnttFormBody({
             <FormField nhan="Xuất xứ" htmlFor={`${uid}-xuatxu`}>
               <Input
                 id={`${uid}-xuatxu`}
+                maxLength={120}
                 value={values.xuatXu}
                 onChange={(e) => capNhatField('xuatXu', e.target.value)}
                 placeholder="Việt Nam, Trung Quốc..."
@@ -393,10 +397,8 @@ function ThietBiCnttFormBody({
                 ref={(el) => {
                   fieldRefs.current.namSanXuat = el;
                 }}
-                type="number"
-                inputMode="numeric"
-                min={1990}
-                max={2100}
+                kieuNhap="so-nguyen-duong"
+                maxLength={4}
                 value={values.namSanXuat}
                 onChange={(e) => capNhatField('namSanXuat', e.target.value)}
                 onBlur={() => kiemTraKhiRoiTruong('namSanXuat')}
@@ -424,9 +426,8 @@ function ThietBiCnttFormBody({
                 ref={(el) => {
                   fieldRefs.current.soLuongBanGiao = el;
                 }}
-                type="number"
-                inputMode="numeric"
-                min={0}
+                kieuNhap="so-nguyen"
+                maxLength={6}
                 value={values.soLuongBanGiao}
                 onChange={(e) => capNhatField('soLuongBanGiao', e.target.value)}
                 onBlur={() => kiemTraKhiRoiTruong('soLuongBanGiao')}
@@ -447,9 +448,8 @@ function ThietBiCnttFormBody({
                 ref={(el) => {
                   fieldRefs.current.soLuongThucTe = el;
                 }}
-                type="number"
-                inputMode="numeric"
-                min={0}
+                kieuNhap="so-nguyen"
+                maxLength={6}
                 value={values.soLuongThucTe}
                 onChange={(e) => capNhatField('soLuongThucTe', e.target.value)}
                 onBlur={() => kiemTraKhiRoiTruong('soLuongThucTe')}
@@ -472,9 +472,8 @@ function ThietBiCnttFormBody({
                 ref={(el) => {
                   fieldRefs.current.soLuongHong = el;
                 }}
-                type="number"
-                inputMode="numeric"
-                min={0}
+                kieuNhap="so-nguyen"
+                maxLength={6}
                 value={values.soLuongHong}
                 onChange={(e) => capNhatField('soLuongHong', e.target.value)}
                 onBlur={() => kiemTraKhiRoiTruong('soLuongHong')}
@@ -499,6 +498,7 @@ function ThietBiCnttFormBody({
             <FormField nhan="Người phụ trách quản lý" htmlFor={`${uid}-phutrach`}>
               <Input
                 id={`${uid}-phutrach`}
+                maxLength={160}
                 value={values.nguoiPhuTrach}
                 onChange={(e) => capNhatField('nguoiPhuTrach', e.target.value)}
                 placeholder="Nhập họ tên người phụ trách"
@@ -510,6 +510,7 @@ function ThietBiCnttFormBody({
             <Textarea
               id={`${uid}-ghichu`}
               rows={2}
+              maxLength={1500}
               value={values.ghiChu}
               onChange={(e) => capNhatField('ghiChu', e.target.value)}
               placeholder="Ví dụ: Đã làm biên bản sự việc, 1 máy đặt tại Kiosk bốc số..."

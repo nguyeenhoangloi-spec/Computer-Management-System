@@ -58,14 +58,14 @@
   --glass-blur: 36px;
   --glass-blur-popup: 42px;
 
-  /* Motion Physics Tokens (Apple HIG macOS 27 — critically damped silk + Apple Store hover curve) */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-apple-silk: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Motion Physics Tokens (Emil strong ease-out + Apple HIG sheet curve) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-apple: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-apple-silk: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-apple-sheet: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-apple-store: cubic-bezier(0, 0, 0.5, 1);
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-apple-store: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-spring: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-spring-soft: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-spring-soft: linear(
     0,
     0.008 1.2%,
@@ -81,7 +81,7 @@
     1.004 75%,
     1 100%
   );
-  --ease-spring-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-snappy: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-spring-snappy: linear(
     0,
     0.012 1.1%,
@@ -96,7 +96,7 @@
     1.004 68%,
     1 100%
   );
-  --ease-spring-icon: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-icon: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-spring-icon: linear(
     0,
     0.014 1%,
@@ -111,7 +111,7 @@
     0.998 68%,
     1 100%
   );
-  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-glide: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --duration-press: 120ms;

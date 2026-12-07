@@ -45,6 +45,7 @@ import {
   DataTable,
   DataTableBody,
   DataTableCard,
+  DataTableFooter,
   DataTableHead,
   DataTableRow,
   DataTableScroll,
@@ -54,6 +55,8 @@ import {
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { MacSelect } from '@/components/ui/mac-select';
+import { NavIconButton } from '@/components/ui/nav-icon-button';
+import { TableActionIconButton } from '@/components/ui/table-action-button';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { ApiClientError, goiApi, taiXuongFile } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
@@ -146,6 +149,9 @@ function TrangThietBiCnttNoiDung() {
   const [nhomThietBi, setNhomThietBi] = useState('');
   const [tanSuatSuDung, setTanSuatSuDung] = useState('');
   const [tinhTrang, setTinhTrang] = useState('');
+  const [trang, setTrang] = useState(1);
+  const [dangChuanBiIn, setDangChuanBiIn] = useState(false);
+  const KICH_THUOC_TRANG = 50;
 
   // Dialog states
   const [moFormDialog, setMoFormDialog] = useState(false);
@@ -170,9 +176,23 @@ function TrangThietBiCnttNoiDung() {
   const namOptions = useMemo(() => taoDanhSachNam(), []);
 
   useEffect(() => {
-    const t = setTimeout(() => setTimKiem(timKiemInput.trim()), 220);
+    const t = setTimeout(() => {
+      setTimKiem(timKiemInput.trim());
+      setTrang(1);
+    }, 220);
     return () => clearTimeout(t);
   }, [timKiemInput]);
+
+  useEffect(() => {
+    const onBeforePrint = () => setDangChuanBiIn(true);
+    const onAfterPrint = () => setDangChuanBiIn(false);
+    window.addEventListener('beforeprint', onBeforePrint);
+    window.addEventListener('afterprint', onAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', onBeforePrint);
+      window.removeEventListener('afterprint', onAfterPrint);
+    };
+  }, []);
 
   const queryParams = useMemo(() => {
     const sp = new URLSearchParams();
@@ -283,6 +303,13 @@ function TrangThietBiCnttNoiDung() {
 
   const dangCoBoLoc = Boolean(timKiemInput || nhomThietBi || tanSuatSuDung || tinhTrang);
   const danhSach = data?.danhSach ?? [];
+  const tongTrang = Math.max(1, Math.ceil(danhSach.length / KICH_THUOC_TRANG));
+  const trangHienTai = Math.min(trang, tongTrang);
+  const danhSachHienThi = danhSach.slice(
+    (trangHienTai - 1) * KICH_THUOC_TRANG,
+    trangHienTai * KICH_THUOC_TRANG,
+  );
+  const hienThiMauIn = dangChuanBiIn || moDialogXuat || danhSach.length <= 150;
   const thongKe = data?.thongKe;
   const thangStr = thangBaoCao.padStart(2, '0');
 
@@ -292,6 +319,7 @@ function TrangThietBiCnttNoiDung() {
     setNhomThietBi('');
     setTanSuatSuDung('');
     setTinhTrang('');
+    setTrang(1);
   }
 
   function moThemMoi() {
@@ -325,10 +353,11 @@ function TrangThietBiCnttNoiDung() {
   }
 
   function xuLyInPhieu() {
+    setDangChuanBiIn(true);
     setMoDialogXuat(false);
     setTimeout(() => {
       window.print();
-    }, 120);
+    }, 150);
   }
 
   return (
@@ -339,11 +368,9 @@ function TrangThietBiCnttNoiDung() {
           <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
             Thiết bị CNTT
           </h1>
-          {thongKe ? (
-            <span className="rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 font-mono text-xs font-medium text-[var(--text-secondary)] shadow-[var(--shadow-subtle)] tabular-nums">
-              {dinhDangSo(thongKe.tongDanhMuc)}
-            </span>
-          ) : null}
+          <span className="inline-flex min-w-[2.5rem] justify-center rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 font-mono text-xs font-medium text-[var(--text-secondary)] shadow-[var(--shadow-subtle)] tabular-nums">
+            {thongKe ? dinhDangSo(thongKe.tongDanhMuc) : '—'}
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -526,6 +553,12 @@ function TrangThietBiCnttNoiDung() {
             />
             <input
               type="text"
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               data-phim-tat-tim-kiem="true"
               value={timKiemInput}
               onChange={(e) => setTimKiemInput(e.target.value)}
@@ -547,7 +580,7 @@ function TrangThietBiCnttNoiDung() {
                   setTimKiem('');
                 }}
                 aria-label="Xóa từ khóa tìm kiếm"
-                className="absolute right-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-subtle-hover)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="absolute right-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-[var(--text-muted)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] hover:bg-[var(--bg-subtle-hover)] hover:text-[var(--text-primary)] active:scale-[0.94] after:absolute after:-inset-2 after:content-[''] md:after:hidden cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -558,7 +591,10 @@ function TrangThietBiCnttNoiDung() {
             <MacSelect
               size="sm"
               value={nhomThietBi}
-              onChange={setNhomThietBi}
+              onChange={(val) => {
+                setNhomThietBi(val);
+                setTrang(1);
+              }}
               options={nhomOptions}
               ariaLabel="Lọc theo nhóm thiết bị"
               className="w-full sm:w-auto sm:min-w-[168px]"
@@ -566,7 +602,10 @@ function TrangThietBiCnttNoiDung() {
             <MacSelect
               size="sm"
               value={tanSuatSuDung}
-              onChange={setTanSuatSuDung}
+              onChange={(val) => {
+                setTanSuatSuDung(val);
+                setTrang(1);
+              }}
               options={TAN_SUAT_FILTER_OPTIONS}
               ariaLabel="Lọc theo tần suất sử dụng"
               className="w-full sm:w-auto sm:min-w-[155px]"
@@ -574,7 +613,10 @@ function TrangThietBiCnttNoiDung() {
             <MacSelect
               size="sm"
               value={tinhTrang}
-              onChange={setTinhTrang}
+              onChange={(val) => {
+                setTinhTrang(val);
+                setTrang(1);
+              }}
               options={TINH_TRANG_OPTIONS}
               ariaLabel="Lọc theo tình trạng thiết bị"
               className="w-full sm:w-auto sm:min-w-[168px]"
@@ -643,9 +685,9 @@ function TrangThietBiCnttNoiDung() {
                 <span className="tabular-nums">
                   Tìm thấy{' '}
                   <strong className="font-semibold text-[var(--text-primary)]">
-                    {danhSach.length}
+                    {dinhDangSo(danhSach.length)}
                   </strong>{' '}
-                  / {thongKe?.tongDanhMuc ?? danhSach.length}
+                  / {dinhDangSo(thongKe?.tongDanhMuc ?? danhSach.length)}
                 </span>
               </div>
             ) : null}
@@ -671,7 +713,7 @@ function TrangThietBiCnttNoiDung() {
                   </tr>
                 </DataTableHead>
                 <DataTableBody>
-                  {danhSach.map((item) => {
+                  {danhSachHienThi.map((item) => {
                     const specs = tomTatThongSo(item);
                     const lech = coChenhLech(item);
                     const hong = item.soLuongHong > 0;
@@ -681,16 +723,21 @@ function TrangThietBiCnttNoiDung() {
                     return (
                       <DataTableRow key={item.id} className="align-top">
                         <DataTableTd className="align-top text-center text-xs font-medium text-[var(--text-muted)] tabular-nums">
-                          {item.thuTu}
+                          {dinhDangSo(item.thuTu)}
                         </DataTableTd>
                         <DataTableTd className="align-top max-w-[300px]">
-                          <div className="whitespace-pre-line font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                          <div
+                            title={item.tenThietBi}
+                            className="line-clamp-3 whitespace-pre-line font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                          >
                             {item.tenThietBi}
                           </div>
                         </DataTableTd>
                         <DataTableTd className="align-top max-w-[220px] text-xs leading-relaxed text-[var(--text-secondary)] [overflow-wrap:anywhere]">
                           {specs.length > 0 ? (
-                            <span>{specs.join(' · ')}</span>
+                            <span className="line-clamp-3" title={specs.join(' · ')}>
+                              {specs.join(' · ')}
+                            </span>
                           ) : (
                             <span className="text-[var(--text-muted)]">—</span>
                           )}
@@ -735,30 +782,32 @@ function TrangThietBiCnttNoiDung() {
                         <DataTableTd className="align-top min-w-[124px] max-w-[168px] px-3 text-xs leading-snug text-[var(--text-secondary)] break-words">
                           {item.nguoiPhuTrach ?? <span className="text-[var(--text-muted)]">—</span>}
                         </DataTableTd>
-                        <DataTableTd className="align-top max-w-[200px] text-xs leading-relaxed text-[var(--text-secondary)] whitespace-pre-line [overflow-wrap:anywhere]">
-                          {item.ghiChu ?? <span className="text-[var(--text-muted)]">—</span>}
+                        <DataTableTd className="align-top max-w-[220px] text-xs leading-relaxed text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+                          {item.ghiChu ? (
+                            <p className="line-clamp-3 whitespace-pre-line" title={item.ghiChu}>
+                              {item.ghiChu}
+                            </p>
+                          ) : (
+                            <span className="text-[var(--text-muted)]">—</span>
+                          )}
                         </DataTableTd>
                         {coQuyenQuanLy ? (
                           <DataTableTd className="md:sticky md:right-0 md:z-[1] align-top md:bg-[var(--bg-surface)] text-right md:shadow-[-1px_0_0_var(--border)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:md:group-hover:bg-[var(--bg-surface-elevated)]">
                             <div className="inline-flex items-center justify-end gap-1">
-                              <button
-                                type="button"
+                              <TableActionIconButton
                                 onClick={() => moChinhSua(item)}
-                                aria-label={`Sửa ${tenNgan}`}
-                                title="Chỉnh sửa"
-                                className="mac-btn-glass-press inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] cursor-pointer"
-                              >
-                                <Edit className="h-3.5 w-3.5" aria-hidden="true" />
-                              </button>
-                              <button
-                                type="button"
+                                nhan={`Sửa ${tenNgan}`}
+                                tooltip="Chỉnh sửa"
+                                tone="neutral"
+                                icon={<Edit className="h-3.5 w-3.5" aria-hidden="true" />}
+                              />
+                              <TableActionIconButton
                                 onClick={() => setItemCanXoa(item)}
-                                aria-label={`Xóa ${tenNgan}`}
-                                title="Xóa thiết bị"
-                                className="mac-btn-glass-press inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--error)] cursor-pointer"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              </button>
+                                nhan={`Xóa ${tenNgan}`}
+                                tooltip="Xóa thiết bị"
+                                tone="danger"
+                                icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                              />
                             </div>
                           </DataTableTd>
                         ) : null}
@@ -768,11 +817,37 @@ function TrangThietBiCnttNoiDung() {
                 </DataTableBody>
               </DataTable>
             </DataTableScroll>
+            {tongTrang > 1 ? (
+              <DataTableFooter>
+                <span className="tabular-nums text-[var(--text-secondary)]">
+                  Trang {dinhDangSo(trangHienTai)} / {dinhDangSo(tongTrang)} · Tổng{' '}
+                  {dinhDangSo(danhSach.length)} thiết bị
+                </span>
+                <div className="flex items-center gap-2">
+                  <NavIconButton
+                    huong="lui"
+                    nhan="Trang trước"
+                    variant="subtle"
+                    size="sm"
+                    disabled={trangHienTai <= 1}
+                    onClick={() => setTrang((p) => Math.max(1, p - 1))}
+                  />
+                  <NavIconButton
+                    huong="tien"
+                    nhan="Trang sau"
+                    variant="subtle"
+                    size="sm"
+                    disabled={trangHienTai >= tongTrang}
+                    onClick={() => setTrang((p) => Math.min(tongTrang, p + 1))}
+                  />
+                </div>
+              </DataTableFooter>
+            ) : null}
           </DataTableCard>
 
           {/* Thẻ hiển thị trên Mobile (< 768px) */}
           <div className="khong-in space-y-3 md:hidden">
-            {danhSach.map((item) => {
+            {danhSachHienThi.map((item) => {
               const specs = tomTatThongSo(item);
               const lech = coChenhLech(item);
               const hong = item.soLuongHong > 0;
@@ -858,7 +933,10 @@ function TrangThietBiCnttNoiDung() {
                         {ts.label}
                       </span>
                       {item.nguoiPhuTrach ? (
-                        <span className="truncate text-xs text-[var(--text-secondary)]">
+                        <span
+                          title={item.nguoiPhuTrach}
+                          className="truncate text-xs text-[var(--text-secondary)]"
+                        >
                           {item.nguoiPhuTrach}
                         </span>
                       ) : null}
@@ -888,13 +966,39 @@ function TrangThietBiCnttNoiDung() {
                 </article>
               );
             })}
+            {tongTrang > 1 ? (
+              <div className="flex items-center justify-between gap-2 pt-1 text-xs text-[var(--text-secondary)]">
+                <span className="tabular-nums">
+                  Trang {dinhDangSo(trangHienTai)} / {dinhDangSo(tongTrang)}
+                </span>
+                <div className="flex items-center gap-2">
+                  <NavIconButton
+                    huong="lui"
+                    nhan="Trang trước"
+                    variant="subtle"
+                    size="sm"
+                    disabled={trangHienTai <= 1}
+                    onClick={() => setTrang((p) => Math.max(1, p - 1))}
+                  />
+                  <NavIconButton
+                    huong="tien"
+                    nhan="Trang sau"
+                    variant="subtle"
+                    size="sm"
+                    disabled={trangHienTai >= tongTrang}
+                    onClick={() => setTrang((p) => Math.min(tongTrang, p + 1))}
+                  />
+                </div>
+              </div>
+            ) : null}
           </div>
 
           {/* Mẫu in chuẩn A4 ngang: PHIẾU BÁO CÁO TÌNH TRẠNG TÀI SẢN */}
+          {hienThiMauIn ? (
           <section className="chi-hien-khi-in" aria-label="Bản in Phiếu báo cáo tình trạng tài sản">
             <div className="mb-3">
               <p className="text-xs font-bold uppercase">BỆNH VIỆN ĐẠI HỌC NAM CẦN THƠ</p>
-              <p className="text-[11px] italic">
+              <p className="text-xs italic">
                 168, đường song hành QL 1A, KDC Hồng Loan, Phường Cái Răng, TP. Cần Thơ
               </p>
               <h2 className="mt-2 text-center text-base font-bold uppercase">
@@ -973,6 +1077,7 @@ function TrangThietBiCnttNoiDung() {
               </div>
             </div>
           </section>
+          ) : null}
         </>
       )}
 
@@ -1151,22 +1256,24 @@ function TrangThietBiCnttNoiDung() {
                   <div className="rounded-[var(--radius-4)] bg-[var(--bg-surface)] py-1.5">
                     <p className="text-[var(--text-muted)]">Tạo mới</p>
                     <p className="font-semibold text-[var(--text-primary)]">
-                      {ketQuaNhap.daTaoMoi}
+                      {dinhDangSo(ketQuaNhap.daTaoMoi)}
                     </p>
                   </div>
                   <div className="rounded-[var(--radius-4)] bg-[var(--bg-surface)] py-1.5">
                     <p className="text-[var(--text-muted)]">Cập nhật</p>
                     <p className="font-semibold text-[var(--text-primary)]">
-                      {ketQuaNhap.daCapNhat}
+                      {dinhDangSo(ketQuaNhap.daCapNhat)}
                     </p>
                   </div>
                   <div className="rounded-[var(--radius-4)] bg-[var(--bg-surface)] py-1.5">
                     <p className="text-[var(--text-muted)]">Bỏ qua</p>
-                    <p className="font-semibold text-[var(--text-primary)]">{ketQuaNhap.boQua}</p>
+                    <p className="font-semibold text-[var(--text-primary)]">
+                      {dinhDangSo(ketQuaNhap.boQua)}
+                    </p>
                   </div>
                 </div>
                 {ketQuaNhap.loi.length > 0 ? (
-                  <div className="max-h-28 overflow-y-auto rounded-[var(--radius-4)] bg-[var(--error-soft)] p-2 text-[var(--error)] space-y-1">
+                  <div className="mac-scroll-clean max-h-28 overflow-y-auto overscroll-contain rounded-[var(--radius-4)] bg-[var(--error-soft)] p-2 text-[var(--error)] space-y-1">
                     {ketQuaNhap.loi.map((l) => (
                       <p key={`${l.soDong}-${l.tenThietBi}`}>
                         Dòng {l.soDong} ({l.tenThietBi}): {l.lyDo}

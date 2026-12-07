@@ -176,7 +176,7 @@ export default function DangNhapPage() {
   }
 
   return (
-    <div className="mac-backdrop-login relative flex min-h-dvh items-start justify-center px-4 pb-10 pt-[clamp(3.5rem,14vh,8.5rem)] sm:px-6">
+    <div className="mac-backdrop-login relative flex min-h-dvh items-start justify-center px-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[clamp(3.5rem,14svh,8.5rem)] sm:px-6">
       <div className="fixed right-[max(1rem,env(safe-area-inset-right))] top-[max(1rem,env(safe-area-inset-top))] z-10">
         <button
           type="button"
@@ -184,11 +184,26 @@ export default function DangNhapPage() {
           aria-label="Chuyển đổi giao diện Sáng / Tối"
           className="mac-glass-toolbar mac-btn-glass-press inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full text-[var(--text-primary)] cursor-pointer"
         >
-          {mounted && theme === 'dark' ? (
-            <Sun className="h-4 w-4" strokeWidth={1.7} />
-          ) : (
-            <Moon className="h-4 w-4" strokeWidth={1.7} />
-          )}
+          <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
+            <Sun
+              className={`h-4 w-4 transition-[opacity,transform,filter] duration-150 ease-[var(--ease-out)] motion-reduce:transition-opacity ${
+                mounted && theme === 'dark'
+                  ? 'scale-100 opacity-100 blur-0'
+                  : 'scale-75 opacity-0 blur-[2px]'
+              }`}
+              strokeWidth={1.7}
+              aria-hidden="true"
+            />
+            <Moon
+              className={`h-4 w-4 transition-[opacity,transform,filter] duration-150 ease-[var(--ease-out)] motion-reduce:transition-opacity ${
+                mounted && theme === 'dark'
+                  ? 'scale-75 opacity-0 blur-[2px]'
+                  : 'scale-100 opacity-100 blur-0'
+              }`}
+              strokeWidth={1.7}
+              aria-hidden="true"
+            />
+          </span>
         </button>
       </div>
 
@@ -231,6 +246,8 @@ export default function DangNhapPage() {
               </div>
               <Input
                 id="tenDangNhap"
+                kieuNhap="ten-dang-nhap"
+                maxLength={64}
                 autoComplete="username"
                 autoCapitalize="none"
                 autoCorrect="off"
@@ -271,6 +288,7 @@ export default function DangNhapPage() {
                 <Input
                   id="matKhau"
                   type={hienMatKhau ? 'text' : 'password'}
+                  maxLength={128}
                   autoComplete="current-password"
                   enterKeyHint="go"
                   placeholder="••••••••"
@@ -296,7 +314,7 @@ export default function DangNhapPage() {
                   type="button"
                   onClick={() => setHienMatKhau((v) => !v)}
                   aria-label={hienMatKhau ? 'Ẩn mật khẩu' : 'Hiển thị mật khẩu'}
-                  className="absolute right-0.5 md:right-1.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer"
+                  className="absolute right-0.5 md:right-1.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-primary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] hover:bg-[var(--bg-subtle)] active:scale-[0.94] cursor-pointer"
                 >
                   {hienMatKhau ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -320,6 +338,7 @@ export default function DangNhapPage() {
                 </label>
                 <Input
                   id="maMfa"
+                  kieuNhap="chu-so"
                   inputMode="numeric"
                   maxLength={6}
                   placeholder="000000"
@@ -329,7 +348,7 @@ export default function DangNhapPage() {
               </div>
             ) : null}
 
-            <div className="space-y-2 pt-0.5">
+            <div className="pt-0.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label
                   htmlFor="ghiNho"
@@ -356,15 +375,6 @@ export default function DangNhapPage() {
                   Quên mật khẩu?
                 </Link>
               </div>
-
-              {ghiNhoChecked ? (
-                <p
-                  id="ghiNho-hint"
-                  className="rounded-[14px] bg-[var(--bg-subtle)] px-3 py-2 text-xs leading-relaxed text-[var(--text-secondary)]"
-                >
-                  Duy trì phiên 30 ngày và lưu tên đăng nhập trên thiết bị này. Không bật trên máy dùng chung.
-                </p>
-              ) : null}
             </div>
 
             <Button
@@ -377,7 +387,7 @@ export default function DangNhapPage() {
               Đăng nhập
             </Button>
 
-            <div className="min-h-[40px]" aria-live="polite">
+            <div className="min-h-[56px]" aria-live="polite">
               {loiHeThong ? (
                 <div
                   role="alert"
@@ -388,6 +398,13 @@ export default function DangNhapPage() {
                 >
                   {loiHeThong}
                 </div>
+              ) : ghiNhoChecked ? (
+                <p
+                  id="ghiNho-hint"
+                  className="rounded-[14px] bg-[var(--bg-subtle)] px-3 py-2 text-xs leading-relaxed text-[var(--text-secondary)]"
+                >
+                  Duy trì phiên 30 ngày và lưu tên đăng nhập trên thiết bị này. Không bật trên máy dùng chung.
+                </p>
               ) : null}
             </div>
           </form>

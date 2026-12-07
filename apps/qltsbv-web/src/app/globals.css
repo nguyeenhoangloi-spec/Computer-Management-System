@@ -1,6 +1,13 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant hover {
+  &:hover {
+    @media (hover: hover) and (pointer: fine) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --font-sans: var(--font-be-vietnam-pro), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
@@ -35,6 +42,7 @@ body {
 
 button,
 a,
+summary,
 input,
 select,
 textarea,
@@ -44,6 +52,7 @@ label,
 [role="menuitem"],
 [role="option"],
 [role="checkbox"],
+[role="radio"],
 [role="switch"] {
   touch-action: manipulation;
 }
@@ -53,6 +62,8 @@ button,
 [role="tab"],
 [role="menuitem"],
 [role="option"],
+[role="radio"],
+[role="switch"],
 nav a {
   user-select: none;
   -webkit-user-select: none;
@@ -61,7 +72,7 @@ nav a {
 
 /* Ngăn Safari iOS tự phóng to trang khi chạm ô nhập trên thiết bị cảm ứng */
 @media (pointer: coarse) {
-  input,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
   textarea,
   select {
     font-size: 16px;
@@ -102,8 +113,10 @@ html body[data-scroll-locked] {
   transition: background-color 180ms var(--ease-apple);
 }
 
-*::-webkit-scrollbar-thumb:hover {
-  background-color: var(--scrollbar-thumb-hover);
+@media (hover: hover) and (pointer: fine) {
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
 }
 
 @supports not selector(::-webkit-scrollbar) {
@@ -181,7 +194,7 @@ p {
   background-color: var(--bg-surface);
   border-radius: var(--radius-12);
   box-shadow: var(--shadow-card);
-  transition: box-shadow var(--duration-normal) var(--ease-apple-store);
+  transition: box-shadow var(--duration-normal) var(--ease-out);
 }
 
 /* Điều khiển (Input, MacSelect, Button outline) tự động chuyển nền xám mềm trên bề mặt trắng/nổi để dễ nhìn mà không cần viền cứng */
@@ -533,7 +546,7 @@ p {
 @keyframes macDrillForwardIn {
   from {
     opacity: 0;
-    transform: translate3d(14px, 0, 0);
+    transform: translate3d(10px, 0, 0);
   }
   to {
     opacity: 1;
@@ -544,7 +557,7 @@ p {
 @keyframes macDrillBackIn {
   from {
     opacity: 0;
-    transform: translate3d(-14px, 0, 0);
+    transform: translate3d(-10px, 0, 0);
   }
   to {
     opacity: 1;
@@ -553,11 +566,11 @@ p {
 }
 
 .mac-drill-forward {
-  animation: macDrillForwardIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: macDrillForwardIn 200ms var(--ease-out) both;
 }
 
 .mac-drill-back {
-  animation: macDrillBackIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: macDrillBackIn 190ms var(--ease-out) both;
 }
 
 @keyframes macSelectIn {
@@ -695,7 +708,7 @@ p {
 @keyframes macTooltipIn {
   from {
     opacity: 0;
-    transform: scale(0.96);
+    transform: scale(0.97);
   }
   to {
     opacity: 1;
@@ -704,8 +717,12 @@ p {
 }
 
 .mac-tooltip-content {
-  transform-origin: var(--radix-tooltip-content-transform-origin, center);
+  transform-origin: var(--radix-tooltip-content-transform-origin, top center);
   animation: macTooltipIn 120ms var(--ease-out) both;
+}
+
+.mac-tooltip-content[data-state="instant-open"] {
+  animation: none;
 }
 
 /* Apple Hover Popup lướt bằng lò xo 2D requestAnimationFrame thực (không khựng vận tốc khi đảo hướng) */
@@ -794,9 +811,9 @@ p {
   color: var(--text-primary);
   box-shadow: var(--shadow-popover);
   transition:
-    transform 260ms var(--ease-out),
-    opacity 180ms var(--ease-out),
-    box-shadow 180ms var(--ease-out);
+    transform 400ms ease,
+    opacity 200ms ease,
+    box-shadow 200ms ease;
 }
 
 @media (max-width: 600px) {
@@ -1142,17 +1159,54 @@ p {
 }
 
 .bv3d-beacon-ring {
-  animation: bv3dBeaconPulse 1.8s cubic-bezier(0.22, 1, 0.36, 1) 2 forwards;
+  animation: bv3dBeaconPulse 1.8s var(--ease-out) 2 forwards;
+}
+
+@keyframes macFadeReduced {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  html {
     scroll-behavior: auto !important;
+  }
+
+  /* Loại bỏ chuyển động dịch chuyển/thu phóng nhưng giữ chuyển tiếp opacity & màu nhẹ nhàng */
+  .mac-dialog-content[data-state="open"],
+  .mac-popover-content[data-state="open"],
+  .mac-select-popover[data-state="open"],
+  .mac-hover-popup-panel[data-state="open"],
+  .mac-tooltip-content[data-state="delayed-open"],
+  .mac-drawer-panel[data-state="open"],
+  .mac-drill-forward,
+  .mac-drill-back,
+  .mac-stage-enter,
+  .apple-floor-tier {
+    animation: macFadeReduced 150ms ease both !important;
+  }
+
+  .mac-dialog-content[data-state="closed"],
+  .mac-popover-content[data-state="closed"],
+  .mac-select-popover[data-state="closed"],
+  .mac-hover-popup-panel[data-state="closing"],
+  .mac-drawer-panel[data-state="closing"] {
+    animation-duration: 0.01ms !important;
+  }
+
+  .mac-dialog-overlay,
+  .mac-drawer-overlay {
+    animation-duration: 120ms !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
   }
 
   .bv3d-beacon-ring {

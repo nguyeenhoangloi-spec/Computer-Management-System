@@ -191,6 +191,12 @@ export function MacSelect({
               <input
                 ref={searchInputRef}
                 type="text"
+                inputMode="search"
+                enterKeyHint="search"
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
@@ -258,7 +264,7 @@ export function MacSelect({
                       <span className="min-w-0 flex-1 truncate">{opt.label}</span>
                       <span className="flex shrink-0 items-center gap-1.5">
                         {opt.meta ? (
-                          <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                          <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
                             {opt.meta}
                           </span>
                         ) : null}

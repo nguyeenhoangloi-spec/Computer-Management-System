@@ -100,7 +100,7 @@ export function KhongCoQuyenPanel({
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2 pt-0.5">
-          <Tooltip.Root delayDuration={60} disableHoverableContent>
+          <Tooltip.Root disableHoverableContent>
             <Tooltip.Trigger asChild>
               <Button
                 type="button"
@@ -110,11 +110,22 @@ export function KhongCoQuyenPanel({
                 aria-label={daSaoChep ? 'Đã sao chép gửi Admin' : 'Sao chép thông báo gửi Admin'}
                 onClick={() => void xuLySaoChep()}
               >
-                {daSaoChep ? (
-                  <Check className="h-4 w-4 text-[var(--success)]" aria-hidden="true" />
-                ) : (
-                  <Copy className="h-4 w-4" aria-hidden="true" />
-                )}
+                <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
+                  <Copy
+                    className={cn(
+                      'h-4 w-4 transition-[opacity,transform,filter] duration-150 ease-[var(--ease-out)] motion-reduce:transition-opacity',
+                      daSaoChep ? 'scale-75 opacity-0 blur-[2px]' : 'scale-100 opacity-100 blur-0',
+                    )}
+                    aria-hidden="true"
+                  />
+                  <Check
+                    className={cn(
+                      'h-4 w-4 text-[var(--success)] transition-[opacity,transform,filter] duration-150 ease-[var(--ease-out)] motion-reduce:transition-opacity',
+                      daSaoChep ? 'scale-100 opacity-100 blur-0' : 'scale-75 opacity-0 blur-[2px]',
+                    )}
+                    aria-hidden="true"
+                  />
+                </span>
               </Button>
             </Tooltip.Trigger>
             <Tooltip.Portal>

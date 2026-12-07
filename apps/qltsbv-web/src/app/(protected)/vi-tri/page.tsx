@@ -41,6 +41,7 @@ import {
   DataTable,
   DataTableBody,
   DataTableCard,
+  DataTableFooter,
   DataTableHead,
   DataTableRow,
   DataTableScroll,
@@ -65,9 +66,10 @@ import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { MacSegmentedControl } from '@/components/ui/segmented-control';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { TableActionIconButton } from '@/components/ui/table-action-button';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
-import { dinhDangSo } from '@/lib/format';
+import { boGhiChuNgoac, dinhDangSo } from '@/lib/format';
 import { xuLyEscOTimKiem } from '@/lib/keyboard-shortcuts';
 import {
   dayUrlAnToan,
@@ -94,6 +96,9 @@ interface ViTriRow {
 interface ViTriChuanHoa extends ViTriRow {
   thuTuTang: number;
   tenTang: string;
+  tenPhongHienThi: string;
+  tenViTriHienThi: string;
+  tenKhoaHienThi: string;
   tenViTriKhacPhong: boolean;
   coMoHinh3D: boolean;
 }
@@ -271,13 +276,19 @@ function ViTriNoiDung() {
         );
         const tenTang =
           layTenTangChuan(maKhoa, vt.phongLamViec.tang?.tenTang) ??
-          (thuTuTang === 0 ? 'Tầng Hầm (B)' : `Tầng ${thuTuTang}`);
+          (thuTuTang === 0 ? 'Tầng Hầm' : `Tầng ${thuTuTang}`);
+        const tenPhongHienThi = boGhiChuNgoac(vt.phongLamViec.tenPhong);
+        const tenViTriHienThi = boGhiChuNgoac(vt.tenViTri);
+        const tenKhoaHienThi = boGhiChuNgoac(vt.phongLamViec.khoaPhong.tenKhoaPhong);
         const tenViTriKhacPhong =
-          chuanHoaSoSanh(vt.tenViTri) !== chuanHoaSoSanh(vt.phongLamViec.tenPhong);
+          chuanHoaSoSanh(tenViTriHienThi) !== chuanHoaSoSanh(tenPhongHienThi);
         return {
           ...vt,
           thuTuTang,
-          tenTang,
+          tenTang: boGhiChuNgoac(tenTang),
+          tenPhongHienThi,
+          tenViTriHienThi,
+          tenKhoaHienThi,
           tenViTriKhacPhong,
           coMoHinh3D: !MA_KHOA_AN_TREN_MO_HINH.has(maKhoa),
         };
@@ -327,7 +338,7 @@ function ViTriNoiDung() {
       const kp = vt.phongLamViec.khoaPhong;
       const cur = map.get(kp.id);
       if (cur) cur.soViTri += 1;
-      else map.set(kp.id, { id: kp.id, ten: kp.tenKhoaPhong, ma: kp.maKhoaPhong, soViTri: 1 });
+      else map.set(kp.id, { id: kp.id, ten: vt.tenKhoaHienThi, ma: kp.maKhoaPhong, soViTri: 1 });
     }
     return Array.from(map.values()).sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
   }, [danhSachChuanHoa]);
@@ -369,6 +380,14 @@ function ViTriNoiDung() {
     });
   }, [danhSachChuanHoa, tuKhoa, khoaPhongId, locThietBi, cheDo, cotSapXep, huongSapXep]);
 
+  const [gioiHanHienThi, setGioiHanHienThi] = useState(50);
+
+  const danhSachHienThi = useMemo(
+    () => danhSachDaLoc.slice(0, gioiHanHienThi),
+    [danhSachDaLoc, gioiHanHienThi],
+  );
+  const conLaiChuaHien = Math.max(0, danhSachDaLoc.length - danhSachHienThi.length);
+
   const nhomTheoTang = useMemo(() => {
     const map = new Map<
       number,
@@ -382,7 +401,7 @@ function ViTriNoiDung() {
     >();
     const khoaTheoTang = new Map<number, Set<string>>();
 
-    for (const vt of danhSachDaLoc) {
+    for (const vt of danhSachHienThi) {
       let group = map.get(vt.thuTuTang);
       if (!group) {
         group = {
@@ -405,7 +424,7 @@ function ViTriNoiDung() {
     }
 
     return Array.from(map.values()).sort((a, b) => a.thuTu - b.thuTu);
-  }, [danhSachDaLoc]);
+  }, [danhSachHienThi]);
 
   const tongTaiSanDangHien = useMemo(
     () => danhSachDaLoc.reduce((acc, vt) => acc + vt._count.taiSan, 0),
@@ -489,11 +508,11 @@ function ViTriNoiDung() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-xl font-semibold">Vị trí</h1>
-          {!query.isLoading && !query.isError ? (
-            <span className="rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 text-xs font-medium tabular-nums text-[var(--text-secondary)] shadow-[var(--shadow-subtle)]">
-              {dinhDangSo(danhSachDaLoc.length)} vị trí · {dinhDangSo(tongTaiSanDangHien)} thiết bị
-            </span>
-          ) : null}
+          <span className="inline-flex min-w-[8.5rem] justify-center rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 text-xs font-medium tabular-nums text-[var(--text-secondary)] shadow-[var(--shadow-subtle)]">
+            {!query.isLoading && !query.isError
+              ? `${dinhDangSo(danhSachDaLoc.length)} vị trí · ${dinhDangSo(tongTaiSanDangHien)} thiết bị`
+              : '—'}
+          </span>
         </div>
 
         <div className="flex max-w-full flex-wrap items-center gap-2">
@@ -543,6 +562,12 @@ function ViTriNoiDung() {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
             <Input
               data-phim-tat-tim-kiem="true"
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               className="pl-9 pr-8"
               placeholder="Tìm mã, tên phòng, khoa phòng..."
               aria-label="Tìm kiếm vị trí theo mã, tên phòng hoặc khoa phòng"
@@ -555,7 +580,7 @@ function ViTriNoiDung() {
                 type="button"
                 aria-label="Xóa từ khóa tìm kiếm"
                 onClick={() => setTuKhoa('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--text-muted)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] active:scale-[0.94] after:absolute after:-inset-2 after:content-[''] md:after:hidden cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -667,7 +692,7 @@ function ViTriNoiDung() {
                     onClick={() =>
                       setTangThuGon((prev) => ({ ...prev, [group.thuTu]: !prev[group.thuTu] }))
                     }
-                    className="flex min-h-[46px] w-full items-center justify-between gap-2 bg-[var(--bg-subtle)]/70 px-3.5 py-2.5 text-left cursor-pointer"
+                    className="flex min-h-[46px] w-full items-center justify-between gap-2 bg-[var(--bg-subtle)]/70 px-3.5 py-2.5 text-left transition-colors duration-150 ease-[var(--ease-out)] active:bg-[var(--bg-subtle-hover)] cursor-pointer"
                   >
                     <div className="flex items-center gap-2">
                       <ChevronRight
@@ -680,8 +705,8 @@ function ViTriNoiDung() {
                         {group.tenTang}
                       </span>
                     </div>
-                    <span className="text-xs font-medium tabular-nums text-[var(--text-secondary)]">
-                      {group.danhSach.length} vị trí · {dinhDangSo(group.soTaiSan)} máy
+                    <span className="shrink-0 whitespace-nowrap text-xs font-medium tabular-nums text-[var(--text-secondary)]">
+                      {dinhDangSo(group.danhSach.length)} vị trí · {dinhDangSo(group.soTaiSan)} máy
                     </span>
                   </button>
 
@@ -691,21 +716,21 @@ function ViTriNoiDung() {
                         <div key={vt.id} className="space-y-2 p-3.5">
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <span className="font-mono text-xs font-semibold text-[var(--primary)]">
+                              <span className="font-mono text-xs font-semibold text-[var(--primary)] [overflow-wrap:anywhere]">
                                 {vt.maViTri}
                               </span>
-                              <p className="mt-0.5 text-sm font-semibold leading-snug text-[var(--text-primary)]">
-                                {vt.phongLamViec.tenPhong}
+                              <p className="mt-0.5 text-sm font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                                {vt.tenPhongHienThi}
                               </p>
                               {vt.tenViTriKhacPhong ? (
-                                <p className="text-xs text-[var(--text-muted)]">
-                                  Vị trí: {vt.tenViTri}
+                                <p className="text-xs text-[var(--text-muted)] [overflow-wrap:anywhere]">
+                                  Vị trí: {vt.tenViTriHienThi}
                                 </p>
                               ) : null}
                             </div>
                             <span
                               className={cn(
-                                'shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums',
+                                'shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums',
                                 vt._count.taiSan > 0
                                   ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
                                   : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]',
@@ -717,8 +742,8 @@ function ViTriNoiDung() {
                             </span>
                           </div>
 
-                          <p className="text-xs text-[var(--text-secondary)]">
-                            {vt.phongLamViec.khoaPhong.tenKhoaPhong}
+                          <p className="text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+                            {vt.tenKhoaHienThi}
                           </p>
 
                           <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -766,7 +791,7 @@ function ViTriNoiDung() {
                         <button
                           type="button"
                           onClick={() => doiSapXep('maViTri')}
-                          className="inline-flex items-center gap-1 [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] cursor-pointer"
+                          className="inline-flex items-center gap-1 transition-[color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] active:scale-[0.97] cursor-pointer"
                         >
                           Mã vị trí <ArrowDownUp className="h-3 w-3 opacity-60" />
                         </button>
@@ -779,7 +804,7 @@ function ViTriNoiDung() {
                         <button
                           type="button"
                           onClick={() => doiSapXep('tenPhong')}
-                          className="inline-flex items-center gap-1 [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] cursor-pointer"
+                          className="inline-flex items-center gap-1 transition-[color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] active:scale-[0.97] cursor-pointer"
                         >
                           Phòng / Vị trí <ArrowDownUp className="h-3 w-3 opacity-60" />
                         </button>
@@ -792,7 +817,7 @@ function ViTriNoiDung() {
                         <button
                           type="button"
                           onClick={() => doiSapXep('tang')}
-                          className="inline-flex items-center gap-1 [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] cursor-pointer"
+                          className="inline-flex items-center gap-1 transition-[color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] active:scale-[0.97] cursor-pointer"
                         >
                           Tầng <ArrowDownUp className="h-3 w-3 opacity-60" />
                         </button>
@@ -803,7 +828,7 @@ function ViTriNoiDung() {
                         <button
                           type="button"
                           onClick={() => doiSapXep('khoaPhong')}
-                          className="inline-flex items-center gap-1 [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] cursor-pointer"
+                          className="inline-flex items-center gap-1 transition-[color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] active:scale-[0.97] cursor-pointer"
                         >
                           Khoa phòng <ArrowDownUp className="h-3 w-3 opacity-60" />
                         </button>
@@ -816,7 +841,7 @@ function ViTriNoiDung() {
                         <button
                           type="button"
                           onClick={() => doiSapXep('soTaiSan')}
-                          className="inline-flex items-center gap-1 [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] cursor-pointer"
+                          className="inline-flex items-center gap-1 transition-[color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] active:scale-[0.97] cursor-pointer"
                         >
                           Thiết bị <ArrowDownUp className="h-3 w-3 opacity-60" />
                         </button>
@@ -824,7 +849,7 @@ function ViTriNoiDung() {
                         'Thiết bị'
                       )}
                     </DataTableTh>
-                    <DataTableTh className="w-[172px] text-right">Thao tác</DataTableTh>
+                    <DataTableTh className="w-[100px] text-right">Thao tác</DataTableTh>
                   </tr>
                 </DataTableHead>
 
@@ -845,7 +870,7 @@ function ViTriNoiDung() {
                                       [group.thuTu]: !prev[group.thuTu],
                                     }))
                                   }
-                                  className="flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--primary)]"
+                                  className="flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] active:bg-[var(--bg-subtle-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--primary)]"
                                 >
                                   <span className="inline-flex items-center gap-2">
                                     <ChevronRight
@@ -859,7 +884,7 @@ function ViTriNoiDung() {
                                     </span>
                                   </span>
                                   <span className="whitespace-nowrap text-xs font-medium tabular-nums text-[var(--text-secondary)]">
-                                    {group.soKhoa} đơn vị · {group.danhSach.length} vị trí ·{' '}
+                                    {dinhDangSo(group.soKhoa)} đơn vị · {dinhDangSo(group.danhSach.length)} vị trí ·{' '}
                                     <span className="font-semibold text-[var(--primary)]">
                                       {dinhDangSo(group.soTaiSan)} thiết bị
                                     </span>
@@ -871,26 +896,36 @@ function ViTriNoiDung() {
                             {!dangThu
                               ? group.danhSach.map((vt) => (
                                   <DataTableRow key={vt.id}>
-                                    <DataTableTd className="whitespace-nowrap font-mono text-xs font-semibold text-[var(--primary)]">
-                                      {vt.maViTri}
+                                    <DataTableTd className="max-w-[180px] font-mono text-xs font-semibold text-[var(--primary)]">
+                                      <span className="block truncate" title={vt.maViTri}>
+                                        {vt.maViTri}
+                                      </span>
                                     </DataTableTd>
-                                    <DataTableTd>
+                                    <DataTableTd className="max-w-[280px]">
                                       <div className="flex items-start gap-2">
                                         <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                                         <div className="min-w-0">
-                                          <p className="text-[13px] font-medium leading-snug text-[var(--text-primary)]">
-                                            {vt.phongLamViec.tenPhong}
+                                          <p
+                                            title={vt.tenPhongHienThi}
+                                            className="line-clamp-2 text-[13px] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                                          >
+                                            {vt.tenPhongHienThi}
                                           </p>
                                           {vt.tenViTriKhacPhong ? (
-                                            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                                              Vị trí: {vt.tenViTri}
+                                            <p
+                                              title={vt.tenViTriHienThi}
+                                              className="mt-0.5 line-clamp-1 text-xs text-[var(--text-muted)] [overflow-wrap:anywhere]"
+                                            >
+                                              Vị trí: {vt.tenViTriHienThi}
                                             </p>
                                           ) : null}
                                         </div>
                                       </div>
                                     </DataTableTd>
-                                    <DataTableTd className="text-xs text-[var(--text-secondary)]">
-                                      {vt.phongLamViec.khoaPhong.tenKhoaPhong}
+                                    <DataTableTd className="max-w-[220px] text-xs text-[var(--text-secondary)]">
+                                      <p className="line-clamp-2 [overflow-wrap:anywhere]" title={vt.tenKhoaHienThi}>
+                                        {vt.tenKhoaHienThi}
+                                      </p>
                                     </DataTableTd>
                                     <DataTableTd className="whitespace-nowrap text-right">
                                       <button
@@ -909,22 +944,22 @@ function ViTriNoiDung() {
                                       </button>
                                     </DataTableTd>
                                     <DataTableTd className="whitespace-nowrap text-right">
-                                      <div className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
-                                        <button
-                                          type="button"
+                                      <div className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
+                                        <TableActionIconButton
                                           onClick={() => moHopThoaiViTri(vt)}
-                                          className="whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium text-[var(--primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] cursor-pointer"
-                                        >
-                                          Xem máy
-                                        </button>
+                                          nhan={`Xem thiết bị tại ${vt.tenPhongHienThi}`}
+                                          tooltip="Xem thiết bị"
+                                          tone="primary"
+                                          icon={<Monitor className="h-4 w-4" aria-hidden="true" />}
+                                        />
                                         {vt.coMoHinh3D ? (
-                                          <Link
+                                          <TableActionIconButton
                                             href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${vt.phongLamViec.khoaPhong.id}&phong=${vt.phongLamViec.id}`}
-                                            aria-label={`Xem ${vt.phongLamViec.tenPhong} trên mô hình 3D`}
-                                            className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)]"
-                                          >
-                                            <Boxes className="h-3 w-3 shrink-0" /> 3D
-                                          </Link>
+                                            nhan={`Xem ${vt.tenPhongHienThi} trên mô hình 3D`}
+                                            tooltip="Xem trên mô hình 3D"
+                                            tone="neutral"
+                                            icon={<Boxes className="h-4 w-4" aria-hidden="true" />}
+                                          />
                                         ) : null}
                                       </div>
                                     </DataTableTd>
@@ -934,21 +969,29 @@ function ViTriNoiDung() {
                           </Fragment>
                         );
                       })
-                    : danhSachDaLoc.map((vt) => (
+                    : danhSachHienThi.map((vt) => (
                         <DataTableRow key={vt.id}>
-                          <DataTableTd className="whitespace-nowrap font-mono text-xs font-semibold text-[var(--primary)]">
-                            {vt.maViTri}
+                          <DataTableTd className="max-w-[180px] font-mono text-xs font-semibold text-[var(--primary)]">
+                            <span className="block truncate" title={vt.maViTri}>
+                              {vt.maViTri}
+                            </span>
                           </DataTableTd>
-                          <DataTableTd>
+                          <DataTableTd className="max-w-[280px]">
                             <div className="flex items-start gap-2">
                               <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                               <div className="min-w-0">
-                                <p className="text-[13px] font-medium leading-snug text-[var(--text-primary)]">
-                                  {vt.phongLamViec.tenPhong}
+                                <p
+                                  title={vt.tenPhongHienThi}
+                                  className="line-clamp-2 text-[13px] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                                >
+                                  {vt.tenPhongHienThi}
                                 </p>
                                 {vt.tenViTriKhacPhong ? (
-                                  <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                                    Vị trí: {vt.tenViTri}
+                                  <p
+                                    title={vt.tenViTriHienThi}
+                                    className="mt-0.5 line-clamp-1 text-xs text-[var(--text-muted)] [overflow-wrap:anywhere]"
+                                  >
+                                    Vị trí: {vt.tenViTriHienThi}
                                   </p>
                                 ) : null}
                               </div>
@@ -959,11 +1002,13 @@ function ViTriNoiDung() {
                               title={vt.tenTang}
                               className="inline-flex whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]"
                             >
-                              {vt.thuTuTang < 0 ? 'Khu ngoài trời' : vt.tenTang}
+                              {vt.tenTang}
                             </span>
                           </DataTableTd>
-                          <DataTableTd className="text-xs text-[var(--text-secondary)]">
-                            {vt.phongLamViec.khoaPhong.tenKhoaPhong}
+                          <DataTableTd className="max-w-[220px] text-xs text-[var(--text-secondary)]">
+                            <p className="line-clamp-2 [overflow-wrap:anywhere]" title={vt.tenKhoaHienThi}>
+                              {vt.tenKhoaHienThi}
+                            </p>
                           </DataTableTd>
                           <DataTableTd className="whitespace-nowrap text-right">
                             <button
@@ -982,22 +1027,22 @@ function ViTriNoiDung() {
                             </button>
                           </DataTableTd>
                           <DataTableTd className="whitespace-nowrap text-right">
-                            <div className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
-                              <button
-                                type="button"
+                            <div className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
+                              <TableActionIconButton
                                 onClick={() => moHopThoaiViTri(vt)}
-                                className="whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium text-[var(--primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] cursor-pointer"
-                              >
-                                Xem máy
-                              </button>
+                                nhan={`Xem thiết bị tại ${vt.tenPhongHienThi}`}
+                                tooltip="Xem thiết bị"
+                                tone="primary"
+                                icon={<Monitor className="h-4 w-4" aria-hidden="true" />}
+                              />
                               {vt.coMoHinh3D ? (
-                                <Link
+                                <TableActionIconButton
                                   href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${vt.phongLamViec.khoaPhong.id}&phong=${vt.phongLamViec.id}`}
-                                  aria-label={`Xem ${vt.phongLamViec.tenPhong} trên mô hình 3D`}
-                                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)]"
-                                >
-                                  <Boxes className="h-3 w-3 shrink-0" /> 3D
-                                </Link>
+                                  nhan={`Xem ${vt.tenPhongHienThi} trên mô hình 3D`}
+                                  tooltip="Xem trên mô hình 3D"
+                                  tone="neutral"
+                                  icon={<Boxes className="h-4 w-4" aria-hidden="true" />}
+                                />
                               ) : null}
                             </div>
                           </DataTableTd>
@@ -1006,7 +1051,37 @@ function ViTriNoiDung() {
                 </DataTableBody>
               </DataTable>
             </DataTableScroll>
+            {conLaiChuaHien > 0 ? (
+              <DataTableFooter>
+                <span className="tabular-nums text-[var(--text-secondary)]">
+                  Đang hiển thị {dinhDangSo(danhSachHienThi.length)} /{' '}
+                  {dinhDangSo(danhSachDaLoc.length)} vị trí
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full"
+                  onClick={() => setGioiHanHienThi((n) => n + 50)}
+                >
+                  Tải thêm ({dinhDangSo(Math.min(50, conLaiChuaHien))})
+                </Button>
+              </DataTableFooter>
+            ) : null}
           </DataTableCard>
+          {conLaiChuaHien > 0 ? (
+            <div className="flex justify-center md:hidden">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-full"
+                onClick={() => setGioiHanHienThi((n) => n + 50)}
+              >
+                Hiển thị thêm ({dinhDangSo(danhSachHienThi.length)} / {dinhDangSo(danhSachDaLoc.length)})
+              </Button>
+            </div>
+          ) : null}
         </>
       )}
 
@@ -1024,10 +1099,10 @@ function ViTriNoiDung() {
                     {viTriDangXem.tenTang}
                   </span>
                 </div>
-                <DialogTitle className="mt-1">{viTriDangXem.phongLamViec.tenPhong}</DialogTitle>
+                <DialogTitle className="mt-1">{viTriDangXem.tenPhongHienThi}</DialogTitle>
                 <DialogDescription>
-                  {viTriDangXem.phongLamViec.khoaPhong.tenKhoaPhong}
-                  {viTriDangXem.tenViTriKhacPhong ? ` · ${viTriDangXem.tenViTri}` : ''}
+                  {viTriDangXem.tenKhoaHienThi}
+                  {viTriDangXem.tenViTriKhacPhong ? ` · ${viTriDangXem.tenViTriHienThi}` : ''}
                 </DialogDescription>
               </DialogHeader>
 
@@ -1052,7 +1127,7 @@ function ViTriNoiDung() {
                     </p>
                   </div>
                 ) : (
-                  <div className="max-h-[340px] space-y-2 overflow-y-auto pr-0.5">
+                  <div className="mac-scroll-clean max-h-[340px] space-y-2 overflow-y-auto overscroll-contain pr-0.5">
                     {(mayTaiViTriQuery.data?.danhSach ?? []).map((mt) => (
                       <div
                         key={mt.id}
@@ -1060,25 +1135,28 @@ function ViTriNoiDung() {
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-xs font-semibold text-[var(--primary)]">
+                            <span className="font-mono text-xs font-semibold text-[var(--primary)] [overflow-wrap:anywhere]">
                               {mt.maTaiSan}
                             </span>
-                            <span className="truncate text-[13px] font-semibold text-[var(--text-primary)]">
-                              {mt.tenMay}
+                            <span
+                              title={boGhiChuNgoac(mt.tenMay)}
+                              className="min-w-0 truncate text-[13px] font-semibold text-[var(--text-primary)]"
+                            >
+                              {boGhiChuNgoac(mt.tenMay)}
                             </span>
                             <StatusBadge trangThai={mt.trangThai} />
                           </div>
                           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--text-secondary)]">
-                            <span className="font-mono">{mt.hostname}</span>
-                            <span>
+                            <span className="font-mono [overflow-wrap:anywhere]">{mt.hostname}</span>
+                            <span className="[overflow-wrap:anywhere]">
                               IP:{' '}
                               <span className={cn(mt.ipChinh && 'font-mono font-medium')}>
                                 {mt.ipChinh ?? 'Tự động'}
                               </span>
                             </span>
-                            {mt.cpu ? <span>{mt.cpu}</span> : null}
+                            {mt.cpu ? <span className="[overflow-wrap:anywhere]">{mt.cpu}</span> : null}
                             {mt.ramGb ? (
-                              <span className="tabular-nums">{mt.ramGb} GB RAM</span>
+                              <span className="tabular-nums">{dinhDangSo(mt.ramGb)} GB RAM</span>
                             ) : null}
                           </div>
                         </div>
@@ -1170,7 +1248,7 @@ function ViTriNoiDung() {
                   }}
                   options={(khoaPhongQuery.data ?? []).map((kp) => ({
                     value: kp.id,
-                    label: kp.tenKhoaPhong,
+                    label: boGhiChuNgoac(kp.tenKhoaPhong),
                     meta: layTenTangChuan(kp.maKhoaPhong, kp.tenTang) ?? undefined,
                   }))}
                 />
@@ -1186,6 +1264,8 @@ function ViTriNoiDung() {
                 <Input
                   ref={maPhongInputRef}
                   id="vi-tri-ma-phong"
+                  kieuNhap="ma-dinh-danh"
+                  maxLength={32}
                   placeholder="Ví dụ: P201 hoặc QK-NHI"
                   className="font-mono"
                   value={maPhongMoi}
@@ -1215,6 +1295,7 @@ function ViTriNoiDung() {
                 <Input
                   ref={tenPhongInputRef}
                   id="vi-tri-ten-phong"
+                  maxLength={160}
                   placeholder="Ví dụ: Phòng khám chuyên khoa 05"
                   value={tenPhongMoi}
                   disabled={taoPhongMutation.isPending}

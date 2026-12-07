@@ -1,16 +1,221 @@
+'use client';
+
 import * as React from 'react';
+import {
+  coTheNhapKyTu,
+  hoTroConTroVungChon,
+  layThuocTinhMacDinhTheoKieuNhap,
+  locGiaTriNhap,
+  suyDienKieuNhapTuThuocTinh,
+  tinhViTriConTroSauKhiLoc,
+  type KieuNhapLieu,
+} from '@/lib/kiem-soat-nhap-lieu';
 import { cn } from '@/lib/utils';
 
-export type InputProps = React.InputHTMLAttributes<HTMLInputElement>;
+export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  /** Rang buoc tap ky tu va dinh dang duoc phep nhap (toan cuc) */
+  kieuNhap?: KieuNhapLieu;
+}
+
+function ganGiaTriVaPhatSuKienInput(el: HTMLInputElement, giaTriMoi: string) {
+  const nativeSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+  if (nativeSetter) {
+    nativeSetter.call(el, giaTriMoi);
+  } else {
+    el.value = giaTriMoi;
+  }
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function datConTroAnToan(el: HTMLInputElement, viTri: number | null) {
+  if (viTri === null || !hoTroConTroVungChon(el)) return;
+  try {
+    el.setSelectionRange(viTri, viTri);
+  } catch {
+    // Mot so trinh duyet khong ho tro setSelectionRange tren mot vai kieu input
+  }
+}
 
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type = 'text', ...props }, ref) => {
+  (
+    {
+      className,
+      type = 'text',
+      kieuNhap,
+      inputMode,
+      pattern,
+      autoCapitalize,
+      autoCorrect,
+      spellCheck,
+      maxLength,
+      min,
+      max,
+      step,
+      onKeyDown,
+      onPaste,
+      onChange,
+      onCompositionStart,
+      onCompositionEnd,
+      ...props
+    },
+    ref,
+  ) => {
+    const dangGoImeRef = React.useRef(false);
+
+    const kieuThucTe = suyDienKieuNhapTuThuocTinh({ kieuNhap, type, min, step });
+    const macDinh = layThuocTinhMacDinhTheoKieuNhap(kieuThucTe, type);
+    const typeThucTe = macDinh.type ?? type;
+    const coRangBuoc = kieuThucTe !== 'tu-do';
+
+    const xuLyKeyDown: React.KeyboardEventHandler<HTMLInputElement> = (e) => {
+      onKeyDown?.(e);
+      if (e.defaultPrevented || !coRangBuoc) return;
+      if (dangGoImeRef.current || e.nativeEvent.isComposing || e.key === 'Process') return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key.length !== 1) return;
+
+      const el = e.currentTarget;
+      const hoTro = hoTroConTroVungChon(el);
+      const choPhep = coTheNhapKyTu({
+        key: e.key,
+        kieu: kieuThucTe,
+        giaTriHienTai: el.value,
+        selStart: hoTro ? el.selectionStart : null,
+        selEnd: hoTro ? el.selectionEnd : null,
+        maxLength,
+      });
+
+      if (!choPhep) {
+        e.preventDefault();
+      }
+    };
+
+    const xuLyPaste: React.ClipboardEventHandler<HTMLInputElement> = (e) => {
+      onPaste?.(e);
+      if (e.defaultPrevented || !coRangBuoc) return;
+
+      const el = e.currentTarget;
+      if (!hoTroConTroVungChon(el)) return;
+
+      const selStart = el.selectionStart;
+      const selEnd = el.selectionEnd;
+      if (selStart === null || selEnd === null) return;
+
+      const noiDungDan = e.clipboardData.getData('text');
+      const truoc = el.value.slice(0, selStart);
+      const sau = el.value.slice(selEnd);
+      const khongCoDan = locGiaTriNhap(`${truoc}${sau}`, kieuThucTe);
+      const thoKetHop = `${truoc}${noiDungDan}${sau}`;
+      let daLoc = locGiaTriNhap(thoKetHop, kieuThucTe);
+
+      e.preventDefault();
+
+      // Neu chuoi dan khong chua ky tu hop le nao thi giu nguyen gia tri dang co
+      if (noiDungDan.length > 0 && daLoc === khongCoDan) return;
+
+      if (maxLength !== undefined && maxLength > 0 && daLoc.length > maxLength) {
+        daLoc = daLoc.slice(0, maxLength);
+      }
+
+      if (daLoc === el.value) return;
+
+      const viTriConTro = tinhViTriConTroSauKhiLoc(
+        thoKetHop,
+        truoc.length + noiDungDan.length,
+        kieuThucTe,
+        daLoc,
+      );
+
+      ganGiaTriVaPhatSuKienInput(el, daLoc);
+      datConTroAnToan(el, viTriConTro);
+      requestAnimationFrame(() => {
+        if (document.activeElement === el) {
+          datConTroAnToan(el, viTriConTro);
+        }
+      });
+    };
+
+    const xuLyChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
+      if (coRangBuoc && !dangGoImeRef.current) {
+        const el = e.currentTarget;
+        const giaTriTho = el.value;
+        const conTroTho = hoTroConTroVungChon(el) ? el.selectionStart : null;
+        let daLoc = locGiaTriNhap(giaTriTho, kieuThucTe);
+
+        if (maxLength !== undefined && maxLength > 0 && daLoc.length > maxLength) {
+          daLoc = daLoc.slice(0, maxLength);
+        }
+
+        if (daLoc !== giaTriTho) {
+          const viTriConTro = tinhViTriConTroSauKhiLoc(giaTriTho, conTroTho, kieuThucTe, daLoc);
+          el.value = daLoc;
+          if (e.target && e.target !== el) {
+            e.target.value = daLoc;
+          }
+          datConTroAnToan(el, viTriConTro);
+          requestAnimationFrame(() => {
+            if (document.activeElement === el) {
+              datConTroAnToan(el, viTriConTro);
+            }
+          });
+        }
+      }
+
+      onChange?.(e);
+    };
+
+    const xuLyCompositionStart: React.CompositionEventHandler<HTMLInputElement> = (e) => {
+      dangGoImeRef.current = true;
+      onCompositionStart?.(e);
+    };
+
+    const xuLyCompositionEnd: React.CompositionEventHandler<HTMLInputElement> = (e) => {
+      dangGoImeRef.current = false;
+      onCompositionEnd?.(e);
+      if (!coRangBuoc) return;
+
+      const el = e.currentTarget;
+      const giaTriTho = el.value;
+      const conTroTho = hoTroConTroVungChon(el) ? el.selectionStart : null;
+      let daLoc = locGiaTriNhap(giaTriTho, kieuThucTe);
+
+      if (maxLength !== undefined && maxLength > 0 && daLoc.length > maxLength) {
+        daLoc = daLoc.slice(0, maxLength);
+      }
+
+      if (daLoc !== giaTriTho) {
+        const viTriConTro = tinhViTriConTroSauKhiLoc(giaTriTho, conTroTho, kieuThucTe, daLoc);
+        ganGiaTriVaPhatSuKienInput(el, daLoc);
+        datConTroAnToan(el, viTriConTro);
+        requestAnimationFrame(() => {
+          if (document.activeElement === el) {
+            datConTroAnToan(el, viTriConTro);
+          }
+        });
+      }
+    };
+
     return (
       <input
         ref={ref}
-        type={type}
+        type={typeThucTe}
+        inputMode={inputMode ?? macDinh.inputMode}
+        pattern={pattern ?? macDinh.pattern}
+        autoCapitalize={autoCapitalize ?? macDinh.autoCapitalize}
+        autoCorrect={autoCorrect ?? macDinh.autoCorrect}
+        spellCheck={spellCheck ?? macDinh.spellCheck}
+        maxLength={maxLength}
+        min={macDinh.boMinMaxStep ? undefined : min}
+        max={macDinh.boMinMaxStep ? undefined : max}
+        step={macDinh.boMinMaxStep ? undefined : step}
+        onKeyDown={xuLyKeyDown}
+        onPaste={xuLyPaste}
+        onChange={xuLyChange}
+        onCompositionStart={xuLyCompositionStart}
+        onCompositionEnd={xuLyCompositionEnd}
         className={cn(
           'flex min-h-[44px] md:min-h-[38px] w-full rounded-[var(--radius-6)] bg-[var(--bg-control)] px-3.5 py-2 text-sm text-[var(--text-primary)] shadow-[var(--shadow-control)] placeholder:text-[var(--text-muted)] transition-[box-shadow,background-color] duration-200 ease-[var(--ease-apple)] hover:bg-[var(--bg-control-hover)] focus-visible:bg-[var(--bg-control-focus)] focus-visible:outline-2 focus-visible:outline-transparent focus-visible:shadow-[inset_0_0_0_2px_var(--ring-focus)] disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:shadow-[inset_0_0_0_2px_var(--error)]',
+          macDinh.classNameThem,
           className,
         )}
         {...props}

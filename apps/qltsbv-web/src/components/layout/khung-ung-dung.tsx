@@ -49,6 +49,7 @@ import {
   X,
 } from '@/components/icons/qltsbv-icons';
 import { goiApi } from '@/lib/api-client';
+import { dinhDangSo } from '@/lib/format';
 import {
   phatSuKienTuChoiQuyen,
   taoThongTinTuChoiTuClient,
@@ -222,6 +223,11 @@ function layChuCaiDau(hoTen: string): string {
   if (!daCat) return '?';
   const chuCai = daCat.match(/[\p{L}\p{N}]/u)?.[0];
   if (chuCai) return chuCai.toLocaleUpperCase('vi-VN');
+  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    const seg = new Intl.Segmenter('vi-VN', { granularity: 'grapheme' });
+    const first = seg.segment(daCat)[Symbol.iterator]().next().value?.segment;
+    if (first) return first;
+  }
   const [kyTuDau] = Array.from(daCat);
   return (kyTuDau ?? '?').toLocaleUpperCase('vi-VN');
 }
@@ -375,7 +381,7 @@ export function KhungUngDung({
         if (e.target instanceof HTMLElement && e.target.isContentEditable) return;
         e.preventDefault();
         huyChoPhimG();
-        chuyenDongViewTransition(toggleSidebar);
+        toggleSidebar();
         return;
       }
 
@@ -818,6 +824,7 @@ export function KhungUngDung({
                     <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                   ) : null}
                   <span
+                    title={crumb}
                     className={cn(
                       'truncate',
                       idx === breadcrumbs.length - 1
@@ -846,7 +853,7 @@ export function KhungUngDung({
                 <Search className="h-3.5 w-3.5" aria-hidden="true" />
                 Tìm kiếm
               </span>
-              <kbd className="rounded-full bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-secondary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+              <kbd className="inline-flex min-w-[48px] justify-center rounded-full bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-secondary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
                 {laMacOs ? '⌘K' : 'Ctrl K'}
               </kbd>
             </button>
@@ -897,11 +904,28 @@ export function KhungUngDung({
               aria-label="Chuyển đổi giao diện Sáng / Tối"
               className="mac-btn-glass-press relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-primary)] transition-colors duration-150 ease-[var(--ease-apple)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] after:absolute after:-inset-1 after:content-[''] md:after:hidden cursor-pointer"
             >
-              {mounted && theme === 'dark' ? (
-                <Sun className="h-4 w-4" strokeWidth={1.7} />
-              ) : (
-                <Moon className="h-4 w-4" strokeWidth={1.7} />
-              )}
+              <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
+                <Sun
+                  className={cn(
+                    'h-4 w-4 transition-[opacity,transform,filter] duration-150 ease-[var(--ease-out)] motion-reduce:transition-opacity',
+                    mounted && theme === 'dark'
+                      ? 'scale-100 opacity-100 blur-0'
+                      : 'scale-75 opacity-0 blur-[2px]',
+                  )}
+                  strokeWidth={1.7}
+                  aria-hidden="true"
+                />
+                <Moon
+                  className={cn(
+                    'h-4 w-4 transition-[opacity,transform,filter] duration-150 ease-[var(--ease-out)] motion-reduce:transition-opacity',
+                    mounted && theme === 'dark'
+                      ? 'scale-75 opacity-0 blur-[2px]'
+                      : 'scale-100 opacity-100 blur-0',
+                  )}
+                  strokeWidth={1.7}
+                  aria-hidden="true"
+                />
+              </span>
             </button>
 
             <DropdownMenu
@@ -942,7 +966,10 @@ export function KhungUngDung({
                   >
                     {nguoiDung.hoTen}
                   </p>
-                  <p className="mt-0.5 truncate text-xs leading-snug text-[var(--text-secondary)]">
+                  <p
+                    className="mt-0.5 truncate text-xs leading-snug text-[var(--text-secondary)]"
+                    title={nguoiDung.vaiTro[0]?.tenVaiTro ?? 'Nội bộ'}
+                  >
                     {nguoiDung.vaiTro[0]?.tenVaiTro ?? 'Nội bộ'}
                   </p>
                 </div>
@@ -953,7 +980,7 @@ export function KhungUngDung({
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => router.push('/ho-so?tab=quyen')}>
                   <ShieldCheck className="h-3.5 w-3.5" />
-                  Quyền của tôi ({nguoiDung.quyen.length})
+                  Quyền của tôi ({dinhDangSo(nguoiDung.quyen.length)})
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => router.push('/ho-so?tab=mat-khau')}>
                   <KeyRound className="h-3.5 w-3.5" />
@@ -990,7 +1017,7 @@ export function KhungUngDung({
         </header>
 
         <main className="min-w-0 flex-1 px-3.5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5 sm:px-4 sm:pt-6 lg:px-6 lg:pt-6">
-          <div key={pathname} className="mac-page-enter min-w-0">
+          <div className="min-w-0">
             {children}
           </div>
         </main>
@@ -1024,6 +1051,13 @@ export function KhungUngDung({
               <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
               <input
                 autoFocus
+                type="text"
+                inputMode="search"
+                enterKeyHint="search"
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 placeholder="Mã tài sản, IP, Serial hoặc mở trang..."
                 aria-label="Tìm kiếm nhanh máy tính hoặc chuyển trang"
                 value={tuKhoaLenh}
@@ -1105,7 +1139,7 @@ export function KhungUngDung({
           aria-live="polite"
           className="khong-in mac-glass-popup fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-50 flex -translate-x-1/2 flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4 py-2 text-xs text-[var(--text-primary)]"
         >
-          <kbd className="rounded bg-[var(--primary-soft)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--primary)]">
+          <kbd className="rounded bg-[var(--primary-soft)] px-1.5 py-0.5 font-mono text-xs font-semibold text-[var(--primary)]">
             G
           </kbd>
           <span className="text-[var(--text-secondary)]">
@@ -1127,7 +1161,7 @@ export function KhungUngDung({
                 </span>
               ))}
           </span>
-          <span className="text-[11px] text-[var(--text-muted)]">(Esc hủy)</span>
+          <span className="text-xs text-[var(--text-muted)]">(Esc hủy)</span>
         </div>
       ) : null}
 

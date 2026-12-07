@@ -253,7 +253,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-xs font-semibold text-[var(--primary)]">
+                      <span className="font-mono text-xs font-semibold text-[var(--primary)] [overflow-wrap:anywhere]">
                         {p.maQuyen}
                       </span>
                       <span
@@ -270,15 +270,17 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                         ({coTuVaiTro ? 'Có sẵn ở vai trò' : 'Vai trò chưa có'})
                       </span>
                     </div>
-                    <p className="text-xs text-[var(--text-primary)]">{p.tenQuyen}</p>
+                    <p className="text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                      {p.tenQuyen}
+                    </p>
                   </div>
 
-                  <div className="inline-flex shrink-0 items-center rounded-full bg-[var(--bg-subtle)] p-0.5 text-xs">
+                  <div className="inline-flex max-w-full flex-wrap shrink-0 items-center rounded-full bg-[var(--bg-subtle)] p-0.5 text-xs">
                     <button
                       type="button"
                       onClick={() => datTrangThai(p, 'MAC_DINH')}
                       className={cn(
-                        'rounded-full px-2.5 py-1 font-medium transition-colors cursor-pointer',
+                        'rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer',
                         trangThai === 'MAC_DINH'
                           ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-subtle)]'
                           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
@@ -290,7 +292,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                       type="button"
                       onClick={() => datTrangThai(p, CHE_DO_QUYEN_RIENG.CAP_THEM)}
                       className={cn(
-                        'rounded-full px-2.5 py-1 font-medium transition-colors cursor-pointer',
+                        'rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer',
                         trangThai === CHE_DO_QUYEN_RIENG.CAP_THEM
                           ? 'bg-[var(--success)] text-white shadow-[var(--shadow-subtle)]'
                           : 'text-[var(--text-secondary)] hover:text-[var(--success)]',
@@ -303,7 +305,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                       disabled={baoVeTuThuHoi}
                       onClick={() => datTrangThai(p, CHE_DO_QUYEN_RIENG.THU_HOI)}
                       className={cn(
-                        'inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed',
+                        'inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100',
                         trangThai === CHE_DO_QUYEN_RIENG.THU_HOI
                           ? 'bg-[var(--error)] text-white shadow-[var(--shadow-subtle)]'
                           : 'text-[var(--text-secondary)] hover:text-[var(--error)]',

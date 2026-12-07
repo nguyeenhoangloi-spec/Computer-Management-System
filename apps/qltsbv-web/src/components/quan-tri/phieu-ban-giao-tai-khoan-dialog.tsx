@@ -99,13 +99,15 @@ export function PhieuBanGiaoTaiKhoanDialog({
 
           <div className="space-y-3 rounded-[var(--radius-8)] border border-[var(--border)] bg-[var(--bg-subtle)]/75 p-4 text-xs">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <p className="text-[var(--text-muted)]">Họ và tên</p>
-              <p className="mt-0.5 text-sm font-semibold text-[var(--text-primary)]">{phieu.hoTen}</p>
+              <p className="mt-0.5 text-sm font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                {phieu.hoTen}
+              </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[var(--text-muted)]">Tên đăng nhập</p>
-              <p className="mt-0.5 font-mono text-sm font-semibold text-[var(--primary)] select-all">
+              <p className="mt-0.5 font-mono text-sm font-semibold text-[var(--primary)] select-all [overflow-wrap:anywhere]">
                 {phieu.tenDangNhap}
               </p>
             </div>
@@ -113,19 +115,19 @@ export function PhieuBanGiaoTaiKhoanDialog({
 
           <div className="rounded-[var(--radius-6)] border border-[var(--primary)]/25 bg-[var(--bg-surface)] p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-medium text-[var(--text-secondary)]">
+              <span className="min-w-0 font-medium text-[var(--text-secondary)]">
                 Mật khẩu khởi tạo ({NHAN_CHE_DO_MK[phieu.cheDoMatKhau] ?? phieu.cheDoMatKhau})
               </span>
               <button
                 type="button"
                 onClick={() => setHienMatKhau((v) => !v)}
                 aria-label={hienMatKhau ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                className="inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
+                className="shrink-0 inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-secondary)] transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
               >
                 {hienMatKhau ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
               </button>
             </div>
-            <p className="mt-1 font-mono text-base font-bold tracking-wide text-[var(--text-primary)] select-all">
+            <p className="mt-1 break-all font-mono text-base font-bold tracking-wide text-[var(--text-primary)] select-all">
               {hienMatKhau ? phieu.matKhauKhoiTao : '•'.repeat(Math.max(8, phieu.matKhauKhoiTao.length))}
             </p>
             <p className="mt-1.5 text-[var(--text-secondary)]">
@@ -136,28 +138,45 @@ export function PhieuBanGiaoTaiKhoanDialog({
           </div>
 
           <div className="grid grid-cols-1 gap-2 border-t border-[var(--border)] pt-2.5 sm:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <p className="text-[var(--text-muted)]">Vai trò</p>
-              <p className="mt-0.5 font-medium text-[var(--text-primary)]">{vaiTroStr}</p>
+              <p className="mt-0.5 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                {vaiTroStr}
+              </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[var(--text-muted)]">Phạm vi dữ liệu</p>
-              <p className="mt-0.5 font-medium text-[var(--text-primary)]">{phamViStr}</p>
+              <p className="mt-0.5 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                {phamViStr}
+              </p>
             </div>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button type="button" variant="primary" size="sm" onClick={() => void saoChepThongTin()}>
-            {daSaoChep ? (
-              <>
+            <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
+              <span
+                className={
+                  daSaoChep
+                    ? 'inline-flex items-center gap-1.5 transition-[opacity,filter] duration-150 opacity-100 blur-0'
+                    : 'inline-flex items-center gap-1.5 transition-[opacity,filter] duration-150 opacity-0 blur-[2px] pointer-events-none'
+                }
+                aria-hidden={!daSaoChep}
+              >
                 <Check className="h-3.5 w-3.5" /> Đã sao chép
-              </>
-            ) : (
-              <>
+              </span>
+              <span
+                className={
+                  !daSaoChep
+                    ? 'inline-flex items-center gap-1.5 transition-[opacity,filter] duration-150 opacity-100 blur-0'
+                    : 'inline-flex items-center gap-1.5 transition-[opacity,filter] duration-150 opacity-0 blur-[2px] pointer-events-none'
+                }
+                aria-hidden={daSaoChep}
+              >
                 <Copy className="h-3.5 w-3.5" /> Sao chép phiếu bàn giao
-              </>
-            )}
+              </span>
+            </span>
           </Button>
             <Button type="button" variant="outline" size="sm" onClick={onDong}>
               Đóng

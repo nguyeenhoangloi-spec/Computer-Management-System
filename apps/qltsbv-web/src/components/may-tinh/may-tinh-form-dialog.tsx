@@ -31,6 +31,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { ApiClientError, goiApi } from '@/lib/api-client';
+import { boGhiChuNgoac } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 interface OCungFormRow {
@@ -262,6 +263,8 @@ function MayTinhFormBody({
               <Input
                 id={`${uid}-ma-ts`}
                 required
+                kieuNhap="ma-dinh-danh"
+                maxLength={50}
                 disabled={Boolean(mayTinhSua)}
                 value={maTaiSan}
                 onChange={(e) => setMaTaiSan(e.target.value)}
@@ -273,6 +276,8 @@ function MayTinhFormBody({
               <Input
                 id={`${uid}-ma-mt`}
                 required
+                kieuNhap="ma-dinh-danh"
+                maxLength={50}
                 disabled={Boolean(mayTinhSua)}
                 value={maMayTinh}
                 onChange={(e) => setMaMayTinh(e.target.value)}
@@ -284,6 +289,7 @@ function MayTinhFormBody({
               <Input
                 id={`${uid}-ten`}
                 required
+                maxLength={200}
                 value={tenMay}
                 onChange={(e) => setTenMay(e.target.value)}
                 placeholder="PC-KHAMBENH-09"
@@ -293,6 +299,8 @@ function MayTinhFormBody({
               <Input
                 id={`${uid}-host`}
                 required
+                kieuNhap="hostname"
+                maxLength={120}
                 value={hostname}
                 onChange={(e) => setHostname(e.target.value)}
                 placeholder="BV-KKB-09"
@@ -302,6 +310,8 @@ function MayTinhFormBody({
             <FormField nhan="Serial Number" htmlFor={`${uid}-sn`}>
               <Input
                 id={`${uid}-sn`}
+                kieuNhap="ma-dinh-danh"
+                maxLength={100}
                 value={serialNumber}
                 onChange={(e) => setSerialNumber(e.target.value)}
                 className="font-mono"
@@ -310,6 +320,7 @@ function MayTinhFormBody({
             <FormField nhan="Người sử dụng" htmlFor={`${uid}-nsd`}>
               <Input
                 id={`${uid}-nsd`}
+                maxLength={120}
                 value={nguoiSuDung}
                 onChange={(e) => setNguoiSuDung(e.target.value)}
               />
@@ -333,7 +344,7 @@ function MayTinhFormBody({
                 className="w-full"
                 options={khoaPhongList.map((k) => ({
                   value: k.id,
-                  label: k.tenKhoaPhong,
+                  label: boGhiChuNgoac(k.tenKhoaPhong),
                 }))}
               />
             </FormField>
@@ -348,10 +359,15 @@ function MayTinhFormBody({
                     { value: '', label: 'Chưa chọn phòng cụ thể' },
                     ...viTriList
                       .filter((v) => v.phongLamViec.khoaPhong.id === khoaPhongId)
-                      .map((v) => ({
-                        value: v.id,
-                        label: `${v.phongLamViec.tenPhong} (${v.tenViTri})`,
-                      })),
+                      .map((v) => {
+                        const tenPhong = boGhiChuNgoac(v.phongLamViec.tenPhong);
+                        const tenViTri = boGhiChuNgoac(v.tenViTri);
+                        const label =
+                          tenViTri && tenViTri.toLowerCase() !== tenPhong.toLowerCase()
+                            ? `${tenPhong} · ${tenViTri}`
+                            : tenPhong;
+                        return { value: v.id, label };
+                      }),
                   ]}
                 />
               </FormField>
@@ -420,12 +436,14 @@ function MayTinhFormBody({
                 <Input
                   placeholder="Hãng"
                   aria-label="Hãng sản xuất"
+                  maxLength={100}
                   value={hangSanXuat}
                   onChange={(e) => setHangSanXuat(e.target.value)}
                 />
                 <Input
                   placeholder="Model"
                   aria-label="Model"
+                  maxLength={100}
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
                 />
@@ -436,13 +454,15 @@ function MayTinhFormBody({
                 <Input
                   placeholder="CPU"
                   aria-label="CPU"
+                  maxLength={150}
                   value={cpu}
                   onChange={(e) => setCpu(e.target.value)}
                 />
                 <Input
-                  type="number"
-                  min={1}
+                  kieuNhap="so-nguyen-duong"
+                  maxLength={4}
                   aria-label="RAM (GB)"
+                  placeholder="GB"
                   className="w-24 font-mono tabular-nums"
                   value={ramGb}
                   onChange={(e) => setRamGb(e.target.value)}
@@ -452,6 +472,7 @@ function MayTinhFormBody({
             <FormField nhan="Mainboard (Bo mạch chủ)" htmlFor={`${uid}-mb`}>
               <Input
                 id={`${uid}-mb`}
+                maxLength={150}
                 placeholder="ASUS PRIME B760M-A / Dell Q670"
                 value={mainboard}
                 onChange={(e) => setMainboard(e.target.value)}
@@ -461,6 +482,7 @@ function MayTinhFormBody({
               <Input
                 id={`${uid}-gpu`}
                 aria-label="Card đồ họa (GPU)"
+                maxLength={150}
                 placeholder="VD: Intel UHD Graphics 630"
                 value={gpu}
                 onChange={(e) => setGpu(e.target.value)}
@@ -492,6 +514,7 @@ function MayTinhFormBody({
             <div key={idx} className="flex flex-wrap items-center gap-2">
               <Input
                 aria-label="Hãng hoặc tên ổ cứng"
+                maxLength={150}
                 placeholder="Hãng / tên ổ cứng (VD: Lexar)"
                 className="flex-1 min-w-[140px]"
                 value={disk.tenOCung}
@@ -517,11 +540,12 @@ function MayTinhFormBody({
                 }))}
               />
               <Input
-                type="number"
-                min={1}
+                kieuNhap="so-nguyen-duong"
+                maxLength={6}
                 aria-label="Dung lượng ổ cứng (GB)"
+                placeholder="GB"
                 className="w-24 font-mono tabular-nums"
-                value={disk.dungLuongGb}
+                value={disk.dungLuongGb > 0 ? String(disk.dungLuongGb) : ''}
                 onChange={(e) =>
                   setOCung((prev) =>
                     prev.map((d, i) =>
@@ -582,6 +606,8 @@ function MayTinhFormBody({
                 }
               />
               <Input
+                kieuNhap="dia-chi-ipv4"
+                maxLength={15}
                 placeholder="Trống = Tự động (vd 10.1.1.15)"
                 className="font-mono"
                 value={nic.diaChiIp}
@@ -592,6 +618,8 @@ function MayTinhFormBody({
                 }
               />
               <Input
+                kieuNhap="dia-chi-mac"
+                maxLength={17}
                 placeholder="MAC (A4:5E:60:...)"
                 className="font-mono"
                 value={nic.diaChiMac}

@@ -2,9 +2,24 @@
 
 import { MA_QUYEN } from '@qltsbv/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, ShieldCheck, Trash2 } from '@/components/icons/qltsbv-icons';
+import {
+  Boxes,
+  Building2,
+  Eye,
+  History,
+  IconChimNen,
+  Monitor,
+  Network,
+  Plus,
+  QrCode,
+  ShieldCheck,
+  Trash2,
+  UserCheck,
+  Wrench,
+  type MacIconProps,
+} from '@/components/icons/qltsbv-icons';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type ComponentType } from 'react';
 import { toast } from 'sonner';
 import { BaoVeTrang } from '@/components/phan-quyen/bao-ve-quyen';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
@@ -16,10 +31,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { goiApi } from '@/lib/api-client';
+import { dinhDangSo } from '@/lib/format';
 
 interface VaiTroRow {
   id: string;
@@ -29,6 +45,22 @@ interface VaiTroRow {
   laHeThong: boolean;
   soNguoiDung: number;
   quyen: Array<{ id: string; maQuyen: string; tenQuyen: string }>;
+}
+
+const ICON_THEO_MA_VAI_TRO: Record<string, ComponentType<MacIconProps>> = {
+  kiem_toan_vien: History,
+  ky_thuat_vien: Wrench,
+  nguoi_dung_chi_xem: Eye,
+  nhan_vien_kiem_ke: QrCode,
+  nhan_vien_quan_ly_tai_san: Boxes,
+  quan_tri_cntt: Monitor,
+  quan_tri_he_thong: ShieldCheck,
+  truong_khoa_phong: Building2,
+  truong_phong_cntt: Network,
+};
+
+function layIconVaiTro(vt: VaiTroRow): ComponentType<MacIconProps> {
+  return ICON_THEO_MA_VAI_TRO[vt.maVaiTro] ?? (vt.laHeThong ? ShieldCheck : UserCheck);
 }
 
 function QuanTriVaiTroNoiDung() {
@@ -80,7 +112,7 @@ function QuanTriVaiTroNoiDung() {
         <h1 className="text-xl font-semibold">Vai trò</h1>
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="outline" size="sm">
-            <Link href="/quan-tri/phan-quyen">Ma trận phân quyền</Link>
+            <Link href="/quan-tri/phan-quyen">Phân quyền</Link>
           </Button>
           <Button type="button" size="sm" onClick={() => setMoTao(true)}>
             <Plus className="h-4 w-4" /> Tạo vai trò
@@ -92,41 +124,63 @@ function QuanTriVaiTroNoiDung() {
         <Skeleton className="h-64 w-full" />
       ) : rolesQuery.isError ? (
         <ErrorState thongDiep="Không thể tải danh sách vai trò." onThuLai={() => void rolesQuery.refetch()} />
+      ) : (rolesQuery.data ?? []).length === 0 ? (
+        <EmptyState
+          tieuDe="Chưa có vai trò nào"
+          moTa="Tạo vai trò tùy chỉnh để phân nhóm quyền truy cập cho cán bộ bệnh viện."
+          hanhDong={
+            <Button type="button" size="sm" onClick={() => setMoTao(true)}>
+              <Plus className="h-4 w-4" /> Tạo vai trò
+            </Button>
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {(rolesQuery.data ?? []).map((vt) => (
-            <div
-              key={vt.id}
-              className="flex flex-col justify-between rounded-[var(--radius-12)] border border-[var(--border)] bg-[var(--bg-surface)] p-4 space-y-3"
-            >
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-xs text-[var(--primary)]">{vt.maVaiTro}</span>
-                  <span className="rounded bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px]">
-                    {vt.laHeThong ? 'Hệ thống' : 'Tùy chỉnh'}
-                  </span>
+          {(rolesQuery.data ?? []).map((vt) => {
+            const RoleIcon = layIconVaiTro(vt);
+            return (
+              <div
+                key={vt.id}
+                className="mac-card relative min-w-0 overflow-hidden flex flex-col justify-between space-y-3 p-4"
+              >
+                <IconChimNen
+                  tone={vt.laHeThong ? 'emerald' : 'blue'}
+                  className="-bottom-4 -right-3 opacity-[0.07] dark:opacity-[0.09]"
+                >
+                  <RoleIcon className="h-24 w-24" strokeWidth={1.15} />
+                </IconChimNen>
+                <div className="relative z-10 min-w-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="min-w-0 text-sm font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                      {vt.tenVaiTro}
+                    </p>
+                    {!vt.laHeThong ? (
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--info-soft)] px-2 py-0.5 text-xs font-medium text-[var(--info)]">
+                        Tùy chỉnh
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+                    {vt.moTa ?? '—'}
+                  </p>
                 </div>
-                <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold">
-                  <ShieldCheck className="h-4 w-4 text-[var(--primary)]" /> {vt.tenVaiTro}
-                </p>
-                <p className="mt-1 text-xs text-[var(--text-secondary)]">{vt.moTa ?? '—'}</p>
+                <div className="relative z-10 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2 text-xs">
+                  <span className="min-w-0 tabular-nums text-[var(--text-muted)]">
+                    {dinhDangSo(vt.quyen.length)} quyền · {dinhDangSo(vt.soNguoiDung)} người dùng
+                  </span>
+                  {!vt.laHeThong ? (
+                    <button
+                      type="button"
+                      onClick={() => setVaiTroCanXoa(vt)}
+                      className="shrink-0 inline-flex items-center gap-1 text-[var(--error)] transition-[opacity,transform] duration-150 ease-[var(--ease-out)] hover:underline active:scale-[0.97] cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Xóa
+                    </button>
+                  ) : null}
+                </div>
               </div>
-              <div className="flex items-center justify-between border-t border-[var(--border)] pt-2 text-xs">
-                <span className="text-[var(--text-muted)]">
-                  {vt.quyen.length} quyền · {vt.soNguoiDung} người dùng
-                </span>
-                {!vt.laHeThong ? (
-                  <button
-                    type="button"
-                    onClick={() => setVaiTroCanXoa(vt)}
-                    className="inline-flex items-center gap-1 text-[var(--error)] hover:underline cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" /> Xóa
-                  </button>
-                ) : null}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -156,6 +210,8 @@ function QuanTriVaiTroNoiDung() {
                 <Input
                   id="vt-ma"
                   required
+                  kieuNhap="ma-snake-case"
+                  maxLength={64}
                   value={maVaiTro}
                   onChange={(e) => setMaVaiTro(e.target.value)}
                   placeholder="pho_khoa_phong"
@@ -166,6 +222,7 @@ function QuanTriVaiTroNoiDung() {
                 <Input
                   id="vt-ten"
                   required
+                  maxLength={120}
                   value={tenVaiTro}
                   onChange={(e) => setTenVaiTro(e.target.value)}
                   placeholder="Phó trưởng khoa phòng"
@@ -174,6 +231,7 @@ function QuanTriVaiTroNoiDung() {
               <FormField nhan="Mô tả" htmlFor="vt-mota">
                 <Input
                   id="vt-mota"
+                  maxLength={500}
                   value={moTa}
                   onChange={(e) => setMoTa(e.target.value)}
                   placeholder="Mô tả ngắn (tùy chọn)"
@@ -200,7 +258,7 @@ function QuanTriVaiTroNoiDung() {
         open={Boolean(vaiTroCanXoa)}
         onOpenChange={(open) => !open && setVaiTroCanXoa(null)}
         tieuDe={`Xóa vai trò "${vaiTroCanXoa?.tenVaiTro ?? ''}"?`}
-        moTa={`Vai trò ${vaiTroCanXoa?.maVaiTro ?? ''} (${vaiTroCanXoa?.quyen.length ?? 0} quyền, ${vaiTroCanXoa?.soNguoiDung ?? 0} người dùng) sẽ bị xóa khỏi hệ thống và không thể hoàn tác.`}
+        moTa={`Vai trò có ${dinhDangSo(vaiTroCanXoa?.quyen.length ?? 0)} quyền, ${dinhDangSo(vaiTroCanXoa?.soNguoiDung ?? 0)} người dùng. Thao tác này không thể hoàn tác.`}
         nhanXacNhan="Xóa vai trò"
         dangXuLy={xoaMutation.isPending}
         onConfirm={() => {

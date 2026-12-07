@@ -55,7 +55,7 @@ export const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn('text-base font-semibold text-[var(--text-primary)]', className)}
+    className={cn('text-base font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]', className)}
     {...props}
   />
 ));
@@ -67,7 +67,7 @@ export const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn('text-sm text-[var(--text-secondary)]', className)}
+    className={cn('text-sm text-[var(--text-secondary)] [overflow-wrap:anywhere]', className)}
     {...props}
   />
 ));

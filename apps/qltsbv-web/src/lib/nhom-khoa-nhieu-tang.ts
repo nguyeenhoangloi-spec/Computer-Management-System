@@ -5,6 +5,7 @@ import {
   layThuTuTangChuan,
 } from '@/components/so-do/bo-cuc-khong-gian-3d';
 import type { MacSelectOption } from '@/components/ui/mac-select';
+import { boGhiChuNgoac } from '@/lib/format';
 
 export const TIEN_TO_NHOM_KHOA = 'nhom:';
 export const UUID_KHONG_KHOP = '00000000-0000-0000-0000-000000000000';
@@ -98,7 +99,7 @@ export function dinhDangNhanTangNgan(thuTu: number): string {
 
 export function dinhDangTenTangDayDu(thuTu: number): string {
   if (thuTu === THU_TU_KHU_NGOAI) return 'Khu ngoài trời';
-  if (thuTu === 0) return 'Tầng Hầm (B)';
+  if (thuTu === 0) return 'Tầng Hầm';
   return MO_TA_TANG_3D[thuTu]?.tenTangChuan ?? `Tầng ${thuTu}`;
 }
 
@@ -137,7 +138,7 @@ export function taoTuyChonLocKhoa(
     const thuTu = layThuTuTangDonVi(k);
     options.push({
       value: k.id,
-      label: k.tenKhoaPhong,
+      label: boGhiChuNgoac(k.tenKhoaPhong),
       meta: `${dinhDangNhanTangNgan(thuTu)} · ${k.tongMayTinh}`,
       dividerBefore: idx === 0,
     });
@@ -202,7 +203,7 @@ export function giaiMaLocKhoaVaTang(
     const found = khoaPhongList.find((k) => k.id === chonKhoa);
     if (found) {
       donViThuocKhoa = [found];
-      tenKhoaHienThi = found.tenKhoaPhong;
+      tenKhoaHienThi = boGhiChuNgoac(found.tenKhoaPhong);
     }
   }
 

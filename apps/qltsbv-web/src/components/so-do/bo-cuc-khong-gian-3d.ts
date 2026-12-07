@@ -3,6 +3,7 @@ import {
   layBanVePhongCad3D,
   type BanVePhongCad3D,
 } from '@/components/so-do/ban-ve-phong-cad-3d';
+import { boGhiChuNgoac } from '@/lib/format';
 
 export type KhuVucTang =
   | 'canh-trai'
@@ -166,9 +167,9 @@ export function layTenTangChuan(
     return (
       MO_TA_TANG_3D[thuTu]?.tenTangChuan ??
       (thuTu === THU_TU_KHU_NGOAI
-        ? 'Khu ngoài trời (Gần cổng)'
+        ? 'Khu ngoài trời'
         : thuTu === 0
-          ? 'Tầng Hầm (B)'
+          ? 'Tầng Hầm'
           : `Tầng ${thuTu}`)
     );
   }
@@ -177,9 +178,9 @@ export function layTenTangChuan(
 
 export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
   [THU_TU_KHU_NGOAI]: {
-    tenTangChuan: 'Khu ngoài trời (Gần cổng)',
+    tenTangChuan: 'Khu ngoài trời',
     nhanNgan: 'Ngoài',
-    nhanCallout: 'Trung tâm Tiêm chủng (Gần cổng)',
+    nhanCallout: 'Trung tâm Tiêm chủng',
     moTaKhu: 'Khu nhà độc lập góc Tây-Nam gần cổng · Trung tâm Tiêm chủng',
     nhomChinh: 'lam-sang',
     hinhDang: 'khoi-de',
@@ -187,16 +188,16 @@ export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
     banVeCadUrl: null,
   },
   0: {
-    tenTangChuan: 'Tầng Hầm (B)',
+    tenTangChuan: 'Tầng Hầm',
     nhanNgan: 'Hầm',
     nhanCallout: 'Quản trị tòa nhà · Bãi xe · Kỹ thuật',
-    moTaKhu: 'Tầng Hầm (B) · Bãi để xe máy (-3.200), Ban Quản trị tòa nhà & Cụm Kỹ thuật - Máy phát điện',
+    moTaKhu: 'Tầng Hầm · Bãi để xe máy, Ban Quản trị tòa nhà & Cụm Kỹ thuật - Máy phát điện',
     nhomChinh: 'ky-thuat',
     hinhDang: 'khoi-de',
     khongGianThem: [
       { ten: 'Bãi để xe máy & 2 lối xuống hầm', trucCad: 'Trục 5–15 · D–I', moTaViTri: 'Khu bãi xe tầng hầm' },
       { ten: 'P. Chiller - Bơm máy & Máy phát điện', trucCad: 'Trục 9–15 · E–D', moTaViTri: 'Cụm kỹ thuật cơ điện' },
-      { ten: 'P. Tập kết rác sinh hoạt · Y tế · Độc hại', trucCad: 'Trục 15–16 · E–D', moTaViTri: 'Khu tập kết rác (H-19..21)' },
+      { ten: 'P. Tập kết rác sinh hoạt · Y tế · Độc hại', trucCad: 'Trục 15–16 · E–D', moTaViTri: 'Khu tập kết rác' },
       { ten: 'P. Xử lý nước thải & Máy bơm', trucCad: 'Trục 5–6 & 14–15 · H–I', moTaViTri: 'Khu kỹ thuật phía Bắc' },
     ],
     banVeCadUrl: '/ban-ve-tang/tang-0.webp',
@@ -205,12 +206,12 @@ export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
     tenTangChuan: 'Tầng 1',
     nhanNgan: 'T1',
     nhanCallout: 'Tiếp nhận · Kiosk · Khám 1 · Cấp cứu · CĐHA',
-    moTaKhu: 'Tầng 1 · Sảnh chính & Kiosk Bốc số (CNTT), Tiếp nhận bệnh, Nhà thuốc, Khu Khám 1, Cấp cứu - HSTC, CĐHA & TDCN',
+    moTaKhu: 'Tầng 1 · Sảnh chính & Kiosk Bốc số, Tiếp nhận bệnh, Nhà thuốc, Khu Khám 1, Cấp cứu - HSTC, CĐHA & TDCN',
     nhomChinh: 'tiep-don',
     hinhDang: 'khoi-de',
     khongGianThem: [
       { ten: 'P. MDF & P. Họp - Huấn luyện - Đào tạo', trucCad: 'Trục 11–12 · G–F', moTaViTri: 'Khu kỹ thuật & Đào tạo' },
-      { ten: 'Khu Phụ trợ (Oxy/CO2, Nén hút, Lưu xác)', trucCad: 'Trục 13–15 · G–F', moTaViTri: 'Khu phụ trợ Đông-Bắc' },
+      { ten: 'Khu Phụ trợ', trucCad: 'Trục 13–15 · G–F', moTaViTri: 'Khu phụ trợ Đông-Bắc' },
       { ten: 'Quầy bán hàng tiện ích', trucCad: 'Trục 10.5–11.2 · D–C', moTaViTri: 'Cạnh dãy Quầy Tiếp nhận' },
     ],
     banVeCadUrl: '/ban-ve-tang/tang-1.webp',
@@ -223,8 +224,8 @@ export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
     nhomChinh: 'hanh-chinh',
     hinhDang: 'khoi-de',
     khongGianThem: [
-      { ten: 'Phòng Huấn luyện', trucCad: 'Trục 7–8.3 · G–F', moTaViTri: 'Dải Bắc (T2-9)' },
-      { ten: 'Phòng Trực lãnh đạo', trucCad: 'Trục 9.5–10 · G–F', moTaViTri: 'Dải Bắc giữa P. Điều dưỡng & CSKH (T2-13)' },
+      { ten: 'Phòng Huấn luyện', trucCad: 'Trục 7–8.3 · G–F', moTaViTri: 'Dải Bắc' },
+      { ten: 'Phòng Trực lãnh đạo', trucCad: 'Trục 9.5–10 · G–F', moTaViTri: 'Dải Bắc giữa P. Điều dưỡng & CSKH' },
       { ten: 'Kho Hồ sơ bệnh án', trucCad: 'Trục 13.5–14 · F–E', moTaViTri: 'Dải Hành chính Đông' },
     ],
     banVeCadUrl: '/ban-ve-tang/tang-2.webp',
@@ -233,7 +234,7 @@ export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
     tenTangChuan: 'Tầng 3',
     nhanNgan: 'T3',
     nhanCallout: 'Phẫu thuật · KSNK · Sản · Dược',
-    moTaKhu: 'Tầng 3 · Khoa Phẫu thuật - GMHS, Khoa Kiểm soát nhiễm khuẩn (Tiếp liệu thanh trùng), Khoa Sản phụ khoa & Khoa Dược',
+    moTaKhu: 'Tầng 3 · Khoa Phẫu thuật - GMHS, Khoa Kiểm soát nhiễm khuẩn, Khoa Sản phụ khoa & Khoa Dược',
     nhomChinh: 'lam-sang',
     hinhDang: 'khoi-de',
     khongGianThem: [
@@ -265,7 +266,7 @@ export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
     tenTangChuan: 'Tầng 6',
     nhanNgan: 'T6',
     nhanCallout: '3CK · Khoa Nhi',
-    moTaKhu: 'Tầng 6 · Cánh Trái Khoa 3CK (Mắt - TMH - RHM) · Cánh Phải Khoa Nhi',
+    moTaKhu: 'Tầng 6 · Cánh Trái Khoa 3CK · Cánh Phải Khoa Nhi',
     nhomChinh: 'lam-sang',
     hinhDang: 'thap-chu-v',
     khongGianThem: [],
@@ -311,7 +312,7 @@ export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
     tenTangChuan: 'Tầng 10',
     nhanNgan: 'T10',
     nhanCallout: 'Khu Nhà giặt · P. KT Thang máy · Sân thượng',
-    moTaKhu: 'Tầng 10 · P. Kỹ thuật thang máy, Khu Nhà giặt công nghiệp (+36.450), P. Quản lý & Sân thượng',
+    moTaKhu: 'Tầng 10 · P. Kỹ thuật thang máy, Khu Nhà giặt công nghiệp, P. Quản lý & Sân thượng',
     nhomChinh: 'ky-thuat',
     hinhDang: 'thap-chu-v',
     khongGianThem: [
@@ -864,14 +865,14 @@ export function layViTriKhoaTrenSan3D(
 }
 
 export function rutGonTenKhoa(tenKhoa: string): string {
-  return tenKhoa
+  const mapped = tenKhoa
     .replace(/^Công ty TNHH MTV Bệnh viện Đại học Nam Cần Thơ$/i, 'Chủ tịch HĐT')
     .replace(/^Ban Trợ lý cấp cao$/i, 'Phòng họp HĐQT · Trợ lý')
     .replace(/^Tổ Dinh dưỡng$/i, 'Căn tin · Tổ Dinh dưỡng')
     .replace(/^Khoa Cấp cứu - Hồi sức tích cực, chống độc$/i, 'Khoa Cấp cứu · ICU')
-    .replace(/^Khoa Chẩn đoán hình ảnh$/i, 'Khoa CĐHA (MRI·CT)')
+    .replace(/^Khoa Chẩn đoán hình ảnh$/i, 'Khoa CĐHA')
     .replace(/^Khoa Thăm dò chức năng và Nội soi$/i, 'TDCN & Nội soi')
-    .replace(/^Khoa Khám bệnh$/i, 'Khu Khám 1 (P.1–6B)')
+    .replace(/^Khoa Khám bệnh$/i, 'Khu Khám 1')
     .replace(/^Quầy Phát thuốc$/i, 'Nhà thuốc · Phát thuốc')
     .replace(/^Khoa Nội tổng quát$/i, 'Khoa Nội tổng hợp')
     .replace(/^Khoa Ngoại tổng hợp và Tạo hình thẩm mỹ$/i, 'Khoa Ngoại tổng hợp')
@@ -881,7 +882,7 @@ export function rutGonTenKhoa(tenKhoa: string): string {
     .replace(/^Khoa Phẫu thuật - Gây mê hồi sức$/i, 'Phẫu thuật - GMHS')
     .replace(/^Khoa Kiểm soát nhiễm khuẩn$/i, 'Kiểm soát NK')
     .replace(/^Phòng Quản trị thiết bị - Vật tư y tế$/i, 'Quản trị Thiết bị')
-    .replace(/^Phòng Công nghệ thông tin \(IT\)$/i, 'Phòng CNTT (IT)')
+    .replace(/^Phòng Công nghệ thông tin(?:\s*\(IT\))?$/i, 'Phòng CNTT')
     .replace(/^Phòng Tổ chức - Hành chính$/i, 'Tổ chức - HC')
     .replace(/^Phòng Tài chính - Kế toán$/i, 'Tài chính - KT')
     .replace(/^Phòng Kế hoạch tổng hợp$/i, 'Kế hoạch TH')
@@ -894,6 +895,7 @@ export function rutGonTenKhoa(tenKhoa: string): string {
     .replace(/^Trung tâm Thẩm mỹ$/i, 'Thẩm mỹ DNC - La Ratio')
     .replace(/^Trung tâm tiêm chủng$/i, 'TT Tiêm chủng')
     .replace(/^Trung tâm Nha Khoa$/i, 'TT Nha Khoa');
+  return boGhiChuNgoac(mapped);
 }
 
 export function xacDinhKieuPhong3D(tenPhong: string, maKhoaPhong: string): KieuPhong3D {
@@ -946,7 +948,7 @@ export function xacDinhKieuPhong3D(tenPhong: string, maKhoaPhong: string): KieuP
 
 export const NHAN_KIEU_PHONG: Record<KieuPhong3D, string> = {
   'quay-giao-dich': 'Bố cục Quầy giao dịch mặt trước',
-  'lanh-dao': 'Bố cục Phòng Lãnh đạo (Góc trong & Tiếp khách)',
+  'lanh-dao': 'Bố cục Phòng Lãnh đạo',
   'ky-thuat-server': 'Bố cục Trạm Kỹ thuật & Giám sát hệ thống',
   'buong-kham': 'Bố cục Dãy Buồng khám & Bàn bác sĩ',
   'hanh-chinh': 'Bố cục Văn phòng làm việc theo góc tường',
@@ -954,7 +956,7 @@ export const NHAN_KIEU_PHONG: Record<KieuPhong3D, string> = {
 
 export function rutGonTenQuayTrongPhong(tenMay: string): string {
   const ten = tenMay.trim();
-  if (!/^quầy(?:\s|-|$)/i.test(ten)) return ten;
+  if (!/^quầy(?:\s|-|$)/i.test(ten)) return boGhiChuNgoac(ten);
 
   // Dạng "Quầy thu Tầng 1-4", "Quầy Dược Tầng 1-2", "Quầy thu Tầng 2-3" -> "Quầy 4", "Quầy 2", "Quầy 3"
   const khopTangSo = ten.match(/tầng\s*\d+\s*-\s*(\d+)\s*(?:\([^)]*\))?$/i);
@@ -963,16 +965,16 @@ export function rutGonTenQuayTrongPhong(tenMay: string): string {
   }
 
   // Bỏ ghi chú ngoặc đơn cuối tên (vd "(ĐK 5)") trước khi trích số thứ tự quầy
-  const boNgoac = ten.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  const boNgoac = boGhiChuNgoac(ten);
   // Tránh nhầm số tầng cuối tên (vd "Quầy tiếp nhận Thẩm mỹ Tầng 1") thành "Quầy 1"
-  if (/tầng\s*\d+$/i.test(boNgoac)) return ten;
+  if (/tầng\s*\d+$/i.test(boNgoac)) return boNgoac;
 
   const khopSoCuoi = boNgoac.match(/(?:\s+|-)(\d+)$/);
   if (khopSoCuoi?.[1]) {
     return `Quầy ${khopSoCuoi[1]}`;
   }
 
-  return ten;
+  return boNgoac;
 }
 
 function rutGonNhanMay(may: MayTinhListItem): string {
@@ -995,8 +997,8 @@ function moTaGocTuToaDo(x: number, y: number, kieuBan: BanMayTinh3D['kieuBan'], 
     return 'Trạm giám sát dọc tường kỹ thuật';
   }
 
-  const doc = y < 38 ? 'Sát tường cửa sổ (phía trong)' : y > 64 ? 'Khu phía trước (gần mặt tiền)' : 'Dãy giữa phòng';
-  const ngang = x < 34 ? 'góc trái (gần cửa ra vào)' : x > 66 ? 'góc phải' : 'giữa phòng';
+  const doc = y < 38 ? 'Sát tường cửa sổ' : y > 64 ? 'Khu phía trước' : 'Dãy giữa phòng';
+  const ngang = x < 34 ? 'góc trái' : x > 66 ? 'góc phải' : 'giữa phòng';
   return `${doc} · ${ngang}`;
 }
 

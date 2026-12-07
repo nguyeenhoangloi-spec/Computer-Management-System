@@ -16,17 +16,23 @@ function DongBoCheDoKinh() {
   const [daTai, setDaTai] = useState(false);
 
   // Đồng bộ thanh địa chỉ / status bar di động (meta theme-color) khi đổi Sáng/Tối thủ công
+  // Cập nhật tất cả thẻ theme-color hiện có (kể cả thẻ có media query từ Next.js viewport)
+  // vì iOS Safari luôn chọn thẻ theme-color đầu tiên khớp điều kiện theo thứ tự DOM.
   useEffect(() => {
     const mauNen = resolvedTheme === 'dark' ? '#0b0b0d' : '#f5f5f7';
     document.documentElement.style.colorScheme = resolvedTheme === 'dark' ? 'dark' : 'light';
-    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"][data-qltsbv-theme]');
-    if (!meta) {
-      meta = document.createElement('meta');
+    const existingMetas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
+    if (existingMetas.length > 0) {
+      existingMetas.forEach((m) => {
+        m.content = mauNen;
+      });
+    } else {
+      const meta = document.createElement('meta');
       meta.name = 'theme-color';
       meta.dataset.qltsbvTheme = 'true';
+      meta.content = mauNen;
       document.head.appendChild(meta);
     }
-    meta.content = mauNen;
   }, [resolvedTheme]);
 
   useEffect(() => {
@@ -72,7 +78,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
       <QueryClientProvider client={queryClient}>
-        <TooltipProvider delayDuration={250} skipDelayDuration={250}>
+        <TooltipProvider delayDuration={320} skipDelayDuration={400}>
           <DongBoCheDoKinh />
           {children}
           <MacToaster />

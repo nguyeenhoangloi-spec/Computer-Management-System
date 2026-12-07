@@ -4,7 +4,7 @@ import type { MayTinhListItem } from '@qltsbv/types';
 import Link from 'next/link';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { dinhDangSo } from '@/lib/format';
+import { boGhiChuNgoac, dinhDangSo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export type DuLieuPopover3D =
@@ -125,8 +125,10 @@ export function PopoverThongTin3D({
       className={cn(
         'absolute left-3 z-25 hidden w-[264px] sm:left-4 sm:block',
         viTriTren === 'duoi-tab' ? 'top-14 sm:top-14' : 'top-3 sm:top-4',
-        'transition-[opacity,transform] duration-150 ease-out motion-reduce:transition-none',
-        dangMo ? 'pointer-events-auto translate-y-0 opacity-100' : 'pointer-events-none -translate-y-1 opacity-0',
+        'origin-top-left transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:transition-opacity',
+        dangMo
+          ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
+          : 'pointer-events-none -translate-y-1 scale-[0.97] opacity-0',
       )}
     >
       <div className="rounded-[var(--radius-12)] bg-[var(--bg-surface)]/95 p-3 text-[var(--text-primary)] shadow-lg">
@@ -193,7 +195,7 @@ export function PopoverThongTin3D({
                   {duLieu.maKhoaPhong}
                 </span>
                 <h3 className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug">
-                  {duLieu.tenKhoaPhong}
+                  {boGhiChuNgoac(duLieu.tenKhoaPhong)}
                 </h3>
               </div>
               <TrangThaiTongQuanBadge
@@ -269,7 +271,7 @@ export function PopoverThongTin3D({
                       {mt.maTaiSan}
                     </span>
                     <h3 className="mt-0.5 truncate text-sm font-semibold leading-snug">
-                      {mt.tenMay}
+                      {boGhiChuNgoac(mt.tenMay)}
                     </h3>
                   </div>
                   <StatusBadge trangThai={mt.trangThai} />

@@ -991,10 +991,10 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         khoaLienKet: {
           maKhoa: 'PCNTT',
           tuKhoaPhong: 'thông tin',
-          tenHienThi: 'Kiosk Thông tin (CNTT)',
+          tenHienThi: 'Kiosk Thông tin',
           nhanNgan: 'Kiosk Thông tin',
           viTriMoTa: 'Sảnh chính · Cạnh Quầy Hướng dẫn',
-          tomTatPhong: 'Mini PC Kiosk tra cứu thông tin cạnh Quầy Hướng dẫn (Phòng CNTT quản lý)',
+          tomTatPhong: 'Mini PC Kiosk tra cứu thông tin cạnh Quầy Hướng dẫn',
         },
         daGiac: [
           [65.1, 36.6],
@@ -1013,10 +1013,10 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         khoaLienKet: {
           maKhoa: 'PCNTT',
           tuKhoaPhong: 'bốc số',
-          tenHienThi: 'Kiosk Bốc số thứ tự (CNTT)',
+          tenHienThi: 'Kiosk Bốc số thứ tự',
           nhanNgan: 'Kiosk Bốc số',
           viTriMoTa: 'Sảnh chính · Ngay cửa Lối vào chính',
-          tomTatPhong: 'Kiosk bốc số thứ tự tự động ngay cửa Lối vào chính (Phòng CNTT quản lý)',
+          tomTatPhong: 'Kiosk bốc số thứ tự tự động ngay cửa Lối vào chính',
         },
         daGiac: [
           [72.5, 40.12],
@@ -1035,10 +1035,10 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         khoaLienKet: {
           maKhoa: 'QTM',
           tuKhoaPhong: 'tầng 1',
-          tenHienThi: 'Quầy Thẩm mỹ (Tầng 1)',
+          tenHienThi: 'Quầy Thẩm mỹ',
           nhanNgan: 'Quầy Thẩm mỹ',
-          viTriMoTa: 'Sảnh chính · Bên trái thang bộ (Thang 5)',
-          tomTatPhong: 'Quầy tiếp nhận Trung tâm Thẩm mỹ đặt bên trái thang bộ (Thang 5) tại Sảnh chính Tầng 1 · 1 máy Linux',
+          viTriMoTa: 'Sảnh chính · Bên trái thang bộ',
+          tomTatPhong: 'Quầy tiếp nhận Trung tâm Thẩm mỹ đặt bên trái thang bộ tại Sảnh chính Tầng 1 · 1 máy Linux',
         },
         daGiac: [
           [51.6, 47.6],
@@ -1352,10 +1352,10 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         khoaLienKet: {
           maKhoa: 'PBGD',
           tuKhoaPhong: 'phó giám đốc',
-          tenHienThi: 'Ban Giám đốc (Cánh Phải)',
+          tenHienThi: 'Ban Giám đốc',
           nhanNgan: 'Ban GĐ',
           viTriMoTa: 'Cánh Phải · Đối diện Phòng Giám đốc',
-          tomTatPhong: 'Phòng làm việc Ban Giám đốc (T2-50, T2-51)',
+          tomTatPhong: 'Phòng làm việc Ban Giám đốc',
         },
         daGiac: [
           [89.25, 11.75],
@@ -1375,10 +1375,10 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         khoaLienKet: {
           maKhoa: 'PBGD',
           tuKhoaPhong: 'phó giám đốc',
-          tenHienThi: 'Phòng Phó Giám đốc (Cánh Phải)',
+          tenHienThi: 'Phòng Phó Giám đốc',
           nhanNgan: 'Phó GĐ',
           viTriMoTa: 'Cánh Phải · Sát Ban GĐ & Thang 3',
-          tomTatPhong: 'Phòng làm việc Phó Giám đốc (thuộc Ban Giám đốc)',
+          tomTatPhong: 'Phòng làm việc Phó Giám đốc',
         },
         daGiac: [
           [92.9, 11.75],
@@ -1474,7 +1474,7 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         khoaLienKet: {
           maKhoa: 'KK2',
           tuKhoaPhong: 'vip',
-          tenHienThi: 'Khu Khám Bệnh VIP (Phòng VIP 1–6)',
+          tenHienThi: 'Khu Khám Bệnh VIP',
           nhanNgan: 'Khu VIP',
           viTriMoTa: 'Cánh Phải · Mặt tiền Đông-Nam',
           tomTatPhong: 'Phòng VIP 1–6 · Tiếp tân & Khu chờ VIP',

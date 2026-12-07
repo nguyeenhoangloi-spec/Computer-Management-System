@@ -7,8 +7,7 @@ import {
   type TrangThaiTaiSan,
 } from '@qltsbv/types';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Boxes, Lock, Search } from '@/components/icons/qltsbv-icons';
-import Link from 'next/link';
+import { Boxes, Eye, Lock, Search } from '@/components/icons/qltsbv-icons';
 import { useState } from 'react';
 import { BaoVeTrang, ChucNangTheoQuyen } from '@/components/phan-quyen/bao-ve-quyen';
 import {
@@ -27,8 +26,9 @@ import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { TableActionIconButton } from '@/components/ui/table-action-button';
 import { ApiClientError, goiApi } from '@/lib/api-client';
-import { dinhDangNgay, dinhDangSo } from '@/lib/format';
+import { boGhiChuNgoac, dinhDangNgay, dinhDangSo } from '@/lib/format';
 import { xuLyEscOTimKiem } from '@/lib/keyboard-shortcuts';
 
 interface TaiSanRow {
@@ -73,6 +73,12 @@ function TatCaTaiSanNoiDung() {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
           <Input
             data-phim-tat-tim-kiem="true"
+            inputMode="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             className="pl-9"
             placeholder="Tìm mã tài sản, tên, serial, người sử dụng..."
             value={timKiem}
@@ -135,7 +141,7 @@ function TatCaTaiSanNoiDung() {
                   <DataTableTh>Người sử dụng</DataTableTh>
                   <DataTableTh>Hạn bảo hành</DataTableTh>
                   <DataTableTh>Tình trạng</DataTableTh>
-                  <DataTableTh className="text-right">Hồ sơ</DataTableTh>
+                  <DataTableTh className="w-[76px] text-right">Hồ sơ</DataTableTh>
                 </tr>
               </DataTableHead>
               <DataTableBody
@@ -143,61 +149,83 @@ function TatCaTaiSanNoiDung() {
                   query.isPlaceholderData ? 'opacity-65 transition-opacity duration-150' : undefined
                 }
               >
-                {query.data?.danhSach.map((ts) => (
-                  <DataTableRow key={ts.id}>
-                    <DataTableTd className="font-mono text-xs font-semibold text-[var(--primary)] whitespace-nowrap">
-                      {ts.maTaiSan}
-                    </DataTableTd>
-                    <DataTableTd className="font-medium">{ts.tenTaiSan}</DataTableTd>
-                    <DataTableTd className="text-xs text-[var(--text-secondary)] whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Boxes className="h-3.5 w-3.5 shrink-0" /> {ts.nhomTaiSan.tenNhom}
-                      </span>
-                    </DataTableTd>
-                    <DataTableTd>{ts.khoaPhong.tenKhoaPhong}</DataTableTd>
-                    <DataTableTd className="text-xs text-[var(--text-secondary)]">
-                      {ts.nguoiSuDung ?? '—'}
-                    </DataTableTd>
+                {query.data?.danhSach.map((ts) => {
+                  const tenTaiSanHienThi = boGhiChuNgoac(ts.tenTaiSan);
+                  const tenKhoaHienThi = boGhiChuNgoac(ts.khoaPhong.tenKhoaPhong);
+                  const nguoiSuDungHienThi = ts.nguoiSuDung
+                    ? boGhiChuNgoac(ts.nguoiSuDung)
+                    : '—';
+                  return (
+                    <DataTableRow key={ts.id}>
+                      <DataTableTd className="max-w-[180px] font-mono text-xs font-semibold text-[var(--primary)]">
+                        <span className="block truncate" title={ts.maTaiSan}>
+                          {ts.maTaiSan}
+                        </span>
+                      </DataTableTd>
+                      <DataTableTd className="min-w-[180px] max-w-[260px] font-medium">
+                        <p className="line-clamp-2 [overflow-wrap:anywhere]" title={tenTaiSanHienThi}>
+                          {tenTaiSanHienThi}
+                        </p>
+                      </DataTableTd>
+                      <DataTableTd className="max-w-[190px] text-xs text-[var(--text-secondary)]">
+                        <span className="flex min-w-0 items-center gap-1.5" title={ts.nhomTaiSan.tenNhom}>
+                          <Boxes className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">{ts.nhomTaiSan.tenNhom}</span>
+                        </span>
+                      </DataTableTd>
+                      <DataTableTd className="max-w-[220px]">
+                        <p className="line-clamp-2 [overflow-wrap:anywhere]" title={tenKhoaHienThi}>
+                          {tenKhoaHienThi}
+                        </p>
+                      </DataTableTd>
+                      <DataTableTd className="max-w-[180px] text-xs text-[var(--text-secondary)]">
+                        <span className="block truncate" title={nguoiSuDungHienThi}>
+                          {nguoiSuDungHienThi}
+                        </span>
+                      </DataTableTd>
                     <DataTableTd className="font-mono text-xs tabular-nums whitespace-nowrap">
                       {dinhDangNgay(ts.hanBaoHanh)}
                     </DataTableTd>
                     <DataTableTd className="whitespace-nowrap">
                       <StatusBadge trangThai={ts.trangThai} />
                     </DataTableTd>
-                    <DataTableTd className="text-right whitespace-nowrap">
-                      {ts.mayTinh ? (
-                        <ChucNangTheoQuyen
-                          quyen={MA_QUYEN.MAY_TINH_XEM}
-                          tenChucNang={`Xem hồ sơ máy tính ${ts.maTaiSan}`}
-                          renderKhiKhoa={(mo) => (
-                            <button
-                              type="button"
-                              onClick={mo}
-                              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] cursor-pointer"
-                            >
-                              <Lock className="h-3 w-3" /> Hồ sơ
-                            </button>
-                          )}
-                        >
-                          <Link
-                            href={`/may-tinh/${ts.mayTinh.id}`}
-                            className="rounded-full px-2.5 py-1 text-xs font-medium text-[var(--primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)]"
+                      <DataTableTd className="text-right whitespace-nowrap">
+                        {ts.mayTinh ? (
+                          <ChucNangTheoQuyen
+                            quyen={MA_QUYEN.MAY_TINH_XEM}
+                            tenChucNang={`Xem hồ sơ máy tính ${ts.maTaiSan}`}
+                            renderKhiKhoa={(mo) => (
+                              <TableActionIconButton
+                                onClick={mo}
+                                nhan={`Xem hồ sơ ${ts.maTaiSan} (Chưa được cấp quyền)`}
+                                tooltip="Chưa được cấp quyền xem hồ sơ"
+                                tone="muted"
+                                icon={<Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+                              />
+                            )}
                           >
-                            Xem hồ sơ
-                          </Link>
-                        </ChucNangTheoQuyen>
-                      ) : (
-                        <span className="text-[var(--text-muted)]">—</span>
-                      )}
-                    </DataTableTd>
+                            <TableActionIconButton
+                              href={`/may-tinh/${ts.mayTinh.id}`}
+                              nhan={`Xem hồ sơ ${tenTaiSanHienThi}`}
+                              tooltip="Xem hồ sơ"
+                              tone="primary"
+                              icon={<Eye className="h-4 w-4" aria-hidden="true" />}
+                            />
+                          </ChucNangTheoQuyen>
+                        ) : (
+                          <span className="text-[var(--text-muted)]">—</span>
+                        )}
+                      </DataTableTd>
                   </DataTableRow>
-                ))}
+                  );
+                })}
               </DataTableBody>
             </DataTable>
           </DataTableScroll>
           <DataTableFooter>
             <span className="tabular-nums text-[var(--text-secondary)]">
-              Trang {query.data?.trang} / {query.data?.tongTrang}
+              Trang {dinhDangSo(query.data?.trang ?? trang)} /{' '}
+              {dinhDangSo(query.data?.tongTrang ?? 1)}
             </span>
             <div className="flex items-center gap-2">
               <NavIconButton

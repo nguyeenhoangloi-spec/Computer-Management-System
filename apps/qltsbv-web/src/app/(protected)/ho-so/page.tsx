@@ -22,13 +22,13 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { NGUOI_DUNG_QUERY_KEY, useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
-import { dinhDangNgayGio } from '@/lib/format';
+import { dinhDangNgayGio, dinhDangSo } from '@/lib/format';
 import { moTaPhamVi } from '@/lib/phan-quyen';
 
 interface PhienItem {
@@ -213,44 +213,50 @@ function HoSoNoiDung() {
       >
         <TabsList>
           <TabsTrigger value="thong-tin">Thông tin</TabsTrigger>
-          <TabsTrigger value="quyen">Phân quyền ({nguoiDung.quyen.length})</TabsTrigger>
+          <TabsTrigger value="quyen">Phân quyền ({dinhDangSo(nguoiDung.quyen.length)})</TabsTrigger>
           <TabsTrigger value="mat-khau">Đổi mật khẩu</TabsTrigger>
           <TabsTrigger value="mfa">MFA / TOTP</TabsTrigger>
-          <TabsTrigger value="phien">Phiên ({phienQuery.data?.length ?? 0})</TabsTrigger>
+          <TabsTrigger value="phien">Phiên ({dinhDangSo(phienQuery.data?.length ?? 0)})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="thong-tin">
-          <div className="rounded-[var(--radius-12)] border border-[var(--border)] bg-[var(--bg-surface)] p-5 space-y-4">
+          <div className="mac-card min-w-0 overflow-hidden p-5 space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-[var(--text-muted)]">Họ và tên</p>
-                <p className="text-sm font-medium">{nguoiDung.hoTen}</p>
+                <p className="text-sm font-medium [overflow-wrap:anywhere]">{nguoiDung.hoTen}</p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-[var(--text-muted)]">Tên đăng nhập</p>
-                <p className="font-mono text-sm">{nguoiDung.tenDangNhap}</p>
+                <p className="font-mono text-sm [overflow-wrap:anywhere]">{nguoiDung.tenDangNhap}</p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-[var(--text-muted)]">Email nội bộ</p>
-                <p className="text-sm">{nguoiDung.email}</p>
+                <p className="text-sm [overflow-wrap:anywhere]">{nguoiDung.email}</p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-[var(--text-muted)]">Chức danh</p>
-                <p className="text-sm">{nguoiDung.chucDanh ?? '—'}</p>
+                <p className="text-sm [overflow-wrap:anywhere]">{nguoiDung.chucDanh ?? '—'}</p>
               </div>
             </div>
             <div className="border-t border-[var(--border)] pt-4">
               <p className="mb-2 text-xs font-medium text-[var(--text-secondary)]">Vai trò được cấp</p>
-              <div className="flex flex-wrap gap-2">
-                {nguoiDung.vaiTro.map((v) => (
-                  <span
-                    key={v.id}
-                    className="rounded-[var(--radius-4)] bg-[var(--primary-soft)] px-2.5 py-1 text-xs font-medium text-[var(--primary)]"
-                  >
-                    {v.tenVaiTro}
-                  </span>
-                ))}
-              </div>
+              {nguoiDung.vaiTro.length === 0 ? (
+                <p className="text-xs text-[var(--text-muted)]">
+                  Tài khoản chưa được gán vai trò nào.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {nguoiDung.vaiTro.map((v) => (
+                    <span
+                      key={v.id}
+                      className="max-w-full rounded-[var(--radius-4)] bg-[var(--primary-soft)] px-2.5 py-1 text-xs font-medium text-[var(--primary)] [overflow-wrap:anywhere]"
+                    >
+                      {v.tenVaiTro}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </TabsContent>
@@ -295,7 +301,7 @@ function HoSoNoiDung() {
             {nguoiDung.quyenRieng.length > 0 ? (
               <div className="rounded-[var(--radius-8)] bg-[var(--bg-subtle)] p-3.5 space-y-2">
                 <p className="text-xs font-semibold text-[var(--text-primary)]">
-                  Điều chỉnh quyền riêng cho tài khoản ({nguoiDung.quyenRieng.length})
+                  Điều chỉnh quyền riêng cho tài khoản ({dinhDangSo(nguoiDung.quyenRieng.length)})
                 </p>
                 <div className="space-y-1.5">
                   {nguoiDung.quyenRieng.map((qr) => (
@@ -303,7 +309,7 @@ function HoSoNoiDung() {
                       key={qr.quyenId}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
                     >
-                      <div className="min-w-0">
+                      <div className="min-w-0 [overflow-wrap:anywhere]">
                         <span className="font-mono font-semibold text-[var(--primary)]">
                           {qr.maQuyen}
                         </span>
@@ -405,11 +411,11 @@ function HoSoNoiDung() {
         </TabsContent>
 
         <TabsContent value="mfa">
-          <div className="rounded-[var(--radius-8)] border border-[var(--border)] bg-[var(--bg-surface)] p-5 space-y-4">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <ShieldCheck className="h-5 w-5 text-[var(--primary)]" />
-                <div>
+          <div className="mac-card p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex min-w-0 items-start gap-3">
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[var(--primary)]" />
+                <div className="min-w-0">
                   <p className="text-sm font-semibold">
                     Trạng thái MFA/TOTP: {nguoiDung.mfaDaBat ? 'Đang bật' : 'Chưa bật'}
                   </p>
@@ -433,22 +439,23 @@ function HoSoNoiDung() {
                   alt="Mã QR thiết lập MFA"
                   width={180}
                   height={180}
-                  className="rounded-[var(--radius-8)] border border-[var(--border)] bg-white p-2"
+                  className="shrink-0 rounded-[var(--radius-8)] border border-[var(--border)] bg-white p-2"
                 />
-                <div className="space-y-3">
+                <div className="min-w-0 space-y-3">
                   <p className="text-xs text-[var(--text-secondary)]">
                     Quét mã QR hoặc nhập khóa bí mật thủ công:
                   </p>
-                  <p className="rounded bg-[var(--bg-subtle)] px-3 py-1.5 font-mono text-xs select-all">
+                  <p className="break-all rounded bg-[var(--bg-subtle)] px-3 py-1.5 font-mono text-xs select-all">
                     {mfaSetup.secretThuCong}
                   </p>
                   <form
                     onSubmit={(e) => {
                       void mfaForm.handleSubmit(xacNhanMfa)(e);
                     }}
-                    className="flex gap-2"
+                    className="flex flex-wrap gap-2"
                   >
                     <Input
+                      kieuNhap="chu-so"
                       maxLength={6}
                       placeholder="Mã 6 số"
                       className="w-36 font-mono"
@@ -470,6 +477,7 @@ function HoSoNoiDung() {
                 className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-4"
               >
                 <Input
+                  kieuNhap="chu-so"
                   maxLength={6}
                   placeholder="Nhập mã 6 số để tắt MFA"
                   className="w-56 font-mono"
@@ -492,31 +500,39 @@ function HoSoNoiDung() {
                 thongDiep="Không thể tải danh sách phiên đăng nhập."
                 onThuLai={() => void phienQuery.refetch()}
               />
+            ) : (phienQuery.data ?? []).length === 0 ? (
+              <EmptyState
+                tieuDe="Chưa có phiên đăng nhập hoạt động"
+                moTa="Các phiên đăng nhập còn hiệu lực của tài khoản sẽ hiển thị tại đây để bạn theo dõi và thu hồi từ xa."
+              />
             ) : (
               (phienQuery.data ?? []).map((p) => (
                 <div
                   key={p.id}
-                  className="flex flex-col justify-between gap-3 rounded-[var(--radius-8)] border border-[var(--border)] bg-[var(--bg-surface)] p-4 sm:flex-row sm:items-center"
+                  className="mac-card flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
                 >
-                  <div className="flex items-start gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
                     <MonitorSmartphone className="mt-0.5 h-5 w-5 shrink-0 text-[var(--primary)]" />
-                    <div className="space-y-1 text-xs">
+                    <div className="min-w-0 space-y-1 text-xs">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="font-semibold text-[var(--text-primary)]">
+                        <p className="min-w-0 font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
                           {p.laPhienHienTai ? 'Phiên hiện tại' : 'Phiên khác'} · IP:{' '}
-                          <span className="font-mono">{p.diaChiIp ?? '—'}</span>
+                          <span className="font-mono [overflow-wrap:anywhere]">{p.diaChiIp ?? '—'}</span>
                         </p>
                         <span
                           className={
                             p.ghiNho
-                              ? 'rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-medium text-[var(--primary)]'
-                              : 'rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]'
+                              ? 'shrink-0 whitespace-nowrap rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-medium text-[var(--primary)]'
+                              : 'shrink-0 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]'
                           }
                         >
                           {p.ghiNho ? 'Ghi nhớ · 30 ngày' : 'Phiên tạm'}
                         </span>
                       </div>
-                      <p className="text-[var(--text-secondary)] line-clamp-1">
+                      <p
+                        title={p.userAgent ?? 'Trình duyệt nội bộ'}
+                        className="text-[var(--text-secondary)] line-clamp-1"
+                      >
                         {p.userAgent ?? 'Trình duyệt nội bộ'}
                       </p>
                       <p className="tabular-nums text-[var(--text-muted)]">
@@ -529,6 +545,7 @@ function HoSoNoiDung() {
                     type="button"
                     variant="outline"
                     size="sm"
+                    className="shrink-0 self-start sm:self-center"
                     disabled={thuHoiMutation.isPending}
                     onClick={() => setPhienCanThuHoi(p)}
                   >

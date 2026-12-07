@@ -14,7 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { goiApi } from '@/lib/api-client';
@@ -77,26 +77,47 @@ function NhomTaiSanNoiDung() {
         <Skeleton className="h-48 w-full" />
       ) : query.isError ? (
         <ErrorState thongDiep="Không thể tải nhóm tài sản." onThuLai={() => void query.refetch()} />
+      ) : (query.data ?? []).length === 0 ? (
+        <EmptyState
+          tieuDe="Chưa có nhóm tài sản"
+          moTa="Tạo nhóm tài sản đầu tiên để phân loại máy tính, thiết bị mạng và tài sản CNTT trong bệnh viện."
+          hanhDong={
+            <ChucNangTheoQuyen
+              quyen={MA_QUYEN.TAI_SAN_THEM}
+              tenChucNang="Thêm nhóm tài sản mới"
+              nhanKhiKhoa="Thêm nhóm"
+            >
+              <Button type="button" size="sm" onClick={() => setMoThem(true)}>
+                <Plus className="h-4 w-4" /> Thêm nhóm
+              </Button>
+            </ChucNangTheoQuyen>
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {(query.data ?? []).map((g) => (
             <div
               key={g.id}
-              className="rounded-[var(--radius-12)] border border-[var(--border)] bg-[var(--bg-surface)] p-4 space-y-2"
+              className="mac-card min-w-0 overflow-hidden p-4 space-y-2"
             >
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-semibold text-[var(--primary)]">
+              <div className="flex items-start justify-between gap-2">
+                <span
+                  title={g.maNhom}
+                  className="min-w-0 font-mono text-xs font-semibold text-[var(--primary)] [overflow-wrap:anywhere]"
+                >
                   {g.maNhom}
                 </span>
-                <span className="font-mono text-xs text-[var(--text-secondary)]">
+                <span className="shrink-0 whitespace-nowrap font-mono text-xs tabular-nums text-[var(--text-secondary)]">
                   {dinhDangSo(g._count.taiSan)} tài sản
                 </span>
               </div>
-              <p className="flex items-center gap-2 text-sm font-semibold">
-                <Boxes className="h-4 w-4 text-[var(--primary)]" />
-                {g.tenNhom}
+              <p className="flex items-start gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                <Boxes className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{g.tenNhom}</span>
               </p>
-              <p className="text-xs text-[var(--text-secondary)]">{g.moTa ?? 'Nhóm tài sản chuẩn hệ thống'}</p>
+              <p className="text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+                {g.moTa ?? 'Nhóm tài sản chuẩn hệ thống'}
+              </p>
             </div>
           ))}
         </div>
@@ -128,6 +149,8 @@ function NhomTaiSanNoiDung() {
                 <Input
                   id="nts-ma"
                   required
+                  kieuNhap="ma-dinh-danh"
+                  maxLength={32}
                   value={maNhom}
                   onChange={(e) => setMaNhom(e.target.value)}
                   placeholder="BO_LUU_DIEN"
@@ -138,6 +161,7 @@ function NhomTaiSanNoiDung() {
                 <Input
                   id="nts-ten"
                   required
+                  maxLength={120}
                   value={tenNhom}
                   onChange={(e) => setTenNhom(e.target.value)}
                   placeholder="Bộ lưu điện (UPS)"
@@ -146,6 +170,7 @@ function NhomTaiSanNoiDung() {
               <FormField nhan="Mô tả" htmlFor="nts-mota">
                 <Input
                   id="nts-mota"
+                  maxLength={300}
                   value={moTa}
                   onChange={(e) => setMoTa(e.target.value)}
                   placeholder="Mô tả ngắn (tùy chọn)"

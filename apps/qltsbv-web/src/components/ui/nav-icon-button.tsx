@@ -102,7 +102,7 @@ export function NavIconButton({
   }
 
   return (
-    <Tooltip.Root delayDuration={60} disableHoverableContent>
+    <Tooltip.Root disableHoverableContent>
       <Tooltip.Trigger asChild>{control}</Tooltip.Trigger>
       <Tooltip.Portal>
         <Tooltip.Content
@@ -113,7 +113,7 @@ export function NavIconButton({
         >
           <span className="truncate">{nhan}</span>
           {phimTat ? (
-            <kbd className="shrink-0 rounded-full bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none text-[var(--text-secondary)]">
+            <kbd className="shrink-0 rounded-full bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-xs font-semibold leading-none text-[var(--text-secondary)]">
               {phimTat}
             </kbd>
           ) : null}

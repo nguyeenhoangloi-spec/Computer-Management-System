@@ -75,8 +75,17 @@ export function FormField({
         <span className="block text-xs font-medium text-[var(--text-primary)]">{labelContent}</span>
       )}
       {children}
-      {loi ? (
-        <p id={loiId} role="alert" className="text-xs text-[var(--error)]">
+      {loiId ? (
+        <p
+          id={loiId}
+          role={loi ? 'alert' : undefined}
+          aria-live="polite"
+          className="min-h-[16px] text-xs leading-4 text-[var(--error)]"
+        >
+          {loi ?? ''}
+        </p>
+      ) : loi ? (
+        <p role="alert" className="text-xs leading-4 text-[var(--error)]">
           {loi}
         </p>
       ) : null}

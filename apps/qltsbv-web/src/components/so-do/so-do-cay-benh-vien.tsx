@@ -62,7 +62,7 @@ import { MacSegmentedControl } from '@/components/ui/segmented-control';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
-import { dinhDangSo } from '@/lib/format';
+import { boGhiChuNgoac, dinhDangSo } from '@/lib/format';
 import {
   coOverlayDangMo,
   dangNhapLieu,
@@ -247,9 +247,9 @@ export function SoDoCayBenhVien({
         tenTang:
           meta?.tenTangChuan ??
           (thuTu === THU_TU_KHU_NGOAI
-            ? 'Khu ngoài trời (Gần cổng)'
+            ? 'Khu ngoài trời'
             : thuTu === 0
-              ? 'Tầng Hầm (B)'
+              ? 'Tầng Hầm'
               : `Tầng ${thuTu}`),
         thuTu,
         khoaList: [],
@@ -276,7 +276,7 @@ export function SoDoCayBenhVien({
             const thuTuChuan = layThuTuTangChuan(kp.maKhoaPhong, tg.thuTu);
             const tenTangChuan =
               MO_TA_TANG_3D[thuTuChuan]?.tenTangChuan ??
-              (thuTuChuan === 0 ? 'Tầng Hầm (B)' : `Tầng ${thuTuChuan}`);
+              (thuTuChuan === 0 ? 'Tầng Hầm' : `Tầng ${thuTuChuan}`);
             const item: KhoaPhangTrongCay = {
               id: kp.id,
               maKhoaPhong: kp.maKhoaPhong,
@@ -594,7 +594,7 @@ export function SoDoCayBenhVien({
     if (mayChuaPhanPhong.length > 0) {
       result.push({
         id: 'chua-phan-phong',
-        tenPhong: 'Khu vực chung (chưa gán phòng)',
+        tenPhong: 'Khu vực chung',
         viTriMacDinhId: khoaHienTai.phongLamViec[0]?.viTri[0]?.id,
         mayTinh: mayChuaPhanPhong,
       });
@@ -854,11 +854,12 @@ export function SoDoCayBenhVien({
                       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
                         {tang.khoaList.map((kp) => {
                           const iconInfo = layIconKhoaPhong(kp.maKhoaPhong);
+                          const tenKhoaHienThi = boGhiChuNgoac(kp.tenKhoaPhong);
                           return (
                             <button
                               key={kp.id}
                               type="button"
-                              title={kp.tenKhoaPhong}
+                              title={tenKhoaHienThi}
                               onClick={() => chonKhoaPhong(kp.id)}
                               className="apple-store-card group flex min-h-[164px] min-w-0 flex-col items-center justify-between px-3 py-4 text-center sm:min-h-[178px] sm:px-4 sm:py-5 cursor-pointer"
                             >
@@ -874,7 +875,7 @@ export function SoDoCayBenhVien({
                               </span>
                               <div className="mt-3 flex min-h-[38px] w-full items-center justify-center">
                                 <p className="line-clamp-2 text-[13.5px] font-semibold leading-[1.35] tracking-[-0.012em] text-[var(--text-primary)]">
-                                  {kp.tenKhoaPhong}
+                                  {tenKhoaHienThi}
                                 </p>
                               </div>
                               <p className="mt-1.5 text-xs font-medium text-[var(--text-secondary)] tabular-nums">
@@ -933,13 +934,13 @@ export function SoDoCayBenhVien({
                   className="max-w-full sm:max-w-[260px]"
                   options={khoaCungTang.map((kp) => ({
                     value: kp.id,
-                    label: kp.tenKhoaPhong,
+                    label: boGhiChuNgoac(kp.tenKhoaPhong),
                     meta: `${kp.tongMayTinh}`,
                   }))}
                 />
               ) : (
                 <span className="truncate text-xs font-semibold text-[var(--text-primary)]">
-                  {khoaHienTai.tenKhoaPhong}
+                  {boGhiChuNgoac(khoaHienTai.tenKhoaPhong)}
                 </span>
               )}
             </div>
@@ -1011,7 +1012,7 @@ export function SoDoCayBenhVien({
                 ) : null}
                 <div className="min-w-0 flex-1">
                   <h2 className="text-lg sm:text-2xl font-semibold tracking-[-0.025em] leading-[1.2] text-[var(--text-primary)]">
-                    {khoaHienTai.tenKhoaPhong}
+                    {boGhiChuNgoac(khoaHienTai.tenKhoaPhong)}
                   </h2>
                   <p className="mt-0.5 text-xs font-medium text-[var(--text-secondary)] tabular-nums">
                     {khoaHienTai.phongLamViec.length} phòng · {dinhDangSo(tongMayHienCoTrongKhoa)} máy
@@ -1058,9 +1059,7 @@ export function SoDoCayBenhVien({
                   danhSach={[
                     { giaTri: 'tat-ca', nhan: 'Tất cả' },
                     ...khoaHienTai.phongLamViec.map((p) => {
-                      const tenNgan = (p.tenPhong.split('—')[0] ?? p.tenPhong)
-                        .replace(/\s*\([^)]*\)\s*/g, ' ')
-                        .trim();
+                      const tenNgan = boGhiChuNgoac(p.tenPhong.split('—')[0] ?? p.tenPhong);
                       return {
                         giaTri: p.id,
                         nhan: tenNgan || p.tenPhong,
@@ -1121,7 +1120,7 @@ export function SoDoCayBenhVien({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-baseline gap-2 min-w-0">
                       <h3 className="line-clamp-2 text-[15px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
-                        {phong.tenPhong.split('—')[0]?.trim() ?? phong.tenPhong}
+                        {boGhiChuNgoac(phong.tenPhong.split('—')[0] ?? phong.tenPhong)}
                       </h3>
                       <span className="shrink-0 whitespace-nowrap text-xs font-medium text-[var(--text-secondary)] tabular-nums">
                         {dinhDangSo(phong.mayTinh.length)} máy
@@ -1208,7 +1207,7 @@ export function SoDoCayBenhVien({
                             />
                             <div className={cn('min-w-0', boCucPhong === 'ngang' ? 'w-full' : 'flex-1')}>
                               <p className="truncate text-[13px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-                                {mt.tenMay}
+                                {boGhiChuNgoac(mt.tenMay)}
                               </p>
                               {boCucPhong === 'doc' ? (
                                 <p className="truncate text-xs text-[var(--text-muted)]">
@@ -1329,6 +1328,8 @@ export function SoDoCayBenhVien({
                 <Input
                   id="sd-ma-khoa"
                   required
+                  kieuNhap="ma-dinh-danh"
+                  maxLength={32}
                   value={maKhoaMoi}
                   onChange={(e) => setMaKhoaMoi(e.target.value)}
                   placeholder="VD: PKTYS"
@@ -1397,6 +1398,8 @@ export function SoDoCayBenhVien({
                 <Input
                   id="sd-ma-phong"
                   required
+                  kieuNhap="ma-dinh-danh"
+                  maxLength={32}
                   value={maPhongMoi}
                   onChange={(e) => setMaPhongMoi(e.target.value)}
                   placeholder="P-KKB-04"
