@@ -198,7 +198,7 @@ export function MacSelect({
                 }}
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
-                className="h-9 w-full rounded-[18px] bg-black/[0.045] pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-[box-shadow,background-color] duration-150 ease-[var(--ease-out)] focus-visible:shadow-[inset_0_0_0_2px_var(--ring-focus)] dark:bg-white/[0.07]"
+                className="h-9 w-full rounded-[18px] bg-[var(--bg-subtle)] pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-[box-shadow,background-color] duration-150 ease-[var(--ease-out)] focus-visible:shadow-[inset_0_0_0_2px_var(--ring-focus)]"
               />
             </div>
           ) : null}
@@ -251,7 +251,7 @@ export function MacSelect({
                         isSelected
                           ? 'bg-[var(--primary-soft)] font-semibold'
                           : isHighlighted
-                            ? 'bg-black/[0.055] dark:bg-white/[0.09]'
+                            ? 'bg-[var(--bg-subtle)]'
                             : 'bg-transparent',
                       )}
                     >

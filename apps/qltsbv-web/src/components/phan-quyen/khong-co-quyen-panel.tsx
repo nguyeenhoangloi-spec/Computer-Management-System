@@ -1,5 +1,6 @@
 'use client';
 
+import * as Tooltip from '@radix-ui/react-tooltip';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -99,17 +100,34 @@ export function KhongCoQuyenPanel({
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2 pt-0.5">
-          <Button type="button" variant="outline" size="sm" onClick={() => void xuLySaoChep()}>
-            {daSaoChep ? (
-              <>
-                <Check className="h-3.5 w-3.5" /> Đã sao chép
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" /> Sao chép gửi Admin
-              </>
-            )}
-          </Button>
+          <Tooltip.Root delayDuration={60} disableHoverableContent>
+            <Tooltip.Trigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="rounded-full"
+                aria-label={daSaoChep ? 'Đã sao chép gửi Admin' : 'Sao chép thông báo gửi Admin'}
+                onClick={() => void xuLySaoChep()}
+              >
+                {daSaoChep ? (
+                  <Check className="h-4 w-4 text-[var(--success)]" aria-hidden="true" />
+                ) : (
+                  <Copy className="h-4 w-4" aria-hidden="true" />
+                )}
+              </Button>
+            </Tooltip.Trigger>
+            <Tooltip.Portal>
+              <Tooltip.Content
+                side="top"
+                sideOffset={8}
+                collisionPadding={12}
+                className="mac-tooltip-content pointer-events-none z-[90] inline-flex max-w-[260px] items-center rounded-full bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-popover)] select-none"
+              >
+                {daSaoChep ? 'Đã sao chép' : 'Sao chép gửi Admin'}
+              </Tooltip.Content>
+            </Tooltip.Portal>
+          </Tooltip.Root>
           <Button type="button" variant="primary" size="sm" onClick={xuLyDongY}>
             Đồng ý
           </Button>

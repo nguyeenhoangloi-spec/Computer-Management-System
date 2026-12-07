@@ -527,7 +527,12 @@ export function layBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVe
             maChiaKhoaCad: p.includes('thông tin') ? 'Sảnh chính T1 (Quầy HD)' : 'Sảnh chính T1',
             maTuDienCad: p.includes('thông tin') ? 'LP-1F' : 'LP-1F.2',
           }
-        : THONG_TIN_CHIA_KHOA_VA_DIEN_DWG[maKhoaPhong];
+        : maKhoaPhong === 'QTM' && (p.includes('tầng 1') || p.includes('tiếp nhận'))
+          ? {
+              maChiaKhoaCad: 'Sảnh chính T1 (Sát Thang 5)',
+              maTuDienCad: 'LP-1F.2',
+            }
+          : THONG_TIN_CHIA_KHOA_VA_DIEN_DWG[maKhoaPhong];
   if (!dwgMeta) return banVe;
   return {
     ...banVe,
@@ -1152,8 +1157,8 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
     return {
       rw: 18,
       rd: 12,
-      trucCadPhong: 'Trục 10.5–11 · D–C (Tầng 2 · P. CNTT góc Khu VIP & P. Server kế bên)',
-      huongHanhLang: 'Phòng CNTT (cửa T2-137 từ góc Khu VIP nhìn vào) · Qua cửa EXIT là Phòng Server (T2-69, T2-70)',
+      trucCadPhong: 'Trục 10.5–11 · E–C (Tầng 2 · 1 P. Server sau vách kính & 1 P. CNTT thông suốt)',
+      huongHanhLang: '1 Phòng CNTT thông suốt (dãy bàn kỹ thuật, bàn sửa chữa & góc Phó phòng) ngăn vách kính với 1 Phòng Server phía Bắc',
       loaiSan: 'ky-thuat',
       vachNoiBo: [{ x1: 12.8, y1: 0.2, x2: 12.8, y2: 11.4, cao: 2.5, loai: 'kinh' }],
       cuaSo: [{ canh: 'bac', tu: 2.0, den: 11.6 }],
@@ -1329,12 +1334,12 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
     return taoKhuonVanPhongHanhChinh({ tenPhongNgan: 'Phòng Quản lý chất lượng', trucCad: 'Trục 11.4–11.7 · G–F (Tầng 2 · Dải Bắc)', prefixLan: 'T2.SW03', startPort: 40, soMay: 4 });
   }
   if (maKhoaPhong === 'PDD') {
-    return taoKhuonVanPhongHanhChinh({ tenPhongNgan: 'Phòng Điều dưỡng', trucCad: 'Trục 9.5–10 · G–F (Tầng 2 · Dải Bắc cạnh Trực lãnh đạo)', prefixLan: 'T2.SW03', startPort: 27, soMay: 3 });
+    return taoKhuonVanPhongHanhChinh({ tenPhongNgan: 'Phòng Điều dưỡng', trucCad: 'Trục 9–9.5 · G–F (Tầng 2 · Dải Bắc bên trái Trực lãnh đạo)', prefixLan: 'T2.SW03', startPort: 27, soMay: 3 });
   }
   if (maKhoaPhong === 'PCSKH') {
     if (p.includes('tiếp nhận')) {
       return {
-        rw: 14, rd: 10, trucCadPhong: 'Trục 10–10.5 · G–F (Tầng 2 · Dải Bắc · P. Chăm sóc khách hàng)', huongHanhLang: 'Dải Hành chính Bắc giữa P. Điều dưỡng & P. Phó GĐ · Khu tiếp nhận CSKH',
+        rw: 14, rd: 10, trucCadPhong: 'Trục 10–10.5 · G–F (Tầng 2 · Dải Bắc · P. Chăm sóc khách hàng)', huongHanhLang: 'Dải Hành chính Bắc kế Phòng Trực lãnh đạo · Khu tiếp nhận CSKH',
         loaiSan: 'gach-y-te', vachNoiBo: [{ x1: 3.4, y1: 5.4, x2: 10.6, y2: 5.4, cao: 1.12, loai: 'quay' }],
         cuaSo: [{ canh: 'bac', tu: 2.5, den: 11.5 }], cuaRaVao: [{ canh: 'tay', viTri: 7.4, rong: 1.5 }],
         noiThat: [{ loai: 'sofa', cx: 7.0, cy: 8.2, w: 3.6, d: 1.0 }, { loai: 'cay-xanh', cx: 1.4, cy: 1.4, w: 0.9, d: 0.9 }],
@@ -1651,16 +1656,41 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
     });
   }
 
-  // ================= TẦNG 7 — TRUNG TÂM THẨM MỸ DNC - LA RATIO & ĐƠN VỊ THẬN NHÂN TẠO =================
+  // ================= TẦNG 7 & TẦNG 1 — TRUNG TÂM THẨM MỸ DNC - LA RATIO & ĐƠN VỊ THẬN NHÂN TẠO =================
   if (maKhoaPhong === 'QTM') {
     if (p.includes('tầng 1') || p.includes('tiếp nhận')) {
       return {
-        rw: 14, rd: 10, trucCadPhong: 'Trục 13–15 · C–D (Quầy Tiếp nhận Thẩm mỹ)', huongHanhLang: 'Quầy lễ tân đón khách thẩm mỹ sang trọng',
-        loaiSan: 'go-lanh-dao', vachNoiBo: [{ x1: 3.6, y1: 5.4, x2: 10.4, y2: 5.4, cao: 1.12, loai: 'quay' }],
-        cuaSo: [{ canh: 'bac', tu: 2.4, den: 11.6 }], cuaRaVao: [{ canh: 'tay', viTri: 7.4, rong: 1.6 }],
-        noiThat: [{ loai: 'sofa', cx: 7.0, cy: 8.2, w: 3.6, d: 1.0 }, { loai: 'cay-xanh', cx: 1.4, cy: 1.4, w: 0.9, d: 0.9 }],
-        nhanKhu: [{ nhan: 'QUẦY ĐÓN TIẾP THẨM MỸ DNC - LA RATIO', x: 7.0, y: 1.6 }],
-        viTriMay: [{ x: 7.0, y: 4.3, w: 2.4, d: 1.15, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T7.SW02.01', moTaGocCad: 'Quầy lễ tân Thẩm mỹ · Hướng mặt về sảnh đón khách' }],
+        rw: 14,
+        rd: 10,
+        trucCadPhong: 'Trục 10–11 · B–A (Tầng 1 · Sảnh chính · Sát thang bộ Thang 5)',
+        huongHanhLang: 'Quầy tiếp nhận Thẩm mỹ đặt sát chân cầu thang bộ (Thang 5) tại Sảnh chính Tầng 1 · 1 máy Linux',
+        loaiSan: 'go-lanh-dao',
+        vachNoiBo: [
+          { x1: 3.4, y1: 0.4, x2: 3.4, y2: 6.4, cao: 2.4, loai: 'vach' },
+          { x1: 4.0, y1: 5.4, x2: 10.6, y2: 5.4, cao: 1.12, loai: 'quay' },
+        ],
+        cuaSo: [{ canh: 'bac', tu: 4.2, den: 12.0 }],
+        cuaRaVao: [{ canh: 'tay', viTri: 7.4, rong: 1.8 }],
+        noiThat: [
+          { loai: 'sofa', cx: 6.0, cy: 7.9, w: 3.4, d: 1.0 },
+          { loai: 'cay-xanh', cx: 12.4, cy: 1.6, w: 0.9, d: 0.9 },
+        ],
+        nhanKhu: [
+          { nhan: 'THANG BỘ (THANG 5)', x: 1.7, y: 8.4 },
+          { nhan: 'QUẦY THẨM MỸ · TẦNG 1', x: 10.6, y: 9.1 },
+        ],
+        viTriMay: [
+          {
+            x: 7.3,
+            y: 4.3,
+            w: 2.4,
+            d: 1.15,
+            huongQuay: 180,
+            kieuBan: 'quay',
+            congLanCad: 'T1.SW03.11',
+            moTaGocCad: 'Quầy tiếp nhận Thẩm mỹ Tầng 1 (máy Linux) · Sát thang bộ (Thang 5), hướng mặt về Sảnh chính',
+          },
+        ],
       };
     }
     return {
@@ -1733,7 +1763,7 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
     return {
       rw: 18,
       rd: 12.5,
-      trucCadPhong: laChuTich ? 'Trục 5–6 · E–D (Tầng 8 · Góc Tây · Phòng Chủ tịch HĐQT)' : 'Trục 9–11 · E–C (Tầng 8 · Khối Trung tâm · Ban Trợ lý & Phòng Họp HĐQT)',
+      trucCadPhong: laChuTich ? 'Trục 5–6 · E–D (Tầng 8 · Góc Tây · Phòng Chủ tịch HĐQT)' : 'Trục 8–9 · F–E (Tầng 8 · Cánh Tây Bắc · Ban Trợ lý & Phòng Họp HĐQT)',
       huongHanhLang: '1 phòng lãnh đạo thông suốt (không chia vách) · Bàn họp HĐQT & Khu tiếp khách sang trọng',
       loaiSan: 'go-lanh-dao',
       vachNoiBo: [],
@@ -1826,10 +1856,10 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
     };
   }
 
-  // ================= TẦNG 8 CÁNH TRÁI — KHOA Y HỌC CỔ TRUYỀN & PHCN (KPH) =================
+  // ================= TẦNG 8 CÁNH PHẢI — KHOA Y HỌC CỔ TRUYỀN & PHCN (KPH) =================
   if (maKhoaPhong === 'KPH') {
     return {
-      rw: 18, rd: 12, trucCadPhong: 'Trục 5–9 · F–C (Tầng 8 · Cánh Trái · Khoa YHCT & PHCN)', huongHanhLang: 'Quầy tiếp nhận phía trước · 2 phòng khám YHCT ngăn vách phía trong',
+      rw: 18, rd: 12, trucCadPhong: 'Trục 11–14 · E–C (Tầng 8 · Cánh Phải · Khoa YHCT & PHCN)', huongHanhLang: 'Quầy tiếp nhận phía trước · 2 phòng khám YHCT ngăn vách phía trong',
       loaiSan: 'gach-y-te',
       vachNoiBo: [
         { x1: 0.4, y1: 6.4, x2: 17.6, y2: 6.4, cao: 2.4, loai: 'vach' },

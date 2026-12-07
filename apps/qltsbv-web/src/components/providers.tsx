@@ -17,7 +17,7 @@ function DongBoCheDoKinh() {
 
   // Đồng bộ thanh địa chỉ / status bar di động (meta theme-color) khi đổi Sáng/Tối thủ công
   useEffect(() => {
-    const mauNen = resolvedTheme === 'dark' ? '#0b0b0d' : '#f2f3f6';
+    const mauNen = resolvedTheme === 'dark' ? '#0b0b0d' : '#f5f5f7';
     document.documentElement.style.colorScheme = resolvedTheme === 'dark' ? 'dark' : 'light';
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"][data-qltsbv-theme]');
     if (!meta) {

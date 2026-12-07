@@ -58,6 +58,7 @@ import {
 import type { CoSoTreeNode } from '@/components/so-do/so-do-cay-benh-vien';
 import {
   chongDeNhan2D,
+  dangKyTaiLogoBvdnc,
   timIdTaiDiem,
   tinhViTriNhanKhoa2D,
   tinhViTriNhanTang2D,
@@ -250,6 +251,7 @@ const BIET_DANH_KHOA: Record<string, readonly string[]> = {
   KNTH: ['ngoai tong hop', 'khoa ngoai'],
   DNTNT: ['than nhan tao', 'tnt', 'loc mau'],
   TDD: ['dinh duong'],
+  QTM: ['tham my', 'tham mi', 'la ratio', 'qtm', 'tttm', 'quay tham my', 'trung tam tham my'],
 };
 
 /** Chuyển mô tả vị trí từ dữ liệu bản vẽ CAD sang tiếng Việt tự nhiên, dễ hiểu */
@@ -319,8 +321,69 @@ function gioiHanPan(panX: number, panY: number, zoom: number, width: number, hei
   };
 }
 
-function taoDuLieuPopoverTang(tang: TangTrongMoHinh): DuLieuPopover3D {
+interface TomTatLocTangPopover {
+  soMay: number;
+  donVi: Array<{
+    tenHienThi: string;
+    viTriMoTa: string;
+    dv: {
+      dangSuDung: number;
+      dangSuaChua: number;
+      huHong: number;
+    };
+  }>;
+  mayTinh: Array<{
+    may: MayTinhListItem;
+    viTriNgan: string;
+  }>;
+}
+
+function taoDuLieuPopoverTang(
+  tang: TangTrongMoHinh,
+  locTang?: TomTatLocTangPopover | null,
+): DuLieuPopover3D {
   const meta = MO_TA_TANG_3D[tang.thuTu];
+
+  // Khi đang lọc cô lập 1 khoa/vị trí kiểu Google Maps: chỉ hiển thị đúng số máy & vị trí của khoa đang lọc trên tầng này!
+  if (locTang) {
+    const hasMay = locTang.mayTinh.length > 0;
+    const tongMayTinh = hasMay ? locTang.mayTinh.length : locTang.soMay;
+    const dangSuDung = hasMay
+      ? locTang.mayTinh.filter((m) => m.may.trangThai === TRANG_THAI_TAI_SAN.DANG_SU_DUNG).length
+      : Math.min(
+          tongMayTinh,
+          locTang.donVi.reduce((acc, d) => acc + d.dv.dangSuDung, 0),
+        );
+    const dangSuaChua = hasMay
+      ? locTang.mayTinh.filter((m) => m.may.trangThai === TRANG_THAI_TAI_SAN.DANG_SUA_CHUA).length
+      : 0;
+    const huHong = hasMay
+      ? locTang.mayTinh.filter((m) => m.may.trangThai === TRANG_THAI_TAI_SAN.HU_HONG).length
+      : 0;
+    const tenLoc = locTang.donVi.map((d) =>
+      locTang.donVi.length === 1 && d.viTriMoTa && !d.viTriMoTa.startsWith('Tầng ')
+        ? `${d.tenHienThi} (${d.viTriMoTa})`
+        : d.tenHienThi,
+    );
+    const tomTatDonVi =
+      tenLoc.length <= 3
+        ? tenLoc.join(' · ')
+        : `${tenLoc.slice(0, 3).join(' · ')} (+${tenLoc.length - 3} vị trí)`;
+    return {
+      loai: 'tang',
+      thuTu: tang.thuTu,
+      nhanNgan: meta?.nhanNgan ?? `T${tang.thuTu}`,
+      tenTang: tang.tenTang,
+      tongMayTinh,
+      dangSuDung,
+      dangSuaChua,
+      huHong,
+      soDonVi: locTang.donVi.length,
+      tomTatDonVi: tomTatDonVi || 'Vị trí đang lọc',
+      laDangLoc: true,
+    };
+  }
+
   const tenDonVi = tang.khoaList.map((k) => rutGonTenKhoa(k.tenKhoaPhong));
   let tomTatDonVi = '';
   if (tenDonVi.length > 0) {
@@ -347,8 +410,38 @@ function taoDuLieuPopoverTang(tang: TangTrongMoHinh): DuLieuPopover3D {
   };
 }
 
-function taoDuLieuPopoverKhoa(khoa: KhoaTrongMoHinh, viTriKhuVuc: string): DuLieuPopover3D {
+function taoDuLieuPopoverKhoa(
+  khoa: KhoaTrongMoHinh,
+  viTriKhuVuc: string,
+  locTang?: TomTatLocTangPopover | null,
+): DuLieuPopover3D {
   const tenPhong = khoa.phongLamViec.map((p) => p.tenPhong);
+  if (locTang) {
+    const hasMay = locTang.mayTinh.length > 0;
+    const tongMayTinh = hasMay ? locTang.mayTinh.length : locTang.soMay;
+    const dangSuDung = hasMay
+      ? locTang.mayTinh.filter((m) => m.may.trangThai === TRANG_THAI_TAI_SAN.DANG_SU_DUNG).length
+      : Math.min(tongMayTinh, khoa.dangSuDung);
+    const dangSuaChua = hasMay
+      ? locTang.mayTinh.filter((m) => m.may.trangThai === TRANG_THAI_TAI_SAN.DANG_SUA_CHUA).length
+      : 0;
+    const huHong = hasMay
+      ? locTang.mayTinh.filter((m) => m.may.trangThai === TRANG_THAI_TAI_SAN.HU_HONG).length
+      : 0;
+    return {
+      loai: 'khoa',
+      khoaId: khoa.id,
+      maKhoaPhong: khoa.maKhoaPhong,
+      tenKhoaPhong: khoa.tenKhoaPhong,
+      viTriKhuVuc,
+      tongMayTinh,
+      dangSuDung,
+      dangSuaChua,
+      huHong,
+      soPhong: 1,
+      tomTatPhong: locTang.donVi.map((d) => d.tenHienThi).join(' · ') || tenPhong.join(' · '),
+    };
+  }
   return {
     loai: 'khoa',
     khoaId: khoa.id,
@@ -499,8 +592,15 @@ export function MoHinhToaNha3D({
       setPopover3D((prev) => {
         if (prev && prev.dangMo && prev.data.loai === data.loai) {
           if (
-            (data.loai === 'tang' && prev.data.loai === 'tang' && prev.data.thuTu === data.thuTu) ||
-            (data.loai === 'khoa' && prev.data.loai === 'khoa' && prev.data.khoaId === data.khoaId) ||
+            (data.loai === 'tang' &&
+              prev.data.loai === 'tang' &&
+              prev.data.thuTu === data.thuTu &&
+              prev.data.laDangLoc === data.laDangLoc &&
+              prev.data.tongMayTinh === data.tongMayTinh) ||
+            (data.loai === 'khoa' &&
+              prev.data.loai === 'khoa' &&
+              prev.data.khoaId === data.khoaId &&
+              prev.data.tongMayTinh === data.tongMayTinh) ||
             (data.loai === 'may' && prev.data.loai === 'may' && prev.data.may.id === data.may.id)
           ) {
             return prev;
@@ -742,11 +842,18 @@ export function MoHinhToaNha3D({
 
   const tangHieuLucThuTu = useMemo<number | null>(() => {
     if (tangThuTuChon !== null && tangThuTuChon >= 0) return tangThuTuChon;
+    if (capXem === 'goc-phong' && khoaDangChon?.maKhoaPhong === 'QTM' && phongChonId) {
+      const pChon = khoaDangChon.phongLamViec.find((p) => p.id === phongChonId);
+      const pLower = pChon?.tenPhong.toLowerCase() ?? '';
+      if (pLower.includes('tầng 1') || pLower.includes('tiếp nhận')) {
+        return 1;
+      }
+    }
     if (capXem !== 'toa-nha' && khoaDangChon && khoaDangChon.thuTuTang >= 0) {
       return khoaDangChon.thuTuTang;
     }
     return null;
-  }, [tangThuTuChon, capXem, khoaDangChon]);
+  }, [tangThuTuChon, capXem, khoaDangChon, phongChonId]);
 
   const tangDangChon = useMemo(
     () =>
@@ -959,8 +1066,12 @@ export function MoHinhToaNha3D({
 
   const tangNoiBatSet = useMemo(() => {
     const s = new Set(khoaLoc3DResolved.cacTangCuaKhoa.map((t) => t.thuTu));
-    // Phòng CNTT quản lý thêm cụm Kiosk Bốc số ở Sảnh chính Tầng 1 -> làm nổi bật cả T1 & T2 trên tòa nhà!
-    if (khoaLoc3DResolved.donViThuocKhoa.some((d) => d.maKhoaPhong === 'PCNTT')) {
+    // Phòng CNTT (Kiosk T1 + Phòng IT T2) và Trung tâm Thẩm mỹ (Quầy sát thang bộ T1 + Trung tâm T7) bố trí liên tầng -> cô lập đủ cả 2 tầng!
+    if (
+      khoaLoc3DResolved.donViThuocKhoa.some(
+        (d) => d.maKhoaPhong === 'PCNTT' || d.maKhoaPhong === 'QTM',
+      )
+    ) {
       s.add(1);
     }
     return s;
@@ -1125,6 +1236,65 @@ export function MoHinhToaNha3D({
         continue;
       }
 
+      if (dv.maKhoaPhong === 'QTM') {
+        const phongT1 = kp3D?.phongLamViec.find((p) => {
+          const n = p.tenPhong.toLowerCase();
+          return n.includes('tầng 1') || n.includes('tiếp nhận');
+        });
+        const phongT7 = kp3D?.phongLamViec.find((p) => p.id !== phongT1?.id);
+        const mayT1 = mayCuaDv.filter((m) => {
+          const n = `${m.tenMay} ${m.tenPhong ?? ''}`.toLowerCase();
+          return (
+            (phongT1 && m.phongLamViecId === phongT1.id) ||
+            n.includes('tầng 1') ||
+            n.includes('tiếp nhận') ||
+            m.hostname.toLowerCase().includes('qtn')
+          );
+        });
+        const mayT1Ids = new Set(mayT1.map((m) => m.id));
+        const mayT7 = mayCuaDv.filter((m) => !mayT1Ids.has(m.id));
+        const soMayT1 = hasLoadedMachines ? mayT1.length : (phongT1?.soMayTheoCay ?? 1);
+        const soMayT7 = hasLoadedMachines ? mayT7.length : Math.max(0, dv.tongMayTinh - soMayT1);
+
+        // Tầng 1: Quầy tiếp nhận Thẩm mỹ đặt sát thang bộ (Thang 5) — 1 máy Linux
+        const f1 = ensureFloor(1);
+        f1.soMay += soMayT1;
+        f1.donVi.push({
+          id: `${dv.id}:quay-t1`,
+          tenHienThi: 'Quầy Thẩm mỹ',
+          viTriMoTa: 'Sảnh chính · Sát thang bộ (Thang 5)',
+          soMay: soMayT1,
+          dv,
+          kp3D,
+          phongMacDinhId: phongT1?.id ?? null,
+        });
+        for (const m of mayT1) {
+          f1.mayTinh.push({
+            may: m,
+            viTriNgan: m.heDieuHanh
+              ? `Quầy sát thang bộ T1 · ${m.heDieuHanh}`
+              : 'Quầy sát thang bộ T1',
+          });
+        }
+
+        // Tầng 7: Trung tâm Thẩm mỹ DNC - La Ratio (3 máy)
+        const f7 = ensureFloor(7);
+        f7.soMay += soMayT7;
+        f7.donVi.push({
+          id: dv.id,
+          tenHienThi: 'Trung tâm Thẩm mỹ',
+          viTriMoTa: 'Cánh Trái · Thẩm mỹ DNC - La Ratio',
+          soMay: soMayT7,
+          dv,
+          kp3D,
+          phongMacDinhId: phongT7?.id ?? null,
+        });
+        for (const m of mayT7) {
+          f7.mayTinh.push({ may: m, viTriNgan: 'Trung tâm Thẩm mỹ · Tầng 7' });
+        }
+        continue;
+      }
+
       const thuTu = kp3D?.thuTuTang ?? layThuTuTangDonVi(dv);
       const f = ensureFloor(thuTu);
       const soMayDv = hasLoadedMachines ? mayCuaDv.length : dv.tongMayTinh;
@@ -1147,6 +1317,8 @@ export function MoHinhToaNha3D({
     for (const item of list) {
       if (item.thuTu === 1 && maKhoaLocSet?.has('PCNTT') && maKhoaLocSet.size === 1) {
         item.nhanCalloutLoc = 'Kiosk Bốc số & Thông tin';
+      } else if (item.thuTu === 1 && maKhoaLocSet?.has('QTM') && maKhoaLocSet.size === 1) {
+        item.nhanCalloutLoc = 'Quầy Thẩm mỹ · Sát thang bộ';
       } else if (item.donVi.length === 1) {
         item.nhanCalloutLoc = item.donVi[0].tenHienThi;
       } else {
@@ -1203,11 +1375,8 @@ export function MoHinhToaNha3D({
       norm === 'b' ||
       norm === 't0' ||
       norm === '0' ||
-      norm === 'ham' ||
-      norm === 'tang ham' ||
       norm === 'tang 0' ||
-      norm.includes('tang ham') ||
-      norm.includes('ham');
+      /^(?:tang\s+)?ham(?:\s*\(?b\)?)?$/.test(norm);
 
     if (isBasementQuery) {
       const ham = danhSachTang.find((t) => t.thuTu === 0);
@@ -1347,7 +1516,9 @@ export function MoHinhToaNha3D({
           const tomTatTang =
             k.maKhoaPhong === 'PCNTT'
               ? 'T1 (Kiosk) · T2 (Phòng CNTT)'
-              : dinhDangTenTangDayDu(thuTu);
+              : k.maKhoaPhong === 'QTM'
+                ? 'T1 (Quầy sát thang bộ) · T7 (Trung tâm)'
+                : dinhDangTenTangDayDu(thuTu);
           khoaMatches.push({
             score:
               maNorm === norm || exactAlias
@@ -1980,6 +2151,14 @@ export function MoHinhToaNha3D({
   }, [stageNode, anPopover3DNgay, khoiChayVongLapMuot]);
 
   useEffect(() => {
+    return dangKyTaiLogoBvdnc(() => {
+      if (rafIdRef.current === null) {
+        veKhungHienTai(false);
+      }
+    });
+  }, [veKhungHienTai]);
+
+  useEffect(() => {
     return () => {
       if (rafIdRef.current !== null) {
         window.cancelAnimationFrame(rafIdRef.current);
@@ -2089,11 +2268,16 @@ export function MoHinhToaNha3D({
           : khoa.thuTuTang >= 0
             ? khoa.thuTuTang
             : null;
-      // Khi bấm trực tiếp Phòng CNTT trên Tầng 2 (không qua Kiosk T1): mặc định mở tab Phòng Điều hành & Kỹ thuật CNTT trên T2
+      // Khi bấm trực tiếp Phòng CNTT trên T2 hoặc Trung tâm Thẩm mỹ trên T7: mặc định mở đúng phòng chính của tầng đó
       const phongMacDinh =
         !phongId && !mayId && khoa.maKhoaPhong === 'PCNTT'
           ? (khoa.phongLamViec.find((p) => !p.tenPhong.toLowerCase().includes('kiosk'))?.id ?? null)
-          : (phongId ?? null);
+          : !phongId && !mayId && khoa.maKhoaPhong === 'QTM'
+            ? (khoa.phongLamViec.find((p) => {
+                const n = p.tenPhong.toLowerCase();
+                return !n.includes('tầng 1') && !n.includes('tiếp nhận');
+              })?.id ?? null)
+            : (phongId ?? null);
       if (tangHienThi !== null) {
         setTangThuTuChon(tangHienThi);
       }
@@ -2124,9 +2308,15 @@ export function MoHinhToaNha3D({
           ? nextPhongId === 'pcntt-kiosk-boc-so' || nextPhongId === 'pcntt-kiosk-thong-tin'
             ? 1
             : 2
-          : khoaDangChon && khoaDangChon.thuTuTang >= 0
-            ? khoaDangChon.thuTuTang
-            : tangThuTuChon;
+          : khoaDangChon?.maKhoaPhong === 'QTM'
+            ? (() => {
+                const pChon = khoaDangChon.phongLamViec.find((p) => p.id === nextPhongId);
+                const n = pChon?.tenPhong.toLowerCase() ?? '';
+                return n.includes('tầng 1') || n.includes('tiếp nhận') ? 1 : 7;
+              })()
+            : khoaDangChon && khoaDangChon.thuTuTang >= 0
+              ? khoaDangChon.thuTuTang
+              : tangThuTuChon;
       if (typeof tangTab === 'number' && tangTab >= 0) {
         setTangThuTuChon(tangTab);
       }
@@ -2253,6 +2443,12 @@ export function MoHinhToaNha3D({
           return;
         }
         vaoGocPhong(khoa, null, may.id, 2);
+        return;
+      }
+      if (khoa.maKhoaPhong === 'QTM') {
+        const n = `${may.tenMay} ${may.tenPhong ?? ''}`.toLowerCase();
+        const laTang1 = n.includes('tầng 1') || n.includes('tiếp nhận') || may.hostname.toLowerCase().includes('qtn');
+        vaoGocPhong(khoa, may.phongLamViecId, may.id, laTang1 ? 1 : 7);
         return;
       }
       vaoGocPhong(khoa, may.phongLamViecId, may.id);
@@ -2473,7 +2669,10 @@ export function MoHinhToaNha3D({
           setTangHoverThuTu(next);
           if (next !== null) {
             const tg = danhSachTang.find((t) => t.thuTu === next);
-            if (tg) moPopover3D(taoDuLieuPopoverTang(tg));
+            if (tg) {
+              const locTang = tangNoiBatSet.size > 0 ? tomTatLocTheoTangMap.get(tg.thuTu) : null;
+              moPopover3D(taoDuLieuPopoverTang(tg, locTang));
+            }
           } else {
             datHenAnPopover3D();
           }
@@ -2507,8 +2706,18 @@ export function MoHinhToaNha3D({
             const kp = tangDangChon.khoaList.find((k) => k.id === next);
             if (kp) {
               const slot = layViTriKhoaTrenSan3D(kp.maKhoaPhong, 0, tangDangChon.khoaList.length);
+              const locKhoaTrenTang =
+                maKhoaLocSet &&
+                ((kp.maKhoaPhong === 'PCNTT' && tangDangChon.thuTu === 2) ||
+                  (kp.maKhoaPhong === 'QTM' && tangDangChon.thuTu === 7))
+                  ? tomTatLocTheoTangMap.get(tangDangChon.thuTu)
+                  : null;
               moPopover3D(
-                taoDuLieuPopoverKhoa(kp, `${tangDangChon.tenTang} · ${NHAN_KHU_VUC_DE_HIEU[slot.khuVuc]}`),
+                taoDuLieuPopoverKhoa(
+                  kp,
+                  `${tangDangChon.tenTang} · ${NHAN_KHU_VUC_DE_HIEU[slot.khuVuc]}`,
+                  locKhoaTrenTang,
+                ),
               );
             }
           }
@@ -3092,9 +3301,14 @@ export function MoHinhToaNha3D({
                         kpMay?.maKhoaPhong === 'PCNTT' &&
                         (tenLower.includes('bốc số') || tenLower.includes('thông tin'))
                           ? 'T1'
-                          : kpMay
-                            ? dinhDangNhanTangNgan(kpMay.thuTuTang)
-                            : null;
+                          : kpMay?.maKhoaPhong === 'QTM' &&
+                              (tenLower.includes('tầng 1') ||
+                                tenLower.includes('tiếp nhận') ||
+                                (may.tenPhong ?? '').toLowerCase().includes('tầng 1'))
+                            ? 'T1'
+                            : kpMay
+                              ? dinhDangNhanTangNgan(kpMay.thuTuTang)
+                              : null;
                       return (
                         <button
                           key={may.id}
@@ -3464,7 +3678,7 @@ export function MoHinhToaNha3D({
                     onMouseEnter={() => {
                       if (laAnBoiLoc) return;
                       setTangHoverThuTu(tang.thuTu);
-                      moPopover3D(taoDuLieuPopoverTang(tang));
+                      moPopover3D(taoDuLieuPopoverTang(tang, tomTatLoc));
                     }}
                     onMouseLeave={() => {
                       setTangHoverThuTu(null);
@@ -3473,7 +3687,7 @@ export function MoHinhToaNha3D({
                     onFocus={() => {
                       if (laAnBoiLoc) return;
                       setTangHoverThuTu(tang.thuTu);
-                      moPopover3D(taoDuLieuPopoverTang(tang), true);
+                      moPopover3D(taoDuLieuPopoverTang(tang, tomTatLoc), true);
                     }}
                     onBlur={() => {
                       setTangHoverThuTu(null);
@@ -3631,8 +3845,10 @@ export function MoHinhToaNha3D({
                     ? (NHAN_NGAN_TANG_DONG[khoa.maKhoaPhong] ?? rutGonTenKhoa(khoa.tenKhoaPhong))
                     : rutGonTenKhoa(khoa.tenKhoaPhong);
                 const soMayPill =
-                  laDangCachLy && khoa.maKhoaPhong === 'PCNTT' && tangDangChon.thuTu === 2
-                    ? (tomTatLocTheoTangMap.get(2)?.soMay ?? khoa.tongMayTinh)
+                  laDangCachLy &&
+                  ((khoa.maKhoaPhong === 'PCNTT' && tangDangChon.thuTu === 2) ||
+                    (khoa.maKhoaPhong === 'QTM' && tangDangChon.thuTu === 7))
+                    ? (tomTatLocTheoTangMap.get(tangDangChon.thuTu)?.soMay ?? khoa.tongMayTinh)
                     : khoa.tongMayTinh;
                 const slot = layViTriKhoaTrenSan3D(
                   khoa.maKhoaPhong,
@@ -3650,7 +3866,13 @@ export function MoHinhToaNha3D({
                     type="button"
                     onMouseEnter={() => {
                       setKhoaHoverId(khoa.id);
-                      moPopover3D(taoDuLieuPopoverKhoa(khoa, viTriKhuVuc));
+                      const locKhoaTrenTang =
+                        laDangCachLy &&
+                        ((khoa.maKhoaPhong === 'PCNTT' && tangDangChon.thuTu === 2) ||
+                          (khoa.maKhoaPhong === 'QTM' && tangDangChon.thuTu === 7))
+                          ? tomTatLocTheoTangMap.get(tangDangChon.thuTu)
+                          : null;
+                      moPopover3D(taoDuLieuPopoverKhoa(khoa, viTriKhuVuc, locKhoaTrenTang));
                     }}
                     onMouseLeave={() => {
                       setKhoaHoverId(null);
@@ -3658,7 +3880,13 @@ export function MoHinhToaNha3D({
                     }}
                     onFocus={() => {
                       setKhoaHoverId(khoa.id);
-                      moPopover3D(taoDuLieuPopoverKhoa(khoa, viTriKhuVuc), true);
+                      const locKhoaTrenTang =
+                        laDangCachLy &&
+                        ((khoa.maKhoaPhong === 'PCNTT' && tangDangChon.thuTu === 2) ||
+                          (khoa.maKhoaPhong === 'QTM' && tangDangChon.thuTu === 7))
+                          ? tomTatLocTheoTangMap.get(tangDangChon.thuTu)
+                          : null;
+                      moPopover3D(taoDuLieuPopoverKhoa(khoa, viTriKhuVuc, locKhoaTrenTang), true);
                     }}
                     onBlur={() => {
                       setKhoaHoverId(null);
@@ -4617,8 +4845,10 @@ export function MoHinhToaNha3D({
                   const isHover = khoaHoverId === kp.id;
                   const khopLocKhoa = Boolean(khoaLocIdSet?.has(kp.id));
                   const soMayHienThi =
-                    maKhoaLocSet && kp.maKhoaPhong === 'PCNTT' && tangDangChon.thuTu === 2
-                      ? (tomTatLocTheoTangMap.get(2)?.soMay ?? kp.tongMayTinh)
+                    maKhoaLocSet &&
+                    ((kp.maKhoaPhong === 'PCNTT' && tangDangChon.thuTu === 2) ||
+                      (kp.maKhoaPhong === 'QTM' && tangDangChon.thuTu === 7))
+                      ? (tomTatLocTheoTangMap.get(tangDangChon.thuTu)?.soMay ?? kp.tongMayTinh)
                       : kp.tongMayTinh;
                   return (
                     <button
@@ -4864,12 +5094,16 @@ export function MoHinhToaNha3D({
                               (phongHieuLuc?.tenPhong.toLowerCase().includes('bốc số') ||
                                 phongHieuLuc?.tenPhong.toLowerCase().includes('kiosk'))
                             ? 'Tầng 1 · Sảnh chính (Ngay cửa Lối vào chính)'
-                            : [
-                                khoaDangChon.tenTang,
-                                viTriKhoaHienTai ? NHAN_KHU_VUC_DE_HIEU[viTriKhoaHienTai.khuVuc] : null,
-                              ]
-                                .filter(Boolean)
-                                .join(' · ')}
+                            : khoaDangChon.maKhoaPhong === 'QTM' &&
+                                (phongHieuLuc?.tenPhong.toLowerCase().includes('tầng 1') ||
+                                  phongHieuLuc?.tenPhong.toLowerCase().includes('tiếp nhận'))
+                              ? 'Tầng 1 · Sảnh chính (Quầy sát thang bộ · Thang 5)'
+                              : [
+                                  khoaDangChon.tenTang,
+                                  viTriKhoaHienTai ? NHAN_KHU_VUC_DE_HIEU[viTriKhoaHienTai.khuVuc] : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
                     </p>
                     <p className="pl-5 leading-snug">
                       Ổ mạng:{' '}

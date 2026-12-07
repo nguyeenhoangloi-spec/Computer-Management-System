@@ -1020,7 +1020,7 @@ export function KhungUngDung({
               }
             }}
           >
-            <div className="flex items-center gap-2.5 rounded-full bg-black/[0.045] px-4 pr-12 transition-[box-shadow,background-color] duration-200 ease-[var(--ease-apple)] focus-within:bg-black/[0.06] focus-within:ring-2 focus-within:ring-[color-mix(in_srgb,var(--primary)_45%,transparent)] dark:bg-white/[0.06] dark:focus-within:bg-white/[0.08]">
+            <div className="flex items-center gap-2.5 rounded-full bg-[var(--bg-subtle)] px-4 pr-12 transition-[box-shadow,background-color] duration-200 ease-[var(--ease-apple)] focus-within:bg-[var(--bg-subtle-hover)] focus-within:ring-2 focus-within:ring-[color-mix(in_srgb,var(--primary)_45%,transparent)]">
               <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
               <input
                 autoFocus

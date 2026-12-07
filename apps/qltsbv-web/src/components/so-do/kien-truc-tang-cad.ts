@@ -169,7 +169,7 @@ export interface HinhHocSanTangCad {
   /** Chi tiết cảnh quan/công cộng cố định (sảnh chờ, cây sân thượng, mái đón...) */
   chiTietCongCong: ChiTietNoiThat3D[];
   /** Nhãn không gian kiến trúc vẽ trực tiếp trên mặt sàn (Công viên, Hội trường, Khu Kỹ thuật...) */
-  nhanKhuVucSan?: Array<{ nhan: string; x: number; y: number }>;
+  nhanKhuVucSan?: Array<{ nhan: string; x: number; y: number; neoX?: number; neoY?: number }>;
   /** Các vùng khoa phòng thực tế nằm trên tầng này (key = maKhoaPhong) */
   vungKhoa: Record<string, VungKhoaKienTruc>;
 }
@@ -794,7 +794,6 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
       { loai: 'ghe-cho', x: 23.0, y: 24.2, w: 11.0, h: 1.8 },
       { loai: 'ghe-cho', x: 37.5, y: 24.2, w: 11.0, h: 1.8 },
       { loai: 'ghe-cho', x: 66.2, y: 33.2, w: 10.6, h: 1.8 },
-      { loai: 'ghe-cho', x: 52.0, y: 48.2, w: 5.6, h: 1.8 },
     ],
     nhanKhuVucSan: [
       { nhan: 'P. MDF · HỌP', x: 68.2, y: 8.4 },
@@ -1030,6 +1029,28 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         phongCon: [{ nhan: 'Kiosk bốc số thứ tự', x: 75.4, y: 39.2 }],
         noiThat: [{ loai: 'kiosk-boc-so', x: 74.3, y: 38.0, w: 2.2, h: 2.4, goc: -45 }],
       },
+      // QUẦY TIẾP NHẬN THẨM MỸ TẦNG 1 (TRUNG TÂM THẨM MỸ — QTM): Đặt ngay bên trái cầu thang bộ Thang 5 tại Sảnh chính Tầng 1 (1 máy Linux TTTM-QTN1)
+      QTM_T1: {
+        maKhoaPhong: 'QTM_T1',
+        khoaLienKet: {
+          maKhoa: 'QTM',
+          tuKhoaPhong: 'tầng 1',
+          tenHienThi: 'Quầy Thẩm mỹ (Tầng 1)',
+          nhanNgan: 'Quầy Thẩm mỹ',
+          viTriMoTa: 'Sảnh chính · Bên trái thang bộ (Thang 5)',
+          tomTatPhong: 'Quầy tiếp nhận Trung tâm Thẩm mỹ đặt bên trái thang bộ (Thang 5) tại Sảnh chính Tầng 1 · 1 máy Linux',
+        },
+        daGiac: [
+          [51.6, 47.6],
+          [57.9, 47.6],
+          [57.9, 51.8],
+          [51.6, 51.8],
+        ],
+        tamNhan: [54.75, 49.7],
+        nhomMau: 'tiep-don',
+        phongCon: [{ nhan: 'Quầy tiếp nhận Thẩm mỹ (Bên trái thang bộ)', x: 54.75, y: 49.7 }],
+        noiThat: [{ loai: 'quay-le-tan', x: 52.1, y: 48.5, w: 5.2, h: 1.7 }],
+      },
     },
   },
 
@@ -1096,8 +1117,8 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
     chiTietCongCong: [
       // Quầy Tiếp (TIẾP TÂN) ngay giữa cửa Phòng Server và vách kính Phòng KHTH (khớp ảnh thực tế)
       { loai: 'quay-le-tan', x: 66.85, y: 20.8, w: 2.45, h: 1.35 },
-      // Bàn trực Phòng Trực lãnh đạo (ô T2-12, bên trái Phòng Điều dưỡng)
-      { loai: 'ban-lab', x: 52.35, y: 6.6, w: 2.0, h: 1.8 },
+      // Bàn trực Phòng Trực lãnh đạo (ô bên phải Phòng Điều dưỡng, sát CSKH)
+      { loai: 'ban-lab', x: 55.4, y: 6.6, w: 2.3, h: 1.8 },
     ],
     vungKhoa: {
       // KHOA XÉT NGHIỆM: 100% DWG khoét sạch Thang 1, VS. Nữ/Nam (17.15..20.3), Thông tầng & Lô-gia (20.3..22.55)
@@ -1159,29 +1180,32 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           { loai: 'ban-lab', x: 9.2, y: 49.6, w: 2.6, h: 1.5 },
         ],
       },
-      // TRUNG TÂM NHA KHOA: Sát tường 25.70..44.50 kèm 2 P. Tiểu phẫu nhô dưới Trục D (khóa T2-65/66)
+      // TRUNG TÂM NHA KHOA: Sát tường 25.70..54.80 (mở rộng đủ dãy phòng nha tới sát hành lang dọc Trung tâm) + 2 P. Tiểu phẫu nhô dưới Trục D (khóa T2-65/66)
       KRH: {
         maKhoaPhong: 'KRH',
         daGiac: [
           [25.7, 20.65],
-          [44.5, 20.65],
-          [44.5, 27.65],
+          [54.8, 20.65],
+          [54.8, 27.65],
           [41.55, 27.65],
           [41.55, 30.3],
           [33.85, 30.3],
           [33.85, 27.65],
           [25.7, 27.65],
         ],
-        tamNhan: [35.2, 24.6],
+        tamNhan: [40.6, 25.8],
         nhomMau: 'lam-sang',
         phongCon: [
           { nhan: 'Labo Răng giả · X-Quang', x: 29.8, y: 24.4 },
           { nhan: 'P. Nha · Tiểu phẫu', x: 38.8, y: 26.8 },
+          { nhan: 'Khu điều trị Nha khoa', x: 49.6, y: 24.4 },
         ],
         noiThat: [
           { loai: 'ban-lab', x: 26.2, y: 25.0, w: 5.4, h: 1.8 },
           { loai: 'ghe-nha', x: 35.0, y: 24.6, w: 2.6, h: 1.5 },
           { loai: 'ghe-nha', x: 39.6, y: 24.6, w: 2.6, h: 1.5 },
+          { loai: 'ghe-nha', x: 46.1, y: 24.6, w: 2.4, h: 1.5 },
+          { loai: 'ghe-nha', x: 52.1, y: 24.6, w: 2.4, h: 1.5 },
         ],
       },
       // KHU KHÁM 2: Bám sát tường P. VIP, P. Khám 1–2, 9–18, Tiếp nhận & Kho (né sạch cụm WC Nữ/Nam 33.65..42.45)
@@ -1209,18 +1233,18 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           { loai: 'ban-lab', x: 49.2, y: 49.6, w: 2.6, h: 1.5 },
         ],
       },
-      // PHÒNG ĐIỀU DƯỠNG: Dải Bắc Tầng 2 giữa P. Trực lãnh đạo (T2-12) & CSKH (54.88..58.20 × 5.15..9.70, khóa T2-13)
+      // PHÒNG ĐIỀU DƯỠNG: Dải Bắc Tầng 2 ngay bên trái P. Trực lãnh đạo (51.95..54.78 × 5.15..9.70)
       PDD: {
         maKhoaPhong: 'PDD',
         daGiac: [
-          [54.88, 5.15],
-          [58.2, 5.15],
-          [58.2, 9.7],
-          [54.88, 9.7],
+          [51.95, 5.15],
+          [54.78, 5.15],
+          [54.78, 9.7],
+          [51.95, 9.7],
         ],
-        tamNhan: [56.54, 7.45],
+        tamNhan: [53.36, 7.45],
         nhomMau: 'hanh-chinh',
-        noiThat: [{ loai: 'ban-lab', x: 55.4, y: 6.6, w: 2.3, h: 1.8 }],
+        noiThat: [{ loai: 'ban-lab', x: 52.35, y: 6.6, w: 2.0, h: 1.8 }],
       },
       // PHÒNG CHĂM SÓC KHÁCH HÀNG (cskh): Dải Bắc Tầng 2 kế Phòng Điều dưỡng (58.30..61.70 × 5.15..9.70, khóa T2-14)
       PCSKH: {
@@ -1235,28 +1259,7 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         nhomMau: 'tiep-don',
         noiThat: [{ loai: 'ban-lab', x: 58.85, y: 6.6, w: 2.3, h: 1.8 }],
       },
-      // PHÒNG PHÓ GIÁM ĐỐC (Phó GĐ): Dải Bắc Tầng 2 kế CSKH (61.85..65.10 × 5.15..9.70, khóa T2-15) liên kết sang Ban Giám đốc
-      PHOGD: {
-        maKhoaPhong: 'PHOGD',
-        khoaLienKet: {
-          maKhoa: 'PBGD',
-          tuKhoaPhong: 'phó giám đốc',
-          tenHienThi: 'Phòng Phó Giám đốc (Dải Bắc)',
-          nhanNgan: 'Phó GĐ',
-          viTriMoTa: 'Dải Hành chính Bắc · Giữa CSKH & PTDV',
-          tomTatPhong: 'Phòng làm việc Phó Giám đốc (thuộc Ban Giám đốc)',
-        },
-        daGiac: [
-          [61.85, 5.15],
-          [65.1, 5.15],
-          [65.1, 9.7],
-          [61.85, 9.7],
-        ],
-        tamNhan: [63.48, 7.45],
-        nhomMau: 'hanh-chinh',
-        noiThat: [{ loai: 'ban-hop', x: 62.35, y: 6.4, w: 2.2, h: 2.0 }],
-      },
-      // PHÒNG PHÁT TRIỂN DỊCH VỤ (PTDV): 1 phòng Dải Bắc Tầng 2 giữa Phó GĐ & Chất lượng (65.25..68.25 × 5.15..9.70, khóa T2-16)
+      // PHÒNG PHÁT TRIỂN DỊCH VỤ (PTDV): 1 phòng Dải Bắc Tầng 2 giữa phòng trống & Chất lượng (65.25..68.25 × 5.15..9.70, khóa T2-16)
       PKHDV: {
         maKhoaPhong: 'PKHDV',
         daGiac: [
@@ -1343,26 +1346,51 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           { loai: 'quay-le-tan', x: 83.2, y: 15.5, w: 2.2, h: 1.9 },
         ],
       },
-      // BAN GIÁM ĐỐC (PHÍA BẮC HÀNH LANG ĐÔNG): Ô đối diện Phòng Giám đốc (89.25..92.80 × 11.75..18.05, khóa T2-50/51)
+      // BAN GIÁM ĐỐC (PHÍA BẮC HÀNH LANG ĐÔNG): Ô đối diện Phòng Giám đốc (89.25..92.80 × 11.75..18.05, khoét gọn WC góc 91.1..92.8, khóa T2-50/51)
       BGDDONG: {
         maKhoaPhong: 'BGDDONG',
         khoaLienKet: {
           maKhoa: 'PBGD',
           tuKhoaPhong: 'phó giám đốc',
-          tenHienThi: 'Ban Giám đốc (P. Phó GĐ Đông)',
+          tenHienThi: 'Ban Giám đốc (Cánh Phải)',
           nhanNgan: 'Ban GĐ',
           viTriMoTa: 'Cánh Phải · Đối diện Phòng Giám đốc',
-          tomTatPhong: 'Phòng làm việc Ban Giám đốc / Phó Giám đốc (T2-50, T2-51)',
+          tomTatPhong: 'Phòng làm việc Ban Giám đốc (T2-50, T2-51)',
         },
         daGiac: [
           [89.25, 11.75],
           [92.8, 11.75],
-          [92.8, 18.05],
+          [92.8, 16.3],
+          [91.1, 16.3],
+          [91.1, 18.05],
           [89.25, 18.05],
         ],
-        tamNhan: [91.02, 14.5],
+        tamNhan: [90.95, 14.3],
         nhomMau: 'hanh-chinh',
         noiThat: [{ loai: 'ban-hop', x: 89.8, y: 12.9, w: 2.2, h: 2.6 }],
+      },
+      // PHÒNG PHÓ GIÁM ĐỐC (Phó GĐ): Sát bên phải Ban GĐ phía Đông, cạnh Thang 3 (92.90..96.25 × 11.75..18.05, khoét gọn WC góc 92.9..94.45)
+      PHOGD: {
+        maKhoaPhong: 'PHOGD',
+        khoaLienKet: {
+          maKhoa: 'PBGD',
+          tuKhoaPhong: 'phó giám đốc',
+          tenHienThi: 'Phòng Phó Giám đốc (Cánh Phải)',
+          nhanNgan: 'Phó GĐ',
+          viTriMoTa: 'Cánh Phải · Sát Ban GĐ & Thang 3',
+          tomTatPhong: 'Phòng làm việc Phó Giám đốc (thuộc Ban Giám đốc)',
+        },
+        daGiac: [
+          [92.9, 11.75],
+          [96.25, 11.75],
+          [96.25, 18.05],
+          [94.45, 18.05],
+          [94.45, 16.3],
+          [92.9, 16.3],
+        ],
+        tamNhan: [94.55, 14.3],
+        nhomMau: 'hanh-chinh',
+        noiThat: [{ loai: 'ban-hop', x: 93.45, y: 12.9, w: 2.2, h: 2.6 }],
       },
       // PHÒNG TRUYỀN THÔNG (P TRUYỀN THÔNG): Sát bên trái Phòng CNTT/Server (58.10..61.60 × 20.65..27.60, khóa T2-67/68)
       PTT: {
@@ -1378,7 +1406,7 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         phongCon: [{ nhan: 'P. Truyền thông', x: 59.85, y: 24.15 }],
         noiThat: [{ loai: 'ban-lab', x: 58.6, y: 22.8, w: 2.4, h: 2.8 }],
       },
-      // PHÒNG CÔNG NGHỆ THÔNG TIN (IT) & PHÒNG SERVER: Thực tế ô P. Chuẩn bị góc Khu VIP (63.0..65.15 × 27.65..31.75, khóa T2-137) là P. CNTT, qua cửa EXIT là Phòng Server (61.7..65.15 × 20.65..27.65, khóa T2-69/70); né sạch VS Nam/Nữ & Khu VIP
+      // PHÒNG CÔNG NGHỆ THÔNG TIN (IT) & PHÒNG SERVER: 1 Phòng Server phía Bắc (61.7..65.15 × 20.65..24.31) sau vách kính, phần còn lại phía Nam gộp thông suốt thành 1 Phòng CNTT chữ L (24.31..31.75)
       PCNTT: {
         maKhoaPhong: 'PCNTT',
         daGiac: [
@@ -1389,16 +1417,19 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           [63.0, 27.65],
           [61.7, 27.65],
         ],
-        tamNhan: [63.5, 25.8],
+        tamNhan: [63.5, 26.8],
         nhomMau: 'ky-thuat',
         phongCon: [
-          { nhan: 'P. Server (T2-69/70)', x: 63.45, y: 23.8 },
-          { nhan: 'P. CNTT (T2-137)', x: 64.1, y: 29.8 },
+          { nhan: 'P. Server', x: 63.45, y: 22.45 },
+          { nhan: 'P. CNTT', x: 63.7, y: 28.2 },
         ],
         noiThat: [
+          // 1 Phòng Server duy nhất phía Bắc (61.7..65.15 × 20.65..24.31)
           { loai: 'tu-server', x: 62.1, y: 21.5, w: 2.5, h: 1.7 },
-          { loai: 'tu-server', x: 62.1, y: 24.9, w: 2.5, h: 1.7 },
-          { loai: 'ban-lab', x: 63.3, y: 28.5, w: 1.5, h: 2.5 },
+          // 1 Phòng CNTT thông suốt phía Nam (dãy bàn IT sát tường Tây, bàn kỹ thuật sát cửa Đông & 2 bàn Phó phòng dải sâu)
+          { loai: 'ban-lab', x: 61.95, y: 24.75, w: 1.15, h: 2.55 },
+          { loai: 'ban-lab', x: 63.65, y: 24.85, w: 1.25, h: 1.65 },
+          { loai: 'ban-lab', x: 63.7, y: 27.6, w: 1.2, h: 3.4 },
         ],
       },
       // PHÒNG KẾ HOẠCH TỔNG HỢP: Thực tế nằm ngay sát Quầy Tiếp (vách kính 69.55..73.55 × 20.65..27.60, khóa T2-74) cạnh Ban Giám đốc
@@ -1476,7 +1507,7 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
       },
     },
     nhanKhuVucSan: [
-      { nhan: 'TRỰC LÃNH ĐẠO', x: 53.36, y: 7.45 },
+      { nhan: 'TRỰC LÃNH ĐẠO', x: 50.5, y: -1.6, neoX: 56.54, neoY: 7.45 },
       { nhan: 'PHÒNG HỌP', x: 78.4, y: 26.2 },
       { nhan: 'THÔNG TẦNG', x: 65.8, y: 44.0 },
     ],
@@ -1920,46 +1951,45 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
       ...taoVachDwgTheoTang(8, 2.18, 0.22),
     ],
     chiTietCongCong: [
-      { loai: 'ban-hop', x: 75.5, y: 14.0, w: 5.4, h: 2.8 },
-      { loai: 'ban-hop', x: 84.0, y: 14.0, w: 5.4, h: 2.8 },
+      // Khu Đào tạo · Họp (Dải Bắc Cánh Tây sát Thang 1, Trục 5–7)
+      { loai: 'ban-hop', x: 21.8, y: 13.8, w: 4.8, h: 2.8 },
+      { loai: 'ban-hop', x: 28.2, y: 13.8, w: 5.0, h: 2.8 },
+      { loai: 'ban-hop', x: 34.7, y: 13.8, w: 4.8, h: 2.8 },
+      // Phòng Truyền thống (Khối Trung tâm Tầng 8, Trục 9–11 · E–C)
+      { loai: 'ban-hop', x: 54.2, y: 22.6, w: 8.2, h: 2.6 },
+      { loai: 'ban-hop', x: 54.0, y: 31.2, w: 8.6, h: 3.4 },
     ],
     nhanKhuVucSan: [
-      { nhan: 'KHU ĐÀO TẠO · HỌP', x: 82.0, y: 15.2 },
-      { nhan: 'P. KHO LƯU TRỮ HSBA', x: 69.4, y: 37.2 },
+      { nhan: 'KHU ĐÀO TẠO · HỌP', x: 26.6, y: 15.2 },
+      { nhan: 'PHÒNG TRUYỀN THỐNG', x: 58.3, y: 34.4 },
     ],
     vungKhoa: {
-      // KHOA YHCT & PHCN: Cánh Trái Tầng 8 bám sát mũi chữ V + P. Kỹ thuật, chừa chuẩn ô CTY (20.45..27.10, 20.70..27.65)
+      // KHOA YHCT & PHCN: Cánh chéo Phải (Đông-Nam) Tầng 8 bám chuẩn mũi chữ V (64.85..82.80 × 20.65..41.35)
       KPH: {
         maKhoaPhong: 'KPH',
         daGiac: [
-          [20.45, 11.75],
-          [51.35, 11.75],
-          [51.35, 20.65],
-          [52.0, 20.65],
-          [52.0, 37.2],
-          [51.48, 37.2],
-          [47.74, 41.35],
-          [46.78, 41.35],
-          [46.78, 40.92],
-          [33.6, 27.65],
-          [27.25, 27.65],
-          [27.25, 20.55],
-          [20.45, 20.55],
+          [64.85, 20.65],
+          [82.8, 20.65],
+          [82.8, 27.65],
+          [69.85, 40.92],
+          [69.85, 41.35],
+          [68.95, 41.35],
+          [65.17, 37.2],
+          [64.85, 37.2],
         ],
-        tamNhan: [35.8, 15.8],
+        tamNhan: [74.2, 26.8],
         nhomMau: 'lam-sang',
         phongCon: [
-          { nhan: 'Khu điều trị YHCT', x: 35.2, y: 15.0 },
-          { nhan: 'P. Hành chánh · Họp', x: 49.0, y: 24.0 },
+          { nhan: 'P. Hành chánh · Quầy trực', x: 67.6, y: 24.4 },
+          { nhan: 'Khu điều trị YHCT · PHCN', x: 72.6, y: 29.2 },
         ],
         noiThat: [
-          { loai: 'giuong-benh', x: 22.0, y: 14.0, w: 3.2, h: 1.6 },
-          { loai: 'giuong-benh', x: 29.2, y: 14.0, w: 3.2, h: 1.6 },
-          { loai: 'giuong-benh', x: 36.6, y: 14.0, w: 3.2, h: 1.6 },
-          { loai: 'ban-lab', x: 44.0, y: 14.2, w: 4.4, h: 2.0 },
-          { loai: 'quay-le-tan', x: 40.6, y: 22.8, w: 4.2, h: 1.7 },
-          { loai: 'giuong-benh', x: 37.8, y: 30.2, w: 2.8, h: 1.5, goc: 45 },
-          { loai: 'giuong-benh', x: 41.6, y: 34.0, w: 2.8, h: 1.5, goc: 45 },
+          { loai: 'ban-lab', x: 65.8, y: 21.8, w: 3.2, h: 1.6 },
+          { loai: 'ban-lab', x: 65.8, y: 25.0, w: 3.2, h: 1.6 },
+          { loai: 'quay-le-tan', x: 71.2, y: 22.4, w: 4.4, h: 1.7 },
+          { loai: 'giuong-benh', x: 75.5, y: 30.1, w: 3.0, h: 1.6, goc: -45 },
+          { loai: 'giuong-benh', x: 71.7, y: 33.9, w: 3.0, h: 1.6, goc: -45 },
+          { loai: 'giuong-benh', x: 68.4, y: 37.2, w: 2.8, h: 1.5, goc: -45 },
         ],
       },
       // CHỦ TỊCH HỘI ĐỒNG QUẢN TRỊ / HỘI ĐỒNG TRƯỜNG: Sát tường 20.45..27.10 × 20.70..27.65 (khóa T8-24, không nhô hành lang!)
@@ -1976,25 +2006,19 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         phongCon: [{ nhan: 'P. Chủ tịch HĐQT (T8-24)', x: 23.8, y: 24.2 }],
         noiThat: [{ loai: 'ban-hop', x: 21.8, y: 22.8, w: 4.0, h: 2.6 }],
       },
-      // BAN TRỢ LÝ CẤP CAO & PHÒNG HỌP HĐQT: Sát tường 53.55..63.08 × 20.70..37.90 (4 P. Giảng viên + P. Họp lớn, khóa T8-35..50)
+      // BAN TRỢ LÝ CẤP CAO & PHÒNG HỌP HĐQT: Cánh Tây Bắc sát lõi thang máy trung tâm (Trục 8–9 · 40.20..51.35 × 11.75..18.05)
       BTLCC: {
         maKhoaPhong: 'BTLCC',
         daGiac: [
-          [53.55, 20.7],
-          [63.08, 20.7],
-          [63.08, 37.9],
-          [53.55, 37.9],
+          [40.2, 11.75],
+          [51.35, 11.75],
+          [51.35, 18.05],
+          [40.2, 18.05],
         ],
-        tamNhan: [58.3, 29.5],
+        tamNhan: [48.2, 14.5],
         nhomMau: 'hanh-chinh',
-        phongCon: [
-          { nhan: 'Ban Trợ lý · Giảng viên', x: 58.3, y: 24.2 },
-          { nhan: 'P. Họp HĐQT · HL', x: 58.3, y: 32.8 },
-        ],
-        noiThat: [
-          { loai: 'ban-hop', x: 54.2, y: 22.6, w: 8.2, h: 2.6 },
-          { loai: 'ban-hop', x: 54.0, y: 31.2, w: 8.6, h: 3.4 },
-        ],
+        phongCon: [{ nhan: 'Ban Trợ lý · P. Họp HĐQT', x: 45.6, y: 14.9 }],
+        noiThat: [{ loai: 'ban-hop', x: 41.4, y: 13.5, w: 6.8, h: 2.8 }],
       },
     },
   },

@@ -19,6 +19,8 @@ export type DuLieuPopover3D =
       huHong: number;
       soDonVi: number;
       tomTatDonVi: string;
+      /** true khi đang lọc cô lập 1 khoa/vị trí trên mô hình 3D */
+      laDangLoc?: boolean;
     }
   | {
       loai: 'khoa';
@@ -134,6 +136,7 @@ export function PopoverThongTin3D({
               <div className="min-w-0">
                 <span className="block font-mono text-xs font-semibold text-[var(--primary)]">
                   {duLieu.nhanNgan}
+                  {duLieu.laDangLoc ? ' · Đang lọc' : ''}
                 </span>
                 <h3 className="mt-0.5 truncate text-sm font-semibold leading-snug">
                   {duLieu.tenTang}
@@ -161,7 +164,9 @@ export function PopoverThongTin3D({
               </div>
               <div className="col-span-2 min-w-0">
                 <span className="block text-xs text-[var(--text-muted)]">
-                  Đơn vị ({dinhDangSo(duLieu.soDonVi)})
+                  {duLieu.laDangLoc
+                    ? `Vị trí đang lọc (${dinhDangSo(duLieu.soDonVi)})`
+                    : `Đơn vị (${dinhDangSo(duLieu.soDonVi)})`}
                 </span>
                 <span className="mt-0.5 line-clamp-2 text-xs font-medium leading-snug text-[var(--text-primary)]">
                   {duLieu.tomTatDonVi}
