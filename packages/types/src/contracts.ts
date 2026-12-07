@@ -1,4 +1,7 @@
 import type {
+  CheDoHienThiKhongCoQuyen,
+  CheDoMatKhauKhoiTao,
+  CheDoQuyenRieng,
   KetQuaNhatKy,
   LoaiMayTinh,
   LoaiOCung,
@@ -37,6 +40,65 @@ export interface KhoaPhongTomTat {
   tenKhoaPhong: string;
 }
 
+export interface CoSoTomTat {
+  id: string;
+  maCoSo: string;
+  tenCoSo: string;
+}
+
+export interface QuyenRiengItem {
+  quyenId: string;
+  maQuyen: string;
+  tenQuyen: string;
+  nhomQuyen: string;
+  cheDo: CheDoQuyenRieng;
+  lyDo: string | null;
+  ngayCapNhat: string;
+}
+
+export interface ChiTietTuChoiQuyen {
+  loaiTuChoi: 'THIEU_QUYEN' | 'PHAM_VI_DU_LIEU' | 'BUOC_DOI_MAT_KHAU' | 'CHUA_CAU_HINH_QUYEN';
+  quyenYeuCau?: string[];
+  quyenThieu?: Array<{
+    maQuyen: string;
+    tenQuyen: string;
+    nhomQuyen: string;
+    tenNhomQuyen: string;
+  }>;
+  duongDanApi?: string;
+  phuongThuc?: string;
+  tenChucNang?: string;
+  phamViHienTai?: PhamViDuLieu;
+  khoaPhongPhamVi?: string[];
+  coSoPhamVi?: string[];
+  doiTuongBiChan?: string;
+  taiKhoan?: {
+    id: string;
+    tenDangNhap: string;
+    hoTen: string;
+    vaiTro: Array<{ maVaiTro: string; tenVaiTro: string }>;
+  };
+  duongDanQuanTriVaiTro?: string;
+  duongDanQuanTriNguoiDung?: string;
+  thoiDiem?: string;
+}
+
+export interface PhieuBanGiaoTaiKhoan {
+  id: string;
+  tenDangNhap: string;
+  hoTen: string;
+  email: string;
+  chucDanh: string | null;
+  matKhauKhoiTao: string;
+  cheDoMatKhau: CheDoMatKhauKhoiTao;
+  buocDoiMatKhau: boolean;
+  phamViDuLieu: PhamViDuLieu;
+  vaiTro: Array<{ id: string; maVaiTro: string; tenVaiTro: string }>;
+  khoaPhongPhamVi: KhoaPhongTomTat[];
+  coSoPhamVi: CoSoTomTat[];
+  thoiDiemTao: string;
+}
+
 export interface NguoiDungHienTai {
   id: string;
   tenDangNhap: string;
@@ -44,10 +106,15 @@ export interface NguoiDungHienTai {
   email: string;
   chucDanh: string | null;
   mfaDaBat: boolean;
+  buocDoiMatKhau: boolean;
+  cheDoHienThiKhongCoQuyen: CheDoHienThiKhongCoQuyen;
   phamViDuLieu: PhamViDuLieu;
   vaiTro: Array<{ id: string; maVaiTro: string; tenVaiTro: string }>;
   quyen: string[];
+  quyenTuVaiTro: string[];
+  quyenRieng: QuyenRiengItem[];
   khoaPhongPhamVi: KhoaPhongTomTat[];
+  coSoPhamVi: CoSoTomTat[];
 }
 
 export interface OCungDto {

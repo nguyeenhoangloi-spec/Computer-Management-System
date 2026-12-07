@@ -7,10 +7,20 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { KetQuaNhatKy } from '@prisma/client';
-import type { NguoiDungHienTai, PhamViDuLieu } from '@qltsbv/types';
+import {
+  KHOA_CAU_HINH_PHAN_QUYEN,
+  type CheDoHienThiKhongCoQuyen,
+  type CheDoQuyenRieng,
+  type NguoiDungHienTai,
+  type PhamViDuLieu,
+} from '@qltsbv/types';
 import { randomUUID } from 'node:crypto';
 import { authenticator } from 'otplib';
 import { AuditLogService } from '../../common/audit/audit-log.service';
+import {
+  chuanHoaCheDoHienThi,
+  tinhQuyenHieuLuc,
+} from '../../common/guards/phan-quyen-effective.helper';
 import { EncryptionService } from '../../common/security/encryption.service';
 import { PasswordService } from '../../common/security/password.service';
 import { XacThucRepository } from './xac-thuc.repository';
@@ -49,11 +59,24 @@ export class XacThucService {
     return s;
   }
 
-  private mapNguoiDung(user: NonNullable<Awaited<ReturnType<XacThucRepository['timNguoiDungTheoId']>>>): NguoiDungHienTai {
-    const quyenSet = new Set<string>();
-    const vaiTro = user.vaiTro.map((uv) => {
+  private async layCheDoHienThiKhongCoQuyen(): Promise<CheDoHienThiKhongCoQuyen> {
+    if (typeof this.repo.layGiaTriCauHinhChuoi !== 'function') {
+      return chuanHoaCheDoHienThi(null);
+    }
+    const raw = await this.repo.layGiaTriCauHinhChuoi(
+      KHOA_CAU_HINH_PHAN_QUYEN.CHE_DO_HIEN_THI_KHONG_CO_QUYEN,
+    );
+    return chuanHoaCheDoHienThi(raw);
+  }
+
+  private mapNguoiDung(
+    user: NonNullable<Awaited<ReturnType<XacThucRepository['timNguoiDungTheoId']>>>,
+    cheDoHienThiKhongCoQuyen: CheDoHienThiKhongCoQuyen,
+  ): NguoiDungHienTai {
+    const quyenTuVaiTroSet = new Set<string>();
+    const vaiTro = (user.vaiTro ?? []).map((uv) => {
       for (const vq of uv.vaiTro.quyen) {
-        quyenSet.add(vq.quyen.maQuyen);
+        quyenTuVaiTroSet.add(vq.quyen.maQuyen);
       }
       return {
         id: uv.vaiTro.id,
@@ -62,9 +85,27 @@ export class XacThucService {
       };
     });
 
-    const khoaPhongPhamVi = user.phamViKhoaPhong
+    const quyenRieng = (user.quyenRieng ?? []).map((qr) => ({
+      quyenId: qr.quyenId,
+      maQuyen: qr.quyen.maQuyen,
+      tenQuyen: qr.quyen.tenQuyen,
+      nhomQuyen: qr.quyen.nhomQuyen,
+      cheDo: qr.cheDo as CheDoQuyenRieng,
+      lyDo: qr.lyDo ?? null,
+      ngayCapNhat:
+        qr.ngayCapNhat instanceof Date ? qr.ngayCapNhat.toISOString() : String(qr.ngayCapNhat),
+    }));
+
+    const quyen = tinhQuyenHieuLuc(quyenTuVaiTroSet, quyenRieng);
+
+    const khoaPhongPhamVi = (user.phamViKhoaPhong ?? [])
       .map((pv) => pv.khoaPhong)
       .filter((k): k is { id: string; maKhoaPhong: string; tenKhoaPhong: string } => Boolean(k));
+
+    const coSoMap = new Map<string, { id: string; maCoSo: string; tenCoSo: string }>();
+    for (const pv of user.phamViKhoaPhong ?? []) {
+      if (pv.coSo) coSoMap.set(pv.coSo.id, pv.coSo);
+    }
 
     return {
       id: user.id,
@@ -73,10 +114,15 @@ export class XacThucService {
       email: user.email,
       chucDanh: user.chucDanh,
       mfaDaBat: user.mfaDaBat,
+      buocDoiMatKhau: Boolean(user.buocDoiMatKhau),
+      cheDoHienThiKhongCoQuyen,
       phamViDuLieu: user.phamViDuLieu as PhamViDuLieu,
       vaiTro,
-      quyen: [...quyenSet],
+      quyen,
+      quyenTuVaiTro: [...quyenTuVaiTroSet].sort(),
+      quyenRieng,
       khoaPhongPhamVi,
+      coSoPhamVi: [...coSoMap.values()],
     };
   }
 
@@ -209,12 +255,13 @@ export class XacThucService {
       duLieuSau: { ghiNho },
     });
 
+    const cheDoHienThi = await this.layCheDoHienThiKhongCoQuyen();
     return {
       accessToken,
       refreshToken,
       csrfToken: this.passwordService.taoChuoiNgauNhien(24),
       ghiNho,
-      nguoiDung: this.mapNguoiDung(user),
+      nguoiDung: this.mapNguoiDung(user, cheDoHienThi),
     };
   }
 
@@ -290,12 +337,13 @@ export class XacThucService {
       ngayHetHanMoi,
     );
 
+    const cheDoHienThi = await this.layCheDoHienThiKhongCoQuyen();
     return {
       accessToken: newAccessToken,
       refreshToken: newRefreshToken,
       csrfToken: this.passwordService.taoChuoiNgauNhien(24),
       ghiNho: phien.ghiNho,
-      nguoiDung: this.mapNguoiDung(user),
+      nguoiDung: this.mapNguoiDung(user, cheDoHienThi),
     };
   }
 

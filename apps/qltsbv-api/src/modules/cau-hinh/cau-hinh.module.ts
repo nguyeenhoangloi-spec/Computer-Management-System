@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -10,8 +11,13 @@ import {
   Req,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { MA_QUYEN } from '@qltsbv/types';
-import { capNhatCauHinhSchema } from '@qltsbv/validation';
+import {
+  CHE_DO_HIEN_THI_KHONG_CO_QUYEN,
+  KHOA_CAU_HINH_PHAN_QUYEN,
+  MA_QUYEN,
+  MAT_KHAU_MAC_DINH_FALLBACK,
+} from '@qltsbv/types';
+import { capNhatCauHinhSchema, matKhauMacDinhSchema } from '@qltsbv/validation';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { AuditLogService } from '../../common/audit/audit-log.service';
@@ -23,6 +29,40 @@ import {
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { PrismaService } from '../../common/prisma/prisma.service';
 
+const CAU_HINH_BAT_BUOC: Array<{
+  khoaCauHinh: string;
+  giaTri: string;
+  moTa: string;
+  nhom: string;
+}> = [
+  {
+    khoaCauHinh: KHOA_CAU_HINH_PHAN_QUYEN.MAT_KHAU_MAC_DINH_TAI_KHOAN,
+    giaTri: MAT_KHAU_MAC_DINH_FALLBACK,
+    moTa: 'Mật khẩu mặc định nội bộ khi cấp tài khoản mới hoặc đặt lại mật khẩu (tối thiểu 6 ký tự)',
+    nhom: 'BAO_MAT',
+  },
+  {
+    khoaCauHinh: KHOA_CAU_HINH_PHAN_QUYEN.BUOC_DOI_MAT_KHAU_LAN_DAU,
+    giaTri: 'true',
+    moTa: 'Bắt buộc người dùng đổi sang mật khẩu mạnh (≥12 ký tự) ngay lần đăng nhập đầu tiên',
+    nhom: 'BAO_MAT',
+  },
+  {
+    khoaCauHinh: KHOA_CAU_HINH_PHAN_QUYEN.CHE_DO_HIEN_THI_KHONG_CO_QUYEN,
+    giaTri: CHE_DO_HIEN_THI_KHONG_CO_QUYEN.AN,
+    moTa: 'Chế độ hiển thị chức năng chưa được cấp phép: AN (ẩn hoàn toàn) hoặc HIEN_KHOA (hiện kèm ổ khóa)',
+    nhom: 'PHAN_QUYEN',
+  },
+];
+
+const CAU_HINH_SO_NGUYEN_DUONG = new Set([
+  'CANH_BAO_BAO_HANH_NGAY',
+  'NANG_CAP_RAM_TOI_THIEU_GB',
+  'NANG_CAP_TUOI_DOI_NAM',
+  'HEARTBEAT_MAT_LIEN_LAC_PHUT',
+  'KHOA_TAI_KHOAN_SO_LAN_SAI',
+]);
+
 @Injectable()
 export class CauHinhService {
   constructor(
@@ -30,7 +70,20 @@ export class CauHinhService {
     private readonly auditLog: AuditLogService,
   ) {}
 
-  danhSach() {
+  private async damBaoCauHinhMacDinh(): Promise<void> {
+    await Promise.all(
+      CAU_HINH_BAT_BUOC.map((item) =>
+        this.prisma.cauHinhHeThong.upsert({
+          where: { khoaCauHinh: item.khoaCauHinh },
+          update: {},
+          create: item,
+        }),
+      ),
+    );
+  }
+
+  async danhSach() {
+    await this.damBaoCauHinhMacDinh();
     return this.prisma.cauHinhHeThong.findMany({
       orderBy: [{ nhom: 'asc' }, { khoaCauHinh: 'asc' }],
     });
@@ -42,16 +95,44 @@ export class CauHinhService {
     actor: NguoiDungXacThuc,
     context: { ip: string | null; requestId: string | null },
   ) {
+    await this.damBaoCauHinhMacDinh();
     const existing = await this.prisma.cauHinhHeThong.findUnique({
       where: { khoaCauHinh: khoa },
     });
     if (!existing) throw new NotFoundException(`Không tìm thấy cấu hình "${khoa}".`);
 
+    const giaTriSach = giaTri.trim();
+    if (khoa === KHOA_CAU_HINH_PHAN_QUYEN.MAT_KHAU_MAC_DINH_TAI_KHOAN) {
+      const parsed = matKhauMacDinhSchema.safeParse(giaTriSach);
+      if (!parsed.success) {
+        throw new BadRequestException(
+          parsed.error.issues[0]?.message ?? 'Mật khẩu mặc định không hợp lệ.',
+        );
+      }
+    } else if (khoa === KHOA_CAU_HINH_PHAN_QUYEN.BUOC_DOI_MAT_KHAU_LAN_DAU) {
+      if (giaTriSach !== 'true' && giaTriSach !== 'false') {
+        throw new BadRequestException('Giá trị chỉ chấp nhận "true" hoặc "false".');
+      }
+    } else if (khoa === KHOA_CAU_HINH_PHAN_QUYEN.CHE_DO_HIEN_THI_KHONG_CO_QUYEN) {
+      if (
+        giaTriSach !== CHE_DO_HIEN_THI_KHONG_CO_QUYEN.AN &&
+        giaTriSach !== CHE_DO_HIEN_THI_KHONG_CO_QUYEN.HIEN_KHOA
+      ) {
+        throw new BadRequestException('Giá trị chỉ chấp nhận "AN" hoặc "HIEN_KHOA".');
+      }
+    } else if (CAU_HINH_SO_NGUYEN_DUONG.has(khoa)) {
+      const n = Number(giaTriSach);
+      if (!Number.isInteger(n) || n <= 0) {
+        throw new BadRequestException('Giá trị cấu hình phải là số nguyên dương.');
+      }
+    }
+
     const updated = await this.prisma.cauHinhHeThong.update({
       where: { khoaCauHinh: khoa },
-      data: { giaTri },
+      data: { giaTri: giaTriSach },
     });
 
+    const laBiMat = khoa === KHOA_CAU_HINH_PHAN_QUYEN.MAT_KHAU_MAC_DINH_TAI_KHOAN;
     await this.auditLog.ghi({
       nguoiThucHienId: actor.id,
       tenNguoiThucHien: actor.tenDangNhap,
@@ -60,8 +141,8 @@ export class CauHinhService {
       doiTuongId: existing.id,
       diaChiIp: context.ip,
       requestId: context.requestId,
-      duLieuTruoc: { khoa, giaTri: existing.giaTri },
-      duLieuSau: { khoa, giaTri },
+      duLieuTruoc: { khoa, giaTri: laBiMat ? '[AN_BI_MAT]' : existing.giaTri },
+      duLieuSau: { khoa, giaTri: laBiMat ? '[AN_BI_MAT]' : giaTriSach },
     });
 
     return updated;

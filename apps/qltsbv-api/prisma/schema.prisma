@@ -87,6 +87,11 @@ enum TanSuatSuDung {
   KHONG_SU_DUNG
 }
 
+enum CheDoQuyenRieng {
+  CAP_THEM
+  THU_HOI
+}
+
 // ============================================================================
 // 1. XAC THUC & PHAN QUYEN (7 BANG)
 // ============================================================================
@@ -108,6 +113,7 @@ model NguoiDung {
   ipDangNhapCuoi      String?      @map("ip_dang_nhap_cuoi") @db.VarChar(64)
   mfaDaBat            Boolean      @default(false) @map("mfa_da_bat")
   mfaBiMatMaHoa       String?      @map("mfa_bi_mat_ma_hoa") @db.Text
+  buocDoiMatKhau      Boolean      @default(false) @map("buoc_doi_mat_khau")
   nhaCungCapXacThuc   String       @default("NOI_BO") @map("nha_cung_cap_xac_thuc") @db.VarChar(32)
   maDinhDanhNgoai     String?      @map("ma_dinh_danh_ngoai") @db.VarChar(160)
   phamViDuLieu        PhamViDuLieu @default(THEO_KHOA_PHONG) @map("pham_vi_du_lieu")
@@ -118,6 +124,7 @@ model NguoiDung {
   ngayLuuTru          DateTime?    @map("ngay_luu_tru") @db.Timestamptz(6)
 
   vaiTro              NguoiDungVaiTro[]
+  quyenRieng          NguoiDungQuyen[]
   phamViKhoaPhong     PhamViKhoaPhong[]
   phienDangNhap       PhienDangNhap[]
   thongBao            ThongBao[]
@@ -146,13 +153,14 @@ model VaiTro {
 }
 
 model Quyen {
-  id           String   @id @default(uuid()) @db.Uuid
-  maQuyen      String   @unique @map("ma_quyen") @db.VarChar(80)
-  tenQuyen     String   @map("ten_quyen") @db.VarChar(160)
-  nhomQuyen    String   @map("nhom_quyen") @db.VarChar(64)
-  moTa         String?  @map("mo_ta") @db.VarChar(400)
+  id             String           @id @default(uuid()) @db.Uuid
+  maQuyen        String           @unique @map("ma_quyen") @db.VarChar(80)
+  tenQuyen       String           @map("ten_quyen") @db.VarChar(160)
+  nhomQuyen      String           @map("nhom_quyen") @db.VarChar(64)
+  moTa           String?          @map("mo_ta") @db.VarChar(400)
 
-  vaiTro       VaiTroQuyen[]
+  vaiTro         VaiTroQuyen[]
+  nguoiDungQuyen NguoiDungQuyen[]
 
   @@map("quyen")
 }
@@ -178,6 +186,23 @@ model VaiTroQuyen {
 
   @@id([vaiTroId, quyenId])
   @@map("vai_tro_quyen")
+}
+
+model NguoiDungQuyen {
+  nguoiDungId String          @map("nguoi_dung_id") @db.Uuid
+  quyenId     String          @map("quyen_id") @db.Uuid
+  cheDo       CheDoQuyenRieng @default(CAP_THEM) @map("che_do")
+  lyDo        String?         @map("ly_do") @db.VarChar(300)
+  nguoiCapId  String?         @map("nguoi_cap_id") @db.Uuid
+  ngayTao     DateTime        @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+  ngayCapNhat DateTime        @updatedAt @map("ngay_cap_nhat") @db.Timestamptz(6)
+
+  nguoiDung   NguoiDung       @relation(fields: [nguoiDungId], references: [id], onDelete: Cascade)
+  quyen       Quyen           @relation(fields: [quyenId], references: [id], onDelete: Cascade)
+
+  @@id([nguoiDungId, quyenId])
+  @@index([nguoiDungId, cheDo])
+  @@map("nguoi_dung_quyen")
 }
 
 model PhamViKhoaPhong {

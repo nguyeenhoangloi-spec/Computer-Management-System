@@ -1,11 +1,12 @@
 'use client';
 
 import {
+  MA_QUYEN,
   type DashboardTongQuanResponse,
   type KhoaPhongNode,
   TRANG_THAI_TAI_SAN,
 } from '@qltsbv/types';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Boxes, FolderTree, LayoutDashboard } from '@/components/icons/qltsbv-icons';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo } from 'react';
@@ -21,12 +22,14 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { BaoVeTrang, useBaoCaoThieuQuyen } from '@/components/phan-quyen/bao-ve-quyen';
 import { MoHinhToaNha3D } from '@/components/so-do/mo-hinh-toa-nha-3d';
 import { SoDoCayBenhVien } from '@/components/so-do/so-do-cay-benh-vien';
 import { Button } from '@/components/ui/button';
 import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { MacSelect } from '@/components/ui/mac-select';
 import { MacSegmentedControl } from '@/components/ui/segmented-control';
+import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo, dinhDangTienVnd } from '@/lib/format';
 import { coOverlayDangMo, dangNhapLieu, laPhimTatBiChan } from '@/lib/keyboard-shortcuts';
@@ -119,6 +122,12 @@ function TongQuanNoiDung() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { coQuyen, laCheDoHienKhoa } = useNguoiDungHienTai();
+  const baoCaoThieuQuyen = useBaoCaoThieuQuyen();
+  const coQuyenXemKhoa = coQuyen(MA_QUYEN.KHOA_PHONG_XEM);
+  const coQuyenXemMay = coQuyen(MA_QUYEN.MAY_TINH_XEM);
+  const coQuyenXemSoDo = coQuyenXemKhoa && coQuyenXemMay;
+
   const cheDoParam = searchParams.get('cheDo');
   const khoaParam = searchParams.get('khoa');
   const phongParam = searchParams.get('phong');
@@ -128,14 +137,27 @@ function TongQuanNoiDung() {
   const khoangNgayRaw = searchParams.get('khoangNgay');
   const khoangNgay = khoangNgayRaw === '30' || khoangNgayRaw === '90' ? khoangNgayRaw : 'tat-ca';
 
-  const cheDoXem: CheDoXemTongQuan =
+  const cheDoYeuCau: CheDoXemTongQuan =
     cheDoParam === 'mo-hinh-3d' || cheDoParam === 'so-do' || cheDoParam === 'thong-ke'
       ? cheDoParam
-      : 'mo-hinh-3d';
+      : coQuyenXemSoDo
+        ? 'mo-hinh-3d'
+        : 'thong-ke';
+  const cheDoXem: CheDoXemTongQuan =
+    !coQuyenXemSoDo && cheDoYeuCau !== 'thong-ke' ? 'thong-ke' : cheDoYeuCau;
   const dangXemChiTietKhoa = cheDoXem === 'so-do' && Boolean(khoaCayParam);
 
   const chuyenCheDoXem = useCallback(
     (next: CheDoXemTongQuan) => {
+      if (next !== 'thong-ke' && !coQuyenXemSoDo) {
+        if (laCheDoHienKhoa) {
+          baoCaoThieuQuyen(
+            [MA_QUYEN.KHOA_PHONG_XEM, MA_QUYEN.MAY_TINH_XEM],
+            next === 'mo-hinh-3d' ? 'Xem mô hình 3D bệnh viện' : 'Xem sơ đồ tầng & máy tính',
+          );
+        }
+        return;
+      }
       if (next === cheDoXem && !searchParams.toString()) return;
       const p = new URLSearchParams();
       if (next !== 'mo-hinh-3d') {
@@ -143,7 +165,7 @@ function TongQuanNoiDung() {
       }
       dayUrlAnToan(router, taoUrlTuQuery(pathname, p));
     },
-    [cheDoXem, pathname, router, searchParams],
+    [baoCaoThieuQuyen, cheDoXem, coQuyenXemSoDo, laCheDoHienKhoa, pathname, router, searchParams],
   );
 
   const capNhatBoLocThongKe = useCallback(
@@ -181,6 +203,7 @@ function TongQuanNoiDung() {
   const khoaPhongQuery = useQuery<KhoaPhongNode[]>({
     queryKey: ['khoa-phong', 'list'],
     queryFn: () => goiApi<KhoaPhongNode[]>('/khoa-phong'),
+    enabled: coQuyenXemKhoa,
   });
 
   const khoaPhongList = useMemo(() => khoaPhongQuery.data ?? [], [khoaPhongQuery.data]);
@@ -221,6 +244,7 @@ function TongQuanNoiDung() {
       }
       return goiApi<DashboardTongQuanResponse>(`/tong-quan/dashboard?${queryParams}`);
     },
+    placeholderData: keepPreviousData,
     enabled: !choTaiKhoaThongKe,
   });
 
@@ -280,7 +304,7 @@ function TongQuanNoiDung() {
             {cheDoXem === 'thong-ke' ? 'Thống kê thiết bị' : 'Bệnh viện Đại học Nam Cần Thơ'}
           </h1>
 
-          <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="flex w-full min-w-0 items-center sm:w-auto sm:justify-end">
             <MacSegmentedControl
               vaiTro="tablist"
               nhanAria="Chế độ xem tổng quan"
@@ -289,16 +313,20 @@ function TongQuanNoiDung() {
               onChange={chuyenCheDoXem}
               className="w-fit max-w-full"
               danhSach={[
-                {
-                  giaTri: 'mo-hinh-3d',
-                  nhan: 'Mô hình 3D',
-                  icon: <Boxes className="h-3.5 w-3.5 shrink-0" />,
-                },
-                {
-                  giaTri: 'so-do',
-                  nhan: 'Sơ đồ tầng',
-                  icon: <FolderTree className="h-3.5 w-3.5 shrink-0" />,
-                },
+                ...(coQuyenXemSoDo || laCheDoHienKhoa
+                  ? [
+                      {
+                        giaTri: 'mo-hinh-3d' as CheDoXemTongQuan,
+                        nhan: coQuyenXemSoDo ? 'Mô hình 3D' : 'Mô hình 3D (Khóa)',
+                        icon: <Boxes className="h-3.5 w-3.5 shrink-0" />,
+                      },
+                      {
+                        giaTri: 'so-do' as CheDoXemTongQuan,
+                        nhan: coQuyenXemSoDo ? 'Sơ đồ tầng' : 'Sơ đồ tầng (Khóa)',
+                        icon: <FolderTree className="h-3.5 w-3.5 shrink-0" />,
+                      },
+                    ]
+                  : []),
                 {
                   giaTri: 'thong-ke',
                   nhan: 'Thống kê',
@@ -306,48 +334,6 @@ function TongQuanNoiDung() {
                 },
               ]}
             />
-
-            {cheDoXem === 'thong-ke' ? (
-              <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
-                <MacSelect
-                  size="sm"
-                  align="end"
-                  ariaLabel="Lọc theo khoa hoặc đơn vị"
-                  value={khoaPhongId}
-                  onChange={(val) => capNhatBoLocThongKe(val, khoangNgay)}
-                  searchPlaceholder="Tìm khoa, đơn vị..."
-                  className="w-full sm:w-auto sm:max-w-[250px]"
-                  options={tuyChonKhoaThongKe}
-                />
-
-                <MacSelect
-                  size="sm"
-                  align="end"
-                  ariaLabel="Lọc khoảng thời gian"
-                  value={khoangNgay}
-                  onChange={(val) => capNhatBoLocThongKe(khoaPhongId, val)}
-                  searchable={false}
-                  className="w-full sm:w-auto"
-                  options={[
-                    { value: 'tat-ca', label: 'Toàn thời gian' },
-                    { value: '30', label: '30 ngày' },
-                    { value: '90', label: '90 ngày' },
-                  ]}
-                />
-
-                {khoaPhongId || khoangNgay !== 'tat-ca' ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => capNhatBoLocThongKe('', 'tat-ca')}
-                    className="col-span-2 rounded-full sm:col-span-1"
-                  >
-                    Đặt lại
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
           </div>
         </div>
       ) : null}
@@ -361,29 +347,76 @@ function TongQuanNoiDung() {
           />
         ) : cheDoXem === 'so-do' ? (
           <SoDoCayBenhVien />
-        ) : dashboardQuery.isLoading ? (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-24 w-full" />
-              ))}
-            </div>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <Skeleton className="h-80" />
-              <Skeleton className="h-80" />
-            </div>
-          </div>
-        ) : dashboardQuery.isError ? (
-          <ErrorState
-            thongDiep={
-              dashboardQuery.error instanceof Error
-                ? dashboardQuery.error.message
-                : 'Không thể tải dữ liệu thống kê.'
-            }
-            onThuLai={() => void dashboardQuery.refetch()}
-          />
-        ) : data ? (
+        ) : (
           <div className="min-w-0 space-y-4 sm:space-y-5">
+            <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
+              <MacSelect
+                size="sm"
+                align="end"
+                ariaLabel="Lọc theo khoa hoặc đơn vị"
+                value={khoaPhongId}
+                onChange={(val) => capNhatBoLocThongKe(val, khoangNgay)}
+                searchPlaceholder="Tìm khoa, đơn vị..."
+                className="w-full sm:w-auto sm:max-w-[260px]"
+                options={tuyChonKhoaThongKe}
+              />
+
+              <MacSelect
+                size="sm"
+                align="end"
+                ariaLabel="Lọc khoảng thời gian"
+                value={khoangNgay}
+                onChange={(val) => capNhatBoLocThongKe(khoaPhongId, val)}
+                searchable={false}
+                className="w-full sm:w-auto"
+                options={[
+                  { value: 'tat-ca', label: 'Toàn thời gian' },
+                  { value: '30', label: '30 ngày' },
+                  { value: '90', label: '90 ngày' },
+                ]}
+              />
+
+              {khoaPhongId || khoangNgay !== 'tat-ca' ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => capNhatBoLocThongKe('', 'tat-ca')}
+                  className="col-span-2 rounded-full sm:col-span-1"
+                >
+                  Đặt lại
+                </Button>
+              ) : null}
+            </div>
+
+            {dashboardQuery.isLoading ? (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <Skeleton key={i} className="h-24 w-full" />
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  <Skeleton className="h-80" />
+                  <Skeleton className="h-80" />
+                </div>
+              </div>
+            ) : dashboardQuery.isError ? (
+              <ErrorState
+                thongDiep={
+                  dashboardQuery.error instanceof Error
+                    ? dashboardQuery.error.message
+                    : 'Không thể tải dữ liệu thống kê.'
+                }
+                onThuLai={() => void dashboardQuery.refetch()}
+              />
+            ) : data ? (
+              <div
+                className={cn(
+                  'min-w-0 space-y-4 sm:space-y-5 transition-opacity duration-150',
+                  dashboardQuery.isPlaceholderData && 'opacity-70',
+                )}
+              >
             <section
               aria-label="Chỉ số điều hành chính"
               className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
@@ -392,8 +425,17 @@ function TongQuanNoiDung() {
                 <button
                   key={kpi.nhan}
                   type="button"
-                  onClick={() => router.push(kpi.href)}
-                  className="apple-store-card flex min-w-0 flex-col items-start justify-between p-4 text-left sm:p-5 cursor-pointer"
+                  onClick={() => {
+                    if (coQuyenXemMay) {
+                      router.push(kpi.href);
+                    } else if (laCheDoHienKhoa) {
+                      baoCaoThieuQuyen(MA_QUYEN.MAY_TINH_XEM, 'Xem danh sách máy tính từ chỉ số KPI', kpi.href);
+                    }
+                  }}
+                  className={cn(
+                    'apple-store-card flex min-w-0 flex-col items-start justify-between p-4 text-left sm:p-5',
+                    coQuyenXemMay || laCheDoHienKhoa ? 'cursor-pointer' : 'cursor-default',
+                  )}
                 >
                   <span className="truncate max-w-full text-xs font-medium text-[var(--text-secondary)]">
                     {kpi.nhan}
@@ -406,7 +448,7 @@ function TongQuanNoiDung() {
                   >
                     {kpi.giaTri}
                   </span>
-                  <span className="mt-1 truncate max-w-full text-[11.5px] sm:text-xs text-[var(--text-muted)]">
+                  <span className="mt-1 truncate max-w-full text-xs text-[var(--text-muted)]">
                     {kpi.moTa}
                   </span>
                 </button>
@@ -608,8 +650,10 @@ function TongQuanNoiDung() {
                 )}
               </div>
             </div>
+            </div>
+            ) : null}
           </div>
-        ) : null}
+        )}
       </div>
     </div>
   );
@@ -617,8 +661,10 @@ function TongQuanNoiDung() {
 
 export default function TongQuanPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-      <TongQuanNoiDung />
-    </Suspense>
+    <BaoVeTrang quyenYeuCau={MA_QUYEN.TONG_QUAN_XEM} tenChucNang="Xem bảng điều khiển tổng quan">
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <TongQuanNoiDung />
+      </Suspense>
+    </BaoVeTrang>
   );
 }

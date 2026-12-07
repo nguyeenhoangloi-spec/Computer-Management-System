@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import {
+  CHE_DO_MAT_KHAU_KHOI_TAO,
+  CHE_DO_QUYEN_RIENG,
   LOAI_MAY_TINH,
   LOAI_O_CUNG,
   MUC_DO_QUAN_TRONG,
@@ -17,6 +19,8 @@ const loaiOCungValues = Object.values(LOAI_O_CUNG) as [string, ...string[]];
 const phamViValues = Object.values(PHAM_VI_DU_LIEU) as [string, ...string[]];
 const nhomThietBiCnttValues = Object.values(NHOM_THIET_BI_CNTT) as [string, ...string[]];
 const tanSuatSuDungValues = Object.values(TAN_SUAT_SU_DUNG) as [string, ...string[]];
+const cheDoMatKhauValues = Object.values(CHE_DO_MAT_KHAU_KHOI_TAO) as [string, ...string[]];
+const cheDoQuyenRiengValues = Object.values(CHE_DO_QUYEN_RIENG) as [string, ...string[]];
 
 export const dangNhapSchema = z.object({
   tenDangNhap: z
@@ -41,6 +45,12 @@ export const matKhauManhSchema = z
   .regex(/[a-z]/, 'Mật khẩu phải có ít nhất 1 chữ thường')
   .regex(/\d/, 'Mật khẩu phải có ít nhất 1 chữ số')
   .regex(/[^A-Za-z0-9]/, 'Mật khẩu phải có ít nhất 1 ký tự đặc biệt');
+
+export const matKhauMacDinhSchema = z
+  .string()
+  .trim()
+  .min(6, 'Mật khẩu mặc định phải có ít nhất 6 ký tự')
+  .max(64, 'Mật khẩu mặc định tối đa 64 ký tự');
 
 export const doiMatKhauSchema = z.object({
   matKhauHienTai: z.string().min(1, 'Vui lòng nhập mật khẩu hiện tại'),
@@ -178,26 +188,163 @@ export const taoKhoaPhongSchema = z.object({
   soDienThoai: z.string().trim().max(32).nullable().optional(),
 });
 
-export const taoNguoiDungSchema = z.object({
-  tenDangNhap: z.string().trim().min(3).max(64),
-  hoTen: z.string().trim().min(2).max(120),
-  email: z.string().trim().email('Email không hợp lệ').max(160),
-  matKhau: matKhauManhSchema,
-  chucDanh: z.string().trim().max(120).nullable().optional(),
-  phamViDuLieu: z.enum(phamViValues).default(PHAM_VI_DU_LIEU.THEO_KHOA_PHONG),
-  vaiTroIds: z.array(z.string().uuid()).min(1, 'Phải chọn ít nhất 1 vai trò'),
-  khoaPhongIds: z.array(z.string().uuid()).optional().default([]),
-});
+export const taoNguoiDungSchema = z
+  .object({
+    tenDangNhap: z
+      .string()
+      .trim()
+      .min(3, 'Tên đăng nhập tối thiểu 3 ký tự')
+      .max(64, 'Tên đăng nhập tối đa 64 ký tự')
+      .regex(/^[a-zA-Z0-9._-]+$/, 'Tên đăng nhập chỉ gồm chữ không dấu, số và ký tự . _ -'),
+    hoTen: z.string().trim().min(2, 'Họ và tên tối thiểu 2 ký tự').max(120),
+    email: z.string().trim().email('Email không hợp lệ').max(160),
+    cheDoMatKhau: z.enum(cheDoMatKhauValues).default(CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH),
+    matKhau: z.string().optional(),
+    buocDoiMatKhau: z.boolean().optional(),
+    chucDanh: z.string().trim().max(120).nullable().optional(),
+    phamViDuLieu: z.enum(phamViValues).default(PHAM_VI_DU_LIEU.THEO_KHOA_PHONG),
+    vaiTroIds: z.array(z.string().uuid()).min(1, 'Phải chọn ít nhất 1 vai trò'),
+    khoaPhongIds: z.array(z.string().uuid()).optional().default([]),
+    coSoIds: z.array(z.string().uuid()).optional().default([]),
+  })
+  .superRefine((data, ctx) => {
+    if (data.cheDoMatKhau === CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON) {
+      const mk = data.matKhau ?? '';
+      if (!mk) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['matKhau'],
+          message: 'Vui lòng nhập mật khẩu khởi tạo',
+        });
+      } else if (data.buocDoiMatKhau === false) {
+        const parsed = matKhauManhSchema.safeParse(mk);
+        if (!parsed.success) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['matKhau'],
+            message: parsed.error.issues[0]?.message ?? 'Mật khẩu chưa đủ mạnh',
+          });
+        }
+      } else {
+        const parsed = matKhauMacDinhSchema.safeParse(mk);
+        if (!parsed.success) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['matKhau'],
+            message: parsed.error.issues[0]?.message ?? 'Mật khẩu tạm tối thiểu 6 ký tự',
+          });
+        }
+      }
+    }
 
-export const capNhatNguoiDungSchema = z.object({
-  hoTen: z.string().trim().min(2).max(120).optional(),
-  email: z.string().trim().email().max(160).optional(),
-  chucDanh: z.string().trim().max(120).nullable().optional(),
-  dangHoatDong: z.boolean().optional(),
-  daKhoa: z.boolean().optional(),
-  phamViDuLieu: z.enum(phamViValues).optional(),
-  vaiTroIds: z.array(z.string().uuid()).min(1).optional(),
-  khoaPhongIds: z.array(z.string().uuid()).optional(),
+    if (
+      data.phamViDuLieu === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG &&
+      (!data.khoaPhongIds || data.khoaPhongIds.length === 0)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['khoaPhongIds'],
+        message: 'Cần chọn ít nhất 1 khoa phòng cho phạm vi theo khoa phòng',
+      });
+    }
+
+    if (
+      data.phamViDuLieu === PHAM_VI_DU_LIEU.THEO_CO_SO &&
+      (!data.coSoIds || data.coSoIds.length === 0)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['coSoIds'],
+        message: 'Cần chọn ít nhất 1 cơ sở cho phạm vi theo cơ sở',
+      });
+    }
+  });
+
+export const capNhatNguoiDungSchema = z
+  .object({
+    hoTen: z.string().trim().min(2, 'Họ và tên tối thiểu 2 ký tự').max(120).optional(),
+    email: z.string().trim().email('Email không hợp lệ').max(160).optional(),
+    chucDanh: z.string().trim().max(120).nullable().optional(),
+    dangHoatDong: z.boolean().optional(),
+    daKhoa: z.boolean().optional(),
+    buocDoiMatKhau: z.boolean().optional(),
+    phamViDuLieu: z.enum(phamViValues).optional(),
+    vaiTroIds: z.array(z.string().uuid()).min(1, 'Phải chọn ít nhất 1 vai trò').optional(),
+    khoaPhongIds: z.array(z.string().uuid()).optional(),
+    coSoIds: z.array(z.string().uuid()).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.phamViDuLieu === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG &&
+      data.khoaPhongIds !== undefined &&
+      data.khoaPhongIds.length === 0
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['khoaPhongIds'],
+        message: 'Cần chọn ít nhất 1 khoa phòng cho phạm vi theo khoa phòng',
+      });
+    }
+    if (
+      data.phamViDuLieu === PHAM_VI_DU_LIEU.THEO_CO_SO &&
+      data.coSoIds !== undefined &&
+      data.coSoIds.length === 0
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['coSoIds'],
+        message: 'Cần chọn ít nhất 1 cơ sở cho phạm vi theo cơ sở',
+      });
+    }
+  });
+
+export const datLaiMatKhauSchema = z
+  .object({
+    cheDoMatKhau: z.enum(cheDoMatKhauValues).default(CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH),
+    matKhau: z.string().optional(),
+    buocDoiMatKhau: z.boolean().optional().default(true),
+    thuHoiTatCaPhien: z.boolean().optional().default(true),
+  })
+  .superRefine((data, ctx) => {
+    if (data.cheDoMatKhau === CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON) {
+      const mk = data.matKhau ?? '';
+      if (!mk) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['matKhau'],
+          message: 'Vui lòng nhập mật khẩu mới',
+        });
+      } else if (data.buocDoiMatKhau === false) {
+        const parsed = matKhauManhSchema.safeParse(mk);
+        if (!parsed.success) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['matKhau'],
+            message: parsed.error.issues[0]?.message ?? 'Mật khẩu chưa đủ mạnh',
+          });
+        }
+      } else {
+        const parsed = matKhauMacDinhSchema.safeParse(mk);
+        if (!parsed.success) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['matKhau'],
+            message: parsed.error.issues[0]?.message ?? 'Mật khẩu tạm tối thiểu 6 ký tự',
+          });
+        }
+      }
+    }
+  });
+
+export const capNhatQuyenRiengSchema = z.object({
+  danhSach: z.array(
+    z.object({
+      quyenId: z.string().uuid('Mã quyền không hợp lệ'),
+      cheDo: z.enum(cheDoQuyenRiengValues),
+      lyDo: z.string().trim().max(300).nullable().optional(),
+    }),
+  ),
+  thuHoiPhien: z.boolean().optional().default(false),
 });
 
 export const taoVaiTroSchema = z.object({

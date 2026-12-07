@@ -27,7 +27,7 @@ export function DialogContent({
       />
       <DialogPrimitive.Content
         className={cn(
-          'mac-glass-surface mac-scroll-clean fixed left-1/2 top-1/2 z-50 w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-2xl max-h-[90dvh] overflow-x-hidden overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-sheet)] p-4 sm:p-6 text-[var(--text-primary)] focus:outline-none',
+          'mac-glass-surface mac-scroll-clean fixed left-1/2 top-1/2 z-50 w-[calc(100%-max(1.5rem,env(safe-area-inset-left)+env(safe-area-inset-right)))] sm:w-[calc(100%-2rem)] max-w-2xl max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] overflow-x-hidden overflow-y-auto overscroll-contain -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-sheet)] p-4 sm:p-6 text-[var(--text-primary)] focus:outline-none',
           !khongHieuUng && 'mac-dialog-content',
           className,
         )}
@@ -36,7 +36,7 @@ export function DialogContent({
         {children}
         <DialogPrimitive.Close
           aria-label="Đóng hộp thoại"
-          className="khong-in mac-btn-glass-press absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle-hover)] cursor-pointer"
+          className="khong-in mac-btn-glass-press absolute right-4 top-4 inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] after:absolute after:-inset-1.5 after:content-[''] md:after:hidden cursor-pointer"
         >
           <X className="h-4 w-4" />
         </DialogPrimitive.Close>

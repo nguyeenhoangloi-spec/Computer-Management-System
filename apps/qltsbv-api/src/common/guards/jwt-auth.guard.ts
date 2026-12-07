@@ -1,16 +1,30 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
+import {
+  KHOA_CAU_HINH_PHAN_QUYEN,
+  type CheDoQuyenRieng,
+  type PhamViDuLieu,
+} from '@qltsbv/types';
 import type { Request } from 'express';
-import { IS_PUBLIC_KEY, type NguoiDungXacThuc } from '../decorators/auth.decorators';
+import {
+  ALLOW_FORCED_PW_CHANGE_KEY,
+  IS_PUBLIC_KEY,
+  type NguoiDungXacThuc,
+} from '../decorators/auth.decorators';
 import { PrismaService } from '../prisma/prisma.service';
-import type { PhamViDuLieu } from '@qltsbv/types';
+import {
+  chuanHoaCheDoHienThi,
+  taoChiTietTuChoiQuyen,
+  tinhQuyenHieuLuc,
+} from './phan-quyen-effective.helper';
 
 interface JwtAccessPayload {
   sub: string;
@@ -70,27 +84,38 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Phiên đăng nhập đã bị thu hồi hoặc hết hạn.');
     }
 
-    const user = await this.prisma.nguoiDung.findUnique({
-      where: { id: payload.sub },
-      include: {
-        vaiTro: {
-          include: {
-            vaiTro: {
-              include: {
-                quyen: {
-                  include: { quyen: true },
+    const [user, cheDoCfg] = await Promise.all([
+      this.prisma.nguoiDung.findUnique({
+        where: { id: payload.sub },
+        include: {
+          vaiTro: {
+            include: {
+              vaiTro: {
+                include: {
+                  quyen: {
+                    include: { quyen: true },
+                  },
                 },
               },
             },
           },
-        },
-        phamViKhoaPhong: {
-          include: {
-            khoaPhong: { select: { id: true, maKhoaPhong: true, tenKhoaPhong: true } },
+          quyenRieng: {
+            include: { quyen: true },
+            orderBy: { ngayCapNhat: 'desc' },
+          },
+          phamViKhoaPhong: {
+            include: {
+              khoaPhong: { select: { id: true, maKhoaPhong: true, tenKhoaPhong: true } },
+              coSo: { select: { id: true, maCoSo: true, tenCoSo: true } },
+            },
           },
         },
-      },
-    });
+      }),
+      this.prisma.cauHinhHeThong.findUnique({
+        where: { khoaCauHinh: KHOA_CAU_HINH_PHAN_QUYEN.CHE_DO_HIEN_THI_KHONG_CO_QUYEN },
+        select: { giaTri: true },
+      }),
+    ]);
 
     if (!user || !user.dangHoatDong || user.ngayLuuTru !== null) {
       throw new UnauthorizedException('Tài khoản không tồn tại hoặc đã bị vô hiệu hóa.');
@@ -99,10 +124,10 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Tài khoản hiện đang bị khóa.');
     }
 
-    const quyenSet = new Set<string>();
+    const quyenTuVaiTroSet = new Set<string>();
     const vaiTroList = user.vaiTro.map((uv) => {
       for (const vq of uv.vaiTro.quyen) {
-        quyenSet.add(vq.quyen.maQuyen);
+        quyenTuVaiTroSet.add(vq.quyen.maQuyen);
       }
       return {
         id: uv.vaiTro.id,
@@ -111,17 +136,42 @@ export class JwtAuthGuard implements CanActivate {
       };
     });
 
-    const khoaPhongIds = user.phamViKhoaPhong
-      .map((pv) => pv.khoaPhongId)
-      .filter((id): id is string => Boolean(id));
-    const coSoIds = user.phamViKhoaPhong
-      .map((pv) => pv.coSoId)
-      .filter((id): id is string => Boolean(id));
+    const quyenRiengList = user.quyenRieng.map((qr) => ({
+      quyenId: qr.quyenId,
+      maQuyen: qr.quyen.maQuyen,
+      tenQuyen: qr.quyen.tenQuyen,
+      nhomQuyen: qr.quyen.nhomQuyen,
+      cheDo: qr.cheDo as CheDoQuyenRieng,
+      lyDo: qr.lyDo ?? null,
+      ngayCapNhat: qr.ngayCapNhat.toISOString(),
+    }));
+
+    const quyenHieuLuc = tinhQuyenHieuLuc(quyenTuVaiTroSet, quyenRiengList);
+
+    const khoaPhongIds = [
+      ...new Set(
+        user.phamViKhoaPhong
+          .map((pv) => pv.khoaPhongId)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+    const coSoIds = [
+      ...new Set(
+        user.phamViKhoaPhong
+          .map((pv) => pv.coSoId)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
     const khoaPhongPhamVi = user.phamViKhoaPhong
       .map((pv) => pv.khoaPhong)
       .filter((k): k is { id: string; maKhoaPhong: string; tenKhoaPhong: string } => Boolean(k));
+    const coSoMap = new Map<string, { id: string; maCoSo: string; tenCoSo: string }>();
+    for (const pv of user.phamViKhoaPhong) {
+      if (pv.coSo) coSoMap.set(pv.coSo.id, pv.coSo);
+    }
+    const coSoPhamVi = [...coSoMap.values()];
 
-    req.user = {
+    const authUser: NguoiDungXacThuc = {
       id: user.id,
       phienId: phien.id,
       tenDangNhap: user.tenDangNhap,
@@ -129,13 +179,40 @@ export class JwtAuthGuard implements CanActivate {
       email: user.email,
       chucDanh: user.chucDanh,
       mfaDaBat: user.mfaDaBat,
+      buocDoiMatKhau: user.buocDoiMatKhau,
+      cheDoHienThiKhongCoQuyen: chuanHoaCheDoHienThi(cheDoCfg?.giaTri),
       phamViDuLieu: user.phamViDuLieu as PhamViDuLieu,
       vaiTro: vaiTroList,
-      quyen: [...quyenSet],
+      quyen: quyenHieuLuc,
+      quyenTuVaiTro: [...quyenTuVaiTroSet].sort(),
+      quyenRieng: quyenRiengList,
       khoaPhongIds,
       coSoIds,
       khoaPhongPhamVi,
+      coSoPhamVi,
     };
+
+    req.user = authUser;
+
+    if (user.buocDoiMatKhau) {
+      const allowDuringForced = this.reflector.getAllAndOverride<boolean>(
+        ALLOW_FORCED_PW_CHANGE_KEY,
+        [context.getHandler(), context.getClass()],
+      );
+      if (!allowDuringForced) {
+        throw new ForbiddenException({
+          maLoi: 'BUOC_DOI_MAT_KHAU',
+          thongDiep:
+            'Tài khoản đang sử dụng mật khẩu mặc định hoặc mật khẩu tạm. Vui lòng đổi sang mật khẩu mạnh (tối thiểu 12 ký tự) trước khi sử dụng hệ thống.',
+          chiTiet: taoChiTietTuChoiQuyen({
+            loaiTuChoi: 'BUOC_DOI_MAT_KHAU',
+            user: authUser,
+            duongDanApi: req.originalUrl ?? req.url,
+            phuongThuc: req.method,
+          }),
+        });
+      }
+    }
 
     return true;
   }

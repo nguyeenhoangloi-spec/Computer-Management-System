@@ -49,7 +49,7 @@ export class ThietBiCnttController {
     });
   }
 
-  @RequirePermissions(MA_QUYEN.THIET_BI_CNTT_XEM)
+  @RequirePermissions(MA_QUYEN.THIET_BI_CNTT_QUAN_LY)
   @Get('xuat-phieu')
   async xuatPhieu(
     @Query('dinhDang') dinhDang: string | undefined,

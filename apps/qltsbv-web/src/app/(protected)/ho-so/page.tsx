@@ -1,9 +1,19 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  CHE_DO_QUYEN_RIENG,
+  layThongTinQuyen,
+} from '@qltsbv/types';
 import { doiMatKhauSchema, xacNhanMfaSchema } from '@qltsbv/validation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, MonitorSmartphone, ShieldCheck, Trash2 } from '@/components/icons/qltsbv-icons';
+import {
+  KeyRound,
+  MonitorSmartphone,
+  RefreshCw,
+  ShieldCheck,
+  Trash2,
+} from '@/components/icons/qltsbv-icons';
 import { useRouter, useSearchParams } from 'next/navigation';
 import QRCode from 'qrcode';
 import { Suspense, useRef, useState } from 'react';
@@ -19,6 +29,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { NGUOI_DUNG_QUERY_KEY, useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangNgayGio } from '@/lib/format';
+import { moTaPhamVi } from '@/lib/phan-quyen';
 
 interface PhienItem {
   id: string;
@@ -31,13 +42,14 @@ interface PhienItem {
   laPhienHienTai: boolean;
 }
 
-const TAB_HO_SO_HOP_LE = new Set(['thong-tin', 'mat-khau', 'mfa', 'phien']);
+const TAB_HO_SO_HOP_LE = new Set(['thong-tin', 'quyen', 'mat-khau', 'mfa', 'phien']);
 
 function HoSoNoiDung() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
-  const { nguoiDung } = useNguoiDungHienTai();
+  const { nguoiDung, lamMoiQuyen } = useNguoiDungHienTai();
+  const [dangDongBoQuyen, setDangDongBoQuyen] = useState(false);
   const tabParam = searchParams.get('tab');
   const tabHienTai = tabParam && TAB_HO_SO_HOP_LE.has(tabParam) ? tabParam : 'thong-tin';
   const [mfaSetup, setMfaSetup] = useState<{
@@ -201,6 +213,7 @@ function HoSoNoiDung() {
       >
         <TabsList>
           <TabsTrigger value="thong-tin">Thông tin</TabsTrigger>
+          <TabsTrigger value="quyen">Phân quyền ({nguoiDung.quyen.length})</TabsTrigger>
           <TabsTrigger value="mat-khau">Đổi mật khẩu</TabsTrigger>
           <TabsTrigger value="mfa">MFA / TOTP</TabsTrigger>
           <TabsTrigger value="phien">Phiên ({phienQuery.data?.length ?? 0})</TabsTrigger>
@@ -238,6 +251,102 @@ function HoSoNoiDung() {
                   </span>
                 ))}
               </div>
+            </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="quyen">
+          <div className="mac-card p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                  Phân quyền hiệu lực của tài khoản
+                </h2>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Phạm vi dữ liệu:{' '}
+                  <strong className="font-medium text-[var(--text-primary)]">
+                    {moTaPhamVi(
+                      nguoiDung.phamViDuLieu,
+                      nguoiDung.khoaPhongPhamVi.map((k) => k.tenKhoaPhong),
+                      nguoiDung.coSoPhamVi?.map((c) => c.tenCoSo),
+                    )}
+                  </strong>
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                dangTai={dangDongBoQuyen}
+                onClick={async () => {
+                  setDangDongBoQuyen(true);
+                  try {
+                    await lamMoiQuyen();
+                    toast.success('Đã đồng bộ phân quyền mới nhất từ máy chủ.');
+                  } finally {
+                    setDangDongBoQuyen(false);
+                  }
+                }}
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> Đồng bộ quyền
+              </Button>
+            </div>
+
+            {nguoiDung.quyenRieng.length > 0 ? (
+              <div className="rounded-[var(--radius-8)] bg-[var(--bg-subtle)] p-3.5 space-y-2">
+                <p className="text-xs font-semibold text-[var(--text-primary)]">
+                  Điều chỉnh quyền riêng cho tài khoản ({nguoiDung.quyenRieng.length})
+                </p>
+                <div className="space-y-1.5">
+                  {nguoiDung.quyenRieng.map((qr) => (
+                    <div
+                      key={qr.quyenId}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-mono font-semibold text-[var(--primary)]">
+                          {qr.maQuyen}
+                        </span>
+                        <span className="ml-2 text-[var(--text-primary)]">{qr.tenQuyen}</span>
+                        {qr.lyDo ? (
+                          <p className="text-[var(--text-muted)]">Lý do: {qr.lyDo}</p>
+                        ) : null}
+                      </div>
+                      <span
+                        className={
+                          qr.cheDo === CHE_DO_QUYEN_RIENG.CAP_THEM
+                            ? 'rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 font-medium text-[var(--success)]'
+                            : 'rounded-full bg-[var(--error-soft)] px-2.5 py-0.5 font-medium text-[var(--error)]'
+                        }
+                      >
+                        {qr.cheDo === CHE_DO_QUYEN_RIENG.CAP_THEM ? '+ Cấp thêm' : '− Đã thu hồi'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {nguoiDung.quyen.length === 0 ? (
+                <p className="col-span-2 text-xs text-[var(--text-muted)]">
+                  Tài khoản hiện chưa được cấp quyền nghiệp vụ nào. Vui lòng liên hệ Phòng CNTT.
+                </p>
+              ) : (
+                nguoiDung.quyen.map((ma) => {
+                  const meta = layThongTinQuyen(ma);
+                  return (
+                    <div
+                      key={ma}
+                      className="rounded-[var(--radius-6)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+                    >
+                      <p className="font-mono font-semibold text-[var(--primary)]">{ma}</p>
+                      <p className="mt-0.5 text-[var(--text-primary)]">{meta.tenQuyen}</p>
+                      <p className="text-[var(--text-muted)]">Nhóm: {meta.tenNhomQuyen}</p>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         </TabsContent>

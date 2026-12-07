@@ -30,6 +30,7 @@ import {
   ThietBiCnttFormDialog,
   type ThietBiCnttFormPayload,
 } from '@/components/thiet-bi-cntt/thiet-bi-cntt-form-dialog';
+import { BaoVeTrang, ChucNangTheoQuyen } from '@/components/phan-quyen/bao-ve-quyen';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -40,6 +41,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCard,
+  DataTableHead,
+  DataTableRow,
+  DataTableScroll,
+  DataTableTd,
+  DataTableTh,
+} from '@/components/ui/data-table';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { MacSelect } from '@/components/ui/mac-select';
@@ -123,9 +134,9 @@ function nhanVaMauTanSuat(tanSuat: TanSuatSuDung | null): {
   };
 }
 
-export default function TrangThietBiCntt() {
+function TrangThietBiCnttNoiDung() {
   const queryClient = useQueryClient();
-  const { coQuyen, isLoading: dangTaiNguoiDung } = useNguoiDungHienTai();
+  const { coQuyen } = useNguoiDungHienTai();
 
   const coQuyenXem = coQuyen(MA_QUYEN.THIET_BI_CNTT_XEM);
   const coQuyenQuanLy = coQuyen(MA_QUYEN.THIET_BI_CNTT_QUAN_LY);
@@ -320,30 +331,6 @@ export default function TrangThietBiCntt() {
     }, 120);
   }
 
-  if (dangTaiNguoiDung) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-10 w-64" />
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Skeleton className="h-28" />
-          <Skeleton className="h-28" />
-          <Skeleton className="h-28" />
-          <Skeleton className="h-28" />
-        </div>
-        <Skeleton className="h-96" />
-      </div>
-    );
-  }
-
-  if (!coQuyenXem) {
-    return (
-      <ErrorState
-        tieuDe="Không có quyền truy cập"
-        thongDiep="Danh mục Thiết bị CNTT chỉ dành riêng cho nhân sự thuộc Phòng Công nghệ thông tin và Quản trị hệ thống."
-      />
-    );
-  }
-
   return (
     <div className="vung-in-ngang space-y-4">
       {/* Header màn hình */}
@@ -360,7 +347,12 @@ export default function TrangThietBiCntt() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {coQuyenQuanLy ? (
+          <ChucNangTheoQuyen
+            quyen={MA_QUYEN.THIET_BI_CNTT_QUAN_LY}
+            tenChucNang="Nhập Excel danh mục Thiết bị CNTT"
+            nhanKhiKhoa="Nhập Excel"
+            classNameNutKhoa="rounded-full"
+          >
             <Button
               type="button"
               variant="secondary"
@@ -376,18 +368,25 @@ export default function TrangThietBiCntt() {
               <Upload className="h-3.5 w-3.5" aria-hidden="true" />
               Nhập Excel
             </Button>
-          ) : null}
+          </ChucNangTheoQuyen>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="rounded-full"
-            onClick={() => setMoDialogXuat(true)}
+          <ChucNangTheoQuyen
+            quyen={MA_QUYEN.THIET_BI_CNTT_QUAN_LY}
+            tenChucNang="Xuất phiếu báo cáo Thiết bị CNTT"
+            nhanKhiKhoa="Xuất"
+            classNameNutKhoa="rounded-full"
           >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            Xuất
-          </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-full"
+              onClick={() => setMoDialogXuat(true)}
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Xuất
+            </Button>
+          </ChucNangTheoQuyen>
 
           <Button
             type="button"
@@ -400,7 +399,12 @@ export default function TrangThietBiCntt() {
             In
           </Button>
 
-          {coQuyenQuanLy ? (
+          <ChucNangTheoQuyen
+            quyen={MA_QUYEN.THIET_BI_CNTT_QUAN_LY}
+            tenChucNang="Thêm thiết bị mới vào danh mục Phòng CNTT"
+            nhanKhiKhoa="Thêm thiết bị"
+            classNameNutKhoa="rounded-full"
+          >
             <Button
               type="button"
               variant="primary"
@@ -411,7 +415,7 @@ export default function TrangThietBiCntt() {
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Thêm thiết bị
             </Button>
-          ) : null}
+          </ChucNangTheoQuyen>
         </div>
       </div>
 
@@ -446,10 +450,10 @@ export default function TrangThietBiCntt() {
           <span className="text-xs font-medium text-[var(--text-secondary)]">
             Thực tế / Bàn giao
           </span>
-          <p className="mt-1.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums">
-            {thongKe ? dinhDangSo(thongKe.tongSoLuongThucTe) : '—'}
+          <p className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums">
+            <span>{thongKe ? dinhDangSo(thongKe.tongSoLuongThucTe) : '—'}</span>
             {thongKe ? (
-              <span className="ml-1 text-sm font-medium text-[var(--text-muted)]">
+              <span className="whitespace-nowrap text-sm font-medium text-[var(--text-muted)]">
                 / {dinhDangSo(thongKe.tongSoLuongBanGiao)}
               </span>
             ) : null}
@@ -633,9 +637,9 @@ export default function TrangThietBiCntt() {
       ) : (
         <>
           {/* Bảng hiển thị trên Desktop & Tablet */}
-          <div className="khong-in hidden md:block mac-card overflow-hidden">
+          <DataTableCard className="khong-in hidden md:block">
             {dangCoBoLoc ? (
-              <div className="flex items-center justify-between px-4 py-2 text-xs text-[var(--text-secondary)]">
+              <div className="flex items-center justify-between border-b border-[var(--border)]/60 px-4 py-2 text-xs text-[var(--text-secondary)]">
                 <span className="tabular-nums">
                   Tìm thấy{' '}
                   <strong className="font-semibold text-[var(--text-primary)]">
@@ -646,25 +650,27 @@ export default function TrangThietBiCntt() {
               </div>
             ) : null}
 
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="bg-[var(--bg-subtle)] text-xs font-semibold text-[var(--text-secondary)]">
-                    <th className="w-12 px-3.5 py-2.5 text-center">STT</th>
-                    <th className="min-w-[230px] px-3.5 py-2.5">Tên thiết bị</th>
-                    <th className="min-w-[140px] px-3.5 py-2.5">Model / Hãng</th>
-                    <th className="w-[74px] px-2.5 py-2.5 text-center">Bàn giao</th>
-                    <th className="w-[88px] px-2.5 py-2.5 text-center">Thực tế</th>
-                    <th className="w-[64px] px-2.5 py-2.5 text-center">Hỏng</th>
-                    <th className="w-[136px] px-3 py-2.5">Tần suất</th>
-                    <th className="w-[146px] px-3 py-2.5">Phụ trách</th>
-                    <th className="min-w-[165px] px-3.5 py-2.5">Ghi chú</th>
+            <DataTableScroll className="max-h-[calc(100dvh-335px)]">
+              <DataTable>
+                <DataTableHead>
+                  <tr>
+                    <DataTableTh className="w-12 text-center">STT</DataTableTh>
+                    <DataTableTh className="min-w-[200px]">Tên thiết bị</DataTableTh>
+                    <DataTableTh className="min-w-[136px]">Model / Hãng</DataTableTh>
+                    <DataTableTh className="w-[74px] px-2.5 text-center">Bàn giao</DataTableTh>
+                    <DataTableTh className="w-[88px] px-2.5 text-center">Thực tế</DataTableTh>
+                    <DataTableTh className="w-[64px] px-2.5 text-center">Hỏng</DataTableTh>
+                    <DataTableTh className="w-[128px] px-3">Tần suất</DataTableTh>
+                    <DataTableTh className="min-w-[124px] max-w-[168px] px-3">Phụ trách</DataTableTh>
+                    <DataTableTh className="min-w-[140px]">Ghi chú</DataTableTh>
                     {coQuyenQuanLy ? (
-                      <th className="w-[86px] px-3.5 py-2.5 text-right">Thao tác</th>
+                      <DataTableTh className="md:sticky md:right-0 md:z-20 w-[88px] md:bg-[var(--bg-surface-elevated)] text-right md:shadow-[-1px_0_0_var(--border)]">
+                        Thao tác
+                      </DataTableTh>
                     ) : null}
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border)]/60">
+                </DataTableHead>
+                <DataTableBody>
                   {danhSach.map((item) => {
                     const specs = tomTatThongSo(item);
                     const lech = coChenhLech(item);
@@ -673,35 +679,32 @@ export default function TrangThietBiCntt() {
                     const tenNgan = item.tenThietBi.split('\n')[0] ?? item.tenThietBi;
 
                     return (
-                      <tr
-                        key={item.id}
-                        className="align-top transition-colors hover:bg-[var(--bg-subtle)]/55"
-                      >
-                        <td className="px-3.5 py-2.5 text-center text-xs font-medium text-[var(--text-muted)] tabular-nums">
+                      <DataTableRow key={item.id} className="align-top">
+                        <DataTableTd className="align-top text-center text-xs font-medium text-[var(--text-muted)] tabular-nums">
                           {item.thuTu}
-                        </td>
-                        <td className="px-3.5 py-2.5">
-                          <div className="whitespace-pre-line font-medium leading-snug text-[var(--text-primary)]">
+                        </DataTableTd>
+                        <DataTableTd className="align-top max-w-[300px]">
+                          <div className="whitespace-pre-line font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
                             {item.tenThietBi}
                           </div>
-                        </td>
-                        <td className="px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                        </DataTableTd>
+                        <DataTableTd className="align-top max-w-[220px] text-xs leading-relaxed text-[var(--text-secondary)] [overflow-wrap:anywhere]">
                           {specs.length > 0 ? (
                             <span>{specs.join(' · ')}</span>
                           ) : (
                             <span className="text-[var(--text-muted)]">—</span>
                           )}
-                        </td>
-                        <td className="px-2.5 py-2.5 text-center font-medium text-[var(--text-primary)] tabular-nums">
+                        </DataTableTd>
+                        <DataTableTd className="align-top px-2.5 text-center font-medium text-[var(--text-primary)] tabular-nums whitespace-nowrap">
                           {dinhDangSo(item.soLuongBanGiao)}
-                        </td>
-                        <td className="px-2.5 py-2.5 text-center tabular-nums">
+                        </DataTableTd>
+                        <DataTableTd className="align-top px-2.5 text-center tabular-nums whitespace-nowrap">
                           {item.soLuongThucTe === null ? (
-                            <span className="inline-flex items-center rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--warning)] whitespace-nowrap">
+                            <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--warning)] whitespace-nowrap">
                               Chưa KK
                             </span>
                           ) : lech ? (
-                            <span className="inline-flex items-center rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--warning)] tabular-nums">
+                            <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--warning)] tabular-nums whitespace-nowrap">
                               {dinhDangSo(item.soLuongThucTe)}
                             </span>
                           ) : (
@@ -709,41 +712,41 @@ export default function TrangThietBiCntt() {
                               {dinhDangSo(item.soLuongThucTe)}
                             </span>
                           )}
-                        </td>
-                        <td className="px-2.5 py-2.5 text-center tabular-nums">
+                        </DataTableTd>
+                        <DataTableTd className="align-top px-2.5 text-center tabular-nums whitespace-nowrap">
                           {hong ? (
-                            <span className="inline-flex items-center rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--error)] tabular-nums">
+                            <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--error)] tabular-nums whitespace-nowrap">
                               {dinhDangSo(item.soLuongHong)}
                             </span>
                           ) : (
                             <span className="text-[var(--text-muted)]">0</span>
                           )}
-                        </td>
-                        <td className="px-3 py-2.5">
+                        </DataTableTd>
+                        <DataTableTd className="align-top px-3 whitespace-nowrap">
                           <span
                             className={cn(
-                              'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+                              'inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
                               ts.className,
                             )}
                           >
                             {ts.label}
                           </span>
-                        </td>
-                        <td className="px-3 py-2.5 text-xs leading-snug text-[var(--text-secondary)]">
+                        </DataTableTd>
+                        <DataTableTd className="align-top min-w-[124px] max-w-[168px] px-3 text-xs leading-snug text-[var(--text-secondary)] break-words">
                           {item.nguoiPhuTrach ?? <span className="text-[var(--text-muted)]">—</span>}
-                        </td>
-                        <td className="px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-secondary)] whitespace-pre-line">
+                        </DataTableTd>
+                        <DataTableTd className="align-top max-w-[200px] text-xs leading-relaxed text-[var(--text-secondary)] whitespace-pre-line [overflow-wrap:anywhere]">
                           {item.ghiChu ?? <span className="text-[var(--text-muted)]">—</span>}
-                        </td>
+                        </DataTableTd>
                         {coQuyenQuanLy ? (
-                          <td className="px-3.5 py-2.5 text-right">
+                          <DataTableTd className="md:sticky md:right-0 md:z-[1] align-top md:bg-[var(--bg-surface)] text-right md:shadow-[-1px_0_0_var(--border)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:md:group-hover:bg-[var(--bg-surface-elevated)]">
                             <div className="inline-flex items-center justify-end gap-1">
                               <button
                                 type="button"
                                 onClick={() => moChinhSua(item)}
                                 aria-label={`Sửa ${tenNgan}`}
                                 title="Chỉnh sửa"
-                                className="mac-btn-glass-press inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
+                                className="mac-btn-glass-press inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] cursor-pointer"
                               >
                                 <Edit className="h-3.5 w-3.5" aria-hidden="true" />
                               </button>
@@ -752,20 +755,20 @@ export default function TrangThietBiCntt() {
                                 onClick={() => setItemCanXoa(item)}
                                 aria-label={`Xóa ${tenNgan}`}
                                 title="Xóa thiết bị"
-                                className="mac-btn-glass-press inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] hover:bg-[var(--error-soft)] hover:text-[var(--error)] cursor-pointer"
+                                className="mac-btn-glass-press inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--error)] cursor-pointer"
                               >
                                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                               </button>
                             </div>
-                          </td>
+                          </DataTableTd>
                         ) : null}
-                      </tr>
+                      </DataTableRow>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                </DataTableBody>
+              </DataTable>
+            </DataTableScroll>
+          </DataTableCard>
 
           {/* Thẻ hiển thị trên Mobile (< 768px) */}
           <div className="khong-in space-y-3 md:hidden">
@@ -797,11 +800,11 @@ export default function TrangThietBiCntt() {
                   </div>
 
                   <div>
-                    <h2 className="whitespace-pre-line text-sm font-semibold leading-snug text-[var(--text-primary)]">
+                    <h2 className="whitespace-pre-line text-sm font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
                       {item.tenThietBi}
                     </h2>
                     {specs.length > 0 ? (
-                      <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                      <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)] [overflow-wrap:anywhere]">
                         {specs.join(' · ')}
                       </p>
                     ) : null}
@@ -839,7 +842,7 @@ export default function TrangThietBiCntt() {
                   </div>
 
                   {item.ghiChu ? (
-                    <p className="rounded-[var(--radius-6)] bg-[var(--bg-subtle)]/70 px-3 py-2 text-xs leading-relaxed text-[var(--text-secondary)] whitespace-pre-line">
+                    <p className="rounded-[var(--radius-6)] bg-[var(--bg-subtle)]/70 px-3 py-2 text-xs leading-relaxed text-[var(--text-secondary)] whitespace-pre-line [overflow-wrap:anywhere]">
                       {item.ghiChu}
                     </p>
                   ) : null}
@@ -1216,5 +1219,16 @@ export default function TrangThietBiCntt() {
         }}
       />
     </div>
+  );
+}
+
+export default function TrangThietBiCntt() {
+  return (
+    <BaoVeTrang
+      quyenYeuCau={MA_QUYEN.THIET_BI_CNTT_XEM}
+      tenChucNang="Xem danh mục Thiết bị riêng Phòng CNTT"
+    >
+      <TrangThietBiCnttNoiDung />
+    </BaoVeTrang>
   );
 }

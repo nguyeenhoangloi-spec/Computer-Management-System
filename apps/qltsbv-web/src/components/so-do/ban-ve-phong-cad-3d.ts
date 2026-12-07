@@ -1431,12 +1431,12 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
     };
   }
 
-  // ================= KHU NGOÀI TRỜI GẦN CỔNG — KHOA KIỂM SOÁT NHIỄM KHUẨN (GÓC TÂY-NAM) =================
+  // ================= TẦNG 3 — KHOA KIỂM SOÁT NHIỄM KHUẨN (TIẾP LIỆU THANH TRÙNG — TRỤC 1–4, B–A, T3.SW02.01..02) =================
   if (maKhoaPhong === 'KKS') {
     return {
       rw: 18,
       rd: 11,
-      trucCadPhong: 'Khu nhà riêng ngoài trời · Góc Tây-Nam gần cổng',
+      trucCadPhong: 'Tầng 3 · Trục 1–4 · B–A (Tiếp liệu thanh trùng)',
       huongHanhLang: 'Quy trình 1 chiều Tây → Đông: Rửa phân loại → Đóng gói tiệt khuẩn → Kho tiệt trùng',
       loaiSan: 'vo-trung',
       vachNoiBo: [
@@ -1457,8 +1457,8 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
         { nhan: 'KHO TIỆT TRÙNG', x: 15.2, y: 9.8 },
       ],
       viTriMay: [
-        { khopTen: ['1'], x: 9.0, y: 2.8, w: 2.0, d: 1.1, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'KSNK.01', moTaGocCad: 'Khu Đóng gói tiệt khuẩn · Bàn hành chính 1' },
-        { khopTen: ['2'], x: 15.0, y: 8.2, w: 2.0, d: 1.1, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'KSNK.02', moTaGocCad: 'Cửa cấp phát Kho Tiệt trùng · Bàn hành chính 2' },
+        { khopTen: ['1'], x: 9.0, y: 2.8, w: 2.0, d: 1.1, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T3.SW02.01', moTaGocCad: 'Khu Đóng gói tiệt khuẩn · Bàn hành chính 1' },
+        { khopTen: ['2'], x: 15.0, y: 8.2, w: 2.0, d: 1.1, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T3.SW02.02', moTaGocCad: 'Cửa cấp phát Kho Tiệt trùng · Bàn hành chính 2' },
       ],
     };
   }
@@ -1852,9 +1852,10 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
     };
   }
 
+  // ================= KHU NGOÀI TRỜI GẦN CỔNG — TRUNG TÂM TIÊM CHỦNG (GÓC TÂY-NAM) =================
   if (maKhoaPhong === 'TTTC') {
     return {
-      rw: 16, rd: 11, trucCadPhong: 'Trục 13–15 · D–E (Trung tâm Tiêm chủng)', huongHanhLang: 'Quầy đón tiếp tiêm chủng phía Nam · Buồng khám sàng lọc phía Bắc',
+      rw: 16, rd: 11, trucCadPhong: 'Khu nhà riêng ngoài trời · Góc Tây-Nam gần cổng (Trung tâm Tiêm chủng)', huongHanhLang: 'Quầy đón tiếp tiêm chủng phía Nam · Buồng khám sàng lọc phía Bắc',
       loaiSan: 'gach-y-te',
       vachNoiBo: [{ x1: 8.6, y1: 0.2, x2: 8.6, y2: 10.4, cao: 2.45, loai: 'kinh' }, { x1: 1.8, y1: 6.4, x2: 7.6, y2: 6.4, cao: 1.12, loai: 'quay' }],
       cuaSo: [{ canh: 'bac', tu: 2.0, den: 14.0 }], cuaRaVao: [{ canh: 'tay', viTri: 8.0, rong: 1.6 }],

@@ -29,16 +29,19 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { InTemQrDialog } from '@/components/may-tinh/in-tem-qr-dialog';
 import { MayTinhFormDialog } from '@/components/may-tinh/may-tinh-form-dialog';
+import { BaoVeTrang, ChucNangTheoQuyen } from '@/components/phan-quyen/bao-ve-quyen';
+import { KhongCoQuyenPanel } from '@/components/phan-quyen/khong-co-quyen-panel';
 import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
 import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
-import { goiApi } from '@/lib/api-client';
+import { ApiClientError, goiApi } from '@/lib/api-client';
 import { dinhDangNgay, dinhDangNgayGio, dinhDangTienVnd } from '@/lib/format';
 import { coOverlayDangMo, dangNhapLieu, laPhimTatBiChan } from '@/lib/keyboard-shortcuts';
 import { quayLaiHoacMacDinh } from '@/lib/lich-su-dieu-huong';
+import { taoThongTinTuChoiTuApiError } from '@/lib/phan-quyen';
 import { cn } from '@/lib/utils';
 
 const TAB_HO_SO_MAY_TINH = [
@@ -109,20 +112,22 @@ function IconChimNen({
   );
 }
 
-export default function ChiTietMayTinhPage() {
+function ChiTietMayTinhNoiDung() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { coQuyen } = useNguoiDungHienTai();
+  const { nguoiDung, coQuyen } = useNguoiDungHienTai();
   const [moSua, setMoSua] = useState(false);
   const [moQr, setMoQr] = useState(false);
   const [tabHienTai, setTabHienTai] = useState<string>('tong-quan');
 
   const coQuyenSua = coQuyen(MA_QUYEN.MAY_TINH_CAP_NHAT);
+  const coQuyenXuatQr = coQuyen(MA_QUYEN.TAI_SAN_XUAT_DU_LIEU);
+  const coQuyenXemKhoa = coQuyen(MA_QUYEN.KHOA_PHONG_XEM);
 
   const detailQuery = useQuery<MayTinhChiTiet>({
     queryKey: ['may-tinh', 'detail', params.id],
-    queryFn: () => goiApi<MayTinhChiTiet>(`/may-tinh/${params.id}`),
+    queryFn: () => goiApi<MayTinhChiTiet>(`/may-tinh/${params.id}`, { boQuaHopThoai403: true }),
   });
 
   useEffect(() => {
@@ -143,7 +148,7 @@ export default function ChiTietMayTinhPage() {
       if (phim === 'e' && coQuyenSua) {
         e.preventDefault();
         setMoSua(true);
-      } else if (phim === 'q') {
+      } else if (phim === 'q' && coQuyenXuatQr) {
         e.preventDefault();
         setMoQr(true);
       } else if (e.key >= '1' && e.key <= '7') {
@@ -157,11 +162,12 @@ export default function ChiTietMayTinhPage() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [coQuyenSua, detailQuery.data, router]);
+  }, [coQuyenSua, coQuyenXuatQr, detailQuery.data, router]);
 
   const khoaPhongQuery = useQuery<KhoaPhongNode[]>({
     queryKey: ['khoa-phong', 'list'],
     queryFn: () => goiApi<KhoaPhongNode[]>('/khoa-phong'),
+    enabled: coQuyenSua && coQuyenXemKhoa,
   });
 
   if (detailQuery.isLoading) {
@@ -175,6 +181,15 @@ export default function ChiTietMayTinhPage() {
   }
 
   if (detailQuery.isError || !detailQuery.data) {
+    if (detailQuery.error instanceof ApiClientError && detailQuery.error.status === 403) {
+      return (
+        <KhongCoQuyenPanel
+          thongTin={taoThongTinTuChoiTuApiError(detailQuery.error, nguoiDung)}
+          cheDo="trang"
+          onDaKiemTraQuyen={() => void detailQuery.refetch()}
+        />
+      );
+    }
     return (
       <ErrorState
         thongDiep={
@@ -214,8 +229,11 @@ export default function ChiTietMayTinhPage() {
       </div>
 
       {/* Header hồ sơ máy tính */}
-      <section className="khoi-tranh-cat-in mac-card flex flex-col justify-between gap-4 p-5 lg:flex-row lg:items-center">
-        <div className="flex min-w-0 items-start gap-4">
+      <section className="khoi-tranh-cat-in mac-card relative overflow-hidden flex flex-col justify-between gap-4 p-5 lg:flex-row lg:items-center">
+        <IconChimNen className="-bottom-6 -right-3">
+          <Monitor className="h-32 w-32" strokeWidth={1.15} />
+        </IconChimNen>
+        <div className="relative z-10 flex min-w-0 items-start gap-4">
           <MacIconTile tone="emerald" size="lg">
             <Monitor className="h-7 w-7" strokeWidth={1.7} />
           </MacIconTile>
@@ -258,22 +276,38 @@ export default function ChiTietMayTinhPage() {
           </div>
         </div>
 
-        <div className="khong-in flex shrink-0 flex-wrap items-center gap-2">
-          <Button asChild variant="outline" size="sm">
-            <Link
-              href={`/tong-quan?cheDo=mo-hinh-3d&khoa=${m.khoaPhongId}${m.phongLamViecId ? `&phong=${m.phongLamViecId}` : ''}&may=${m.id}`}
-            >
-              <Boxes className="h-4 w-4" /> Vị trí 3D
-            </Link>
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => setMoQr(true)}>
-            <QrCode className="h-4 w-4" /> Tem QR
-          </Button>
-          {coQuyen(MA_QUYEN.MAY_TINH_CAP_NHAT) ? (
+        <div className="khong-in relative z-10 flex shrink-0 flex-wrap items-center gap-2">
+          <ChucNangTheoQuyen
+            quyen={[MA_QUYEN.TONG_QUAN_XEM, MA_QUYEN.KHOA_PHONG_XEM]}
+            tenChucNang="Xem vị trí máy tính trên mô hình 3D"
+            nhanKhiKhoa="Vị trí 3D"
+          >
+            <Button asChild variant="outline" size="sm">
+              <Link
+                href={`/tong-quan?cheDo=mo-hinh-3d&khoa=${m.khoaPhongId}${m.phongLamViecId ? `&phong=${m.phongLamViecId}` : ''}&may=${m.id}`}
+              >
+                <Boxes className="h-4 w-4" /> Vị trí 3D
+              </Link>
+            </Button>
+          </ChucNangTheoQuyen>
+          <ChucNangTheoQuyen
+            quyen={MA_QUYEN.TAI_SAN_XUAT_DU_LIEU}
+            tenChucNang="In tem mã QR máy tính"
+            nhanKhiKhoa="Tem QR"
+          >
+            <Button type="button" variant="outline" size="sm" onClick={() => setMoQr(true)}>
+              <QrCode className="h-4 w-4" /> Tem QR
+            </Button>
+          </ChucNangTheoQuyen>
+          <ChucNangTheoQuyen
+            quyen={MA_QUYEN.MAY_TINH_CAP_NHAT}
+            tenChucNang="Chỉnh sửa hồ sơ máy tính"
+            nhanKhiKhoa="Chỉnh sửa"
+          >
             <Button type="button" size="sm" onClick={() => setMoSua(true)}>
               <Edit className="h-4 w-4" /> Chỉnh sửa
             </Button>
-          ) : null}
+          </ChucNangTheoQuyen>
         </div>
       </section>
 
@@ -751,5 +785,13 @@ export default function ChiTietMayTinhPage() {
         ]}
       />
     </div>
+  );
+}
+
+export default function ChiTietMayTinhPage() {
+  return (
+    <BaoVeTrang quyenYeuCau={MA_QUYEN.MAY_TINH_XEM} tenChucNang="Xem hồ sơ chi tiết máy tính">
+      <ChiTietMayTinhNoiDung />
+    </BaoVeTrang>
   );
 }

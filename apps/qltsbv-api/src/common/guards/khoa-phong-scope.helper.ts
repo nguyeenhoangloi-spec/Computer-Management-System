@@ -2,6 +2,7 @@ import { ForbiddenException } from '@nestjs/common';
 import { PHAM_VI_DU_LIEU } from '@qltsbv/types';
 import type { Prisma } from '@prisma/client';
 import type { NguoiDungXacThuc } from '../decorators/auth.decorators';
+import { taoChiTietTuChoiQuyen } from './phan-quyen-effective.helper';
 
 export function taoDieuKienTaiSanTheoPhamVi(user: NguoiDungXacThuc): Prisma.TaiSanWhereInput {
   if (user.phamViDuLieu === PHAM_VI_DU_LIEU.TOAN_BENH_VIEN) {
@@ -37,17 +38,38 @@ export function kiemTraQuyenTruyCapKhoaPhong(
   user: NguoiDungXacThuc,
   khoaPhongId: string,
   coSoId?: string | null,
+  doiTuongBiChan?: string,
 ): void {
   if (user.phamViDuLieu === PHAM_VI_DU_LIEU.TOAN_BENH_VIEN) {
     return;
   }
   if (user.phamViDuLieu === PHAM_VI_DU_LIEU.THEO_CO_SO) {
     if (!coSoId || !user.coSoIds.includes(coSoId)) {
-      throw new ForbiddenException('Bạn không có quyền truy cập tài sản thuộc cơ sở này.');
+      throw new ForbiddenException({
+        maLoi: 'NGOAI_PHAM_VI_DU_LIEU',
+        thongDiep:
+          'Dữ liệu này thuộc cơ sở nằm ngoài phạm vi được cấp phép cho tài khoản của bạn.',
+        chiTiet: taoChiTietTuChoiQuyen({
+          loaiTuChoi: 'PHAM_VI_DU_LIEU',
+          user,
+          tenChucNang: 'Truy cập dữ liệu ngoài phạm vi cơ sở',
+          doiTuongBiChan: doiTuongBiChan ?? `Cơ sở (${coSoId ?? 'không xác định'})`,
+        }),
+      });
     }
     return;
   }
   if (!user.khoaPhongIds.includes(khoaPhongId)) {
-    throw new ForbiddenException('Bạn không có quyền truy cập tài sản thuộc khoa phòng này.');
+    throw new ForbiddenException({
+      maLoi: 'NGOAI_PHAM_VI_DU_LIEU',
+      thongDiep:
+        'Dữ liệu này thuộc khoa phòng nằm ngoài phạm vi được cấp phép cho tài khoản của bạn.',
+      chiTiet: taoChiTietTuChoiQuyen({
+        loaiTuChoi: 'PHAM_VI_DU_LIEU',
+        user,
+        tenChucNang: 'Truy cập dữ liệu ngoài phạm vi khoa phòng',
+        doiTuongBiChan: doiTuongBiChan ?? `Khoa phòng (${khoaPhongId})`,
+      }),
+    });
   }
 }

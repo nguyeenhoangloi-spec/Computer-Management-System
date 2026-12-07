@@ -34,9 +34,15 @@ export const TabsList = React.forwardRef<
     const capNhatViTri = (cuonVaoTam: boolean) => {
       const active = container.querySelector<HTMLElement>('[role="tab"][data-state="active"]');
       if (!active) return;
-      thumb.style.width = `${active.offsetWidth}px`;
-      thumb.style.height = `${active.offsetHeight}px`;
-      thumb.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
+      const totalW = Math.max(container.scrollWidth, container.clientWidth);
+      const totalH = container.clientHeight;
+      thumb.style.width = `${totalW}px`;
+      thumb.style.height = `${totalH}px`;
+      const top = active.offsetTop;
+      const left = active.offsetLeft;
+      const right = Math.max(0, totalW - (left + active.offsetWidth));
+      const bottom = Math.max(0, totalH - (top + active.offsetHeight));
+      thumb.style.clipPath = `inset(${top}px ${right}px ${bottom}px ${left}px round 9999px)`;
       thumb.style.opacity = '1';
       container.dataset.sliding = 'true';
       if (cuonVaoTam && !lanDau && typeof active.scrollIntoView === 'function') {
@@ -79,7 +85,7 @@ export const TabsList = React.forwardRef<
         ref={thumbRef}
         aria-hidden="true"
         style={{ opacity: 0 }}
-        className="pointer-events-none absolute left-0 top-0 rounded-full bg-[var(--bg-surface)] shadow-[var(--shadow-subtle)] transition-[transform,width,height,opacity] duration-[340ms] ease-[var(--ease-apple-silk)]"
+        className="pointer-events-none absolute left-0 top-0 bg-[var(--bg-surface)] shadow-[inset_0_0_0_1px_var(--border)] transition-[clip-path,opacity] duration-220 ease-[var(--ease-out)]"
       />
       {children}
     </TabsPrimitive.List>
@@ -90,15 +96,26 @@ TabsList.displayName = 'TabsList';
 export const TabsTrigger = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
->(({ className, ...props }, ref) => (
+>(({ className, children, ...props }, ref) => (
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      'mac-btn-glass-press relative z-10 inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-2.5 sm:px-3.5 py-1.5 text-[11.5px] sm:text-xs font-medium text-[var(--text-primary)] transition-colors duration-200 ease-[var(--ease-apple)] hover:bg-black/[0.03] dark:hover:bg-white/[0.04] data-[state=active]:bg-[var(--bg-surface)] data-[state=active]:font-semibold data-[state=active]:shadow-[var(--shadow-subtle)] [[data-sliding="true"]_&]:data-[state=active]:bg-transparent [[data-sliding="true"]_&]:data-[state=active]:shadow-none cursor-pointer',
+      'mac-btn-glass-press relative z-10 inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-2.5 sm:px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-200 ease-[var(--ease-apple)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-black/[0.03] dark:[@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[0.04] data-[state=active]:bg-[var(--bg-surface)] data-[state=active]:shadow-[var(--shadow-subtle)] [[data-sliding="true"]_&]:data-[state=active]:bg-transparent [[data-sliding="true"]_&]:data-[state=active]:shadow-none cursor-pointer',
       className,
     )}
     {...props}
-  />
+  >
+    {typeof children === 'string' ? (
+      <span
+        data-label={children}
+        className="inline-flex flex-col items-center after:pointer-events-none after:invisible after:h-0 after:select-none after:overflow-hidden after:font-semibold after:content-[attr(data-label)] in-data-[state=active]:font-semibold"
+      >
+        {children}
+      </span>
+    ) : (
+      children
+    )}
+  </TabsPrimitive.Trigger>
 ));
 TabsTrigger.displayName = 'TabsTrigger';
 

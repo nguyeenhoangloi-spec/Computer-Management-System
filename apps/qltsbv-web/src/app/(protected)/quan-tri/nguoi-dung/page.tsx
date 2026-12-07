@@ -1,18 +1,55 @@
 'use client';
 
 import {
+  CHE_DO_MAT_KHAU_KHOI_TAO,
+  MA_QUYEN,
   PHAM_VI_DU_LIEU,
-  type KhoaPhongNode,
+  type CoSoTomTat,
+  type KhoaPhongTomTat,
   type PaginatedResponse,
   type PhamViDuLieu,
+  type PhieuBanGiaoTaiKhoan,
+  type QuyenRiengItem,
 } from '@qltsbv/types';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Lock, Plus, Unlock } from '@/components/icons/qltsbv-icons';
-import { useState } from 'react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import {
+  Edit,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Lock,
+  LogOut,
+  Plus,
+  Search,
+  Settings2,
+  ShieldCheck,
+  SlidersHorizontal,
+  Unlock,
+  X,
+} from '@/components/icons/qltsbv-icons';
+import { BaoVeTrang, useBaoCaoThieuQuyen } from '@/components/phan-quyen/bao-ve-quyen';
+import { PhieuBanGiaoTaiKhoanDialog } from '@/components/quan-tri/phieu-ban-giao-tai-khoan-dialog';
+import {
+  QuyenRiengTaiKhoanDialog,
+  type QuyenThamChieu,
+} from '@/components/quan-tri/quyen-rieng-tai-khoan-dialog';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCard,
+  DataTableHead,
+  DataTableRow,
+  DataTableScroll,
+  DataTableTd,
+  DataTableTh,
+} from '@/components/ui/data-table';
 import {
   Dialog,
   DialogContent,
@@ -20,13 +57,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
+import { NGUOI_DUNG_QUERY_KEY, useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangNgayGio } from '@/lib/format';
 import { xuLyEscOTimKiem } from '@/lib/keyboard-shortcuts';
+import { moTaPhamVi } from '@/lib/phan-quyen';
 
 interface NguoiDungRow {
   id: string;
@@ -37,78 +83,428 @@ interface NguoiDungRow {
   dangHoatDong: boolean;
   daKhoa: boolean;
   mfaDaBat: boolean;
+  buocDoiMatKhau: boolean;
   phamViDuLieu: PhamViDuLieu;
   lanDangNhapCuoi: string | null;
   vaiTro: Array<{ id: string; maVaiTro: string; tenVaiTro: string }>;
-  khoaPhongPhamVi: Array<{ id: string; tenKhoaPhong: string }>;
+  quyenTuVaiTro: string[];
+  quyenRieng: QuyenRiengItem[];
+  soQuyenHieuLuc: number;
+  soQuyenCapThem: number;
+  soQuyenThuHoi: number;
+  soPhienHoatDong: number;
+  khoaPhongPhamVi: KhoaPhongTomTat[];
+  coSoPhamVi: CoSoTomTat[];
 }
 
-interface VaiTroItem {
-  id: string;
-  maVaiTro: string;
-  tenVaiTro: string;
+interface DuLieuThamChieu {
+  vaiTro: Array<{
+    id: string;
+    maVaiTro: string;
+    tenVaiTro: string;
+    moTa: string | null;
+    laHeThong: boolean;
+    quyen: Array<{ id: string; maQuyen: string; tenQuyen: string; nhomQuyen: string }>;
+  }>;
+  quyen: QuyenThamChieu[];
+  khoaPhong: Array<{ id: string; maKhoaPhong: string; tenKhoaPhong: string; coSoId: string | null }>;
+  coSo: CoSoTomTat[];
+  cauHinhMatKhau: {
+    doDaiMatKhauMacDinh: number;
+    buocDoiMatKhauMacDinh: boolean;
+  };
 }
 
-export default function QuanTriNguoiDungPage() {
+function ChinhSuaTaiKhoanDialog({
+  taiKhoan,
+  roles,
+  depts,
+  coSoList,
+  onDong,
+}: {
+  taiKhoan: NguoiDungRow;
+  roles: DuLieuThamChieu['vaiTro'];
+  depts: DuLieuThamChieu['khoaPhong'];
+  coSoList: CoSoTomTat[];
+  onDong: () => void;
+}) {
   const queryClient = useQueryClient();
-  const [timKiem, setTimKiem] = useState('');
-  const [moTao, setMoTao] = useState(false);
-  const [taiKhoanCanDoiTrangThai, setTaiKhoanCanDoiTrangThai] = useState<NguoiDungRow | null>(null);
+  const [suaHoTen, setSuaHoTen] = useState(taiKhoan.hoTen);
+  const [suaEmail, setSuaEmail] = useState(taiKhoan.email);
+  const [suaChucDanh, setSuaChucDanh] = useState(taiKhoan.chucDanh ?? '');
+  const [suaPhamVi, setSuaPhamVi] = useState<string>(taiKhoan.phamViDuLieu);
+  const [suaVaiTroIds, setSuaVaiTroIds] = useState<string[]>(() =>
+    taiKhoan.vaiTro.map((r) => r.id),
+  );
+  const [suaKhoaPhongIds, setSuaKhoaPhongIds] = useState<string[]>(() =>
+    taiKhoan.khoaPhongPhamVi.map((k) => k.id),
+  );
+  const [suaCoSoIds, setSuaCoSoIds] = useState<string[]>(() =>
+    taiKhoan.coSoPhamVi.map((c) => c.id),
+  );
+  const [suaBuocDoiMk, setSuaBuocDoiMk] = useState(taiKhoan.buocDoiMatKhau);
+  const [locKhoaSua, setLocKhoaSua] = useState('');
 
+  const khoaLocSua = useMemo(() => {
+    const q = locKhoaSua.trim().toLowerCase();
+    if (!q) return depts;
+    return depts.filter((k) => `${k.maKhoaPhong} ${k.tenKhoaPhong}`.toLowerCase().includes(q));
+  }, [depts, locKhoaSua]);
+
+  const phamViSuaHopLe =
+    suaPhamVi === PHAM_VI_DU_LIEU.TOAN_BENH_VIEN ||
+    (suaPhamVi === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG && suaKhoaPhongIds.length > 0) ||
+    (suaPhamVi === PHAM_VI_DU_LIEU.THEO_CO_SO && suaCoSoIds.length > 0);
+
+  const suaMutation = useMutation({
+    mutationFn: () =>
+      goiApi(`/nguoi-dung/${taiKhoan.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          hoTen: suaHoTen.trim(),
+          email: suaEmail.trim(),
+          chucDanh: suaChucDanh.trim() || null,
+          phamViDuLieu: suaPhamVi,
+          vaiTroIds: suaVaiTroIds,
+          khoaPhongIds: suaPhamVi === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG ? suaKhoaPhongIds : [],
+          coSoIds: suaPhamVi === PHAM_VI_DU_LIEU.THEO_CO_SO ? suaCoSoIds : [],
+          buocDoiMatKhau: suaBuocDoiMk,
+        }),
+      }),
+    onSuccess: () => {
+      toast.success('Đã cập nhật thông tin, vai trò và phạm vi tài khoản.');
+      void queryClient.invalidateQueries({ queryKey: ['nguoi-dung'] });
+      void queryClient.invalidateQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
+      onDong();
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : 'Lỗi cập nhật tài khoản'),
+  });
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && !suaMutation.isPending && onDong()}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Chỉnh sửa tài khoản — {taiKhoan.tenDangNhap}</DialogTitle>
+          <DialogDescription>
+            Cập nhật thông tin cá nhân, vai trò và phạm vi truy cập khoa phòng / cơ sở.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (suaMutation.isPending || suaVaiTroIds.length === 0 || !phamViSuaHopLe) return;
+            suaMutation.mutate();
+          }}
+          className="space-y-4"
+        >
+          <FormSection tieuDe="Thông tin chung">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <FormField nhan="Họ và tên" htmlFor="sua-hoten" batBuoc>
+                <Input
+                  id="sua-hoten"
+                  required
+                  value={suaHoTen}
+                  onChange={(e) => setSuaHoTen(e.target.value)}
+                />
+              </FormField>
+              <FormField nhan="Email nội bộ" htmlFor="sua-email" batBuoc>
+                <Input
+                  id="sua-email"
+                  required
+                  type="email"
+                  value={suaEmail}
+                  onChange={(e) => setSuaEmail(e.target.value)}
+                />
+              </FormField>
+              <FormField nhan="Chức danh" htmlFor="sua-chucdanh">
+                <Input
+                  id="sua-chucdanh"
+                  value={suaChucDanh}
+                  onChange={(e) => setSuaChucDanh(e.target.value)}
+                />
+              </FormField>
+              <div className="flex items-end pb-2">
+                <label className="flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
+                  <Checkbox
+                    checked={suaBuocDoiMk}
+                    onCheckedChange={(v) => setSuaBuocDoiMk(Boolean(v))}
+                  />
+                  <span>Yêu cầu đổi mật khẩu ở lần truy cập tiếp theo</span>
+                </label>
+              </div>
+            </div>
+          </FormSection>
+
+          <FormSection tieuDe="Vai trò" batBuoc>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {roles.map((r) => (
+                <label
+                  key={r.id}
+                  className="flex items-center justify-between gap-2 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Checkbox
+                      checked={suaVaiTroIds.includes(r.id)}
+                      onCheckedChange={(v) =>
+                        setSuaVaiTroIds((prev) =>
+                          v ? [...prev, r.id] : prev.filter((id) => id !== r.id),
+                        )
+                      }
+                    />
+                    <span className="truncate">{r.tenVaiTro}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-[var(--text-muted)] tabular-nums">
+                    {r.quyen.length} quyền
+                  </span>
+                </label>
+              ))}
+            </div>
+          </FormSection>
+
+          <FormSection tieuDe="Phạm vi dữ liệu">
+            <MacSelect
+              ariaLabel="Phạm vi dữ liệu tài khoản"
+              value={suaPhamVi}
+              onChange={setSuaPhamVi}
+              searchable={false}
+              className="w-full"
+              options={[
+                { value: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN, label: 'Toàn bệnh viện' },
+                { value: PHAM_VI_DU_LIEU.THEO_KHOA_PHONG, label: 'Theo khoa phòng được gán' },
+                { value: PHAM_VI_DU_LIEU.THEO_CO_SO, label: 'Theo cơ sở được gán' },
+              ]}
+            />
+
+            {suaPhamVi === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG ? (
+              <div className="mt-2.5 space-y-2">
+                <Input
+                  placeholder="Lọc nhanh khoa phòng..."
+                  value={locKhoaSua}
+                  onChange={(e) => setLocKhoaSua(e.target.value)}
+                />
+                <div className="mac-scroll-clean max-h-40 overflow-y-auto grid grid-cols-1 gap-1.5 sm:grid-cols-2 pr-1">
+                  {khoaLocSua.map((kp) => (
+                    <label
+                      key={kp.id}
+                      className="flex items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                    >
+                      <Checkbox
+                        checked={suaKhoaPhongIds.includes(kp.id)}
+                        onCheckedChange={(v) =>
+                          setSuaKhoaPhongIds((prev) =>
+                            v ? [...prev, kp.id] : prev.filter((id) => id !== kp.id),
+                          )
+                        }
+                      />
+                      <span className="truncate">{kp.tenKhoaPhong}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {suaPhamVi === PHAM_VI_DU_LIEU.THEO_CO_SO ? (
+              <div className="mt-2.5 space-y-1.5">
+                {coSoList.map((cs) => (
+                  <label
+                    key={cs.id}
+                    className="flex items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                  >
+                    <Checkbox
+                      checked={suaCoSoIds.includes(cs.id)}
+                      onCheckedChange={(v) =>
+                        setSuaCoSoIds((prev) =>
+                          v ? [...prev, cs.id] : prev.filter((id) => id !== cs.id),
+                        )
+                      }
+                    />
+                    <span>{cs.tenCoSo}</span>
+                  </label>
+                ))}
+              </div>
+            ) : null}
+          </FormSection>
+
+          <FormActions>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={suaMutation.isPending}
+              onClick={onDong}
+            >
+              Hủy
+            </Button>
+            <Button
+              type="submit"
+              disabled={suaVaiTroIds.length === 0 || !phamViSuaHopLe}
+              dangTai={suaMutation.isPending}
+            >
+              Lưu thay đổi
+            </Button>
+          </FormActions>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function QuanTriNguoiDungNoiDung({
+  timKiemUrl,
+  moPhanQuyenUrl,
+  moPhamViUrl,
+}: {
+  timKiemUrl: string;
+  moPhanQuyenUrl: string;
+  moPhamViUrl: boolean;
+}) {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const pathname = usePathname();
+  const { nguoiDung: toi, coQuyen, laCheDoHienKhoa } = useNguoiDungHienTai();
+  const baoCaoThieuQuyen = useBaoCaoThieuQuyen();
+
+  const coQuyenPhanQuyen = coQuyen(MA_QUYEN.VAI_TRO_QUAN_LY);
+  const coQuyenCauHinh = coQuyen(MA_QUYEN.CAU_HINH_QUAN_LY);
+
+  const [timKiem, setTimKiem] = useState(timKiemUrl);
+  const [daDongDeepLink, setDaDongDeepLink] = useState(false);
+  const [moTao, setMoTao] = useState(false);
+  const [taiKhoanDangSua, setTaiKhoanDangSua] = useState<NguoiDungRow | null>(null);
+  const [taiKhoanDatLaiMk, setTaiKhoanDatLaiMk] = useState<NguoiDungRow | null>(null);
+  const [taiKhoanQuyenRieng, setTaiKhoanQuyenRieng] = useState<NguoiDungRow | null>(null);
+  const [quyenDinhViDialog, setQuyenDinhViDialog] = useState<string | undefined>(undefined);
+  const [taiKhoanCanDoiTrangThai, setTaiKhoanCanDoiTrangThai] = useState<NguoiDungRow | null>(null);
+  const [taiKhoanCanThuHoiPhien, setTaiKhoanCanThuHoiPhien] = useState<NguoiDungRow | null>(null);
+  const [phieuBanGiao, setPhieuBanGiao] = useState<{
+    tieuDe: string;
+    data: PhieuBanGiaoTaiKhoan;
+  } | null>(null);
+
+  // State form Tạo tài khoản
   const [tenDangNhap, setTenDangNhap] = useState('');
   const [hoTen, setHoTen] = useState('');
   const [email, setEmail] = useState('');
-  const [matKhau, setMatKhau] = useState('');
   const [chucDanh, setChucDanh] = useState('');
+  const [cheDoMatKhau, setCheDoMatKhau] = useState<string>(CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH);
+  const [matKhau, setMatKhau] = useState('');
+  const [hienMkTao, setHienMkTao] = useState(false);
+  const [buocDoiMatKhau, setBuocDoiMatKhau] = useState(true);
   const [phamViDuLieu, setPhamViDuLieu] = useState<string>(PHAM_VI_DU_LIEU.THEO_KHOA_PHONG);
   const [vaiTroIds, setVaiTroIds] = useState<string[]>([]);
   const [khoaPhongIds, setKhoaPhongIds] = useState<string[]>([]);
+  const [coSoIds, setCoSoIds] = useState<string[]>([]);
+  const [locKhoaTao, setLocKhoaTao] = useState('');
+
+  // State form Đặt lại mật khẩu
+  const [resetCheDo, setResetCheDo] = useState<string>(CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH);
+  const [resetMatKhau, setResetMatKhau] = useState('');
+  const [hienMkReset, setHienMkReset] = useState(false);
+  const [resetBuocDoiMk, setResetBuocDoiMk] = useState(true);
+  const [resetThuHoiPhien, setResetThuHoiPhien] = useState(true);
 
   const usersQuery = useQuery<PaginatedResponse<NguoiDungRow>>({
     queryKey: ['nguoi-dung', 'list', timKiem],
     queryFn: () =>
       goiApi<PaginatedResponse<NguoiDungRow>>(
-        `/nguoi-dung?timKiem=${encodeURIComponent(timKiem)}`,
+        `/nguoi-dung?timKiem=${encodeURIComponent(timKiem)}&kichThuocTrang=50`,
       ),
+    placeholderData: keepPreviousData,
   });
 
-  const rolesQuery = useQuery<VaiTroItem[]>({
-    queryKey: ['vai-tro', 'list'],
-    queryFn: () => goiApi<VaiTroItem[]>('/vai-tro'),
+  const refQuery = useQuery<DuLieuThamChieu>({
+    queryKey: ['nguoi-dung', 'tham-chieu'],
+    queryFn: () => goiApi<DuLieuThamChieu>('/nguoi-dung/tham-chieu'),
   });
 
-  const deptsQuery = useQuery<KhoaPhongNode[]>({
-    queryKey: ['khoa-phong', 'list'],
-    queryFn: () => goiApi<KhoaPhongNode[]>('/khoa-phong'),
-  });
+  const danhSachNguoiDung = useMemo(() => usersQuery.data?.danhSach ?? [], [usersQuery.data]);
+  const roles = useMemo(() => refQuery.data?.vaiTro ?? [], [refQuery.data]);
+  const depts = useMemo(() => refQuery.data?.khoaPhong ?? [], [refQuery.data]);
+  const coSoList = useMemo(() => refQuery.data?.coSo ?? [], [refQuery.data]);
+  const tatCaQuyen = useMemo(() => refQuery.data?.quyen ?? [], [refQuery.data]);
+
+  // Định vị tài khoản khi Admin mở link trực tiếp từ thông báo 403
+  const deepLinkMatch = useMemo(() => {
+    if (daDongDeepLink || (!moPhanQuyenUrl && !moPhamViUrl) || danhSachNguoiDung.length === 0) {
+      return null;
+    }
+    return (
+      danhSachNguoiDung.find((u) => u.tenDangNhap.toLowerCase() === timKiemUrl.toLowerCase()) ??
+      danhSachNguoiDung[0] ??
+      null
+    );
+  }, [daDongDeepLink, danhSachNguoiDung, moPhamViUrl, moPhanQuyenUrl, timKiemUrl]);
+
+  const taiKhoanQuyenRiengMo =
+    taiKhoanQuyenRieng ?? (moPhanQuyenUrl && coQuyenPhanQuyen ? deepLinkMatch : null);
+  const quyenDinhViHieuLuc = taiKhoanQuyenRieng ? quyenDinhViDialog : moPhanQuyenUrl || undefined;
+  const taiKhoanDangSuaMo =
+    taiKhoanDangSua ?? (!moPhanQuyenUrl && moPhamViUrl ? deepLinkMatch : null);
+
+  function datLaiFormTao() {
+    setTenDangNhap('');
+    setHoTen('');
+    setEmail('');
+    setChucDanh('');
+    setCheDoMatKhau(CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH);
+    setMatKhau('');
+    setHienMkTao(false);
+    setBuocDoiMatKhau(refQuery.data?.cauHinhMatKhau.buocDoiMatKhauMacDinh ?? true);
+    setPhamViDuLieu(PHAM_VI_DU_LIEU.THEO_KHOA_PHONG);
+    setVaiTroIds([]);
+    setKhoaPhongIds([]);
+    setCoSoIds([]);
+    setLocKhoaTao('');
+  }
 
   const taoMutation = useMutation({
     mutationFn: () =>
-      goiApi('/nguoi-dung', {
+      goiApi<PhieuBanGiaoTaiKhoan>('/nguoi-dung', {
         method: 'POST',
         body: JSON.stringify({
-          tenDangNhap,
-          hoTen,
-          email,
-          matKhau,
-          chucDanh: chucDanh || null,
+          tenDangNhap: tenDangNhap.trim(),
+          hoTen: hoTen.trim(),
+          email: email.trim(),
+          cheDoMatKhau,
+          ...(cheDoMatKhau === CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON ? { matKhau } : {}),
+          buocDoiMatKhau,
+          chucDanh: chucDanh.trim() || null,
           phamViDuLieu,
           vaiTroIds,
-          khoaPhongIds,
+          khoaPhongIds: phamViDuLieu === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG ? khoaPhongIds : [],
+          coSoIds: phamViDuLieu === PHAM_VI_DU_LIEU.THEO_CO_SO ? coSoIds : [],
         }),
       }),
-    onSuccess: () => {
-      toast.success('Đã tạo tài khoản nội bộ mới.');
+    onSuccess: (phieu) => {
+      toast.success(`Đã cấp tài khoản "${phieu.tenDangNhap}" thành công.`);
       setMoTao(false);
-      setTenDangNhap('');
-      setHoTen('');
-      setEmail('');
-      setMatKhau('');
-      setVaiTroIds([]);
-      setKhoaPhongIds([]);
+      datLaiFormTao();
+      setPhieuBanGiao({ tieuDe: 'Cấp tài khoản mới thành công', data: phieu });
       void queryClient.invalidateQueries({ queryKey: ['nguoi-dung'] });
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Lỗi tạo tài khoản'),
+  });
+
+  const datLaiMkMutation = useMutation({
+    mutationFn: () => {
+      if (!taiKhoanDatLaiMk) throw new Error('Thiếu tài khoản');
+      return goiApi<PhieuBanGiaoTaiKhoan>(`/nguoi-dung/${taiKhoanDatLaiMk.id}/dat-lai-mat-khau`, {
+        method: 'POST',
+        body: JSON.stringify({
+          cheDoMatKhau: resetCheDo,
+          ...(resetCheDo === CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON ? { matKhau: resetMatKhau } : {}),
+          buocDoiMatKhau: resetBuocDoiMk,
+          thuHoiTatCaPhien: resetThuHoiPhien,
+        }),
+      });
+    },
+    onSuccess: (phieu) => {
+      toast.success(`Đã đặt lại mật khẩu cho "${phieu.tenDangNhap}".`);
+      setTaiKhoanDatLaiMk(null);
+      setResetMatKhau('');
+      setPhieuBanGiao({ tieuDe: 'Đặt lại mật khẩu thành công', data: phieu });
+      void queryClient.invalidateQueries({ queryKey: ['nguoi-dung'] });
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : 'Lỗi đặt lại mật khẩu'),
   });
 
   const khoaMutation = useMutation({
@@ -118,7 +514,7 @@ export default function QuanTriNguoiDungPage() {
         body: JSON.stringify({ daKhoa }),
       }),
     onSuccess: (_, vars) => {
-      toast.success(vars.daKhoa ? 'Đã khóa tài khoản.' : 'Đã mở khóa tài khoản.');
+      toast.success(vars.daKhoa ? 'Đã khóa tài khoản và thu hồi phiên.' : 'Đã mở khóa tài khoản.');
       setTaiKhoanCanDoiTrangThai(null);
       void queryClient.invalidateQueries({ queryKey: ['nguoi-dung'] });
     },
@@ -128,19 +524,107 @@ export default function QuanTriNguoiDungPage() {
     },
   });
 
+  const thuHoiPhienMutation = useMutation({
+    mutationFn: (id: string) =>
+      goiApi<{ soPhienDaThuHoi: number }>(`/nguoi-dung/${id}/thu-hoi-phien`, {
+        method: 'POST',
+      }),
+    onSuccess: (res) => {
+      toast.success(`Đã thu hồi ${res.soPhienDaThuHoi} phiên đăng nhập đang hoạt động.`);
+      setTaiKhoanCanThuHoiPhien(null);
+      void queryClient.invalidateQueries({ queryKey: ['nguoi-dung'] });
+    },
+    onError: (err) => {
+      setTaiKhoanCanThuHoiPhien(null);
+      toast.error(err instanceof Error ? err.message : 'Lỗi thu hồi phiên');
+    },
+  });
+
+  const khoaLocTao = useMemo(() => {
+    const q = locKhoaTao.trim().toLowerCase();
+    if (!q) return depts;
+    return depts.filter((k) => `${k.maKhoaPhong} ${k.tenKhoaPhong}`.toLowerCase().includes(q));
+  }, [depts, locKhoaTao]);
+
+  const phamViTaoHopLe =
+    phamViDuLieu === PHAM_VI_DU_LIEU.TOAN_BENH_VIEN ||
+    (phamViDuLieu === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG && khoaPhongIds.length > 0) ||
+    (phamViDuLieu === PHAM_VI_DU_LIEU.THEO_CO_SO && coSoIds.length > 0);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Người dùng</h1>
-        <Button type="button" size="sm" onClick={() => setMoTao(true)}>
-          <Plus className="h-4 w-4" /> Tạo tài khoản
-        </Button>
+        <div>
+          <h1 className="text-xl font-semibold">Người dùng</h1>
+          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+            Cấp tài khoản bằng mật khẩu mặc định, gán vai trò, phạm vi dữ liệu và điều chỉnh quyền riêng.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {coQuyenCauHinh ? (
+            <Button asChild variant="outline" size="sm">
+              <Link href="/quan-tri/cau-hinh">
+                <Settings2 className="h-3.5 w-3.5" /> Mật khẩu mặc định
+              </Link>
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => {
+              datLaiFormTao();
+              setMoTao(true);
+            }}
+          >
+            <Plus className="h-4 w-4" /> Tạo tài khoản
+          </Button>
+        </div>
       </div>
 
-      <div className="rounded-[var(--radius-12)] border border-[var(--border)] bg-[var(--bg-surface)] p-3">
+      {/* Thanh thông báo định vị khi Admin mở đường dẫn từ ảnh chụp / link gửi từ nhân viên */}
+      {moPhanQuyenUrl || moPhamViUrl ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-12)] border border-[var(--primary)]/35 bg-[var(--primary-soft)] px-4 py-3 text-xs"
+        >
+          <div className="flex items-start gap-2.5">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
+            <div>
+              <p className="font-semibold text-[var(--primary)]">
+                Đang định vị theo yêu cầu mở phân quyền cho tài khoản{' '}
+                <span className="font-mono">{timKiemUrl || '—'}</span>
+              </p>
+              <p className="text-[var(--text-primary)]">
+                {moPhanQuyenUrl ? (
+                  <>
+                    Mã quyền cần mở: <strong className="font-mono">{moPhanQuyenUrl}</strong>
+                  </>
+                ) : (
+                  'Cần kiểm tra & mở rộng phạm vi khoa phòng / cơ sở được phép truy cập.'
+                )}
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setTimKiem('');
+              router.replace(pathname, { scroll: false });
+            }}
+          >
+            <X className="h-3.5 w-3.5" /> Tắt định vị
+          </Button>
+        </div>
+      ) : null}
+
+      <div className="relative rounded-[var(--radius-12)] border border-[var(--border)] bg-[var(--bg-surface)] p-3">
+        <Search className="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
         <Input
           data-phim-tat-tim-kiem="true"
-          placeholder="Tên đăng nhập, họ tên, email..."
+          className="pl-9"
+          placeholder="Tìm theo tên đăng nhập, họ tên, email..."
           value={timKiem}
           onChange={(e) => setTimKiem(e.target.value)}
           onKeyDown={(e) => xuLyEscOTimKiem(e, timKiem, () => setTimKiem(''))}
@@ -148,115 +632,234 @@ export default function QuanTriNguoiDungPage() {
       </div>
 
       {usersQuery.isLoading ? (
-        <Skeleton className="h-64 w-full" />
+        <Skeleton className="h-[460px] w-full rounded-[var(--radius-12)]" />
       ) : usersQuery.isError ? (
-        <ErrorState thongDiep="Không thể tải danh sách người dùng." onThuLai={() => void usersQuery.refetch()} />
+        <ErrorState
+          thongDiep="Không thể tải danh sách người dùng."
+          onThuLai={() => void usersQuery.refetch()}
+        />
+      ) : danhSachNguoiDung.length === 0 ? (
+        <EmptyState
+          tieuDe="Không tìm thấy tài khoản phù hợp"
+          moTa="Thử thay đổi từ khóa tìm kiếm hoặc tạo tài khoản mới."
+        />
       ) : (
-        <div className="mac-card overflow-hidden">
-          <div className="max-h-[calc(100dvh-265px)] min-h-[260px] overflow-auto [scrollbar-gutter:stable]">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--bg-surface-elevated)] font-semibold text-[var(--text-secondary)]">
-              <tr>
-                <th className="px-3 py-2.5">Tài khoản</th>
-                <th className="px-3 py-2.5">Họ tên / Chức danh</th>
-                <th className="px-3 py-2.5">Vai trò</th>
-                <th className="px-3 py-2.5">Phạm vi dữ liệu</th>
-                <th className="px-3 py-2.5">MFA</th>
-                <th className="px-3 py-2.5">Đăng nhập cuối</th>
-                <th className="w-[118px] px-3 py-2.5 whitespace-nowrap">Trạng thái</th>
-                <th className="w-[136px] px-3 py-2.5 whitespace-nowrap">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border)]">
-              {(usersQuery.data?.danhSach ?? []).map((u) => (
-                <tr key={u.id} className="hover:bg-[var(--bg-subtle)]">
-                  <td className="px-3 py-2.5">
-                    <p className="font-mono font-semibold text-[var(--primary)]">{u.tenDangNhap}</p>
-                    <p className="text-[11px] text-[var(--text-muted)]">{u.email}</p>
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <p className="font-medium">{u.hoTen}</p>
-                    <p className="text-[11px] text-[var(--text-secondary)]">{u.chucDanh ?? '—'}</p>
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <div className="flex flex-wrap gap-1">
-                      {u.vaiTro.map((r) => (
-                        <span
-                          key={r.id}
-                          className="rounded bg-[var(--primary-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--primary)]"
-                        >
-                          {r.tenVaiTro}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="px-3 py-2.5">
-                    {u.phamViDuLieu === 'TOAN_BENH_VIEN'
-                      ? 'Toàn bệnh viện'
-                      : `${u.khoaPhongPhamVi.map((k) => k.tenKhoaPhong).join(', ') || 'Chưa gán khoa'}`}
-                  </td>
-                  <td className="px-3 py-2.5 whitespace-nowrap">
-                    {u.mfaDaBat ? 'Đã bật' : 'Chưa bật'}
-                  </td>
-                  <td className="px-3 py-2.5 font-mono text-[11px] whitespace-nowrap">
-                    {dinhDangNgayGio(u.lanDangNhapCuoi)}
-                  </td>
-                  <td className="w-[118px] px-3 py-2.5 whitespace-nowrap">
-                    {u.daKhoa ? (
-                      <span className="inline-flex w-[92px] items-center justify-center rounded-full bg-[var(--error-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--error)]">
-                        Đang khóa
-                      </span>
-                    ) : (
-                      <span className="inline-flex w-[92px] items-center justify-center rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--success)]">
-                        Hoạt động
-                      </span>
-                    )}
-                  </td>
-                  <td className="w-[136px] px-3 py-2.5 whitespace-nowrap">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="w-[112px] justify-center whitespace-nowrap"
-                      disabled={khoaMutation.isPending}
-                      onClick={() => setTaiKhoanCanDoiTrangThai(u)}
-                    >
-                      {u.daKhoa ? (
-                        <>
-                          <Unlock className="h-3.5 w-3.5 shrink-0" /> Mở khóa
-                        </>
-                      ) : (
-                        <>
-                          <Lock className="h-3.5 w-3.5 shrink-0" /> Khóa
-                        </>
-                      )}
-                    </Button>
-                  </td>
+        <DataTableCard>
+          <DataTableScroll className="max-h-[calc(100dvh-280px)]">
+            <DataTable>
+              <DataTableHead>
+                <tr>
+                  <DataTableTh>Tài khoản</DataTableTh>
+                  <DataTableTh>Họ tên / Chức danh</DataTableTh>
+                  <DataTableTh>Vai trò & Quyền</DataTableTh>
+                  <DataTableTh>Phạm vi dữ liệu</DataTableTh>
+                  <DataTableTh>Đăng nhập cuối</DataTableTh>
+                  <DataTableTh className="w-[126px]">Trạng thái</DataTableTh>
+                  <DataTableTh className="md:sticky md:right-0 md:z-20 w-[132px] md:bg-[var(--bg-surface-elevated)] text-right md:shadow-[-1px_0_0_var(--border)]">
+                    Thao tác
+                  </DataTableTh>
                 </tr>
-              ))}
-            </tbody>
-            </table>
-          </div>
-        </div>
+              </DataTableHead>
+              <DataTableBody
+                className={
+                  usersQuery.isPlaceholderData
+                    ? 'opacity-65 transition-opacity duration-150'
+                    : undefined
+                }
+              >
+                {danhSachNguoiDung.map((u) => {
+                  const vaiTroHien = u.vaiTro.slice(0, 2);
+                  const vaiTroDu = u.vaiTro.length - vaiTroHien.length;
+                  const laChinhMinh = toi?.id === u.id;
+                  return (
+                    <DataTableRow key={u.id}>
+                      <DataTableTd className="align-top min-w-[180px] max-w-[230px]">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <p className="font-mono text-xs font-semibold text-[var(--primary)] [overflow-wrap:anywhere]">
+                            {u.tenDangNhap}
+                          </p>
+                          {u.buocDoiMatKhau ? (
+                            <span className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--warning)] whitespace-nowrap">
+                              Chờ đổi MK
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="text-xs text-[var(--text-muted)] [overflow-wrap:anywhere]">
+                          {u.email}
+                        </p>
+                      </DataTableTd>
+                      <DataTableTd className="align-top min-w-[140px] max-w-[200px]">
+                        <p className="font-medium leading-snug break-words">{u.hoTen}</p>
+                        {u.chucDanh ? (
+                          <p className="text-xs text-[var(--text-secondary)] line-clamp-2" title={u.chucDanh}>
+                            {u.chucDanh}
+                          </p>
+                        ) : null}
+                      </DataTableTd>
+                      <DataTableTd className="align-top max-w-[230px] space-y-1.5">
+                        <div className="flex flex-wrap gap-1">
+                          {vaiTroHien.map((r) => (
+                            <span
+                              key={r.id}
+                              className="inline-flex shrink-0 rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--primary)] whitespace-nowrap"
+                            >
+                              {r.tenVaiTro}
+                            </span>
+                          ))}
+                          {vaiTroDu > 0 ? (
+                            <span
+                              title={u.vaiTro.map((r) => r.tenVaiTro).join(', ')}
+                              className="inline-flex shrink-0 rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--text-secondary)] tabular-nums whitespace-nowrap"
+                            >
+                              +{vaiTroDu}
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
+                          <span className="text-[var(--text-muted)]">{u.soQuyenHieuLuc} quyền</span>
+                          {u.soQuyenCapThem > 0 ? (
+                            <span className="rounded-full bg-[var(--success-soft)] px-1.5 py-0.5 font-medium text-[var(--success)]">
+                              +{u.soQuyenCapThem} cấp thêm
+                            </span>
+                          ) : null}
+                          {u.soQuyenThuHoi > 0 ? (
+                            <span className="rounded-full bg-[var(--error-soft)] px-1.5 py-0.5 font-medium text-[var(--error)]">
+                              −{u.soQuyenThuHoi} thu hồi
+                            </span>
+                          ) : null}
+                        </div>
+                      </DataTableTd>
+                      <DataTableTd className="align-top max-w-[200px] text-xs text-[var(--text-secondary)]">
+                        {moTaPhamVi(
+                          u.phamViDuLieu,
+                          u.khoaPhongPhamVi.map((k) => k.tenKhoaPhong),
+                          u.coSoPhamVi.map((c) => c.tenCoSo),
+                        )}
+                      </DataTableTd>
+                      <DataTableTd className="align-top font-mono text-xs tabular-nums whitespace-nowrap text-[var(--text-secondary)]">
+                        <p>{dinhDangNgayGio(u.lanDangNhapCuoi)}</p>
+                        <p className="font-sans text-xs text-[var(--text-muted)]">
+                          {u.soPhienHoatDong} phiên · MFA {u.mfaDaBat ? 'bật' : 'tắt'}
+                        </p>
+                      </DataTableTd>
+                      <DataTableTd className="align-top w-[126px] whitespace-nowrap">
+                        {u.daKhoa ? (
+                          <span className="inline-flex min-w-[88px] shrink-0 items-center justify-center rounded-full bg-[var(--error-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--error)]">
+                            Đang khóa
+                          </span>
+                        ) : (
+                          <span className="inline-flex min-w-[88px] shrink-0 items-center justify-center rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--success)]">
+                            Hoạt động
+                          </span>
+                        )}
+                      </DataTableTd>
+                      <DataTableTd className="md:sticky md:right-0 md:z-[1] align-top w-[132px] whitespace-nowrap md:bg-[var(--bg-surface)] text-right md:shadow-[-1px_0_0_var(--border)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:md:group-hover:bg-[var(--bg-surface-elevated)]">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              aria-label={`Quản lý tài khoản ${u.tenDangNhap}`}
+                            >
+                              <SlidersHorizontal className="h-3.5 w-3.5" /> Quản lý
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={() => setTaiKhoanDangSua(u)}>
+                              <Edit className="h-3.5 w-3.5" /> Sửa thông tin & phạm vi
+                            </DropdownMenuItem>
+                            {coQuyenPhanQuyen ? (
+                              <DropdownMenuItem
+                                onSelect={() => {
+                                  setQuyenDinhViDialog(undefined);
+                                  setTaiKhoanQuyenRieng(u);
+                                }}
+                              >
+                                <ShieldCheck className="h-3.5 w-3.5" /> Cấp / thu hồi quyền riêng
+                              </DropdownMenuItem>
+                            ) : laCheDoHienKhoa ? (
+                              <DropdownMenuItem
+                                onSelect={() =>
+                                  baoCaoThieuQuyen(
+                                    MA_QUYEN.VAI_TRO_QUAN_LY,
+                                    `Cấp / thu hồi quyền riêng cho ${u.tenDangNhap}`,
+                                  )
+                                }
+                                className="text-[var(--text-muted)]"
+                              >
+                                <Lock className="h-3.5 w-3.5" /> Quyền riêng (Khóa)
+                              </DropdownMenuItem>
+                            ) : null}
+                            <DropdownMenuItem
+                              onSelect={() => {
+                                setResetCheDo(CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH);
+                                setResetMatKhau('');
+                                setHienMkReset(false);
+                                setResetBuocDoiMk(true);
+                                setResetThuHoiPhien(true);
+                                setTaiKhoanDatLaiMk(u);
+                              }}
+                            >
+                              <KeyRound className="h-3.5 w-3.5" /> Đặt lại mật khẩu
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={u.soPhienHoatDong === 0}
+                              onSelect={() => setTaiKhoanCanThuHoiPhien(u)}
+                            >
+                              <LogOut className="h-3.5 w-3.5" /> Thu hồi phiên ({u.soPhienHoatDong})
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              disabled={laChinhMinh && !u.daKhoa}
+                              onSelect={() => setTaiKhoanCanDoiTrangThai(u)}
+                              className={
+                                u.daKhoa
+                                  ? 'text-[var(--success)] focus:text-[var(--success)]'
+                                  : 'text-[var(--error)] focus:text-[var(--error)]'
+                              }
+                            >
+                              {u.daKhoa ? (
+                                <>
+                                  <Unlock className="h-3.5 w-3.5" /> Mở khóa tài khoản
+                                </>
+                              ) : (
+                                <>
+                                  <Lock className="h-3.5 w-3.5" />{' '}
+                                  {laChinhMinh ? 'Đang đăng nhập' : 'Khóa tài khoản'}
+                                </>
+                              )}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </DataTableTd>
+                    </DataTableRow>
+                  );
+                })}
+              </DataTableBody>
+            </DataTable>
+          </DataTableScroll>
+        </DataTableCard>
       )}
 
+      {/* Dialog 1: Tạo tài khoản mới kèm chọn chế độ Mật khẩu mặc định */}
       <Dialog
         open={moTao}
         onOpenChange={(open) => {
           if (!taoMutation.isPending) setMoTao(open);
         }}
       >
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Tạo tài khoản</DialogTitle>
-            <DialogDescription className="sr-only">
-              Mật khẩu phải có tối thiểu 12 ký tự gồm chữ hoa, thường, số và ký tự đặc biệt.
+            <DialogTitle>Tạo tài khoản mới</DialogTitle>
+            <DialogDescription>
+              Hỗ trợ cấp bằng mật khẩu mặc định nội bộ, sinh ngẫu nhiên mạnh hoặc tự nhập; tự động tạo phiếu bàn giao sau khi lưu.
             </DialogDescription>
           </DialogHeader>
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (taoMutation.isPending || vaiTroIds.length === 0) return;
+              if (taoMutation.isPending || vaiTroIds.length === 0 || !phamViTaoHopLe) return;
               taoMutation.mutate();
             }}
             className="space-y-4"
@@ -270,6 +873,7 @@ export default function QuanTriNguoiDungPage() {
                     value={tenDangNhap}
                     onChange={(e) => setTenDangNhap(e.target.value)}
                     placeholder="nguyen.vana"
+                    className="font-mono"
                   />
                 </FormField>
                 <FormField nhan="Họ và tên" htmlFor="nd-hoten" batBuoc>
@@ -299,76 +903,182 @@ export default function QuanTriNguoiDungPage() {
                     placeholder="Kỹ thuật viên, Điều dưỡng..."
                   />
                 </FormField>
-                <FormField nhan="Mật khẩu khởi tạo" htmlFor="nd-mk" batBuoc>
-                  <Input
-                    id="nd-mk"
-                    required
-                    type="password"
-                    value={matKhau}
-                    onChange={(e) => setMatKhau(e.target.value)}
-                    placeholder="≥ 12 ký tự (A-z, 0-9, !@#)"
-                  />
-                </FormField>
-                <FormField nhan="Phạm vi dữ liệu">
-                  <MacSelect
-                    ariaLabel="Chọn phạm vi dữ liệu"
-                    value={phamViDuLieu}
-                    onChange={setPhamViDuLieu}
-                    searchable={false}
-                    className="w-full"
-                    options={[
-                      { value: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN, label: 'Toàn bệnh viện' },
-                      { value: PHAM_VI_DU_LIEU.THEO_KHOA_PHONG, label: 'Theo khoa phòng được gán' },
-                      { value: PHAM_VI_DU_LIEU.THEO_CO_SO, label: 'Theo cơ sở' },
-                    ]}
-                  />
-                </FormField>
               </div>
             </FormSection>
 
-            <FormSection tieuDe="Vai trò" batBuoc>
+            <FormSection tieuDe="Mật khẩu khởi tạo & Bảo mật lần đầu">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <FormField nhan="Chế độ mật khẩu">
+                  <MacSelect
+                    ariaLabel="Chọn chế độ mật khẩu khởi tạo"
+                    value={cheDoMatKhau}
+                    onChange={setCheDoMatKhau}
+                    searchable={false}
+                    className="w-full"
+                    options={[
+                      {
+                        value: CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH,
+                        label: `Mật khẩu mặc định (${refQuery.data?.cauHinhMatKhau.doDaiMatKhauMacDinh ?? 9} ký tự)`,
+                      },
+                      {
+                        value: CHE_DO_MAT_KHAU_KHOI_TAO.NGAU_NHIEN,
+                        label: 'Sinh mật khẩu mạnh ngẫu nhiên (14 ký tự)',
+                      },
+                      {
+                        value: CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON,
+                        label: 'Quản trị viên nhập thủ công',
+                      },
+                    ]}
+                  />
+                </FormField>
+
+                {cheDoMatKhau === CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON ? (
+                  <FormField nhan="Mật khẩu nhập tay" htmlFor="nd-mk" batBuoc>
+                    <div className="relative">
+                      <Input
+                        id="nd-mk"
+                        required
+                        type={hienMkTao ? 'text' : 'password'}
+                        value={matKhau}
+                        onChange={(e) => setMatKhau(e.target.value)}
+                        placeholder={
+                          buocDoiMatKhau
+                            ? 'Tối thiểu 6 ký tự (mật khẩu tạm)'
+                            : '≥ 12 ký tự (A-z, 0-9, !@#)'
+                        }
+                        className="pr-10 font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setHienMkTao((v) => !v)}
+                        aria-label={hienMkTao ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                        className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                      >
+                        {hienMkTao ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </FormField>
+                ) : (
+                  <div className="flex items-center rounded-[var(--radius-6)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+                    {cheDoMatKhau === CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH
+                      ? 'Sử dụng mật khẩu mặc định đang thiết lập trong Quản trị › Cấu hình và hiển thị 1 lần trên Phiếu bàn giao.'
+                      : 'Hệ thống tự tạo mật khẩu ngẫu nhiên 14 ký tự đạt chuẩn bảo mật và hiển thị trên Phiếu bàn giao.'}
+                  </div>
+                )}
+              </div>
+
+              <label className="mt-2 flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
+                <Checkbox
+                  checked={buocDoiMatKhau}
+                  onCheckedChange={(v) => setBuocDoiMatKhau(Boolean(v))}
+                />
+                <span>
+                  Bắt buộc đổi sang mật khẩu cá nhân mạnh (≥12 ký tự) ngay lần đăng nhập đầu tiên
+                </span>
+              </label>
+            </FormSection>
+
+            <FormSection tieuDe="Vai trò phân quyền" batBuoc>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {(rolesQuery.data ?? []).map((r) => (
+                {roles.map((r) => (
                   <label
                     key={r.id}
-                    className="flex items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                    className="flex items-center justify-between gap-2 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
                   >
-                    <Checkbox
-                      checked={vaiTroIds.includes(r.id)}
-                      onCheckedChange={(v) =>
-                        setVaiTroIds((prev) =>
-                          v ? [...prev, r.id] : prev.filter((id) => id !== r.id),
-                        )
-                      }
-                    />
-                    <span>{r.tenVaiTro}</span>
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Checkbox
+                        checked={vaiTroIds.includes(r.id)}
+                        onCheckedChange={(v) =>
+                          setVaiTroIds((prev) =>
+                            v ? [...prev, r.id] : prev.filter((id) => id !== r.id),
+                          )
+                        }
+                      />
+                      <span className="truncate">{r.tenVaiTro}</span>
+                    </span>
+                    <span className="shrink-0 text-xs text-[var(--text-muted)] tabular-nums">
+                      {r.quyen.length} quyền
+                    </span>
                   </label>
                 ))}
               </div>
             </FormSection>
 
-            {phamViDuLieu !== PHAM_VI_DU_LIEU.TOAN_BENH_VIEN ? (
-              <FormSection tieuDe="Khoa phòng được phép truy cập">
-                <div className="mac-scroll-clean max-h-40 overflow-y-auto grid grid-cols-1 gap-1.5 sm:grid-cols-2 pr-1">
-                  {(deptsQuery.data ?? []).map((kp) => (
+            <FormSection tieuDe="Phạm vi dữ liệu">
+              <MacSelect
+                ariaLabel="Chọn phạm vi dữ liệu"
+                value={phamViDuLieu}
+                onChange={setPhamViDuLieu}
+                searchable={false}
+                className="w-full"
+                options={[
+                  { value: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN, label: 'Toàn bệnh viện' },
+                  { value: PHAM_VI_DU_LIEU.THEO_KHOA_PHONG, label: 'Theo khoa phòng được gán' },
+                  { value: PHAM_VI_DU_LIEU.THEO_CO_SO, label: 'Theo cơ sở được gán' },
+                ]}
+              />
+
+              {phamViDuLieu === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG ? (
+                <div className="mt-2.5 space-y-2">
+                  <Input
+                    placeholder="Lọc nhanh khoa phòng..."
+                    value={locKhoaTao}
+                    onChange={(e) => setLocKhoaTao(e.target.value)}
+                  />
+                  <div className="mac-scroll-clean max-h-40 overflow-y-auto grid grid-cols-1 gap-1.5 sm:grid-cols-2 pr-1">
+                    {khoaLocTao.map((kp) => (
+                      <label
+                        key={kp.id}
+                        className="flex items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                      >
+                        <Checkbox
+                          checked={khoaPhongIds.includes(kp.id)}
+                          onCheckedChange={(v) =>
+                            setKhoaPhongIds((prev) =>
+                              v ? [...prev, kp.id] : prev.filter((id) => id !== kp.id),
+                            )
+                          }
+                        />
+                        <span className="truncate">{kp.tenKhoaPhong}</span>
+                      </label>
+                    ))}
+                  </div>
+                  {khoaPhongIds.length === 0 ? (
+                    <p className="text-xs text-[var(--warning)]">
+                      Cần chọn ít nhất 1 khoa phòng cho phạm vi này.
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {phamViDuLieu === PHAM_VI_DU_LIEU.THEO_CO_SO ? (
+                <div className="mt-2.5 space-y-1.5">
+                  {coSoList.map((cs) => (
                     <label
-                      key={kp.id}
+                      key={cs.id}
                       className="flex items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
                     >
                       <Checkbox
-                        checked={khoaPhongIds.includes(kp.id)}
+                        checked={coSoIds.includes(cs.id)}
                         onCheckedChange={(v) =>
-                          setKhoaPhongIds((prev) =>
-                            v ? [...prev, kp.id] : prev.filter((id) => id !== kp.id),
+                          setCoSoIds((prev) =>
+                            v ? [...prev, cs.id] : prev.filter((id) => id !== cs.id),
                           )
                         }
                       />
-                      <span className="truncate">{kp.tenKhoaPhong}</span>
+                      <span>
+                        {cs.tenCoSo} <span className="font-mono text-[var(--text-muted)]">({cs.maCoSo})</span>
+                      </span>
                     </label>
                   ))}
+                  {coSoIds.length === 0 ? (
+                    <p className="text-xs text-[var(--warning)]">
+                      Cần chọn ít nhất 1 cơ sở cho phạm vi này.
+                    </p>
+                  ) : null}
                 </div>
-              </FormSection>
-            ) : null}
+              ) : null}
+            </FormSection>
 
             <FormActions>
               <Button
@@ -379,13 +1089,157 @@ export default function QuanTriNguoiDungPage() {
               >
                 Hủy
               </Button>
-              <Button type="submit" disabled={vaiTroIds.length === 0} dangTai={taoMutation.isPending}>
-                Tạo tài khoản
+              <Button
+                type="submit"
+                disabled={vaiTroIds.length === 0 || !phamViTaoHopLe}
+                dangTai={taoMutation.isPending}
+              >
+                Cấp tài khoản
               </Button>
             </FormActions>
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Dialog 2: Chỉnh sửa thông tin, vai trò & phạm vi dữ liệu */}
+      {taiKhoanDangSuaMo ? (
+        <ChinhSuaTaiKhoanDialog
+          key={taiKhoanDangSuaMo.id}
+          taiKhoan={taiKhoanDangSuaMo}
+          roles={roles}
+          depts={depts}
+          coSoList={coSoList}
+          onDong={() => {
+            setTaiKhoanDangSua(null);
+            setDaDongDeepLink(true);
+          }}
+        />
+      ) : null}
+
+      {/* Dialog 3: Đặt lại mật khẩu mặc định / tạm */}
+      <Dialog
+        open={Boolean(taiKhoanDatLaiMk)}
+        onOpenChange={(o) => !o && !datLaiMkMutation.isPending && setTaiKhoanDatLaiMk(null)}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Đặt lại mật khẩu — {taiKhoanDatLaiMk?.tenDangNhap}</DialogTitle>
+            <DialogDescription>
+              Cấp lại mật khẩu mặc định hoặc mật khẩu tạm cho tài khoản {taiKhoanDatLaiMk?.hoTen}.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (datLaiMkMutation.isPending) return;
+              datLaiMkMutation.mutate();
+            }}
+            className="space-y-4"
+          >
+            <FormSection>
+              <FormField nhan="Chế độ mật khẩu mới">
+                <MacSelect
+                  ariaLabel="Chọn chế độ đặt lại mật khẩu"
+                  value={resetCheDo}
+                  onChange={setResetCheDo}
+                  searchable={false}
+                  className="w-full"
+                  options={[
+                    {
+                      value: CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH,
+                      label: 'Đặt về mật khẩu mặc định hệ thống',
+                    },
+                    {
+                      value: CHE_DO_MAT_KHAU_KHOI_TAO.NGAU_NHIEN,
+                      label: 'Sinh mật khẩu mạnh ngẫu nhiên (14 ký tự)',
+                    },
+                    {
+                      value: CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON,
+                      label: 'Nhập mật khẩu thủ công',
+                    },
+                  ]}
+                />
+              </FormField>
+
+              {resetCheDo === CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON ? (
+                <FormField nhan="Mật khẩu mới" htmlFor="reset-mk-input" batBuoc>
+                  <div className="relative">
+                    <Input
+                      id="reset-mk-input"
+                      required
+                      type={hienMkReset ? 'text' : 'password'}
+                      value={resetMatKhau}
+                      onChange={(e) => setResetMatKhau(e.target.value)}
+                      placeholder={resetBuocDoiMk ? 'Tối thiểu 6 ký tự' : '≥ 12 ký tự mạnh'}
+                      className="pr-10 font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setHienMkReset((v) => !v)}
+                      aria-label={hienMkReset ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                    >
+                      {hienMkReset ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </FormField>
+              ) : null}
+
+              <div className="space-y-2 pt-1">
+                <label className="flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
+                  <Checkbox
+                    checked={resetBuocDoiMk}
+                    onCheckedChange={(v) => setResetBuocDoiMk(Boolean(v))}
+                  />
+                  <span>Bắt buộc đổi sang mật khẩu mạnh khi đăng nhập lại</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
+                  <Checkbox
+                    checked={resetThuHoiPhien}
+                    onCheckedChange={(v) => setResetThuHoiPhien(Boolean(v))}
+                  />
+                  <span>Thu hồi toàn bộ phiên đăng nhập hiện có trên các thiết bị</span>
+                </label>
+              </div>
+            </FormSection>
+
+            <FormActions>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={datLaiMkMutation.isPending}
+                onClick={() => setTaiKhoanDatLaiMk(null)}
+              >
+                Hủy
+              </Button>
+              <Button type="submit" dangTai={datLaiMkMutation.isPending}>
+                Xác nhận đặt lại
+              </Button>
+            </FormActions>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog 4: Cấp thêm / Thu hồi quyền riêng cho từng tài khoản */}
+      <QuyenRiengTaiKhoanDialog
+        taiKhoan={taiKhoanQuyenRiengMo}
+        tatCaQuyen={tatCaQuyen}
+        quyenDinhVi={quyenDinhViHieuLuc}
+        onDong={() => {
+          setTaiKhoanQuyenRieng(null);
+          setQuyenDinhViDialog(undefined);
+          setDaDongDeepLink(true);
+        }}
+      />
+
+      {/* Dialog 5: Phiếu bàn giao thông tin tài khoản (hiển thị 1 lần sau tạo mới / đặt lại MK) */}
+      <PhieuBanGiaoTaiKhoanDialog
+        phieu={phieuBanGiao?.data ?? null}
+        tieuDe={phieuBanGiao?.tieuDe}
+        onDong={() => setPhieuBanGiao(null)}
+      />
+
+      {/* Xác nhận khóa / mở khóa */}
       <ConfirmDestructiveDialog
         open={Boolean(taiKhoanCanDoiTrangThai)}
         onOpenChange={(open) => !open && setTaiKhoanCanDoiTrangThai(null)}
@@ -397,7 +1251,7 @@ export default function QuanTriNguoiDungPage() {
         moTa={
           taiKhoanCanDoiTrangThai?.daKhoa
             ? 'Tài khoản sẽ được khôi phục quyền đăng nhập vào hệ thống theo vai trò và phạm vi dữ liệu hiện có.'
-            : 'Tài khoản sẽ bị vô hiệu hóa đăng nhập ngay lập tức cho đến khi quản trị viên mở khóa lại.'
+            : 'Tài khoản sẽ bị vô hiệu hóa đăng nhập và thu hồi toàn bộ phiên hiện hành ngay lập tức.'
         }
         nhanXacNhan={taiKhoanCanDoiTrangThai?.daKhoa ? 'Mở khóa tài khoản' : 'Khóa tài khoản'}
         bienThe={taiKhoanCanDoiTrangThai?.daKhoa ? 'primary' : 'destructive'}
@@ -411,6 +1265,52 @@ export default function QuanTriNguoiDungPage() {
           }
         }}
       />
+
+      {/* Xác nhận thu hồi tất cả phiên */}
+      <ConfirmDestructiveDialog
+        open={Boolean(taiKhoanCanThuHoiPhien)}
+        onOpenChange={(open) => !open && setTaiKhoanCanThuHoiPhien(null)}
+        tieuDe={`Thu hồi tất cả phiên đăng nhập của "${taiKhoanCanThuHoiPhien?.hoTen ?? ''}"?`}
+        moTa={`Tài khoản ${taiKhoanCanThuHoiPhien?.tenDangNhap ?? ''} sẽ bị đăng xuất khỏi toàn bộ ${taiKhoanCanThuHoiPhien?.soPhienHoatDong ?? 0} thiết bị đang hoạt động ngay lập tức.`}
+        nhanXacNhan="Thu hồi phiên"
+        bienThe="destructive"
+        dangXuLy={thuHoiPhienMutation.isPending}
+        onConfirm={() => {
+          if (taiKhoanCanThuHoiPhien && !thuHoiPhienMutation.isPending) {
+            thuHoiPhienMutation.mutate(taiKhoanCanThuHoiPhien.id);
+          }
+        }}
+      />
     </div>
+  );
+}
+
+function QuanTriNguoiDungRouterHost() {
+  const searchParams = useSearchParams();
+  const timKiemUrl = searchParams.get('timKiem')?.trim() ?? '';
+  const moPhanQuyenUrl = searchParams.get('moPhanQuyen')?.trim() ?? '';
+  const moPhamViUrl = searchParams.get('moPhamVi') === '1';
+  const deepLinkKey = `${timKiemUrl}|${moPhanQuyenUrl}|${moPhamViUrl ? '1' : '0'}`;
+
+  return (
+    <QuanTriNguoiDungNoiDung
+      key={deepLinkKey}
+      timKiemUrl={timKiemUrl}
+      moPhanQuyenUrl={moPhanQuyenUrl}
+      moPhamViUrl={moPhamViUrl}
+    />
+  );
+}
+
+export default function QuanTriNguoiDungPage() {
+  return (
+    <BaoVeTrang
+      quyenYeuCau={MA_QUYEN.NGUOI_DUNG_QUAN_LY}
+      tenChucNang="Quản lý tài khoản người dùng"
+    >
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <QuanTriNguoiDungRouterHost />
+      </Suspense>
+    </BaoVeTrang>
   );
 }

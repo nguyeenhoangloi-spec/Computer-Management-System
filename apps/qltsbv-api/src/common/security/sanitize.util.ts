@@ -3,6 +3,8 @@ const KHOA_NHAY_CAM = new Set([
   'matkhauhash',
   'matkhauhientai',
   'matkhaumoi',
+  'matkhaukhoitao',
+  'matkhaumacdinh',
   'password',
   'token',
   'accesstoken',

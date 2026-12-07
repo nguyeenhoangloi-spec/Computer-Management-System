@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { MA_VAI_TRO, QUYEN_QUAN_TRI_COT_LOI } from '@qltsbv/types';
 import { AuditLogService } from '../../common/audit/audit-log.service';
 import type { NguoiDungXacThuc } from '../../common/decorators/auth.decorators';
 import { PrismaService } from '../../common/prisma/prisma.service';
@@ -94,13 +95,29 @@ export class VaiTroService {
     });
     if (!role) throw new NotFoundException('Không tìm thấy vai trò.');
 
+    const uniqueQuyenIds = [...new Set(quyenIds)];
+
+    // Bao ve quyen quan tri cot loi tren vai tro quan_tri_he_thong tranh khoa chet he thong
+    if (role.maVaiTro === MA_VAI_TRO.QUAN_TRI_HE_THONG) {
+      const corePerms = await this.prisma.quyen.findMany({
+        where: { maQuyen: { in: [...QUYEN_QUAN_TRI_COT_LOI] } },
+        select: { id: true, maQuyen: true },
+      });
+      const missingCore = corePerms.filter((p) => !uniqueQuyenIds.includes(p.id));
+      if (missingCore.length > 0) {
+        throw new BadRequestException(
+          `Vai trò Quản trị hệ thống không được phép gỡ bỏ các quyền cốt lõi: ${missingCore.map((p) => p.maQuyen).join(', ')}.`,
+        );
+      }
+    }
+
     const quyenTruoc = role.quyen.map((q) => q.quyenId);
 
     await this.prisma.$transaction(async (tx) => {
       await tx.vaiTroQuyen.deleteMany({ where: { vaiTroId } });
-      if (quyenIds.length > 0) {
+      if (uniqueQuyenIds.length > 0) {
         await tx.vaiTroQuyen.createMany({
-          data: quyenIds.map((quyenId) => ({ vaiTroId, quyenId })),
+          data: uniqueQuyenIds.map((quyenId) => ({ vaiTroId, quyenId })),
         });
       }
     });
@@ -114,10 +131,10 @@ export class VaiTroService {
       diaChiIp: context.ip,
       requestId: context.requestId,
       duLieuTruoc: { maVaiTro: role.maVaiTro, quyenIds: quyenTruoc },
-      duLieuSau: { maVaiTro: role.maVaiTro, quyenIds },
+      duLieuSau: { maVaiTro: role.maVaiTro, quyenIds: uniqueQuyenIds },
     });
 
-    return { vaiTroId, soQuyenMoi: quyenIds.length };
+    return { vaiTroId, soQuyenMoi: uniqueQuyenIds.length };
   }
 
   async xoaVaiTro(

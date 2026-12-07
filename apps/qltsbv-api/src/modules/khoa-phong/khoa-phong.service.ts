@@ -184,6 +184,8 @@ export class KhoaPhongService {
     });
     if (!kp) throw new NotFoundException('Không tìm thấy khoa phòng.');
 
+    kiemTraQuyenTruyCapKhoaPhong(actor, kp.id, kp.coSoId, kp.tenKhoaPhong);
+
     if (kp._count.taiSan > 0) {
       throw new ConflictException(
         `Không thể xóa khoa phòng "${kp.tenKhoaPhong}" vì đang có ${kp._count.taiSan} tài sản liên kết.`,

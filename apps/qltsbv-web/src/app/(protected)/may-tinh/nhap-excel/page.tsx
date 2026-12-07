@@ -1,20 +1,34 @@
 'use client';
 
-import type { KetQuaKiemTraNhapExcel, KetQuaThucHienNhapExcel } from '@qltsbv/types';
+import {
+  MA_QUYEN,
+  type KetQuaKiemTraNhapExcel,
+  type KetQuaThucHienNhapExcel,
+} from '@qltsbv/types';
 import { CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from '@/components/icons/qltsbv-icons';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { BaoVeTrang } from '@/components/phan-quyen/bao-ve-quyen';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DataTable,
+  DataTableBody,
+  DataTableHead,
+  DataTableRow,
+  DataTableScroll,
+  DataTableTd,
+  DataTableTh,
+} from '@/components/ui/data-table';
 import { goiApi, taiXuongFile } from '@/lib/api-client';
 import { coOverlayDangMo, dangNhapLieu, laPhimTatBiChan } from '@/lib/keyboard-shortcuts';
 import { quayLaiHoacMacDinh } from '@/lib/lich-su-dieu-huong';
 import { cn } from '@/lib/utils';
 
-export default function NhapExcelMayTinhPage() {
+function NhapExcelMayTinhNoiDung() {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [dangKiemTra, setDangKiemTra] = useState(false);
@@ -177,46 +191,56 @@ export default function NhapExcelMayTinhPage() {
               </div>
             </div>
 
-            <div className="max-h-80 overflow-auto rounded-[var(--radius-6)] border border-[var(--border)]">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead className="sticky top-0 bg-[var(--bg-subtle)] text-[var(--text-secondary)]">
-                  <tr className="border-b border-[var(--border)]">
-                    <th className="px-3 py-2">Dòng</th>
-                    <th className="px-3 py-2">Mã tài sản</th>
-                    <th className="px-3 py-2">Tên máy</th>
-                    <th className="px-3 py-2">Khoa</th>
-                    <th className="px-3 py-2">IP</th>
-                    <th className="px-3 py-2">Trạng thái kiểm tra</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--border)]">
-                  {ketQuaKiemTra.danhSachXemTruoc.map((row) => (
-                    <tr
-                      key={row.soDong}
-                      className={cn(!row.hopLe && 'bg-[var(--error-soft)]/50')}
-                    >
-                      <td className="px-3 py-2 font-mono">{row.soDong}</td>
-                      <td className="px-3 py-2 font-mono font-semibold">{row.maTaiSan || '—'}</td>
-                      <td className="px-3 py-2">{row.tenMay || '—'}</td>
-                      <td className="px-3 py-2 font-mono">{row.khoaPhongMa || '—'}</td>
-                      <td className="px-3 py-2 font-mono">{row.ip || '—'}</td>
-                      <td className="px-3 py-2">
-                        {!row.hopLe ? (
-                          <span className="inline-flex items-center gap-1 text-[var(--error)]">
-                            <XCircle className="h-3.5 w-3.5" /> {row.loi.join('; ')}
-                          </span>
-                        ) : row.trungTrongDb ? (
-                          <span className="text-[var(--warning)]">{row.canhBao.join('; ')}</span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[var(--success)]">
-                            <CheckCircle2 className="h-3.5 w-3.5" /> Hợp lệ
-                          </span>
-                        )}
-                      </td>
+            <div className="overflow-hidden rounded-[var(--radius-8)] bg-[var(--bg-subtle)]/40">
+              <DataTableScroll className="max-h-80 min-h-0">
+                <DataTable>
+                  <DataTableHead>
+                    <tr>
+                      <DataTableTh>Dòng</DataTableTh>
+                      <DataTableTh>Mã tài sản</DataTableTh>
+                      <DataTableTh>Tên máy</DataTableTh>
+                      <DataTableTh>Khoa</DataTableTh>
+                      <DataTableTh>IP</DataTableTh>
+                      <DataTableTh>Trạng thái kiểm tra</DataTableTh>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </DataTableHead>
+                  <DataTableBody>
+                    {ketQuaKiemTra.danhSachXemTruoc.map((row) => (
+                      <DataTableRow
+                        key={row.soDong}
+                        className={cn(!row.hopLe && 'bg-[var(--error-soft)]/50')}
+                      >
+                        <DataTableTd className="font-mono text-xs tabular-nums">
+                          {row.soDong}
+                        </DataTableTd>
+                        <DataTableTd className="font-mono text-xs font-semibold">
+                          {row.maTaiSan || '—'}
+                        </DataTableTd>
+                        <DataTableTd>{row.tenMay || '—'}</DataTableTd>
+                        <DataTableTd className="font-mono text-xs">
+                          {row.khoaPhongMa || '—'}
+                        </DataTableTd>
+                        <DataTableTd className="font-mono text-xs tabular-nums">
+                          {row.ip || '—'}
+                        </DataTableTd>
+                        <DataTableTd className="text-xs">
+                          {!row.hopLe ? (
+                            <span className="inline-flex items-center gap-1 text-[var(--error)]">
+                              <XCircle className="h-3.5 w-3.5 shrink-0" /> {row.loi.join('; ')}
+                            </span>
+                          ) : row.trungTrongDb ? (
+                            <span className="text-[var(--warning)]">{row.canhBao.join('; ')}</span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-[var(--success)]">
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> Hợp lệ
+                            </span>
+                          )}
+                        </DataTableTd>
+                      </DataTableRow>
+                    ))}
+                  </DataTableBody>
+                </DataTable>
+              </DataTableScroll>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -268,5 +292,16 @@ export default function NhapExcelMayTinhPage() {
         onConfirm={() => void xuLyThucHienNhap()}
       />
     </div>
+  );
+}
+
+export default function NhapExcelMayTinhPage() {
+  return (
+    <BaoVeTrang
+      quyenYeuCau={MA_QUYEN.TAI_SAN_NHAP_DU_LIEU}
+      tenChucNang="Nhập dữ liệu máy tính từ Excel"
+    >
+      <NhapExcelMayTinhNoiDung />
+    </BaoVeTrang>
   );
 }

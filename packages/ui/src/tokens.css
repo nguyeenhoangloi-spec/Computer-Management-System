@@ -4,6 +4,7 @@
  * ============================================================================ */
 
 :root {
+  color-scheme: light;
   /* Light Mode Semantic Tokens — Chuẩn macOS Neutral */
   --bg-canvas: #f2f3f6;
   --bg-surface: #ffffff;
@@ -42,6 +43,7 @@
   --error: #d70015;
   --error-soft: rgba(215, 0, 21, 0.11);
   --error-solid: #d70015;
+  --error-solid-hover: #b80012;
   --info: #0071e3;
   --info-soft: rgba(0, 113, 227, 0.11);
 
@@ -112,11 +114,11 @@
   --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --duration-press: 140ms;
-  --duration-fast: 180ms;
-  --duration-normal: 260ms;
-  --duration-popover: 220ms;
-  --duration-modal: 320ms;
+  --duration-press: 120ms;
+  --duration-fast: 150ms;
+  --duration-normal: 200ms;
+  --duration-popover: 180ms;
+  --duration-modal: 220ms;
 
   /* Concentric Radii & Spacing (outer = inner + padding) */
   --spacing-4: 4px;
@@ -155,6 +157,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   /* Dark Mode Semantic Tokens — Chuẩn macOS Neutral Dark */
   --bg-canvas: #0b0b0d;
   --bg-surface: #1c1c1e;
@@ -193,6 +196,7 @@
   --error: #ff453a;
   --error-soft: rgba(255, 69, 58, 0.16);
   --error-solid: #c92a2a;
+  --error-solid-hover: #b32222;
   --info: #0a84ff;
   --info-soft: rgba(10, 132, 255, 0.16);
 

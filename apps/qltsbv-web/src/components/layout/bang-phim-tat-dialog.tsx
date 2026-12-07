@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment } from 'react';
-import { Keyboard } from '@/components/icons/qltsbv-icons';
+import { Keyboard, Lock } from '@/components/icons/qltsbv-icons';
 import {
   Dialog,
   DialogContent,
@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { layDanhSachPhimTat, useLaMacOs } from '@/lib/keyboard-shortcuts';
 import { cn } from '@/lib/utils';
 
@@ -28,11 +29,17 @@ export function BangPhimTatDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const laMacOs = useLaMacOs();
-  const nhomList = layDanhSachPhimTat(laMacOs ? '⌘' : 'Ctrl');
+  const { coQuyen, laCheDoHienKhoa } = useNguoiDungHienTai();
+  const nhomList = layDanhSachPhimTat(laMacOs ? '⌘' : 'Ctrl')
+    .map((nhom) => ({
+      ...nhom,
+      muc: nhom.muc.filter((item) => !item.quyen || coQuyen(item.quyen) || laCheDoHienKhoa),
+    }))
+    .filter((nhom) => nhom.muc.length > 0);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="khong-in max-w-2xl">
+      <DialogContent khongHieuUng className="khong-in max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Keyboard className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
@@ -63,30 +70,39 @@ export function BangPhimTatDialog({
                     : 'space-y-1.5',
                 )}
               >
-                {nhom.muc.map((item) => (
-                  <li
-                    key={`${nhom.tieuDe}-${item.phim.join('-')}-${item.moTa}`}
-                    className="flex items-start justify-between gap-3 text-xs leading-snug"
-                  >
-                    <span className="text-[var(--text-secondary)]">{item.moTa}</span>
-                    <span className="inline-flex shrink-0 items-center gap-1 pt-0.5">
-                      {item.phim.map((k, idx) => (
-                        <Fragment key={`${k}-${idx}`}>
-                          {idx > 0 && item.kieuKetNoi === 'chuoi' ? (
-                            <span className="text-[10px] text-[var(--text-muted)]">rồi</span>
-                          ) : idx > 0 && item.kieuKetNoi === 'to-hop' ? (
-                            <span className="text-[10px] text-[var(--text-muted)]">+</span>
-                          ) : null}
-                          {k === '…' ? (
-                            <span className="px-0.5 text-[11px] text-[var(--text-muted)]">…</span>
-                          ) : (
-                            <KeyCap nhan={k} />
-                          )}
-                        </Fragment>
-                      ))}
-                    </span>
-                  </li>
-                ))}
+                {nhom.muc.map((item) => {
+                  const biKhoa = Boolean(item.quyen && !coQuyen(item.quyen));
+                  return (
+                    <li
+                      key={`${nhom.tieuDe}-${item.phim.join('-')}-${item.moTa}`}
+                      className={cn(
+                        'flex items-start justify-between gap-3 text-xs leading-snug',
+                        biKhoa && 'opacity-65',
+                      )}
+                    >
+                      <span className="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+                        {biKhoa ? <Lock className="h-3 w-3 shrink-0 text-[var(--text-muted)]" aria-hidden="true" /> : null}
+                        <span>{item.moTa}</span>
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-1 pt-0.5">
+                        {item.phim.map((k, idx) => (
+                          <Fragment key={`${k}-${idx}`}>
+                            {idx > 0 && item.kieuKetNoi === 'chuoi' ? (
+                              <span className="text-[10px] text-[var(--text-muted)]">rồi</span>
+                            ) : idx > 0 && item.kieuKetNoi === 'to-hop' ? (
+                              <span className="text-[10px] text-[var(--text-muted)]">+</span>
+                            ) : null}
+                            {k === '…' ? (
+                              <span className="px-0.5 text-[11px] text-[var(--text-muted)]">…</span>
+                            ) : (
+                              <KeyCap nhan={k} />
+                            )}
+                          </Fragment>
+                        ))}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           ))}

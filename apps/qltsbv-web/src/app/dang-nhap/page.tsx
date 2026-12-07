@@ -16,6 +16,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
 import { ApiClientError, goiApi } from '@/lib/api-client';
+import { timTrangMacDinhChoPhep } from '@/lib/phan-quyen';
 import {
   coCookiePhien,
   dangKyThayDoiGhiNho,
@@ -92,16 +93,16 @@ export default function DangNhapPage() {
 
     const cachedUser = queryClient.getQueryData<NguoiDungHienTai>(NGUOI_DUNG_QUERY_KEY);
     if (cachedUser) {
-      router.replace('/tong-quan');
+      router.replace(timTrangMacDinhChoPhep(cachedUser));
       return;
     }
 
     let cancelled = false;
-    void goiApi<NguoiDungHienTai>('/xac-thuc/toi')
+    void goiApi<NguoiDungHienTai>('/xac-thuc/toi', { boQuaHopThoai403: true })
       .then((user) => {
         if (cancelled) return;
         queryClient.setQueryData(NGUOI_DUNG_QUERY_KEY, user);
-        router.replace('/tong-quan');
+        router.replace(timTrangMacDinhChoPhep(user));
       })
       .catch(() => {
         // Phien khong con hieu luc -> giu nguyen o man hinh dang nhap
@@ -146,8 +147,12 @@ export default function DangNhapPage() {
         xoaGhiNhoDangNhap();
       }
       queryClient.setQueryData(NGUOI_DUNG_QUERY_KEY, res.nguoiDung);
-      toast.success(`Chào mừng ${res.nguoiDung.hoTen}`);
-      router.replace('/tong-quan');
+      if (res.nguoiDung.buocDoiMatKhau) {
+        toast.info('Vui lòng đổi mật khẩu cá nhân trước khi sử dụng hệ thống.');
+      } else {
+        toast.success(`Chào mừng ${res.nguoiDung.hoTen}`);
+      }
+      router.replace(timTrangMacDinhChoPhep(res.nguoiDung));
     } catch (err) {
       const thongDiepLoi =
         err instanceof ApiClientError
@@ -171,8 +176,8 @@ export default function DangNhapPage() {
   }
 
   return (
-    <div className="mac-backdrop-login relative flex min-h-screen items-center justify-center p-4 sm:p-6">
-      <div className="fixed right-4 top-4 z-10">
+    <div className="mac-backdrop-login relative flex min-h-dvh items-start justify-center px-4 pb-10 pt-[clamp(3.5rem,14vh,8.5rem)] sm:px-6">
+      <div className="fixed right-[max(1rem,env(safe-area-inset-right))] top-[max(1rem,env(safe-area-inset-top))] z-10">
         <button
           type="button"
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
@@ -191,30 +196,17 @@ export default function DangNhapPage() {
         <div className="mac-glass-surface rounded-[var(--radius-sheet)] p-7 sm:p-8">
           <div className="mb-6 flex flex-col items-center text-center">
             <LogoQltsbv size="lg" className="mb-3" />
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--primary)]">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--primary)]">
               QLTSBV
             </p>
             <h1 className="mt-1 text-xl font-semibold text-[var(--text-primary)]">Đăng nhập</h1>
           </div>
 
-          {loiHeThong ? (
-            <div
-              role="alert"
-              aria-live="polite"
-              className={cn(
-                'mb-4 rounded-[14px] bg-[var(--error-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--error)] transition-opacity duration-150',
-                dangDangNhap && 'opacity-60',
-              )}
-            >
-              {loiHeThong}
-            </div>
-          ) : null}
-
           <form
             onSubmit={(e) => {
               void form.handleSubmit(onSubmit)(e);
             }}
-            className="space-y-4"
+            className="space-y-3"
             noValidate
           >
             <div className="space-y-1.5">
@@ -240,6 +232,10 @@ export default function DangNhapPage() {
               <Input
                 id="tenDangNhap"
                 autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="next"
                 placeholder="quantri.cntt"
                 aria-invalid={Boolean(form.formState.errors.tenDangNhap)}
                 aria-describedby={
@@ -255,11 +251,13 @@ export default function DangNhapPage() {
                   tenDangNhapInputRef.current = el;
                 }}
               />
-              {form.formState.errors.tenDangNhap ? (
-                <p id="tenDangNhap-error" className="text-xs text-[var(--error)]">
-                  {form.formState.errors.tenDangNhap.message}
-                </p>
-              ) : null}
+              <p
+                id="tenDangNhap-error"
+                aria-live="polite"
+                className="min-h-[16px] text-xs leading-4 text-[var(--error)]"
+              >
+                {form.formState.errors.tenDangNhap?.message ?? ''}
+              </p>
             </div>
 
             <div className="space-y-1.5">
@@ -274,6 +272,7 @@ export default function DangNhapPage() {
                   id="matKhau"
                   type={hienMatKhau ? 'text' : 'password'}
                   autoComplete="current-password"
+                  enterKeyHint="go"
                   placeholder="••••••••"
                   className="pr-12 md:pr-11"
                   aria-invalid={Boolean(form.formState.errors.matKhau)}
@@ -302,11 +301,13 @@ export default function DangNhapPage() {
                   {hienMatKhau ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              {form.formState.errors.matKhau ? (
-                <p id="matKhau-error" className="text-xs text-[var(--error)]">
-                  {form.formState.errors.matKhau.message}
-                </p>
-              ) : null}
+              <p
+                id="matKhau-error"
+                aria-live="polite"
+                className="min-h-[16px] text-xs leading-4 text-[var(--error)]"
+              >
+                {form.formState.errors.matKhau?.message ?? ''}
+              </p>
             </div>
 
             {yeuCauMfa ? (
@@ -375,6 +376,20 @@ export default function DangNhapPage() {
               <Lock className="h-4 w-4" aria-hidden="true" />
               Đăng nhập
             </Button>
+
+            <div className="min-h-[40px]" aria-live="polite">
+              {loiHeThong ? (
+                <div
+                  role="alert"
+                  className={cn(
+                    'rounded-[14px] bg-[var(--error-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--error)] transition-opacity duration-150',
+                    dangDangNhap && 'opacity-60',
+                  )}
+                >
+                  {loiHeThong}
+                </div>
+              ) : null}
+            </div>
           </form>
         </div>
       </main>

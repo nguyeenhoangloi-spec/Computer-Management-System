@@ -1,5 +1,6 @@
 'use client';
 
+import { MA_QUYEN, type MaQuyen } from '@qltsbv/types';
 import { useSyncExternalStore } from 'react';
 
 const BO_CHON_NHAP_LIEU = 'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
@@ -91,6 +92,7 @@ export interface MucPhimTat {
   phim: string[];
   moTa: string;
   kieuKetNoi?: 'to-hop' | 'chuoi' | 'lua-chon';
+  quyen?: MaQuyen;
 }
 
 export interface NhomPhimTat {
@@ -128,44 +130,44 @@ export function layDanhSachPhimTat(phimDieuKhien: string): NhomPhimTat[] {
       muc: [
         { phim: ['Esc'], moTa: 'Đóng hộp thoại, menu, bộ lọc hoặc ngăn kéo đang mở' },
         { phim: ['Esc'], moTa: 'Xóa từ khóa (lần 1) và rời ô tìm kiếm (lần 2)' },
-        { phim: ['Esc'], moTa: 'Bỏ chọn hàng loạt trên bảng Máy tính' },
-        { phim: ['Esc'], moTa: 'Quay lại danh sách khi ở trang chi tiết / nhập Excel' },
-        { phim: ['Esc'], moTa: 'Đóng thẻ thông tin 3D hoặc lùi cấp tầng / tòa nhà' },
+        { phim: ['Esc'], moTa: 'Bỏ chọn hàng loạt trên bảng Máy tính', quyen: MA_QUYEN.MAY_TINH_XEM },
+        { phim: ['Esc'], moTa: 'Quay lại danh sách khi ở trang chi tiết / nhập Excel', quyen: MA_QUYEN.MAY_TINH_XEM },
+        { phim: ['Esc'], moTa: 'Đóng thẻ thông tin 3D hoặc lùi cấp tầng / tòa nhà', quyen: MA_QUYEN.TONG_QUAN_XEM },
       ],
     },
     {
       tieuDe: 'Chuyển nhanh trang (nhấn G rồi nhấn tiếp)',
       muc: [
-        { phim: ['G', 'T'], moTa: 'Đi tới Tổng quan', kieuKetNoi: 'chuoi' },
-        { phim: ['G', 'M'], moTa: 'Đi tới Máy tính', kieuKetNoi: 'chuoi' },
-        { phim: ['G', 'A'], moTa: 'Đi tới Tất cả tài sản', kieuKetNoi: 'chuoi' },
-        { phim: ['G', 'K'], moTa: 'Đi tới Khoa phòng', kieuKetNoi: 'chuoi' },
-        { phim: ['G', 'V'], moTa: 'Đi tới Vị trí', kieuKetNoi: 'chuoi' },
-        { phim: ['G', 'N'], moTa: 'Đi tới Nhóm tài sản', kieuKetNoi: 'chuoi' },
+        { phim: ['G', 'T'], moTa: 'Đi tới Tổng quan', kieuKetNoi: 'chuoi', quyen: MA_QUYEN.TONG_QUAN_XEM },
+        { phim: ['G', 'M'], moTa: 'Đi tới Máy tính', kieuKetNoi: 'chuoi', quyen: MA_QUYEN.MAY_TINH_XEM },
+        { phim: ['G', 'A'], moTa: 'Đi tới Tất cả tài sản', kieuKetNoi: 'chuoi', quyen: MA_QUYEN.TAI_SAN_XEM },
+        { phim: ['G', 'K'], moTa: 'Đi tới Khoa phòng', kieuKetNoi: 'chuoi', quyen: MA_QUYEN.KHOA_PHONG_XEM },
+        { phim: ['G', 'V'], moTa: 'Đi tới Vị trí', kieuKetNoi: 'chuoi', quyen: MA_QUYEN.KHOA_PHONG_XEM },
+        { phim: ['G', 'N'], moTa: 'Đi tới Nhóm tài sản', kieuKetNoi: 'chuoi', quyen: MA_QUYEN.TAI_SAN_XEM },
         { phim: ['G', 'H'], moTa: 'Đi tới Hồ sơ & Bảo mật', kieuKetNoi: 'chuoi' },
       ],
     },
     {
       tieuDe: 'Trang Danh sách Máy tính',
       muc: [
-        { phim: ['N'], moTa: 'Thêm máy tính mới (khi có quyền)' },
-        { phim: ['F'], moTa: 'Mở hoặc đóng Bộ lọc nâng cao' },
-        { phim: ['V'], moTa: 'Chuyển đổi giữa dạng Bảng và dạng Lưới' },
-        { phim: ['Q'], moTa: 'Mở hộp thoại In tem QR' },
-        { phim: ['['], moTa: 'Chuyển về trang trước' },
-        { phim: [']'], moTa: 'Chuyển sang trang sau' },
+        { phim: ['N'], moTa: 'Thêm máy tính mới', quyen: MA_QUYEN.TAI_SAN_THEM },
+        { phim: ['F'], moTa: 'Mở hoặc đóng Bộ lọc nâng cao', quyen: MA_QUYEN.MAY_TINH_XEM },
+        { phim: ['V'], moTa: 'Chuyển đổi giữa dạng Bảng và dạng Lưới', quyen: MA_QUYEN.MAY_TINH_XEM },
+        { phim: ['Q'], moTa: 'Mở hộp thoại In tem QR', quyen: MA_QUYEN.TAI_SAN_XUAT_DU_LIEU },
+        { phim: ['['], moTa: 'Chuyển về trang trước', quyen: MA_QUYEN.MAY_TINH_XEM },
+        { phim: [']'], moTa: 'Chuyển sang trang sau', quyen: MA_QUYEN.MAY_TINH_XEM },
       ],
     },
     {
       tieuDe: 'Hồ sơ chi tiết, Chế độ xem & Mô hình 3D',
       toanChieuRong: true,
       muc: [
-        { phim: ['1', '…', '7'], moTa: 'Chuyển nhanh 7 tab trong Hồ sơ máy tính', kieuKetNoi: 'lua-chon' },
-        { phim: ['E'], moTa: 'Mở hộp thoại Chỉnh sửa máy tính (khi có quyền)' },
-        { phim: ['1', '2', '3'], moTa: 'Chuyển chế độ xem trên Tổng quan & Khoa phòng', kieuKetNoi: 'lua-chon' },
-        { phim: ['←', '↑', '↓', '→'], moTa: 'Xoay / nghiêng góc nhìn trên sân khấu 3D', kieuKetNoi: 'lua-chon' },
-        { phim: ['+', '-'], moTa: 'Phóng to / thu nhỏ mô hình 3D', kieuKetNoi: 'lua-chon' },
-        { phim: ['R'], moTa: 'Đặt lại góc nhìn chuẩn trên mô hình 3D' },
+        { phim: ['1', '…', '7'], moTa: 'Chuyển nhanh 7 tab trong Hồ sơ máy tính', kieuKetNoi: 'lua-chon', quyen: MA_QUYEN.MAY_TINH_XEM },
+        { phim: ['E'], moTa: 'Mở hộp thoại Chỉnh sửa máy tính', quyen: MA_QUYEN.MAY_TINH_CAP_NHAT },
+        { phim: ['1', '2', '3'], moTa: 'Chuyển chế độ xem trên Tổng quan & Khoa phòng', kieuKetNoi: 'lua-chon', quyen: MA_QUYEN.TONG_QUAN_XEM },
+        { phim: ['←', '↑', '↓', '→'], moTa: 'Xoay / nghiêng góc nhìn trên sân khấu 3D', kieuKetNoi: 'lua-chon', quyen: MA_QUYEN.TONG_QUAN_XEM },
+        { phim: ['+', '-'], moTa: 'Phóng to / thu nhỏ mô hình 3D', kieuKetNoi: 'lua-chon', quyen: MA_QUYEN.TONG_QUAN_XEM },
+        { phim: ['R'], moTa: 'Đặt lại góc nhìn chuẩn trên mô hình 3D', quyen: MA_QUYEN.TONG_QUAN_XEM },
       ],
     },
   ];

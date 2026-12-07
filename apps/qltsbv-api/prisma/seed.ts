@@ -826,6 +826,24 @@ async function main() {
     ['NANG_CAP_TUOI_DOI_NAM', '6', 'Số năm sử dụng đề xuất nâng cấp thay thế', 'KY_THUAT'],
     ['HEARTBEAT_MAT_LIEN_LAC_PHUT', '15', 'Số phút quá hạn heartbeat đánh dấu mất liên lạc', 'GIAM_SAT'],
     ['KHOA_TAI_KHOAN_SO_LAN_SAI', '5', 'Số lần đăng nhập sai tối đa trước khi khóa tạm thời', 'BAO_MAT'],
+    [
+      'MAT_KHAU_MAC_DINH_TAI_KHOAN',
+      'Bvdnc@123',
+      'Mật khẩu mặc định nội bộ khi cấp tài khoản mới hoặc đặt lại mật khẩu (tối thiểu 6 ký tự)',
+      'BAO_MAT',
+    ],
+    [
+      'BUOC_DOI_MAT_KHAU_LAN_DAU',
+      'true',
+      'Bắt buộc người dùng đổi sang mật khẩu mạnh (≥12 ký tự) ngay lần đăng nhập đầu tiên',
+      'BAO_MAT',
+    ],
+    [
+      'CHE_DO_HIEN_THI_KHONG_CO_QUYEN',
+      'AN',
+      'Chế độ hiển thị chức năng chưa được cấp phép: AN (ẩn hoàn toàn) hoặc HIEN_KHOA (hiện kèm ổ khóa)',
+      'PHAN_QUYEN',
+    ],
   ];
   for (const [khoa, giaTri, moTa, nhom] of defaultConfigs) {
     await prisma.cauHinhHeThong.upsert({

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Boxes, Plus } from '@/components/icons/qltsbv-icons';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { BaoVeTrang, ChucNangTheoQuyen } from '@/components/phan-quyen/bao-ve-quyen';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -16,7 +17,6 @@ import {
 import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
-import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
 
@@ -29,8 +29,7 @@ interface NhomTaiSanItem {
   _count: { taiSan: number };
 }
 
-export default function NhomTaiSanPage() {
-  const { coQuyen } = useNguoiDungHienTai();
+function NhomTaiSanNoiDung() {
   const queryClient = useQueryClient();
   const [moThem, setMoThem] = useState(false);
   const [maNhom, setMaNhom] = useState('');
@@ -63,11 +62,15 @@ export default function NhomTaiSanPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Nhóm tài sản</h1>
-        {coQuyen(MA_QUYEN.TAI_SAN_THEM) ? (
+        <ChucNangTheoQuyen
+          quyen={MA_QUYEN.TAI_SAN_THEM}
+          tenChucNang="Thêm nhóm tài sản mới"
+          nhanKhiKhoa="Thêm nhóm"
+        >
           <Button type="button" size="sm" onClick={() => setMoThem(true)}>
             <Plus className="h-4 w-4" /> Thêm nhóm
           </Button>
-        ) : null}
+        </ChucNangTheoQuyen>
       </div>
 
       {query.isLoading ? (
@@ -166,5 +169,13 @@ export default function NhomTaiSanPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function NhomTaiSanPage() {
+  return (
+    <BaoVeTrang quyenYeuCau={MA_QUYEN.TAI_SAN_XEM} tenChucNang="Xem danh mục nhóm tài sản">
+      <NhomTaiSanNoiDung />
+    </BaoVeTrang>
   );
 }

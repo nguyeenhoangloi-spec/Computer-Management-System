@@ -140,8 +140,8 @@ export function MacSelect({
             'mac-btn-glass-press inline-flex min-w-0 max-w-full items-center justify-between gap-2 bg-[var(--bg-control)] text-left text-[var(--text-primary)] shadow-[var(--shadow-control)] transition-[background-color,box-shadow,transform] duration-200 ease-[var(--ease-apple)] hover:bg-[var(--bg-control-hover)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
             open && 'bg-[var(--bg-control-hover)]',
             size === 'sm'
-              ? 'min-h-[34px] rounded-full px-3.5 text-xs font-medium'
-              : 'min-h-[38px] rounded-[var(--radius-6)] px-3.5 text-sm',
+              ? 'min-h-[42px] md:min-h-[34px] rounded-full px-3.5 text-xs font-medium'
+              : 'min-h-[44px] md:min-h-[38px] rounded-[var(--radius-6)] px-3.5 text-sm',
             className,
           )}
         >
@@ -159,7 +159,7 @@ export function MacSelect({
             strokeLinejoin="round"
             aria-hidden="true"
             className={cn(
-              'h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-300 ease-[var(--ease-spring-snappy)]',
+              'h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-180 ease-[var(--ease-out)]',
               open && 'rotate-180',
             )}
           >
@@ -198,7 +198,7 @@ export function MacSelect({
                 }}
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
-                className="h-8 w-full rounded-[11px] bg-black/[0.045] pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:ring-2 focus:ring-[var(--primary)]/35 dark:bg-white/[0.07]"
+                className="h-9 w-full rounded-[18px] bg-black/[0.045] pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-[box-shadow,background-color] duration-150 ease-[var(--ease-out)] focus-visible:shadow-[inset_0_0_0_2px_var(--ring-focus)] dark:bg-white/[0.07]"
               />
             </div>
           ) : null}
@@ -207,7 +207,7 @@ export function MacSelect({
             id={listboxId}
             role="listbox"
             aria-label={ariaLabel}
-            className="mac-scroll-clean max-h-[280px] overflow-y-auto space-y-0.5 p-0.5"
+            className="mac-scroll-clean max-h-[280px] overflow-y-auto overscroll-contain space-y-0.5 p-0.5"
           >
             {filteredOptions.length === 0 ? (
               <p className="px-3 py-5 text-center text-xs text-[var(--text-muted)]">
@@ -247,7 +247,7 @@ export function MacSelect({
                       onMouseEnter={() => setActiveIdx(idx)}
                       onClick={() => handleSelect(opt.value)}
                       className={cn(
-                        'flex w-full items-center justify-between gap-2.5 rounded-[14px] px-3 py-2 text-left text-[13px] text-[var(--text-primary)] transition-[background-color,transform] duration-150 ease-[var(--ease-apple)] active:scale-[0.985] cursor-pointer',
+                        'flex min-h-[40px] md:min-h-0 w-full items-center justify-between gap-2.5 rounded-[var(--radius-6)] px-3 py-2 text-left text-[13px] text-[var(--text-primary)] transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.985] cursor-pointer',
                         isSelected
                           ? 'bg-[var(--primary-soft)] font-semibold'
                           : isHighlighted

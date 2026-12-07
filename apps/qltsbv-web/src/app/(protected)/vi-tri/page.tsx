@@ -26,12 +26,27 @@ import {
   X,
 } from '@/components/icons/qltsbv-icons';
 import {
+  BaoVeTrang,
+  ChucNangTheoQuyen,
+  useBaoCaoThieuQuyen,
+} from '@/components/phan-quyen/bao-ve-quyen';
+import {
   MA_KHOA_AN_TREN_MO_HINH,
   layTenTangChuan,
   layThuTuTangChuan,
 } from '@/components/so-do/bo-cuc-khong-gian-3d';
 import { Button } from '@/components/ui/button';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCard,
+  DataTableHead,
+  DataTableRow,
+  DataTableScroll,
+  DataTableTd,
+  DataTableTh,
+} from '@/components/ui/data-table';
 import {
   Dialog,
   DialogContent,
@@ -109,11 +124,13 @@ function tachThuTuTuTenTang(tenTang?: string | null): number | null {
 
 function ViTriNoiDung() {
   const { coQuyen } = useNguoiDungHienTai();
+  const baoCaoThieuQuyen = useBaoCaoThieuQuyen();
   const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const coQuyenQuanLy = coQuyen(MA_QUYEN.KHOA_PHONG_QUAN_LY);
+  const coQuyenXemMay = coQuyen(MA_QUYEN.MAY_TINH_XEM);
 
   const cheDo: CheDoXemViTri = searchParams.get('cheDo') === 'bang' ? 'bang' : 'theo-tang';
   const urlTuKhoa = searchParams.get('tuKhoa') ?? '';
@@ -212,7 +229,7 @@ function ViTriNoiDung() {
       goiApi<PaginatedResponse<MayTinhListItem>>(
         `/may-tinh?viTriId=${viTriParam ?? ''}&kichThuocTrang=100&sapXep=tenMay&huongSapXep=asc`,
       ),
-    enabled: Boolean(viTriParam),
+    enabled: Boolean(viTriParam) && coQuyenXemMay,
   });
 
   const taoPhongMutation = useMutation({
@@ -283,13 +300,20 @@ function ViTriNoiDung() {
 
   const moHopThoaiViTri = useCallback(
     (vt: ViTriChuanHoa) => {
+      if (!coQuyenXemMay) {
+        baoCaoThieuQuyen(
+          MA_QUYEN.MAY_TINH_XEM,
+          `Xem danh sách máy tính tại ${vt.phongLamViec.tenPhong}`,
+        );
+        return;
+      }
       // Đảm bảo từ khóa đang gõ đã kịp ghi vào bước lịch sử trước khi mở hộp thoại
       if (tuKhoa.trim() !== urlTuKhoa.trim()) {
         thayTheUrlAnToan(router, taoUrlViTri({ tuKhoa, viTriId: null }));
       }
       dayUrlAnToan(router, taoUrlViTri({ viTriId: vt.id }));
     },
-    [router, taoUrlViTri, tuKhoa, urlTuKhoa],
+    [baoCaoThieuQuyen, coQuyenXemMay, router, taoUrlViTri, tuKhoa, urlTuKhoa],
   );
 
   const dongHopThoaiViTri = useCallback(() => {
@@ -491,7 +515,12 @@ function ViTriNoiDung() {
             ]}
           />
 
-          {coQuyenQuanLy ? (
+          <ChucNangTheoQuyen
+            quyen={MA_QUYEN.KHOA_PHONG_QUAN_LY}
+            tenChucNang="Thêm vị trí / phòng làm việc mới"
+            nhanKhiKhoa="Thêm vị trí"
+            classNameNutKhoa="rounded-full"
+          >
             <Button
               type="button"
               size="sm"
@@ -503,7 +532,7 @@ function ViTriNoiDung() {
             >
               <Plus className="h-4 w-4" /> Thêm vị trí
             </Button>
-          ) : null}
+          </ChucNangTheoQuyen>
         </div>
       </div>
 
@@ -568,14 +597,15 @@ function ViTriNoiDung() {
             ]}
           />
 
-          {cheDo === 'theo-tang' && nhomTheoTang.length > 1 ? (
+          {cheDo === 'theo-tang' ? (
             <button
               type="button"
+              disabled={nhomTheoTang.length <= 1}
               aria-pressed={!tatCaTangDangMo}
               aria-label={tatCaTangDangMo ? 'Thu gọn tất cả tầng' : 'Mở tất cả tầng'}
               title={tatCaTangDangMo ? 'Thu gọn tất cả tầng' : 'Mở tất cả tầng'}
               onClick={chuyenMoThuTatCaTang}
-              className="hidden h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle-hover)] hover:text-[var(--text-primary)] cursor-pointer md:inline-flex focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+              className="mac-btn-glass-press hidden h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-secondary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] disabled:pointer-events-none disabled:opacity-40 cursor-pointer md:inline-flex focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
             >
               {tatCaTangDangMo ? (
                 <ChevronsDownUp className="h-4 w-4" />
@@ -726,79 +756,79 @@ function ViTriNoiDung() {
           </div>
 
           {/* Giao diện bảng quản lý trên Tablet & Desktop (>= md) */}
-          <div className="mac-card hidden overflow-hidden md:block">
-            <div className="max-h-[calc(100dvh-260px)] min-h-[260px] overflow-auto [scrollbar-gutter:stable]">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--bg-surface-elevated)] font-semibold text-[var(--text-secondary)]">
+          <DataTableCard className="hidden md:block">
+            <DataTableScroll className="max-h-[calc(100dvh-260px)]">
+              <DataTable>
+                <DataTableHead>
                   <tr>
-                    <th className="w-[162px] whitespace-nowrap px-3.5 py-2.5">
+                    <DataTableTh className="w-[162px]">
                       {cheDo === 'bang' ? (
                         <button
                           type="button"
                           onClick={() => doiSapXep('maViTri')}
-                          className="inline-flex items-center gap-1 hover:text-[var(--text-primary)] cursor-pointer"
+                          className="inline-flex items-center gap-1 [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] cursor-pointer"
                         >
                           Mã vị trí <ArrowDownUp className="h-3 w-3 opacity-60" />
                         </button>
                       ) : (
                         'Mã vị trí'
                       )}
-                    </th>
-                    <th className="px-3.5 py-2.5">
+                    </DataTableTh>
+                    <DataTableTh>
                       {cheDo === 'bang' ? (
                         <button
                           type="button"
                           onClick={() => doiSapXep('tenPhong')}
-                          className="inline-flex items-center gap-1 hover:text-[var(--text-primary)] cursor-pointer"
+                          className="inline-flex items-center gap-1 [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] cursor-pointer"
                         >
                           Phòng / Vị trí <ArrowDownUp className="h-3 w-3 opacity-60" />
                         </button>
                       ) : (
                         'Phòng / Vị trí'
                       )}
-                    </th>
+                    </DataTableTh>
                     {cheDo === 'bang' ? (
-                      <th className="w-[144px] whitespace-nowrap px-3.5 py-2.5">
+                      <DataTableTh className="w-[144px]">
                         <button
                           type="button"
                           onClick={() => doiSapXep('tang')}
-                          className="inline-flex items-center gap-1 hover:text-[var(--text-primary)] cursor-pointer"
+                          className="inline-flex items-center gap-1 [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] cursor-pointer"
                         >
                           Tầng <ArrowDownUp className="h-3 w-3 opacity-60" />
                         </button>
-                      </th>
+                      </DataTableTh>
                     ) : null}
-                    <th className="px-3.5 py-2.5">
+                    <DataTableTh>
                       {cheDo === 'bang' ? (
                         <button
                           type="button"
                           onClick={() => doiSapXep('khoaPhong')}
-                          className="inline-flex items-center gap-1 hover:text-[var(--text-primary)] cursor-pointer"
+                          className="inline-flex items-center gap-1 [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] cursor-pointer"
                         >
                           Khoa phòng <ArrowDownUp className="h-3 w-3 opacity-60" />
                         </button>
                       ) : (
                         'Khoa phòng'
                       )}
-                    </th>
-                    <th className="w-[104px] whitespace-nowrap px-3.5 py-2.5 text-right">
+                    </DataTableTh>
+                    <DataTableTh className="w-[104px] text-right">
                       {cheDo === 'bang' ? (
                         <button
                           type="button"
                           onClick={() => doiSapXep('soTaiSan')}
-                          className="inline-flex items-center gap-1 hover:text-[var(--text-primary)] cursor-pointer"
+                          className="inline-flex items-center gap-1 [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] cursor-pointer"
                         >
                           Thiết bị <ArrowDownUp className="h-3 w-3 opacity-60" />
                         </button>
                       ) : (
                         'Thiết bị'
                       )}
-                    </th>
-                    <th className="w-[172px] whitespace-nowrap px-3.5 py-2.5 text-right">Thao tác</th>
+                    </DataTableTh>
+                    <DataTableTh className="w-[172px] text-right">Thao tác</DataTableTh>
                   </tr>
-                </thead>
+                </DataTableHead>
 
-                <tbody className="divide-y divide-[var(--border)]">
+                <DataTableBody>
                   {cheDo === 'theo-tang'
                     ? nhomTheoTang.map((group) => {
                         const dangThu = Boolean(tangThuGon[group.thuTu]);
@@ -815,7 +845,7 @@ function ViTriNoiDung() {
                                       [group.thuTu]: !prev[group.thuTu],
                                     }))
                                   }
-                                  className="flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors hover:bg-[var(--bg-subtle-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--primary)]"
+                                  className="flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--primary)]"
                                 >
                                   <span className="inline-flex items-center gap-2">
                                     <ChevronRight
@@ -840,14 +870,11 @@ function ViTriNoiDung() {
 
                             {!dangThu
                               ? group.danhSach.map((vt) => (
-                                  <tr
-                                    key={vt.id}
-                                    className="transition-colors hover:bg-[var(--bg-subtle)]/60"
-                                  >
-                                    <td className="whitespace-nowrap px-3.5 py-2.5 font-mono font-semibold text-[var(--primary)]">
+                                  <DataTableRow key={vt.id}>
+                                    <DataTableTd className="whitespace-nowrap font-mono text-xs font-semibold text-[var(--primary)]">
                                       {vt.maViTri}
-                                    </td>
-                                    <td className="px-3.5 py-2.5">
+                                    </DataTableTd>
+                                    <DataTableTd>
                                       <div className="flex items-start gap-2">
                                         <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                                         <div className="min-w-0">
@@ -861,16 +888,16 @@ function ViTriNoiDung() {
                                           ) : null}
                                         </div>
                                       </div>
-                                    </td>
-                                    <td className="px-3.5 py-2.5 text-[var(--text-secondary)]">
+                                    </DataTableTd>
+                                    <DataTableTd className="text-xs text-[var(--text-secondary)]">
                                       {vt.phongLamViec.khoaPhong.tenKhoaPhong}
-                                    </td>
-                                    <td className="whitespace-nowrap px-3.5 py-2.5 text-right">
+                                    </DataTableTd>
+                                    <DataTableTd className="whitespace-nowrap text-right">
                                       <button
                                         type="button"
                                         onClick={() => moHopThoaiViTri(vt)}
                                         className={cn(
-                                          'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums transition-opacity hover:opacity-85 cursor-pointer',
+                                          'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums transition-opacity [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-85 cursor-pointer',
                                           vt._count.taiSan > 0
                                             ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
                                             : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]',
@@ -880,13 +907,13 @@ function ViTriNoiDung() {
                                           ? `${dinhDangSo(vt._count.taiSan)} máy`
                                           : 'Trống'}
                                       </button>
-                                    </td>
-                                    <td className="whitespace-nowrap px-3.5 py-2.5 text-right">
+                                    </DataTableTd>
+                                    <DataTableTd className="whitespace-nowrap text-right">
                                       <div className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
                                         <button
                                           type="button"
                                           onClick={() => moHopThoaiViTri(vt)}
-                                          className="whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium text-[var(--primary)] transition-colors hover:bg-[var(--primary-soft)] cursor-pointer"
+                                          className="whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium text-[var(--primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] cursor-pointer"
                                         >
                                           Xem máy
                                         </button>
@@ -894,28 +921,25 @@ function ViTriNoiDung() {
                                           <Link
                                             href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${vt.phongLamViec.khoaPhong.id}&phong=${vt.phongLamViec.id}`}
                                             aria-label={`Xem ${vt.phongLamViec.tenPhong} trên mô hình 3D`}
-                                            className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle-hover)] hover:text-[var(--text-primary)]"
+                                            className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)]"
                                           >
                                             <Boxes className="h-3 w-3 shrink-0" /> 3D
                                           </Link>
                                         ) : null}
                                       </div>
-                                    </td>
-                                  </tr>
+                                    </DataTableTd>
+                                  </DataTableRow>
                                 ))
                               : null}
                           </Fragment>
                         );
                       })
                     : danhSachDaLoc.map((vt) => (
-                        <tr
-                          key={vt.id}
-                          className="transition-colors hover:bg-[var(--bg-subtle)]/60"
-                        >
-                          <td className="whitespace-nowrap px-3.5 py-2.5 font-mono font-semibold text-[var(--primary)]">
+                        <DataTableRow key={vt.id}>
+                          <DataTableTd className="whitespace-nowrap font-mono text-xs font-semibold text-[var(--primary)]">
                             {vt.maViTri}
-                          </td>
-                          <td className="px-3.5 py-2.5">
+                          </DataTableTd>
+                          <DataTableTd>
                             <div className="flex items-start gap-2">
                               <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
                               <div className="min-w-0">
@@ -929,24 +953,24 @@ function ViTriNoiDung() {
                                 ) : null}
                               </div>
                             </div>
-                          </td>
-                          <td className="whitespace-nowrap px-3.5 py-2.5">
+                          </DataTableTd>
+                          <DataTableTd className="whitespace-nowrap">
                             <span
                               title={vt.tenTang}
                               className="inline-flex whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]"
                             >
                               {vt.thuTuTang < 0 ? 'Khu ngoài trời' : vt.tenTang}
                             </span>
-                          </td>
-                          <td className="px-3.5 py-2.5 text-[var(--text-secondary)]">
+                          </DataTableTd>
+                          <DataTableTd className="text-xs text-[var(--text-secondary)]">
                             {vt.phongLamViec.khoaPhong.tenKhoaPhong}
-                          </td>
-                          <td className="whitespace-nowrap px-3.5 py-2.5 text-right">
+                          </DataTableTd>
+                          <DataTableTd className="whitespace-nowrap text-right">
                             <button
                               type="button"
                               onClick={() => moHopThoaiViTri(vt)}
                               className={cn(
-                                'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums transition-opacity hover:opacity-85 cursor-pointer',
+                                'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums transition-opacity [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-85 cursor-pointer',
                                 vt._count.taiSan > 0
                                   ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
                                   : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]',
@@ -956,13 +980,13 @@ function ViTriNoiDung() {
                                 ? `${dinhDangSo(vt._count.taiSan)} máy`
                                 : 'Trống'}
                             </button>
-                          </td>
-                          <td className="whitespace-nowrap px-3.5 py-2.5 text-right">
+                          </DataTableTd>
+                          <DataTableTd className="whitespace-nowrap text-right">
                             <div className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
                               <button
                                 type="button"
                                 onClick={() => moHopThoaiViTri(vt)}
-                                className="whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium text-[var(--primary)] transition-colors hover:bg-[var(--primary-soft)] cursor-pointer"
+                                className="whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium text-[var(--primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] cursor-pointer"
                               >
                                 Xem máy
                               </button>
@@ -970,19 +994,19 @@ function ViTriNoiDung() {
                                 <Link
                                   href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${vt.phongLamViec.khoaPhong.id}&phong=${vt.phongLamViec.id}`}
                                   aria-label={`Xem ${vt.phongLamViec.tenPhong} trên mô hình 3D`}
-                                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle-hover)] hover:text-[var(--text-primary)]"
+                                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)]"
                                 >
                                   <Boxes className="h-3 w-3 shrink-0" /> 3D
                                 </Link>
                               ) : null}
                             </div>
-                          </td>
-                        </tr>
+                          </DataTableTd>
+                        </DataTableRow>
                       ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                </DataTableBody>
+              </DataTable>
+            </DataTableScroll>
+          </DataTableCard>
         </>
       )}
 
@@ -1232,8 +1256,10 @@ function ViTriNoiDung() {
 
 export default function ViTriPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-      <ViTriNoiDung />
-    </Suspense>
+    <BaoVeTrang quyenYeuCau={MA_QUYEN.KHOA_PHONG_XEM} tenChucNang="Xem danh mục vị trí đặt thiết bị">
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <ViTriNoiDung />
+      </Suspense>
+    </BaoVeTrang>
   );
 }

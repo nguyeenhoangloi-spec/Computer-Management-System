@@ -24,6 +24,26 @@ export class ApiClientError extends Error {
   }
 }
 
+type LangNgheLoi403 = (err: ApiClientError, path: string, method: string) => void;
+const tapLangNghe403 = new Set<LangNgheLoi403>();
+
+export function dangKyLangNgheLoi403(listener: LangNgheLoi403): () => void {
+  tapLangNghe403.add(listener);
+  return () => {
+    tapLangNghe403.delete(listener);
+  };
+}
+
+function phatLoi403(err: ApiClientError, path: string, method: string): void {
+  for (const fn of tapLangNghe403) {
+    fn(err, path, method);
+  }
+}
+
+export interface GoiApiOptions extends RequestInit {
+  boQuaHopThoai403?: boolean;
+}
+
 function layCsrfCookie(): string | null {
   if (typeof document === 'undefined') return null;
   const match = document.cookie.match(/(?:^|;\s*)qltsbv_csrf=([^;]+)/);
@@ -50,12 +70,13 @@ async function thuLamMoiPhien(): Promise<boolean> {
 
 export async function goiApi<T>(
   path: string,
-  options: RequestInit = {},
+  options: GoiApiOptions = {},
   choPhepThuLai = true,
 ): Promise<T> {
-  const method = (options.method ?? 'GET').toUpperCase();
-  const headers = new Headers(options.headers);
-  if (!(options.body instanceof FormData) && !headers.has('Content-Type')) {
+  const { boQuaHopThoai403 = false, ...fetchOptions } = options;
+  const method = (fetchOptions.method ?? 'GET').toUpperCase();
+  const headers = new Headers(fetchOptions.headers);
+  if (!(fetchOptions.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
   if (MUTATING_METHODS.has(method)) {
@@ -66,7 +87,7 @@ export async function goiApi<T>(
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
-      ...options,
+      ...fetchOptions,
       method,
       headers,
       credentials: 'include',
@@ -94,7 +115,11 @@ export async function goiApi<T>(
   const contentType = response.headers.get('content-type') ?? '';
   if (!contentType.includes('application/json')) {
     if (!response.ok) {
-      throw new ApiClientError(response.status, `HTTP_${response.status}`, 'Yêu cầu thất bại.');
+      const err = new ApiClientError(response.status, `HTTP_${response.status}`, 'Yêu cầu thất bại.');
+      if (response.status === 403 && !boQuaHopThoai403) {
+        phatLoi403(err, path, method);
+      }
+      throw err;
     }
     return undefined as T;
   }
@@ -102,13 +127,21 @@ export async function goiApi<T>(
   const payload = (await response.json()) as ApiResponse<T> | ApiErrorResponse;
   if (!response.ok || payload.thanhCong === false) {
     const errPayload = payload as ApiErrorResponse;
-    throw new ApiClientError(
+    const err = new ApiClientError(
       response.status,
       errPayload.maLoi ?? `HTTP_${response.status}`,
       errPayload.thongDiep ?? 'Thao tác không thành công.',
       errPayload.chiTiet,
       errPayload.requestId,
     );
+    if (
+      response.status === 403 &&
+      !boQuaHopThoai403 &&
+      !path.startsWith('/xac-thuc/dang-nhap')
+    ) {
+      phatLoi403(err, path, method);
+    }
+    throw err;
   }
 
   return payload.duLieu;
@@ -120,7 +153,30 @@ export async function taiXuongFile(path: string, tenFileMacDinh: string): Promis
     credentials: 'include',
   });
   if (!response.ok) {
-    throw new ApiClientError(response.status, 'LOI_TAI_TEP', 'Không thể tải tệp từ hệ thống.');
+    const contentType = response.headers.get('content-type') ?? '';
+    if (contentType.includes('application/json')) {
+      try {
+        const errPayload = (await response.json()) as ApiErrorResponse;
+        const err = new ApiClientError(
+          response.status,
+          errPayload.maLoi ?? 'LOI_TAI_TEP',
+          errPayload.thongDiep ?? 'Không thể tải tệp từ hệ thống.',
+          errPayload.chiTiet,
+          errPayload.requestId,
+        );
+        if (response.status === 403) {
+          phatLoi403(err, path, 'GET');
+        }
+        throw err;
+      } catch (parsedErr) {
+        if (parsedErr instanceof ApiClientError) throw parsedErr;
+      }
+    }
+    const err = new ApiClientError(response.status, 'LOI_TAI_TEP', 'Không thể tải tệp từ hệ thống.');
+    if (response.status === 403) {
+      phatLoi403(err, path, 'GET');
+    }
+    throw err;
   }
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);

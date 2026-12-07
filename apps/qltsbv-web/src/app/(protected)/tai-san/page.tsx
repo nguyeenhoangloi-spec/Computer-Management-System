@@ -1,20 +1,33 @@
 'use client';
 
 import {
+  MA_QUYEN,
   NHAN_TRANG_THAI_TAI_SAN,
   type PaginatedResponse,
   type TrangThaiTaiSan,
 } from '@qltsbv/types';
-import { useQuery } from '@tanstack/react-query';
-import { Boxes, Search } from '@/components/icons/qltsbv-icons';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Boxes, Lock, Search } from '@/components/icons/qltsbv-icons';
 import Link from 'next/link';
 import { useState } from 'react';
+import { BaoVeTrang, ChucNangTheoQuyen } from '@/components/phan-quyen/bao-ve-quyen';
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCard,
+  DataTableFooter,
+  DataTableHead,
+  DataTableRow,
+  DataTableScroll,
+  DataTableTd,
+  DataTableTh,
+} from '@/components/ui/data-table';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { goiApi } from '@/lib/api-client';
+import { ApiClientError, goiApi } from '@/lib/api-client';
 import { dinhDangNgay, dinhDangSo } from '@/lib/format';
 import { xuLyEscOTimKiem } from '@/lib/keyboard-shortcuts';
 
@@ -31,7 +44,7 @@ interface TaiSanRow {
   mayTinh: { id: string } | null;
 }
 
-export default function TatCaTaiSanPage() {
+function TatCaTaiSanNoiDung() {
   const [trang, setTrang] = useState(1);
   const [timKiem, setTimKiem] = useState('');
   const [trangThai, setTrangThai] = useState('');
@@ -43,14 +56,15 @@ export default function TatCaTaiSanPage() {
   const query = useQuery<PaginatedResponse<TaiSanRow>>({
     queryKey: ['tai-san', 'list', params.toString()],
     queryFn: () => goiApi<PaginatedResponse<TaiSanRow>>(`/tai-san?${params}`),
+    placeholderData: keepPreviousData,
   });
 
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2.5">
         <h1 className="text-xl font-semibold">Tất cả tài sản</h1>
-        <span className="rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 font-mono text-xs font-medium text-[var(--text-secondary)] shadow-[var(--shadow-subtle)]">
-          {dinhDangSo(query.data?.tongSo ?? 0)}
+        <span className="inline-flex min-w-[2.5rem] justify-center rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums text-[var(--text-secondary)] shadow-[var(--shadow-subtle)]">
+          {query.data ? dinhDangSo(query.data.tongSo) : '—'}
         </span>
       </div>
 
@@ -96,68 +110,92 @@ export default function TatCaTaiSanPage() {
       </div>
 
       {query.isLoading ? (
-        <Skeleton className="h-72 w-full" />
+        <Skeleton className="h-[520px] w-full rounded-[var(--radius-12)]" />
       ) : query.isError ? (
         <ErrorState
-          thongDiep={query.error instanceof Error ? query.error.message : 'Lỗi tải dữ liệu'}
+          thongDiep={
+            query.error instanceof ApiClientError
+              ? query.error.message
+              : 'Không thể tải danh sách tài sản. Vui lòng thử lại.'
+          }
           onThuLai={() => void query.refetch()}
         />
       ) : (query.data?.danhSach.length ?? 0) === 0 ? (
         <EmptyState tieuDe="Chưa có tài sản nào" moTa="Không tìm thấy bản ghi tài sản phù hợp." />
       ) : (
-        <div className="mac-card overflow-hidden">
-          <div className="max-h-[calc(100dvh-315px)] min-h-[260px] overflow-auto [scrollbar-gutter:stable]">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--bg-surface-elevated)] font-semibold text-[var(--text-secondary)]">
+        <DataTableCard>
+          <DataTableScroll className="max-h-[calc(100dvh-315px)]">
+            <DataTable>
+              <DataTableHead>
                 <tr>
-                  <th className="px-3 py-2.5">Mã tài sản</th>
-                  <th className="px-3 py-2.5">Tên tài sản</th>
-                  <th className="px-3 py-2.5">Nhóm</th>
-                  <th className="px-3 py-2.5">Khoa phòng</th>
-                  <th className="px-3 py-2.5">Người sử dụng</th>
-                  <th className="px-3 py-2.5">Hạn bảo hành</th>
-                  <th className="px-3 py-2.5">Tình trạng</th>
-                  <th className="px-3 py-2.5">Hồ sơ</th>
+                  <DataTableTh>Mã tài sản</DataTableTh>
+                  <DataTableTh>Tên tài sản</DataTableTh>
+                  <DataTableTh>Nhóm</DataTableTh>
+                  <DataTableTh>Khoa phòng</DataTableTh>
+                  <DataTableTh>Người sử dụng</DataTableTh>
+                  <DataTableTh>Hạn bảo hành</DataTableTh>
+                  <DataTableTh>Tình trạng</DataTableTh>
+                  <DataTableTh className="text-right">Hồ sơ</DataTableTh>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border)]">
+              </DataTableHead>
+              <DataTableBody
+                className={
+                  query.isPlaceholderData ? 'opacity-65 transition-opacity duration-150' : undefined
+                }
+              >
                 {query.data?.danhSach.map((ts) => (
-                  <tr key={ts.id} className="hover:bg-[var(--bg-subtle)]">
-                    <td className="px-3 py-2.5 font-mono font-semibold text-[var(--primary)]">
+                  <DataTableRow key={ts.id}>
+                    <DataTableTd className="font-mono text-xs font-semibold text-[var(--primary)] whitespace-nowrap">
                       {ts.maTaiSan}
-                    </td>
-                    <td className="px-3 py-2.5 font-medium">{ts.tenTaiSan}</td>
-                    <td className="px-3 py-2.5 text-[var(--text-secondary)]">
-                      <span className="inline-flex items-center gap-1">
-                        <Boxes className="h-3.5 w-3.5" /> {ts.nhomTaiSan.tenNhom}
+                    </DataTableTd>
+                    <DataTableTd className="font-medium">{ts.tenTaiSan}</DataTableTd>
+                    <DataTableTd className="text-xs text-[var(--text-secondary)] whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Boxes className="h-3.5 w-3.5 shrink-0" /> {ts.nhomTaiSan.tenNhom}
                       </span>
-                    </td>
-                    <td className="px-3 py-2.5">{ts.khoaPhong.tenKhoaPhong}</td>
-                    <td className="px-3 py-2.5 text-[var(--text-secondary)]">
+                    </DataTableTd>
+                    <DataTableTd>{ts.khoaPhong.tenKhoaPhong}</DataTableTd>
+                    <DataTableTd className="text-xs text-[var(--text-secondary)]">
                       {ts.nguoiSuDung ?? '—'}
-                    </td>
-                    <td className="px-3 py-2.5 font-mono">{dinhDangNgay(ts.hanBaoHanh)}</td>
-                    <td className="px-3 py-2.5">
+                    </DataTableTd>
+                    <DataTableTd className="font-mono text-xs tabular-nums whitespace-nowrap">
+                      {dinhDangNgay(ts.hanBaoHanh)}
+                    </DataTableTd>
+                    <DataTableTd className="whitespace-nowrap">
                       <StatusBadge trangThai={ts.trangThai} />
-                    </td>
-                    <td className="px-3 py-2.5">
+                    </DataTableTd>
+                    <DataTableTd className="text-right whitespace-nowrap">
                       {ts.mayTinh ? (
-                        <Link
-                          href={`/may-tinh/${ts.mayTinh.id}`}
-                          className="font-medium text-[var(--primary)] hover:underline"
+                        <ChucNangTheoQuyen
+                          quyen={MA_QUYEN.MAY_TINH_XEM}
+                          tenChucNang={`Xem hồ sơ máy tính ${ts.maTaiSan}`}
+                          renderKhiKhoa={(mo) => (
+                            <button
+                              type="button"
+                              onClick={mo}
+                              className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                            >
+                              <Lock className="h-3 w-3" /> Hồ sơ
+                            </button>
+                          )}
                         >
-                          Xem hồ sơ
-                        </Link>
+                          <Link
+                            href={`/may-tinh/${ts.mayTinh.id}`}
+                            className="rounded-full px-2.5 py-1 text-xs font-medium text-[var(--primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)]"
+                          >
+                            Xem hồ sơ
+                          </Link>
+                        </ChucNangTheoQuyen>
                       ) : (
-                        '—'
+                        <span className="text-[var(--text-muted)]">—</span>
                       )}
-                    </td>
-                  </tr>
+                    </DataTableTd>
+                  </DataTableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="flex items-center justify-between border-t border-[var(--border)] px-4 py-3 text-xs">
+              </DataTableBody>
+            </DataTable>
+          </DataTableScroll>
+          <DataTableFooter>
             <span className="tabular-nums text-[var(--text-secondary)]">
               Trang {query.data?.trang} / {query.data?.tongTrang}
             </span>
@@ -179,9 +217,17 @@ export default function TatCaTaiSanPage() {
                 onClick={() => setTrang((p) => p + 1)}
               />
             </div>
-          </div>
-        </div>
+          </DataTableFooter>
+        </DataTableCard>
       )}
     </div>
+  );
+}
+
+export default function TatCaTaiSanPage() {
+  return (
+    <BaoVeTrang quyenYeuCau={MA_QUYEN.TAI_SAN_XEM} tenChucNang="Xem danh sách tất cả tài sản">
+      <TatCaTaiSanNoiDung />
+    </BaoVeTrang>
   );
 }

@@ -1,6 +1,10 @@
 'use client';
 
-import { MA_QUYEN, type NguoiDungHienTai } from '@qltsbv/types';
+import {
+  CHE_DO_HIEN_THI_KHONG_CO_QUYEN,
+  MA_QUYEN,
+  type NguoiDungHienTai,
+} from '@qltsbv/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTheme } from 'next-themes';
 import Link from 'next/link';
@@ -26,6 +30,7 @@ import {
   Keyboard,
   KeyRound,
   LayoutDashboard,
+  Lock,
   LogoQltsbv,
   LogOut,
   MapPin,
@@ -44,6 +49,11 @@ import {
   X,
 } from '@/components/icons/qltsbv-icons';
 import { goiApi } from '@/lib/api-client';
+import {
+  phatSuKienTuChoiQuyen,
+  taoThongTinTuChoiTuClient,
+  timTrangMacDinhChoPhep,
+} from '@/lib/phan-quyen';
 import {
   coOverlayDangMo,
   dangNhapLieu,
@@ -207,6 +217,15 @@ function chuyenDongViewTransition(capNhat: () => void) {
   }
 }
 
+function layChuCaiDau(hoTen: string): string {
+  const daCat = hoTen.trim();
+  if (!daCat) return '?';
+  const chuCai = daCat.match(/[\p{L}\p{N}]/u)?.[0];
+  if (chuCai) return chuCai.toLocaleUpperCase('vi-VN');
+  const [kyTuDau] = Array.from(daCat);
+  return (kyTuDau ?? '?').toLocaleUpperCase('vi-VN');
+}
+
 export function KhungUngDung({
   nguoiDung,
   children,
@@ -292,9 +311,28 @@ export function KhungUngDung({
     (q?: string) => (!q ? true : nguoiDung.quyen.includes(q)),
     [nguoiDung.quyen],
   );
+  const laCheDoHienKhoa =
+    nguoiDung.cheDoHienThiKhongCoQuyen === CHE_DO_HIEN_THI_KHONG_CO_QUYEN.HIEN_KHOA;
+  const trangMacDinh = timTrangMacDinhChoPhep(nguoiDung);
+
+  const moThongBaoKhoa = useCallback(
+    (quyenCan: string | string[], tenChucNang: string, duongDanTrang?: string) => {
+      const list = Array.isArray(quyenCan) ? quyenCan : [quyenCan];
+      phatSuKienTuChoiQuyen(
+        taoThongTinTuChoiTuClient({
+          quyenYeuCau: list,
+          tenChucNang,
+          duongDanTrang,
+          nguoiDung,
+        }),
+      );
+    },
+    [nguoiDung],
+  );
+
   const nhomHienThi = NHOM_MENU.map((n) => ({
     ...n,
-    muc: n.muc.filter((m) => coQuyen(m.quyen)),
+    muc: n.muc.filter((m) => laCheDoHienKhoa || coQuyen(m.quyen)),
   })).filter((n) => n.muc.length > 0);
 
   const breadcrumbs =
@@ -388,9 +426,14 @@ export function KhungUngDung({
       if (choPhimGRef.current) {
         const dich = BANG_CHUYEN_NHANH[phim];
         huyChoPhimG();
-        if (dich && coQuyen(dich.quyen)) {
-          e.preventDefault();
-          router.push(dich.href);
+        if (dich) {
+          if (coQuyen(dich.quyen)) {
+            e.preventDefault();
+            router.push(dich.href);
+          } else if (laCheDoHienKhoa && dich.quyen) {
+            e.preventDefault();
+            moThongBaoKhoa(dich.quyen, `Điều hướng nhanh tới ${dich.href}`, dich.href);
+          }
         }
         return;
       }
@@ -414,7 +457,16 @@ export function KhungUngDung({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [batChoPhimG, coQuyen, huyChoPhimG, moBangPhimTat, router, toggleSidebar]);
+  }, [
+    batChoPhimG,
+    coQuyen,
+    huyChoPhimG,
+    laCheDoHienKhoa,
+    moBangPhimTat,
+    moThongBaoKhoa,
+    router,
+    toggleSidebar,
+  ]);
 
   const [moMenuTaiKhoan, setMoMenuTaiKhoan] = useState(false);
   const [moXacNhanDangXuat, setMoXacNhanDangXuat] = useState(false);
@@ -464,17 +516,24 @@ export function KhungUngDung({
           },
         ]
       : []),
-    ...mucLoc.map((m) => ({
-      id: m.href,
-      nhan: m.nhan,
-      icon: m.icon,
-      phimGoiY: undefined as string | undefined,
-      onSelect: () => {
-        setCommandMo(false);
-        setTuKhoaLenh('');
-        router.push(m.href);
-      },
-    })),
+    ...mucLoc.map((m) => {
+      const biKhoa = !coQuyen(m.quyen);
+      return {
+        id: m.href,
+        nhan: biKhoa ? `${m.nhan} (Khóa)` : m.nhan,
+        icon: biKhoa ? Lock : m.icon,
+        phimGoiY: biKhoa ? 'Chưa cấp quyền' : (undefined as string | undefined),
+        onSelect: () => {
+          setCommandMo(false);
+          setTuKhoaLenh('');
+          if (biKhoa && m.quyen) {
+            moThongBaoKhoa(m.quyen, `Truy cập trang ${m.nhan}`, m.href);
+            return;
+          }
+          router.push(m.href);
+        },
+      };
+    }),
     ...(!tuKhoaChuan || 'phím tắt bàn phím shortcut'.includes(tuKhoaChuan)
       ? [
           {
@@ -513,7 +572,6 @@ export function KhungUngDung({
     const capNhatPill = () => {
       const target = linkDesktopRefs.current[activeHref];
       if (!target) return;
-      pill.style.height = `${target.offsetHeight}px`;
       pill.style.transform = `translate3d(0, ${target.offsetTop}px, 0)`;
       pill.style.opacity = '1';
       nav.dataset.sliding = 'true';
@@ -533,7 +591,7 @@ export function KhungUngDung({
       {/* Hàng Logo khóa tọa độ tuyệt đối (w-12 cố định) — không dịch chuyển khi thu gọn */}
       <div className="flex h-14 shrink-0 items-center px-3">
         <Link
-          href="/tong-quan"
+          href={trangMacDinh}
           className="flex items-center rounded-[var(--radius-6)] focus-visible:outline-2"
         >
           <span className="flex h-10 w-12 shrink-0 items-center justify-center">
@@ -542,7 +600,7 @@ export function KhungUngDung({
           <span
             aria-hidden={thuGon}
             className={cn(
-              'truncate text-sm font-semibold tracking-tight text-[var(--text-primary)] transition-[opacity,transform] duration-250 ease-[var(--ease-apple)]',
+              'truncate text-sm font-semibold tracking-tight text-[var(--text-primary)] transition-[opacity,transform] duration-180 ease-[var(--ease-out)]',
               thuGon ? 'pointer-events-none w-0 -translate-x-2 opacity-0' : 'opacity-100 translate-x-0',
             )}
           >
@@ -555,14 +613,14 @@ export function KhungUngDung({
       <nav
         ref={laDesktop ? navDesktopRef : undefined}
         aria-label="Điều hướng chính"
-        className="mac-scroll-clean relative flex-1 overflow-y-auto px-3 py-2 space-y-2.5"
+        className="mac-scroll-clean relative flex-1 overflow-y-auto overscroll-contain px-3 py-2 space-y-2.5"
       >
         {laDesktop ? (
           <span
             ref={pillDesktopRef}
             aria-hidden="true"
             style={{ opacity: 0 }}
-            className="pointer-events-none absolute left-3 right-3 top-0 rounded-[var(--radius-4)] bg-[var(--primary-soft)] transition-[transform,height,opacity] duration-[360ms] ease-[var(--ease-apple-silk)]"
+            className="pointer-events-none absolute left-3 right-3 top-0 h-9 rounded-[var(--radius-4)] bg-[var(--primary-soft)] transition-[transform,opacity] duration-220 ease-[var(--ease-out)]"
           />
         ) : null}
         {nhomHienThi.map((nhom) => (
@@ -574,7 +632,7 @@ export function KhungUngDung({
                   className="mx-auto h-0.5 w-4 rounded-full bg-black/[0.08] dark:bg-white/[0.12]"
                 />
               ) : (
-                <p className="truncate px-3 text-[11px] font-medium text-[var(--text-muted)]">
+                <p className="truncate px-3 text-xs font-medium text-[var(--text-muted)]">
                   {nhom.nhom}
                 </p>
               )}
@@ -582,7 +640,46 @@ export function KhungUngDung({
             <ul className="space-y-0.5">
               {nhom.muc.map((muc) => {
                 const Icon = muc.icon;
-                const active = muc.href === activeHref;
+                const biKhoa = !coQuyen(muc.quyen);
+                const active = !biKhoa && muc.href === activeHref;
+                if (biKhoa) {
+                  return (
+                    <li key={muc.href}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!laDesktop) dongMobileDrawer();
+                          if (muc.quyen) {
+                            moThongBaoKhoa(muc.quyen, `Truy cập màn hình ${muc.nhan}`, muc.href);
+                          }
+                        }}
+                        title={
+                          thuGon
+                            ? `${muc.nhan} — Chưa được cấp quyền (bấm xem đường dẫn gửi Admin)`
+                            : `Chưa được cấp quyền ${muc.quyen ?? ''} — bấm để xem đường dẫn gửi Admin`
+                        }
+                        aria-label={`${muc.nhan} (Chưa được cấp quyền)`}
+                        className="relative z-10 flex h-11 lg:h-9 w-full items-center rounded-[var(--radius-4)] text-[13.5px] font-medium text-[var(--text-muted)] opacity-75 transition-[background-color,opacity] duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 cursor-pointer"
+                      >
+                        <span className="flex h-9 w-12 shrink-0 items-center justify-center">
+                          <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        </span>
+                        <span
+                          aria-hidden={thuGon}
+                          className={cn(
+                            'flex min-w-0 flex-1 items-center justify-between gap-2 pr-3 transition-[opacity,transform] duration-180 ease-[var(--ease-out)]',
+                            thuGon
+                              ? 'pointer-events-none w-0 -translate-x-2 opacity-0 pr-0'
+                              : 'opacity-100 translate-x-0',
+                          )}
+                        >
+                          <span className="truncate">{muc.nhan}</span>
+                          <Lock className="h-3.5 w-3.5 shrink-0 opacity-80" aria-hidden="true" />
+                        </span>
+                      </button>
+                    </li>
+                  );
+                }
                 return (
                   <li key={muc.href}>
                     <Link
@@ -600,7 +697,7 @@ export function KhungUngDung({
                       title={thuGon ? muc.nhan : undefined}
                       aria-current={active ? 'page' : undefined}
                       className={cn(
-                        'mac-btn-glass-press relative z-10 flex h-9 items-center rounded-[var(--radius-4)] text-[13.5px] font-medium transition-[background-color,transform] duration-200 ease-[var(--ease-apple)]',
+                        'mac-btn-glass-press relative z-10 flex h-11 lg:h-9 items-center rounded-[var(--radius-4)] text-[13.5px] font-medium transition-[background-color,transform] duration-150 ease-[var(--ease-apple)]',
                         active
                           ? cn(
                               'text-[var(--primary)] font-semibold',
@@ -608,7 +705,7 @@ export function KhungUngDung({
                                 ? 'bg-[var(--primary-soft)] [[data-sliding="true"]_&]:bg-transparent'
                                 : 'bg-[var(--primary-soft)]',
                             )
-                          : 'text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]',
+                          : 'text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
                       )}
                     >
                       <span className="flex h-9 w-12 shrink-0 items-center justify-center">
@@ -617,7 +714,7 @@ export function KhungUngDung({
                       <span
                         aria-hidden={thuGon}
                         className={cn(
-                          'truncate pr-3 transition-[opacity,transform] duration-250 ease-[var(--ease-apple)]',
+                          'truncate pr-3 transition-[opacity,transform] duration-180 ease-[var(--ease-out)]',
                           thuGon
                             ? 'pointer-events-none w-0 -translate-x-2 opacity-0 pr-0'
                             : 'opacity-100 translate-x-0',
@@ -664,13 +761,13 @@ export function KhungUngDung({
           />
           <div
             data-state={mobileDrawerState}
-            className="mac-glass-surface mac-drawer-panel relative z-10 m-3 h-[calc(100dvh-1.5rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-[var(--radius-window)]"
+            className="mac-glass-surface mac-drawer-panel relative z-10 ml-[max(0.75rem,env(safe-area-inset-left))] mr-3 my-[max(0.75rem,env(safe-area-inset-top))] h-[calc(100dvh-max(1.5rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] w-72 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-[var(--radius-window)] pb-[env(safe-area-inset-bottom)]"
           >
             <button
               type="button"
               onClick={dongMobileDrawer}
               aria-label="Đóng menu"
-              className="mac-btn-glass-press absolute right-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle-hover)] cursor-pointer"
+              className="mac-btn-glass-press absolute right-2.5 top-2.5 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -696,7 +793,7 @@ export function KhungUngDung({
               type="button"
               onClick={moMobileDrawer}
               aria-label="Mở menu điều hướng"
-              className="mac-btn-glass-press inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] lg:hidden cursor-pointer"
+              className="mac-btn-glass-press relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] after:absolute after:-inset-0.5 after:content-[''] lg:hidden cursor-pointer"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -743,23 +840,40 @@ export function KhungUngDung({
                 setCommandMo(true);
               }}
               aria-label={`Tìm kiếm nhanh (${laMacOs ? '⌘K' : 'Ctrl+K'})`}
-              className="hidden sm:inline-flex min-h-[34px] items-center justify-between gap-4 rounded-full bg-[var(--bg-subtle)] px-3.5 text-xs text-[var(--text-primary)] transition-colors duration-150 ease-[var(--ease-apple)] hover:bg-[var(--bg-subtle-hover)] cursor-pointer"
+              className="mac-btn-glass-press hidden sm:inline-flex min-h-[34px] items-center justify-between gap-4 rounded-full bg-[var(--bg-subtle)] px-3.5 text-xs text-[var(--text-primary)] transition-[background-color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] cursor-pointer"
             >
               <span className="flex items-center gap-2">
                 <Search className="h-3.5 w-3.5" aria-hidden="true" />
                 Tìm kiếm
               </span>
-              <kbd className="rounded-full bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--text-secondary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+              <kbd className="rounded-full bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-secondary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
                 {laMacOs ? '⌘K' : 'Ctrl K'}
               </kbd>
             </button>
 
-            {coQuyen(MA_QUYEN.TAI_SAN_THEM) ? (
+            {coQuyen(MA_QUYEN.TAI_SAN_THEM) && coQuyen(MA_QUYEN.MAY_TINH_XEM) ? (
               <Button asChild size="sm" className="hidden md:inline-flex rounded-full px-3.5">
                 <Link href="/may-tinh?taoMoi=1">
                   <Plus className="h-3.5 w-3.5" />
                   Thêm
                 </Link>
+              </Button>
+            ) : laCheDoHienKhoa ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  moThongBaoKhoa(
+                    [MA_QUYEN.TAI_SAN_THEM, MA_QUYEN.MAY_TINH_XEM],
+                    'Thêm mới máy tính từ thanh công cụ',
+                    '/may-tinh?taoMoi=1',
+                  )
+                }
+                className="hidden md:inline-flex rounded-full border-dashed px-3.5 text-[var(--text-muted)]"
+              >
+                <Lock className="h-3.5 w-3.5" />
+                Thêm
               </Button>
             ) : null}
 
@@ -772,7 +886,7 @@ export function KhungUngDung({
                   : 'Đang bật Nền đục — chuyển sang Kính mờ'
               }
               title={cheDoKinh === 'glass' ? 'Hiệu ứng kính mờ' : 'Nền đục dễ đọc'}
-              className="mac-btn-glass-press inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-primary)] transition-colors duration-150 ease-[var(--ease-apple)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+              className="mac-btn-glass-press relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-primary)] transition-colors duration-150 ease-[var(--ease-apple)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] after:absolute after:-inset-1 after:content-[''] md:after:hidden cursor-pointer"
             >
               <Contrast className="h-4 w-4" strokeWidth={1.7} />
             </button>
@@ -781,7 +895,7 @@ export function KhungUngDung({
               type="button"
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
               aria-label="Chuyển đổi giao diện Sáng / Tối"
-              className="mac-btn-glass-press inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-primary)] transition-colors duration-150 ease-[var(--ease-apple)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+              className="mac-btn-glass-press relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-primary)] transition-colors duration-150 ease-[var(--ease-apple)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] after:absolute after:-inset-1 after:content-[''] md:after:hidden cursor-pointer"
             >
               {mounted && theme === 'dark' ? (
                 <Sun className="h-4 w-4" strokeWidth={1.7} />
@@ -801,10 +915,11 @@ export function KhungUngDung({
                 <button
                   type="button"
                   aria-label={`Tài khoản ${nguoiDung.hoTen}`}
-                  className="inline-flex h-[34px] w-[34px] items-center justify-center gap-2 rounded-full bg-[var(--bg-subtle)] p-0 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle-hover)] sm:w-auto sm:justify-start sm:pl-1.5 sm:pr-3 cursor-pointer"
+                  title={nguoiDung.hoTen}
+                  className="mac-btn-glass-press relative inline-flex h-9 w-9 items-center justify-center gap-2 rounded-full bg-[var(--bg-subtle)] p-0 text-xs font-medium text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] after:absolute after:-inset-1 after:content-[''] md:after:hidden sm:h-[34px] sm:w-auto sm:justify-start sm:pl-1.5 sm:pr-3 cursor-pointer"
                 >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--primary-solid)] text-[11px] font-semibold text-[var(--text-on-primary)]">
-                    {nguoiDung.hoTen.slice(0, 1).toUpperCase()}
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--primary-solid)] text-xs font-semibold text-[var(--text-on-primary)]">
+                    {layChuCaiDau(nguoiDung.hoTen)}
                   </span>
                   <span className="hidden sm:inline max-w-[130px] truncate">
                     {nguoiDung.hoTen}
@@ -821,10 +936,13 @@ export function KhungUngDung({
                 }}
               >
                 <div className="max-w-[240px] px-2.5 py-2">
-                  <p className="text-[13px] font-semibold leading-snug text-[var(--text-primary)]">
+                  <p
+                    className="line-clamp-2 text-[13px] font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                    title={nguoiDung.hoTen}
+                  >
                     {nguoiDung.hoTen}
                   </p>
-                  <p className="mt-0.5 text-xs leading-snug text-[var(--text-secondary)]">
+                  <p className="mt-0.5 truncate text-xs leading-snug text-[var(--text-secondary)]">
                     {nguoiDung.vaiTro[0]?.tenVaiTro ?? 'Nội bộ'}
                   </p>
                 </div>
@@ -832,6 +950,10 @@ export function KhungUngDung({
                 <DropdownMenuItem onSelect={() => router.push('/ho-so')}>
                   <UserCheck className="h-3.5 w-3.5" />
                   Hồ sơ & MFA
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => router.push('/ho-so?tab=quyen')}>
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Quyền của tôi ({nguoiDung.quyen.length})
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => router.push('/ho-so?tab=mat-khau')}>
                   <KeyRound className="h-3.5 w-3.5" />
@@ -846,7 +968,7 @@ export function KhungUngDung({
                 >
                   <Keyboard className="h-3.5 w-3.5" />
                   <span className="flex-1">Phím tắt</span>
-                  <kbd className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+                  <kbd className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-muted)]">
                     ?
                   </kbd>
                 </DropdownMenuItem>
@@ -934,7 +1056,7 @@ export function KhungUngDung({
           <div
             role="listbox"
             aria-label="Kết quả tìm kiếm nhanh"
-            className="mac-scroll-clean mt-2 max-h-72 overflow-y-auto space-y-0.5"
+            className="mac-scroll-clean mt-2 max-h-72 overflow-y-auto overscroll-contain space-y-0.5"
           >
             {danhSachLenh.map((muc, idx) => {
               const Icon = muc.icon;
@@ -948,10 +1070,10 @@ export function KhungUngDung({
                   onMouseEnter={() => setChiSoLenhChon(idx)}
                   onClick={muc.onSelect}
                   className={cn(
-                    'flex w-full items-center justify-between gap-2.5 rounded-[var(--radius-6)] px-3 py-2 text-left text-sm transition-colors cursor-pointer',
+                    'flex w-full items-center justify-between gap-2.5 rounded-[var(--radius-6)] px-3 py-2 text-left text-sm transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.985] cursor-pointer',
                     dangChon
                       ? 'bg-[var(--primary-soft)] font-medium text-[var(--primary)]'
-                      : 'text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]',
+                      : 'text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
                   )}
                 >
                   <span className="flex min-w-0 items-center gap-2.5">
@@ -959,7 +1081,7 @@ export function KhungUngDung({
                     <span className="truncate">{muc.nhan}</span>
                   </span>
                   {muc.phimGoiY ? (
-                    <kbd className="shrink-0 rounded bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)] shadow-[0_1px_0_var(--border)]">
+                    <kbd className="shrink-0 rounded bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-muted)] shadow-[0_1px_0_var(--border)]">
                       {muc.phimGoiY}
                     </kbd>
                   ) : null}
@@ -967,7 +1089,7 @@ export function KhungUngDung({
               );
             })}
           </div>
-          <div className="mt-2 flex items-center justify-between border-t border-[var(--border)] px-2 pt-2 text-[11px] text-[var(--text-muted)]">
+          <div className="mt-2 flex items-center justify-between border-t border-[var(--border)] px-2 pt-2 text-xs text-[var(--text-muted)]">
             <span>↑↓ di chuyển · Enter chọn</span>
             <span>Esc đóng</span>
           </div>
@@ -981,15 +1103,29 @@ export function KhungUngDung({
         <div
           role="status"
           aria-live="polite"
-          className="khong-in mac-glass-popup fixed bottom-5 left-1/2 z-50 flex -translate-x-1/2 flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4 py-2 text-xs text-[var(--text-primary)]"
+          className="khong-in mac-glass-popup fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-50 flex -translate-x-1/2 flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4 py-2 text-xs text-[var(--text-primary)]"
         >
           <kbd className="rounded bg-[var(--primary-soft)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--primary)]">
             G
           </kbd>
           <span className="text-[var(--text-secondary)]">
-            Đi tới: <strong>T</strong> Tổng quan · <strong>M</strong> Máy tính · <strong>A</strong>{' '}
-            Tài sản · <strong>K</strong> Khoa phòng · <strong>V</strong> Vị trí · <strong>H</strong>{' '}
-            Hồ sơ
+            Đi tới:{' '}
+            {[
+              { k: 'T', nhan: 'Tổng quan', ok: coQuyen(MA_QUYEN.TONG_QUAN_XEM) },
+              { k: 'M', nhan: 'Máy tính', ok: coQuyen(MA_QUYEN.MAY_TINH_XEM) },
+              { k: 'C', nhan: 'TB CNTT', ok: coQuyen(MA_QUYEN.THIET_BI_CNTT_XEM) },
+              { k: 'A', nhan: 'Tài sản', ok: coQuyen(MA_QUYEN.TAI_SAN_XEM) },
+              { k: 'K', nhan: 'Khoa phòng', ok: coQuyen(MA_QUYEN.KHOA_PHONG_XEM) },
+              { k: 'V', nhan: 'Vị trí', ok: coQuyen(MA_QUYEN.KHOA_PHONG_XEM) },
+              { k: 'H', nhan: 'Hồ sơ', ok: true },
+            ]
+              .filter((item) => item.ok)
+              .map((item, idx) => (
+                <span key={item.k}>
+                  {idx > 0 ? ' · ' : ''}
+                  <strong>{item.k}</strong> {item.nhan}
+                </span>
+              ))}
           </span>
           <span className="text-[11px] text-[var(--text-muted)]">(Esc hủy)</span>
         </div>

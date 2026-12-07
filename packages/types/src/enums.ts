@@ -142,3 +142,288 @@ export const KET_QUA_NHAT_KY = {
   TU_CHOI: 'TU_CHOI',
 } as const;
 export type KetQuaNhatKy = (typeof KET_QUA_NHAT_KY)[keyof typeof KET_QUA_NHAT_KY];
+
+export const CHE_DO_QUYEN_RIENG = {
+  CAP_THEM: 'CAP_THEM',
+  THU_HOI: 'THU_HOI',
+} as const;
+export type CheDoQuyenRieng = (typeof CHE_DO_QUYEN_RIENG)[keyof typeof CHE_DO_QUYEN_RIENG];
+
+export const CHE_DO_HIEN_THI_KHONG_CO_QUYEN = {
+  AN: 'AN',
+  HIEN_KHOA: 'HIEN_KHOA',
+} as const;
+export type CheDoHienThiKhongCoQuyen =
+  (typeof CHE_DO_HIEN_THI_KHONG_CO_QUYEN)[keyof typeof CHE_DO_HIEN_THI_KHONG_CO_QUYEN];
+
+export const CHE_DO_MAT_KHAU_KHOI_TAO = {
+  MAC_DINH: 'MAC_DINH',
+  NGAU_NHIEN: 'NGAU_NHIEN',
+  TUY_CHON: 'TUY_CHON',
+} as const;
+export type CheDoMatKhauKhoiTao =
+  (typeof CHE_DO_MAT_KHAU_KHOI_TAO)[keyof typeof CHE_DO_MAT_KHAU_KHOI_TAO];
+
+export const KHOA_CAU_HINH_PHAN_QUYEN = {
+  MAT_KHAU_MAC_DINH_TAI_KHOAN: 'MAT_KHAU_MAC_DINH_TAI_KHOAN',
+  BUOC_DOI_MAT_KHAU_LAN_DAU: 'BUOC_DOI_MAT_KHAU_LAN_DAU',
+  CHE_DO_HIEN_THI_KHONG_CO_QUYEN: 'CHE_DO_HIEN_THI_KHONG_CO_QUYEN',
+} as const;
+
+export const MAT_KHAU_MAC_DINH_FALLBACK = 'Bvdnc@123';
+
+export const QUYEN_QUAN_TRI_COT_LOI: readonly MaQuyen[] = [
+  MA_QUYEN.NGUOI_DUNG_QUAN_LY,
+  MA_QUYEN.VAI_TRO_QUAN_LY,
+] as const;
+
+export const NHAN_PHAM_VI_DU_LIEU: Record<PhamViDuLieu, string> = {
+  TOAN_BENH_VIEN: 'Toàn bệnh viện',
+  THEO_CO_SO: 'Theo cơ sở được gán',
+  THEO_KHOA_PHONG: 'Theo khoa phòng được gán',
+};
+
+export const NHAN_NHOM_QUYEN: Record<string, string> = {
+  tong_quan: 'Tổng quan & Điều hành',
+  tai_san: 'Quản lý tài sản',
+  may_tinh: 'Quản lý máy tính',
+  thiet_bi_cntt: 'Thiết bị Phòng CNTT',
+  khoa_phong: 'Khoa phòng & Vị trí',
+  van_hanh: 'Bảo trì & Sửa chữa',
+  kiem_ke: 'Kiểm kê tài sản',
+  bao_cao: 'Báo cáo & Thống kê',
+  quan_tri: 'Quản trị hệ thống',
+};
+
+export interface ThongTinQuyenMeta {
+  maQuyen: MaQuyen;
+  tenQuyen: string;
+  nhomQuyen: string;
+  tenNhomQuyen: string;
+  moTa: string;
+  duongDanChinh: string;
+  dangPhatTrien?: boolean;
+}
+
+export const THONG_TIN_QUYEN: Record<MaQuyen, ThongTinQuyenMeta> = {
+  [MA_QUYEN.TONG_QUAN_XEM]: {
+    maQuyen: MA_QUYEN.TONG_QUAN_XEM,
+    tenQuyen: 'Xem bảng điều khiển tổng quan',
+    nhomQuyen: 'tong_quan',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.tong_quan!,
+    moTa: 'Xem màn hình Tổng quan, chỉ số KPI và biểu đồ phân bổ thiết bị.',
+    duongDanChinh: '/tong-quan',
+  },
+  [MA_QUYEN.TAI_SAN_XEM]: {
+    maQuyen: MA_QUYEN.TAI_SAN_XEM,
+    tenQuyen: 'Xem danh sách tài sản & nhóm tài sản',
+    nhomQuyen: 'tai_san',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.tai_san!,
+    moTa: 'Tra cứu danh mục tất cả tài sản và danh sách nhóm tài sản.',
+    duongDanChinh: '/tai-san',
+  },
+  [MA_QUYEN.TAI_SAN_THEM]: {
+    maQuyen: MA_QUYEN.TAI_SAN_THEM,
+    tenQuyen: 'Thêm tài sản & nhóm tài sản mới',
+    nhomQuyen: 'tai_san',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.tai_san!,
+    moTa: 'Tạo mới hồ sơ máy tính, tài sản và nhóm tài sản.',
+    duongDanChinh: '/may-tinh',
+  },
+  [MA_QUYEN.TAI_SAN_SUA]: {
+    maQuyen: MA_QUYEN.TAI_SAN_SUA,
+    tenQuyen: 'Chỉnh sửa thông tin tài sản',
+    nhomQuyen: 'tai_san',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.tai_san!,
+    moTa: 'Cập nhật trạng thái và thông tin quản lý tài sản.',
+    duongDanChinh: '/tai-san',
+  },
+  [MA_QUYEN.TAI_SAN_LUU_TRU]: {
+    maQuyen: MA_QUYEN.TAI_SAN_LUU_TRU,
+    tenQuyen: 'Lưu trữ mềm / xóa tài sản',
+    nhomQuyen: 'tai_san',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.tai_san!,
+    moTa: 'Xóa mềm (lưu trữ) máy tính hoặc tài sản đơn lẻ và hàng loạt.',
+    duongDanChinh: '/may-tinh',
+  },
+  [MA_QUYEN.TAI_SAN_BAN_GIAO]: {
+    maQuyen: MA_QUYEN.TAI_SAN_BAN_GIAO,
+    tenQuyen: 'Lập phiếu bàn giao tài sản',
+    nhomQuyen: 'tai_san',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.tai_san!,
+    moTa: 'Tạo và xác nhận phiếu bàn giao tài sản cho khoa phòng.',
+    duongDanChinh: '/tai-san',
+    dangPhatTrien: true,
+  },
+  [MA_QUYEN.TAI_SAN_DIEU_CHUYEN]: {
+    maQuyen: MA_QUYEN.TAI_SAN_DIEU_CHUYEN,
+    tenQuyen: 'Điều chuyển tài sản giữa khoa phòng',
+    nhomQuyen: 'tai_san',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.tai_san!,
+    moTa: 'Đề xuất và phê duyệt điều chuyển tài sản giữa các khoa phòng.',
+    duongDanChinh: '/tai-san',
+    dangPhatTrien: true,
+  },
+  [MA_QUYEN.TAI_SAN_THANH_LY]: {
+    maQuyen: MA_QUYEN.TAI_SAN_THANH_LY,
+    tenQuyen: 'Đề xuất và thanh lý tài sản',
+    nhomQuyen: 'tai_san',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.tai_san!,
+    moTa: 'Lập và duyệt hồ sơ thanh lý tài sản hết hạn sử dụng.',
+    duongDanChinh: '/tai-san',
+    dangPhatTrien: true,
+  },
+  [MA_QUYEN.TAI_SAN_NHAP_DU_LIEU]: {
+    maQuyen: MA_QUYEN.TAI_SAN_NHAP_DU_LIEU,
+    tenQuyen: 'Nhập dữ liệu tài sản từ Excel',
+    nhomQuyen: 'tai_san',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.tai_san!,
+    moTa: 'Tải file mẫu, kiểm tra và nhập hàng loạt máy tính từ tệp Excel (.xlsx).',
+    duongDanChinh: '/may-tinh/nhap-excel',
+  },
+  [MA_QUYEN.TAI_SAN_XUAT_DU_LIEU]: {
+    maQuyen: MA_QUYEN.TAI_SAN_XUAT_DU_LIEU,
+    tenQuyen: 'Xuất dữ liệu Excel/CSV & in tem QR',
+    nhomQuyen: 'tai_san',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.tai_san!,
+    moTa: 'Xuất danh sách máy tính ra Excel/CSV và in tem mã QR tài sản.',
+    duongDanChinh: '/may-tinh',
+  },
+  [MA_QUYEN.MAY_TINH_XEM]: {
+    maQuyen: MA_QUYEN.MAY_TINH_XEM,
+    tenQuyen: 'Xem danh sách & hồ sơ máy tính',
+    nhomQuyen: 'may_tinh',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.may_tinh!,
+    moTa: 'Xem danh mục máy tính, chi tiết phần cứng, mạng, bảo hành và lịch sử.',
+    duongDanChinh: '/may-tinh',
+  },
+  [MA_QUYEN.MAY_TINH_CAP_NHAT]: {
+    maQuyen: MA_QUYEN.MAY_TINH_CAP_NHAT,
+    tenQuyen: 'Cập nhật cấu hình & thông số máy tính',
+    nhomQuyen: 'may_tinh',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.may_tinh!,
+    moTa: 'Chỉnh sửa hồ sơ máy tính đơn lẻ và cập nhật hàng loạt trạng thái/khoa phòng.',
+    duongDanChinh: '/may-tinh',
+  },
+  [MA_QUYEN.KHOA_PHONG_XEM]: {
+    maQuyen: MA_QUYEN.KHOA_PHONG_XEM,
+    tenQuyen: 'Xem cơ cấu khoa phòng và vị trí',
+    nhomQuyen: 'khoa_phong',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.khoa_phong!,
+    moTa: 'Xem danh sách khoa phòng, sơ đồ cây, mô hình 3D và danh mục vị trí.',
+    duongDanChinh: '/khoa-phong',
+  },
+  [MA_QUYEN.KHOA_PHONG_QUAN_LY]: {
+    maQuyen: MA_QUYEN.KHOA_PHONG_QUAN_LY,
+    tenQuyen: 'Quản lý khoa phòng và vị trí',
+    nhomQuyen: 'khoa_phong',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.khoa_phong!,
+    moTa: 'Thêm, xóa khoa phòng và tạo mới phòng làm việc / vị trí đặt thiết bị.',
+    duongDanChinh: '/khoa-phong',
+  },
+  [MA_QUYEN.BAO_TRI_QUAN_LY]: {
+    maQuyen: MA_QUYEN.BAO_TRI_QUAN_LY,
+    tenQuyen: 'Quản lý bảo trì định kỳ',
+    nhomQuyen: 'van_hanh',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.van_hanh!,
+    moTa: 'Lập kế hoạch và ghi nhận kết quả bảo trì định kỳ.',
+    duongDanChinh: '/may-tinh',
+    dangPhatTrien: true,
+  },
+  [MA_QUYEN.SUA_CHUA_PHAN_CONG]: {
+    maQuyen: MA_QUYEN.SUA_CHUA_PHAN_CONG,
+    tenQuyen: 'Phân công xử lý sửa chữa',
+    nhomQuyen: 'van_hanh',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.van_hanh!,
+    moTa: 'Tiếp nhận sự cố và phân công kỹ thuật viên sửa chữa.',
+    duongDanChinh: '/may-tinh',
+    dangPhatTrien: true,
+  },
+  [MA_QUYEN.KIEM_KE_QUAN_LY]: {
+    maQuyen: MA_QUYEN.KIEM_KE_QUAN_LY,
+    tenQuyen: 'Quản lý đợt kiểm kê',
+    nhomQuyen: 'kiem_ke',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.kiem_ke!,
+    moTa: 'Khởi tạo đợt kiểm kê, quét QR đối chiếu và chốt sai lệch.',
+    duongDanChinh: '/tai-san',
+    dangPhatTrien: true,
+  },
+  [MA_QUYEN.BAO_CAO_XUAT]: {
+    maQuyen: MA_QUYEN.BAO_CAO_XUAT,
+    tenQuyen: 'Xuất báo cáo thống kê',
+    nhomQuyen: 'bao_cao',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.bao_cao!,
+    moTa: 'Xuất báo cáo tổng hợp tình hình sử dụng tài sản và chi phí.',
+    duongDanChinh: '/tong-quan',
+    dangPhatTrien: true,
+  },
+  [MA_QUYEN.NGUOI_DUNG_QUAN_LY]: {
+    maQuyen: MA_QUYEN.NGUOI_DUNG_QUAN_LY,
+    tenQuyen: 'Quản lý tài khoản người dùng',
+    nhomQuyen: 'quan_tri',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.quan_tri!,
+    moTa: 'Tạo tài khoản, cấp mật khẩu mặc định, gán vai trò, phạm vi khoa phòng và khóa/mở tài khoản.',
+    duongDanChinh: '/quan-tri/nguoi-dung',
+  },
+  [MA_QUYEN.VAI_TRO_QUAN_LY]: {
+    maQuyen: MA_QUYEN.VAI_TRO_QUAN_LY,
+    tenQuyen: 'Quản lý vai trò & phân quyền',
+    nhomQuyen: 'quan_tri',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.quan_tri!,
+    moTa: 'Tạo/xóa vai trò, điều chỉnh ma trận phân quyền và cấp/thu hồi quyền riêng từng tài khoản.',
+    duongDanChinh: '/quan-tri/phan-quyen',
+  },
+  [MA_QUYEN.NHAT_KY_XEM]: {
+    maQuyen: MA_QUYEN.NHAT_KY_XEM,
+    tenQuyen: 'Xem nhật ký hoạt động hệ thống',
+    nhomQuyen: 'quan_tri',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.quan_tri!,
+    moTa: 'Tra cứu nhật ký kiểm toán, thao tác phân quyền và các truy cập bị từ chối.',
+    duongDanChinh: '/quan-tri/nhat-ky',
+  },
+  [MA_QUYEN.CAU_HINH_QUAN_LY]: {
+    maQuyen: MA_QUYEN.CAU_HINH_QUAN_LY,
+    tenQuyen: 'Cấu hình tham số hệ thống',
+    nhomQuyen: 'quan_tri',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.quan_tri!,
+    moTa: 'Cấu hình mật khẩu mặc định, chế độ hiển thị phân quyền và các ngưỡng vận hành.',
+    duongDanChinh: '/quan-tri/cau-hinh',
+  },
+  [MA_QUYEN.THIET_BI_CNTT_XEM]: {
+    maQuyen: MA_QUYEN.THIET_BI_CNTT_XEM,
+    tenQuyen: 'Xem danh mục thiết bị riêng Phòng CNTT',
+    nhomQuyen: 'thiet_bi_cntt',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.thiet_bi_cntt!,
+    moTa: 'Xem danh sách thiết bị hạ tầng và vật tư riêng của Phòng CNTT.',
+    duongDanChinh: '/thiet-bi-cntt',
+  },
+  [MA_QUYEN.THIET_BI_CNTT_QUAN_LY]: {
+    maQuyen: MA_QUYEN.THIET_BI_CNTT_QUAN_LY,
+    tenQuyen: 'Quản lý & xuất phiếu thiết bị riêng Phòng CNTT',
+    nhomQuyen: 'thiet_bi_cntt',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.thiet_bi_cntt!,
+    moTa: 'Thêm, sửa, xóa, nhập tệp và xuất phiếu báo cáo thiết bị Phòng CNTT.',
+    duongDanChinh: '/thiet-bi-cntt',
+  },
+};
+
+export function layThongTinQuyen(maQuyen: string): {
+  maQuyen: string;
+  tenQuyen: string;
+  nhomQuyen: string;
+  tenNhomQuyen: string;
+  moTa: string;
+  duongDanChinh: string;
+} {
+  const found = (THONG_TIN_QUYEN as Record<string, ThongTinQuyenMeta | undefined>)[maQuyen];
+  if (found) return found;
+  const nhom = maQuyen.split('.')[0] ?? 'khac';
+  return {
+    maQuyen,
+    tenQuyen: maQuyen,
+    nhomQuyen: nhom,
+    tenNhomQuyen: NHAN_NHOM_QUYEN[nhom] ?? nhom,
+    moTa: '',
+    duongDanChinh: '/quan-tri/phan-quyen',
+  };
+}

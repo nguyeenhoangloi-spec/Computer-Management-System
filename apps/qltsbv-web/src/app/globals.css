@@ -10,6 +10,7 @@
 html {
   scroll-behavior: smooth;
   overflow-x: clip;
+  overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
 }
@@ -28,23 +29,34 @@ body {
   font-optical-sizing: auto;
   line-height: 1.5;
   overflow-x: clip;
-  overscroll-behavior-x: none;
+  overscroll-behavior: none;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 280ms var(--ease-apple), color 220ms var(--ease-apple);
 }
 
 button,
 a,
+input,
+select,
+textarea,
+label,
 [role="button"],
-[role="tab"] {
+[role="tab"],
+[role="menuitem"],
+[role="option"],
+[role="checkbox"],
+[role="switch"] {
   touch-action: manipulation;
 }
 
 button,
 [role="button"],
-[role="tab"] {
+[role="tab"],
+[role="menuitem"],
+[role="option"],
+nav a {
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* Ngăn Safari iOS tự phóng to trang khi chạm ô nhập trên thiết bị cảm ứng */
@@ -187,60 +199,60 @@ p {
 
 .mac-interactive-card {
   transition:
-    transform 360ms var(--ease-apple-store),
-    box-shadow 360ms var(--ease-apple-store),
-    background-color 280ms var(--ease-apple-store);
+    transform 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    background-color 160ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .mac-interactive-card:hover {
-    transform: scale3d(1.014, 1.014, 1);
+    transform: scale3d(1.012, 1.012, 1);
     background-color: var(--bg-surface-hover);
     box-shadow: var(--shadow-apple-card-hover);
   }
 }
 
 .mac-interactive-card:active {
-  transform: scale3d(0.988, 0.988, 1);
+  transform: scale3d(0.985, 0.985, 1);
   transition-duration: 110ms;
-  transition-timing-function: ease-out;
+  transition-timing-function: var(--ease-out);
 }
 
-/* Thẻ chuẩn Apple Store (apple.com/ca-edu/store): nở quang học đồng tâm mượt mà, bóng hào quang 4 phía, không giật dọc */
+/* Thẻ chuẩn Apple Store: nở quang học đồng tâm mượt mà, bóng hào quang 4 phía, thời lượng dưới 250ms */
 .apple-store-card {
   position: relative;
   background-color: var(--bg-surface);
   border-radius: 32px;
   box-shadow: var(--shadow-apple-card);
   transition:
-    transform 380ms var(--ease-apple-store),
-    box-shadow 380ms var(--ease-apple-store),
-    background-color 300ms var(--ease-apple-store);
+    transform 220ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    background-color 160ms var(--ease-out);
 }
 
 .apple-icon-float {
-  transition: transform 380ms var(--ease-apple-store);
+  transition: transform 220ms var(--ease-out);
 }
 
 .apple-card-chevron {
   opacity: 0;
-  transform: translate3d(-4px, 0, 0) scale(0.9);
+  transform: translate3d(-4px, 0, 0) scale(0.92);
   transition:
-    opacity 280ms var(--ease-apple-store),
-    transform 340ms var(--ease-apple-store),
-    background-color 200ms var(--ease-apple-store);
+    opacity 160ms var(--ease-out),
+    transform 180ms var(--ease-out),
+    background-color 150ms var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .apple-store-card:hover {
     z-index: 2;
-    transform: scale3d(1.018, 1.018, 1);
+    transform: scale3d(1.014, 1.014, 1);
     background-color: var(--bg-surface-hover);
     box-shadow: var(--shadow-apple-card-hover);
   }
 
   .apple-store-card:hover .apple-icon-float {
-    transform: scale3d(1.055, 1.055, 1) translate3d(0, -1px, 0);
+    transform: scale3d(1.04, 1.04, 1) translate3d(0, -1px, 0);
   }
 
   .apple-store-card:hover .apple-card-chevron,
@@ -251,9 +263,9 @@ p {
 }
 
 .apple-store-card:active {
-  transform: scale3d(0.988, 0.988, 1);
+  transform: scale3d(0.985, 0.985, 1);
   transition-duration: 110ms;
-  transition-timing-function: ease-out;
+  transition-timing-function: var(--ease-out);
 }
 
 .mac-scroll-clean {
@@ -424,7 +436,7 @@ p {
 @keyframes macPageIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0);
+    transform: translate3d(0, 4px, 0);
   }
   to {
     opacity: 1;
@@ -433,25 +445,25 @@ p {
 }
 
 .mac-page-enter {
-  animation: macPageIn 340ms var(--ease-apple-silk) both;
+  animation: macPageIn 180ms var(--ease-out) both;
 }
 
 .mac-drawer-overlay[data-state="open"] {
-  animation: macOverlayIn 300ms var(--ease-apple-sheet) both;
+  animation: macOverlayIn 220ms var(--ease-apple-sheet) both;
 }
 
 .mac-drawer-overlay[data-state="closing"] {
   pointer-events: none;
-  animation: macOverlayOut 260ms var(--ease-apple-sheet) both;
+  animation: macOverlayOut 160ms var(--ease-apple-sheet) both;
 }
 
 .mac-drawer-panel[data-state="open"] {
-  animation: macDrawerLeftIn 420ms var(--ease-apple-sheet) both;
+  animation: macDrawerLeftIn 280ms var(--ease-apple-sheet) both;
 }
 
 .mac-drawer-panel[data-state="closing"] {
   pointer-events: none;
-  animation: macDrawerLeftOut 300ms var(--ease-apple-sheet) both;
+  animation: macDrawerLeftOut 200ms var(--ease-apple-sheet) both;
 }
 
 /* Native GPU View Transitions mượt cho đóng/mở Sidebar Desktop và Kính mờ */
@@ -462,12 +474,12 @@ p {
 }
 
 ::view-transition-group(root) {
-  animation-duration: 320ms;
+  animation-duration: 220ms;
   animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 ::view-transition-group(mac-sidebar-panel) {
-  animation-duration: 420ms;
+  animation-duration: 260ms;
   animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
   border-radius: var(--radius-window);
   overflow: clip;
@@ -500,13 +512,13 @@ p {
 }
 
 .mac-stage-enter {
-  animation: macStageIn 300ms var(--ease-apple) both;
+  animation: macStageIn 200ms var(--ease-out) both;
 }
 
 @keyframes appleFloorIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 12px, 0);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
@@ -515,7 +527,7 @@ p {
 }
 
 .apple-floor-tier {
-  animation: appleFloorIn 460ms var(--ease-spring-soft) var(--tier-delay, 0ms) both;
+  animation: appleFloorIn 240ms var(--ease-out) min(var(--tier-delay, 0ms), 160ms) both;
 }
 
 @keyframes macDrillForwardIn {
@@ -575,27 +587,27 @@ p {
 }
 
 .mac-select-popover[data-state="open"] {
-  animation: macSelectIn 260ms var(--ease-apple-silk) both;
+  animation: macSelectIn 180ms var(--ease-out) both;
 }
 
 .mac-select-popover[data-state="closed"] {
-  animation: macSelectOut 200ms var(--ease-apple-sheet) both;
+  animation: macSelectOut 130ms var(--ease-out) both;
 }
 
 .mac-dialog-overlay[data-state="open"] {
-  animation: macOverlayIn 280ms var(--ease-apple-sheet) forwards;
+  animation: macOverlayIn 180ms var(--ease-out) forwards;
 }
 
 .mac-dialog-overlay[data-state="closed"] {
-  animation: macOverlayOut 240ms var(--ease-apple-sheet) forwards;
+  animation: macOverlayOut 140ms var(--ease-out) forwards;
 }
 
 .mac-dialog-content[data-state="open"] {
-  animation: macDialogIn 360ms var(--ease-apple-silk) both;
+  animation: macDialogIn 220ms var(--ease-out) both;
 }
 
 .mac-dialog-content[data-state="closed"] {
-  animation: macDialogOut 240ms var(--ease-apple-sheet) both;
+  animation: macDialogOut 150ms var(--ease-out) both;
 }
 
 .mac-popover-content {
@@ -603,11 +615,11 @@ p {
 }
 
 .mac-popover-content[data-state="open"] {
-  animation: macPopoverIn 260ms var(--ease-apple-silk) both;
+  animation: macPopoverIn 180ms var(--ease-out) both;
 }
 
 .mac-popover-content[data-state="closed"] {
-  animation: macPopoverOut 200ms var(--ease-apple-sheet) both;
+  animation: macPopoverOut 130ms var(--ease-out) both;
 }
 
 /* Phản hồi bấm mượt mà chuẩn Apple HIG (không đốm sáng trắng, không đổi màu chữ, không ghi đè position) */
@@ -619,8 +631,8 @@ p {
     opacity var(--duration-fast) var(--ease-apple);
 }
 
-.mac-btn-glass-press:active {
-  transform: scale(0.975);
+.mac-btn-glass-press:not(:disabled):active {
+  transform: scale(0.97);
 }
 
 .mac-nav-icon {
@@ -692,7 +704,8 @@ p {
 }
 
 .mac-tooltip-content {
-  animation: macTooltipIn 120ms var(--ease-apple) both;
+  transform-origin: var(--radix-tooltip-content-transform-origin, center);
+  animation: macTooltipIn 120ms var(--ease-out) both;
 }
 
 /* Apple Hover Popup lướt bằng lò xo 2D requestAnimationFrame thực (không khựng vận tốc khi đảo hướng) */
@@ -707,7 +720,18 @@ p {
 @keyframes macHoverCardIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 6px, 0) scale(0.965);
+    transform: translate3d(0, 5px, 0) scale(0.968);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes macHoverCardAboveIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -5px, 0) scale(0.968);
   }
   to {
     opacity: 1;
@@ -722,7 +746,7 @@ p {
   }
   to {
     opacity: 0;
-    transform: translate3d(0, 4px, 0) scale(0.97);
+    transform: translate3d(0, 4px, 0) scale(0.975);
   }
 }
 
@@ -730,13 +754,21 @@ p {
   transform-origin: top center;
 }
 
+.mac-hover-popup-panel[data-side="top"] {
+  transform-origin: bottom center;
+}
+
 .mac-hover-popup-panel[data-state="open"] {
-  animation: macHoverCardIn 260ms var(--ease-apple-silk) both;
+  animation: macHoverCardIn 180ms var(--ease-out) both;
+}
+
+.mac-hover-popup-panel[data-side="top"][data-state="open"] {
+  animation: macHoverCardAboveIn 180ms var(--ease-out) both;
 }
 
 .mac-hover-popup-panel[data-state="closing"] {
   pointer-events: none;
-  animation: macHoverCardOut 200ms var(--ease-apple-sheet) both;
+  animation: macHoverCardOut 130ms var(--ease-out) both;
 }
 
 /* ============================================================================
@@ -762,9 +794,9 @@ p {
   color: var(--text-primary);
   box-shadow: var(--shadow-popover);
   transition:
-    transform 380ms var(--ease-apple-silk),
-    opacity 260ms var(--ease-apple-silk),
-    box-shadow 220ms var(--ease-apple-silk);
+    transform 260ms var(--ease-out),
+    opacity 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
 }
 
 @media (max-width: 600px) {
@@ -1110,7 +1142,7 @@ p {
 }
 
 .bv3d-beacon-ring {
-  animation: bv3dBeaconPulse 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: bv3dBeaconPulse 1.8s cubic-bezier(0.22, 1, 0.36, 1) 2 forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1128,6 +1160,12 @@ p {
     opacity: 0.65;
   }
 
+  .mac-btn-glass-press:active,
+  .mac-interactive-card:hover,
+  .mac-interactive-card:active,
+  .apple-store-card:hover,
+  .apple-store-card:active,
+  .apple-store-card:hover .apple-icon-float,
   .mac-back-link:active,
   .mac-nav-icon:hover,
   .mac-nav-icon:active,

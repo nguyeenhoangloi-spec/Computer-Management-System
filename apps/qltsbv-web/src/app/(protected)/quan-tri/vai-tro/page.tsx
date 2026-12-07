@@ -1,10 +1,12 @@
 'use client';
 
+import { MA_QUYEN } from '@qltsbv/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, ShieldCheck, Trash2 } from '@/components/icons/qltsbv-icons';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { BaoVeTrang } from '@/components/phan-quyen/bao-ve-quyen';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,7 +31,7 @@ interface VaiTroRow {
   quyen: Array<{ id: string; maQuyen: string; tenQuyen: string }>;
 }
 
-export default function QuanTriVaiTroPage() {
+function QuanTriVaiTroNoiDung() {
   const queryClient = useQueryClient();
   const [moTao, setMoTao] = useState(false);
   const [maVaiTro, setMaVaiTro] = useState('');
@@ -206,5 +208,13 @@ export default function QuanTriVaiTroPage() {
         }}
       />
     </div>
+  );
+}
+
+export default function QuanTriVaiTroPage() {
+  return (
+    <BaoVeTrang quyenYeuCau={MA_QUYEN.VAI_TRO_QUAN_LY} tenChucNang="Quản lý vai trò hệ thống">
+      <QuanTriVaiTroNoiDung />
+    </BaoVeTrang>
   );
 }

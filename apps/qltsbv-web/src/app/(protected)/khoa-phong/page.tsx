@@ -2,15 +2,30 @@
 
 import { MA_QUYEN, type KhoaPhongNode } from '@qltsbv/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Boxes, FolderTree, Plus, Table2, Trash2 } from '@/components/icons/qltsbv-icons';
+import { Boxes, FolderTree, Lock, Plus, Table2, Trash2 } from '@/components/icons/qltsbv-icons';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import {
+  BaoVeTrang,
+  ChucNangTheoQuyen,
+  useBaoCaoThieuQuyen,
+} from '@/components/phan-quyen/bao-ve-quyen';
 import { layTenTangChuan } from '@/components/so-do/bo-cuc-khong-gian-3d';
 import { MoHinhToaNha3D } from '@/components/so-do/mo-hinh-toa-nha-3d';
 import { SoDoCayBenhVien } from '@/components/so-do/so-do-cay-benh-vien';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCard,
+  DataTableHead,
+  DataTableRow,
+  DataTableScroll,
+  DataTableTd,
+  DataTableTh,
+} from '@/components/ui/data-table';
 import {
   Dialog,
   DialogContent,
@@ -31,7 +46,8 @@ import { dayUrlAnToan, taoUrlTuQuery } from '@/lib/lich-su-dieu-huong';
 type CheDoXemKhoaPhong = 'mo-hinh-3d' | 'cay' | 'bang';
 
 function KhoaPhongNoiDung() {
-  const { coQuyen } = useNguoiDungHienTai();
+  const { coQuyen, laCheDoHienKhoa } = useNguoiDungHienTai();
+  const baoCaoThieuQuyen = useBaoCaoThieuQuyen();
   const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
@@ -40,14 +56,27 @@ function KhoaPhongNoiDung() {
   const khoaParam = searchParams.get('khoa');
   const phongParam = searchParams.get('phong');
   const mayParam = searchParams.get('may');
+  const coQuyenXemMay = coQuyen(MA_QUYEN.MAY_TINH_XEM);
 
-  const cheDo: CheDoXemKhoaPhong =
+  const cheDoYeuCau: CheDoXemKhoaPhong =
     cheDoParam === 'mo-hinh-3d' || cheDoParam === 'bang' || cheDoParam === 'cay'
       ? cheDoParam
-      : 'mo-hinh-3d';
+      : coQuyenXemMay
+        ? 'mo-hinh-3d'
+        : 'bang';
+  const cheDo: CheDoXemKhoaPhong = !coQuyenXemMay && cheDoYeuCau !== 'bang' ? 'bang' : cheDoYeuCau;
 
   const chuyenCheDo = useCallback(
     (next: CheDoXemKhoaPhong) => {
+      if (next !== 'bang' && !coQuyenXemMay) {
+        if (laCheDoHienKhoa) {
+          baoCaoThieuQuyen(
+            MA_QUYEN.MAY_TINH_XEM,
+            next === 'mo-hinh-3d' ? 'Xem mô hình 3D theo khoa phòng' : 'Xem sơ đồ cây máy tính theo khoa',
+          );
+        }
+        return;
+      }
       if (next === cheDo && !searchParams.toString()) return;
       const p = new URLSearchParams();
       if (next !== 'mo-hinh-3d') {
@@ -55,7 +84,7 @@ function KhoaPhongNoiDung() {
       }
       dayUrlAnToan(router, taoUrlTuQuery(pathname, p));
     },
-    [cheDo, pathname, router, searchParams],
+    [baoCaoThieuQuyen, cheDo, coQuyenXemMay, laCheDoHienKhoa, pathname, router, searchParams],
   );
 
   const [moThem, setMoThem] = useState(false);
@@ -139,16 +168,20 @@ function KhoaPhongNoiDung() {
             giaTri={cheDo}
             onChange={chuyenCheDo}
             danhSach={[
-              {
-                giaTri: 'mo-hinh-3d',
-                nhan: 'Mô hình 3D',
-                icon: <Boxes className="h-3.5 w-3.5 shrink-0" />,
-              },
-              {
-                giaTri: 'cay',
-                nhan: 'Sơ đồ cây',
-                icon: <FolderTree className="h-3.5 w-3.5 shrink-0" />,
-              },
+              ...(coQuyenXemMay || laCheDoHienKhoa
+                ? [
+                    {
+                      giaTri: 'mo-hinh-3d' as CheDoXemKhoaPhong,
+                      nhan: coQuyenXemMay ? 'Mô hình 3D' : 'Mô hình 3D (Khóa)',
+                      icon: <Boxes className="h-3.5 w-3.5 shrink-0" />,
+                    },
+                    {
+                      giaTri: 'cay' as CheDoXemKhoaPhong,
+                      nhan: coQuyenXemMay ? 'Sơ đồ cây' : 'Sơ đồ cây (Khóa)',
+                      icon: <FolderTree className="h-3.5 w-3.5 shrink-0" />,
+                    },
+                  ]
+                : []),
               {
                 giaTri: 'bang',
                 nhan: 'Danh sách',
@@ -157,11 +190,16 @@ function KhoaPhongNoiDung() {
             ]}
           />
 
-          {coQuyen(MA_QUYEN.KHOA_PHONG_QUAN_LY) ? (
+          <ChucNangTheoQuyen
+            quyen={MA_QUYEN.KHOA_PHONG_QUAN_LY}
+            tenChucNang="Thêm mới khoa phòng"
+            nhanKhiKhoa="Thêm khoa"
+            classNameNutKhoa="rounded-full"
+          >
             <Button type="button" size="sm" onClick={() => setMoThem(true)} className="rounded-full">
               <Plus className="h-4 w-4" /> Thêm khoa
             </Button>
-          ) : null}
+          </ChucNangTheoQuyen>
         </div>
       </div>
 
@@ -171,66 +209,82 @@ function KhoaPhongNoiDung() {
         ) : bangQuery.isError ? (
           <ErrorState thongDiep="Không thể tải danh sách khoa phòng." onThuLai={() => void bangQuery.refetch()} />
         ) : (
-          <div className="mac-card overflow-hidden">
-            <div className="max-h-[calc(100dvh-185px)] min-h-[280px] overflow-auto [scrollbar-gutter:stable]">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--bg-surface-elevated)] font-semibold text-[var(--text-secondary)]">
-                <tr>
-                  <th className="px-3 py-2.5">Mã khoa</th>
-                  <th className="px-3 py-2.5">Tên khoa phòng</th>
-                  <th className="px-3 py-2.5">Tầng / Khu vực</th>
-                  <th className="px-3 py-2.5">Phụ trách</th>
-                  <th className="px-3 py-2.5">Máy tính / Tài sản</th>
-                  <th className="px-3 py-2.5">Đang dùng / Sửa / Hỏng</th>
-                  <th className="px-3 py-2.5">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border)]">
-                {(bangQuery.data ?? []).map((kp) => {
-                  const tenToaNhaGon = kp.tenToaNha?.split('—')[0]?.trim() || null;
-                  const tenTangChuan = layTenTangChuan(kp.maKhoaPhong, kp.tenTang);
-                  return (
-                  <tr key={kp.id} className="hover:bg-[var(--bg-subtle)]">
-                    <td className="px-3 py-2.5 font-mono font-semibold text-[var(--primary)]">
-                      {kp.maKhoaPhong}
-                    </td>
-                    <td className="px-3 py-2.5 font-medium">{kp.tenKhoaPhong}</td>
-                    <td className="px-3 py-2.5 text-[var(--text-secondary)]">
-                      {tenTangChuan ? (
-                        <span className="font-medium text-[var(--text-primary)]">{tenTangChuan}</span>
-                      ) : null}
-                      {tenTangChuan && tenToaNhaGon ? ' · ' : ''}
-                      {tenToaNhaGon ?? (!tenTangChuan ? '—' : '')}
-                    </td>
-                    <td className="px-3 py-2.5">{kp.truongKhoa ?? '—'}</td>
-                    <td className="px-3 py-2.5 tabular-nums">
-                      {dinhDangSo(kp.tongMayTinh)} / {dinhDangSo(kp.tongTaiSan)}
-                    </td>
-                    <td className="px-3 py-2.5 tabular-nums">
-                      <span className="text-[var(--success)]">{kp.dangSuDung}</span> /{' '}
-                      <span className="text-[var(--warning)]">{kp.dangSuaChua}</span> /{' '}
-                      <span className="text-[var(--error)]">{kp.huHong}</span>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      {coQuyen(MA_QUYEN.KHOA_PHONG_QUAN_LY) ? (
-                        <button
-                          type="button"
-                          onClick={() => setKhoaCanXoa(kp)}
-                          className="inline-flex items-center gap-1 text-[var(--error)] hover:underline cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" /> Xóa
-                        </button>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
+          <DataTableCard>
+            <DataTableScroll className="max-h-[calc(100dvh-185px)] min-h-[280px]">
+              <DataTable>
+                <DataTableHead>
+                  <tr>
+                    <DataTableTh>Mã khoa</DataTableTh>
+                    <DataTableTh>Tên khoa phòng</DataTableTh>
+                    <DataTableTh>Tầng / Khu vực</DataTableTh>
+                    <DataTableTh>Phụ trách</DataTableTh>
+                    <DataTableTh className="text-right">Máy tính / Tài sản</DataTableTh>
+                    <DataTableTh className="text-right">Đang dùng / Sửa / Hỏng</DataTableTh>
+                    <DataTableTh className="text-right">Thao tác</DataTableTh>
                   </tr>
-                  );
-                })}
-              </tbody>
-              </table>
-            </div>
-          </div>
+                </DataTableHead>
+                <DataTableBody>
+                  {(bangQuery.data ?? []).map((kp) => {
+                    const tenToaNhaGon = kp.tenToaNha?.split('—')[0]?.trim() || null;
+                    const tenTangChuan = layTenTangChuan(kp.maKhoaPhong, kp.tenTang);
+                    return (
+                      <DataTableRow key={kp.id}>
+                        <DataTableTd className="font-mono text-xs font-semibold text-[var(--primary)] whitespace-nowrap">
+                          {kp.maKhoaPhong}
+                        </DataTableTd>
+                        <DataTableTd className="font-medium">{kp.tenKhoaPhong}</DataTableTd>
+                        <DataTableTd className="text-xs text-[var(--text-secondary)]">
+                          {tenTangChuan ? (
+                            <span className="font-medium text-[var(--text-primary)]">{tenTangChuan}</span>
+                          ) : null}
+                          {tenTangChuan && tenToaNhaGon ? ' · ' : ''}
+                          {tenToaNhaGon ?? (!tenTangChuan ? '—' : '')}
+                        </DataTableTd>
+                        <DataTableTd className="text-xs text-[var(--text-secondary)]">
+                          {kp.truongKhoa ?? '—'}
+                        </DataTableTd>
+                        <DataTableTd className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                          {dinhDangSo(kp.tongMayTinh)} / {dinhDangSo(kp.tongTaiSan)}
+                        </DataTableTd>
+                        <DataTableTd className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                          <span className="text-[var(--success)]">{kp.dangSuDung}</span> /{' '}
+                          <span className="text-[var(--warning)]">{kp.dangSuaChua}</span> /{' '}
+                          <span className="text-[var(--error)]">{kp.huHong}</span>
+                        </DataTableTd>
+                        <DataTableTd className="text-right whitespace-nowrap">
+                          <ChucNangTheoQuyen
+                            quyen={MA_QUYEN.KHOA_PHONG_QUAN_LY}
+                            tenChucNang={`Xóa khoa phòng ${kp.tenKhoaPhong}`}
+                            renderKhiKhoa={(mo) => (
+                              <button
+                                type="button"
+                                onClick={mo}
+                                aria-label={`Xóa ${kp.tenKhoaPhong} (Chưa được cấp quyền)`}
+                                title="Chưa được cấp quyền xóa khoa phòng"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] cursor-pointer"
+                              >
+                                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            )}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setKhoaCanXoa(kp)}
+                              aria-label={`Xóa ${kp.tenKhoaPhong}`}
+                              title="Xóa khoa phòng"
+                              className="mac-btn-glass-press inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--error)] cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </ChucNangTheoQuyen>
+                        </DataTableTd>
+                      </DataTableRow>
+                    );
+                  })}
+                </DataTableBody>
+              </DataTable>
+            </DataTableScroll>
+          </DataTableCard>
         )
       ) : cheDo === 'mo-hinh-3d' ? (
         <MoHinhToaNha3D
@@ -326,8 +380,10 @@ function KhoaPhongNoiDung() {
 
 export default function KhoaPhongPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-      <KhoaPhongNoiDung />
-    </Suspense>
+    <BaoVeTrang quyenYeuCau={MA_QUYEN.KHOA_PHONG_XEM} tenChucNang="Xem cơ cấu khoa phòng">
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <KhoaPhongNoiDung />
+      </Suspense>
+    </BaoVeTrang>
   );
 }

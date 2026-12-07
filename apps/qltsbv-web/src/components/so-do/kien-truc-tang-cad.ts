@@ -1564,7 +1564,6 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
     ],
     nhanKhuVucSan: [
       { nhan: 'THÂN NHÂN CHỜ', x: 61.8, y: 8.6 },
-      { nhan: 'TIẾP LIỆU THANH TRÙNG', x: 9.5, y: 49.0 },
       { nhan: 'P. HỘI CHẨN', x: 29.8, y: 50.1 },
       { nhan: 'SÂN THƯỢNG', x: 56.8, y: 48.2 },
     ],
@@ -1617,6 +1616,28 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           { loai: 'giuong-benh', x: 31.8, y: 14.8, w: 3.2, h: 1.6 },
           { loai: 'giuong-benh', x: 39.6, y: 14.8, w: 3.2, h: 1.6 },
           { loai: 'quay-le-tan', x: 39.8, y: 24.6, w: 4.4, h: 1.8 },
+        ],
+      },
+      // KHOA KIỂM SOÁT NHIỄM KHUẨN (Tiếp liệu thanh trùng — khớp 100% Bảng thang máy & tang-3.webp Trục 1–4, B–A: Rửa-Phân loại, Đóng gói T3.SW02.01, Kho tiệt trùng T3.SW02.02)
+      KKS: {
+        maKhoaPhong: 'KKS',
+        daGiac: [
+          [0.55, 45.65],
+          [19.05, 45.65],
+          [19.05, 52.35],
+          [0.55, 52.35],
+        ],
+        tamNhan: [9.8, 49.0],
+        nhomMau: 'ky-thuat',
+        phongCon: [
+          { nhan: 'Rửa · Phân loại', x: 3.4, y: 49.0 },
+          { nhan: 'Đóng gói (T3.SW02.01)', x: 9.8, y: 49.0 },
+          { nhan: 'Kho tiệt trùng (T3.SW02.02)', x: 16.0, y: 49.0 },
+        ],
+        noiThat: [
+          { loai: 'ban-lab', x: 1.6, y: 47.6, w: 3.6, h: 1.6 },
+          { loai: 'ban-lab', x: 7.4, y: 47.6, w: 4.8, h: 1.6 },
+          { loai: 'ban-lab', x: 14.0, y: 47.6, w: 4.0, h: 1.6 },
         ],
       },
       // KHOA DƯỢC: Sát tường 30.55..58.55 × 5.05..9.70 (Kho chẵn, Kho lẻ, P. Hành chánh, P. Cấp phát thuốc)

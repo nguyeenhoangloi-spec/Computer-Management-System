@@ -12,15 +12,15 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)] hover:bg-[var(--primary-solid-hover)]',
+          'bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-solid-hover)]',
         secondary:
-          'bg-[var(--primary-soft)] text-[var(--primary)] hover:opacity-90',
+          'bg-[var(--primary-soft)] text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_srgb,var(--primary)_18%,transparent)]',
         outline:
-          'bg-[var(--bg-control)] text-[var(--text-primary)] shadow-[var(--shadow-control)] hover:bg-[var(--bg-control-hover)]',
+          'bg-[var(--bg-control)] text-[var(--text-primary)] shadow-[var(--shadow-control)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]',
         ghost:
-          'text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]',
+          'text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
         destructive:
-          'bg-[var(--error-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)] hover:opacity-90',
+          'bg-[var(--error-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-solid-hover)]',
       },
       size: {
         default: 'min-h-[44px] md:min-h-[36px] px-4 py-2',

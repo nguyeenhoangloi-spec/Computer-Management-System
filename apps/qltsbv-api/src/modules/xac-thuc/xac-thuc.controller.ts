@@ -24,6 +24,7 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import {
   AllowAuthenticatedOnly,
+  AllowDuringForcedPasswordChange,
   CurrentUser,
   Public,
   type NguoiDungXacThuc,
@@ -120,6 +121,7 @@ export class XacThucController {
   }
 
   @AllowAuthenticatedOnly()
+  @AllowDuringForcedPasswordChange()
   @Post('dang-xuat')
   @HttpCode(HttpStatus.OK)
   async dangXuat(
@@ -136,6 +138,7 @@ export class XacThucController {
   }
 
   @AllowAuthenticatedOnly()
+  @AllowDuringForcedPasswordChange()
   @Get('toi')
   layThongTinToi(@CurrentUser() user: NguoiDungXacThuc) {
     return {
@@ -145,14 +148,20 @@ export class XacThucController {
       email: user.email,
       chucDanh: user.chucDanh,
       mfaDaBat: user.mfaDaBat,
+      buocDoiMatKhau: user.buocDoiMatKhau,
+      cheDoHienThiKhongCoQuyen: user.cheDoHienThiKhongCoQuyen,
       phamViDuLieu: user.phamViDuLieu,
       vaiTro: user.vaiTro,
       quyen: user.quyen,
+      quyenTuVaiTro: user.quyenTuVaiTro,
+      quyenRieng: user.quyenRieng,
       khoaPhongPhamVi: user.khoaPhongPhamVi,
+      coSoPhamVi: user.coSoPhamVi,
     };
   }
 
   @AllowAuthenticatedOnly()
+  @AllowDuringForcedPasswordChange()
   @Post('doi-mat-khau')
   @HttpCode(HttpStatus.OK)
   async doiMatKhau(

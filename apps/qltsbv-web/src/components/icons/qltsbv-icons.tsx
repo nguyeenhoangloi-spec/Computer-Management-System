@@ -734,3 +734,10 @@ export const Keyboard = taoIcon('Keyboard', () => (
     <path d="M8.5 15.5H15.5" />
   </>
 ));
+
+export const Copy = taoIcon('Copy', () => (
+  <>
+    <rect x="8.5" y="8.5" width="11" height="11" rx="2.2" fill="currentColor" fillOpacity="0.18" />
+    <path d="M15.5 8.5V6.7C15.5 5.5 14.5 4.5 13.3 4.5H6.7C5.5 4.5 4.5 5.5 4.5 6.7V13.3C4.5 14.5 5.5 15.5 6.7 15.5H8.5" />
+  </>
+));

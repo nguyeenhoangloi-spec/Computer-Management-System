@@ -59,12 +59,13 @@ export function PopoverThongTinMayTinh({
 
   let targetLeft = 0;
   let targetTop = 0;
+  let showAbove = false;
   if (anchorRect) {
     const center = anchorRect.left + anchorRect.width / 2;
     targetLeft = Math.max(12, Math.min(center - cardWidth / 2, vw - cardWidth - 12));
     const spaceBelow = vh - anchorRect.bottom - 12;
     const spaceAbove = anchorRect.top - 12;
-    const showAbove = spaceBelow < estimatedHeight && spaceAbove >= estimatedHeight;
+    showAbove = spaceBelow < estimatedHeight && spaceAbove >= estimatedHeight;
     targetTop = showAbove
       ? Math.max(12, anchorRect.top - estimatedHeight - 10)
       : Math.min(anchorRect.bottom + 10, Math.max(12, vh - estimatedHeight - 12));
@@ -177,7 +178,8 @@ export function PopoverThongTinMayTinh({
     >
       <div
         data-state={dangMo ? 'open' : 'closing'}
-        className="mac-glass-popup mac-hover-popup-panel mac-scroll-clean max-h-[calc(100vh-24px)] overflow-y-auto p-4 text-[var(--text-primary)]"
+        data-side={showAbove ? 'top' : 'bottom'}
+        className="mac-glass-popup mac-hover-popup-panel mac-scroll-clean max-h-[calc(100dvh-24px)] overflow-y-auto overscroll-contain p-4 text-[var(--text-primary)]"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">

@@ -82,15 +82,15 @@ export interface MoTaTang3D {
 export const THU_TU_KHU_NGOAI = -1;
 
 /** Các đơn vị đặt tại khối nhà riêng bên ngoài tòa nhà chính (hiển thị thành khối độc lập trong khuôn viên 3D) */
-export const MA_KHOA_NGOAI_TOA_NHA: ReadonlySet<string> = new Set(['KKS']);
+export const MA_KHOA_NGOAI_TOA_NHA: ReadonlySet<string> = new Set(['TTTC']);
 
 /**
  * Ánh xạ chuẩn hóa tầng hiển thị (Frontend-only) theo đúng thực tế vận hành
  * của Bệnh viện Đại học Nam Cần Thơ (Khu ngoài trời + 11 mặt sàn Hầm B -> Tầng 10).
  */
 export const TANG_CHUAN_THEO_MA_KHOA: Record<string, number> = {
-  // Khu nhà ngoài trời gần cổng (góc Tây-Nam khuôn viên)
-  KKS: THU_TU_KHU_NGOAI,
+  // Khu nhà ngoài trời gần cổng (góc Tây-Nam khuôn viên) — Trung tâm Tiêm chủng
+  TTTC: THU_TU_KHU_NGOAI,
   // Tầng Hầm (B)
   BQTTN: 0,
   // Tầng 1
@@ -120,8 +120,9 @@ export const TANG_CHUAN_THEO_MA_KHOA: Record<string, number> = {
   PKHDV: 2,
   PTTR: 2,
   PTT: 2,
-  // Tầng 3 (khớp Bảng thang máy + tang-3.webp)
+  // Tầng 3 (khớp Bảng thang máy + tang-3.webp: Phẫu thuật - GMHS, Kiểm soát nhiễm khuẩn, Dược, Sản)
   KGM: 3,
+  KKS: 3,
   KDU: 3,
   KSN: 3,
   // Tầng 4 (khớp Bảng thang máy + tang-4.webp)
@@ -144,8 +145,8 @@ export const TANG_CHUAN_THEO_MA_KHOA: Record<string, number> = {
   TDD: 9,
 };
 
-/** Đơn vị chưa bố trí khối riêng trên sơ đồ 3D -> ẩn khỏi sơ đồ tầng 3D, vẫn giữ trong danh sách & tìm kiếm */
-export const MA_KHOA_AN_TREN_MO_HINH: ReadonlySet<string> = new Set(['TTTC']);
+/** Đơn vị chưa bố trí khối riêng trên sơ đồ 3D (hiện tất cả 43 đơn vị đã bố trí đầy đủ trên mô hình 3D) */
+export const MA_KHOA_AN_TREN_MO_HINH: ReadonlySet<string> = new Set();
 
 /** Trả về thứ tự tầng chuẩn hóa (-1 khu ngoài trời, 0..10 tầng tòa nhà chính) */
 export function layThuTuTangChuan(maKhoaPhong: string, thuTuMacDinh?: number | null): number {
@@ -178,9 +179,9 @@ export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
   [THU_TU_KHU_NGOAI]: {
     tenTangChuan: 'Khu ngoài trời (Gần cổng)',
     nhanNgan: 'Ngoài',
-    nhanCallout: 'Kiểm soát nhiễm khuẩn (Gần cổng)',
-    moTaKhu: 'Khu nhà độc lập góc Tây-Nam gần cổng · Khoa Kiểm soát nhiễm khuẩn',
-    nhomChinh: 'ky-thuat',
+    nhanCallout: 'Trung tâm Tiêm chủng (Gần cổng)',
+    moTaKhu: 'Khu nhà độc lập góc Tây-Nam gần cổng · Trung tâm Tiêm chủng',
+    nhomChinh: 'lam-sang',
     hinhDang: 'khoi-de',
     khongGianThem: [],
     banVeCadUrl: null,
@@ -231,12 +232,11 @@ export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
   3: {
     tenTangChuan: 'Tầng 3',
     nhanNgan: 'T3',
-    nhanCallout: 'Phẫu thuật · Sản · Dược',
-    moTaKhu: 'Tầng 3 · Khoa Phẫu thuật - GMHS, Khoa Sản phụ khoa & Khoa Dược',
+    nhanCallout: 'Phẫu thuật · KSNK · Sản · Dược',
+    moTaKhu: 'Tầng 3 · Khoa Phẫu thuật - GMHS, Khoa Kiểm soát nhiễm khuẩn (Tiếp liệu thanh trùng), Khoa Sản phụ khoa & Khoa Dược',
     nhomChinh: 'lam-sang',
     hinhDang: 'khoi-de',
     khongGianThem: [
-      { ten: 'Tiếp liệu thanh trùng (Rửa, Đóng gói, Kho TT)', trucCad: 'Trục 1–5 · B–A', moTaViTri: 'Góc Tây-Nam Tầng 3' },
       { ten: 'Phòng Hội chẩn & Thân nhân chờ', trucCad: 'Trục 5–7 · A & Trục 10–11 · G–F', moTaViTri: 'Không gian hỗ trợ phẫu thuật' },
     ],
     banVeCadUrl: '/ban-ve-tang/tang-3.webp',
@@ -442,13 +442,13 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     chieuCaoKhoi: 24,
   },
   TTTC: {
-    x: 83,
-    y: 50,
-    w: 13,
-    h: 18,
-    khuVuc: 'canh-phai',
-    nhanViTri: 'Cánh Phải · Trung tâm Tiêm chủng (Quầy & Phòng sàng lọc)',
-    trucCad: 'Trục 13–15 · D–E',
+    x: 6,
+    y: 70,
+    w: 20,
+    h: 20,
+    khuVuc: 'canh-trai',
+    nhanViTri: 'Khu nhà riêng bên ngoài gần cổng (góc Tây-Nam) · Trung tâm Tiêm chủng',
+    trucCad: 'Khu ngoài trời · Gần cổng',
     nhomMau: 'lam-sang',
     chieuCaoKhoi: 26,
   },
@@ -644,13 +644,13 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     chieuCaoKhoi: 32,
   },
   KKS: {
-    x: 6,
-    y: 70,
-    w: 20,
-    h: 20,
+    x: 1,
+    y: 86,
+    w: 19,
+    h: 13,
     khuVuc: 'canh-trai',
-    nhanViTri: 'Khu nhà riêng bên ngoài gần cổng (góc Tây-Nam) · Khoa Kiểm soát nhiễm khuẩn',
-    trucCad: 'Khu ngoài trời · Gần cổng',
+    nhanViTri: 'Góc Tây-Nam Tầng 3 · Khoa Kiểm soát nhiễm khuẩn (Tiếp liệu thanh trùng: Rửa, Đóng gói, Kho tiệt trùng)',
+    trucCad: 'Trục 1–4 · B–A',
     nhomMau: 'ky-thuat',
     chieuCaoKhoi: 30,
   },

@@ -3,7 +3,7 @@ import { NavIconButton } from '@/components/ui/nav-icon-button';
 
 export default function QuenMatKhauPage() {
   return (
-    <main className="mac-backdrop-login flex min-h-screen items-center justify-center p-4 sm:p-6">
+    <main className="mac-backdrop-login flex min-h-dvh items-center justify-center p-4 sm:p-6">
       <div className="mac-glass-surface w-full max-w-[380px] rounded-[var(--radius-sheet)] p-7 sm:p-8 text-center">
         <MacIconTile tone="emerald" size="lg" className="mx-auto mb-4">
           <ShieldAlert className="h-6 w-6" aria-hidden="true" />

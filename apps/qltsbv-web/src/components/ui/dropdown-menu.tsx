@@ -27,7 +27,7 @@ export const DropdownMenuContent = React.forwardRef<
       )}
       {...props}
     >
-      <div className="mac-scroll-clean max-h-[min(24rem,calc(var(--radix-dropdown-menu-content-available-height,24rem)-16px))] overflow-y-auto">
+      <div className="mac-scroll-clean max-h-[min(24rem,calc(var(--radix-dropdown-menu-content-available-height,24rem)-16px))] overflow-y-auto overscroll-contain">
         {children}
       </div>
     </DropdownMenuPrimitive.Content>
@@ -42,7 +42,7 @@ export const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex cursor-pointer select-none items-center gap-2 rounded-[var(--radius-4)] px-2.5 py-2 text-xs font-medium text-[var(--text-primary)] outline-none transition-colors duration-150 focus:bg-[var(--bg-subtle)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'relative flex min-h-[40px] md:min-h-0 cursor-pointer select-none items-center gap-2 rounded-[var(--radius-6)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] outline-none transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.985] focus:bg-[var(--bg-subtle)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       className,
     )}
     {...props}

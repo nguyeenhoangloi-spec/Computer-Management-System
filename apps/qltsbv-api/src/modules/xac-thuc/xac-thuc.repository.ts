@@ -16,9 +16,14 @@ export class XacThucRepository {
             },
           },
         },
+        quyenRieng: {
+          include: { quyen: true },
+          orderBy: { ngayCapNhat: 'desc' },
+        },
         phamViKhoaPhong: {
           include: {
             khoaPhong: { select: { id: true, maKhoaPhong: true, tenKhoaPhong: true } },
+            coSo: { select: { id: true, maCoSo: true, tenCoSo: true } },
           },
         },
       },
@@ -36,13 +41,26 @@ export class XacThucRepository {
             },
           },
         },
+        quyenRieng: {
+          include: { quyen: true },
+          orderBy: { ngayCapNhat: 'desc' },
+        },
         phamViKhoaPhong: {
           include: {
             khoaPhong: { select: { id: true, maKhoaPhong: true, tenKhoaPhong: true } },
+            coSo: { select: { id: true, maCoSo: true, tenCoSo: true } },
           },
         },
       },
     });
+  }
+
+  async layGiaTriCauHinhChuoi(khoaCauHinh: string): Promise<string | null> {
+    const rec = await this.prisma.cauHinhHeThong.findUnique({
+      where: { khoaCauHinh },
+      select: { giaTri: true },
+    });
+    return rec?.giaTri ?? null;
   }
 
   async layGiaTriCauHinhSo(khoaCauHinh: string): Promise<number | null> {
@@ -149,7 +167,7 @@ export class XacThucRepository {
   capNhatMatKhau(id: string, matKhauHash: string) {
     return this.prisma.nguoiDung.update({
       where: { id },
-      data: { matKhauHash },
+      data: { matKhauHash, buocDoiMatKhau: false },
     });
   }
 

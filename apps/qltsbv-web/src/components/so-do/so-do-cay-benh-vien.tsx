@@ -1244,7 +1244,7 @@ export function SoDoCayBenhVien({
                                   moXacNhanXoaMay(mt);
                                 }}
                                 className={cn(
-                                  'inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--error)] opacity-0 transition-[opacity,background-color] duration-150 ease-[var(--ease-apple)] group-hover:opacity-100 focus-visible:opacity-100 hover:bg-[var(--error-soft)] cursor-pointer',
+                                  'mac-btn-glass-press inline-flex h-9 w-9 md:h-7 md:w-7 items-center justify-center rounded-full text-[var(--error)] opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 transition-[opacity,background-color,transform] duration-150 ease-[var(--ease-apple)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] cursor-pointer',
                                   boCucPhong === 'ngang' && 'absolute right-2.5 top-2.5',
                                 )}
                               >
