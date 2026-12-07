@@ -10,7 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { KeyRound, Lock, Save, Search, X } from '@/components/icons/qltsbv-icons';
+import { IconChimNen, KeyRound, Lock, Save, Search, X } from '@/components/icons/qltsbv-icons';
 import { BaoVeTrang } from '@/components/phan-quyen/bao-ve-quyen';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
@@ -205,44 +205,40 @@ function MaTranPhanQuyenNoiDung() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Ma trận phân quyền</h1>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            Bật hoặc thu hồi quyền theo từng Vai trò. Thay đổi có hiệu lực ngay lập tức ở máy chủ.
-          </p>
-        </div>
+        <h1 className="text-xl font-semibold">Ma trận phân quyền</h1>
       </div>
 
       {/* Thanh định vị khi Admin mở đường dẫn từ thông báo 403 của nhân viên */}
       {quyenDinhVi ? (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-12)] border border-[var(--primary)]/35 bg-[var(--primary-soft)] px-4 py-3 text-xs"
+          className="relative overflow-hidden flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-12)] border border-[var(--primary)]/35 bg-[var(--primary-soft)] px-4 py-3 text-xs"
         >
-          <div className="flex items-start gap-2.5 min-w-0">
-            <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
-            <div className="min-w-0 space-y-0.5">
-              <p className="font-semibold text-[var(--primary)]">
-                Đang định vị đúng điểm mở quyền theo yêu cầu gửi Admin
-              </p>
-              <p className="text-[var(--text-primary)]">
-                Quyền:{' '}
-                <strong className="font-mono">{quyenDinhVi}</strong>
-                {quyenDinhViObj ? ` (${quyenDinhViObj.tenQuyen})` : ''}
-                {vaiTroDinhVi ? (
-                  <>
-                    {' '}
-                    · Vai trò:{' '}
-                    <strong>{vaiTroDinhViObj?.tenVaiTro ?? vaiTroDinhVi}</strong>
-                  </>
-                ) : null}
-              </p>
-            </div>
+          <IconChimNen tone="emerald" className="-bottom-6 -right-3 opacity-[0.09] dark:opacity-[0.12]">
+            <KeyRound className="h-24 w-24" strokeWidth={1.15} />
+          </IconChimNen>
+          <div className="relative z-10 min-w-0 space-y-0.5">
+            <p className="font-semibold text-[var(--primary)]">
+              Đang định vị đúng điểm mở quyền theo yêu cầu gửi Admin
+            </p>
+            <p className="text-[var(--text-primary)]">
+              Quyền:{' '}
+              <strong className="font-mono">{quyenDinhVi}</strong>
+              {quyenDinhViObj ? ` (${quyenDinhViObj.tenQuyen})` : ''}
+              {vaiTroDinhVi ? (
+                <>
+                  {' '}
+                  · Vai trò:{' '}
+                  <strong>{vaiTroDinhViObj?.tenVaiTro ?? vaiTroDinhVi}</strong>
+                </>
+              ) : null}
+            </p>
           </div>
           <Button
             type="button"
             variant="outline"
             size="sm"
+            className="relative z-10"
             onClick={() => router.replace(pathname, { scroll: false })}
           >
             <X className="h-3.5 w-3.5" /> Tắt định vị

@@ -87,12 +87,7 @@ function CauHinhHeThongNoiDung() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold">Cấu hình hệ thống</h1>
-        <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-          Quản lý mật khẩu mặc định khi cấp tài khoản, chế độ hiển thị phân quyền và các ngưỡng vận hành.
-        </p>
-      </div>
+      <h1 className="text-xl font-semibold">Cấu hình hệ thống</h1>
 
       {query.isLoading ? (
         <Skeleton className="h-64 w-full" />

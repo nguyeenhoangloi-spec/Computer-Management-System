@@ -116,6 +116,38 @@ export function MacIconTile({
   );
 }
 
+const WATERMARK_TONE: Record<'emerald' | 'blue' | 'amber' | 'red' | 'neutral', string> = {
+  emerald: 'text-[var(--primary)]',
+  blue: 'text-[var(--info)]',
+  amber: 'text-[var(--warning)]',
+  red: 'text-[var(--error)]',
+  neutral: 'text-[var(--text-muted)]',
+};
+
+/** Biểu tượng chìm nền lớn (watermark góc dưới phải), đồng nhất phong cách hồ sơ máy tính */
+export function IconChimNen({
+  tone = 'emerald',
+  className,
+  children,
+}: {
+  tone?: 'emerald' | 'blue' | 'amber' | 'red' | 'neutral';
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'khong-in pointer-events-none absolute -bottom-5 -right-5 select-none opacity-[0.06] dark:opacity-[0.08]',
+        WATERMARK_TONE[tone],
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
 /* ============================================================================
  * Bộ icon SVG chuẩn macOS 27 SF Symbols Hierarchical Glass
  * 2 tầng chiều sâu: lớp kính mờ (fillOpacity 0.16–0.22) + nét tròn 1.7px

@@ -2,6 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { IconChimNen, ShieldAlert } from '@/components/icons/qltsbv-icons';
 import {
   Dialog,
   DialogContent,
@@ -48,7 +49,20 @@ export function HopThoaiTuChoiToanCuc() {
 
   return (
     <Dialog open={Boolean(thongTin)} onOpenChange={(open) => !open && setThongTin(null)}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-lg">
+        {thongTin ? (
+          <div
+            aria-hidden="true"
+            className="khong-in pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+          >
+            <IconChimNen
+              tone={thongTin.loaiTuChoi === 'PHAM_VI_DU_LIEU' ? 'amber' : 'red'}
+              className="-bottom-6 -right-4"
+            >
+              <ShieldAlert className="h-36 w-36" strokeWidth={1.15} />
+            </IconChimNen>
+          </div>
+        ) : null}
         <DialogHeader className="sr-only">
           <DialogTitle>Thông báo giới hạn phân quyền</DialogTitle>
           <DialogDescription>
@@ -56,14 +70,16 @@ export function HopThoaiTuChoiToanCuc() {
           </DialogDescription>
         </DialogHeader>
         {thongTin ? (
-          <KhongCoQuyenPanel
-            thongTin={thongTin}
-            cheDo="hop-thoai"
-            onDong={() => setThongTin(null)}
-            onDaKiemTraQuyen={() => {
-              void queryClient.invalidateQueries();
-            }}
-          />
+          <div className="relative z-10">
+            <KhongCoQuyenPanel
+              thongTin={thongTin}
+              cheDo="hop-thoai"
+              onDong={() => setThongTin(null)}
+              onDaKiemTraQuyen={() => {
+                void queryClient.invalidateQueries();
+              }}
+            />
+          </div>
         ) : null}
       </DialogContent>
     </Dialog>

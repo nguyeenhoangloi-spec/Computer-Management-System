@@ -279,10 +279,42 @@ export function moTaPhamVi(
     : `${nhan} (Chưa gán khoa phòng)`;
 }
 
+export interface ThanhPhanThongBaoNgan {
+  diemChan: string;
+  loaiQuyen: string;
+  chucNang: string;
+  cauDayDu: string;
+}
+
+export function taoThanhPhanThongBaoNgan(info: ThongTinTuChoiHienThi): ThanhPhanThongBaoNgan {
+  const laPhamVi = info.loaiTuChoi === 'PHAM_VI_DU_LIEU';
+  const diemChan =
+    laPhamVi && info.doiTuongBiChan
+      ? `${info.tenManHinh} - ${info.doiTuongBiChan}`
+      : info.tenManHinh;
+
+  const loaiQuyen = laPhamVi
+    ? `Phạm vi dữ liệu (${info.maLoi})`
+    : info.quyenThieu.length > 0
+      ? info.quyenThieu.map((q) => q.maQuyen).join(', ')
+      : info.maLoi;
+
+  const chucNang = laPhamVi
+    ? `Truy cập dữ liệu ngoài phạm vi được gán`
+    : info.quyenThieu.length > 0
+      ? info.quyenThieu.map((q) => q.tenQuyen).join(', ')
+      : info.tenChucNang;
+
+  const cauDayDu = `Bạn không có quyền ${diemChan} - Loại quyền ${loaiQuyen} - Chức năng ${chucNang}`;
+  return { diemChan, loaiQuyen, chucNang, cauDayDu };
+}
+
 export function taoNoiDungGuiAdmin(info: ThongTinTuChoiHienThi, origin?: string): string {
   const base = origin ?? (typeof window !== 'undefined' ? window.location.origin : '');
+  const tomTat = taoThanhPhanThongBaoNgan(info);
   const dong: string[] = [
     '[QLTSBV — YÊU CẦU MỞ PHÂN QUYỀN]',
+    tomTat.cauDayDu,
     `• Thời điểm: ${dinhDangNgayGio(info.thoiDiem)}`,
   ];
 

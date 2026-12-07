@@ -13,9 +13,9 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  IconChimNen,
   KeyRound,
   LogOut,
-  MacIconTile,
   ShieldAlert,
 } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
@@ -116,12 +116,12 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
   return (
     <div className="mac-backdrop-login flex min-h-dvh items-center justify-center p-4 sm:p-6">
       <main className="w-full max-w-md">
-        <div className="mac-glass-surface rounded-[var(--radius-sheet)] p-6 sm:p-7 space-y-5">
-          <div className="flex items-start gap-3.5">
-            <MacIconTile tone="amber" size="md">
-              <ShieldAlert className="h-5 w-5" aria-hidden="true" />
-            </MacIconTile>
-            <div className="min-w-0 space-y-1">
+        <div className="mac-glass-surface relative overflow-hidden rounded-[var(--radius-sheet)] p-6 sm:p-7">
+          <IconChimNen tone="amber" className="-bottom-6 -right-4">
+            <ShieldAlert className="h-44 w-44" strokeWidth={1.15} />
+          </IconChimNen>
+          <div className="relative z-10 space-y-5">
+            <div className="min-w-0 space-y-1.5">
               <h1 className="text-lg font-semibold leading-snug text-[var(--text-primary)] text-balance">
                 Đổi mật khẩu trước khi bắt đầu
               </h1>
@@ -131,7 +131,6 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                 khẩu cá nhân mạnh để kích hoạt đầy đủ quyền truy cập.
               </p>
             </div>
-          </div>
 
           <form
             onSubmit={(e) => {
@@ -268,6 +267,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
               </Button>
             </div>
           </form>
+          </div>
         </div>
       </main>
     </div>

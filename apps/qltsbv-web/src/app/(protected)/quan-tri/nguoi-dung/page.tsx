@@ -20,6 +20,7 @@ import {
   Edit,
   Eye,
   EyeOff,
+  IconChimNen,
   KeyRound,
   Lock,
   LogOut,
@@ -276,29 +277,31 @@ function ChinhSuaTaiKhoanDialog({
             />
 
             {suaPhamVi === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG ? (
-              <div className="mt-2.5 space-y-2">
+              <div className="mt-2.5 flex flex-col gap-2">
                 <Input
                   placeholder="Lọc nhanh khoa phòng..."
                   value={locKhoaSua}
                   onChange={(e) => setLocKhoaSua(e.target.value)}
                 />
-                <div className="mac-scroll-clean max-h-40 overflow-y-auto grid grid-cols-1 gap-1.5 sm:grid-cols-2 pr-1">
-                  {khoaLocSua.map((kp) => (
-                    <label
-                      key={kp.id}
-                      className="flex items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
-                    >
-                      <Checkbox
-                        checked={suaKhoaPhongIds.includes(kp.id)}
-                        onCheckedChange={(v) =>
-                          setSuaKhoaPhongIds((prev) =>
-                            v ? [...prev, kp.id] : prev.filter((id) => id !== kp.id),
-                          )
-                        }
-                      />
-                      <span className="truncate">{kp.tenKhoaPhong}</span>
-                    </label>
-                  ))}
+                <div className="mac-scroll-clean relative max-h-44 overflow-y-auto overflow-x-hidden overscroll-contain rounded-[var(--radius-6)] [contain:layout_paint] pr-1">
+                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    {khoaLocSua.map((kp) => (
+                      <label
+                        key={kp.id}
+                        className="relative flex min-h-8 items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                      >
+                        <Checkbox
+                          checked={suaKhoaPhongIds.includes(kp.id)}
+                          onCheckedChange={(v) =>
+                            setSuaKhoaPhongIds((prev) =>
+                              v ? [...prev, kp.id] : prev.filter((id) => id !== kp.id),
+                            )
+                          }
+                        />
+                        <span className="truncate">{kp.tenKhoaPhong}</span>
+                      </label>
+                    ))}
+                  </div>
                 </div>
               </div>
             ) : null}
@@ -554,12 +557,7 @@ function QuanTriNguoiDungNoiDung({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Người dùng</h1>
-          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            Cấp tài khoản bằng mật khẩu mặc định, gán vai trò, phạm vi dữ liệu và điều chỉnh quyền riêng.
-          </p>
-        </div>
+        <h1 className="text-xl font-semibold">Người dùng</h1>
         <div className="flex flex-wrap items-center gap-2">
           {coQuyenCauHinh ? (
             <Button asChild variant="outline" size="sm">
@@ -585,30 +583,31 @@ function QuanTriNguoiDungNoiDung({
       {moPhanQuyenUrl || moPhamViUrl ? (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-12)] border border-[var(--primary)]/35 bg-[var(--primary-soft)] px-4 py-3 text-xs"
+          className="relative overflow-hidden flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-12)] border border-[var(--primary)]/35 bg-[var(--primary-soft)] px-4 py-3 text-xs"
         >
-          <div className="flex items-start gap-2.5">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
-            <div>
-              <p className="font-semibold text-[var(--primary)]">
-                Đang định vị theo yêu cầu mở phân quyền cho tài khoản{' '}
-                <span className="font-mono">{timKiemUrl || '—'}</span>
-              </p>
-              <p className="text-[var(--text-primary)]">
-                {moPhanQuyenUrl ? (
-                  <>
-                    Mã quyền cần mở: <strong className="font-mono">{moPhanQuyenUrl}</strong>
-                  </>
-                ) : (
-                  'Cần kiểm tra & mở rộng phạm vi khoa phòng / cơ sở được phép truy cập.'
-                )}
-              </p>
-            </div>
+          <IconChimNen tone="emerald" className="-bottom-6 -right-3 opacity-[0.09] dark:opacity-[0.12]">
+            <ShieldCheck className="h-24 w-24" strokeWidth={1.15} />
+          </IconChimNen>
+          <div className="relative z-10 min-w-0 space-y-0.5">
+            <p className="font-semibold text-[var(--primary)]">
+              Đang định vị theo yêu cầu mở phân quyền cho tài khoản{' '}
+              <span className="font-mono">{timKiemUrl || '—'}</span>
+            </p>
+            <p className="text-[var(--text-primary)]">
+              {moPhanQuyenUrl ? (
+                <>
+                  Mã quyền cần mở: <strong className="font-mono">{moPhanQuyenUrl}</strong>
+                </>
+              ) : (
+                'Cần kiểm tra & mở rộng phạm vi khoa phòng / cơ sở được phép truy cập.'
+              )}
+            </p>
           </div>
           <Button
             type="button"
             variant="outline"
             size="sm"
+            className="relative z-10"
             onClick={() => {
               setTimKiem('');
               router.replace(pathname, { scroll: false });
@@ -852,8 +851,8 @@ function QuanTriNguoiDungNoiDung({
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>Tạo tài khoản mới</DialogTitle>
-            <DialogDescription>
-              Hỗ trợ cấp bằng mật khẩu mặc định nội bộ, sinh ngẫu nhiên mạnh hoặc tự nhập; tự động tạo phiếu bàn giao sau khi lưu.
+            <DialogDescription className="sr-only">
+              Cấp tài khoản, mật khẩu khởi tạo, vai trò và phạm vi dữ liệu.
             </DialogDescription>
           </DialogHeader>
           <form
@@ -907,7 +906,13 @@ function QuanTriNguoiDungNoiDung({
             </FormSection>
 
             <FormSection tieuDe="Mật khẩu khởi tạo & Bảo mật lần đầu">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div
+                className={
+                  cheDoMatKhau === CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON
+                    ? 'grid grid-cols-1 gap-3 sm:grid-cols-2'
+                    : 'space-y-3'
+                }
+              >
                 <FormField nhan="Chế độ mật khẩu">
                   <MacSelect
                     ariaLabel="Chọn chế độ mật khẩu khởi tạo"
@@ -958,13 +963,7 @@ function QuanTriNguoiDungNoiDung({
                       </button>
                     </div>
                   </FormField>
-                ) : (
-                  <div className="flex items-center rounded-[var(--radius-6)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-secondary)]">
-                    {cheDoMatKhau === CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH
-                      ? 'Sử dụng mật khẩu mặc định đang thiết lập trong Quản trị › Cấu hình và hiển thị 1 lần trên Phiếu bàn giao.'
-                      : 'Hệ thống tự tạo mật khẩu ngẫu nhiên 14 ký tự đạt chuẩn bảo mật và hiển thị trên Phiếu bàn giao.'}
-                  </div>
-                )}
+                ) : null}
               </div>
 
               <label className="mt-2 flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
@@ -1019,32 +1018,34 @@ function QuanTriNguoiDungNoiDung({
               />
 
               {phamViDuLieu === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG ? (
-                <div className="mt-2.5 space-y-2">
+                <div className="mt-2.5 flex flex-col gap-2">
                   <Input
                     placeholder="Lọc nhanh khoa phòng..."
                     value={locKhoaTao}
                     onChange={(e) => setLocKhoaTao(e.target.value)}
                   />
-                  <div className="mac-scroll-clean max-h-40 overflow-y-auto grid grid-cols-1 gap-1.5 sm:grid-cols-2 pr-1">
-                    {khoaLocTao.map((kp) => (
-                      <label
-                        key={kp.id}
-                        className="flex items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
-                      >
-                        <Checkbox
-                          checked={khoaPhongIds.includes(kp.id)}
-                          onCheckedChange={(v) =>
-                            setKhoaPhongIds((prev) =>
-                              v ? [...prev, kp.id] : prev.filter((id) => id !== kp.id),
-                            )
-                          }
-                        />
-                        <span className="truncate">{kp.tenKhoaPhong}</span>
-                      </label>
-                    ))}
+                  <div className="mac-scroll-clean relative max-h-44 overflow-y-auto overflow-x-hidden overscroll-contain rounded-[var(--radius-6)] [contain:layout_paint] pr-1">
+                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      {khoaLocTao.map((kp) => (
+                        <label
+                          key={kp.id}
+                          className="relative flex min-h-8 items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                        >
+                          <Checkbox
+                            checked={khoaPhongIds.includes(kp.id)}
+                            onCheckedChange={(v) =>
+                              setKhoaPhongIds((prev) =>
+                                v ? [...prev, kp.id] : prev.filter((id) => id !== kp.id),
+                              )
+                            }
+                          />
+                          <span className="truncate">{kp.tenKhoaPhong}</span>
+                        </label>
+                      ))}
+                    </div>
                   </div>
                   {khoaPhongIds.length === 0 ? (
-                    <p className="text-xs text-[var(--warning)]">
+                    <p className="shrink-0 text-xs text-[var(--warning)]">
                       Cần chọn ít nhất 1 khoa phòng cho phạm vi này.
                     </p>
                   ) : null}

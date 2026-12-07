@@ -12,7 +12,7 @@ import {
   Copy,
   Eye,
   EyeOff,
-  MacIconTile,
+  IconChimNen,
 } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,7 +22,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { dinhDangNgayGio } from '@/lib/format';
 import { moTaPhamVi } from '@/lib/phan-quyen';
 
 const NHAN_CHE_DO_MK: Record<string, string> = {
@@ -81,21 +80,24 @@ export function PhieuBanGiaoTaiKhoanDialog({
   return (
     <Dialog open={Boolean(phieu)} onOpenChange={(o) => !o && onDong()}>
       <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <div className="flex items-center gap-3">
-            <MacIconTile tone="emerald" size="sm">
-              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-            </MacIconTile>
-            <div>
-              <DialogTitle>{tieuDe}</DialogTitle>
-              <DialogDescription>
-                Mật khẩu khởi tạo chỉ hiển thị một lần tại đây để gửi cho người dùng.
-              </DialogDescription>
-            </div>
-          </div>
-        </DialogHeader>
+        <div
+          aria-hidden="true"
+          className="khong-in pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+        >
+          <IconChimNen tone="emerald" className="-bottom-6 -right-4">
+            <CheckCircle2 className="h-40 w-40" strokeWidth={1.15} />
+          </IconChimNen>
+        </div>
 
-        <div className="space-y-3 rounded-[var(--radius-8)] border border-[var(--border)] bg-[var(--bg-subtle)]/75 p-4 text-xs">
+        <div className="relative z-10 space-y-4">
+          <DialogHeader className="mb-0">
+            <DialogTitle>{tieuDe}</DialogTitle>
+            <DialogDescription>
+              Mật khẩu khởi tạo chỉ hiển thị một lần tại đây để gửi cho người dùng.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 rounded-[var(--radius-8)] border border-[var(--border)] bg-[var(--bg-subtle)]/75 p-4 text-xs">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div>
               <p className="text-[var(--text-muted)]">Họ và tên</p>
@@ -143,10 +145,6 @@ export function PhieuBanGiaoTaiKhoanDialog({
               <p className="mt-0.5 font-medium text-[var(--text-primary)]">{phamViStr}</p>
             </div>
           </div>
-
-          <p className="border-t border-[var(--border)] pt-2 text-[var(--text-muted)] tabular-nums">
-            Thời điểm cấp: {dinhDangNgayGio(phieu.thoiDiemTao)}
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -161,9 +159,10 @@ export function PhieuBanGiaoTaiKhoanDialog({
               </>
             )}
           </Button>
-          <Button type="button" variant="outline" size="sm" onClick={onDong}>
-            Đóng
-          </Button>
+            <Button type="button" variant="outline" size="sm" onClick={onDong}>
+              Đóng
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

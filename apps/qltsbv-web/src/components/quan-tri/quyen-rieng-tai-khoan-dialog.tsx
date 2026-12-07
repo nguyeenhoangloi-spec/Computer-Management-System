@@ -10,7 +10,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { KeyRound, Lock, Search } from '@/components/icons/qltsbv-icons';
+import { IconChimNen, KeyRound, Lock, Search } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -177,17 +177,23 @@ function QuyenRiengTaiKhoanDialogNoiDung({
   return (
     <Dialog open={Boolean(taiKhoan)} onOpenChange={(o) => !o && !luuMutation.isPending && onDong()}>
       <DialogContent className="max-w-3xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-[var(--primary)]" />
-            Cấp thêm & Thu hồi quyền riêng — {taiKhoan.hoTen}
-          </DialogTitle>
-          <DialogDescription>
-            Tài khoản <span className="font-mono font-semibold">{taiKhoan.tenDangNhap}</span> (
-            {taiKhoan.vaiTro.map((v) => v.tenVaiTro).join(', ') || 'Chưa gán vai trò'}). Công thức
-            áp dụng: (Quyền vai trò ∪ Cấp thêm) \ Thu hồi riêng.
-          </DialogDescription>
-        </DialogHeader>
+        <div
+          aria-hidden="true"
+          className="khong-in pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+        >
+          <IconChimNen tone="emerald" className="-bottom-6 -right-4">
+            <KeyRound className="h-44 w-44" strokeWidth={1.15} />
+          </IconChimNen>
+        </div>
+
+        <div className="relative z-10">
+          <DialogHeader>
+            <DialogTitle>Cấp thêm & Thu hồi quyền riêng — {taiKhoan.hoTen}</DialogTitle>
+            <DialogDescription>
+              Tài khoản <span className="font-mono font-semibold">{taiKhoan.tenDangNhap}</span> (
+              {taiKhoan.vaiTro.map((v) => v.tenVaiTro).join(', ') || 'Chưa gán vai trò'})
+            </DialogDescription>
+          </DialogHeader>
 
         <div className="space-y-3">
           {quyenDinhVi ? (
@@ -218,7 +224,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
             </div>
           </div>
 
-          <div className="mac-scroll-clean max-h-[360px] overflow-y-auto space-y-1.5 pr-1">
+          <div className="mac-scroll-clean relative max-h-[360px] overflow-y-auto overflow-x-hidden overscroll-contain [contain:layout_paint] space-y-1.5 pr-1">
             {danhSachLoc.map((p) => {
               const coTuVaiTro = rolePermSet.has(p.maQuyen);
               const override = overrideMap[p.id];
@@ -344,6 +350,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
               Lưu phân quyền riêng
             </Button>
           </FormActions>
+        </div>
         </div>
       </DialogContent>
     </Dialog>
