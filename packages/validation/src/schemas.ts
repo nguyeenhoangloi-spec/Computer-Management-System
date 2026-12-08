@@ -407,3 +407,19 @@ export const taoThietBiCnttSchema = z.object({
 });
 
 export const capNhatThietBiCnttSchema = taoThietBiCnttSchema.partial();
+
+export const capNhatBoTriMaySoDoSchema = z
+  .object({
+    khoaPhongKey: z.string().trim().min(2, 'Thiếu khóa phòng').max(120),
+    toaDoX: z.number().finite().min(0).max(120).nullable(),
+    toaDoY: z.number().finite().min(0).max(120).nullable(),
+    huongQuay: z.number().int().min(-180).max(360).nullable(),
+    daThietLapHuong: z.boolean().default(true),
+    kieuBan: z.enum(['quay', 'lanh-dao', 'rack', 'ban-may']).optional().default('ban-may'),
+    anKhoiSoDo: z.boolean().default(false),
+    moTaViTri: z.string().trim().max(300).nullable().optional(),
+  })
+  .refine(
+    (d) => d.anKhoiSoDo || (typeof d.toaDoX === 'number' && typeof d.toaDoY === 'number'),
+    { message: 'Cần có tọa độ (x, y) hợp lệ khi đặt máy lên sơ đồ phòng.' },
+  );

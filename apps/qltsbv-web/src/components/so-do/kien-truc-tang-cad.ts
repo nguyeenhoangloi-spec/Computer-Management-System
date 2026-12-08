@@ -1208,16 +1208,16 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           { loai: 'ghe-nha', x: 52.1, y: 24.6, w: 2.4, h: 1.5 },
         ],
       },
-      // KHU KHÁM 2: Bám sát tường P. VIP, P. Khám 1–2, 9–18, Tiếp nhận & Kho (né sạch cụm WC Nữ/Nam 33.65..42.45)
+      // KHU KHÁM 2: Bám sát tường P. VIP, P. Khám 1–2, 9–18, Tiếp nhận & Kho (né sạch cụm WC Nữ/Nam 33.65..42.45 và Quầy thu Tầng 2 cạnh thang máy Thang 4)
       KK2: {
         maKhoaPhong: 'KK2',
         daGiac: [
           [42.45, 30.9],
           [54.85, 30.9],
           [54.85, 52.3],
-          [33.65, 52.3],
-          [33.65, 41.8],
-          [42.45, 41.8],
+          [40.65, 52.3],
+          [40.65, 45.6],
+          [42.45, 45.6],
         ],
         tamNhan: [48.0, 41.5],
         nhomMau: 'lam-sang',
@@ -1346,6 +1346,28 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           { loai: 'quay-le-tan', x: 83.2, y: 15.5, w: 2.2, h: 1.9 },
         ],
       },
+      // QUẦY THU TẦNG 2 (thuộc Phòng Tài chính - Kế toán): Nằm ngay cạnh Sảnh thang máy Thang 4 (Trục 7–8 · B–C, 33.70..42.40 × 41.40..45.50, khớp bản vẽ tang-2.webp)
+      QTHU_T2: {
+        maKhoaPhong: 'QTHU_T2',
+        khoaLienKet: {
+          maKhoa: 'PTCKT',
+          tuKhoaPhong: 'quầy thu',
+          tenHienThi: 'Quầy thu Tầng 2',
+          nhanNgan: 'Quầy thu T2',
+          viTriMoTa: 'Cạnh thang máy Thang 4 · Khu Khám 2–3',
+          tomTatPhong: 'Quầy thu ngân Tầng 2 · Phòng Tài chính - Kế toán',
+        },
+        daGiac: [
+          [33.7, 41.4],
+          [42.4, 41.4],
+          [42.4, 45.5],
+          [33.7, 45.5],
+        ],
+        tamNhan: [37.8, 43.45],
+        nhomMau: 'tiep-don',
+        phongCon: [{ nhan: 'Quầy thu Tầng 2', x: 37.8, y: 43.45 }],
+        noiThat: [{ loai: 'quay-le-tan', x: 34.1, y: 42.2, w: 6.3, h: 1.9 }],
+      },
       // BAN GIÁM ĐỐC (PHÍA BẮC HÀNH LANG ĐÔNG): Ô đối diện Phòng Giám đốc (89.25..92.80 × 11.75..18.05, khoét gọn WC góc 91.1..92.8, khóa T2-50/51)
       BGDDONG: {
         maKhoaPhong: 'BGDDONG',
@@ -1446,24 +1468,44 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         phongCon: [{ nhan: 'P. Kế hoạch Tổng hợp', x: 71.55, y: 24.15 }],
         noiThat: [{ loai: 'ban-lab', x: 70.1, y: 22.8, w: 2.8, h: 2.8 }],
       },
-      // BAN GIÁM ĐỐC: Sát tường 73.75..92.85 × 20.65..27.60 (Phòng họp 73.75..83.15 + P. Giám đốc 83.25..89.20 + P. Phó GĐ 89.30..92.85)
+      // PHÒNG HỌP TẦNG 2 (thuộc quản lý Phòng CNTT — 1 máy/màn hình trình chiếu Windows 10 Pro): 73.75..83.15 × 20.65..27.60
+      PHONGHOP_T2: {
+        maKhoaPhong: 'PHONGHOP_T2',
+        khoaLienKet: {
+          maKhoa: 'PCNTT',
+          tuKhoaPhong: 'phòng họp',
+          tenHienThi: 'Phòng họp Tầng 2',
+          nhanNgan: 'Phòng họp T2',
+          viTriMoTa: 'Cánh Phải · Cạnh Kế hoạch TH & Ban GĐ',
+          tomTatPhong: 'Màn hình trình chiếu Windows 10 Pro · Phòng CNTT',
+        },
+        daGiac: [
+          [73.75, 20.65],
+          [83.15, 20.65],
+          [83.15, 27.6],
+          [73.75, 27.6],
+        ],
+        tamNhan: [78.45, 24.15],
+        nhomMau: 'ky-thuat',
+        phongCon: [{ nhan: 'Phòng họp Tầng 2', x: 78.45, y: 24.15 }],
+        noiThat: [{ loai: 'ban-hop', x: 75.4, y: 22.6, w: 5.8, h: 3.2 }],
+      },
+      // BAN GIÁM ĐỐC: Sát tường 83.25..92.85 × 20.65..27.60 (P. Giám đốc 83.25..89.20 + P. Phó GĐ 89.30..92.85)
       PBGD: {
         maKhoaPhong: 'PBGD',
         daGiac: [
-          [73.75, 20.65],
+          [83.25, 20.65],
           [92.85, 20.65],
           [92.85, 27.6],
-          [73.75, 27.6],
+          [83.25, 27.6],
         ],
-        tamNhan: [88.5, 23.9],
+        tamNhan: [88.3, 24.1],
         nhomMau: 'hanh-chinh',
         phongCon: [
-          { nhan: 'Phòng họp', x: 78.4, y: 24.2 },
           { nhan: 'P. Giám đốc', x: 86.2, y: 24.2 },
           { nhan: 'P. Phó GĐ', x: 91.0, y: 24.2 },
         ],
         noiThat: [
-          { loai: 'ban-hop', x: 75.4, y: 22.6, w: 5.8, h: 3.2 },
           { loai: 'ban-hop', x: 84.2, y: 22.8, w: 3.6, h: 2.8 },
           { loai: 'ban-hop', x: 89.8, y: 22.8, w: 2.4, h: 2.8 },
         ],
@@ -1508,7 +1550,6 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
     },
     nhanKhuVucSan: [
       { nhan: 'TRỰC LÃNH ĐẠO', x: 50.5, y: -1.6, neoX: 56.54, neoY: 7.45 },
-      { nhan: 'PHÒNG HỌP', x: 78.4, y: 26.2 },
       { nhan: 'THÔNG TẦNG', x: 65.8, y: 44.0 },
     ],
   },

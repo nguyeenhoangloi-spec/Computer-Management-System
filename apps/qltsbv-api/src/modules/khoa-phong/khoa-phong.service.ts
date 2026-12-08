@@ -289,4 +289,175 @@ export class KhoaPhongService {
       orderBy: { tenViTri: 'asc' },
     });
   }
+
+  async danhSachBoTriSoDoTheoKhoa(khoaPhongId: string, user: NguoiDungXacThuc) {
+    const kp = await this.prisma.khoaPhong.findUnique({
+      where: { id: khoaPhongId },
+      select: { id: true, coSoId: true, tenKhoaPhong: true, ngayLuuTru: true },
+    });
+    if (!kp || kp.ngayLuuTru !== null) {
+      throw new NotFoundException('Không tìm thấy khoa phòng.');
+    }
+    kiemTraQuyenTruyCapKhoaPhong(user, kp.id, kp.coSoId, kp.tenKhoaPhong);
+
+    const rows = await this.prisma.boTriMayTrenSoDo.findMany({
+      where: { khoaPhongId },
+      orderBy: { ngayCapNhat: 'desc' },
+    });
+
+    return rows.map((r) => ({
+      id: r.id,
+      mayTinhId: r.mayTinhId,
+      khoaPhongId: r.khoaPhongId,
+      khoaPhongKey: r.khoaPhongKey,
+      toaDoX: r.toaDoX,
+      toaDoY: r.toaDoY,
+      huongQuay: r.huongQuay,
+      daThietLapHuong: r.daThietLapHuong,
+      kieuBan: r.kieuBan as 'quay' | 'lanh-dao' | 'rack' | 'ban-may',
+      anKhoiSoDo: r.anKhoiSoDo,
+      moTaViTri: r.moTaViTri,
+      ngayCapNhat: r.ngayCapNhat.toISOString(),
+    }));
+  }
+
+  async capNhatBoTriSoDoMay(
+    mayTinhId: string,
+    input: {
+      khoaPhongKey: string;
+      toaDoX: number | null;
+      toaDoY: number | null;
+      huongQuay: number | null;
+      daThietLapHuong: boolean;
+      kieuBan?: 'quay' | 'lanh-dao' | 'rack' | 'ban-may';
+      anKhoiSoDo: boolean;
+      moTaViTri?: string | null;
+    },
+    actor: NguoiDungXacThuc,
+    context: { ip: string | null; requestId: string | null },
+  ) {
+    const may = await this.prisma.mayTinh.findUnique({
+      where: { id: mayTinhId },
+      include: {
+        taiSan: {
+          select: {
+            id: true,
+            maTaiSan: true,
+            khoaPhongId: true,
+            ngayLuuTru: true,
+            khoaPhong: { select: { id: true, coSoId: true, tenKhoaPhong: true } },
+          },
+        },
+        boTriSoDo: true,
+      },
+    });
+    if (!may || may.taiSan.ngayLuuTru !== null) {
+      throw new NotFoundException('Không tìm thấy máy tính.');
+    }
+
+    kiemTraQuyenTruyCapKhoaPhong(
+      actor,
+      may.taiSan.khoaPhong.id,
+      may.taiSan.khoaPhong.coSoId,
+      may.taiSan.khoaPhong.tenKhoaPhong,
+    );
+
+    const kieuBan = input.kieuBan ?? 'ban-may';
+    const dataToSave = {
+      khoaPhongId: may.taiSan.khoaPhongId,
+      khoaPhongKey: input.khoaPhongKey.trim(),
+      toaDoX: input.anKhoiSoDo ? null : input.toaDoX,
+      toaDoY: input.anKhoiSoDo ? null : input.toaDoY,
+      huongQuay: input.anKhoiSoDo ? null : input.huongQuay,
+      daThietLapHuong: input.anKhoiSoDo ? false : input.daThietLapHuong,
+      kieuBan,
+      anKhoiSoDo: input.anKhoiSoDo,
+      moTaViTri: input.moTaViTri ?? null,
+      nguoiCapNhatId: actor.id,
+    };
+
+    const saved = await this.prisma.boTriMayTrenSoDo.upsert({
+      where: { mayTinhId },
+      create: {
+        mayTinhId,
+        ...dataToSave,
+      },
+      update: dataToSave,
+    });
+
+    await this.auditLog.ghi({
+      nguoiThucHienId: actor.id,
+      tenNguoiThucHien: actor.tenDangNhap,
+      hanhDong: input.anKhoiSoDo ? 'GO_MAY_KHOI_SO_DO' : 'CAP_NHAT_BO_TRI_SO_DO',
+      doiTuong: 'BO_TRI_SO_DO',
+      doiTuongId: may.id,
+      diaChiIp: context.ip,
+      requestId: context.requestId,
+      duLieuTruoc: may.boTriSoDo
+        ? {
+            toaDoX: may.boTriSoDo.toaDoX,
+            toaDoY: may.boTriSoDo.toaDoY,
+            huongQuay: may.boTriSoDo.huongQuay,
+            anKhoiSoDo: may.boTriSoDo.anKhoiSoDo,
+          }
+        : null,
+      duLieuSau: {
+        maTaiSan: may.taiSan.maTaiSan,
+        khoaPhongKey: saved.khoaPhongKey,
+        toaDoX: saved.toaDoX,
+        toaDoY: saved.toaDoY,
+        huongQuay: saved.huongQuay,
+        anKhoiSoDo: saved.anKhoiSoDo,
+      },
+    });
+
+    return {
+      id: saved.id,
+      mayTinhId: saved.mayTinhId,
+      khoaPhongId: saved.khoaPhongId,
+      khoaPhongKey: saved.khoaPhongKey,
+      toaDoX: saved.toaDoX,
+      toaDoY: saved.toaDoY,
+      huongQuay: saved.huongQuay,
+      daThietLapHuong: saved.daThietLapHuong,
+      kieuBan: saved.kieuBan as 'quay' | 'lanh-dao' | 'rack' | 'ban-may',
+      anKhoiSoDo: saved.anKhoiSoDo,
+      moTaViTri: saved.moTaViTri,
+      ngayCapNhat: saved.ngayCapNhat.toISOString(),
+    };
+  }
+
+  async datLaiBoTriSoDoPhong(
+    khoaPhongId: string,
+    khoaPhongKey: string | undefined,
+    actor: NguoiDungXacThuc,
+    context: { ip: string | null; requestId: string | null },
+  ) {
+    const kp = await this.prisma.khoaPhong.findUnique({
+      where: { id: khoaPhongId },
+      select: { id: true, coSoId: true, tenKhoaPhong: true, ngayLuuTru: true },
+    });
+    if (!kp || kp.ngayLuuTru !== null) {
+      throw new NotFoundException('Không tìm thấy khoa phòng.');
+    }
+    kiemTraQuyenTruyCapKhoaPhong(actor, kp.id, kp.coSoId, kp.tenKhoaPhong);
+
+    const where = khoaPhongKey?.trim()
+      ? { khoaPhongId, khoaPhongKey: khoaPhongKey.trim() }
+      : { khoaPhongId };
+    const res = await this.prisma.boTriMayTrenSoDo.deleteMany({ where });
+
+    await this.auditLog.ghi({
+      nguoiThucHienId: actor.id,
+      tenNguoiThucHien: actor.tenDangNhap,
+      hanhDong: 'DAT_LAI_BO_TRI_SO_DO',
+      doiTuong: 'BO_TRI_SO_DO',
+      doiTuongId: khoaPhongId,
+      diaChiIp: context.ip,
+      requestId: context.requestId,
+      duLieuSau: { khoaPhongKey: khoaPhongKey ?? null, soBanGhiDatLai: res.count },
+    });
+
+    return { daDatLai: true, soBanGhi: res.count };
+  }
 }

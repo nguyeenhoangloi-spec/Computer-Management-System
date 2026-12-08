@@ -6,11 +6,17 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
+  Query,
   Req,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { MA_QUYEN } from '@qltsbv/types';
-import { taoKhoaPhongSchema, taoPhongLamViecSchema } from '@qltsbv/validation';
+import {
+  capNhatBoTriMaySoDoSchema,
+  taoKhoaPhongSchema,
+  taoPhongLamViecSchema,
+} from '@qltsbv/validation';
 import type { Request } from 'express';
 import { z } from 'zod';
 import {
@@ -61,6 +67,44 @@ export class KhoaPhongController {
     @Req() req: Request & { requestId?: string },
   ) {
     return this.service.taoPhongLamViec(id, body, actor, {
+      ip: req.ip ?? null,
+      requestId: req.requestId ?? null,
+    });
+  }
+
+  @RequirePermissions(MA_QUYEN.KHOA_PHONG_XEM)
+  @Get(':id/bo-tri-so-do')
+  danhSachBoTriSoDo(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: NguoiDungXacThuc,
+  ) {
+    return this.service.danhSachBoTriSoDoTheoKhoa(id, user);
+  }
+
+  @RequirePermissions(MA_QUYEN.MAY_TINH_CAP_NHAT)
+  @Put('bo-tri-so-do/:mayTinhId')
+  capNhatBoTriSoDoMay(
+    @Param('mayTinhId', ParseUUIDPipe) mayTinhId: string,
+    @Body(new ZodValidationPipe(capNhatBoTriMaySoDoSchema))
+    body: z.infer<typeof capNhatBoTriMaySoDoSchema>,
+    @CurrentUser() actor: NguoiDungXacThuc,
+    @Req() req: Request & { requestId?: string },
+  ) {
+    return this.service.capNhatBoTriSoDoMay(mayTinhId, body, actor, {
+      ip: req.ip ?? null,
+      requestId: req.requestId ?? null,
+    });
+  }
+
+  @RequirePermissions(MA_QUYEN.MAY_TINH_CAP_NHAT)
+  @Delete(':id/bo-tri-so-do')
+  datLaiBoTriSoDoPhong(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('khoaPhongKey') khoaPhongKey: string | undefined,
+    @CurrentUser() actor: NguoiDungXacThuc,
+    @Req() req: Request & { requestId?: string },
+  ) {
+    return this.service.datLaiBoTriSoDoPhong(id, khoaPhongKey, actor, {
       ip: req.ip ?? null,
       requestId: req.requestId ?? null,
     });

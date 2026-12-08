@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { boGhiChuNgoac, dinhDangSo } from '@/lib/format';
+import { layNhomKhoaTheoMaDonVi, taoGiaTriNhomKhoa } from '@/lib/nhom-khoa-nhieu-tang';
 import { cn } from '@/lib/utils';
 
 export type DuLieuPopover3D =
@@ -39,7 +40,6 @@ export type DuLieuPopover3D =
   | {
       loai: 'may';
       may: MayTinhListItem;
-      viTriNgan: string;
     };
 
 function TrangThaiTongQuanBadge({
@@ -134,15 +134,16 @@ export function PopoverThongTin3D({
       <div className="rounded-[var(--radius-12)] bg-[var(--bg-surface)]/95 p-3 text-[var(--text-primary)] shadow-lg">
         {duLieu.loai === 'tang' ? (
           <>
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
               <div className="min-w-0">
-                <span className="block font-mono text-xs font-semibold text-[var(--primary)]">
-                  {duLieu.nhanNgan}
-                  {duLieu.laDangLoc ? ' · Đang lọc' : ''}
-                </span>
-                <h3 className="mt-0.5 truncate text-sm font-semibold leading-snug">
+                <h3 className="truncate text-sm font-semibold leading-snug">
                   {duLieu.tenTang}
                 </h3>
+                {duLieu.laDangLoc ? (
+                  <span className="block text-xs font-medium text-[var(--text-secondary)]">
+                    Đang lọc
+                  </span>
+                ) : null}
               </div>
               <TrangThaiTongQuanBadge
                 tongMayTinh={duLieu.tongMayTinh}
@@ -151,7 +152,7 @@ export function PopoverThongTin3D({
               />
             </div>
 
-            <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-[var(--radius-8)] bg-[var(--bg-subtle)]/75 px-3 py-2">
+            <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-[var(--radius-8)] bg-[var(--bg-inset)] px-3 py-2">
               <div className="min-w-0">
                 <span className="block text-xs text-[var(--text-muted)]">Tổng máy</span>
                 <span className="mt-0.5 block text-[13px] font-semibold tabular-nums text-[var(--text-primary)]">
@@ -181,7 +182,7 @@ export function PopoverThongTin3D({
                 huong="tien"
                 nhan={`Mở mặt bằng ${duLieu.tenTang}`}
                 onClick={() => onMoSanTang?.(duLieu.thuTu)}
-                variant="primary"
+                variant="subtle"
                 size="sm"
                 tooltipSide="left"
               />
@@ -191,7 +192,7 @@ export function PopoverThongTin3D({
           <>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <span className="block font-mono text-xs font-semibold text-[var(--primary)]">
+                <span className="block font-mono text-xs font-semibold text-[var(--text-secondary)]">
                   {duLieu.maKhoaPhong}
                 </span>
                 <h3 className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug">
@@ -205,7 +206,7 @@ export function PopoverThongTin3D({
               />
             </div>
 
-            <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-[var(--radius-8)] bg-[var(--bg-subtle)]/75 px-3 py-2">
+            <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-[var(--radius-8)] bg-[var(--bg-inset)] px-3 py-2">
               <div className="min-w-0">
                 <span className="block text-xs text-[var(--text-muted)]">Vị trí</span>
                 <span className="mt-0.5 block truncate text-xs font-medium text-[var(--text-primary)]">
@@ -239,8 +240,15 @@ export function PopoverThongTin3D({
 
             <div className="mt-2 flex items-center justify-between gap-2">
               <Link
-                href={`/may-tinh?khoaPhongId=${duLieu.khoaGocId ?? duLieu.khoaId}`}
-                className="inline-flex min-h-[32px] items-center rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                href={`/may-tinh?khoaPhongId=${encodeURIComponent(
+                  (() => {
+                    const nhom = layNhomKhoaTheoMaDonVi(duLieu.maKhoaPhong);
+                    return nhom
+                      ? taoGiaTriNhomKhoa(nhom.maNhom)
+                      : (duLieu.khoaGocId ?? duLieu.khoaId);
+                  })(),
+                )}`}
+                className="inline-flex min-h-[32px] items-center rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
               >
                 Danh sách
               </Link>
@@ -248,7 +256,7 @@ export function PopoverThongTin3D({
                 huong="tien"
                 nhan={`Mở phòng 3D ${duLieu.tenKhoaPhong}`}
                 onClick={() => onMoGocPhong?.(duLieu.khoaId)}
-                variant="primary"
+                variant="subtle"
                 size="sm"
                 tooltipSide="left"
               />
@@ -267,7 +275,7 @@ export function PopoverThongTin3D({
               <>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <span className="block font-mono text-xs font-semibold text-[var(--primary)]">
+                    <span className="block font-mono text-xs font-semibold text-[var(--text-primary)]">
                       {mt.maTaiSan}
                     </span>
                     <h3 className="mt-0.5 truncate text-sm font-semibold leading-snug">
@@ -277,7 +285,7 @@ export function PopoverThongTin3D({
                   <StatusBadge trangThai={mt.trangThai} />
                 </div>
 
-                <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-[var(--radius-8)] bg-[var(--bg-subtle)]/75 px-3 py-2">
+                <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-[var(--radius-8)] bg-[var(--bg-inset)] px-3 py-2">
                   <div className="min-w-0">
                     <span className="block text-xs text-[var(--text-muted)]">Hệ điều hành</span>
                     <span className="mt-0.5 block truncate text-xs font-medium text-[var(--text-primary)]">
@@ -315,7 +323,7 @@ export function PopoverThongTin3D({
                   <button
                     type="button"
                     onClick={() => onChonMay?.(mt.id)}
-                    className="inline-flex min-h-[32px] items-center rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                    className="inline-flex min-h-[32px] items-center rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                   >
                     Chọn máy
                   </button>
@@ -323,7 +331,7 @@ export function PopoverThongTin3D({
                     huong="tien"
                     href={`/may-tinh/${mt.id}`}
                     nhan={`Xem chi tiết ${mt.tenMay}`}
-                    variant="primary"
+                    variant="subtle"
                     size="sm"
                     tooltipSide="left"
                   />

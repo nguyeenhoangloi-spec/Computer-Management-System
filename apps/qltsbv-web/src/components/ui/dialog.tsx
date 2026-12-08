@@ -13,9 +13,11 @@ export function DialogContent({
   className,
   children,
   khongHieuUng = false,
+  anNutDong = false,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
   khongHieuUng?: boolean;
+  anNutDong?: boolean;
 }) {
   return (
     <DialogPrimitive.Portal>
@@ -34,12 +36,14 @@ export function DialogContent({
         {...props}
       >
         {children}
-        <DialogPrimitive.Close
-          aria-label="Đóng hộp thoại"
-          className="khong-in mac-btn-glass-press absolute right-4 top-4 inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] after:absolute after:-inset-1.5 after:content-[''] md:after:hidden cursor-pointer"
-        >
-          <X className="h-4 w-4" />
-        </DialogPrimitive.Close>
+        {!anNutDong ? (
+          <DialogPrimitive.Close
+            aria-label="Đóng hộp thoại"
+            className="khong-in mac-btn-glass-press absolute right-4 top-4 inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] after:absolute after:-inset-1.5 after:content-[''] md:after:hidden cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </DialogPrimitive.Close>
+        ) : null}
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   );

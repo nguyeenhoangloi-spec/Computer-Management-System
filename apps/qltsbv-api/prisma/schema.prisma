@@ -316,6 +316,7 @@ model KhoaPhong {
   dieuChuyenTu  DieuChuyenTaiSan[] @relation("DieuChuyenTuKhoa")
   dieuChuyenDen DieuChuyenTaiSan[] @relation("DieuChuyenDenKhoa")
   dotKiemKe     DotKiemKe[]
+  boTriSoDo     BoTriMayTrenSoDo[]
 
   @@map("khoa_phong")
 }
@@ -459,6 +460,7 @@ model MayTinh {
   oCung               OCung[]
   cardMang            CardMang[]
   thietBiNgoaiVi      ThietBiNgoaiVi[]
+  boTriSoDo           BoTriMayTrenSoDo?
   phanMemCaiDat       PhanMemCaiDat[]
   agentGiamSat        AgentGiamSat?
 
@@ -1009,4 +1011,30 @@ model ThietBiPhongCntt {
   @@index([nhomThietBi, ngayLuuTru])
   @@index([thuTu])
   @@map("thiet_bi_phong_cntt")
+}
+
+// ============================================================================
+// 9. BO TRI VI TRI & HUONG MAN HINH MAY TINH TREN SO DO PHONG TOAN HE THONG
+// ============================================================================
+
+model BoTriMayTrenSoDo {
+  id               String    @id @default(uuid()) @db.Uuid
+  mayTinhId        String    @unique @map("may_tinh_id") @db.Uuid
+  khoaPhongId      String    @map("khoa_phong_id") @db.Uuid
+  khoaPhongKey     String    @map("khoa_phong_key") @db.VarChar(120)
+  toaDoX           Float?    @map("toa_do_x")
+  toaDoY           Float?    @map("toa_do_y")
+  huongQuay        Int?      @map("huong_quay")
+  daThietLapHuong  Boolean   @default(true) @map("da_thiet_lap_huong")
+  kieuBan          String    @default("ban-may") @map("kieu_ban") @db.VarChar(32)
+  anKhoiSoDo       Boolean   @default(false) @map("an_khoi_so_do")
+  moTaViTri        String?   @map("mo_ta_vi_tri") @db.VarChar(300)
+  nguoiCapNhatId   String?   @map("nguoi_cap_nhat_id") @db.Uuid
+  ngayCapNhat      DateTime  @updatedAt @map("ngay_cap_nhat") @db.Timestamptz(6)
+
+  mayTinh          MayTinh   @relation(fields: [mayTinhId], references: [id], onDelete: Cascade)
+  khoaPhong        KhoaPhong @relation(fields: [khoaPhongId], references: [id], onDelete: Cascade)
+
+  @@index([khoaPhongId, khoaPhongKey])
+  @@map("bo_tri_may_so_do")
 }

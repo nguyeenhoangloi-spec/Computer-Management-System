@@ -28,7 +28,9 @@ const VARIANT_CLASSES: Record<NavIconVariant, string> = {
     'mac-nav-icon-surface bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-subtle)]',
   subtle:
     'mac-nav-icon-subtle bg-[var(--bg-subtle)] text-[var(--text-primary)] dark:bg-[var(--bg-canvas)]',
-  primary: 'mac-nav-icon-primary bg-[var(--primary-soft)] text-[var(--primary)]',
+  // Keep 'primary' in the union for contract compatibility while rendering the neutral navigation style
+  primary:
+    'mac-nav-icon-subtle bg-[var(--bg-subtle)] text-[var(--text-primary)] dark:bg-[var(--bg-canvas)]',
 };
 
 const SIZE_CLASSES: Record<NavIconSize, { button: string; icon: string }> = {

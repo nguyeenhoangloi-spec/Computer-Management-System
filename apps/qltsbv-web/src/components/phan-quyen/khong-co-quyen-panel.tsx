@@ -120,7 +120,7 @@ export function KhongCoQuyenPanel({
                   />
                   <Check
                     className={cn(
-                      'h-4 w-4 text-[var(--success)] transition-[opacity,transform,filter] duration-150 ease-[var(--ease-out)] motion-reduce:transition-opacity',
+                      'h-4 w-4 text-[var(--text-primary)] transition-[opacity,transform,filter] duration-150 ease-[var(--ease-out)] motion-reduce:transition-opacity',
                       daSaoChep ? 'scale-100 opacity-100 blur-0' : 'scale-75 opacity-0 blur-[2px]',
                     )}
                     aria-hidden="true"

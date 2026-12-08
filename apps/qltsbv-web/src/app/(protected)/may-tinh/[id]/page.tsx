@@ -16,7 +16,6 @@ import {
   Edit,
   HardDrive,
   History,
-  MacIconTile,
   MapPin,
   Monitor,
   Network,
@@ -103,7 +102,7 @@ function IconChimNen({
     <span
       aria-hidden="true"
       className={cn(
-        'khong-in pointer-events-none absolute -bottom-5 -right-5 select-none text-[var(--primary)] opacity-[0.06] dark:opacity-[0.08]',
+        'khong-in pointer-events-none absolute -bottom-5 -right-5 select-none text-[var(--text-primary)] opacity-[0.06] dark:opacity-[0.08]',
         className,
       )}
     >
@@ -237,48 +236,43 @@ function ChiTietMayTinhNoiDung() {
         <IconChimNen className="-bottom-6 -right-3">
           <Monitor className="h-32 w-32" strokeWidth={1.15} />
         </IconChimNen>
-        <div className="relative z-10 flex min-w-0 items-start gap-4">
-          <MacIconTile tone="emerald" size="lg">
-            <Monitor className="h-7 w-7" strokeWidth={1.7} />
-          </MacIconTile>
-          <div className="min-w-0 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-sm font-semibold text-[var(--primary)] [overflow-wrap:anywhere]">
-                {m.maTaiSan}
+        <div className="relative z-10 min-w-0 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-sm font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+              {m.maTaiSan}
+            </span>
+            <StatusBadge trangThai={m.trangThai} />
+          </div>
+          <h1 className="text-lg font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
+            {tenMayHienThi}
+          </h1>
+          <div className="flex flex-wrap items-start gap-x-4 gap-y-1.5 text-sm text-[var(--text-secondary)]">
+            <span className="inline-flex min-w-0 items-start gap-1.5">
+              <Building2 className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+              <span className="min-w-0 [overflow-wrap:anywhere]">{tenKhoaHienThi}</span>
+            </span>
+            {tangHienThi || phongHienThi ? (
+              <span className="inline-flex min-w-0 flex-wrap items-start gap-1">
+                <MapPin className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+                {tangHienThi ? (
+                  <span className="font-medium text-[var(--text-primary)]">{tangHienThi}</span>
+                ) : null}
+                {tangHienThi && phongHienThi ? (
+                  <ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+                ) : null}
+                {phongHienThi ? (
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{phongHienThi}</span>
+                ) : null}
               </span>
-              <StatusBadge trangThai={m.trangThai} />
-            </div>
-            <h1 className="text-lg font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
-              {tenMayHienThi}
-            </h1>
-            <div className="flex flex-wrap items-start gap-x-4 gap-y-1.5 text-sm text-[var(--text-secondary)]">
+            ) : null}
+            {hienThiNguoiSuDung ? (
               <span className="inline-flex min-w-0 items-start gap-1.5">
-                <Building2 className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-                <span className="min-w-0 [overflow-wrap:anywhere]">{tenKhoaHienThi}</span>
+                <UserCheck className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+                <span className="min-w-0 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                  {hienThiNguoiSuDung}
+                </span>
               </span>
-              {tangHienThi || phongHienThi ? (
-                <span className="inline-flex min-w-0 flex-wrap items-start gap-1">
-                  <MapPin className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-                  {tangHienThi ? (
-                    <span className="font-medium text-[var(--text-primary)]">{tangHienThi}</span>
-                  ) : null}
-                  {tangHienThi && phongHienThi ? (
-                    <ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-                  ) : null}
-                  {phongHienThi ? (
-                    <span className="min-w-0 [overflow-wrap:anywhere]">{phongHienThi}</span>
-                  ) : null}
-                </span>
-              ) : null}
-              {hienThiNguoiSuDung ? (
-                <span className="inline-flex min-w-0 items-start gap-1.5">
-                  <UserCheck className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-                  <span className="min-w-0 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                    {hienThiNguoiSuDung}
-                  </span>
-                </span>
-              ) : null}
-            </div>
+            ) : null}
           </div>
         </div>
 
@@ -374,7 +368,7 @@ function ChiTietMayTinhNoiDung() {
           <p
             className={cn(
               'mt-1 truncate text-sm font-semibold',
-              m.canNangCap ? 'text-[var(--warning)]' : 'text-[var(--success)]',
+              m.canNangCap ? 'text-[var(--warning)]' : 'text-[var(--text-primary)]',
             )}
           >
             {m.canNangCap ? 'Cần nâng cấp' : 'Đạt chuẩn'}
@@ -422,14 +416,9 @@ function ChiTietMayTinhNoiDung() {
                 </dl>
 
                 <div className="border-t border-[var(--border)] pt-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-xs font-medium text-[var(--text-muted)]">
-                      Hồ sơ nghiệp vụ liên kết
-                    </h3>
-                    <span className="rounded-full bg-[var(--warning-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--warning)]">
-                      Chỉ xem · Lập phiếu đang phát triển
-                    </span>
-                  </div>
+                  <h3 className="text-xs font-medium text-[var(--text-muted)]">
+                    Hồ sơ nghiệp vụ liên kết
+                  </h3>
                   <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
                     {[
                       ['Bàn giao', m.thongTinVongDoi.soBanGiao],
@@ -440,7 +429,7 @@ function ChiTietMayTinhNoiDung() {
                     ].map(([nhan, so]) => (
                       <div
                         key={String(nhan)}
-                        className="rounded-[var(--radius-4)] bg-[var(--bg-subtle)]/90 px-3 py-2.5"
+                        className="rounded-[var(--radius-4)] bg-[var(--bg-inset)] px-3 py-2.5"
                       >
                         <p className="text-xs text-[var(--text-muted)]">{nhan}</p>
                         <p className="mt-0.5 text-base font-semibold tabular-nums text-[var(--text-primary)]">
@@ -468,9 +457,9 @@ function ChiTietMayTinhNoiDung() {
                     {m.lichSuTrangThai.map((ls) => (
                       <div
                         key={ls.id}
-                        className="rounded-[var(--radius-4)] bg-[var(--bg-subtle)]/90 p-3.5"
+                        className="rounded-[var(--radius-4)] bg-[var(--bg-inset)] p-3.5"
                       >
-                        <p className="text-xs font-medium tabular-nums text-[var(--primary)]">
+                        <p className="text-xs font-medium tabular-nums text-[var(--text-secondary)]">
                           {dinhDangNgayGio(ls.thoiGian)}
                         </p>
                         <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">

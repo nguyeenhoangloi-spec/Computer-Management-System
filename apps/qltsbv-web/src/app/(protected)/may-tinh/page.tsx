@@ -407,8 +407,8 @@ function DanhSachMayTinhNoiDung() {
           className={cn(
             'khong-in inline-flex items-center gap-1 font-semibold transition-[color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer',
             dangSapXep
-              ? 'text-[var(--primary)]'
-              : 'text-[var(--text-primary)] hover:text-[var(--primary)]',
+              ? 'text-[var(--text-primary)]'
+              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
           )}
         >
           <span>{nhan}</span>
@@ -461,7 +461,7 @@ function DanhSachMayTinhNoiDung() {
           <Link
             href={`/may-tinh/${row.original.id}`}
             title={row.original.maTaiSan}
-            className="block max-w-[165px] truncate font-mono text-xs font-semibold text-[var(--primary)] hover:underline"
+            className="block max-w-[165px] truncate font-mono text-xs font-semibold text-[var(--text-primary)] hover:underline"
           >
             {row.original.maTaiSan}
           </Link>
@@ -829,16 +829,16 @@ function DanhSachMayTinhNoiDung() {
       {/* Tiêu đề trang in chuẩn báo cáo, chỉ hiển thị khi in */}
       <div className="chi-hien-khi-in tieu-de-in">
         <div className="flex items-baseline justify-between gap-4">
-          <h1 className="text-base font-bold uppercase tracking-tight text-[#111827]">
+          <h1 className="text-base font-bold uppercase tracking-tight text-[var(--text-primary)]">
             Danh sách máy tính — QLTSBV
           </h1>
-          <span className="text-xs font-medium tabular-nums text-[#374151]">
+          <span className="text-xs font-medium tabular-nums text-[var(--text-primary)]">
             Trang {listQuery.data?.trang ?? trang}/{listQuery.data?.tongTrang ?? 1} · Hiển thị{' '}
             {dinhDangSo(danhSach.length)} / {dinhDangSo(listQuery.data?.tongSo ?? 0)} máy tính
           </span>
         </div>
         {boLocTomTatIn.length > 0 ? (
-          <p className="mt-1 text-xs text-[#374151]">
+          <p className="mt-1 text-xs text-[var(--text-primary)]">
             Bộ lọc: {boLocTomTatIn.join(' · ')}
           </p>
         ) : null}
@@ -1153,7 +1153,7 @@ function DanhSachMayTinhNoiDung() {
                     <button
                       type="button"
                       onClick={datLaiBoLocNangCao}
-                      className="text-xs font-medium text-[var(--primary)] transition-opacity hover:opacity-80 cursor-pointer"
+                      className="text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] cursor-pointer"
                     >
                       Đặt lại
                     </button>
@@ -1334,7 +1334,7 @@ function DanhSachMayTinhNoiDung() {
           </DropdownMenu>
 
           {/* Chuyen Table / Grid View */}
-          <div className="inline-flex rounded-full bg-[var(--bg-subtle)] p-0.5">
+          <div className="inline-flex rounded-full bg-[var(--bg-track)] p-0.5">
             <button
               type="button"
               aria-label="Hiển thị dạng bảng"
@@ -1342,7 +1342,7 @@ function DanhSachMayTinhNoiDung() {
               className={cn(
                 'rounded-full p-1.5 transition-[background-color,box-shadow,transform] duration-200 ease-[var(--ease-apple)] active:scale-95 cursor-pointer',
                 cheDoXem === 'bang'
-                  ? 'bg-[var(--bg-surface)] text-[var(--primary)] shadow-[var(--shadow-subtle)]'
+                  ? 'bg-[var(--bg-track-thumb)] text-[var(--text-primary)] shadow-[var(--shadow-track-thumb)]'
                   : 'text-[var(--text-muted)]',
               )}
             >
@@ -1355,7 +1355,7 @@ function DanhSachMayTinhNoiDung() {
               className={cn(
                 'rounded-full p-1.5 transition-[background-color,box-shadow,transform] duration-200 ease-[var(--ease-apple)] active:scale-95 cursor-pointer',
                 cheDoXem === 'luoi'
-                  ? 'bg-[var(--bg-surface)] text-[var(--primary)] shadow-[var(--shadow-subtle)]'
+                  ? 'bg-[var(--bg-track-thumb)] text-[var(--text-primary)] shadow-[var(--shadow-track-thumb)]'
                   : 'text-[var(--text-muted)]',
               )}
             >
@@ -1620,19 +1620,24 @@ function DanhSachMayTinhNoiDung() {
               <Link
                 key={item.id}
                 href={`/may-tinh/${item.id}`}
-                className="apple-store-card group relative overflow-hidden flex flex-col justify-between p-5"
+                className="apple-store-card group relative flex flex-col justify-between p-5"
               >
-                <IconChimNen
-                  tone={toneNen}
-                  className="-bottom-5 -right-3 opacity-[0.07] dark:opacity-[0.09]"
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
                 >
-                  <Monitor className="apple-icon-float h-28 w-28" strokeWidth={1.15} />
-                </IconChimNen>
+                  <IconChimNen
+                    tone={toneNen}
+                    className="-bottom-5 -right-3 opacity-[0.07] dark:opacity-[0.09]"
+                  >
+                    <Monitor className="apple-icon-float h-28 w-28" strokeWidth={1.15} />
+                  </IconChimNen>
+                </span>
                 <div className="relative z-10 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <span
                       title={item.maTaiSan}
-                      className="min-w-0 truncate font-mono text-xs font-semibold text-[var(--primary)]"
+                      className="min-w-0 truncate font-mono text-xs font-semibold text-[var(--text-primary)]"
                     >
                       {item.maTaiSan}
                     </span>

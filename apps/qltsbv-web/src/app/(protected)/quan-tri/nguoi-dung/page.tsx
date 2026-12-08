@@ -630,7 +630,7 @@ function QuanTriNguoiDungNoiDung({
         </div>
       ) : null}
 
-      <div className="relative rounded-[var(--radius-12)] border border-[var(--border)] bg-[var(--bg-surface)] p-3">
+      <div className="mac-card relative p-3">
         <Search className="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
         <Input
           data-phim-tat-tim-kiem="true"
@@ -705,7 +705,7 @@ function QuanTriNguoiDungNoiDung({
                     <DataTableRow key={u.id}>
                       <DataTableTd className="align-top min-w-[180px] max-w-[230px]">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <p className="font-mono text-xs font-semibold text-[var(--primary)] [overflow-wrap:anywhere]">
+                          <p className="font-mono text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
                             {u.tenDangNhap}
                           </p>
                           {laChinhMinh ? (
@@ -854,7 +854,7 @@ function QuanTriNguoiDungNoiDung({
                               onSelect={() => setTaiKhoanCanDoiTrangThai(u)}
                               className={
                                 u.daKhoa
-                                  ? 'text-[var(--success)] focus:text-[var(--success)]'
+                                  ? 'text-[var(--text-primary)] focus:text-[var(--text-primary)]'
                                   : 'text-[var(--error)] focus:text-[var(--error)]'
                               }
                             >

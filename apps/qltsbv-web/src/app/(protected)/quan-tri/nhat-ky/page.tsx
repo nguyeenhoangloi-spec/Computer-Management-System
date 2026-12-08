@@ -54,7 +54,7 @@ function NhatKyHoatDongNoiDung() {
         </span>
       </div>
 
-      <div className="relative rounded-[var(--radius-12)] border border-[var(--border)] bg-[var(--bg-surface)] p-3">
+      <div className="mac-card relative p-3">
         <Search className="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
         <Input
           data-phim-tat-tim-kiem="true"
@@ -125,7 +125,7 @@ function NhatKyHoatDongNoiDung() {
                           {nk.tenNguoiThucHien}
                         </p>
                       </DataTableTd>
-                      <DataTableTd className="max-w-[210px] font-mono text-xs font-medium text-[var(--primary)]">
+                      <DataTableTd className="max-w-[210px] font-mono text-xs font-medium text-[var(--text-primary)]">
                         <span className="block truncate" title={nk.hanhDong}>
                           {nk.hanhDong}
                         </span>

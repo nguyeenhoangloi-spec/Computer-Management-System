@@ -76,7 +76,7 @@ export const TabsList = React.forwardRef<
     <TabsPrimitive.List
       ref={setRefs}
       className={cn(
-        'no-scrollbar relative inline-flex max-w-full flex-nowrap items-center gap-0.5 sm:gap-1 overflow-x-auto overscroll-x-contain rounded-full bg-[var(--bg-subtle)] p-1 select-none',
+        'no-scrollbar relative inline-flex max-w-full flex-nowrap items-center gap-0.5 sm:gap-1 overflow-x-auto overscroll-x-contain rounded-full bg-[var(--bg-track)] p-1 select-none',
         className,
       )}
       {...props}
@@ -85,7 +85,7 @@ export const TabsList = React.forwardRef<
         ref={thumbRef}
         aria-hidden="true"
         style={{ opacity: 0 }}
-        className="pointer-events-none absolute left-0 top-0 bg-[var(--bg-surface)] shadow-[inset_0_0_0_1px_var(--border)] transition-[clip-path,opacity] duration-220 ease-[var(--ease-out)]"
+        className="pointer-events-none absolute left-0 top-0 bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] transition-[clip-path,opacity] duration-220 ease-[var(--ease-out)]"
       />
       {children}
     </TabsPrimitive.List>
@@ -100,7 +100,7 @@ export const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      'mac-btn-glass-press relative z-10 inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-2.5 sm:px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-200 ease-[var(--ease-apple)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-black/[0.03] dark:[@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[0.04] data-[state=active]:bg-[var(--bg-surface)] data-[state=active]:shadow-[var(--shadow-subtle)] [[data-sliding="true"]_&]:data-[state=active]:bg-transparent [[data-sliding="true"]_&]:data-[state=active]:shadow-none cursor-pointer',
+      'mac-btn-glass-press relative z-10 inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-2.5 sm:px-3.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors duration-200 ease-[var(--ease-apple)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-track-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] data-[state=active]:bg-[var(--bg-track-thumb)] data-[state=active]:text-[var(--text-primary)] data-[state=active]:shadow-[var(--shadow-track-thumb)] [[data-sliding="true"]_&]:data-[state=active]:bg-transparent [[data-sliding="true"]_&]:data-[state=active]:shadow-none cursor-pointer',
       className,
     )}
     {...props}

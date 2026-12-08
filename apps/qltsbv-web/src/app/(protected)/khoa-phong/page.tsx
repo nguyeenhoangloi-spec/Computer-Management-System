@@ -260,7 +260,7 @@ function KhoaPhongNoiDung() {
                     const tenKhoaHienThi = boGhiChuNgoac(kp.tenKhoaPhong);
                     return (
                       <DataTableRow key={kp.id}>
-                        <DataTableTd className="max-w-[170px] font-mono text-xs font-semibold text-[var(--primary)]">
+                        <DataTableTd className="max-w-[170px] font-mono text-xs font-semibold text-[var(--text-primary)]">
                           <span className="block truncate" title={kp.maKhoaPhong}>
                             {kp.maKhoaPhong}
                           </span>
@@ -293,7 +293,7 @@ function KhoaPhongNoiDung() {
                           {dinhDangSo(kp.tongMayTinh)} / {dinhDangSo(kp.tongTaiSan)}
                         </DataTableTd>
                         <DataTableTd className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
-                          <span className="text-[var(--success)]">{dinhDangSo(kp.dangSuDung)}</span> /{' '}
+                          <span className="font-medium text-[var(--text-primary)]">{dinhDangSo(kp.dangSuDung)}</span> /{' '}
                           <span className="text-[var(--warning)]">{dinhDangSo(kp.dangSuaChua)}</span> /{' '}
                           <span className="text-[var(--error)]">{dinhDangSo(kp.huHong)}</span>
                         </DataTableTd>

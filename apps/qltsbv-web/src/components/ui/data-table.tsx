@@ -97,7 +97,7 @@ export function DataTableRow({
   return (
     <tr
       className={cn(
-        'group transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]/65',
+        'group transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-inset)]',
         selected && 'bg-[var(--primary-soft)]/50',
         className,
       )}

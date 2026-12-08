@@ -8,15 +8,26 @@ import {
 import { doiMatKhauSchema, xacNhanMfaSchema } from '@qltsbv/validation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Boxes,
+  Building2,
+  Check,
+  FileSpreadsheet,
+  HardDrive,
+  IconChimNen,
   KeyRound,
+  LayoutDashboard,
+  Monitor,
   MonitorSmartphone,
+  QrCode,
   RefreshCw,
   ShieldCheck,
   Trash2,
+  Wrench,
+  type MacIconProps,
 } from '@/components/icons/qltsbv-icons';
 import { useRouter, useSearchParams } from 'next/navigation';
 import QRCode from 'qrcode';
-import { Suspense, useRef, useState } from 'react';
+import { Suspense, useMemo, useRef, useState, type ComponentType } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -43,6 +54,30 @@ interface PhienItem {
 }
 
 const TAB_HO_SO_HOP_LE = new Set(['thong-tin', 'quyen', 'mat-khau', 'mfa', 'phien']);
+
+const THU_TU_NHOM_QUYEN = [
+  'tong_quan',
+  'tai_san',
+  'may_tinh',
+  'thiet_bi_cntt',
+  'khoa_phong',
+  'van_hanh',
+  'kiem_ke',
+  'bao_cao',
+  'quan_tri',
+];
+
+const ICON_NHOM_QUYEN: Record<string, ComponentType<MacIconProps>> = {
+  tong_quan: LayoutDashboard,
+  tai_san: Boxes,
+  may_tinh: Monitor,
+  thiet_bi_cntt: HardDrive,
+  khoa_phong: Building2,
+  van_hanh: Wrench,
+  kiem_ke: QrCode,
+  bao_cao: FileSpreadsheet,
+  quan_tri: ShieldCheck,
+};
 
 function HoSoNoiDung() {
   const router = useRouter();
@@ -197,6 +232,38 @@ function HoSoNoiDung() {
     }
   }
 
+  const nhomQuyenHieuLuc = useMemo(() => {
+    const map = new Map<
+      string,
+      { nhomKey: string; tenNhom: string; items: Array<{ maQuyen: string; tenQuyen: string }> }
+    >();
+    for (const ma of nguoiDung?.quyen ?? []) {
+      const meta = layThongTinQuyen(ma);
+      const existing = map.get(meta.nhomQuyen);
+      if (existing) {
+        existing.items.push({ maQuyen: ma, tenQuyen: meta.tenQuyen });
+      } else {
+        map.set(meta.nhomQuyen, {
+          nhomKey: meta.nhomQuyen,
+          tenNhom: meta.tenNhomQuyen,
+          items: [{ maQuyen: ma, tenQuyen: meta.tenQuyen }],
+        });
+      }
+    }
+    return [...map.values()].sort((a, b) => {
+      const aLon = a.items.length >= 4 ? 1 : 0;
+      const bLon = b.items.length >= 4 ? 1 : 0;
+      if (aLon !== bLon) return bLon - aLon;
+      if (a.items.length !== b.items.length) return b.items.length - a.items.length;
+      const ia = THU_TU_NHOM_QUYEN.indexOf(a.nhomKey);
+      const ib = THU_TU_NHOM_QUYEN.indexOf(b.nhomKey);
+      if (ia === -1 && ib === -1) return a.tenNhom.localeCompare(b.tenNhom, 'vi');
+      if (ia === -1) return 1;
+      if (ib === -1) return -1;
+      return ia - ib;
+    });
+  }, [nguoiDung?.quyen]);
+
   if (!nguoiDung) return null;
 
   return (
@@ -262,67 +329,82 @@ function HoSoNoiDung() {
         </TabsContent>
 
         <TabsContent value="quyen">
-          <div className="mac-card p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                  Phân quyền hiệu lực của tài khoản
-                </h2>
-                <p className="text-xs text-[var(--text-secondary)]">
-                  Phạm vi dữ liệu:{' '}
-                  <strong className="font-medium text-[var(--text-primary)]">
-                    {moTaPhamVi(
-                      nguoiDung.phamViDuLieu,
-                      nguoiDung.khoaPhongPhamVi.map((k) => k.tenKhoaPhong),
-                      nguoiDung.coSoPhamVi?.map((c) => c.tenCoSo),
-                    )}
-                  </strong>
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                dangTai={dangDongBoQuyen}
-                onClick={async () => {
-                  setDangDongBoQuyen(true);
-                  try {
-                    await lamMoiQuyen();
-                    toast.success('Đã đồng bộ phân quyền mới nhất từ máy chủ.');
-                  } finally {
-                    setDangDongBoQuyen(false);
-                  }
-                }}
+          <div className="space-y-4">
+            <div className="mac-card relative overflow-hidden p-5">
+              <IconChimNen
+                tone="emerald"
+                className="-bottom-5 -right-2 opacity-[0.07] dark:opacity-[0.09]"
               >
-                <RefreshCw className="h-3.5 w-3.5" /> Đồng bộ quyền
-              </Button>
+                <KeyRound className="h-24 w-24" strokeWidth={1.15} />
+              </IconChimNen>
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                      Phân quyền tài khoản
+                    </h2>
+                    <span className="rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--primary)]">
+                      {dinhDangSo(nguoiDung.quyen.length)} quyền
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Phạm vi:{' '}
+                    <strong className="font-medium text-[var(--text-primary)]">
+                      {moTaPhamVi(
+                        nguoiDung.phamViDuLieu,
+                        nguoiDung.khoaPhongPhamVi.map((k) => k.tenKhoaPhong),
+                        nguoiDung.coSoPhamVi?.map((c) => c.tenCoSo),
+                      )}
+                    </strong>
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  dangTai={dangDongBoQuyen}
+                  onClick={async () => {
+                    setDangDongBoQuyen(true);
+                    try {
+                      await lamMoiQuyen();
+                      toast.success('Đã đồng bộ phân quyền mới nhất.');
+                    } finally {
+                      setDangDongBoQuyen(false);
+                    }
+                  }}
+                >
+                  <RefreshCw className="h-3.5 w-3.5" /> Đồng bộ quyền
+                </Button>
+              </div>
             </div>
 
             {nguoiDung.quyenRieng.length > 0 ? (
-              <div className="rounded-[var(--radius-8)] bg-[var(--bg-subtle)] p-3.5 space-y-2">
-                <p className="text-xs font-semibold text-[var(--text-primary)]">
-                  Điều chỉnh quyền riêng cho tài khoản ({dinhDangSo(nguoiDung.quyenRieng.length)})
-                </p>
+              <div className="mac-card p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                    Điều chỉnh riêng
+                  </h3>
+                  <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium tabular-nums text-[var(--text-secondary)]">
+                    {dinhDangSo(nguoiDung.quyenRieng.length)}
+                  </span>
+                </div>
                 <div className="space-y-1.5">
                   {nguoiDung.quyenRieng.map((qr) => (
                     <div
                       key={qr.quyenId}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-4)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-xs"
                     >
                       <div className="min-w-0 [overflow-wrap:anywhere]">
-                        <span className="font-mono font-semibold text-[var(--primary)]">
-                          {qr.maQuyen}
-                        </span>
-                        <span className="ml-2 text-[var(--text-primary)]">{qr.tenQuyen}</span>
+                        <p className="font-medium text-[var(--text-primary)]">{qr.tenQuyen}</p>
                         {qr.lyDo ? (
-                          <p className="text-[var(--text-muted)]">Lý do: {qr.lyDo}</p>
+                          <p className="mt-0.5 text-[var(--text-muted)]">{qr.lyDo}</p>
                         ) : null}
                       </div>
                       <span
                         className={
                           qr.cheDo === CHE_DO_QUYEN_RIENG.CAP_THEM
-                            ? 'rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 font-medium text-[var(--success)]'
-                            : 'rounded-full bg-[var(--error-soft)] px-2.5 py-0.5 font-medium text-[var(--error)]'
+                            ? 'shrink-0 rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 font-medium text-[var(--success)]'
+                            : 'shrink-0 rounded-full bg-[var(--error-soft)] px-2.5 py-0.5 font-medium text-[var(--error)]'
                         }
                       >
                         {qr.cheDo === CHE_DO_QUYEN_RIENG.CAP_THEM ? '+ Cấp thêm' : '− Đã thu hồi'}
@@ -333,27 +415,66 @@ function HoSoNoiDung() {
               </div>
             ) : null}
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {nguoiDung.quyen.length === 0 ? (
-                <p className="col-span-2 text-xs text-[var(--text-muted)]">
-                  Tài khoản hiện chưa được cấp quyền nghiệp vụ nào. Vui lòng liên hệ Phòng CNTT.
-                </p>
-              ) : (
-                nguoiDung.quyen.map((ma) => {
-                  const meta = layThongTinQuyen(ma);
+            {nhomQuyenHieuLuc.length === 0 ? (
+              <EmptyState
+                tieuDe="Chưa được cấp quyền"
+                moTa="Liên hệ Phòng CNTT để được cấp quyền truy cập nghiệp vụ."
+              />
+            ) : (
+              <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
+                {nhomQuyenHieuLuc.map((nhom) => {
+                  const GroupIcon = ICON_NHOM_QUYEN[nhom.nhomKey] ?? KeyRound;
+                  const laNhomLon = nhom.items.length >= 4;
                   return (
-                    <div
-                      key={ma}
-                      className="rounded-[var(--radius-6)] border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-2 text-xs"
+                    <section
+                      key={nhom.nhomKey}
+                      aria-label={nhom.tenNhom}
+                      className={
+                        laNhomLon
+                          ? 'mac-card relative overflow-hidden p-4 sm:p-5 space-y-3 md:col-span-2'
+                          : 'mac-card relative overflow-hidden p-4 sm:p-5 space-y-3'
+                      }
                     >
-                      <p className="font-mono font-semibold text-[var(--primary)]">{ma}</p>
-                      <p className="mt-0.5 text-[var(--text-primary)]">{meta.tenQuyen}</p>
-                      <p className="text-[var(--text-muted)]">Nhóm: {meta.tenNhomQuyen}</p>
-                    </div>
+                      <IconChimNen
+                        tone="emerald"
+                        className="-bottom-5 -right-3 opacity-[0.06] dark:opacity-[0.08]"
+                      >
+                        <GroupIcon className="h-24 w-24" strokeWidth={1.15} />
+                      </IconChimNen>
+                      <div className="relative z-10 flex items-center justify-between gap-2">
+                        <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                          {nhom.tenNhom}
+                        </h3>
+                        <span className="shrink-0 rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium tabular-nums text-[var(--text-secondary)]">
+                          {dinhDangSo(nhom.items.length)}
+                        </span>
+                      </div>
+                      <ul
+                        className={
+                          laNhomLon
+                            ? 'relative z-10 grid grid-cols-1 gap-1.5 sm:grid-cols-2'
+                            : 'relative z-10 space-y-1.5'
+                        }
+                      >
+                        {nhom.items.map((item) => (
+                          <li
+                            key={item.maQuyen}
+                            className="flex items-start gap-2 rounded-[var(--radius-4)] bg-[var(--bg-inset)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                          >
+                            <Check
+                              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]"
+                              strokeWidth={2.2}
+                              aria-hidden="true"
+                            />
+                            <span className="leading-snug">{item.tenQuyen}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
                   );
-                })
-              )}
-            </div>
+                })}
+              </div>
+            )}
           </div>
         </TabsContent>
 
@@ -411,18 +532,21 @@ function HoSoNoiDung() {
         </TabsContent>
 
         <TabsContent value="mfa">
-          <div className="mac-card p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex min-w-0 items-start gap-3">
-                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[var(--primary)]" />
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold">
-                    Trạng thái MFA/TOTP: {nguoiDung.mfaDaBat ? 'Đang bật' : 'Chưa bật'}
-                  </p>
-                  <p className="text-xs text-[var(--text-secondary)]">
-                    Bảo vệ bổ sung bằng mã TOTP 6 chữ số (Google Authenticator / Microsoft Authenticator).
-                  </p>
-                </div>
+          <div className="mac-card relative overflow-hidden p-5 space-y-4">
+            <IconChimNen
+              tone="emerald"
+              className="-bottom-5 -right-2 opacity-[0.07] dark:opacity-[0.09]"
+            >
+              <ShieldCheck className="h-24 w-24" strokeWidth={1.15} />
+            </IconChimNen>
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">
+                  Trạng thái MFA/TOTP: {nguoiDung.mfaDaBat ? 'Đang bật' : 'Chưa bật'}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  Bảo vệ bổ sung bằng mã TOTP 6 chữ số (Google Authenticator / Microsoft Authenticator).
+                </p>
               </div>
               {!nguoiDung.mfaDaBat && !mfaSetup ? (
                 <Button type="button" dangTai={dangThietLapMfa} onClick={batDauThietLapMfa}>
@@ -432,7 +556,7 @@ function HoSoNoiDung() {
             </div>
 
             {mfaSetup ? (
-              <div className="flex flex-col gap-4 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center">
+              <div className="relative z-10 flex flex-col gap-4 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={mfaSetup.qrDataUrl}
@@ -474,7 +598,7 @@ function HoSoNoiDung() {
                 onSubmit={(e) => {
                   void mfaForm.handleSubmit(xacNhanMfa)(e);
                 }}
-                className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-4"
+                className="relative z-10 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-4"
               >
                 <Input
                   kieuNhap="chu-so"
@@ -509,43 +633,46 @@ function HoSoNoiDung() {
               (phienQuery.data ?? []).map((p) => (
                 <div
                   key={p.id}
-                  className="mac-card flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
+                  className="mac-card relative overflow-hidden flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
                 >
-                  <div className="flex min-w-0 items-start gap-3">
-                    <MonitorSmartphone className="mt-0.5 h-5 w-5 shrink-0 text-[var(--primary)]" />
-                    <div className="min-w-0 space-y-1 text-xs">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="min-w-0 font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                          {p.laPhienHienTai ? 'Phiên hiện tại' : 'Phiên khác'} · IP:{' '}
-                          <span className="font-mono [overflow-wrap:anywhere]">{p.diaChiIp ?? '—'}</span>
-                        </p>
-                        <span
-                          className={
-                            p.ghiNho
-                              ? 'shrink-0 whitespace-nowrap rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-medium text-[var(--primary)]'
-                              : 'shrink-0 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]'
-                          }
-                        >
-                          {p.ghiNho ? 'Ghi nhớ · 30 ngày' : 'Phiên tạm'}
-                        </span>
-                      </div>
-                      <p
-                        title={p.userAgent ?? 'Trình duyệt nội bộ'}
-                        className="text-[var(--text-secondary)] line-clamp-1"
+                  <IconChimNen
+                    tone={p.laPhienHienTai ? 'emerald' : 'neutral'}
+                    className="-bottom-5 -right-2 opacity-[0.07] dark:opacity-[0.09]"
+                  >
+                    <MonitorSmartphone className="h-24 w-24" strokeWidth={1.15} />
+                  </IconChimNen>
+                  <div className="relative z-10 min-w-0 space-y-1 text-xs">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="min-w-0 font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                        {p.laPhienHienTai ? 'Phiên hiện tại' : 'Phiên khác'} · IP:{' '}
+                        <span className="font-mono [overflow-wrap:anywhere]">{p.diaChiIp ?? '—'}</span>
+                      </p>
+                      <span
+                        className={
+                          p.ghiNho
+                            ? 'shrink-0 whitespace-nowrap rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-medium text-[var(--primary)]'
+                            : 'shrink-0 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]'
+                        }
                       >
-                        {p.userAgent ?? 'Trình duyệt nội bộ'}
-                      </p>
-                      <p className="tabular-nums text-[var(--text-muted)]">
-                        Hoạt động gần nhất: {dinhDangNgayGio(p.lanDungCuoi)} · Hết hạn:{' '}
-                        {dinhDangNgayGio(p.hetHanLuc)}
-                      </p>
+                        {p.ghiNho ? 'Ghi nhớ · 30 ngày' : 'Phiên tạm'}
+                      </span>
                     </div>
+                    <p
+                      title={p.userAgent ?? 'Trình duyệt nội bộ'}
+                      className="text-[var(--text-secondary)] line-clamp-1"
+                    >
+                      {p.userAgent ?? 'Trình duyệt nội bộ'}
+                    </p>
+                    <p className="tabular-nums text-[var(--text-muted)]">
+                      Hoạt động gần nhất: {dinhDangNgayGio(p.lanDungCuoi)} · Hết hạn:{' '}
+                      {dinhDangNgayGio(p.hetHanLuc)}
+                    </p>
                   </div>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="shrink-0 self-start sm:self-center"
+                    className="relative z-10 shrink-0 self-start sm:self-center"
                     disabled={thuHoiMutation.isPending}
                     onClick={() => setPhienCanThuHoi(p)}
                   >

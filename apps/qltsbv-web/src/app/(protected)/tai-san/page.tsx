@@ -157,7 +157,7 @@ function TatCaTaiSanNoiDung() {
                     : '—';
                   return (
                     <DataTableRow key={ts.id}>
-                      <DataTableTd className="max-w-[180px] font-mono text-xs font-semibold text-[var(--primary)]">
+                      <DataTableTd className="max-w-[180px] font-mono text-xs font-semibold text-[var(--text-primary)]">
                         <span className="block truncate" title={ts.maTaiSan}>
                           {ts.maTaiSan}
                         </span>

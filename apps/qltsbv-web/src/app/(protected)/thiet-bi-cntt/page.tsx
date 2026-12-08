@@ -453,12 +453,17 @@ function TrangThietBiCnttNoiDung() {
           onClick={() => setTinhTrang('')}
           aria-pressed={tinhTrang === ''}
           aria-label="Hiển thị tất cả danh mục thiết bị"
-          className={cn(
-            'apple-store-card flex flex-col justify-between px-4 py-3.5 text-left cursor-pointer',
-            tinhTrang === '' && 'ring-2 ring-[var(--primary)]/50',
-          )}
+          className="apple-store-card flex flex-col justify-between px-4 py-3.5 text-left cursor-pointer"
         >
-          <span className="text-xs font-medium text-[var(--text-secondary)]">Danh mục</span>
+          <span className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--text-secondary)]">
+            <span>Danh mục</span>
+            {tinhTrang === '' ? (
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 shrink-0 rounded-full bg-[var(--primary-solid)]"
+              />
+            ) : null}
+          </span>
           <p className="mt-1.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums">
             {thongKe ? dinhDangSo(thongKe.tongDanhMuc) : '—'}
           </p>
@@ -469,13 +474,16 @@ function TrangThietBiCnttNoiDung() {
           onClick={() => setTinhTrang(tinhTrang === 'binh_thuong' ? '' : 'binh_thuong')}
           aria-pressed={tinhTrang === 'binh_thuong'}
           aria-label="Lọc mục đủ số lượng và hoạt động tốt"
-          className={cn(
-            'apple-store-card flex flex-col justify-between px-4 py-3.5 text-left cursor-pointer',
-            tinhTrang === 'binh_thuong' && 'ring-2 ring-[var(--success)]/60',
-          )}
+          className="apple-store-card flex flex-col justify-between px-4 py-3.5 text-left cursor-pointer"
         >
-          <span className="text-xs font-medium text-[var(--text-secondary)]">
-            Thực tế / Bàn giao
+          <span className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--text-secondary)]">
+            <span>Thực tế / Bàn giao</span>
+            {tinhTrang === 'binh_thuong' ? (
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 shrink-0 rounded-full bg-[var(--success)]"
+              />
+            ) : null}
           </span>
           <p className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums">
             <span>{thongKe ? dinhDangSo(thongKe.tongSoLuongThucTe) : '—'}</span>
@@ -492,12 +500,17 @@ function TrangThietBiCnttNoiDung() {
           onClick={() => setTinhTrang(tinhTrang === 'hong' ? '' : 'hong')}
           aria-pressed={tinhTrang === 'hong'}
           aria-label="Lọc mục có thiết bị hư hỏng"
-          className={cn(
-            'apple-store-card flex flex-col justify-between px-4 py-3.5 text-left cursor-pointer',
-            tinhTrang === 'hong' && 'ring-2 ring-[var(--error)]/60',
-          )}
+          className="apple-store-card flex flex-col justify-between px-4 py-3.5 text-left cursor-pointer"
         >
-          <span className="text-xs font-medium text-[var(--text-secondary)]">Hư hỏng</span>
+          <span className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--text-secondary)]">
+            <span>Hư hỏng</span>
+            {tinhTrang === 'hong' ? (
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 shrink-0 rounded-full bg-[var(--error)]"
+              />
+            ) : null}
+          </span>
           <div className="mt-1.5 flex items-baseline gap-2">
             <p
               className={cn(
@@ -522,13 +535,16 @@ function TrangThietBiCnttNoiDung() {
           onClick={() => setTinhTrang(tinhTrang === 'chenh_lech' ? '' : 'chenh_lech')}
           aria-pressed={tinhTrang === 'chenh_lech'}
           aria-label="Lọc mục lệch số lượng hoặc chưa kiểm kê"
-          className={cn(
-            'apple-store-card flex flex-col justify-between px-4 py-3.5 text-left cursor-pointer',
-            tinhTrang === 'chenh_lech' && 'ring-2 ring-[var(--warning)]/60',
-          )}
+          className="apple-store-card flex flex-col justify-between px-4 py-3.5 text-left cursor-pointer"
         >
-          <span className="text-xs font-medium text-[var(--text-secondary)]">
-            Lệch SL / chưa KK
+          <span className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--text-secondary)]">
+            <span>Lệch SL / chưa KK</span>
+            {tinhTrang === 'chenh_lech' ? (
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 shrink-0 rounded-full bg-[var(--warning)]"
+              />
+            ) : null}
           </span>
           <p
             className={cn(
@@ -570,7 +586,7 @@ function TrangThietBiCnttNoiDung() {
               }
               placeholder="Tìm thiết bị, model, hãng, ghi chú..."
               aria-label="Tìm kiếm thiết bị Phòng CNTT"
-              className="h-9 w-full rounded-full bg-[var(--bg-control)] pl-9 pr-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-[box-shadow,background-color] duration-200 ease-[var(--ease-apple)] hover:bg-[var(--bg-control-hover)] focus-visible:bg-[var(--bg-control-focus)] focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ring-focus)]"
+              className="h-9 w-full rounded-full bg-[var(--bg-control)] pl-9 pr-9 text-sm text-[var(--text-primary)] shadow-[var(--shadow-control)] placeholder:text-[var(--text-placeholder)] transition-[box-shadow,background-color] duration-200 ease-[var(--ease-apple)] hover:bg-[var(--bg-control-hover)] focus-visible:bg-[var(--bg-control-focus)] focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ring-focus)]"
             />
             {timKiemInput ? (
               <button
@@ -917,7 +933,7 @@ function TrangThietBiCnttNoiDung() {
                   </div>
 
                   {item.ghiChu ? (
-                    <p className="rounded-[var(--radius-6)] bg-[var(--bg-subtle)]/70 px-3 py-2 text-xs leading-relaxed text-[var(--text-secondary)] whitespace-pre-line [overflow-wrap:anywhere]">
+                    <p className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] px-3 py-2 text-xs leading-relaxed text-[var(--text-secondary)] whitespace-pre-line [overflow-wrap:anywhere]">
                       {item.ghiChu}
                     </p>
                   ) : null}
@@ -1208,7 +1224,7 @@ function TrangThietBiCnttNoiDung() {
 
               <div className="flex flex-col items-center justify-center gap-2 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-4 py-6 text-center">
                 <FileSpreadsheet
-                  className="h-7 w-7 text-[var(--primary)]"
+                  className="h-7 w-7 text-[var(--text-secondary)]"
                   aria-hidden="true"
                 />
                 {tepNhap ? (

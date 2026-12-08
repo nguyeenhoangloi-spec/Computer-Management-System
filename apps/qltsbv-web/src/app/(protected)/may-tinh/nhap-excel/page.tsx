@@ -139,7 +139,7 @@ function NhapExcelMayTinhNoiDung() {
       <div className="rounded-[var(--radius-12)] border border-[var(--border)] bg-[var(--bg-surface)] p-5 space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <label className="flex flex-1 cursor-pointer items-center gap-3 rounded-[var(--radius-6)] border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 py-3 text-xs">
-            <FileSpreadsheet className="h-5 w-5 text-[var(--primary)]" />
+            <FileSpreadsheet className="h-5 w-5 text-[var(--text-primary)]" />
             <span className="truncate font-medium">
               {file ? `${file.name} (${Math.round(file.size / 1024)} KB)` : 'Chọn tệp .xlsx (≤ 10MB, 2.000 dòng)'}
             </span>
@@ -173,7 +173,7 @@ function NhapExcelMayTinhNoiDung() {
               </div>
               <div className="rounded-[var(--radius-6)] border border-[var(--border)] p-3">
                 <p className="text-[var(--text-muted)]">Hợp lệ</p>
-                <p className="font-mono text-lg font-bold text-[var(--success)]">
+                <p className="font-mono text-lg font-bold text-[var(--text-primary)]">
                   {ketQuaKiemTra.soDongHopLe}
                 </p>
               </div>
@@ -191,7 +191,7 @@ function NhapExcelMayTinhNoiDung() {
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-[var(--radius-8)] bg-[var(--bg-subtle)]/40">
+            <div className="overflow-hidden rounded-[var(--radius-8)] bg-[var(--bg-inset)]">
               <DataTableScroll className="max-h-80 min-h-0">
                 <DataTable>
                   <DataTableHead>
@@ -231,7 +231,7 @@ function NhapExcelMayTinhNoiDung() {
                           ) : row.trungTrongDb ? (
                             <span className="text-[var(--warning)]">{row.canhBao.join('; ')}</span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[var(--success)]">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 font-medium text-[var(--success)]">
                               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> Hợp lệ
                             </span>
                           )}

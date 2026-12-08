@@ -8,10 +8,11 @@ import { cn } from '@/lib/utils';
 export type TableActionTone = 'primary' | 'neutral' | 'danger' | 'muted';
 
 const TONE_CLASSES: Record<TableActionTone, string> = {
+  // Keep table row action icons monochrome neutral (no colored icons or hover color shift)
   primary:
-    'text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] data-[state=open]:bg-[var(--primary-soft)]',
+    'text-[var(--text-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] data-[state=open]:bg-[var(--bg-subtle)]',
   neutral:
-    'text-[var(--text-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] data-[state=open]:bg-[var(--bg-subtle)] data-[state=open]:text-[var(--text-primary)]',
+    'text-[var(--text-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] data-[state=open]:bg-[var(--bg-subtle)]',
   danger:
     'text-[var(--text-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--error)] data-[state=open]:bg-[var(--error-soft)] data-[state=open]:text-[var(--error)]',
   muted:

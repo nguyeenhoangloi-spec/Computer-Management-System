@@ -53,7 +53,7 @@ DropdownMenuItem.displayName = 'DropdownMenuItem';
 export function DropdownMenuSeparator({ className }: { className?: string }) {
   return (
     <DropdownMenuPrimitive.Separator
-      className={cn('my-1.5 mx-2 h-px bg-black/[0.045] dark:bg-white/[0.07]', className)}
+      className={cn('my-1.5 mx-2 h-px bg-[var(--border)]', className)}
     />
   );
 }

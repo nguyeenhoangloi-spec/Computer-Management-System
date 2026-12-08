@@ -79,7 +79,7 @@ export function MacSegmentedControl<T extends string>({
       role={vaiTro}
       aria-label={nhanAria}
       className={cn(
-        'relative inline-flex max-w-full items-center rounded-full bg-[var(--bg-subtle)] p-1 select-none',
+        'relative inline-flex max-w-full items-center rounded-full bg-[var(--bg-track)] p-1 select-none',
         cuonNgang && 'no-scrollbar flex-nowrap overflow-x-auto overscroll-x-contain',
         className,
       )}
@@ -89,7 +89,7 @@ export function MacSegmentedControl<T extends string>({
         ref={thumbRef}
         aria-hidden="true"
         style={{ opacity: 0 }}
-        className="pointer-events-none absolute left-0 top-0 bg-[var(--bg-surface)] shadow-[inset_0_0_0_1px_var(--border)] transition-[clip-path,opacity] duration-220 ease-[var(--ease-out)]"
+        className="pointer-events-none absolute left-0 top-0 bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] transition-[clip-path,opacity] duration-220 ease-[var(--ease-out)]"
       />
 
       {danhSach.map((item) => {
@@ -106,11 +106,11 @@ export function MacSegmentedControl<T extends string>({
             aria-pressed={vaiTro === 'group' ? dangChon : undefined}
             onClick={() => onChange(item.giaTri)}
             className={cn(
-              'mac-btn-glass-press relative z-10 inline-flex whitespace-nowrap items-center justify-center gap-1.5 rounded-full py-1.5 text-xs text-[var(--text-primary)] cursor-pointer',
+              'mac-btn-glass-press relative z-10 inline-flex whitespace-nowrap items-center justify-center gap-1.5 rounded-full py-1.5 text-xs transition-colors duration-200 ease-[var(--ease-apple)] cursor-pointer',
               cuonNgang ? 'shrink-0 px-3 sm:px-3.5' : 'min-w-0 px-2 sm:px-3.5',
               dangChon
-                ? '[[data-sliding="true"]_&]:bg-transparent bg-[var(--bg-surface)] shadow-[var(--shadow-subtle)] [[data-sliding="true"]_&]:shadow-none'
-                : '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-black/[0.03] dark:[@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[0.04]',
+                ? 'text-[var(--text-primary)] [[data-sliding="true"]_&]:bg-transparent bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] [[data-sliding="true"]_&]:shadow-none'
+                : 'text-[var(--text-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-track-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)]',
             )}
           >
             {item.icon}

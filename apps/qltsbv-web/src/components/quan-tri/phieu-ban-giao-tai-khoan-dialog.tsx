@@ -97,7 +97,7 @@ export function PhieuBanGiaoTaiKhoanDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-3 rounded-[var(--radius-8)] border border-[var(--border)] bg-[var(--bg-subtle)]/75 p-4 text-xs">
+          <div className="space-y-3 rounded-[var(--radius-8)] border border-[var(--border)] bg-[var(--bg-inset)] p-4 text-xs">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div className="min-w-0">
               <p className="text-[var(--text-muted)]">Họ và tên</p>
@@ -107,7 +107,7 @@ export function PhieuBanGiaoTaiKhoanDialog({
             </div>
             <div className="min-w-0">
               <p className="text-[var(--text-muted)]">Tên đăng nhập</p>
-              <p className="mt-0.5 font-mono text-sm font-semibold text-[var(--primary)] select-all [overflow-wrap:anywhere]">
+              <p className="mt-0.5 font-mono text-sm font-semibold text-[var(--text-primary)] select-all [overflow-wrap:anywhere]">
                 {phieu.tenDangNhap}
               </p>
             </div>

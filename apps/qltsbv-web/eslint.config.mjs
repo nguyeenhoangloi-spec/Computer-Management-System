@@ -5,7 +5,13 @@ const eslintConfig = [
   ...nextVitals,
   ...nextTs,
   {
-    ignores: ['.next/**', 'out/**', 'node_modules/**', 'playwright-report/**'],
+    ignores: [
+      '.next/**',
+      'out/**',
+      'node_modules/**',
+      'playwright-report/**',
+      'src/components/liquid-glass/**',
+    ],
   },
 ];
 

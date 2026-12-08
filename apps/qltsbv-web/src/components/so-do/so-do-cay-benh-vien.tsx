@@ -22,6 +22,7 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 import {
+  Boxes,
   ChevronRight,
   Columns3,
   Plus,
@@ -794,7 +795,7 @@ export function SoDoCayBenhVien({
                   onChange={(e) => setTuKhoaKhoa(e.target.value)}
                   placeholder="Tìm đơn vị..."
                   aria-label="Tìm đơn vị"
-                  className="min-h-[36px] rounded-full bg-[var(--bg-surface)] pl-9 text-xs shadow-[var(--shadow-subtle)]"
+                  className="min-h-[36px] rounded-full pl-9 text-xs"
                 />
               </div>
 
@@ -810,7 +811,7 @@ export function SoDoCayBenhVien({
                     setTangIdMoi(tangHienTai?.id ?? '');
                     setMoThemKhoa(true);
                   }}
-                  className="rounded-full bg-[var(--bg-surface)] whitespace-nowrap shadow-[var(--shadow-subtle)]"
+                  className="rounded-full whitespace-nowrap"
                 >
                   <Plus className="h-3.5 w-3.5" /> Thêm đơn vị
                 </Button>
@@ -952,7 +953,7 @@ export function SoDoCayBenhVien({
                   variant="outline"
                   size="sm"
                   onClick={() => setMoThemPhong(true)}
-                  className="rounded-full bg-[var(--bg-surface)] whitespace-nowrap shadow-[var(--shadow-subtle)]"
+                  className="rounded-full whitespace-nowrap"
                 >
                   <Plus className="h-3.5 w-3.5" /> Thêm phòng
                 </Button>
@@ -1081,7 +1082,7 @@ export function SoDoCayBenhVien({
                   onKeyDown={(e) => xuLyEscOTimKiem(e, tuKhoaMay, () => setTuKhoaMay(''))}
                   placeholder="Tìm máy, IP..."
                   aria-label="Tìm máy trong đơn vị"
-                  className="min-h-[40px] sm:min-h-[34px] rounded-full bg-[var(--bg-surface)] pl-9 text-xs shadow-[var(--shadow-subtle)]"
+                  className="min-h-[40px] sm:min-h-[34px] rounded-full pl-9 text-xs"
                 />
               </div>
             </div>
@@ -1128,6 +1129,21 @@ export function SoDoCayBenhVien({
                     </div>
 
                     <div className="flex items-center gap-1.5">
+                      {!MA_KHOA_AN_TREN_MO_HINH.has(khoaHienTai.maKhoaPhong) &&
+                      phong.id !== 'chua-phan-phong' ? (
+                        <Button
+                          asChild
+                          variant="outline"
+                          size="sm"
+                          className="rounded-full bg-[var(--bg-surface)]"
+                        >
+                          <Link
+                            href={`${pathname}?cheDo=mo-hinh-3d&cap=goc-phong${khoaHienTai.thuTuTang >= 0 ? `&tang=${khoaHienTai.thuTuTang}` : ''}&khoa=${khoaHienTai.id}&phong=${phong.id}`}
+                          >
+                            <Boxes className="h-3.5 w-3.5" /> Sơ đồ phòng
+                          </Link>
+                        </Button>
+                      ) : null}
                       {coTheThemMay && phong.id !== 'chua-phan-phong' ? (
                         <Button
                           type="button"
@@ -1182,7 +1198,7 @@ export function SoDoCayBenhVien({
                           onFocus={(e) => moPopoverChoThe(mt, e.currentTarget)}
                           onBlur={datHenAnPopover}
                           className={cn(
-                            'apple-store-card group relative focus-within:ring-2 focus-within:ring-[color-mix(in_srgb,var(--primary)_45%,transparent)]',
+                            'apple-store-card group relative focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--primary)]',
                             boCucPhong === 'ngang'
                               ? 'flex min-h-[152px] flex-col items-center justify-between px-3.5 py-4 text-center'
                               : 'flex items-center justify-between gap-3 px-4 py-3',

@@ -108,7 +108,7 @@ export function layDanhSachPhimTat(phimDieuKhien: string): NhomPhimTat[] {
       muc: [
         {
           phim: [phimDieuKhien, 'K'],
-          moTa: 'Mở tìm kiếm nhanh (Spotlight) — ↑ ↓ Enter chọn',
+          moTa: 'Mở tìm kiếm nhanh — ↑ ↓ Enter chọn',
           kieuKetNoi: 'to-hop',
         },
         { phim: ['/'], moTa: 'Nhảy nhanh vào ô tìm kiếm của trang hiện tại' },

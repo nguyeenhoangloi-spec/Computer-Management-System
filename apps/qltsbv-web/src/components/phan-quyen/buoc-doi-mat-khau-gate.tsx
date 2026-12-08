@@ -201,7 +201,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                   key={tc.nhan}
                   className={cn(
                     'flex items-center gap-1.5 font-medium transition-colors duration-150',
-                    tc.dat ? 'text-[var(--success)]' : 'text-[var(--text-muted)]',
+                    tc.dat ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]',
                   )}
                 >
                   <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

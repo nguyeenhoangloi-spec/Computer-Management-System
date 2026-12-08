@@ -406,3 +406,31 @@ export interface KetQuaNhapThietBiCntt {
   boQua: number;
   loi: Array<{ soDong: number; tenThietBi: string; lyDo: string }>;
 }
+
+export type KieuBanSoDo = 'quay' | 'lanh-dao' | 'rack' | 'ban-may';
+
+export interface BoTriMayTrenSoDoItem {
+  id: string;
+  mayTinhId: string;
+  khoaPhongId: string;
+  khoaPhongKey: string;
+  toaDoX: number | null;
+  toaDoY: number | null;
+  huongQuay: number | null;
+  daThietLapHuong: boolean;
+  kieuBan: KieuBanSoDo;
+  anKhoiSoDo: boolean;
+  moTaViTri: string | null;
+  ngayCapNhat: string;
+}
+
+export interface CapNhatBoTriMaySoDoPayload {
+  khoaPhongKey: string;
+  toaDoX: number | null;
+  toaDoY: number | null;
+  huongQuay: number | null;
+  daThietLapHuong: boolean;
+  kieuBan?: KieuBanSoDo;
+  anKhoiSoDo: boolean;
+  moTaViTri?: string | null;
+}

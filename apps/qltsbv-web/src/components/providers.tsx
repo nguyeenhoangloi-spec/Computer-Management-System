@@ -4,6 +4,7 @@ import { TooltipProvider } from '@radix-ui/react-tooltip';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider, useTheme } from 'next-themes';
 import { useEffect, useState, type ReactNode } from 'react';
+import { GlobalRipple } from '@/components/ui/global-ripple';
 import { MacToaster } from '@/components/ui/mac-toaster';
 import { useGiaoDienStore } from '@/stores/giao-dien.store';
 
@@ -80,6 +81,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider delayDuration={320} skipDelayDuration={400}>
           <DongBoCheDoKinh />
+          <GlobalRipple />
           {children}
           <MacToaster />
         </TooltipProvider>

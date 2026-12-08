@@ -204,7 +204,7 @@ export function MacSelect({
                 }}
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
-                className="h-9 w-full rounded-[18px] bg-[var(--bg-subtle)] pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-[box-shadow,background-color] duration-150 ease-[var(--ease-out)] focus-visible:shadow-[inset_0_0_0_2px_var(--ring-focus)]"
+                className="h-9 w-full rounded-full bg-[var(--bg-control)] pl-8 pr-3 text-xs text-[var(--text-primary)] shadow-[var(--shadow-control)] placeholder:text-[var(--text-placeholder)] outline-none transition-[box-shadow,background-color] duration-150 ease-[var(--ease-out)] hover:bg-[var(--bg-control-hover)] focus-visible:bg-[var(--bg-control-focus)] focus-visible:shadow-[inset_0_0_0_2px_var(--ring-focus)]"
               />
             </div>
           ) : null}

@@ -274,14 +274,14 @@ function TongQuanNoiDung() {
               ? `${khoaThongKeResolved.cacTangCuaKhoa.map((t) => t.tenTang).join(', ')} · ${dinhDangSo(khoaThongKeResolved.donViThuocKhoa.length)} đơn vị`
               : `${dinhDangSo(khoaPhongId ? khoaThongKeResolved.donViThuocKhoa.length || 1 : khoaPhongList.length)} đơn vị`,
           href: taoLinkMayTinh(),
-          tone: 'text-[var(--primary)]',
+          tone: 'text-[var(--text-primary)]',
         },
         {
           nhan: 'Đang dùng',
           giaTri: dinhDangSo(data.chiSo.dangSuDung),
           moTa: `${dinhDangSo(data.chiSo.duPhong)} dự phòng`,
           href: taoLinkMayTinh({ trangThai: TRANG_THAI_TAI_SAN.DANG_SU_DUNG }),
-          tone: 'text-[var(--success)]',
+          tone: 'text-[var(--text-primary)]',
         },
         {
           nhan: 'Bảo trì · Sửa chữa',

@@ -26,25 +26,31 @@ export const NHOM_KHOA_NHIEU_TANG: readonly NhomKhoaNhieuTang[] = [
     maNhom: 'KKB',
     tenKhoa: 'Khoa Khám bệnh',
     maDonViThanhPhan: ['KKB', 'KK2', 'KK3'],
-    tuKhoaTim: ['khoa kham benh', 'kham benh', 'khu kham'],
+    tuKhoaTim: ['khoa kham benh', 'kham benh', 'khu kham', 'kham 1', 'kham 2', 'kham 3', 'khu vip', 'vip'],
   },
   {
     maNhom: 'KDU',
     tenKhoa: 'Khoa Dược',
     maDonViThanhPhan: ['QPT', 'KDU'],
-    tuKhoaTim: ['khoa duoc', 'duoc', 'phat thuoc'],
+    tuKhoaTim: ['khoa duoc', 'duoc', 'phat thuoc', 'nha thuoc', 'kho thuoc'],
   },
   {
     maNhom: 'PTCKT',
     tenKhoa: 'Phòng Tài chính - Kế toán',
     maDonViThanhPhan: ['QTHU', 'PTCKT'],
-    tuKhoaTim: ['tai chinh', 'ke toan', 'quay thu'],
+    tuKhoaTim: ['tai chinh ke toan', 'tai chinh', 'ke toan', 'tckt', 'ptckt', 'quay thu', 'thu ngan'],
   },
   {
     maNhom: 'PCSKH',
     tenKhoa: 'Phòng Chăm sóc khách hàng',
     maDonViThanhPhan: ['QHD', 'PCSKH'],
-    tuKhoaTim: ['cham soc khach hang', 'cskh', 'huong dan'],
+    tuKhoaTim: ['cham soc khach hang', 'cskh', 'pcskh', 'huong dan', 'quay huong dan'],
+  },
+  {
+    maNhom: 'PKHTH',
+    tenKhoa: 'Phòng Kế hoạch tổng hợp',
+    maDonViThanhPhan: ['QDK', 'QTN', 'PKHTH'],
+    tuKhoaTim: ['ke hoach tong hop', 'ke hoach', 'khth', 'pkhth', 'dang ky', 'quay dang ky', 'tiep nhan', 'tiep nhap'],
   },
 ];
 
@@ -113,11 +119,16 @@ export function taoTuyChonLocKhoa(
   const byMa = new Map(khoaPhongList.map((k) => [k.maKhoaPhong, k]));
 
   let coNhomNhieuTang = false;
+  const maDaGopTrongNhom = new Set<string>();
   for (const nhom of NHOM_KHOA_NHIEU_TANG) {
     const thanhPhan = nhom.maDonViThanhPhan
       .map((ma) => byMa.get(ma))
       .filter((k): k is KhoaPhongNode => Boolean(k));
     if (thanhPhan.length < 2) continue;
+
+    for (const ma of nhom.maDonViThanhPhan) {
+      maDaGopTrongNhom.add(ma);
+    }
 
     const tangSet = Array.from(new Set(thanhPhan.map((k) => layThuTuTangDonVi(k)))).sort(
       (a, b) => a - b,
@@ -134,15 +145,24 @@ export function taoTuyChonLocKhoa(
     coNhomNhieuTang = true;
   }
 
-  khoaPhongList.forEach((k, idx) => {
+  let daThemVachDonViLe = false;
+  for (const k of khoaPhongList) {
+    if (maDaGopTrongNhom.has(k.maKhoaPhong)) continue;
     const thuTu = layThuTuTangDonVi(k);
+    const nhanTang =
+      k.maKhoaPhong === 'PCNTT'
+        ? 'T1, T2'
+        : k.maKhoaPhong === 'QTM'
+          ? 'T1, T7'
+          : dinhDangNhanTangNgan(thuTu);
     options.push({
       value: k.id,
       label: boGhiChuNgoac(k.tenKhoaPhong),
-      meta: `${dinhDangNhanTangNgan(thuTu)} · ${k.tongMayTinh}`,
-      dividerBefore: idx === 0,
+      meta: `${nhanTang} · ${k.tongMayTinh}`,
+      dividerBefore: !daThemVachDonViLe,
     });
-  });
+    daThemVachDonViLe = true;
+  }
 
   return options;
 }

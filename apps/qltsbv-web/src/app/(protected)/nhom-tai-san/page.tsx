@@ -2,8 +2,17 @@
 
 import { MA_QUYEN } from '@qltsbv/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Boxes, Plus } from '@/components/icons/qltsbv-icons';
-import { useState } from 'react';
+import {
+  Boxes,
+  HardDrive,
+  IconChimNen,
+  Monitor,
+  Network,
+  Plus,
+  Printer,
+  type MacIconProps,
+} from '@/components/icons/qltsbv-icons';
+import { useState, type ComponentType } from 'react';
 import { toast } from 'sonner';
 import { BaoVeTrang, ChucNangTheoQuyen } from '@/components/phan-quyen/bao-ve-quyen';
 import { Button } from '@/components/ui/button';
@@ -27,6 +36,18 @@ interface NhomTaiSanItem {
   moTa: string | null;
   laMayTinh: boolean;
   _count: { taiSan: number };
+}
+
+const ICON_THEO_MA_NHOM: Record<string, ComponentType<MacIconProps>> = {
+  MAY_CHU: HardDrive,
+  MAY_IN: Printer,
+  MAY_TINH: Monitor,
+  THIET_BI_MANG: Network,
+};
+
+function layIconNhomTaiSan(item: NhomTaiSanItem): ComponentType<MacIconProps> {
+  if (ICON_THEO_MA_NHOM[item.maNhom]) return ICON_THEO_MA_NHOM[item.maNhom];
+  return item.laMayTinh ? Monitor : Boxes;
 }
 
 function NhomTaiSanNoiDung() {
@@ -95,31 +116,39 @@ function NhomTaiSanNoiDung() {
         />
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {(query.data ?? []).map((g) => (
-            <div
-              key={g.id}
-              className="mac-card min-w-0 overflow-hidden p-4 space-y-2"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <span
-                  title={g.maNhom}
-                  className="min-w-0 font-mono text-xs font-semibold text-[var(--primary)] [overflow-wrap:anywhere]"
+          {(query.data ?? []).map((g) => {
+            const GroupIcon = layIconNhomTaiSan(g);
+            return (
+              <div
+                key={g.id}
+                className="mac-card relative min-w-0 overflow-hidden p-4 space-y-2"
+              >
+                <IconChimNen
+                  tone="emerald"
+                  className="-bottom-5 -right-3 opacity-[0.07] dark:opacity-[0.09]"
                 >
-                  {g.maNhom}
-                </span>
-                <span className="shrink-0 whitespace-nowrap font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-                  {dinhDangSo(g._count.taiSan)} tài sản
-                </span>
+                  <GroupIcon className="h-24 w-24" strokeWidth={1.15} />
+                </IconChimNen>
+                <div className="relative z-10 flex items-start justify-between gap-2">
+                  <span
+                    title={g.maNhom}
+                    className="min-w-0 font-mono text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                  >
+                    {g.maNhom}
+                  </span>
+                  <span className="shrink-0 whitespace-nowrap font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+                    {dinhDangSo(g._count.taiSan)} tài sản
+                  </span>
+                </div>
+                <p className="relative z-10 text-sm font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                  {g.tenNhom}
+                </p>
+                <p className="relative z-10 text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+                  {g.moTa ?? 'Nhóm tài sản chuẩn hệ thống'}
+                </p>
               </div>
-              <p className="flex items-start gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                <Boxes className="mt-0.5 h-4 w-4 shrink-0 text-[var(--primary)]" />
-                <span className="min-w-0 [overflow-wrap:anywhere]">{g.tenNhom}</span>
-              </p>
-              <p className="text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]">
-                {g.moTa ?? 'Nhóm tài sản chuẩn hệ thống'}
-              </p>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

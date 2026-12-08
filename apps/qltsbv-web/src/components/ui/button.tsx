@@ -58,9 +58,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref,
   ) => {
     const Comp = asChild ? Slot : 'button';
+    const isSolidTone = !variant || variant === 'primary' || variant === 'destructive';
     return (
       <Comp
         ref={ref}
+        data-ripple-tone={isSolidTone ? 'solid' : undefined}
         className={cn(buttonVariants({ variant, size, className }))}
         disabled={disabled || dangTai}
         aria-busy={dangTai || undefined}

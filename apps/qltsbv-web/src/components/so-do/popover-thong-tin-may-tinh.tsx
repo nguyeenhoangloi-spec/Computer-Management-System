@@ -184,7 +184,7 @@ export function PopoverThongTinMayTinh({
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <span className="block font-mono text-xs font-semibold text-[var(--primary)]">
+            <span className="block font-mono text-xs font-semibold text-[var(--text-primary)]">
               {mayTinh.maTaiSan}
             </span>
             <h3 className="mt-0.5 truncate text-[15px] font-semibold leading-snug">
@@ -194,7 +194,7 @@ export function PopoverThongTinMayTinh({
           <StatusBadge trangThai={mayTinh.trangThai} />
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-[var(--radius-4)] bg-[var(--bg-surface)]/70 px-3.5 py-3 dark:bg-white/[0.06]">
+        <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-[var(--radius-4)] bg-[var(--bg-inset)] px-3.5 py-3">
           <div className="min-w-0">
             <span className="block text-xs text-[var(--text-muted)]">Hệ điều hành</span>
             <span className="mt-0.5 block truncate text-[13px] font-medium text-[var(--text-primary)]">
@@ -258,7 +258,7 @@ export function PopoverThongTinMayTinh({
             huong="tien"
             href={`/may-tinh/${mayTinh.id}`}
             nhan="Xem chi tiết máy tính"
-            variant="primary"
+            variant="subtle"
             size="sm"
             tooltipSide="left"
             className="ml-auto"

@@ -13,9 +13,16 @@ import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { layDanhSachPhimTat, useLaMacOs } from '@/lib/keyboard-shortcuts';
 import { cn } from '@/lib/utils';
 
-function KeyCap({ nhan }: { nhan: string }) {
+function KeyCap({ nhan, nen = 'surface' }: { nhan: string; nen?: 'surface' | 'subtle' }) {
   return (
-    <kbd className="inline-flex min-w-[24px] items-center justify-center rounded-[7px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-xs font-semibold leading-none text-[var(--text-primary)] shadow-[0_1px_0_var(--border)]">
+    <kbd
+      className={cn(
+        'inline-flex min-w-[24px] items-center justify-center rounded-full px-2 py-0.5 font-mono text-xs font-semibold leading-none text-[var(--text-primary)]',
+        nen === 'subtle'
+          ? 'bg-[var(--bg-subtle)]'
+          : 'bg-[var(--bg-surface)] shadow-[0_1px_2px_rgba(0,0,0,0.08)]',
+      )}
+    >
       {nhan}
     </kbd>
   );
@@ -42,7 +49,7 @@ export function BangPhimTatDialog({
       <DialogContent khongHieuUng className="khong-in max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Keyboard className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
+            <Keyboard className="h-4 w-4 text-[var(--text-primary)]" aria-hidden="true" />
             Phím tắt bàn phím
           </DialogTitle>
           <DialogDescription>
@@ -110,10 +117,10 @@ export function BangPhimTatDialog({
 
         <p className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3 text-xs text-[var(--text-muted)]">
           <span>
-            Nhấn <KeyCap nhan="?" /> bất cứ lúc nào để mở lại bảng này.
+            Nhấn <KeyCap nhan="?" nen="subtle" /> bất cứ lúc nào để mở lại bảng này.
           </span>
           <span>
-            Nhấn <KeyCap nhan="Esc" /> để đóng.
+            Nhấn <KeyCap nhan="Esc" nen="subtle" /> để đóng.
           </span>
         </p>
       </DialogContent>

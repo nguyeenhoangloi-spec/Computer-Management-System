@@ -504,6 +504,13 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
           { viTri: 'Kiosk bốc số', hostname: 'CNTT-KIOSKBS', os: 'WIN11_HOME', mainboard: MB_H510_E, loaiMay: LoaiMayTinh.MINI_PC },
         ],
       },
+      {
+        maSuffix: 'PHOP2',
+        tenPhong: 'Phòng họp Tầng 2',
+        may: [
+          { viTri: 'Màn hình trình chiếu Phòng họp Tầng 2', hostname: 'CNTT-PHOP2', os: 'WIN10_PRO', mainboard: MB_H610_E, cpu: 'Intel Core i5-10400 @ 2.90GHz' },
+        ],
+      },
     ],
   },
   {

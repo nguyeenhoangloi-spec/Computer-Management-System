@@ -253,7 +253,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-xs font-semibold text-[var(--primary)] [overflow-wrap:anywhere]">
+                      <span className="font-mono text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
                         {p.maQuyen}
                       </span>
                       <span
@@ -295,7 +295,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                         'rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer',
                         trangThai === CHE_DO_QUYEN_RIENG.CAP_THEM
                           ? 'bg-[var(--success)] text-white shadow-[var(--shadow-subtle)]'
-                          : 'text-[var(--text-secondary)] hover:text-[var(--success)]',
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                       )}
                     >
                       + Cấp thêm

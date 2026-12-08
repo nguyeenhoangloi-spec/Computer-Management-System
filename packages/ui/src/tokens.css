@@ -5,22 +5,34 @@
 
 :root {
   color-scheme: light;
-  /* Light Mode Semantic Tokens — Chuẩn macOS Neutral */
-  --bg-canvas: #f5f5f7;
+  /* Light Mode Semantic Tokens — Chuẩn macOS Neutral không viền (tách lớp thuần túy bằng sắc độ & bóng mềm) */
+  --bg-canvas: #f0f1f4;
   --bg-surface: #ffffff;
-  --bg-surface-hover: #ffffff;
-  --bg-surface-elevated: #f8f8fa;
-  --bg-subtle: #ebebed;
-  --bg-subtle-hover: #e2e2e5;
+  --bg-surface-hover: #fafafc;
+  --bg-surface-elevated: #f6f7f9;
+  --bg-inset: #eff0f4;
+  --bg-inset-hover: #e6e7ed;
+  --bg-subtle: #ebedf2;
+  --bg-subtle-hover: #e1e4eb;
+  --bg-track: #e6e8ee;
+  --bg-track-hover: rgba(0, 0, 0, 0.045);
+  --bg-track-thumb: #ffffff;
   --bg-control: #ffffff;
-  --bg-control-hover: #ebebed;
-  --bg-control-surface: var(--bg-subtle);
-  --bg-control-surface-hover: var(--bg-subtle-hover);
+  --bg-control-hover: #f9f9fb;
+  --bg-control-surface: #eff0f4;
+  --bg-control-surface-hover: #e5e7ed;
+  --bg-control-inset: #ffffff;
+  --bg-control-inset-hover: #fafafc;
+  --bg-control-inset-focus: #ffffff;
   --bg-control-focus: #ffffff;
-  --ring-focus: rgba(14, 107, 69, 0.72);
+  --ring-focus: rgba(14, 107, 69, 0.85);
   --shadow-control: var(--shadow-subtle);
-  --scrollbar-thumb: rgba(0, 0, 0, 0.16);
-  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.32);
+  --shadow-control-surface: none;
+  --shadow-control-inset: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-inset: none;
+  --shadow-track-thumb: 0 2px 6px rgba(0, 0, 0, 0.09), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --scrollbar-thumb: rgba(0, 0, 0, 0.18);
+  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.34);
 
   --primary: #0e6b45;
   --primary-hover: #09563a;
@@ -29,12 +41,13 @@
   --primary-solid-hover: #09563a;
 
   --text-primary: #1d1d1f;
-  --text-secondary: #6e6e73;
-  --text-muted: #515154;
+  --text-secondary: var(--text-primary);
+  --text-muted: var(--text-primary);
+  --text-placeholder: rgba(29, 29, 31, 0.62);
   --text-on-primary: #ffffff;
 
-  --border: rgba(0, 0, 0, 0.055);
-  --border-strong: rgba(0, 0, 0, 0.16);
+  --border: rgba(25, 28, 33, 0.075);
+  --border-strong: rgba(25, 28, 33, 0.17);
 
   --success: #1e8e3e;
   --success-soft: rgba(30, 142, 62, 0.11);
@@ -47,14 +60,14 @@
   --info: #0071e3;
   --info-soft: rgba(0, 113, 227, 0.11);
 
-  /* Vật liệu Kính trong suốt chuẩn macOS 27 (viền khúc xạ siêu mảnh, đọc rõ chữ) */
-  --glass-sidebar: rgba(255, 255, 255, 0.68);
-  --glass-toolbar: rgba(255, 255, 255, 0.68);
-  --glass-popover: rgba(255, 255, 255, 0.78);
-  --glass-modal: rgba(255, 255, 255, 0.84);
-  --glass-rim: rgba(255, 255, 255, 0.62);
-  --glass-edge: rgba(0, 0, 0, 0.055);
-  --glass-border: rgba(0, 0, 0, 0.04);
+  /* Vật liệu Kính sáng chuẩn macOS 27 (giữ nền trắng sáng sạch, tách lớp tự nhiên không viền) */
+  --glass-sidebar: rgba(255, 255, 255, 0.86);
+  --glass-toolbar: rgba(255, 255, 255, 0.86);
+  --glass-popover: rgba(255, 255, 255, 0.94);
+  --glass-modal: rgba(255, 255, 255, 0.975);
+  --glass-rim: rgba(255, 255, 255, 0.85);
+  --glass-edge: transparent;
+  --glass-border: transparent;
   --glass-blur: 36px;
   --glass-blur-popup: 42px;
 
@@ -63,7 +76,10 @@
   --ease-apple: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-apple-silk: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-apple-sheet: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-apple-store: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-apple-store: cubic-bezier(0, 0, 0.5, 1);
+  --transition-card:
+    box-shadow 0.3s var(--ease-apple-store),
+    transform 0.3s var(--ease-apple-store);
   --ease-spring: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-spring-soft: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-spring-soft: linear(
@@ -120,6 +136,12 @@
   --duration-popover: 180ms;
   --duration-modal: 220ms;
 
+  /* Telegram-style Ripple Tokens (Light — soft feathered glide) */
+  --ease-ripple: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ripple-color: color-mix(in srgb, currentColor 8.5%, transparent);
+  --ripple-on-solid: rgba(255, 255, 255, 0.2);
+  --ripple-fade-duration: 440ms;
+
   /* Concentric Radii & Spacing (outer = inner + padding) */
   --spacing-4: 4px;
   --spacing-8: 8px;
@@ -139,39 +161,49 @@
   --radius-sheet: 36px;
   --radius-pill: 9999px;
 
-  /* Layered Tonal Shadows không viền cứng — khuếch tán hào quang chuẩn Apple Store */
-  --shadow-subtle: 0 2px 10px -2px rgba(0, 0, 0, 0.045), 0 1px 2px rgba(0, 0, 0, 0.02);
-  --shadow-card: 2px 4px 12px rgba(0, 0, 0, 0.065), 0 1px 2px rgba(0, 0, 0, 0.02);
-  --shadow-apple-card: 2px 4px 12px rgba(0, 0, 0, 0.075);
-  --shadow-apple-card-hover:
-    2px 4px 16px rgba(0, 0, 0, 0.14),
-    0 18px 42px -12px rgba(0, 0, 0, 0.13);
+  /* Layered Tonal Shadows không viền — khuếch tán mềm mại chuẩn Apple Store */
+  --shadow-subtle: 0 2px 8px -2px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-card: 0 2px 12px -2px rgba(0, 0, 0, 0.065), 0 1px 3px rgba(0, 0, 0, 0.03);
+  --card-shadow-rest: 2px 4px 12px rgba(0, 0, 0, 0.08);
+  --card-shadow-hover: 2px 4px 16px rgba(0, 0, 0, 0.16);
+  --shadow-apple-card: var(--card-shadow-rest);
+  --shadow-apple-card-hover: var(--card-shadow-hover);
   --shadow-glass:
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
-    0 12px 34px -10px rgba(0, 0, 0, 0.085),
-    0 2px 6px rgba(0, 0, 0, 0.025);
+    0 12px 32px -10px rgba(0, 0, 0, 0.09),
+    0 2px 6px rgba(0, 0, 0, 0.03);
   --shadow-popover:
-    inset 0 1px 0 rgba(255, 255, 255, 0.72),
-    0 28px 64px -14px rgba(0, 0, 0, 0.18),
-    0 8px 22px -6px rgba(0, 0, 0, 0.065);
+    0 24px 56px -12px rgba(0, 0, 0, 0.17),
+    0 8px 20px -6px rgba(0, 0, 0, 0.07);
 }
 
 .dark {
   color-scheme: dark;
-  /* Dark Mode Semantic Tokens — Chuẩn macOS Neutral Dark */
+  /* Dark Mode Semantic Tokens — Chuẩn macOS Neutral Dark (thang xám phân tầng rõ ràng) */
   --bg-canvas: #0b0b0d;
   --bg-surface: #1c1c1e;
   --bg-surface-hover: #242428;
-  --bg-surface-elevated: #2c2c2e;
-  --bg-subtle: rgba(255, 255, 255, 0.065);
-  --bg-subtle-hover: rgba(255, 255, 255, 0.1);
+  --bg-surface-elevated: #252529;
+  --bg-inset: rgba(255, 255, 255, 0.045);
+  --bg-inset-hover: rgba(255, 255, 255, 0.08);
+  --bg-subtle: rgba(255, 255, 255, 0.07);
+  --bg-subtle-hover: rgba(255, 255, 255, 0.115);
+  --bg-track: rgba(255, 255, 255, 0.075);
+  --bg-track-hover: rgba(255, 255, 255, 0.06);
+  --bg-track-thumb: #2e2e33;
   --bg-control: #1c1c1e;
-  --bg-control-hover: #27272b;
-  --bg-control-surface: var(--bg-subtle);
-  --bg-control-surface-hover: var(--bg-subtle-hover);
+  --bg-control-hover: #26262a;
+  --bg-control-surface: rgba(255, 255, 255, 0.075);
+  --bg-control-surface-hover: rgba(255, 255, 255, 0.12);
+  --bg-control-inset: #18181b;
+  --bg-control-inset-hover: #222226;
+  --bg-control-inset-focus: #26262a;
   --bg-control-focus: #26262a;
-  --ring-focus: rgba(48, 194, 125, 0.78);
+  --ring-focus: rgba(48, 194, 125, 0.82);
   --shadow-control: var(--shadow-subtle);
+  --shadow-control-surface: none;
+  --shadow-control-inset: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-inset: none;
+  --shadow-track-thumb: 0 2px 6px rgba(0, 0, 0, 0.36);
   --scrollbar-thumb: rgba(255, 255, 255, 0.18);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.34);
 
@@ -184,6 +216,7 @@
   --text-primary: #f5f5f7;
   --text-secondary: #a1a1a6;
   --text-muted: #8e8e93;
+  --text-placeholder: #8e8e93;
   --text-on-primary: #ffffff;
 
   --border: rgba(255, 255, 255, 0.08);
@@ -215,13 +248,10 @@
   --shadow-card:
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     0 4px 20px -4px rgba(0, 0, 0, 0.44);
-  --shadow-apple-card:
-    inset 0 1px 0 rgba(255, 255, 255, 0.065),
-    0 4px 18px rgba(0, 0, 0, 0.42);
-  --shadow-apple-card-hover:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    0 10px 28px rgba(0, 0, 0, 0.56),
-    0 24px 56px -14px rgba(0, 0, 0, 0.72);
+  --card-shadow-rest: 2px 4px 14px rgba(0, 0, 0, 0.38);
+  --card-shadow-hover: 2px 4px 20px rgba(0, 0, 0, 0.58);
+  --shadow-apple-card: var(--card-shadow-rest);
+  --shadow-apple-card-hover: var(--card-shadow-hover);
   --shadow-glass:
     inset 0 1px 0 rgba(255, 255, 255, 0.09),
     0 16px 38px -10px rgba(0, 0, 0, 0.56),
@@ -230,6 +260,10 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.11),
     0 32px 68px -14px rgba(0, 0, 0, 0.76),
     0 8px 22px -6px rgba(0, 0, 0, 0.48);
+
+  /* Telegram-style Ripple Tokens (Dark — soft feathered glide) */
+  --ripple-color: color-mix(in srgb, currentColor 11.5%, transparent);
+  --ripple-on-solid: rgba(255, 255, 255, 0.18);
 }
 
 /* Chế độ Nền mờ đục đọc rõ tối đa */

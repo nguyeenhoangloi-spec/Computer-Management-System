@@ -191,7 +191,6 @@ export default function DangNhapPage() {
                   ? 'scale-100 opacity-100 blur-0'
                   : 'scale-75 opacity-0 blur-[2px]'
               }`}
-              strokeWidth={1.7}
               aria-hidden="true"
             />
             <Moon
@@ -200,7 +199,6 @@ export default function DangNhapPage() {
                   ? 'scale-75 opacity-0 blur-[2px]'
                   : 'scale-100 opacity-100 blur-0'
               }`}
-              strokeWidth={1.7}
               aria-hidden="true"
             />
           </span>
@@ -211,8 +209,8 @@ export default function DangNhapPage() {
         <div className="mac-glass-surface rounded-[var(--radius-sheet)] p-7 sm:p-8">
           <div className="mb-6 flex flex-col items-center text-center">
             <LogoQltsbv size="lg" className="mb-3" />
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--primary)]">
-              QLTSBV
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
+              Phòng CNTT
             </p>
             <h1 className="mt-1 text-xl font-semibold text-[var(--text-primary)]">Đăng nhập</h1>
           </div>
@@ -370,7 +368,7 @@ export default function DangNhapPage() {
                 </label>
                 <Link
                   href="/quen-mat-khau"
-                  className="inline-flex min-h-[44px] md:min-h-[32px] items-center text-xs font-medium text-[var(--primary)] hover:underline"
+                  className="inline-flex min-h-[44px] md:min-h-[32px] items-center text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] hover:underline"
                 >
                   Quên mật khẩu?
                 </Link>

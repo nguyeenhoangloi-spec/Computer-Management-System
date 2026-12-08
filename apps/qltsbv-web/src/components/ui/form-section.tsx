@@ -18,7 +18,7 @@ export function FormSection({
   return (
     <section
       className={cn(
-        'rounded-[var(--radius-8)] bg-[var(--bg-subtle)] p-4 space-y-3.5 [--bg-control:var(--bg-surface)] [--bg-control-hover:var(--bg-surface-hover)] [--bg-control-focus:var(--bg-surface)]',
+        'mac-inset p-4 space-y-3.5',
         className,
       )}
       {...props}
@@ -132,7 +132,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       <textarea
         ref={ref}
         className={cn(
-          'flex w-full rounded-[var(--radius-6)] bg-[var(--bg-control)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] shadow-[var(--shadow-control)] placeholder:text-[var(--text-muted)] transition-[box-shadow,background-color] duration-200 ease-[var(--ease-apple)] hover:bg-[var(--bg-control-hover)] focus-visible:bg-[var(--bg-control-focus)] focus-visible:outline-2 focus-visible:outline-transparent focus-visible:shadow-[inset_0_0_0_2px_var(--ring-focus)] disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:shadow-[inset_0_0_0_2px_var(--error)]',
+          'flex w-full rounded-[var(--radius-6)] bg-[var(--bg-control)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] shadow-[var(--shadow-control)] placeholder:text-[var(--text-placeholder)] transition-[box-shadow,background-color] duration-200 ease-[var(--ease-apple)] hover:bg-[var(--bg-control-hover)] focus-visible:bg-[var(--bg-control-focus)] focus-visible:outline-2 focus-visible:outline-transparent focus-visible:shadow-[inset_0_0_0_2px_var(--ring-focus)] disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:shadow-[inset_0_0_0_2px_var(--error)]',
           className,
         )}
         {...props}

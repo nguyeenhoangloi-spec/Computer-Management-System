@@ -3,6 +3,10 @@ import {
   layBanVePhongCad3D,
   type BanVePhongCad3D,
 } from '@/components/so-do/ban-ve-phong-cad-3d';
+import {
+  suyRaHuongManHinh,
+  type BoTriPhongDaLuu,
+} from '@/components/so-do/luu-bo-tri-phong';
 import { boGhiChuNgoac } from '@/lib/format';
 
 export type KhuVucTang =
@@ -48,12 +52,18 @@ export interface BanMayTinh3D {
   d: number;
   /** Hướng quay thực của bàn & màn hình máy tính (độ quanh trục Z) khớp bản vẽ CAD */
   huongQuay: number;
+  /** Có hiển thị mũi tên hướng đặt màn hình rõ ràng trên sơ đồ hay không */
+  daThietLapHuong: boolean;
+  /** Nguồn vị trí đã lưu (từ bản vẽ CAD gốc hay người quản lý vừa đặt/chỉnh) */
+  nguonViTri: 'cad' | 'luu-thu-cong';
   /** Mã cổng mạng LAN chuẩn CAD (VD: T5.SW02.02, T3.SW02.11) */
   congLanCad: string;
   /** Mô tả góc vị trí dễ hiểu bằng tiếng Việt theo bản vẽ CAD */
   moTaGoc: string;
   /** Nhãn gọn gắn trên pin 3D */
   nhanNgan: string;
+  /** Tên hiển thị ưu tiên theo mặt bằng thực tế (nếu cần ghi đè nhẹ trước khi đồng bộ DB) */
+  tenHienThi?: string;
   /** Kiểu đồ nội thất tượng trưng */
   kieuBan: 'quay' | 'lanh-dao' | 'rack' | 'ban-may';
 }
@@ -1006,19 +1016,30 @@ export function boTriMayTinhTrongPhong3D(
   danhSachMay: MayTinhListItem[],
   tenPhong: string,
   maKhoaPhong: string,
-): { kieuPhong: KieuPhong3D; banVePhong: BanVePhongCad3D; danhSachBan: BanMayTinh3D[] } {
+  boTriDaLuu?: BoTriPhongDaLuu,
+): {
+  kieuPhong: KieuPhong3D;
+  banVePhong: BanVePhongCad3D;
+  danhSachBan: BanMayTinh3D[];
+  chuaXacDinhViTri: MayTinhListItem[];
+} {
   const kieuPhong = xacDinhKieuPhong3D(tenPhong, maKhoaPhong);
   const banVePhong = layBanVePhongCad3D(maKhoaPhong, tenPhong);
-  if (danhSachMay.length === 0) return { kieuPhong, banVePhong, danhSachBan: [] };
+  if (danhSachMay.length === 0) {
+    return { kieuPhong, banVePhong, danhSachBan: [], chuaXacDinhViTri: [] };
+  }
 
-  // Sắp xếp ổn định theo mã tài sản tăng dần (hoặc tên máy) để gán khớp thứ tự ổ LAN trên bản vẽ CAD
+  // Sắp xếp ổn định theo mã tài sản tăng dần để gán khớp thứ tự ổ LAN trên bản vẽ CAD
   const ordered = [...danhSachMay].sort((a, b) => a.maTaiSan.localeCompare(b.maTaiSan, 'vi'));
+  const goBoSet = new Set(boTriDaLuu?.goBoViTriIds ?? []);
+  const customMap = boTriDaLuu?.viTriTuyChinh ?? {};
   const usedSlotIdx = new Set<number>();
   const matchedSlotByMayId = new Map<string, number>();
 
-  // Vòng 1: Khớp chính xác theo từ khóa tên máy (ưu tiên từ khóa dài nhất để không nhầm "Phòng 1" vs "Phòng 11")
+  // Vòng 1: Khớp chính xác theo từ khóa tên máy (bỏ qua máy đã gỡ khỏi sơ đồ hoặc có vị trí lưu thủ công)
   const slots = banVePhong.viTriMay;
   for (const may of ordered) {
+    if (goBoSet.has(may.id) || customMap[may.id]) continue;
     const tenLower = may.tenMay.toLowerCase();
     let bestIdx = -1;
     let bestScore = 0;
@@ -1043,13 +1064,55 @@ export function boTriMayTinhTrongPhong3D(
     }
   }
 
-  // Vòng 2: Gán các máy còn lại vào các vị trí CAD chưa sử dụng theo đúng thứ tự thiết kế
-  let overflowCount = 0;
-  const danhSachBan: BanMayTinh3D[] = ordered.map((may) => {
+  // Vòng 2: Lắp ráp danh sách đã đặt vị trí và tách riêng danh sách Chưa xác định vị trí (không tự đặt ngẫu nhiên vượt bàn!)
+  const danhSachBan: BanMayTinh3D[] = [];
+  const chuaXacDinhViTri: MayTinhListItem[] = [];
+  let manualIdx = 0;
+
+  for (const may of ordered) {
+    if (goBoSet.has(may.id)) {
+      chuaXacDinhViTri.push(may);
+      continue;
+    }
+
+    const saved = customMap[may.id];
+    if (saved) {
+      manualIdx += 1;
+      const huongInfo = suyRaHuongManHinh(saved.huongQuay);
+      const kieuBan = saved.kieuBan ?? 'ban-may';
+      danhSachBan.push({
+        may,
+        x: Math.max(0.95, Math.min(banVePhong.rw - 0.95, saved.x)),
+        y: Math.max(0.95, Math.min(banVePhong.rd - 0.95, saved.y)),
+        w: kieuBan === 'lanh-dao' ? 1.75 : 1.55,
+        d: kieuBan === 'lanh-dao' ? 1.0 : 0.95,
+        huongQuay: saved.huongQuay,
+        daThietLapHuong: saved.daThietLapHuong,
+        nguonViTri: 'luu-thu-cong',
+        congLanCad: `${maKhoaPhong}.ADD.${String(manualIdx).padStart(2, '0')}`,
+        moTaGoc:
+          saved.moTaGoc ??
+          `${moTaGocTuToaDo((saved.x / banVePhong.rw) * 100, (saved.y / banVePhong.rd) * 100, kieuBan, manualIdx - 1)} · Màn hình ${huongInfo.nhanDayDu.toLowerCase()}`,
+        nhanNgan: rutGonNhanMay(may),
+        kieuBan,
+      });
+      continue;
+    }
+
     let slotIdx = matchedSlotByMayId.get(may.id);
-    if (slotIdx === undefined) {
+    // Áp dụng đồng nhất toàn hệ thống: chỉ gán tuần tự vào các bàn CAD có sẵn cho máy đã có vị trí DB (ưu tiên bàn không khóa tên trước)
+    if (slotIdx === undefined && may.viTriId !== null) {
       for (let i = 0; i < slots.length; i++) {
-        if (!usedSlotIdx.has(i)) {
+        if (usedSlotIdx.has(i)) continue;
+        if (!slots[i].khopTen || slots[i].khopTen!.length === 0) {
+          usedSlotIdx.add(i);
+          slotIdx = i;
+          break;
+        }
+      }
+      if (slotIdx === undefined) {
+        for (let i = 0; i < slots.length; i++) {
+          if (usedSlotIdx.has(i)) continue;
           usedSlotIdx.add(i);
           slotIdx = i;
           break;
@@ -1059,39 +1122,26 @@ export function boTriMayTinhTrongPhong3D(
 
     if (slotIdx !== undefined && slots[slotIdx]) {
       const s = slots[slotIdx];
-      return {
+      danhSachBan.push({
         may,
         x: s.x,
         y: s.y,
         w: s.w,
         d: s.d,
         huongQuay: s.huongQuay,
+        daThietLapHuong: true,
+        nguonViTri: 'cad',
         congLanCad: s.congLanCad,
         moTaGoc: s.moTaGocCad,
-        nhanNgan: rutGonNhanMay(may),
+        nhanNgan: s.nhanHienThi ?? rutGonNhanMay(may),
+        tenHienThi: s.nhanHienThi,
         kieuBan: s.kieuBan,
-      };
+      });
+    } else {
+      // Thiết bị chưa có tọa độ trên mặt bằng: đưa vào danh sách Chưa xác định vị trí để người quản lý bổ sung
+      chuaXacDinhViTri.push(may);
     }
+  }
 
-    // Fallback gọn trong phạm vi (rw, rd) nếu người dùng thêm máy mới vượt số ổ CAD gốc
-    const idx = overflowCount++;
-    const col = idx % 4;
-    const row = Math.floor(idx / 4);
-    const x = Math.min(banVePhong.rw - 1.8, 2.6 + col * 3.4);
-    const y = Math.min(banVePhong.rd - 1.6, banVePhong.rd - 2.2 - row * 2.1);
-    return {
-      may,
-      x,
-      y,
-      w: 1.85,
-      d: 1.05,
-      huongQuay: 0,
-      congLanCad: `${maKhoaPhong}.NEW.${String(idx + 1).padStart(2, '0')}`,
-      moTaGoc: moTaGocTuToaDo((x / banVePhong.rw) * 100, (y / banVePhong.rd) * 100, 'ban-may', idx),
-      nhanNgan: rutGonNhanMay(may),
-      kieuBan: 'ban-may',
-    };
-  });
-
-  return { kieuPhong, banVePhong, danhSachBan };
+  return { kieuPhong, banVePhong, danhSachBan, chuaXacDinhViTri };
 }

@@ -114,7 +114,7 @@ export function InTemQrDialog({
           {temList.map((t) => (
             <div
               key={t.maTaiSan}
-              className="the-tem-qr flex min-w-0 w-full items-center gap-3 overflow-hidden rounded-[var(--radius-6)] border border-[var(--border-strong)] bg-white p-3 text-slate-900"
+              className="the-tem-qr flex min-w-0 w-full items-center gap-3 overflow-hidden rounded-[var(--radius-6)] border border-[var(--border-strong)] bg-white p-3 text-[#1D1D1F]"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -125,7 +125,7 @@ export function InTemQrDialog({
                 className="shrink-0 max-w-[88px] sm:max-w-none h-auto"
               />
               <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="truncate text-xs font-bold uppercase tracking-wider text-[#0E6B45]">
+                <p className="truncate text-xs font-bold uppercase tracking-wider text-[#1D1D1F]">
                   BỆNH VIỆN · QLTSBV
                 </p>
                 <p title={t.maTaiSan} className="truncate font-mono text-xs font-bold">
@@ -134,7 +134,7 @@ export function InTemQrDialog({
                 <p title={t.tenMay} className="truncate text-xs font-medium">
                   {t.tenMay}
                 </p>
-                <p title={t.tenKhoaPhong} className="truncate text-xs text-slate-600">
+                <p title={t.tenKhoaPhong} className="truncate text-xs text-[#1D1D1F]">
                   {t.tenKhoaPhong}
                 </p>
               </div>
