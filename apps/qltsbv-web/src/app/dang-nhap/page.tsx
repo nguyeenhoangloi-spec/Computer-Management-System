@@ -13,6 +13,7 @@ import { NenHoaTietCntt } from '@/components/auth/nen-hoa-tiet-cntt';
 import { Eye, EyeOff, Lock, LogoQltsbv } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { AnimatedErrorBanner, InlineFieldError } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
 import { ApiClientError, goiApi } from '@/lib/api-client';
@@ -54,6 +55,7 @@ export default function DangNhapPage() {
   const form = useForm<FormValues>({
     resolver: zodResolver(dangNhapSchema),
     mode: 'onBlur',
+    reValidateMode: 'onBlur',
     defaultValues: {
       tenDangNhap: '',
       matKhau: '',
@@ -227,24 +229,24 @@ export default function DangNhapPage() {
                 {...tenDangNhapField}
                 onChange={(e) => {
                   if (loiHeThong) setLoiHeThong(null);
+                  if (form.formState.errors.tenDangNhap) {
+                    form.clearErrors('tenDangNhap');
+                  }
                   void tenDangNhapField.onChange(e);
+                }}
+                onBlur={(e) => {
+                  if (!e.target.value.trim() && !form.formState.isSubmitted) return;
+                  void tenDangNhapField.onBlur(e);
                 }}
                 ref={(el) => {
                   tenDangNhapField.ref(el);
                   tenDangNhapInputRef.current = el;
                 }}
               />
-              <p
+              <InlineFieldError
                 id="tenDangNhap-error"
-                aria-live="polite"
-                className={
-                  form.formState.errors.tenDangNhap
-                    ? 'mt-1 text-xs leading-4 text-[var(--error)]'
-                    : 'sr-only'
-                }
-              >
-                {form.formState.errors.tenDangNhap?.message ?? ''}
-              </p>
+                loi={form.formState.errors.tenDangNhap?.message}
+              />
             </div>
 
             <div>
@@ -268,11 +270,13 @@ export default function DangNhapPage() {
                   {...matKhauField}
                   onChange={(e) => {
                     if (loiHeThong) setLoiHeThong(null);
+                    if (form.formState.errors.matKhau) {
+                      form.clearErrors('matKhau');
+                    }
                     void matKhauField.onChange(e);
                   }}
                   onBlur={(e) => {
-                    // Khong hien loi som khi nguoi dung chua go gi va chi roi khoi o mat khau tu dong focus
-                    if (!e.target.value && !form.getFieldState('matKhau').isDirty) return;
+                    if (!e.target.value.trim() && !form.formState.isSubmitted) return;
                     void matKhauField.onBlur(e);
                   }}
                   ref={(el) => {
@@ -293,17 +297,10 @@ export default function DangNhapPage() {
                   )}
                 </button>
               </div>
-              <p
+              <InlineFieldError
                 id="matKhau-error"
-                aria-live="polite"
-                className={
-                  form.formState.errors.matKhau
-                    ? 'mt-1 text-xs leading-4 text-[var(--error)]'
-                    : 'sr-only'
-                }
-              >
-                {form.formState.errors.matKhau?.message ?? ''}
-              </p>
+                loi={form.formState.errors.matKhau?.message}
+              />
             </div>
 
             {yeuCauMfa ? (
@@ -364,19 +361,10 @@ export default function DangNhapPage() {
                 <Lock className="h-4 w-4" aria-hidden="true" />
                 Đăng nhập
               </Button>
-              <div aria-live="polite">
-                {loiHeThong ? (
-                  <div
-                    role="alert"
-                    className={cn(
-                      'mt-3 rounded-[14px] bg-[var(--error-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--error)] transition-opacity duration-150',
-                      dangDangNhap && 'opacity-60',
-                    )}
-                  >
-                    {loiHeThong}
-                  </div>
-                ) : null}
-              </div>
+              <AnimatedErrorBanner
+                loi={loiHeThong}
+                bannerClassName={cn('mt-3 transition-opacity duration-150', dangDangNhap && 'opacity-60')}
+              />
             </div>
           </form>
         </div>

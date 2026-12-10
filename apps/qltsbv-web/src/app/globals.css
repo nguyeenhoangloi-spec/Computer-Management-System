@@ -380,34 +380,39 @@ samp {
   }
 }
 
-/* Điều khiển trên thẻ/popover nổi dùng nền sáng sạch; riêng hộp thoại dùng Apple System Fill xám chuẩn (như nút Cancel iOS 27) */
+/* Điều khiển trên thẻ xám (.mac-card) dùng đúng 2 tầng (Thẻ xám -> Ô nhập/Select trắng), giữ nguyên màu khi focus */
 .mac-card,
 .mac-glass-toolbar,
-.mac-glass-popup,
 [class~="bg-[var(--bg-surface)]"] {
   --bg-control: var(--bg-control-surface);
   --bg-control-hover: var(--bg-control-surface-hover);
+  --bg-control-focus: var(--bg-control-surface);
   --shadow-control: var(--shadow-control-surface);
 }
 
-/* Hộp thoại chuẩn macOS 27: 1 khung nền duy nhất (#FFFFFF / #242424) + 1 sắc độ điều khiển (#F5F5F7 / #323232), không lồng khung trắng trong khung xám */
+/* FormSection nằm trong .mac-card không lồng thêm hộp trắng trung gian — giữ đúng 2 tầng màu sạch */
+.mac-card > section.mac-inset,
+.mac-card form > section.mac-inset {
+  background-color: transparent;
+  padding: 0;
+  border-radius: 0;
+  --bg-control: var(--bg-control-surface);
+  --bg-control-hover: var(--bg-control-surface-hover);
+  --bg-control-focus: var(--bg-control-surface);
+  --shadow-control: var(--shadow-control-surface);
+}
+
+/* Hộp thoại & Popover kính mờ chuẩn Telegram × macOS 27: đúng 2 tầng (Tầng 1 nền kính mờ -> Tầng 2 mọi ô nhập/select/nút phụ, focus giữ nguyên Tầng 2) */
 .mac-glass-surface,
+.mac-glass-popup,
 [role="dialog"],
 [role="alertdialog"] {
   --bg-control: var(--bg-control-dialog);
   --bg-control-hover: var(--bg-control-dialog-hover);
-  --bg-control-focus: var(--bg-canvas);
+  --bg-control-focus: var(--bg-control-dialog);
   --shadow-control: none;
-  --bg-inset: var(--apple-gray-6);
-  --bg-inset-hover: var(--apple-gray-5);
-}
-
-.dark .mac-glass-surface,
-.dark [role="dialog"],
-.dark [role="alertdialog"] {
-  --bg-control-focus: #1c1c1c;
-  --bg-inset: #2e2e2e;
-  --bg-inset-hover: #383838;
+  --bg-inset: var(--bg-control-dialog);
+  --bg-inset-hover: var(--bg-control-dialog-hover);
 }
 
 .mac-glass-surface .mac-inset {
@@ -416,56 +421,87 @@ samp {
   border-radius: 0;
   --bg-control: var(--bg-control-dialog);
   --bg-control-hover: var(--bg-control-dialog-hover);
-  --bg-control-focus: var(--bg-canvas);
+  --bg-control-focus: var(--bg-control-dialog);
   --shadow-control: none;
 }
 
-.dark .mac-glass-surface .mac-inset {
-  --bg-control-focus: #1c1c1c;
-}
-
-/* Phân tách nhóm trường bằng khoảng thở & phân cấp chữ thay cho hộp lồng hoặc đường kẻ */
+/* Phân tách nhóm trường bằng khoảng thở rộng rãi chuẩn Telegram × macOS 27 */
 .mac-glass-surface .mac-scroll-clean > .mac-inset:first-child {
-  padding-top: 0.5rem;
+  padding-top: 0.875rem;
 }
 
 .mac-glass-surface .mac-inset + .mac-inset {
-  margin-top: 1.375rem;
+  margin-top: 1.75rem;
 }
 
 .mac-glass-surface .mac-inset > div:first-child > h3 {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   color: var(--text-primary);
 }
 
 .mac-glass-surface .mac-field-label {
+  font-size: 0.8125rem;
+  line-height: 1.35;
   color: var(--text-secondary);
 }
 
-/* Mật độ & tỷ lệ đồng tâm chuẩn macOS 27 Sheet trên desktop (giữ nguyên vùng chạm >= 44px trên mobile) */
+/* Thống nhất nhịp lưới trường thoáng (16px x 16px) và mép căn dọc 24px cho toàn bộ hộp thoại biểu mẫu */
+.mac-glass-surface .mac-inset .grid {
+  column-gap: 1rem;
+  row-gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .mac-glass-surface:not(.mac-cmd-surface) > .mac-scroll-clean,
+  .mac-glass-surface:not(.mac-cmd-surface) > form > .mac-scroll-clean {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+
+  .mac-glass-surface:has(.mac-sheet-edge-bottom) > form > .mac-scroll-clean {
+    padding-bottom: 5.75rem;
+  }
+
+  .mac-glass-surface:has(.mac-sheet-edge-top:not([class*="h-["])) > form > .mac-scroll-clean {
+    padding-top: 3.625rem;
+  }
+
+  .mac-glass-surface:not(.mac-cmd-surface) > [class*="inset-x-0"][class*="top-0"] {
+    padding-left: 1.5rem;
+    padding-right: 3.75rem;
+    padding-top: 1.125rem;
+  }
+
+  .mac-glass-surface:not(.mac-cmd-surface) [class*="inset-x-0"][class*="bottom-0"] {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+    padding-bottom: 1.125rem;
+  }
+}
+
+/* Ô nhập & Select thoáng chuẩn Telegram Web A (cao 44px, đệm ngang 16px, bo 14px, chữ 14.5px) */
 @media (min-width: 768px) {
-  .mac-glass-surface input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-  .mac-glass-surface button[role="combobox"] {
-    min-height: 34px;
-    padding-top: 0.375rem;
-    padding-bottom: 0.375rem;
-    border-radius: var(--radius-4);
-    font-size: 0.8125rem;
+  .mac-glass-surface:not(.mac-cmd-surface) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .mac-glass-surface:not(.mac-cmd-surface) button[role="combobox"] {
+    min-height: 44px;
+    padding: 0.625rem 1rem;
+    border-radius: var(--radius-field);
+    font-size: 0.90625rem;
   }
 
-  .mac-glass-surface textarea {
-    border-radius: var(--radius-4);
-    font-size: 0.8125rem;
+  .mac-glass-surface:not(.mac-cmd-surface) textarea {
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-field);
+    font-size: 0.90625rem;
   }
 
-  .mac-glass-surface .mac-form-actions button,
-  .mac-glass-surface .mac-form-actions a {
-    min-height: 32px;
-    padding-top: 0.375rem;
-    padding-bottom: 0.375rem;
-    font-size: 0.8125rem;
+  .mac-glass-surface:not(.mac-cmd-surface) .mac-form-actions button,
+  .mac-glass-surface:not(.mac-cmd-surface) .mac-form-actions a {
+    min-height: 42px;
+    padding: 0.5rem 1.25rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -500,6 +536,60 @@ samp {
 
 .apple-icon-float {
   transition: transform 0.3s var(--ease-apple-store);
+}
+
+/* Trạng thái trống (EmptyState): xuất hiện mượt một nhịp + hiệu ứng nổi 3 lớp tinh tế khi di chuột */
+@keyframes macEmptyEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.mac-empty-enter {
+  animation: macEmptyEnter 320ms var(--ease-apple-sheet) both;
+}
+
+.mac-empty-tile-left {
+  transform: rotate(-11deg) translate3d(0, 2px, 0);
+  transition: transform 340ms var(--ease-spring-soft);
+}
+
+.mac-empty-tile-right {
+  transform: rotate(11deg) translate3d(0, 2px, 0);
+  transition: transform 340ms var(--ease-spring-soft);
+}
+
+.mac-empty-hero {
+  transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  transition: transform 340ms var(--ease-spring-soft);
+}
+
+.mac-empty-badge {
+  transform: translate3d(0, 0, 0) rotate(0deg) scale3d(1, 1, 1);
+  transition: transform 360ms var(--ease-spring-icon);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mac-empty-stage:hover .mac-empty-hero {
+    transform: translate3d(0, -4px, 0) scale3d(1.035, 1.035, 1);
+  }
+
+  .mac-empty-stage:hover .mac-empty-tile-left {
+    transform: rotate(-16deg) translate3d(-6px, -3px, 0);
+  }
+
+  .mac-empty-stage:hover .mac-empty-tile-right {
+    transform: rotate(16deg) translate3d(6px, -3px, 0);
+  }
+
+  .mac-empty-stage:hover .mac-empty-badge {
+    transform: translate3d(2px, -3px, 0) rotate(8deg) scale3d(1.06, 1.06, 1);
+  }
 }
 
 .apple-card-chevron {
@@ -605,13 +695,61 @@ samp {
   box-shadow: var(--shadow-glass);
 }
 
-/* Bề mặt hộp thoại Apple iOS/macOS 27 Liquid Glass — ánh viền sáng khúc xạ phía trong, không viền tối và không backdrop-filter trên vùng cuộn */
+/* Bề mặt hộp thoại kính mờ chuẩn Telegram × macOS 27 Liquid Glass — trong thực đều từ đầu tới chân, ánh viền sáng khúc xạ phía trong */
 .mac-glass-surface {
   background-color: var(--glass-modal);
+  backdrop-filter: blur(var(--glass-blur-modal)) saturate(195%);
   box-shadow: var(--shadow-sheet);
 }
 
-/* Hiệu ứng mép cuộn mờ chuyển sắc 3 tầng chuẩn Apple iOS & macOS 27 (Scroll Edge Effect — tuyệt đối không cắt ngang thẻ, 0 rung vì nằm ngoài vùng cuộn) */
+/* Command Menu (Ctrl+K / ⌘K) kính mờ chuẩn Telegram × macOS 27 × Bunin 6 bước — 2 tầng sạch không đệm thừa */
+.mac-cmd-surface {
+  --cmd-bg: var(--glass-modal);
+  background-color: var(--cmd-bg);
+  backdrop-filter: blur(var(--glass-blur-modal)) saturate(195%);
+  --cmd-surface-fill: var(--bg-control-dialog);
+  --cmd-icon: #86868b;
+  --cmd-icon-active: #515154;
+  box-shadow: var(--shadow-sheet);
+}
+
+.dark .mac-cmd-surface {
+  --cmd-bg: var(--glass-modal);
+  background-color: var(--cmd-bg);
+  --cmd-surface-fill: var(--bg-control-dialog);
+  --cmd-icon: #8e8e93;
+  --cmd-icon-active: #c2c2c6;
+  box-shadow: var(--shadow-sheet);
+}
+
+.mac-cmd-bottom-fade {
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--cmd-bg) 56%, transparent) 0%,
+    transparent 100%
+  );
+}
+
+/* Hòa tan mượt mép cuộn trên nền kính mờ bằng mask-image (không chồng alpha gây vệt đục ở đầu/chân hộp thoại) */
+.mac-glass-surface:has(.mac-sheet-edge-top):not(:has(.mac-sheet-edge-bottom)) > .mac-scroll-clean,
+.mac-glass-surface:has(.mac-sheet-edge-top):not(:has(.mac-sheet-edge-bottom)) > form > .mac-scroll-clean {
+  mask-image: linear-gradient(to bottom, transparent 0px, rgba(0, 0, 0, 0.35) 24px, #000 52px, #000 100%);
+}
+
+.mac-glass-surface:has(.mac-sheet-edge-top):has(.mac-sheet-edge-bottom) > .mac-scroll-clean,
+.mac-glass-surface:has(.mac-sheet-edge-top):has(.mac-sheet-edge-bottom) > form > .mac-scroll-clean {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0px,
+    rgba(0, 0, 0, 0.35) 24px,
+    #000 52px,
+    #000 calc(100% - 76px),
+    rgba(0, 0, 0, 0.35) calc(100% - 34px),
+    transparent 100%
+  );
+}
+
+/* Hiệu ứng mép cuộn mờ chuyển sắc 3 tầng chuẩn Apple iOS & macOS 27 (Scroll Edge Effect — đồng nhất độ trong kính mờ, 0 vệt chồng trắng) */
 .mac-sheet-edge-top,
 .mac-sheet-edge-bottom {
   pointer-events: none;
@@ -623,12 +761,12 @@ samp {
 
 .mac-sheet-edge-top {
   top: 0;
-  height: 52px;
+  height: 60px;
 }
 
 .mac-sheet-edge-bottom {
   bottom: 0;
-  height: 74px;
+  height: 84px;
 }
 
 .mac-sheet-edge-top > span,
@@ -648,17 +786,14 @@ samp {
 }
 
 .mac-sheet-edge-top > span:nth-child(3) {
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(12px);
   mask-image: linear-gradient(to top, transparent 50%, #000 84%, #000 100%);
 }
 
 .mac-sheet-edge-top > span:nth-child(4) {
   background: linear-gradient(
     to bottom,
-    var(--glass-modal) 0%,
-    var(--glass-modal) 44%,
-    color-mix(in srgb, var(--glass-modal) 80%, transparent) 66%,
-    color-mix(in srgb, var(--glass-modal) 24%, transparent) 84%,
+    color-mix(in srgb, var(--glass-modal) 28%, transparent) 0%,
     transparent 100%
   );
 }
@@ -674,17 +809,14 @@ samp {
 }
 
 .mac-sheet-edge-bottom > span:nth-child(3) {
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(12px);
   mask-image: linear-gradient(to bottom, transparent 52%, #000 86%, #000 100%);
 }
 
 .mac-sheet-edge-bottom > span:nth-child(4) {
   background: linear-gradient(
     to top,
-    var(--glass-modal) 0%,
-    var(--glass-modal) 44%,
-    color-mix(in srgb, var(--glass-modal) 78%, transparent) 68%,
-    color-mix(in srgb, var(--glass-modal) 28%, transparent) 86%,
+    color-mix(in srgb, var(--glass-modal) 28%, transparent) 0%,
     transparent 100%
   );
 }
@@ -698,16 +830,10 @@ samp {
 
 .mac-glass-popup {
   background-color: var(--glass-popover);
-  backdrop-filter: blur(var(--glass-blur-popup)) saturate(210%);
+  backdrop-filter: blur(var(--glass-blur-popup)) saturate(200%);
   border-radius: var(--radius-popover);
   box-shadow: var(--shadow-popover);
-  --bg-inset: var(--apple-gray-6);
-  --bg-inset-hover: var(--apple-gray-5);
-}
-
-.dark .mac-glass-popup {
-  --bg-inset: var(--apple-gray-5);
-  --bg-inset-hover: var(--apple-gray-4);
+  backface-visibility: hidden;
 }
 
 /* Top Progressive Scroll Blur phía sau Toolbar nổi (Apple HIG Scroll Edge Effect) */
@@ -775,7 +901,7 @@ samp {
 
 @keyframes macDialogScaleIn {
   from {
-    transform: translate3d(0, 14px, 0) scale(0.925);
+    transform: translate3d(0, 10px, 0) scale(0.88);
   }
   to {
     transform: translate3d(0, 0, 0) scale(1);
@@ -787,18 +913,44 @@ samp {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
   }
-  35% {
-    opacity: 0.78;
+  40% {
+    opacity: 0.85;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
   100% {
     opacity: 0;
-    transform: translate3d(0, 10px, 0) scale(0.935);
+    transform: translate3d(0, 8px, 0) scale(0.9);
+  }
+}
+
+/* Chuyển động bung nảy & thu gọn từ tâm kiểu Telegram Web A × macOS 27 cho hộp thoại xác nhận */
+@keyframes macAlertScaleIn {
+  from {
+    transform: translate3d(0, 0, 0) scale(0.78);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes macAlertOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  45% {
+    opacity: 0.86;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.78);
   }
 }
 
 @keyframes macPopoverFromTopScaleIn {
   from {
-    transform: translate3d(0, -6px, 0) scale(0.86);
+    transform: translate3d(0, -2px, 0) scale(0.68);
   }
   to {
     transform: translate3d(0, 0, 0) scale(1);
@@ -810,18 +962,19 @@ samp {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
   }
-  30% {
-    opacity: 0.78;
+  45% {
+    opacity: 0.86;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
   100% {
     opacity: 0;
-    transform: translate3d(0, -6px, 0) scale(0.86);
+    transform: translate3d(0, -2px, 0) scale(0.66);
   }
 }
 
 @keyframes macPopoverFromBottomScaleIn {
   from {
-    transform: translate3d(0, 6px, 0) scale(0.86);
+    transform: translate3d(0, 2px, 0) scale(0.68);
   }
   to {
     transform: translate3d(0, 0, 0) scale(1);
@@ -833,18 +986,19 @@ samp {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
   }
-  30% {
-    opacity: 0.78;
+  45% {
+    opacity: 0.86;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
   100% {
     opacity: 0;
-    transform: translate3d(0, 6px, 0) scale(0.86);
+    transform: translate3d(0, 2px, 0) scale(0.66);
   }
 }
 
 @keyframes macPopoverFromLeftScaleIn {
   from {
-    transform: translate3d(-6px, 0, 0) scale(0.86);
+    transform: translate3d(-3px, 0, 0) scale(0.68);
   }
   to {
     transform: translate3d(0, 0, 0) scale(1);
@@ -856,18 +1010,19 @@ samp {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
   }
-  30% {
-    opacity: 0.78;
+  45% {
+    opacity: 0.86;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
   100% {
     opacity: 0;
-    transform: translate3d(-6px, 0, 0) scale(0.86);
+    transform: translate3d(-3px, 0, 0) scale(0.66);
   }
 }
 
 @keyframes macPopoverFromRightScaleIn {
   from {
-    transform: translate3d(6px, 0, 0) scale(0.86);
+    transform: translate3d(3px, 0, 0) scale(0.68);
   }
   to {
     transform: translate3d(0, 0, 0) scale(1);
@@ -879,12 +1034,13 @@ samp {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
   }
-  30% {
-    opacity: 0.78;
+  45% {
+    opacity: 0.86;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
   100% {
     opacity: 0;
-    transform: translate3d(6px, 0, 0) scale(0.86);
+    transform: translate3d(3px, 0, 0) scale(0.66);
   }
 }
 
@@ -899,6 +1055,60 @@ samp {
   }
 }
 
+/* Hiệu ứng hiện và thu gọn thông báo lỗi ô nhập mượt kiểu Telegram (0fr <-> 1fr + trượt/mờ GPU, 0 nhảy khung) */
+.mac-field-error-slot {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 210ms var(--ease-telegram-out);
+}
+
+.mac-field-error-slot[data-open="true"] {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 260ms var(--ease-telegram-sidebar);
+}
+
+.mac-field-error-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.mac-field-error-text {
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, -6px, 0) scale(0.985);
+  transform-origin: left top;
+  will-change: transform, opacity;
+  transition:
+    transform 210ms var(--ease-telegram-out),
+    opacity 150ms var(--ease-telegram-out),
+    visibility 0ms linear 210ms;
+}
+
+.mac-field-error-slot[data-open="true"] .mac-field-error-text {
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    transform 260ms var(--ease-telegram-sidebar),
+    opacity 190ms var(--ease-out),
+    visibility 0ms linear 0ms;
+}
+
+@keyframes macErrorBannerIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.mac-error-banner-enter {
+  animation: macErrorBannerIn 240ms var(--ease-telegram-sidebar) both;
+}
+
 .mac-page-enter {
   animation: macPageIn 180ms var(--ease-out) both;
 }
@@ -909,10 +1119,10 @@ samp {
   animation: macFadeIn 200ms var(--ease-out) 150ms forwards;
 }
 
-/* Mobile Drawer dùng CSS transition + @starting-style để ngắt và đảo chiều mượt tại chỗ */
+/* Mobile Drawer dùng CSS transition + @starting-style mượt kiểu Telegram (ngắt và đảo chiều tức thì tại chỗ) */
 .mac-drawer-overlay {
   opacity: 0;
-  transition: opacity var(--duration-drawer) var(--ease-drawer);
+  transition: opacity 280ms var(--ease-out);
 }
 
 .mac-drawer-overlay[data-state="open"] {
@@ -928,15 +1138,18 @@ samp {
 .mac-drawer-overlay[data-state="closing"] {
   opacity: 0;
   pointer-events: none;
-  transition-duration: 200ms;
+  transition: opacity 220ms var(--ease-telegram-out);
 }
 
 .mac-drawer-panel {
+  background-color: var(--glass-modal);
+  backdrop-filter: blur(var(--glass-blur-modal)) saturate(195%);
   transform: translate3d(-104%, 0, 0);
-  opacity: 0;
+  opacity: 0.55;
+  will-change: transform, opacity;
   transition:
-    transform 280ms var(--ease-drawer),
-    opacity 200ms var(--ease-out);
+    transform 320ms var(--ease-telegram-sidebar),
+    opacity 160ms var(--ease-out);
 }
 
 .mac-drawer-panel[data-state="open"] {
@@ -947,7 +1160,7 @@ samp {
 @starting-style {
   .mac-drawer-panel[data-state="open"] {
     transform: translate3d(-104%, 0, 0);
-    opacity: 0;
+    opacity: 0.55;
   }
 }
 
@@ -956,23 +1169,62 @@ samp {
   opacity: 0;
   pointer-events: none;
   transition:
-    transform 210ms var(--ease-drawer),
-    opacity 170ms var(--ease-out);
+    transform 240ms var(--ease-telegram-out),
+    opacity 200ms var(--ease-telegram-out);
 }
 
-@keyframes macSidebarReveal {
-  from {
-    opacity: 0;
-    transform: translate3d(-12px, 0, 0);
+/* Desktop Split View trượt êm 1 nhịp đồng tốc chuẩn macOS 27 × Telegram (0 nhảy khung, 0 cắt chữ, đảo chiều mượt tại chỗ) */
+@media (min-width: 1024px) {
+  .mac-split-body {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: 8px minmax(0, 1fr);
+    transition: grid-template-columns 250ms var(--ease-telegram-out);
   }
-  to {
+
+  .mac-split-body[data-sidebar-open="true"] {
+    grid-template-columns: 244px minmax(0, 1fr);
+    transition: grid-template-columns 300ms var(--ease-telegram-sidebar);
+  }
+
+  .mac-desktop-sidebar-track {
+    display: flex;
+    justify-content: flex-end;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .mac-desktop-sidebar-inner {
+    width: 244px;
+    flex-shrink: 0;
+    will-change: opacity;
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      opacity 180ms var(--ease-out),
+      visibility 0ms linear 0ms;
   }
-}
 
-.mac-sidebar-reveal {
-  animation: macSidebarReveal 170ms var(--ease-out) both;
+  .mac-desktop-sidebar-track[data-state="collapsed"] .mac-desktop-sidebar-inner {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 180ms var(--ease-telegram-out),
+      visibility 0ms linear 250ms;
+  }
+
+  .mac-breadcrumb-glide {
+    transform: translate3d(0, 0, 0);
+    will-change: transform;
+    transition: transform 250ms var(--ease-telegram-out);
+  }
+
+  .mac-breadcrumb-glide[data-sidebar-open="true"] {
+    transform: translate3d(44px, 0, 0);
+    transition: transform 300ms var(--ease-telegram-sidebar);
+  }
 }
 
 ::view-transition-group(root) {
@@ -1247,59 +1499,72 @@ samp {
 }
 
 .mac-select-popover {
-  transform-origin: var(--radix-popover-content-transform-origin, top center);
+  transform-origin: var(
+    --radix-popover-content-transform-origin,
+    var(--radix-dropdown-menu-content-transform-origin, top center)
+  );
+  will-change: transform, opacity;
 }
 
 .mac-select-popover[data-state="open"] {
   animation:
     macPopoverFromTopScaleIn var(--duration-popover) var(--ease-spring-popover) both,
-    macFadeIn 120ms var(--ease-out) both;
+    macFadeIn 95ms var(--ease-out) both;
 }
 
 .mac-select-popover[data-state="closed"] {
   pointer-events: none;
-  animation: macPopoverFromTopOut var(--duration-popover-out) var(--ease-apple-sheet) both;
+  animation: macPopoverFromTopOut var(--duration-popover-out) var(--ease-telegram-out) both;
 }
 
 .mac-select-popover[data-side="top"][data-state="open"] {
   animation:
     macPopoverFromBottomScaleIn var(--duration-popover) var(--ease-spring-popover) both,
-    macFadeIn 120ms var(--ease-out) both;
+    macFadeIn 95ms var(--ease-out) both;
 }
 
 .mac-select-popover[data-side="top"][data-state="closed"] {
   pointer-events: none;
-  animation: macPopoverFromBottomOut var(--duration-popover-out) var(--ease-apple-sheet) both;
+  animation: macPopoverFromBottomOut var(--duration-popover-out) var(--ease-telegram-out) both;
 }
 
 .mac-select-popover[data-side="left"][data-state="open"] {
   animation:
     macPopoverFromRightScaleIn var(--duration-popover) var(--ease-spring-popover) both,
-    macFadeIn 120ms var(--ease-out) both;
+    macFadeIn 95ms var(--ease-out) both;
 }
 
 .mac-select-popover[data-side="left"][data-state="closed"] {
   pointer-events: none;
-  animation: macPopoverFromRightOut var(--duration-popover-out) var(--ease-apple-sheet) both;
+  animation: macPopoverFromRightOut var(--duration-popover-out) var(--ease-telegram-out) both;
 }
 
 .mac-select-popover[data-side="right"][data-state="open"] {
   animation:
     macPopoverFromLeftScaleIn var(--duration-popover) var(--ease-spring-popover) both,
-    macFadeIn 120ms var(--ease-out) both;
+    macFadeIn 95ms var(--ease-out) both;
 }
 
 .mac-select-popover[data-side="right"][data-state="closed"] {
   pointer-events: none;
-  animation: macPopoverFromLeftOut var(--duration-popover-out) var(--ease-apple-sheet) both;
+  animation: macPopoverFromLeftOut var(--duration-popover-out) var(--ease-telegram-out) both;
 }
 
 .mac-dialog-overlay[data-state="open"] {
-  animation: macOverlayIn 220ms var(--ease-apple-sheet) forwards;
+  animation: macOverlayIn 210ms var(--ease-out) forwards;
 }
 
 .mac-dialog-overlay[data-state="closed"] {
-  animation: macOverlayOut 190ms var(--ease-apple-sheet) forwards;
+  animation: macOverlayOut var(--duration-modal-out) var(--ease-telegram-out) forwards;
+}
+
+/* Gắn trực tiếp vào Radix Portal để Presence chạy đủ hiệu ứng thu gọn khi đóng; căn giữa bằng inset + margin:auto (0 lệch subpixel) */
+.mac-dialog-shell {
+  position: fixed !important;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  z-index: 50;
 }
 
 .mac-dialog-content {
@@ -1309,60 +1574,89 @@ samp {
 .mac-dialog-content[data-state="open"] {
   animation:
     macDialogScaleIn var(--duration-modal) var(--ease-spring-sheet) both,
-    macFadeIn 140ms var(--ease-out) both;
+    macFadeIn 110ms var(--ease-out) both;
 }
 
 .mac-dialog-content[data-state="closed"] {
   pointer-events: none;
-  animation: macDialogOut var(--duration-modal-out) var(--ease-apple-sheet) both;
+  animation: macDialogOut var(--duration-modal-out) var(--ease-telegram-out) both;
+}
+
+.mac-alert-overlay[data-state="open"] {
+  animation: macOverlayIn 210ms var(--ease-out) both;
+}
+
+.mac-alert-overlay[data-state="closed"] {
+  pointer-events: none;
+  animation: macOverlayOut var(--duration-alert-out) var(--ease-telegram-out) both;
+}
+
+.mac-alert-content {
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.mac-alert-content[data-state="open"] {
+  animation:
+    macAlertScaleIn var(--duration-alert) var(--ease-spring-alert) both,
+    macFadeIn 85ms var(--ease-out) both;
+}
+
+.mac-alert-content[data-state="closed"] {
+  pointer-events: none;
+  animation: macAlertOut var(--duration-alert-out) var(--ease-telegram-out) both;
 }
 
 .mac-popover-content {
-  transform-origin: var(--radix-dropdown-menu-content-transform-origin, top center);
+  transform-origin: var(
+    --radix-dropdown-menu-content-transform-origin,
+    var(--radix-popover-content-transform-origin, top center)
+  );
+  will-change: transform, opacity;
 }
 
 .mac-popover-content[data-state="open"] {
   animation:
     macPopoverFromTopScaleIn var(--duration-popover) var(--ease-spring-popover) both,
-    macFadeIn 120ms var(--ease-out) both;
+    macFadeIn 95ms var(--ease-out) both;
 }
 
 .mac-popover-content[data-state="closed"] {
   pointer-events: none;
-  animation: macPopoverFromTopOut var(--duration-popover-out) var(--ease-apple-sheet) both;
+  animation: macPopoverFromTopOut var(--duration-popover-out) var(--ease-telegram-out) both;
 }
 
 .mac-popover-content[data-side="top"][data-state="open"] {
   animation:
     macPopoverFromBottomScaleIn var(--duration-popover) var(--ease-spring-popover) both,
-    macFadeIn 120ms var(--ease-out) both;
+    macFadeIn 95ms var(--ease-out) both;
 }
 
 .mac-popover-content[data-side="top"][data-state="closed"] {
   pointer-events: none;
-  animation: macPopoverFromBottomOut var(--duration-popover-out) var(--ease-apple-sheet) both;
+  animation: macPopoverFromBottomOut var(--duration-popover-out) var(--ease-telegram-out) both;
 }
 
 .mac-popover-content[data-side="left"][data-state="open"] {
   animation:
     macPopoverFromRightScaleIn var(--duration-popover) var(--ease-spring-popover) both,
-    macFadeIn 120ms var(--ease-out) both;
+    macFadeIn 95ms var(--ease-out) both;
 }
 
 .mac-popover-content[data-side="left"][data-state="closed"] {
   pointer-events: none;
-  animation: macPopoverFromRightOut var(--duration-popover-out) var(--ease-apple-sheet) both;
+  animation: macPopoverFromRightOut var(--duration-popover-out) var(--ease-telegram-out) both;
 }
 
 .mac-popover-content[data-side="right"][data-state="open"] {
   animation:
     macPopoverFromLeftScaleIn var(--duration-popover) var(--ease-spring-popover) both,
-    macFadeIn 120ms var(--ease-out) both;
+    macFadeIn 95ms var(--ease-out) both;
 }
 
 .mac-popover-content[data-side="right"][data-state="closed"] {
   pointer-events: none;
-  animation: macPopoverFromLeftOut var(--duration-popover-out) var(--ease-apple-sheet) both;
+  animation: macPopoverFromLeftOut var(--duration-popover-out) var(--ease-telegram-out) both;
 }
 
 /* Phản hồi bấm mượt mà chuẩn Apple HIG (scale 0.97 cho cảm giác bấm sống động kết hợp ripple Telegram) */
@@ -1515,7 +1809,7 @@ samp {
 
 @keyframes macTooltipScaleIn {
   from {
-    transform: scale(0.89);
+    transform: scale(0.82);
   }
   to {
     transform: scale(1);
@@ -1529,7 +1823,7 @@ samp {
   }
   to {
     opacity: 0;
-    transform: scale(0.91);
+    transform: scale(0.84);
   }
 }
 
@@ -1539,12 +1833,12 @@ samp {
 
 .mac-tooltip-content[data-state="delayed-open"] {
   animation:
-    macTooltipScaleIn 180ms var(--ease-spring-popover) both,
-    macFadeIn 95ms var(--ease-out) both;
+    macTooltipScaleIn 190ms var(--ease-spring-popover) both,
+    macFadeIn 85ms var(--ease-out) both;
 }
 
 .mac-tooltip-content[data-state="closed"] {
-  animation: macTooltipOut 120ms var(--ease-apple-sheet) both;
+  animation: macTooltipOut 130ms var(--ease-telegram-out) both;
 }
 
 .mac-tooltip-content[data-state="instant-open"] {
@@ -1562,7 +1856,7 @@ samp {
 
 @keyframes macHoverCardScaleIn {
   from {
-    transform: translate3d(0, -7px, 0) scale(0.89);
+    transform: translate3d(0, -4px, 0) scale(0.8);
   }
   to {
     transform: translate3d(0, 0, 0) scale(1);
@@ -1571,7 +1865,7 @@ samp {
 
 @keyframes macHoverCardAboveScaleIn {
   from {
-    transform: translate3d(0, 7px, 0) scale(0.89);
+    transform: translate3d(0, 4px, 0) scale(0.8);
   }
   to {
     transform: translate3d(0, 0, 0) scale(1);
@@ -1583,12 +1877,13 @@ samp {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
   }
-  30% {
-    opacity: 0.75;
+  42% {
+    opacity: 0.85;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
   100% {
     opacity: 0;
-    transform: translate3d(0, -6px, 0) scale(0.9);
+    transform: translate3d(0, -4px, 0) scale(0.82);
   }
 }
 
@@ -1597,12 +1892,13 @@ samp {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
   }
-  30% {
-    opacity: 0.75;
+  42% {
+    opacity: 0.85;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
   100% {
     opacity: 0;
-    transform: translate3d(0, 6px, 0) scale(0.9);
+    transform: translate3d(0, 4px, 0) scale(0.82);
   }
 }
 
@@ -1616,24 +1912,24 @@ samp {
 
 .mac-hover-popup-panel[data-state="open"] {
   animation:
-    macHoverCardScaleIn 250ms var(--ease-spring-popover) both,
-    macFadeIn 120ms var(--ease-out) both;
+    macHoverCardScaleIn var(--duration-popover) var(--ease-spring-popover) both,
+    macFadeIn 95ms var(--ease-out) both;
 }
 
 .mac-hover-popup-panel[data-side="top"][data-state="open"] {
   animation:
-    macHoverCardAboveScaleIn 250ms var(--ease-spring-popover) both,
-    macFadeIn 120ms var(--ease-out) both;
+    macHoverCardAboveScaleIn var(--duration-popover) var(--ease-spring-popover) both,
+    macFadeIn 95ms var(--ease-out) both;
 }
 
 .mac-hover-popup-panel[data-state="closing"] {
   pointer-events: none;
-  animation: macHoverCardOut 180ms var(--ease-apple-sheet) both;
+  animation: macHoverCardOut var(--duration-popover-out) var(--ease-telegram-out) both;
 }
 
 .mac-hover-popup-panel[data-side="top"][data-state="closing"] {
   pointer-events: none;
-  animation: macHoverCardAboveOut 180ms var(--ease-apple-sheet) both;
+  animation: macHoverCardAboveOut var(--duration-popover-out) var(--ease-telegram-out) both;
 }
 
 /* ============================================================================
@@ -1883,6 +2179,7 @@ samp {
   .mac-glass-sidebar,
   .mac-glass-toolbar,
   .mac-glass-surface,
+  .mac-cmd-surface,
   .mac-glass-popup,
   [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast {
     backdrop-filter: none;
@@ -2026,6 +2323,7 @@ samp {
 
   /* Loại bỏ chuyển động dịch chuyển/thu phóng nhưng giữ chuyển tiếp opacity & màu nhẹ nhàng */
   .mac-dialog-content[data-state="open"],
+  .mac-alert-content[data-state="open"],
   .mac-popover-content[data-state="open"],
   .mac-select-popover[data-state="open"],
   .mac-hover-popup-panel[data-state="open"],
@@ -2046,11 +2344,32 @@ samp {
 
   .mac-right-drawer-shell,
   .mac-right-drawer-shell[data-open="true"],
+  .mac-desktop-sidebar-inner,
+  .mac-desktop-sidebar-track[data-state="collapsed"] .mac-desktop-sidebar-inner,
   .mac-drawer-panel,
   .mac-drawer-panel[data-state="open"],
   .mac-drawer-panel[data-state="closing"] {
     transform: none !important;
-    transition: opacity 150ms ease !important;
+    transition: opacity 150ms ease, visibility 0ms linear 0ms !important;
+  }
+
+  .mac-split-body,
+  .mac-split-body[data-sidebar-open="true"],
+  .mac-breadcrumb-glide,
+  .mac-breadcrumb-glide[data-sidebar-open="true"],
+  .mac-field-error-slot,
+  .mac-field-error-slot[data-open="true"] {
+    transition: none !important;
+  }
+
+  .mac-field-error-text,
+  .mac-field-error-slot[data-open="true"] .mac-field-error-text {
+    transform: none !important;
+    transition: opacity 120ms ease, visibility 0ms linear 0ms !important;
+  }
+
+  .mac-error-banner-enter {
+    animation: macFadeReduced 140ms ease both !important;
   }
 
   .mac-floor-row-pill,
@@ -2069,6 +2388,7 @@ samp {
   }
 
   .mac-dialog-content[data-state="closed"],
+  .mac-alert-content[data-state="closed"],
   .mac-popover-content[data-state="closed"],
   .mac-select-popover[data-state="closed"],
   .mac-hover-popup-panel[data-state="closing"],
@@ -2077,6 +2397,7 @@ samp {
   }
 
   .mac-dialog-overlay,
+  .mac-alert-overlay,
   .mac-drawer-overlay {
     animation-duration: 120ms !important;
     transition-duration: 120ms !important;
@@ -2107,9 +2428,36 @@ samp {
 
   .mac-interactive-card::before,
   .apple-store-card::before,
-  .apple-store-card .apple-icon-float {
+  .apple-store-card .apple-icon-float,
+  .mac-empty-enter,
+  .mac-empty-hero,
+  .mac-empty-tile-left,
+  .mac-empty-tile-right,
+  .mac-empty-badge {
+    animation: none !important;
     transition: none !important;
+  }
+
+  .mac-interactive-card::before,
+  .apple-store-card::before,
+  .apple-store-card .apple-icon-float,
+  .mac-empty-enter,
+  .mac-empty-hero,
+  .mac-empty-badge {
     transform: none !important;
+  }
+
+  .mac-empty-stage:hover .mac-empty-hero,
+  .mac-empty-stage:hover .mac-empty-badge {
+    transform: none !important;
+  }
+
+  .mac-empty-stage:hover .mac-empty-tile-left {
+    transform: rotate(-11deg) translate3d(0, 2px, 0) !important;
+  }
+
+  .mac-empty-stage:hover .mac-empty-tile-right {
+    transform: rotate(11deg) translate3d(0, 2px, 0) !important;
   }
 
   .mac-btn-glass-press:active,
@@ -2190,6 +2538,8 @@ samp {
     text-shadow: none !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
     filter: none !important;
     animation: none !important;
     transition: none !important;

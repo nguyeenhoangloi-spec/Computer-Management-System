@@ -350,9 +350,7 @@ function ChiTietMayTinhNoiDung() {
           </p>
         </div>
         <div className="mac-card min-w-0 px-4 py-3.5">
-          <p className="text-xs text-[var(--text-muted)]">
-            {m.ipChinh ? 'IP · Cố định' : 'Địa chỉ IP'}
-          </p>
+          <p className="text-xs text-[var(--text-muted)]">Địa chỉ IP</p>
           <p
             title={m.ipChinh ?? 'Tự động'}
             className={cn(
@@ -379,11 +377,11 @@ function ChiTietMayTinhNoiDung() {
       <Tabs value={tabHienTai} onValueChange={setTabHienTai}>
         <TabsList className="khong-in">
           <TabsTrigger value="tong-quan">Tổng quan</TabsTrigger>
-          <TabsTrigger value="phan-cung">Phần cứng ({dinhDangSo(m.oCung.length)})</TabsTrigger>
+          <TabsTrigger value="phan-cung">Phần cứng</TabsTrigger>
           <TabsTrigger value="phan-mem">Hệ điều hành</TabsTrigger>
-          <TabsTrigger value="mang">Mạng ({dinhDangSo(m.cardMang.length)})</TabsTrigger>
-          <TabsTrigger value="ngoai-vi">Ngoại vi ({dinhDangSo(m.thietBiNgoaiVi.length)})</TabsTrigger>
-          <TabsTrigger value="bao-hanh">Bảo hành ({dinhDangSo(m.baoHanh.length)})</TabsTrigger>
+          <TabsTrigger value="mang">Mạng</TabsTrigger>
+          <TabsTrigger value="ngoai-vi">Ngoại vi</TabsTrigger>
+          <TabsTrigger value="bao-hanh">Bảo hành</TabsTrigger>
           <TabsTrigger value="lich-su">Lịch sử</TabsTrigger>
         </TabsList>
 

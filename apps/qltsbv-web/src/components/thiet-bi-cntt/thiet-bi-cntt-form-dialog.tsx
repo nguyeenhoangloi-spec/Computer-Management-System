@@ -20,8 +20,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import {
+  AnimatedErrorBanner,
   FormActions,
-  FormErrorBanner,
   FormField,
   FormSection,
   Textarea,
@@ -209,6 +209,7 @@ function ThietBiCnttFormBody({
   const uid = useId();
   const [values, setValues] = useState<FormValues>(() => taoGiaTriKhoiTao(itemDangSua));
   const [errors, setErrors] = useState<Partial<Record<FieldErrorKey, string>>>({});
+  const [daGuiLanDau, setDaGuiLanDau] = useState(false);
   const fieldRefs = useRef<Partial<Record<FieldErrorKey, HTMLElement | null>>>({});
 
   function capNhatField<K extends keyof FormValues>(key: K, value: FormValues[K]) {
@@ -223,6 +224,16 @@ function ThietBiCnttFormBody({
   }
 
   function kiemTraKhiRoiTruong(key: FieldErrorKey) {
+    if (!values[key].trim() && !daGuiLanDau) {
+      if (key in errors) {
+        setErrors((prev) => {
+          const next = { ...prev };
+          delete next[key];
+          return next;
+        });
+      }
+      return;
+    }
     const msg = kiemTraTruong(key, values);
     setErrors((prev) => {
       if (!msg) {
@@ -236,6 +247,7 @@ function ThietBiCnttFormBody({
 
   async function xuLyGuiForm(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setDaGuiLanDau(true);
     const nextErrors: Partial<Record<FieldErrorKey, string>> = {};
     let firstInvalidKey: FieldErrorKey | null = null;
 
@@ -284,7 +296,7 @@ function ThietBiCnttFormBody({
       className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
     >
       <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[48px] [scroll-padding-bottom:80px] [scroll-padding-top:56px] sm:px-4">
-        {loiMayChu ? <FormErrorBanner>{loiMayChu}</FormErrorBanner> : null}
+        <AnimatedErrorBanner loi={loiMayChu} />
 
         {/* Phần 1: Phòng QTTB - VTYT bàn giao */}
         <FormSection tieuDe="Thông tin bàn giao (QTTB – VTYT)">

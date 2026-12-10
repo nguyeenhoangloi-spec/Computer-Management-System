@@ -76,6 +76,7 @@ import {
   veToaNha10Tang3D,
   type CameraKienTruc3D,
 } from '@/components/so-do/ve-mo-hinh-kien-truc-3d';
+import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useFlipAccordion } from '@/components/ui/mac-fluid-disclosure';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
@@ -633,6 +634,19 @@ export function MoHinhToaNha3D({
     y: number;
     huongQuay: number;
   } | null>(null);
+  const [xacNhanBoTri, setXacNhanBoTri] = useState<
+    | { loai: 'go-bo'; may: MayTinhListItem; tenHienThi: string }
+    | {
+        loai: 'luu-vi-tri';
+        may: MayTinhListItem;
+        tenHienThi: string;
+        x: number;
+        y: number;
+        huongQuay: number;
+      }
+    | { loai: 'khoi-phuc-mac-dinh'; soThayDoi: number }
+    | null
+  >(null);
 
   // Điều phối chuyển cấp camera giữ nguyên hướng mặt bằng, tự phóng vừa phòng khi mở deep-link và tự căn máy chọn
   const skipNextCapCameraResetRef = useRef(false);
@@ -1109,45 +1123,48 @@ export function MoHinhToaNha3D({
         },
       ];
     }
-    // Khu Khám 1 (KKB): Gộp Phòng đo sinh hiệu cùng dãy Phòng khám 1, 4–8 (7 máy) vào mặt bằng chung Khu Khám 1; giữ riêng các phòng khác (vd: Niệu dòng đồ)
+    // Khu Khám 1 (KKB): Gộp toàn bộ Khu Khám 1 (P. đo sinh hiệu, P. Niệu dòng đồ & dãy P. 1, 4–8) vào 1 mặt bằng duy nhất
     if (khoaDangChon.maKhoaPhong === 'KKB') {
       const phongKhamChinh = khoaDangChon.phongLamViec.find((p) =>
         p.tenPhong.toLowerCase().includes('phòng khám'),
       );
-      const laMayDayKhu1 = (m: MayTinhListItem) => {
-        const ten = m.tenMay.toLowerCase();
-        return (
-          (phongKhamChinh && m.phongLamViecId === phongKhamChinh.id) ||
-          ten.includes('sinh hiệu') ||
-          /^phòng\s+[145678]\b/.test(ten)
-        );
-      };
-      const mayDayKhu1 = tatCaMay.filter(laMayDayKhu1);
-      const dayKhu1Ids = new Set(mayDayKhu1.map((m) => m.id));
-      const phongKhac = khoaDangChon.phongLamViec
-        .filter((p) => p.id !== phongKhamChinh?.id)
-        .map((p) => {
-          const mayConLai = tatCaMay.filter(
-            (m) => m.phongLamViecId === p.id && !dayKhu1Ids.has(m.id),
-          );
-          const tenMoi = p.tenPhong.toLowerCase().includes('niệu')
-            ? 'Phòng Niệu dòng đồ'
-            : p.tenPhong;
-          return {
-            id: p.id,
-            tenPhong: tenMoi,
-            mayTinh: mayConLai,
-          };
-        })
-        .filter((p) => p.mayTinh.length > 0);
       return [
         {
-          id: phongKhamChinh?.id ?? 'kkb-day-khu-1',
-          tenPhong: 'Dãy Phòng khám Khu 1',
-          mayTinh: mayDayKhu1,
+          id: phongKhamChinh?.id ?? khoaDangChon.phongLamViec[0]?.id ?? 'kkb-toan-khu',
+          tenPhong: 'Khu Khám 1 · P. Sinh hiệu, Niệu dòng đồ & P. 1–8',
+          mayTinh: tatCaMay,
         },
-        ...phongKhac,
       ];
+    }
+    // Khu Khám 2 (KK2): Gộp Bàn đo sinh hiệu Tầng 2 cùng dãy Phòng khám 9–18 & Phòng Niệu đồ vào mặt bằng chính; giữ riêng tab Khu Phòng VIP 1–6 (phân khu KHUVIP riêng bên kia hành lang)
+    if (khoaDangChon.maKhoaPhong === 'KK2') {
+      const phongVip = khoaDangChon.phongLamViec.find((p) =>
+        p.tenPhong.toLowerCase().includes('vip'),
+      );
+      const phongKhamChinh = khoaDangChon.phongLamViec.find((p) =>
+        p.tenPhong.toLowerCase().includes('phòng khám'),
+      );
+      const laMayVip = (m: MayTinhListItem) =>
+        (phongVip && m.phongLamViecId === phongVip.id) ||
+        m.tenMay.toLowerCase().includes('vip');
+      const mayVip = tatCaMay.filter(laMayVip);
+      const vipIds = new Set(mayVip.map((m) => m.id));
+      const mayDayChinh = tatCaMay.filter((m) => !vipIds.has(m.id));
+      const danhSach: Array<{ id: string; tenPhong: string; mayTinh: MayTinhListItem[] }> = [
+        {
+          id: phongKhamChinh?.id ?? 'kk2-day-chinh',
+          tenPhong: 'Khu Khám 2 · P. 9–18 & Niệu đồ',
+          mayTinh: mayDayChinh,
+        },
+      ];
+      if (mayVip.length > 0) {
+        danhSach.push({
+          id: phongVip?.id ?? 'kk2-khu-vip',
+          tenPhong: phongVip?.tenPhong ?? 'Khu Phòng VIP 1–6',
+          mayTinh: mayVip,
+        });
+      }
+      return danhSach;
     }
     // Khu Khám 3 (KK3): Gộp toàn bộ 4 dãy (P. Sinh hiệu 2 máy, P. 19–23 [P.22 trống, P.23 2 máy], P. 24–26, P. 27–31 [P.29 -> Phòng Sản], P. 32–36 gần Xét nghiệm) vào 1 mặt bằng thống nhất
     if (khoaDangChon.maKhoaPhong === 'KK3') {
@@ -1155,6 +1172,17 @@ export function MoHinhToaNha3D({
         {
           id: khoaDangChon.phongLamViec[0]?.id ?? 'kk3-toan-khu',
           tenPhong: 'Khu Khám 3 · P. Sinh hiệu & P. 19–36',
+          mayTinh: tatCaMay,
+        },
+      ];
+    }
+    // Chỉ giữ tách tab cho các đơn vị nhiều tầng (PCNTT, QTM) hoặc có phân khu tách biệt 2 đầu tầng (KK2/VIP, PTCKT/Quầy thu T2).
+    // Mọi khoa/phòng còn lại nằm trong 1 khu trên cùng 1 tầng đều gộp thành 1 mặt bằng tổng thể dễ hình dung.
+    if (khoaDangChon.maKhoaPhong !== 'QTM' && khoaDangChon.maKhoaPhong !== 'PTCKT') {
+      return [
+        {
+          id: khoaDangChon.phongLamViec[0]?.id ?? `${khoaDangChon.maKhoaPhong.toLowerCase()}-toan-khu`,
+          tenPhong: boGhiChuNgoac(khoaDangChon.tenKhoaPhong),
           mayTinh: tatCaMay,
         },
       ];
@@ -1258,7 +1286,7 @@ export function MoHinhToaNha3D({
       if (ctx) {
         queryClient.setQueryData(ctx.qk, ctx.previous);
       }
-      toast.error('Không thể lưu bố trí lên máy chủ. Vui lòng thử lại.');
+      toast.error('Không thể lưu bố trí. Vui lòng thử lại.');
     },
     onSuccess: (saved, vars) => {
       const qk = ['khoa-phong', 'bo-tri-so-do', khoaDangChon?.id] as const;
@@ -1275,6 +1303,7 @@ export function MoHinhToaNha3D({
       if (vars.thongBao) {
         toast.success(vars.thongBao);
       }
+      setXacNhanBoTri(null);
     },
     onSettled: () => {
       void queryClient.invalidateQueries({
@@ -1290,7 +1319,8 @@ export function MoHinhToaNha3D({
         { method: 'DELETE' },
       ),
     onSuccess: () => {
-      toast.success('Đã khôi phục bố trí mặc định theo bản vẽ phòng.');
+      toast.success('Đã khôi phục bố trí mặc định.');
+      setXacNhanBoTri(null);
       void queryClient.invalidateQueries({
         queryKey: ['khoa-phong', 'bo-tri-so-do', khoaDangChon?.id],
       });
@@ -1505,7 +1535,7 @@ export function MoHinhToaNha3D({
           {
             id: `${dv.id}:kiosk-boc-so`,
             tenHienThi: 'Kiosk Bốc số',
-            viTriMoTa: 'Sảnh chính · Cửa Lối vào',
+            viTriMoTa: 'Sảnh chính',
             soMay: hasLoadedMachines ? mayKioskBocSo.length : 1,
             dv,
             kp3D,
@@ -1514,7 +1544,7 @@ export function MoHinhToaNha3D({
           {
             id: `${dv.id}:kiosk-thong-tin`,
             tenHienThi: 'Kiosk Thông tin',
-            viTriMoTa: 'Sảnh chính · Cạnh Quầy Hướng dẫn',
+            viTriMoTa: 'Sảnh chính',
             soMay: hasLoadedMachines ? mayKioskThongTin.length : 1,
             dv,
             kp3D,
@@ -1522,10 +1552,10 @@ export function MoHinhToaNha3D({
           },
         );
         for (const m of mayKioskBocSo) {
-          f1.mayTinh.push({ may: m, viTriNgan: 'Kiosk Bốc số · Cửa Lối vào' });
+          f1.mayTinh.push({ may: m, viTriNgan: 'Kiosk Bốc số' });
         }
         for (const m of mayKioskThongTin) {
-          f1.mayTinh.push({ may: m, viTriNgan: 'Kiosk Thông tin · Cạnh Quầy HD' });
+          f1.mayTinh.push({ may: m, viTriNgan: 'Kiosk Thông tin' });
         }
 
         // Tầng 2: Phòng CNTT (IT) chính + Phòng họp Tầng 2 (1 máy trình chiếu Windows 10 Pro)
@@ -1594,7 +1624,7 @@ export function MoHinhToaNha3D({
         f1.donVi.push({
           id: `${dv.id}:quay-t1`,
           tenHienThi: 'Quầy Thẩm mỹ',
-          viTriMoTa: 'Sảnh chính · Sát thang bộ',
+          viTriMoTa: 'Sảnh chính',
           soMay: soMayT1,
           dv,
           kp3D,
@@ -1603,9 +1633,7 @@ export function MoHinhToaNha3D({
         for (const m of mayT1) {
           f1.mayTinh.push({
             may: m,
-            viTriNgan: m.heDieuHanh
-              ? `Quầy sát thang bộ T1 · ${m.heDieuHanh}`
-              : 'Quầy sát thang bộ T1',
+            viTriNgan: 'Quầy Thẩm mỹ · Tầng 1',
           });
         }
 
@@ -1665,7 +1693,7 @@ export function MoHinhToaNha3D({
           f2.donVi.push({
             id: `${dv.id}:quay-thu-t2`,
             tenHienThi: 'Quầy thu T2',
-            viTriMoTa: 'Tầng 2 · Cạnh thang máy',
+            viTriMoTa: 'Tầng 2',
             soMay: soQuayThuT2,
             dv,
             kp3D,
@@ -1676,7 +1704,7 @@ export function MoHinhToaNha3D({
           f2.mayTinh.push({ may: m, viTriNgan: 'Phòng Kế toán' });
         }
         for (const m of mayQuayThuT2) {
-          f2.mayTinh.push({ may: m, viTriNgan: 'Quầy thu T2 · Cạnh thang máy' });
+          f2.mayTinh.push({ may: m, viTriNgan: 'Quầy thu T2' });
         }
         continue;
       }
@@ -1704,7 +1732,7 @@ export function MoHinhToaNha3D({
       if (item.thuTu === 1 && maKhoaLocSet?.has('PCNTT') && maKhoaLocSet.size === 1) {
         item.nhanCalloutLoc = 'Kiosk Bốc số & Thông tin';
       } else if (item.thuTu === 1 && maKhoaLocSet?.has('QTM') && maKhoaLocSet.size === 1) {
-        item.nhanCalloutLoc = 'Quầy Thẩm mỹ · Sát thang bộ';
+        item.nhanCalloutLoc = 'Quầy Thẩm mỹ';
       } else if (item.donVi.length === 1) {
         item.nhanCalloutLoc = item.donVi[0].tenHienThi;
       } else {
@@ -2586,7 +2614,7 @@ export function MoHinhToaNha3D({
 
   const batTatTuDongXoay360 = useCallback(() => {
     if (reducedMotionRef.current) {
-      toast.info('Đang bật chế độ Giảm chuyển động của hệ thống nên không tự động xoay.');
+      toast.info('Tự động xoay bị tắt do cài đặt giảm chuyển động.');
       return;
     }
     if (autoOrbitRef.current) {
@@ -3576,7 +3604,7 @@ export function MoHinhToaNha3D({
           daThietLapHuong: false,
           anKhoiSoDo: true,
         },
-        thongBao: `Đã chuyển ${may.maTaiSan} vào danh sách Chưa xác định vị trí.`,
+        thongBao: `Đã gỡ ${may.maTaiSan} khỏi sơ đồ.`,
       });
       if (mayChonId === may.id) {
         setMayChonId(null);
@@ -4152,40 +4180,16 @@ export function MoHinhToaNha3D({
         const cx = Number(clamp(rawPt.x, 0.95, boTriPhong3D.banVePhong.rw - 0.95).toFixed(2));
         const cy = Number(clamp(rawPt.y, 0.95, boTriPhong3D.banVePhong.rd - 0.95).toFixed(2));
         const mayDat = mayDangDatViTri;
-        capNhatBoTriMutation.mutate({
-          mayTinhId: mayDat.id,
-          payload: {
-            khoaPhongKey: khoaBoTriKey,
-            toaDoX: cx,
-            toaDoY: cy,
-            huongQuay: gocDatMoi,
-            daThietLapHuong: true,
-            kieuBan: 'ban-may',
-            anKhoiSoDo: false,
-          },
-          thongBao: `Đã lưu vị trí ${mayDat.maTaiSan} lên sơ đồ phòng.`,
+        const banHienTai = boTriPhong3D.danhSachBan.find((b) => b.may.id === mayDat.id);
+        setViTriDatPreview({ x: cx, y: cy, huongQuay: gocDatMoi });
+        setXacNhanBoTri({
+          loai: 'luu-vi-tri',
+          may: mayDat,
+          tenHienThi: banHienTai?.tenHienThi ?? rutGonTenQuayTrongPhong(mayDat.tenMay),
+          x: cx,
+          y: cy,
+          huongQuay: gocDatMoi,
         });
-        setMayChonId(mayDat.id);
-        setMayDangDatViTri(null);
-        setViTriDatPreview(null);
-        if (khoaChonId) {
-          const tangHienTai =
-            tangThuTuChon !== null && tangThuTuChon >= 0
-              ? tangThuTuChon
-              : khoaDangChon && khoaDangChon.thuTuTang >= 0
-                ? khoaDangChon.thuTuTang
-                : null;
-          thayTheUrlAnToan(
-            router,
-            taoUrl3D({
-              cap: 'goc-phong',
-              tang: tangHienTai,
-              khoa: khoaChonId,
-              phong: phongHieuLuc?.id ?? phongChonId,
-              may: mayDat.id,
-            }),
-          );
-        }
         return;
       }
       const hit = timIdTaiDiem(lx, ly, hitMayRef.current);
@@ -4435,7 +4439,7 @@ export function MoHinhToaNha3D({
   if (cayQuery.isError || khoaPhongQuery.isError) {
     return (
       <ErrorState
-        thongDiep="Không thể tải dữ liệu không gian tòa nhà bệnh viện."
+        thongDiep="Không thể tải dữ liệu sơ đồ tòa nhà."
         onThuLai={() => {
           void cayQuery.refetch();
           void khoaPhongQuery.refetch();
@@ -4448,8 +4452,8 @@ export function MoHinhToaNha3D({
     return (
       <EmptyState
         bieuTuong={Building2}
-        tieuDe="Chưa có dữ liệu tầng và khoa phòng"
-        moTa="Hãy bổ sung tầng và khoa phòng để hiển thị mô hình 3D bệnh viện."
+        tieuDe="Chưa có dữ liệu sơ đồ"
+        moTa="Thêm tầng và khoa phòng để hiển thị mô hình 3D."
       />
     );
   }
@@ -4505,7 +4509,7 @@ export function MoHinhToaNha3D({
             <>
               <ChevronRight className="h-3.5 w-3.5 text-[var(--text-muted)]" />
               <span className="inline-flex h-[34px] items-center rounded-full px-2.5 font-medium text-[var(--text-secondary)]">
-                Khu ngoài
+                Khu ngoài trời
               </span>
             </>
           ) : capXem !== 'toa-nha' && tangDangChon ? (
@@ -4539,28 +4543,28 @@ export function MoHinhToaNha3D({
           ) : null}
 
           {khoaLoc3D && khoaLoc3DResolved.tenKhoaHienThi ? (
-            <div className="ml-1 inline-flex h-[34px] items-center overflow-hidden rounded-full bg-[var(--primary-solid)] text-xs font-semibold text-white shadow-[var(--shadow-subtle)]">
+            <div className="ml-1 inline-flex h-[34px] items-center overflow-hidden rounded-full bg-[var(--primary-solid)] text-xs font-semibold text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)]">
               <button
                 type="button"
                 onClick={veToaNha}
                 title={
                   capXem !== 'toa-nha'
-                    ? `Quay lại dạng ${phanBoLocTheoTang.length} tầng của ${khoaLoc3DResolved.tenKhoaHienThi}`
-                    : `Đang hiển thị ${phanBoLocTheoTang.length} tầng của ${khoaLoc3DResolved.tenKhoaHienThi}`
+                    ? `Xem ${phanBoLocTheoTang.length} tầng`
+                    : khoaLoc3DResolved.tenKhoaHienThi
                 }
                 className="inline-flex h-full items-center gap-1.5 pl-3 pr-2 transition-colors hover:bg-black/15 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80"
               >
                 <span className="max-w-[180px] truncate">
                   {capXem !== 'toa-nha' && phanBoLocTheoTang.length >= 2
-                    ? `← Xem ${phanBoLocTheoTang.length} tầng: ${rutGonTenKhoa(khoaLoc3DResolved.tenKhoaHienThi)}`
-                    : `Đang lọc: ${rutGonTenKhoa(khoaLoc3DResolved.tenKhoaHienThi)}`}
+                    ? `${rutGonTenKhoa(khoaLoc3DResolved.tenKhoaHienThi)} · ${phanBoLocTheoTang.length} tầng`
+                    : rutGonTenKhoa(khoaLoc3DResolved.tenKhoaHienThi)}
                 </span>
               </button>
               <button
                 type="button"
                 onClick={() => xuLyChonKhoa3D('')}
-                aria-label={`Tắt lọc ${khoaLoc3DResolved.tenKhoaHienThi} để hiện lại toàn bộ mô hình 3D`}
-                title="Tắt lọc và hiện lại toàn bộ tòa nhà"
+                aria-label={`Bỏ lọc ${khoaLoc3DResolved.tenKhoaHienThi}`}
+                title="Bỏ lọc"
                 className="inline-flex h-full w-7 items-center justify-center bg-black/10 transition-colors hover:bg-black/20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80"
               >
                 <X className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -4631,7 +4635,7 @@ export function MoHinhToaNha3D({
                         className="flex w-full items-center justify-between gap-2 rounded-[var(--radius-6)] px-2 py-1.5 text-left text-xs transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer"
                       >
                         <div className="flex min-w-0 items-center gap-2">
-                          <span className="inline-flex min-w-[32px] justify-center rounded-md bg-[var(--primary-solid)] px-1.5 py-0.5 font-mono text-xs font-bold text-white">
+                          <span className="inline-flex min-w-[32px] justify-center rounded-md bg-[var(--primary-solid)] px-1.5 py-0.5 font-mono text-xs font-bold text-[var(--text-on-primary)]">
                             {item.nhanNgan}
                           </span>
                           <div className="min-w-0">
@@ -4639,12 +4643,14 @@ export function MoHinhToaNha3D({
                               {item.tang.tenTang}
                             </span>
                             <span className="block truncate text-xs text-[var(--text-secondary)]">
-                              {dinhDangSo(item.soMayHienThi)} máy · {item.tongDonVi} khu vực
+                              {item.tongDonVi > 0
+                                ? `${item.tongDonVi} đơn vị · ${dinhDangSo(item.soMayHienThi)} máy`
+                                : `${dinhDangSo(item.soMayHienThi)} máy`}
                             </span>
                           </div>
                         </div>
-                        <span className="shrink-0 rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--primary)]">
-                          {idx === 0 ? 'Mở tầng ↵' : 'Mở tầng'}
+                        <span className="shrink-0 rounded-full bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--text-primary)] shadow-[var(--shadow-subtle)]">
+                          Mở tầng
                         </span>
                       </button>
 
@@ -4679,7 +4685,7 @@ export function MoHinhToaNha3D({
                               onClick={() => chonTangTuTimKiem(item.tang.thuTu)}
                               className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer"
                             >
-                              +{item.tongDonVi - item.donViPreview.length} khoa khác
+                              +{item.tongDonVi - item.donViPreview.length} khác
                             </button>
                           ) : null}
                         </div>
@@ -4695,7 +4701,7 @@ export function MoHinhToaNha3D({
                   <div className="px-2 pt-0.5 text-xs font-semibold text-[var(--text-muted)]">
                     Phòng / Khoa
                   </div>
-                  {ketQuaTimNhanh.khoa.map((k, idx) => {
+                  {ketQuaTimNhanh.khoa.map((k) => {
                     const tenToaNhaGon = k.tenToaNha
                       ? k.tenToaNha.split(/\s+[—–-]\s+/)[0]?.trim() || k.tenToaNha
                       : null;
@@ -4723,22 +4729,14 @@ export function MoHinhToaNha3D({
                             </span>
                           </span>
                         </div>
-                        <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--primary-solid)] px-2.5 py-0.5 text-xs font-semibold text-white">
+                        <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--primary-solid)] px-2.5 py-0.5 text-xs font-semibold text-[var(--text-on-primary)]">
                           {k.soTangLoc >= 2
-                            ? ketQuaTimNhanh.tang.length === 0 && idx === 0
-                              ? `Xem ${k.soTangLoc} tầng ↵`
-                              : `Xem ${k.soTangLoc} tầng`
+                            ? `${k.soTangLoc} tầng`
                             : k.mucTieuDinhVi
                               ? k.mucTieuDinhVi.thuTuTang < 0
-                                ? ketQuaTimNhanh.tang.length === 0 && idx === 0
-                                  ? 'Định vị ↵'
-                                  : 'Định vị'
-                                : ketQuaTimNhanh.tang.length === 0 && idx === 0
-                                  ? 'Mở tầng ↵'
-                                  : 'Mở tầng'
-                              : ketQuaTimNhanh.tang.length === 0 && idx === 0
-                                ? 'Lọc 3D ↵'
-                                : 'Lọc 3D'}
+                                ? 'Định vị'
+                                : 'Mở tầng'
+                              : 'Định vị'}
                         </span>
                       </button>
                     );
@@ -4750,7 +4748,7 @@ export function MoHinhToaNha3D({
               {tuKhoaDebounce.length >= 2 ? (
                 timKiemQuery.isLoading ? (
                   <div className="px-2.5 py-1.5 text-xs text-[var(--text-muted)]">
-                    Đang tìm máy...
+                    Đang tìm...
                   </div>
                 ) : (timKiemQuery.data?.danhSach ?? []).length > 0 ? (
                   <div className="space-y-0.5 pt-1.5">
@@ -4806,12 +4804,12 @@ export function MoHinhToaNha3D({
                   </div>
                 ) : ketQuaTimNhanh.tang.length === 0 && ketQuaTimNhanh.khoa.length === 0 ? (
                   <div className="px-2.5 py-1.5 text-xs text-[var(--text-muted)]">
-                    Không thấy tầng, khoa hay máy khớp &ldquo;{tuKhoaDebounce}&rdquo;.
+                    Không có kết quả cho &ldquo;{tuKhoaDebounce}&rdquo;
                   </div>
                 ) : null
               ) : ketQuaTimNhanh.tang.length === 0 && ketQuaTimNhanh.khoa.length === 0 ? (
                 <div className="px-2.5 py-1.5 text-xs text-[var(--text-muted)]">
-                  Gõ tên tầng, khoa hoặc mã máy...
+                  Không có kết quả
                 </div>
               ) : null}
               </div>
@@ -4961,7 +4959,7 @@ export function MoHinhToaNha3D({
                 >
                   {danhSachPhongTrongKhoa.map((p) => {
                     const active = phongHieuLuc?.id === p.id;
-                    const nhanTab = `${boGhiChuNgoac(p.tenPhong)} · ${p.mayTinh.length}`;
+                    const nhanTab = boGhiChuNgoac(p.tenPhong);
                     return (
                       <button
                         key={p.id}
@@ -4971,7 +4969,7 @@ export function MoHinhToaNha3D({
                         className={cn(
                           'inline-flex h-8 shrink-0 max-w-[170px] items-center rounded-full px-3 text-xs transition-[background-color,color,transform] duration-150 active:scale-[0.97] cursor-pointer sm:max-w-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] motion-reduce:active:scale-100',
                           active
-                            ? 'bg-[var(--primary-solid)] text-white shadow-sm'
+                            ? 'bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-sm'
                             : 'bg-[var(--bg-canvas)]/92 text-[var(--text-secondary)] shadow-[var(--shadow-glass)] backdrop-blur-md hover:bg-[var(--bg-control-hover)] dark:bg-[var(--bg-surface)]/92',
                         )}
                       >
@@ -5001,8 +4999,8 @@ export function MoHinhToaNha3D({
               <button
                 type="button"
                 aria-pressed={hienNhan}
-                aria-label={hienNhan ? 'Ẩn các nhãn vị trí trên mô hình 3D' : 'Hiện các nhãn vị trí trên mô hình 3D'}
-                title={hienNhan ? 'Ẩn nhãn để ngắm mô hình thoáng (L)' : 'Hiện lại nhãn vị trí (L)'}
+                aria-label={hienNhan ? 'Ẩn nhãn vị trí' : 'Hiện nhãn vị trí'}
+                title={hienNhan ? 'Ẩn nhãn (L)' : 'Hiện nhãn (L)'}
                 onClick={() => setHienNhan((prev) => !prev)}
                 className={cn(
                   'inline-flex h-11 md:h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--bg-canvas)]/92 px-3 text-xs font-medium shadow-[var(--shadow-glass)] backdrop-blur-md transition-[background-color,transform] duration-150 hover:bg-[var(--bg-control-hover)] active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] motion-reduce:active:scale-100 dark:bg-[var(--bg-surface)]/92',
@@ -5086,7 +5084,7 @@ export function MoHinhToaNha3D({
               ) : banVeCadHienTai ? (
                 <button
                   type="button"
-                  title="Xem bản vẽ mặt bằng gốc"
+                  title="Bản vẽ mặt bằng"
                   onClick={() => setMoBanVeLon(true)}
                   className="inline-flex h-11 md:h-9 items-center gap-1.5 rounded-full bg-[var(--bg-canvas)]/92 px-3.5 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-glass)] backdrop-blur-md transition-[background-color,transform] duration-150 hover:bg-[var(--bg-control-hover)] active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] motion-reduce:active:scale-100 dark:bg-[var(--bg-surface)]/92"
                 >
@@ -5207,7 +5205,7 @@ export function MoHinhToaNha3D({
                     className={cn(
                       'pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs leading-none shadow-md transition-[background-color,color,opacity] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                       laDangChon
-                        ? 'z-20 bg-[var(--primary-solid)] text-white'
+                        ? 'z-20 bg-[var(--primary-solid)] text-[var(--text-on-primary)]'
                         : laDangHover
                           ? 'z-10 bg-[var(--bg-subtle)] text-[var(--text-primary)]'
                           : 'bg-[var(--bg-surface)] text-[var(--text-primary)]',
@@ -5218,14 +5216,14 @@ export function MoHinhToaNha3D({
                       className={cn(
                         'inline-flex h-[18px] items-center gap-1 rounded-full px-1.5 text-xs font-semibold tabular-nums',
                         laDangChon
-                          ? 'bg-white/22 text-white'
+                          ? 'bg-[color-mix(in_srgb,var(--text-on-primary)_16%,transparent)] text-[var(--text-on-primary)]'
                           : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]',
                       )}
                     >
                       <span
                         className="h-1.5 w-1.5 rounded-full"
                         style={{
-                          backgroundColor: laDangChon ? '#ffffff' : layMauTrangThaiDonVi(kp),
+                          backgroundColor: laDangChon ? 'var(--text-on-primary)' : layMauTrangThaiDonVi(kp),
                         }}
                       />
                       {kp.tongMayTinh}
@@ -5281,7 +5279,7 @@ export function MoHinhToaNha3D({
                     className={cn(
                       'pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs leading-none shadow-md transition-[background-color,color,opacity] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                       laDangChon
-                        ? 'z-20 bg-[var(--primary-solid)] text-white'
+                        ? 'z-20 bg-[var(--primary-solid)] text-[var(--text-on-primary)]'
                         : laDangHover
                           ? 'z-10 bg-[var(--bg-subtle)] text-[var(--text-primary)]'
                           : 'bg-[var(--bg-surface)] text-[var(--text-primary)]',
@@ -5293,7 +5291,7 @@ export function MoHinhToaNha3D({
                         className={cn(
                           'truncate text-xs font-medium',
                           tomTatLoc ? 'max-w-[152px]' : 'max-w-[126px]',
-                          laDangChon ? 'text-white' : 'text-[var(--text-secondary)]',
+                          laDangChon ? 'text-[var(--text-on-primary)]' : 'text-[var(--text-secondary)]',
                         )}
                       >
                         {tomTatLoc ? tomTatLoc.nhanCalloutLoc : (meta?.nhanCallout ?? tang.tenTang)}
@@ -5303,7 +5301,7 @@ export function MoHinhToaNha3D({
                       className={cn(
                         'inline-flex h-[18px] items-center gap-1 rounded-full px-1.5 text-xs font-semibold tabular-nums',
                         laDangChon
-                          ? 'bg-white/22 text-white'
+                          ? 'bg-[color-mix(in_srgb,var(--text-on-primary)_16%,transparent)] text-[var(--text-on-primary)]'
                           : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]',
                       )}
                     >
@@ -5311,7 +5309,7 @@ export function MoHinhToaNha3D({
                         className="h-1.5 w-1.5 rounded-full"
                         style={{
                           backgroundColor: laDangChon
-                            ? '#ffffff'
+                            ? 'var(--text-on-primary)'
                             : soMayHienThi === 0
                               ? '#94a3b8'
                               : coCanhBao
@@ -5498,7 +5496,7 @@ export function MoHinhToaNha3D({
                     className={cn(
                       'pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold leading-none shadow-md transition-[background-color,color,opacity] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                       isHover || isFocused || laDangCachLy
-                        ? 'z-30 bg-[var(--primary-solid)] text-white ring-2 ring-white/75'
+                        ? 'z-30 bg-[var(--primary-solid)] text-[var(--text-on-primary)] ring-2 ring-[var(--border-strong)]'
                         : khoaDinhViId
                           ? 'z-10 bg-[var(--bg-surface)]/92 text-[var(--text-primary)] opacity-85 hover:opacity-100 hover:bg-[var(--bg-subtle)]'
                           : 'z-10 bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]',
@@ -5509,7 +5507,7 @@ export function MoHinhToaNha3D({
                       style={{
                         backgroundColor:
                           isHover || isFocused || laDangCachLy
-                            ? '#ffffff'
+                            ? 'var(--text-on-primary)'
                             : coCanhBao
                               ? khoa.huHong > 0
                                 ? '#f43f5e'
@@ -5531,7 +5529,7 @@ export function MoHinhToaNha3D({
                       className={cn(
                         'rounded-full px-1.5 py-0 text-xs font-semibold tabular-nums',
                         isHover || isFocused || laDangCachLy
-                          ? 'bg-white/22 text-white'
+                          ? 'bg-[color-mix(in_srgb,var(--text-on-primary)_16%,transparent)] text-[var(--text-on-primary)]'
                           : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
                       )}
                     >
@@ -5605,7 +5603,7 @@ export function MoHinhToaNha3D({
                     className={cn(
                       'pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold leading-none shadow-md transition-[background-color,color,opacity] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                       isHover || isFocused || laDangCachLy
-                        ? 'z-30 bg-[var(--primary-solid)] text-white ring-2 ring-white/75'
+                        ? 'z-30 bg-[var(--primary-solid)] text-[var(--text-on-primary)] ring-2 ring-[var(--border-strong)]'
                         : khoaDinhViId
                           ? 'z-15 bg-[var(--bg-surface)]/92 text-[var(--text-primary)] opacity-85 hover:opacity-100 hover:bg-[var(--bg-subtle)]'
                           : 'z-15 bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]',
@@ -5616,7 +5614,7 @@ export function MoHinhToaNha3D({
                       style={{
                         backgroundColor:
                           isHover || isFocused || laDangCachLy
-                            ? '#ffffff'
+                            ? 'var(--text-on-primary)'
                             : layMauTrangThaiDonVi(lk.khoaGoc),
                       }}
                     />
@@ -5627,7 +5625,7 @@ export function MoHinhToaNha3D({
                       className={cn(
                         'rounded-full px-1.5 py-0 text-xs font-semibold tabular-nums',
                         isHover || isFocused || laDangCachLy
-                          ? 'bg-white/22 text-white'
+                          ? 'bg-[color-mix(in_srgb,var(--text-on-primary)_16%,transparent)] text-[var(--text-on-primary)]'
                           : 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
                       )}
                     >
@@ -5718,13 +5716,13 @@ export function MoHinhToaNha3D({
                     className={cn(
                       'pointer-events-auto absolute left-0 top-0 flex h-[24px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold leading-none shadow-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                       dangChon
-                        ? 'z-30 bg-[var(--primary-solid)] text-white ring-2 ring-white/80'
+                        ? 'z-30 bg-[var(--primary-solid)] text-[var(--text-on-primary)] ring-2 ring-[var(--border-strong)]'
                         : 'z-15 bg-[var(--bg-surface)]/95 text-[var(--text-primary)] ring-1 ring-[var(--border)]/80 hover:bg-[var(--bg-subtle)]',
                     )}
                   >
                     <span
                       className="h-1.5 w-1.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: dangChon ? '#ffffff' : dotColor }}
+                      style={{ backgroundColor: dangChon ? 'var(--text-on-primary)' : dotColor }}
                     />
                     <span className="max-w-[144px] truncate font-sans tracking-tight">
                       {ban.nhanNgan}
@@ -5759,7 +5757,7 @@ export function MoHinhToaNha3D({
                 className={cn(
                   'inline-flex h-8 items-center justify-center whitespace-nowrap rounded-full px-3 text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                   gocNhinDangChon === '3d'
-                    ? 'bg-[var(--primary-solid)] text-white shadow-sm'
+                    ? 'bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-sm'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]',
                 )}
               >
@@ -5781,7 +5779,7 @@ export function MoHinhToaNha3D({
                 className={cn(
                   'hidden h-8 items-center justify-center whitespace-nowrap rounded-full px-3 text-xs transition-colors cursor-pointer sm:inline-flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                   gocNhinDangChon === 'mat-tien'
-                    ? 'bg-[var(--primary-solid)] text-white shadow-sm'
+                    ? 'bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-sm'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]',
                 )}
               >
@@ -5803,7 +5801,7 @@ export function MoHinhToaNha3D({
                 className={cn(
                   'hidden h-8 items-center justify-center whitespace-nowrap rounded-full px-3 text-xs transition-colors cursor-pointer md:inline-flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                   gocNhinDangChon === 'tren-cao'
-                    ? 'bg-[var(--primary-solid)] text-white shadow-sm'
+                    ? 'bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-sm'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]',
                 )}
               >
@@ -5825,7 +5823,7 @@ export function MoHinhToaNha3D({
                 className={cn(
                   'inline-flex h-8 items-center justify-center whitespace-nowrap rounded-full px-3 text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                   gocNhinDangChon === 'bang'
-                    ? 'bg-[var(--primary-solid)] text-white shadow-sm'
+                    ? 'bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-sm'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]',
                 )}
               >
@@ -5850,8 +5848,8 @@ export function MoHinhToaNha3D({
               <button
                 type="button"
                 aria-pressed={!dangCheDoDiChuyen}
-                aria-label="Chế độ xoay mô hình 3D"
-                title="Kéo chuột trái để xoay mô hình 3D"
+                aria-label="Xoay góc nhìn"
+                title="Xoay góc nhìn"
                 onClick={() => {
                   setCheDoChuotTrai('orbit');
                   if (gocNhinDangChon === 'bang') {
@@ -5861,7 +5859,7 @@ export function MoHinhToaNha3D({
                 className={cn(
                   'inline-flex h-8 min-w-[32px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                   !dangCheDoDiChuyen
-                    ? 'bg-[var(--primary-solid)] text-white shadow-sm'
+                    ? 'bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-sm'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]',
                 )}
               >
@@ -5879,13 +5877,13 @@ export function MoHinhToaNha3D({
               <button
                 type="button"
                 aria-pressed={dangCheDoDiChuyen}
-                aria-label="Chế độ di chuyển khung hình"
-                title="Kéo chuột trái để di chuyển khung hình"
+                aria-label="Di chuyển khung nhìn"
+                title="Di chuyển khung nhìn"
                 onClick={() => setCheDoChuotTrai('pan')}
                 className={cn(
                   'inline-flex h-8 min-w-[32px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                   dangCheDoDiChuyen
-                    ? 'bg-[var(--primary-solid)] text-white shadow-sm'
+                    ? 'bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-sm'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]',
                 )}
               >
@@ -5939,13 +5937,13 @@ export function MoHinhToaNha3D({
                 <button
                   type="button"
                   aria-pressed={tuDongXoay360}
-                  aria-label={tuDongXoay360 ? 'Tạm dừng tự động xoay 360 độ' : 'Bật trình diễn xoay tròn 360 độ'}
-                  title={tuDongXoay360 ? 'Dừng quay 360° (Space)' : 'Trình diễn xoay 360° quanh bệnh viện (Space)'}
+                  aria-label={tuDongXoay360 ? 'Dừng xoay 360 độ' : 'Xoay 360 độ'}
+                  title={tuDongXoay360 ? 'Dừng xoay (Space)' : 'Xoay 360° (Space)'}
                   onClick={batTatTuDongXoay360}
                   className={cn(
                     'hidden h-8 shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-xs transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.96] cursor-pointer md:inline-flex focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] motion-reduce:active:scale-100',
                     tuDongXoay360
-                      ? 'bg-[var(--primary-solid)] text-white shadow-sm'
+                      ? 'bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-sm'
                       : 'text-[var(--text-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
                   )}
                 >
@@ -5966,8 +5964,8 @@ export function MoHinhToaNha3D({
               {/* Trên di động (<640px): đặt nút Căn giữa gọn tại thanh đáy (chụm 2 ngón phóng to/thu nhỏ) để không che danh sách tầng bên phải */}
               <button
                 type="button"
-                aria-label="Căn giữa và đặt lại góc nhìn trên di động"
-                title="Căn giữa & đặt lại góc nhìn (R)"
+                aria-label="Đặt lại góc nhìn"
+                title="Đặt lại góc nhìn (R)"
                 onClick={() => {
                   setCheDoChuotTrai('orbit');
                   datPresetGocNhin(gocNhinDangChon === 'bang' ? 'bang' : '3d');
@@ -5989,12 +5987,12 @@ export function MoHinhToaNha3D({
           >
             <div
               role="group"
-              aria-label="Thu phóng và căn giữa khung hình"
+              aria-label="Thu phóng và đặt lại góc nhìn"
               className="pointer-events-auto flex w-[48px] flex-col items-center gap-0.5 rounded-full bg-[var(--bg-canvas)]/92 p-1 shadow-[var(--shadow-glass)] backdrop-blur-md dark:bg-[var(--bg-surface)]/92"
             >
               <button
                 type="button"
-                aria-label="Phóng to mô hình"
+                aria-label="Phóng to"
                 title="Phóng to (+)"
                 onClick={() =>
                   datCameraDich({
@@ -6007,8 +6005,8 @@ export function MoHinhToaNha3D({
               </button>
               <button
                 type="button"
-                aria-label="Đặt lại tỷ lệ 100% và căn giữa khung hình"
-                title="Về tỷ lệ 100% và căn giữa"
+                aria-label="Tỷ lệ 100%"
+                title="Tỷ lệ 100%"
                 onClick={() => datCameraDich({ zoom: 1, panX: 0, panY: 0 })}
                 className="inline-flex h-5 w-full items-center justify-center whitespace-nowrap rounded-full px-0.5 text-xs font-semibold tabular-nums tracking-tight text-[var(--text-secondary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
               >
@@ -6016,7 +6014,7 @@ export function MoHinhToaNha3D({
               </button>
               <button
                 type="button"
-                aria-label="Thu nhỏ mô hình"
+                aria-label="Thu nhỏ"
                 title="Thu nhỏ (−)"
                 onClick={() =>
                   datCameraDich({
@@ -6030,8 +6028,8 @@ export function MoHinhToaNha3D({
 
               <button
                 type="button"
-                aria-label="Căn giữa và đặt lại góc nhìn"
-                title="Căn giữa & đặt lại góc nhìn (R)"
+                aria-label="Đặt lại góc nhìn"
+                title="Đặt lại góc nhìn (R)"
                 onClick={() => {
                   setCheDoChuotTrai('orbit');
                   datPresetGocNhin(gocNhinDangChon === 'bang' ? 'bang' : '3d');
@@ -6103,14 +6101,9 @@ export function MoHinhToaNha3D({
                 />
               </div>
 
-              <div className="flex shrink-0 items-baseline justify-between gap-2">
-                <h2 className="min-w-0 truncate text-base font-semibold text-[var(--text-primary)]">
-                  {khoaLoc3DResolved.tenKhoaHienThi}
-                </h2>
-                <span className="shrink-0 text-xs font-medium tabular-nums text-[var(--text-secondary)]">
-                  {dinhDangSo(phanBoLocTheoTang.reduce((acc, t) => acc + t.soMay, 0))} máy
-                </span>
-              </div>
+              <h2 className="shrink-0 truncate text-base font-semibold text-[var(--text-primary)]">
+                {khoaLoc3DResolved.tenKhoaHienThi}
+              </h2>
 
               <div className="-ml-1 -mr-2 max-h-[500px] min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain py-0.5 pl-1 pr-2 xl:max-h-none">
                 {phanBoLocTheoTang.map((nhomTang) => (
@@ -6122,11 +6115,8 @@ export function MoHinhToaNha3D({
                       onMouseLeave={() => setTangHoverThuTu(null)}
                       className="flex items-center justify-between gap-2 px-3 pb-0.5 pt-1"
                     >
-                      <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
-                        <span className="truncate">{nhomTang.tenTang}</span>
-                        <span className="shrink-0 rounded-full bg-[var(--bg-inset)] px-2 py-0.5 text-xs font-semibold tabular-nums text-[var(--text-primary)]">
-                          {nhomTang.soMay}
-                        </span>
+                      <span className="min-w-0 truncate text-xs font-semibold text-[var(--text-secondary)]">
+                        {nhomTang.tenTang}
                       </span>
                       {nhomTang.thuTu >= 0 ? (
                         <NavIconButton
@@ -6235,8 +6225,8 @@ export function MoHinhToaNha3D({
               <div className="flex shrink-0 items-center justify-between gap-2">
                 <button
                   type="button"
-                  aria-label="Đóng bảng thông tin tầng"
-                  title="Đóng bảng chi tiết (Esc)"
+                  aria-label="Đóng bảng chi tiết"
+                  title="Đóng (Esc)"
                   onClick={() => {
                     setHuongPanelPhai('none');
                     setTangThuTuChon(null);
@@ -6245,19 +6235,16 @@ export function MoHinhToaNha3D({
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
-                <span className="text-xs font-medium tabular-nums text-[var(--text-muted)]">
-                  {dinhDangSo(dangDungToanVien)}/{dinhDangSo(tongMayToanVien)} đang hoạt động
-                </span>
+                {dangDungToanVien < tongMayToanVien ? (
+                  <span className="text-xs font-medium tabular-nums text-[var(--text-secondary)]">
+                    {dinhDangSo(tongMayToanVien - dangDungToanVien)} cần xử lý
+                  </span>
+                ) : null}
               </div>
 
-              <div className="flex shrink-0 items-baseline justify-between gap-2">
-                <h2 className="min-w-0 truncate text-base font-semibold text-[var(--text-primary)]">
-                  Toàn bệnh viện
-                </h2>
-                <span className="shrink-0 text-xs font-medium tabular-nums text-[var(--text-secondary)]">
-                  {dinhDangSo(tongMayToanVien)} máy
-                </span>
-              </div>
+              <h2 className="shrink-0 truncate text-base font-semibold text-[var(--text-primary)]">
+                Toàn bệnh viện
+              </h2>
 
               <div className="flex min-h-0 flex-1 flex-col gap-1 pt-1">
                 <div
@@ -6437,15 +6424,15 @@ export function MoHinhToaNha3D({
                                     className="flex min-h-[30px] items-center justify-between gap-2 rounded-[var(--radius-4)] px-2 py-1 text-xs text-[var(--text-secondary)]"
                                   >
                                     <span className="truncate">{kg.ten}</span>
-                                    <span className="shrink-0 rounded-full bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-medium text-[var(--text-muted)]">
-                                      Khu vực
+                                    <span className="shrink-0 font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                                      —
                                     </span>
                                   </div>
                                 ))}
                               </div>
                             ) : (
                               <p className="px-2 py-1.5 text-xs text-[var(--text-muted)]">
-                                Chưa có đơn vị trên tầng này.
+                                Chưa có đơn vị
                               </p>
                             )}
                           </div>
@@ -6536,18 +6523,9 @@ export function MoHinhToaNha3D({
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-baseline justify-between gap-2">
-                <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                  {tangDangChon.tenTang}
-                </h2>
-                <span className="text-xs font-medium tabular-nums text-[var(--text-secondary)]">
-                  {maKhoaLocSet
-                    ? `${dinhDangSo(tomTatLocTheoTangMap.get(tangDangChon.thuTu)?.soMay ?? 0)} máy (đang lọc)`
-                    : tangDangChon.dangSuDung === tangDangChon.tongMayTinh
-                      ? `${dinhDangSo(tangDangChon.tongMayTinh)} máy`
-                      : `${dinhDangSo(tangDangChon.dangSuDung)}/${dinhDangSo(tangDangChon.tongMayTinh)} máy`}
-                </span>
-              </div>
+              <h2 className="shrink-0 text-base font-semibold text-[var(--text-primary)]">
+                {tangDangChon.tenTang}
+              </h2>
 
               {mucTieuDinhVi && mucTieuDinhVi.thuTuTang === tangDangChon.thuTu ? (
                 <div className="shrink-0 space-y-2.5 rounded-[var(--radius-6)] bg-[var(--bg-inset)] p-3">
@@ -6560,8 +6538,8 @@ export function MoHinhToaNha3D({
                     </h3>
                     <button
                       type="button"
-                      aria-label="Hiện lại toàn bộ mặt bằng tầng"
-                      title="Bỏ chọn phòng (Esc)"
+                      aria-label="Bỏ chọn"
+                      title="Bỏ chọn (Esc)"
                       onClick={thoatCoLapPhongTrenTang}
                       className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-subtle)] transition-colors hover:bg-[var(--bg-surface-hover)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                     >
@@ -6589,14 +6567,14 @@ export function MoHinhToaNha3D({
               {maKhoaLocSet && khoaLoc3DResolved.tenKhoaHienThi ? (
                 <div className="flex shrink-0 flex-wrap items-center justify-between gap-1.5 rounded-[var(--radius-6)] bg-[var(--bg-inset)] px-3 py-2 text-xs">
                   <span className="min-w-0 truncate font-semibold text-[var(--text-primary)]">
-                    Lọc: {rutGonTenKhoa(khoaLoc3DResolved.tenKhoaHienThi)}
+                    {rutGonTenKhoa(khoaLoc3DResolved.tenKhoaHienThi)}
                   </span>
                   <div className="flex shrink-0 items-center gap-1">
                     {phanBoLocTheoTang.length >= 2 ? (
                       <button
                         type="button"
                         onClick={veToaNha}
-                        className="rounded-full bg-[var(--primary-solid)] px-2.5 py-0.5 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90 active:scale-[0.97] cursor-pointer"
+                        className="rounded-full bg-[var(--primary-solid)] px-2.5 py-0.5 text-xs font-semibold text-[var(--text-on-primary)] shadow-xs transition-opacity hover:opacity-90 active:scale-[0.97] cursor-pointer"
                       >
                         Xem {phanBoLocTheoTang.length} tầng
                       </button>
@@ -6746,7 +6724,7 @@ export function MoHinhToaNha3D({
                   nhomLocTrenTangDangChon && nhomLocTrenTangDangChon.mayTinh.length > 0 ? (
                     <div className="space-y-0.5 pt-2">
                       <p className="px-3 pb-1 text-xs font-semibold text-[var(--text-secondary)]">
-                        Máy trên {tangDangChon.tenTang} ({nhomLocTrenTangDangChon.mayTinh.length})
+                        Máy tính tại {tangDangChon.tenTang}
                       </p>
                       {nhomLocTrenTangDangChon.mayTinh.map(({ may, viTriNgan }) => (
                         <button
@@ -6773,9 +6751,7 @@ export function MoHinhToaNha3D({
                     </div>
                   ) : !nhomLocTrenTangDangChon ? (
                     <div className="space-y-2 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3 text-xs text-[var(--text-secondary)]">
-                      <p>
-                        {khoaLoc3DResolved.tenKhoaHienThi} không đặt máy ở {tangDangChon.tenTang}.
-                      </p>
+                      <p>Không có máy tính tại {tangDangChon.tenTang}.</p>
                       {phanBoLocTheoTang.some((g) => g.thuTu >= 0) ? (
                         <div className="flex flex-wrap gap-1.5">
                           {phanBoLocTheoTang
@@ -6785,9 +6761,9 @@ export function MoHinhToaNha3D({
                                 key={g.thuTu}
                                 type="button"
                                 onClick={() => vaoSanTang(g.thuTu, { thayThe: true })}
-                                className="inline-flex min-h-[28px] items-center rounded-full bg-[var(--primary-solid)] px-2.5 text-xs font-semibold text-white transition-transform duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer"
+                                className="inline-flex min-h-[28px] items-center rounded-full bg-[var(--primary-solid)] px-2.5 text-xs font-semibold text-[var(--text-on-primary)] transition-transform duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer"
                               >
-                                Tới {g.tenTang} ({g.soMay})
+                                {g.tenTang} · {g.soMay}
                               </button>
                             ))}
                         </div>
@@ -6838,27 +6814,18 @@ export function MoHinhToaNha3D({
                   size="sm"
                   tooltipSide="top"
                 />
-                <span className="text-xs font-medium tabular-nums text-[var(--text-muted)]">
-                  {boTriPhong3D.danhSachBan.length} đã đặt
-                  {boTriPhong3D.chuaXacDinhViTri.length > 0
-                    ? ` · ${boTriPhong3D.chuaXacDinhViTri.length} chưa đặt`
-                    : ''}
-                </span>
+                {boTriPhong3D.chuaXacDinhViTri.length > 0 ? (
+                  <span className="text-xs font-medium tabular-nums text-[var(--text-secondary)]">
+                    {boTriPhong3D.chuaXacDinhViTri.length} chưa định vị
+                  </span>
+                ) : null}
               </div>
 
-              <div className="flex shrink-0 items-baseline justify-between gap-2">
-                <h2 className="min-w-0 truncate text-base font-semibold text-[var(--text-primary)]">
-                  {phongHieuLuc
-                    ? boGhiChuNgoac(phongHieuLuc.tenPhong)
-                    : rutGonTenKhoa(khoaDangChon.tenKhoaPhong)}
-                </h2>
-                <span className="shrink-0 text-xs font-medium tabular-nums text-[var(--text-secondary)]">
-                  {dinhDangSo(
-                    boTriPhong3D.danhSachBan.length + boTriPhong3D.chuaXacDinhViTri.length,
-                  )}{' '}
-                  máy
-                </span>
-              </div>
+              <h2 className="shrink-0 truncate text-base font-semibold text-[var(--text-primary)]">
+                {phongHieuLuc
+                  ? boGhiChuNgoac(phongHieuLuc.tenPhong)
+                  : rutGonTenKhoa(khoaDangChon.tenKhoaPhong)}
+              </h2>
 
               <div className="-ml-1 -mr-2 flex min-h-0 flex-1 flex-col gap-3 py-0.5 pl-1 pr-2 xl:overflow-y-auto overscroll-contain [&::-webkit-scrollbar-track]:mb-1.5">
               {mayTinhKhoaQuery.isLoading ? (
@@ -6887,21 +6854,21 @@ export function MoHinhToaNha3D({
                         ? 'Khu ngoài trời'
                         : khoaDangChon.maKhoaPhong === 'PCNTT' &&
                             phongHieuLuc?.tenPhong.toLowerCase().includes('phòng họp')
-                          ? 'Tầng 2 · Phòng họp Tầng 2'
+                          ? 'Tầng 2 · Phòng họp'
                           : khoaDangChon.maKhoaPhong === 'PCNTT' &&
                               phongHieuLuc?.tenPhong.toLowerCase().includes('thông tin')
-                            ? 'Tầng 1 · Cạnh Quầy Hướng dẫn'
+                            ? 'Tầng 1 · Kiosk Thông tin'
                             : khoaDangChon.maKhoaPhong === 'PCNTT' &&
                                 (phongHieuLuc?.tenPhong.toLowerCase().includes('bốc số') ||
                                   phongHieuLuc?.tenPhong.toLowerCase().includes('kiosk'))
-                              ? 'Tầng 1 · Lối vào chính'
+                              ? 'Tầng 1 · Kiosk Bốc số'
                               : khoaDangChon.maKhoaPhong === 'QTM' &&
                                   (phongHieuLuc?.tenPhong.toLowerCase().includes('tầng 1') ||
                                     phongHieuLuc?.tenPhong.toLowerCase().includes('tiếp nhận'))
-                                ? 'Tầng 1 · Quầy tiếp nhận'
+                                ? 'Tầng 1 · Quầy Thẩm mỹ'
                                 : khoaDangChon.maKhoaPhong === 'PTCKT' &&
                                     phongHieuLuc?.tenPhong.toLowerCase().includes('quầy thu')
-                                  ? 'Tầng 2 · Quầy thu cạnh thang máy'
+                                  ? 'Tầng 2 · Quầy thu'
                                   : [
                                       khoaDangChon.tenTang,
                                       phongHieuLuc
@@ -6924,12 +6891,20 @@ export function MoHinhToaNha3D({
                         }
                         className="-ml-2 inline-flex items-center rounded-full px-2 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                       >
-                        Đặt lại vị trí
+                        Đổi vị trí
                       </button>
                       <button
                         type="button"
                         disabled={capNhatBoTriMutation.isPending}
-                        onClick={() => goBoMayKhoiSoDo(banDangChon.may)}
+                        onClick={() =>
+                          setXacNhanBoTri({
+                            loai: 'go-bo',
+                            may: banDangChon.may,
+                            tenHienThi:
+                              banDangChon.tenHienThi ??
+                              rutGonTenQuayTrongPhong(banDangChon.may.tenMay),
+                          })
+                        }
                         className="-mr-2 inline-flex items-center rounded-full px-2 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                       >
                         Gỡ khỏi sơ đồ
@@ -6945,9 +6920,7 @@ export function MoHinhToaNha3D({
                       </dd>
                     </div>
                     <div className="flex items-baseline justify-between gap-3">
-                      <dt className="shrink-0 text-[var(--text-muted)]">
-                        {banDangChon.may.ipChinh ? 'IP · Cố định' : 'Địa chỉ IP'}
-                      </dt>
+                      <dt className="shrink-0 text-[var(--text-muted)]">Địa chỉ IP</dt>
                       <dd
                         className={cn(
                           'min-w-0 truncate text-right font-medium text-[var(--text-primary)]',
@@ -6989,7 +6962,7 @@ export function MoHinhToaNha3D({
                     <NavIconButton
                       huong="tien"
                       href={`/may-tinh/${banDangChon.may.id}`}
-                      nhan="Mở hồ sơ máy tính"
+                      nhan="Hồ sơ máy tính"
                       variant="surface"
                       size="sm"
                       tooltipSide="left"
@@ -6998,13 +6971,13 @@ export function MoHinhToaNha3D({
                 </div>
               ) : (
                 <p className="rounded-[var(--radius-4)] bg-[var(--bg-subtle)] p-3 text-xs text-[var(--text-secondary)]">
-                  Phòng này chưa có máy tính.
+                  Chưa có máy tính.
                 </p>
               )}
 
               <div className="shrink-0 space-y-0.5 pt-1">
                 <p className="px-3 pb-1 text-xs font-semibold text-[var(--text-secondary)]">
-                  Thiết bị trên mặt bằng ({boTriPhong3D.danhSachBan.length})
+                  Máy tính trong phòng
                 </p>
                 {boTriPhong3D.danhSachBan.map((ban, idx) => {
                   const active = banDangChon?.may.id === ban.may.id;
@@ -7050,14 +7023,9 @@ export function MoHinhToaNha3D({
               {/* Chỉ hiện danh sách chưa xác định vị trí khi thực sự có máy chưa đặt */}
               {boTriPhong3D.chuaXacDinhViTri.length > 0 ? (
                 <div className="shrink-0 space-y-1.5 pt-2">
-                  <div className="flex items-center justify-between gap-2 px-1">
-                    <p className="text-xs font-semibold text-[var(--text-primary)]">
-                      Chưa xác định vị trí
-                    </p>
-                    <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold tabular-nums text-amber-700 dark:text-amber-300">
-                      {boTriPhong3D.chuaXacDinhViTri.length}
-                    </span>
-                  </div>
+                  <p className="px-1 text-xs font-semibold text-[var(--text-primary)]">
+                    Chưa định vị
+                  </p>
                   <div className="max-h-[220px] space-y-1 overflow-y-auto overscroll-contain pr-0.5 xl:max-h-none xl:overflow-visible xl:pr-0">
                     {boTriPhong3D.chuaXacDinhViTri.map((may) => {
                       const dangDat = mayDangDatViTri?.id === may.id;
@@ -7090,14 +7058,14 @@ export function MoHinhToaNha3D({
                                 'shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                                 dangDat
                                   ? 'bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                                  : 'bg-[var(--primary-solid)] text-white hover:opacity-90',
+                                  : 'bg-[var(--primary-solid)] text-[var(--text-on-primary)] hover:opacity-90',
                               )}
                             >
-                              {dangDat ? 'Đang đặt...' : 'Đặt vị trí'}
+                              {dangDat ? 'Đang chọn...' : 'Định vị'}
                             </button>
                           ) : (
                             <span className="shrink-0 text-xs text-[var(--text-muted)]">
-                              Chờ bổ sung
+                              Chưa bố trí
                             </span>
                           )}
                         </div>
@@ -7112,8 +7080,13 @@ export function MoHinhToaNha3D({
                   <button
                     type="button"
                     disabled={datLaiBoTriPhongMutation.isPending}
-                    onClick={() => datLaiBoTriPhongMutation.mutate()}
-                    title="Khôi phục bố trí mặc định của phòng"
+                    onClick={() =>
+                      setXacNhanBoTri({
+                        loai: 'khoi-phuc-mac-dinh',
+                        soThayDoi: soTuyChinhPhongHienTai,
+                      })
+                    }
+                    title="Khôi phục mặc định"
                     className="-mr-2 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                   >
                     {datLaiBoTriPhongMutation.isPending ? 'Đang khôi phục...' : 'Khôi phục mặc định'}
@@ -7133,9 +7106,9 @@ export function MoHinhToaNha3D({
       <Dialog open={moBanVeLon && Boolean(banVeCadHienTai)} onOpenChange={setMoBanVeLon}>
         <DialogContent className="max-w-6xl">
           <DialogHeader>
-            <DialogTitle>Bản vẽ mặt bằng tầng · {tangDangChon?.tenTang ?? ''}</DialogTitle>
-            <DialogDescription>
-              Bản vẽ mặt bằng gốc Bệnh viện Đại học Nam Cần Thơ — {tangDangChon?.tenTang ?? ''}.
+            <DialogTitle>Mặt bằng {tangDangChon?.tenTang ?? ''}</DialogTitle>
+            <DialogDescription className="sr-only">
+              Bản vẽ mặt bằng {tangDangChon?.tenTang ?? ''}.
             </DialogDescription>
           </DialogHeader>
           {banVeCadHienTai ? (
@@ -7152,6 +7125,90 @@ export function MoHinhToaNha3D({
           ) : null}
         </DialogContent>
       </Dialog>
+
+      {/* Hộp thoại xác nhận các thao tác bố trí quan trọng trên sơ đồ 3D */}
+      <ConfirmDestructiveDialog
+        open={Boolean(xacNhanBoTri)}
+        onOpenChange={(open) => {
+          if (!open) setXacNhanBoTri(null);
+        }}
+        tieuDe={
+          xacNhanBoTri?.loai === 'go-bo'
+            ? `Gỡ "${xacNhanBoTri.tenHienThi}" khỏi sơ đồ?`
+            : xacNhanBoTri?.loai === 'luu-vi-tri'
+              ? `Lưu vị trí mới cho "${xacNhanBoTri.tenHienThi}"?`
+              : xacNhanBoTri?.loai === 'khoi-phuc-mac-dinh'
+                ? 'Khôi phục bố trí mặc định?'
+                : 'Xác nhận thao tác?'
+        }
+        moTa={
+          xacNhanBoTri?.loai === 'go-bo'
+            ? `Máy tính ${xacNhanBoTri.may.maTaiSan} sẽ được chuyển sang mục Chưa định vị trên mặt bằng này. Bạn có thể đặt lại vị trí hoặc khôi phục mặc định bất cứ lúc nào.`
+            : xacNhanBoTri?.loai === 'luu-vi-tri'
+              ? `Máy tính ${xacNhanBoTri.may.maTaiSan} sẽ được đặt tại vị trí vừa chọn trên mặt bằng (hướng quay ${xacNhanBoTri.huongQuay}°).`
+              : xacNhanBoTri?.loai === 'khoi-phuc-mac-dinh'
+                ? `Toàn bộ ${xacNhanBoTri.soThayDoi} tùy chỉnh vị trí và máy đã gỡ trên mặt bằng này sẽ được đưa về sơ đồ kiến trúc ban đầu.`
+                : ''
+        }
+        nhanXacNhan={
+          xacNhanBoTri?.loai === 'go-bo'
+            ? 'Gỡ khỏi sơ đồ'
+            : xacNhanBoTri?.loai === 'luu-vi-tri'
+              ? 'Lưu vị trí'
+              : 'Khôi phục mặc định'
+        }
+        bienThe={xacNhanBoTri?.loai === 'luu-vi-tri' ? 'primary' : 'destructive'}
+        dangXuLy={capNhatBoTriMutation.isPending || datLaiBoTriPhongMutation.isPending}
+        onConfirm={() => {
+          if (!xacNhanBoTri) return;
+          if (xacNhanBoTri.loai === 'go-bo') {
+            goBoMayKhoiSoDo(xacNhanBoTri.may);
+            return;
+          }
+          if (xacNhanBoTri.loai === 'khoi-phuc-mac-dinh') {
+            datLaiBoTriPhongMutation.mutate();
+            return;
+          }
+          if (xacNhanBoTri.loai === 'luu-vi-tri') {
+            if (!khoaBoTriKey || !coTheQuanLyBoTri) return;
+            const { may: mayDat, x: cx, y: cy, huongQuay: goc } = xacNhanBoTri;
+            capNhatBoTriMutation.mutate({
+              mayTinhId: mayDat.id,
+              payload: {
+                khoaPhongKey: khoaBoTriKey,
+                toaDoX: cx,
+                toaDoY: cy,
+                huongQuay: goc,
+                daThietLapHuong: true,
+                kieuBan: 'ban-may',
+                anKhoiSoDo: false,
+              },
+              thongBao: `Đã cập nhật vị trí ${mayDat.maTaiSan}.`,
+            });
+            setMayChonId(mayDat.id);
+            setMayDangDatViTri(null);
+            setViTriDatPreview(null);
+            if (khoaChonId) {
+              const tangHienTai =
+                tangThuTuChon !== null && tangThuTuChon >= 0
+                  ? tangThuTuChon
+                  : khoaDangChon && khoaDangChon.thuTuTang >= 0
+                    ? khoaDangChon.thuTuTang
+                    : null;
+              thayTheUrlAnToan(
+                router,
+                taoUrl3D({
+                  cap: 'goc-phong',
+                  tang: tangHienTai,
+                  khoa: khoaChonId,
+                  phong: phongHieuLuc?.id ?? phongChonId,
+                  may: mayDat.id,
+                }),
+              );
+            }
+          }
+        }}
+      />
     </div>
   );
 }

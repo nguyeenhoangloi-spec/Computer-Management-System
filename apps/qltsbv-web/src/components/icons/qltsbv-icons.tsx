@@ -141,8 +141,8 @@ export function LogoQltsbv({
 }
 
 const TILE_TONE: Record<'emerald' | 'blue' | 'amber' | 'red' | 'neutral', string> = {
-  emerald: 'bg-[var(--primary-soft)] text-[var(--primary)]',
-  blue: 'bg-[var(--info-soft)] text-[var(--info)]',
+  emerald: 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
+  blue: 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
   amber: 'bg-[var(--warning-soft)] text-[var(--warning)]',
   red: 'bg-[var(--error-soft)] text-[var(--error)]',
   neutral: 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
@@ -182,7 +182,7 @@ export function MacIconTile({
 
 const WATERMARK_TONE: Record<'emerald' | 'blue' | 'amber' | 'red' | 'neutral', string> = {
   emerald: 'text-[var(--text-primary)]',
-  blue: 'text-[var(--info)]',
+  blue: 'text-[var(--text-secondary)]',
   amber: 'text-[var(--warning)]',
   red: 'text-[var(--error)]',
   neutral: 'text-[var(--text-muted)]',

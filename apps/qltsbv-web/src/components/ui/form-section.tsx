@@ -18,7 +18,7 @@ export function FormSection({
   return (
     <section
       className={cn(
-        'mac-inset p-4 space-y-3.5',
+        'mac-inset p-4 space-y-4',
         className,
       )}
       {...props}
@@ -38,6 +38,52 @@ export function FormSection({
       ) : null}
       {children}
     </section>
+  );
+}
+
+export function InlineFieldError({
+  id,
+  loi,
+  className,
+  textClassName,
+}: {
+  id?: string;
+  loi?: string;
+  className?: string;
+  textClassName?: string;
+}) {
+  const dangMo = Boolean(loi);
+  const [vanBanHienThi, setVanBanHienThi] = React.useState<string>(loi ?? '');
+
+  if (loi && loi !== vanBanHienThi) {
+    setVanBanHienThi(loi);
+  }
+
+  return (
+    <div
+      data-open={dangMo ? 'true' : 'false'}
+      aria-hidden={!dangMo || undefined}
+      onTransitionEnd={(e) => {
+        if (e.target === e.currentTarget && !dangMo && vanBanHienThi) {
+          setVanBanHienThi('');
+        }
+      }}
+      className={cn('mac-field-error-slot !mt-0', className)}
+    >
+      <div className="mac-field-error-inner">
+        <p
+          id={id}
+          role={dangMo ? 'alert' : undefined}
+          aria-live="polite"
+          className={cn(
+            'mac-field-error-text pt-1.5 text-xs font-medium leading-4 text-[var(--error)]',
+            textClassName,
+          )}
+        >
+          {dangMo ? loi : vanBanHienThi}
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -66,29 +112,16 @@ export function FormField({
   );
 
   return (
-    <div className={cn('space-y-1.5', className)}>
+    <div className={cn('space-y-2', className)}>
       {htmlFor ? (
-        <label htmlFor={htmlFor} className="mac-field-label block text-xs font-medium text-[var(--text-primary)]">
+        <label htmlFor={htmlFor} className="mac-field-label block text-[13px] font-medium text-[var(--text-secondary)]">
           {labelContent}
         </label>
       ) : (
-        <span className="mac-field-label block text-xs font-medium text-[var(--text-primary)]">{labelContent}</span>
+        <span className="mac-field-label block text-[13px] font-medium text-[var(--text-secondary)]">{labelContent}</span>
       )}
       {children}
-      {loiId ? (
-        <p
-          id={loiId}
-          role={loi ? 'alert' : undefined}
-          aria-live="polite"
-          className="min-h-[16px] text-xs leading-4 text-[var(--error)]"
-        >
-          {loi ?? ''}
-        </p>
-      ) : loi ? (
-        <p role="alert" className="text-xs leading-4 text-[var(--error)]">
-          {loi}
-        </p>
-      ) : null}
+      <InlineFieldError id={loiId} loi={loi} />
     </div>
   );
 }
@@ -117,12 +150,55 @@ export function FormErrorBanner({
     <div
       role="alert"
       className={cn(
-        'rounded-[var(--radius-8)] bg-[var(--error-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--error)]',
+        'mac-error-banner-enter rounded-[var(--radius-field)] bg-[var(--error-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--error)]',
         className,
       )}
       {...props}
     >
       {children}
+    </div>
+  );
+}
+
+export function AnimatedErrorBanner({
+  loi,
+  className,
+  bannerClassName,
+}: {
+  loi?: string | null;
+  className?: string;
+  bannerClassName?: string;
+}) {
+  const dangMo = Boolean(loi);
+  const [vanBanHienThi, setVanBanHienThi] = React.useState<string>(loi ?? '');
+
+  if (loi && loi !== vanBanHienThi) {
+    setVanBanHienThi(loi);
+  }
+
+  return (
+    <div
+      data-open={dangMo ? 'true' : 'false'}
+      aria-hidden={!dangMo || undefined}
+      onTransitionEnd={(e) => {
+        if (e.target === e.currentTarget && !dangMo && vanBanHienThi) {
+          setVanBanHienThi('');
+        }
+      }}
+      className={cn('mac-field-error-slot', className)}
+    >
+      <div className="mac-field-error-inner">
+        <div
+          role={dangMo ? 'alert' : undefined}
+          aria-live="polite"
+          className={cn(
+            'mac-field-error-text rounded-[var(--radius-field)] bg-[var(--error-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--error)]',
+            bannerClassName,
+          )}
+        >
+          {dangMo ? loi : vanBanHienThi}
+        </div>
+      </div>
     </div>
   );
 }
@@ -135,7 +211,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       <textarea
         ref={ref}
         className={cn(
-          'flex w-full rounded-[var(--radius-6)] bg-[var(--bg-control)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] shadow-[var(--shadow-control)] placeholder:text-[var(--text-placeholder)] transition-[box-shadow,background-color] duration-200 ease-[var(--ease-apple)] hover:bg-[var(--bg-control-hover)] focus-visible:bg-[var(--bg-control-focus)] focus-visible:outline-2 focus-visible:outline-transparent focus-visible:shadow-[inset_0_0_0_2px_var(--ring-focus)] disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:shadow-[inset_0_0_0_2px_var(--error)]',
+          'flex w-full rounded-[var(--radius-field)] bg-[var(--bg-control)] px-4 py-3 text-[14.5px] leading-relaxed text-[var(--text-primary)] shadow-[var(--shadow-control)] placeholder:text-[var(--text-placeholder)] transition-[box-shadow,background-color] duration-200 ease-[var(--ease-apple)] hover:bg-[var(--bg-control-hover)] focus-visible:bg-[var(--bg-control-focus)] focus-visible:outline-2 focus-visible:outline-transparent focus-visible:shadow-[inset_0_0_0_1.5px_var(--ring-focus),0_0_0_3px_var(--primary-soft)] disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:shadow-[inset_0_0_0_1.5px_var(--error),0_0_0_3px_var(--error-soft)]',
           className,
         )}
         {...props}

@@ -523,19 +523,19 @@ export function SoDoCayBenhVien({
       setTruongKhoaMoi('');
       lamMoiDuLieuSauThaoTac();
     },
-    onError: (err) => toast.error(err instanceof Error ? err.message : 'Không thể tạo khoa/phòng mới'),
+    onError: (err) => toast.error(err instanceof Error ? err.message : 'Không thể tạo đơn vị'),
   });
 
   const taoPhongMutation = useMutation({
     mutationFn: () => {
-      if (!khoaHienTai) throw new Error('Chưa chọn khoa phòng');
+      if (!khoaHienTai) throw new Error('Chưa chọn đơn vị');
       return goiApi(`/khoa-phong/${khoaHienTai.id}/phong`, {
         method: 'POST',
         body: JSON.stringify({ maPhong: maPhongMoi, tenPhong: tenPhongMoi }),
       });
     },
     onSuccess: () => {
-      toast.success(`Đã tạo phòng mới trong ${khoaHienTai?.tenKhoaPhong ?? 'khoa'}.`);
+      toast.success(`Đã tạo phòng ${tenPhongMoi.trim()}.`);
       setMoThemPhong(false);
       setMaPhongMoi('');
       setTenPhongMoi('');
@@ -849,20 +849,15 @@ export function SoDoCayBenhVien({
                     className={cn('space-y-3', huongChuyen === 'idle' && 'apple-floor-tier')}
                     style={{ '--tier-delay': `${delayMs}ms` } as CSSProperties}
                   >
-                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                      <h2 className="text-[18px] font-semibold tracking-[-0.022em] text-[var(--text-primary)]">
-                        {tang.tenTang}
-                      </h2>
-                      <span className="text-xs font-medium text-[var(--text-secondary)] tabular-nums">
-                        {tang.khoaList.length} đơn vị
-                      </span>
-                    </div>
+                    <h2 className="text-[18px] font-semibold tracking-[-0.022em] text-[var(--text-primary)]">
+                      {tang.tenTang}
+                    </h2>
 
                     {tang.khoaList.length === 0 ? (
                       <div className="rounded-[28px] bg-[var(--bg-surface)]/70 px-5 py-6 text-xs text-[var(--text-muted)] shadow-[var(--shadow-subtle)]">
                         {khongGianThem.length > 0
-                          ? `${khongGianThem.map((k) => k.ten).join(' · ')} — Khu vực vận hành chung, không bố trí máy tính quản lý.`
-                          : 'Chưa có đơn vị ở tầng này.'}
+                          ? khongGianThem.map((k) => k.ten).join(' · ')
+                          : 'Chưa có đơn vị'}
                       </div>
                     ) : (
                       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
@@ -1039,9 +1034,6 @@ export function SoDoCayBenhVien({
                   <h2 className="text-lg sm:text-2xl font-semibold tracking-[-0.025em] leading-[1.2] text-[var(--text-primary)]">
                     {boGhiChuNgoac(khoaHienTai.tenKhoaPhong)}
                   </h2>
-                  <p className="mt-0.5 text-xs font-medium text-[var(--text-secondary)] tabular-nums">
-                    {khoaHienTai.phongLamViec.length} phòng · {dinhDangSo(tongMayHienCoTrongKhoa)} máy
-                  </p>
                 </div>
               </div>
 
@@ -1118,7 +1110,7 @@ export function SoDoCayBenhVien({
             <EmptyState
               bieuTuong={MapPin}
               tieuDe="Chưa có phòng làm việc"
-              moTa="Chọn Thêm phòng để khởi tạo."
+              moTa="Thêm phòng làm việc để phân bổ máy tính."
             />
           ) : (
             <div
@@ -1136,14 +1128,9 @@ export function SoDoCayBenhVien({
                   className="flex min-w-0 flex-col gap-3.5 rounded-[28px] bg-[var(--bg-surface)]/55 p-4 shadow-[var(--shadow-subtle)] sm:gap-4 sm:rounded-[36px] sm:p-5 dark:bg-white/[0.035]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-baseline gap-2 min-w-0">
-                      <h3 className="line-clamp-2 text-[15px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
-                        {boGhiChuNgoac(phong.tenPhong.split('—')[0] ?? phong.tenPhong)}
-                      </h3>
-                      <span className="shrink-0 whitespace-nowrap text-xs font-medium text-[var(--text-secondary)] tabular-nums">
-                        {dinhDangSo(phong.mayTinh.length)} máy
-                      </span>
-                    </div>
+                    <h3 className="min-w-0 line-clamp-2 text-[15px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
+                      {boGhiChuNgoac(phong.tenPhong.split('—')[0] ?? phong.tenPhong)}
+                    </h3>
 
                     <div className="flex items-center gap-1.5">
                       {!MA_KHOA_AN_TREN_MO_HINH.has(khoaHienTai.maKhoaPhong) &&
@@ -1245,9 +1232,7 @@ export function SoDoCayBenhVien({
                               {boCucPhong === 'doc' ? (
                                 <p className="truncate text-xs text-[var(--text-muted)]">
                                   {mt.ipChinh ? (
-                                    <>
-                                      <span className="font-mono">{mt.ipChinh}</span> · Cố định
-                                    </>
+                                    <span className="font-mono">{mt.ipChinh}</span>
                                   ) : (
                                     'IP tự động'
                                   )}
@@ -1330,9 +1315,9 @@ export function SoDoCayBenhVien({
         <DialogContent className="relative flex max-w-[420px] flex-col overflow-hidden p-0">
           <DialogScrollEdge viTri="top" />
           <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
-            <DialogTitle>Thêm khoa / phòng / quầy</DialogTitle>
+            <DialogTitle>Thêm đơn vị</DialogTitle>
             <DialogDescription className="sr-only">
-              Đơn vị mới sẽ được gắn vào tầng đã chọn và tạo sẵn 1 phòng làm việc mặc định.
+              Thêm đơn vị mới vào tầng đã chọn.
             </DialogDescription>
           </DialogHeader>
           <form
@@ -1367,17 +1352,17 @@ export function SoDoCayBenhVien({
                     maxLength={32}
                     value={maKhoaMoi}
                     onChange={(e) => setMaKhoaMoi(e.target.value)}
-                    placeholder="VD: PKTYS"
+                    placeholder="PKTYS"
                     className="font-mono"
                   />
                 </FormField>
-                <FormField nhan="Tên khoa / phòng / quầy" htmlFor="sd-ten-khoa" batBuoc>
+                <FormField nhan="Tên đơn vị" htmlFor="sd-ten-khoa" batBuoc>
                   <Input
                     id="sd-ten-khoa"
                     required
                     value={tenKhoaMoi}
                     onChange={(e) => setTenKhoaMoi(e.target.value)}
-                    placeholder="VD: Phòng Kỹ thuật Y sinh"
+                    placeholder="Phòng Kỹ thuật Y sinh"
                   />
                 </FormField>
                 <FormField nhan="Người phụ trách" htmlFor="sd-phu-trach">
@@ -1501,7 +1486,7 @@ export function SoDoCayBenhVien({
                 ? `Xóa toàn bộ ${mucTieuXoa.soLuong} máy trong "${mucTieuXoa.tenKhoa}"?`
                 : 'Xác nhận xóa?'
         }
-        moTa="Máy tính sẽ được lưu trữ mềm khỏi sơ đồ hoạt động hiện tại và được ghi đầy đủ vào nhật ký kiểm toán."
+        moTa="Dữ liệu sẽ được lưu trữ và ghi nhận vào nhật ký hệ thống."
         nhanXacNhan={
           mucTieuXoa?.loai === 'may' ? 'Xóa máy tính' : 'Xóa toàn bộ'
         }

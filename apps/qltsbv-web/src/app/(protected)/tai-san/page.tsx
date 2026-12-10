@@ -61,12 +61,7 @@ function TatCaTaiSanNoiDung() {
   return (
     <div className="flex flex-col gap-3.5 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]">
       <div className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-xl font-semibold">Tất cả tài sản</h1>
-          <span className="inline-flex min-w-[2.5rem] justify-center rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums text-[var(--text-secondary)]">
-            {query.data ? dinhDangSo(query.data.tongSo) : '—'}
-          </span>
-        </div>
+        <h1 className="text-xl font-semibold">Tất cả tài sản</h1>
 
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
           <MacSelect

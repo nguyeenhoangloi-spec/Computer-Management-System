@@ -40,7 +40,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { NGUOI_DUNG_QUERY_KEY, useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
-import { dinhDangNgayGio, dinhDangSo } from '@/lib/format';
+import { dinhDangNgayGio } from '@/lib/format';
 import { moTaPhamVi } from '@/lib/phan-quyen';
 
 interface PhienItem {
@@ -114,8 +114,11 @@ function HoSoNoiDung() {
   const doiMkForm = useForm<z.infer<typeof doiMatKhauSchema>>({
     resolver: zodResolver(doiMatKhauSchema),
     mode: 'onBlur',
+    reValidateMode: 'onBlur',
     defaultValues: { matKhauHienTai: '', matKhauMoi: '' },
   });
+  const mkCuField = doiMkForm.register('matKhauHienTai');
+  const mkMoiField = doiMkForm.register('matKhauMoi');
 
   const mfaForm = useForm<z.infer<typeof xacNhanMfaSchema>>({
     resolver: zodResolver(xacNhanMfaSchema),
@@ -268,7 +271,7 @@ function HoSoNoiDung() {
   if (!nguoiDung) return null;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-5">
       <h1 className="text-xl font-semibold text-[var(--text-primary)]">Hồ sơ & Bảo mật</h1>
 
       <Tabs
@@ -281,40 +284,40 @@ function HoSoNoiDung() {
       >
         <TabsList>
           <TabsTrigger value="thong-tin">Thông tin</TabsTrigger>
-          <TabsTrigger value="quyen">Phân quyền ({dinhDangSo(nguoiDung.quyen.length)})</TabsTrigger>
+          <TabsTrigger value="quyen">Phân quyền</TabsTrigger>
           <TabsTrigger value="mat-khau">Đổi mật khẩu</TabsTrigger>
           <TabsTrigger value="mfa">MFA / TOTP</TabsTrigger>
-          <TabsTrigger value="phien">Phiên ({dinhDangSo(phienQuery.data?.length ?? 0)})</TabsTrigger>
+          <TabsTrigger value="phien">Phiên</TabsTrigger>
         </TabsList>
 
         <TabsContent value="thong-tin">
-          <div className="mac-card relative min-w-0 overflow-hidden p-5 space-y-4">
+          <div className="mac-card relative min-w-0 overflow-hidden p-6 space-y-5">
             <IconChimNen
               tone="emerald"
               className="-bottom-6 -right-3 opacity-[0.07] dark:opacity-[0.09]"
             >
               <UserCheck className="h-32 w-32" strokeWidth={1.15} />
             </IconChimNen>
-            <div className="relative z-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="min-w-0">
-                <p className="text-xs text-[var(--text-muted)]">Họ và tên</p>
-                <p className="text-sm font-medium [overflow-wrap:anywhere]">{nguoiDung.hoTen}</p>
+            <div className="relative z-10 grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div className="min-w-0 space-y-1">
+                <p className="text-xs font-medium text-[var(--text-muted)]">Họ và tên</p>
+                <p className="text-[14.5px] font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">{nguoiDung.hoTen}</p>
               </div>
-              <div className="min-w-0">
-                <p className="text-xs text-[var(--text-muted)]">Tên đăng nhập</p>
-                <p className="font-mono text-sm [overflow-wrap:anywhere]">{nguoiDung.tenDangNhap}</p>
+              <div className="min-w-0 space-y-1">
+                <p className="text-xs font-medium text-[var(--text-muted)]">Tên đăng nhập</p>
+                <p className="font-mono text-[14.5px] text-[var(--text-primary)] [overflow-wrap:anywhere]">{nguoiDung.tenDangNhap}</p>
               </div>
-              <div className="min-w-0">
-                <p className="text-xs text-[var(--text-muted)]">Email nội bộ</p>
-                <p className="text-sm [overflow-wrap:anywhere]">{nguoiDung.email}</p>
+              <div className="min-w-0 space-y-1">
+                <p className="text-xs font-medium text-[var(--text-muted)]">Email nội bộ</p>
+                <p className="text-[14.5px] text-[var(--text-primary)] [overflow-wrap:anywhere]">{nguoiDung.email}</p>
               </div>
-              <div className="min-w-0">
-                <p className="text-xs text-[var(--text-muted)]">Chức danh</p>
-                <p className="text-sm [overflow-wrap:anywhere]">{nguoiDung.chucDanh ?? '—'}</p>
+              <div className="min-w-0 space-y-1">
+                <p className="text-xs font-medium text-[var(--text-muted)]">Chức danh</p>
+                <p className="text-[14.5px] text-[var(--text-primary)] [overflow-wrap:anywhere]">{nguoiDung.chucDanh ?? '—'}</p>
               </div>
             </div>
-            <div className="relative z-10 pt-2">
-              <p className="mb-2 text-xs font-medium text-[var(--text-secondary)]">Vai trò được cấp</p>
+            <div className="relative z-10 space-y-2 pt-1">
+              <p className="text-xs font-medium text-[var(--text-secondary)]">Vai trò được cấp</p>
               {nguoiDung.vaiTro.length === 0 ? (
                 <p className="text-xs text-[var(--text-muted)]">
                   Tài khoản chưa được gán vai trò nào.
@@ -324,7 +327,7 @@ function HoSoNoiDung() {
                   {nguoiDung.vaiTro.map((v) => (
                     <span
                       key={v.id}
-                      className="max-w-full rounded-[var(--radius-4)] bg-[var(--primary-soft)] px-2.5 py-1 text-xs font-medium text-[var(--primary)] [overflow-wrap:anywhere]"
+                      className="max-w-full rounded-full bg-[var(--primary-soft)] px-3 py-1 text-xs font-semibold text-[var(--primary)] [overflow-wrap:anywhere]"
                     >
                       {v.tenVaiTro}
                     </span>
@@ -346,14 +349,9 @@ function HoSoNoiDung() {
               </IconChimNen>
               <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                      Phân quyền tài khoản
-                    </h2>
-                    <span className="rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--primary)]">
-                      {dinhDangSo(nguoiDung.quyen.length)} quyền
-                    </span>
-                  </div>
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                    Phân quyền tài khoản
+                  </h2>
                   <p className="text-xs text-[var(--text-secondary)]">
                     Phạm vi:{' '}
                     <strong className="font-medium text-[var(--text-primary)]">
@@ -393,14 +391,9 @@ function HoSoNoiDung() {
                 >
                   <ShieldCheck className="h-24 w-24" strokeWidth={1.15} />
                 </IconChimNen>
-                <div className="relative z-10 flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                    Điều chỉnh riêng
-                  </h3>
-                  <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium tabular-nums text-[var(--text-secondary)]">
-                    {dinhDangSo(nguoiDung.quyenRieng.length)}
-                  </span>
-                </div>
+                <h3 className="relative z-10 text-sm font-semibold text-[var(--text-primary)]">
+                  Điều chỉnh riêng
+                </h3>
                 <div className="relative z-10 space-y-1.5">
                   {nguoiDung.quyenRieng.map((qr) => (
                     <div
@@ -455,14 +448,9 @@ function HoSoNoiDung() {
                       >
                         <GroupIcon className="h-24 w-24" strokeWidth={1.15} />
                       </IconChimNen>
-                      <div className="relative z-10 flex items-center justify-between gap-2">
-                        <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                          {nhom.tenNhom}
-                        </h3>
-                        <span className="shrink-0 rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium tabular-nums text-[var(--text-secondary)]">
-                          {dinhDangSo(nhom.items.length)}
-                        </span>
-                      </div>
+                      <h3 className="relative z-10 text-sm font-semibold text-[var(--text-primary)]">
+                        {nhom.tenNhom}
+                      </h3>
                       <ul
                         className={
                           laNhomLon
@@ -497,7 +485,7 @@ function HoSoNoiDung() {
             onSubmit={(e) => {
               void doiMkForm.handleSubmit(onDoiMatKhau)(e);
             }}
-            className="mac-card relative overflow-hidden max-w-md space-y-4 p-5"
+            className="mac-card relative overflow-hidden max-w-md space-y-5 p-6"
           >
             <IconChimNen
               tone="emerald"
@@ -521,7 +509,17 @@ function HoSoNoiDung() {
                   aria-describedby={
                     doiMkForm.formState.errors.matKhauHienTai ? 'mk-cu-error' : undefined
                   }
-                  {...doiMkForm.register('matKhauHienTai')}
+                  {...mkCuField}
+                  onChange={(e) => {
+                    if (doiMkForm.formState.errors.matKhauHienTai) {
+                      doiMkForm.clearErrors('matKhauHienTai');
+                    }
+                    void mkCuField.onChange(e);
+                  }}
+                  onBlur={(e) => {
+                    if (!e.target.value.trim() && !doiMkForm.formState.isSubmitted) return;
+                    void mkCuField.onBlur(e);
+                  }}
                 />
               </FormField>
               <FormField
@@ -538,12 +536,22 @@ function HoSoNoiDung() {
                   placeholder="Tối thiểu 12 ký tự (hoa, thường, số, ký tự)"
                   aria-invalid={Boolean(doiMkForm.formState.errors.matKhauMoi) || undefined}
                   aria-describedby={doiMkForm.formState.errors.matKhauMoi ? 'mk-moi-error' : undefined}
-                  {...doiMkForm.register('matKhauMoi')}
+                  {...mkMoiField}
+                  onChange={(e) => {
+                    if (doiMkForm.formState.errors.matKhauMoi) {
+                      doiMkForm.clearErrors('matKhauMoi');
+                    }
+                    void mkMoiField.onChange(e);
+                  }}
+                  onBlur={(e) => {
+                    if (!e.target.value.trim() && !doiMkForm.formState.isSubmitted) return;
+                    void mkMoiField.onBlur(e);
+                  }}
                 />
               </FormField>
             </FormSection>
             <FormActions className="relative z-10">
-              <Button type="submit" dangTai={dangDoiMatKhau}>
+              <Button type="submit" dangTai={dangDoiMatKhau} className="min-h-[42px] px-5 font-semibold">
                 Cập nhật mật khẩu
               </Button>
             </FormActions>
@@ -551,7 +559,7 @@ function HoSoNoiDung() {
         </TabsContent>
 
         <TabsContent value="mfa">
-          <div className="mac-card relative overflow-hidden p-5 space-y-4">
+          <div className="mac-card relative overflow-hidden p-6 space-y-5">
             <IconChimNen
               tone="emerald"
               className="-bottom-5 -right-2 opacity-[0.07] dark:opacity-[0.09]"

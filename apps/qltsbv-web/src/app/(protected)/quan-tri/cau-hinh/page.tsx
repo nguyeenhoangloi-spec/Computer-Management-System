@@ -28,6 +28,7 @@ import { BaoVeTrang } from '@/components/phan-quyen/bao-ve-quyen';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { InlineFieldError } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
@@ -408,14 +409,7 @@ function CauHinhHeThongNoiDung() {
                       <Save className="h-3.5 w-3.5" /> Lưu
                     </Button>
                   </div>
-                  <p
-                    id={loiId}
-                    role={loiTruong ? 'alert' : undefined}
-                    aria-live="polite"
-                    className="min-h-[16px] text-xs leading-4 text-[var(--error)]"
-                  >
-                    {loiTruong ?? ''}
-                  </p>
+                  <InlineFieldError id={loiId} loi={loiTruong} />
                 </div>
               </div>
             );

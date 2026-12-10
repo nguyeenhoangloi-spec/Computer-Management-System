@@ -517,12 +517,9 @@ function TongQuanNoiDung() {
             </section>
             <div className="grid grid-cols-1 gap-3.5 sm:gap-4 xl:grid-cols-3">
               <div className="mac-card min-w-0 overflow-hidden p-4 sm:p-5 xl:col-span-2">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                    Theo khoa phòng
-                  </h2>
-                  <span className="text-xs text-[var(--text-muted)]">Top 12</span>
-                </div>
+                <h2 className="mb-4 text-sm font-semibold text-[var(--text-primary)]">
+                  Theo khoa phòng
+                </h2>
                 {/* Mobile: danh sách thanh ngang gọn gàng, hiển thị trọn tên khoa phòng không chồng chữ */}
                 {data.phanBoKhoaPhong.length === 0 ? (
                   <p className="py-12 text-center text-xs text-[var(--text-muted)]">

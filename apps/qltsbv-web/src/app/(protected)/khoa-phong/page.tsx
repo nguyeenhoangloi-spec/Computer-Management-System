@@ -224,7 +224,7 @@ function KhoaPhongNoiDung() {
           <EmptyState
             bieuTuong={Building2}
             tieuDe="Chưa có khoa phòng nào"
-            moTa="Thêm đơn vị hoặc khoa phòng đầu tiên để tổ chức phân bổ tài sản và máy tính."
+            moTa="Thêm khoa phòng đầu tiên để bắt đầu quản lý tài sản."
             hanhDong={
               <ChucNangTheoQuyen
                 quyen={MA_QUYEN.KHOA_PHONG_QUAN_LY}
@@ -458,7 +458,7 @@ function KhoaPhongNoiDung() {
         open={Boolean(khoaCanXoa)}
         onOpenChange={(o) => !o && setKhoaCanXoa(null)}
         tieuDe={`Xóa khoa phòng "${boGhiChuNgoac(khoaCanXoa?.tenKhoaPhong)}"?`}
-        moTa="Hệ thống sẽ tự động từ chối nếu khoa phòng vẫn còn tài sản liên kết."
+        moTa="Chỉ có thể xóa khi khoa phòng không còn tài sản liên kết."
         nhanXacNhan="Xác nhận xóa"
         dangXuLy={xoaMutation.isPending}
         onConfirm={() => {

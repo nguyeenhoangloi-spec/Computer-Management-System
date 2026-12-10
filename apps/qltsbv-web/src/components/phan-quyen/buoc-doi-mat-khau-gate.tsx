@@ -19,7 +19,7 @@ import {
   ShieldAlert,
 } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
-import { FormField } from '@/components/ui/form-section';
+import { AnimatedErrorBanner, FormField } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { ApiClientError, goiApi } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
@@ -49,12 +49,16 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
   const form = useForm<FormValues>({
     resolver: zodResolver(schemaBatBuocDoi),
     mode: 'onBlur',
+    reValidateMode: 'onBlur',
     defaultValues: {
       matKhauHienTai: '',
       matKhauMoi: '',
       xacNhanMatKhauMoi: '',
     },
   });
+  const mkCuField = form.register('matKhauHienTai');
+  const mkMoiField = form.register('matKhauMoi');
+  const mkXnField = form.register('xacNhanMatKhauMoi');
 
   const matKhauMoiValue = useWatch({ control: form.control, name: 'matKhauMoi' }) ?? '';
 
@@ -154,7 +158,18 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                   className="pr-11"
                   aria-invalid={Boolean(form.formState.errors.matKhauHienTai) || undefined}
                   aria-describedby={form.formState.errors.matKhauHienTai ? 'force-mk-cu-err' : undefined}
-                  {...form.register('matKhauHienTai')}
+                  {...mkCuField}
+                  onChange={(e) => {
+                    if (loiChung) setLoiChung(null);
+                    if (form.formState.errors.matKhauHienTai) {
+                      form.clearErrors('matKhauHienTai');
+                    }
+                    void mkCuField.onChange(e);
+                  }}
+                  onBlur={(e) => {
+                    if (!e.target.value.trim() && !form.formState.isSubmitted) return;
+                    void mkCuField.onBlur(e);
+                  }}
                 />
                 <button
                   type="button"
@@ -182,7 +197,18 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                   className="pr-11"
                   aria-invalid={Boolean(form.formState.errors.matKhauMoi) || undefined}
                   aria-describedby={form.formState.errors.matKhauMoi ? 'force-mk-moi-err' : undefined}
-                  {...form.register('matKhauMoi')}
+                  {...mkMoiField}
+                  onChange={(e) => {
+                    if (loiChung) setLoiChung(null);
+                    if (form.formState.errors.matKhauMoi) {
+                      form.clearErrors('matKhauMoi');
+                    }
+                    void mkMoiField.onChange(e);
+                  }}
+                  onBlur={(e) => {
+                    if (!e.target.value.trim() && !form.formState.isSubmitted) return;
+                    void mkMoiField.onBlur(e);
+                  }}
                 />
                 <button
                   type="button"
@@ -227,7 +253,18 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                   aria-describedby={
                     form.formState.errors.xacNhanMatKhauMoi ? 'force-mk-xn-err' : undefined
                   }
-                  {...form.register('xacNhanMatKhauMoi')}
+                  {...mkXnField}
+                  onChange={(e) => {
+                    if (loiChung) setLoiChung(null);
+                    if (form.formState.errors.xacNhanMatKhauMoi) {
+                      form.clearErrors('xacNhanMatKhauMoi');
+                    }
+                    void mkXnField.onChange(e);
+                  }}
+                  onBlur={(e) => {
+                    if (!e.target.value.trim() && !form.formState.isSubmitted) return;
+                    void mkXnField.onBlur(e);
+                  }}
                 />
                 <button
                   type="button"
@@ -258,16 +295,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
               </Button>
             </div>
 
-            <div className="min-h-[36px]" aria-live="polite">
-              {loiChung ? (
-                <div
-                  role="alert"
-                  className="rounded-[var(--radius-6)] bg-[var(--error-soft)] px-3 py-2 text-xs font-medium text-[var(--error)]"
-                >
-                  {loiChung}
-                </div>
-              ) : null}
-            </div>
+            <AnimatedErrorBanner loi={loiChung} />
           </form>
           </div>
         </div>

@@ -22,12 +22,12 @@ export const DropdownMenuContent = React.forwardRef<
       sideOffset={sideOffset}
       collisionPadding={collisionPadding}
       className={cn(
-        'mac-popover-content mac-glass-popup z-50 min-w-[208px] overflow-hidden p-2 text-[var(--text-primary)]',
+        'mac-popover-content mac-glass-popup z-50 min-w-[224px] overflow-hidden p-2 text-[var(--text-primary)]',
         className,
       )}
       {...props}
     >
-      <div className="mac-scroll-clean max-h-[min(24rem,calc(var(--radix-dropdown-menu-content-available-height,24rem)-16px))] overflow-y-auto overscroll-contain">
+      <div className="mac-scroll-clean max-h-[min(24rem,calc(var(--radix-dropdown-menu-content-available-height,24rem)-16px))] space-y-0.5 overflow-y-auto overscroll-contain">
         {children}
       </div>
     </DropdownMenuPrimitive.Content>
@@ -42,7 +42,7 @@ export const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex min-h-[40px] md:min-h-0 cursor-pointer select-none items-center gap-2 rounded-[var(--radius-6)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] outline-none transition-[background-color,transform] duration-140 ease-[var(--ease-out)] active:scale-[0.975] focus:bg-[var(--bg-subtle)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'relative flex min-h-[42px] md:min-h-[38px] cursor-pointer select-none items-center gap-2.5 rounded-[var(--radius-field)] px-3 py-2 text-[13.5px] font-medium text-[var(--text-primary)] outline-none transition-[background-color,transform] duration-140 ease-[var(--ease-out)] active:scale-[0.975] focus:bg-[var(--bg-subtle)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       className,
     )}
     {...props}
@@ -53,7 +53,7 @@ DropdownMenuItem.displayName = 'DropdownMenuItem';
 export function DropdownMenuSeparator({ className }: { className?: string }) {
   return (
     <DropdownMenuPrimitive.Separator
-      className={cn('my-1.5 h-1 bg-transparent', className)}
+      className={cn('my-1 h-1 bg-transparent', className)}
     />
   );
 }

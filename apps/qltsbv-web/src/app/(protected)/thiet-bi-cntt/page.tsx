@@ -378,14 +378,9 @@ function TrangThietBiCnttNoiDung() {
     <div className="vung-in-ngang flex flex-col gap-3.5 lg:h-[calc(100dvh-84px)] lg:min-h-[540px]">
       {/* Header màn hình — tinh gọn chuẩn macOS 27 (Thao tác + Thêm thiết bị) */}
       <div className="khong-in flex shrink-0 flex-wrap items-center justify-between gap-2.5 sm:min-h-9">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-            Thiết bị CNTT
-          </h1>
-          <span className="inline-flex min-w-[2.5rem] justify-center rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-xs font-medium text-[var(--text-secondary)] tabular-nums">
-            {thongKe ? dinhDangSo(thongKe.tongDanhMuc) : '—'}
-          </span>
-        </div>
+        <h1 className="min-w-0 text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+          Thiết bị CNTT
+        </h1>
 
         <div className="flex w-full items-center gap-2 sm:w-auto sm:justify-end">
           <DropdownMenu>

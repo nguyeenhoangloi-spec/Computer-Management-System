@@ -50,12 +50,7 @@ function NhatKyHoatDongNoiDung() {
   return (
     <div className="flex flex-col gap-3.5 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]">
       <div className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-xl font-semibold">Nhật ký</h1>
-          <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
-            Chỉ đọc
-          </span>
-        </div>
+        <h1 className="text-xl font-semibold">Nhật ký</h1>
 
         <MacSearchInput
           value={timKiem}

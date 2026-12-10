@@ -54,7 +54,7 @@ function TrangThaiTongQuanBadge({
   if (tongMayTinh === 0) {
     return (
       <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-muted)]">
-        Chưa có máy
+        Không có máy
       </span>
     );
   }
@@ -69,13 +69,13 @@ function TrangThaiTongQuanBadge({
   if (dangSuaChua > 0) {
     return (
       <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-semibold tabular-nums text-[var(--warning)]">
-        {dangSuaChua} đang sửa
+        {dangSuaChua} bảo trì
       </span>
     );
   }
   return (
     <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--primary)]">
-      Hoạt động tốt
+      Ổn định
     </span>
   );
 }
@@ -139,11 +139,6 @@ export function PopoverThongTin3D({
                 <h3 className="truncate text-sm font-semibold leading-snug">
                   {duLieu.tenTang}
                 </h3>
-                {duLieu.laDangLoc ? (
-                  <span className="block text-xs font-medium text-[var(--text-secondary)]">
-                    Đang lọc
-                  </span>
-                ) : null}
               </div>
               <TrangThaiTongQuanBadge
                 tongMayTinh={duLieu.tongMayTinh}
@@ -154,9 +149,9 @@ export function PopoverThongTin3D({
 
             <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-[var(--radius-8)] bg-[var(--bg-inset)] px-3 py-2">
               <div className="min-w-0">
-                <span className="block text-xs text-[var(--text-muted)]">Tổng máy</span>
+                <span className="block text-xs text-[var(--text-muted)]">Máy tính</span>
                 <span className="mt-0.5 block text-[13px] font-semibold tabular-nums text-[var(--text-primary)]">
-                  {dinhDangSo(duLieu.tongMayTinh)} máy
+                  {dinhDangSo(duLieu.tongMayTinh)}
                 </span>
               </div>
               <div className="min-w-0">
@@ -167,9 +162,7 @@ export function PopoverThongTin3D({
               </div>
               <div className="col-span-2 min-w-0">
                 <span className="block text-xs text-[var(--text-muted)]">
-                  {duLieu.laDangLoc
-                    ? `Vị trí đang lọc (${dinhDangSo(duLieu.soDonVi)})`
-                    : `Đơn vị (${dinhDangSo(duLieu.soDonVi)})`}
+                  {duLieu.laDangLoc ? 'Vị trí' : 'Đơn vị'}
                 </span>
                 <span className="mt-0.5 line-clamp-2 text-xs font-medium leading-snug text-[var(--text-primary)]">
                   {duLieu.tomTatDonVi}
@@ -214,16 +207,16 @@ export function PopoverThongTin3D({
                 </span>
               </div>
               <div className="min-w-0">
-                <span className="block text-xs text-[var(--text-muted)]">Tổng máy</span>
+                <span className="block text-xs text-[var(--text-muted)]">Máy tính</span>
                 <span className="mt-0.5 block truncate text-[13px] font-semibold tabular-nums text-[var(--text-primary)]">
-                  {dinhDangSo(duLieu.tongMayTinh)} máy
+                  {dinhDangSo(duLieu.tongMayTinh)}
                 </span>
               </div>
               <div className="min-w-0">
                 <span className="block text-xs text-[var(--text-muted)]">Tình trạng</span>
                 <span className="mt-0.5 block truncate text-xs font-medium tabular-nums text-[var(--text-primary)]">
-                  {dinhDangSo(duLieu.dangSuDung)} dùng
-                  {duLieu.dangSuaChua > 0 ? ` · ${duLieu.dangSuaChua} sửa` : ''}
+                  {dinhDangSo(duLieu.dangSuDung)} hoạt động
+                  {duLieu.dangSuaChua > 0 ? ` · ${duLieu.dangSuaChua} bảo trì` : ''}
                   {duLieu.huHong > 0 ? ` · ${duLieu.huHong} hỏng` : ''}
                 </span>
               </div>
@@ -233,7 +226,7 @@ export function PopoverThongTin3D({
                   title={duLieu.tomTatPhong}
                   className="mt-0.5 block truncate text-xs font-medium text-[var(--text-primary)]"
                 >
-                  {duLieu.soPhong > 0 ? `${duLieu.soPhong} phòng` : 'Chưa phân phòng'}
+                  {duLieu.soPhong > 0 ? `${duLieu.soPhong} phòng` : '—'}
                 </span>
               </div>
             </div>
@@ -250,11 +243,11 @@ export function PopoverThongTin3D({
                 )}`}
                 className="inline-flex min-h-[32px] items-center rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
               >
-                Danh sách
+                Danh sách máy
               </Link>
               <NavIconButton
                 huong="tien"
-                nhan={`Mở phòng 3D ${duLieu.tenKhoaPhong}`}
+                nhan={`Chi tiết ${duLieu.tenKhoaPhong}`}
                 onClick={() => onMoGocPhong?.(duLieu.khoaId)}
                 variant="subtle"
                 size="sm"
@@ -293,9 +286,7 @@ export function PopoverThongTin3D({
                     </span>
                   </div>
                   <div className="min-w-0">
-                    <span className="block text-xs text-[var(--text-muted)]">
-                      {mt.ipChinh ? 'IP cố định' : 'Địa chỉ IP'}
-                    </span>
+                    <span className="block text-xs text-[var(--text-muted)]">Địa chỉ IP</span>
                     <span
                       className={cn(
                         'mt-0.5 block truncate text-xs font-semibold text-[var(--text-primary)]',
@@ -330,7 +321,7 @@ export function PopoverThongTin3D({
                   <NavIconButton
                     huong="tien"
                     href={`/may-tinh/${mt.id}`}
-                    nhan={`Xem chi tiết ${mt.tenMay}`}
+                    nhan="Hồ sơ máy tính"
                     variant="subtle"
                     size="sm"
                     tooltipSide="left"

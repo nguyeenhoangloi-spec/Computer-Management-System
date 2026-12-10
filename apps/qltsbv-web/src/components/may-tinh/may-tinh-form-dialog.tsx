@@ -24,8 +24,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import {
+  AnimatedErrorBanner,
   FormActions,
-  FormErrorBanner,
   FormField,
   FormSection,
 } from '@/components/ui/form-section';
@@ -252,12 +252,11 @@ function MayTinhFormBody({
   return (
     <>
       <form onSubmit={xuLyLuu} className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[48px] [scroll-padding-bottom:80px] [scroll-padding-top:56px] sm:px-4">
-          {xungDotLoi ? (
-            <FormErrorBanner className={cn('transition-opacity duration-150', dangLuu && 'opacity-60')}>
-              {xungDotLoi}
-            </FormErrorBanner>
-          ) : null}
+        <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pb-[92px] pt-[58px] [scroll-padding-bottom:100px] [scroll-padding-top:68px] sm:px-6">
+          <AnimatedErrorBanner
+            loi={xungDotLoi}
+            bannerClassName={cn('transition-opacity duration-150', dangLuu && 'opacity-60')}
+          />
 
           <FormSection tieuDe="Thông tin định danh & vị trí">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -433,44 +432,46 @@ function MayTinhFormBody({
                 ]}
               />
             </FormField>
-            <FormField nhan="Hãng sản xuất / Model">
-              <div className="flex gap-2">
-                <Input
-                  placeholder="Hãng"
-                  aria-label="Hãng sản xuất"
-                  maxLength={100}
-                  value={hangSanXuat}
-                  onChange={(e) => setHangSanXuat(e.target.value)}
-                />
-                <Input
-                  placeholder="Model"
-                  aria-label="Model"
-                  maxLength={100}
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                />
-              </div>
+            <FormField nhan="Hãng sản xuất" htmlFor={`${uid}-hang`}>
+              <Input
+                id={`${uid}-hang`}
+                placeholder="VD: Dell, HP, Lenovo"
+                maxLength={100}
+                value={hangSanXuat}
+                onChange={(e) => setHangSanXuat(e.target.value)}
+              />
             </FormField>
-            <FormField nhan="CPU & RAM (GB)">
-              <div className="flex gap-2">
+            <FormField nhan="Model" htmlFor={`${uid}-model`}>
+              <Input
+                id={`${uid}-model`}
+                placeholder="VD: OptiPlex 3090"
+                maxLength={100}
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+              />
+            </FormField>
+            <div className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_132px]">
+              <FormField nhan="Bộ xử lý (CPU)" htmlFor={`${uid}-cpu`}>
                 <Input
-                  placeholder="CPU"
-                  aria-label="CPU"
+                  id={`${uid}-cpu`}
+                  placeholder="VD: Intel Core i5-12400 @ 2.50GHz"
                   maxLength={150}
                   value={cpu}
                   onChange={(e) => setCpu(e.target.value)}
                 />
+              </FormField>
+              <FormField nhan="RAM (GB)" htmlFor={`${uid}-ram`}>
                 <Input
+                  id={`${uid}-ram`}
                   kieuNhap="so-nguyen-duong"
                   maxLength={4}
-                  aria-label="RAM (GB)"
                   placeholder="GB"
-                  className="w-24 font-mono tabular-nums"
+                  className="font-mono tabular-nums"
                   value={ramGb}
                   onChange={(e) => setRamGb(e.target.value)}
                 />
-              </div>
-            </FormField>
+              </FormField>
+            </div>
             <FormField nhan="Mainboard (Bo mạch chủ)" htmlFor={`${uid}-mb`}>
               <Input
                 id={`${uid}-mb`}
@@ -513,12 +514,12 @@ function MayTinhFormBody({
           className="space-y-2.5"
         >
           {oCung.map((disk, idx) => (
-            <div key={idx} className="flex flex-wrap items-center gap-2">
+            <div key={idx} className="flex flex-wrap items-center gap-2.5">
               <Input
                 aria-label="Hãng hoặc tên ổ cứng"
                 maxLength={150}
                 placeholder="Hãng / tên ổ cứng (VD: Lexar)"
-                className="flex-1 min-w-[140px]"
+                className="flex-1 min-w-[160px]"
                 value={disk.tenOCung}
                 onChange={(e) =>
                   setOCung((prev) =>
@@ -535,7 +536,7 @@ function MayTinhFormBody({
                   )
                 }
                 searchable={false}
-                className="w-28 text-xs"
+                className="w-28"
                 options={Object.values(LOAI_O_CUNG).map((t) => ({
                   value: t,
                   label: t,

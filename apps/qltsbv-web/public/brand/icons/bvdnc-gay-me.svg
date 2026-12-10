@@ -21,8 +21,8 @@
       <stop offset="100%" stop-color="#A8A8B0"/>
     </linearGradient>
     <linearGradient id="gmhs-acc" x1="30" y1="26" x2="98" y2="102" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2A847A"/>
-      <stop offset="100%" stop-color="#185C55"/>
+      <stop offset="0%" stop-color="#7D7D85"/>
+      <stop offset="100%" stop-color="#525259"/>
     </linearGradient>
     <linearGradient id="gmhs-sheen" x1="30" y1="22" x2="88" y2="70" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>

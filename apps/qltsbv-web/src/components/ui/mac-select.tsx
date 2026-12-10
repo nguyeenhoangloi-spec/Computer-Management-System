@@ -54,6 +54,7 @@ export function MacSelect({
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const listboxRef = useRef<HTMLDivElement | null>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const showSearch = searchable ?? options.length >= 9;
@@ -78,17 +79,16 @@ export function MacSelect({
 
   useEffect(() => {
     if (!open) return;
-    if (showSearch) {
-      const t = setTimeout(() => searchInputRef.current?.focus(), 30);
-      return () => clearTimeout(t);
-    }
-    return undefined;
-  }, [open, showSearch]);
-
-  useEffect(() => {
-    if (!open) return;
+    const list = listboxRef.current;
     const el = itemRefs.current[safeActiveIdx];
-    el?.scrollIntoView({ block: 'nearest' });
+    if (!list || !el) return;
+    const top = el.offsetTop;
+    const bottom = top + el.offsetHeight;
+    if (top < list.scrollTop) {
+      list.scrollTop = top;
+    } else if (bottom > list.scrollTop + list.clientHeight) {
+      list.scrollTop = bottom - list.clientHeight;
+    }
   }, [open, safeActiveIdx]);
 
   function handleOpenChange(nextOpen: boolean) {
@@ -137,11 +137,11 @@ export function MacSelect({
           aria-label={ariaLabel}
           disabled={disabled}
           className={cn(
-            'mac-btn-glass-press inline-flex min-w-0 max-w-full items-center justify-between gap-2 bg-[var(--bg-control)] text-left text-[var(--text-primary)] shadow-[var(--shadow-control)] transition-[background-color,box-shadow,transform] duration-200 ease-[var(--ease-apple)] hover:bg-[var(--bg-control-hover)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
+            'mac-btn-glass-press inline-flex min-w-0 max-w-full items-center justify-between gap-2 bg-[var(--bg-control)] text-left text-[var(--text-primary)] shadow-[var(--shadow-control)] transition-[background-color,box-shadow,transform] duration-200 ease-[var(--ease-apple)] hover:bg-[var(--bg-control-hover)] focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_1.5px_var(--ring-focus),0_0_0_3px_var(--primary-soft)] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
             open && 'bg-[var(--bg-control-hover)]',
             size === 'sm'
               ? 'min-h-[42px] md:min-h-[34px] rounded-full px-3.5 text-xs font-medium'
-              : 'min-h-[44px] md:min-h-[38px] rounded-[var(--radius-6)] px-3.5 text-sm',
+              : 'min-h-[46px] md:min-h-[44px] rounded-[var(--radius-field)] px-4 py-2.5 text-[14.5px] leading-snug',
             className,
           )}
         >
@@ -175,17 +175,20 @@ export function MacSelect({
           collisionPadding={12}
           onKeyDown={handleKeyDown}
           onOpenAutoFocus={(e) => {
-            if (!showSearch) e.preventDefault();
+            e.preventDefault();
+            if (showSearch) {
+              searchInputRef.current?.focus({ preventScroll: true });
+            }
           }}
           className={cn(
-            'mac-glass-popup mac-select-popover z-[80] min-w-[max(210px,var(--radix-popover-trigger-width))] max-w-[min(360px,calc(100vw-24px))] overflow-hidden p-1.5 text-[var(--text-primary)] outline-none',
+            'mac-glass-popup mac-select-popover z-[80] min-w-[max(220px,var(--radix-popover-trigger-width))] max-w-[min(368px,calc(100vw-24px))] overflow-hidden p-2 text-[var(--text-primary)] outline-none',
             contentClassName,
           )}
         >
           {showSearch ? (
-            <div className="relative mb-1.5 px-1 pt-0.5">
+            <div className="relative mb-1.5">
               <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
                 aria-hidden="true"
               />
               <input
@@ -204,16 +207,17 @@ export function MacSelect({
                 }}
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
-                className="h-9 w-full rounded-full bg-[var(--bg-control)] pl-8 pr-3 text-xs text-[var(--text-primary)] shadow-[var(--shadow-control)] placeholder:text-[var(--text-placeholder)] outline-none transition-[box-shadow,background-color] duration-150 ease-[var(--ease-out)] hover:bg-[var(--bg-control-hover)] focus-visible:bg-[var(--bg-control-focus)] focus-visible:shadow-[inset_0_0_0_2px_var(--ring-focus)]"
+                className="h-[40px] w-full rounded-[var(--radius-field)] bg-[var(--bg-control)] pl-9 pr-3 text-[13.5px] text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)] outline-none transition-[background-color,box-shadow] duration-150 hover:bg-[var(--bg-control-hover)] focus-visible:bg-[var(--bg-control-focus)] focus-visible:shadow-[inset_0_0_0_1.5px_var(--ring-focus)]"
               />
             </div>
           ) : null}
 
           <div
+            ref={listboxRef}
             id={listboxId}
             role="listbox"
             aria-label={ariaLabel}
-            className="mac-scroll-clean max-h-[280px] overflow-y-auto overscroll-contain space-y-0.5 p-0.5"
+            className="mac-scroll-clean max-h-[288px] overflow-y-auto overscroll-contain space-y-0.5"
           >
             {filteredOptions.length === 0 ? (
               <p className="px-3 py-5 text-center text-xs text-[var(--text-muted)]">
@@ -238,7 +242,7 @@ export function MacSelect({
                         {opt.group}
                       </div>
                     ) : idx > 0 && opt.dividerBefore ? (
-                      <div role="separator" className="my-1.5 h-1 bg-transparent" />
+                      <div role="separator" className="my-1 h-1 bg-transparent" />
                     ) : null}
                     <button
                       ref={(el) => {
@@ -250,7 +254,7 @@ export function MacSelect({
                       onMouseEnter={() => setActiveIdx(idx)}
                       onClick={() => handleSelect(opt.value)}
                       className={cn(
-                        'flex min-h-[40px] md:min-h-0 w-full items-center justify-between gap-2.5 rounded-[var(--radius-6)] px-3 py-2 text-left text-[13px] text-[var(--text-primary)] transition-[background-color,transform] duration-140 ease-[var(--ease-out)] active:scale-[0.975] cursor-pointer',
+                        'flex min-h-[42px] md:min-h-[38px] w-full items-center justify-between gap-2.5 rounded-[var(--radius-field)] px-3 py-2 text-left text-[13.5px] text-[var(--text-primary)] transition-[background-color,transform] duration-140 ease-[var(--ease-out)] active:scale-[0.975] cursor-pointer',
                         isSelected
                           ? 'bg-[var(--primary-soft)] font-semibold'
                           : isHighlighted

@@ -67,9 +67,9 @@ export function IconTramMayTinh({ className, idPrefix = 'd', ...props }: CustomI
         <rect x="60.5" y="33.5" width="7" height="2.4" rx="1.2" fill="#B8F7DC" fillOpacity="0.7" />
         {/* Hai thanh tín hiệu số bên dưới */}
         <rect x="49" y="64" width="30" height="3.2" rx="1.6" fill="#4CE0A3" fillOpacity="0.88" />
-        <rect x="55" y="69.5" width="18" height="2.6" rx="1.3" fill="#4CE0A3" fillOpacity="0.48" />
+        <rect x="55" y="69.5" width="18" height="2.6" rx="1.3" fill="#A1A1A6" fillOpacity="0.48" />
         {/* Chấm nguồn trên cằm nhôm */}
-        <circle cx="64" cy="83" r="2.2" fill="#0E6B45" fillOpacity="0.75" />
+        <circle cx="64" cy="83" r="2.2" fill="#515154" fillOpacity="0.75" />
       </g>
     </svg>
   );
@@ -171,8 +171,8 @@ export function IconMayChuLuuTru({ className, idPrefix = 'd', ...props }: Custom
           <stop offset="100%" stopColor="#19191C" />
         </linearGradient>
         <linearGradient id={`${p}-em`} x1="28" y1="36" x2="48" y2="54" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#44DE9F" />
-          <stop offset="100%" stopColor="#0E6B45" />
+          <stop offset="0%" stopColor="#8E8E93" />
+          <stop offset="100%" stopColor="#3A3A3C" />
         </linearGradient>
         <filter id={`${p}-sh`} x="10" y="16" width="108" height="104" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
           <feDropShadow dx="0" dy="6" stdDeviation="4.5" floodColor="#1D1D1F" floodOpacity="0.18" />
@@ -247,7 +247,7 @@ export function IconTemMaQr({ className, idPrefix = 'd', ...props }: CustomItIco
         {/* 3 góc định vị QR điêu khắc nổi */}
         <rect x="33" y="33" width="24" height="24" rx="6" fill={`url(#${p}-blk)`} />
         <rect x="39" y="39" width="12" height="12" rx="3" fill="#F5F5F8" />
-        <rect x="42.5" y="42.5" width="5" height="5" rx="1.5" fill="#0E6B45" />
+        <rect x="42.5" y="42.5" width="5" height="5" rx="1.5" fill="#3A3A3C" />
 
         <rect x="71" y="33" width="24" height="24" rx="6" fill={`url(#${p}-blk)`} />
         <rect x="77" y="39" width="12" height="12" rx="3" fill="#F5F5F8" />
@@ -261,7 +261,7 @@ export function IconTemMaQr({ className, idPrefix = 'd', ...props }: CustomItIco
         <rect x="71" y="71" width="10" height="10" rx="3" fill={`url(#${p}-blk)`} />
         <rect x="85" y="71" width="10" height="10" rx="3" fill="#8C8C96" />
         <rect x="71" y="85" width="10" height="10" rx="3" fill="#8C8C96" />
-        <rect x="85" y="85" width="10" height="10" rx="3" fill="#0E6B45" />
+        <rect x="85" y="85" width="10" height="10" rx="3" fill="#3A3A3C" />
 
         {/* Thanh tia quét kính xanh ngọc nổi ngang tâm */}
         <rect x="14" y="60.5" width="100" height="7" rx="3.5" fill={`url(#${p}-beam)`} />
@@ -413,8 +413,8 @@ export function IconMangQuang({ className, idPrefix = 'd', ...props }: CustomItI
           <stop offset="100%" stopColor="#9C9CA6" />
         </linearGradient>
         <linearGradient id={`${p}-arc`} x1="34" y1="18" x2="94" y2="58" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#3ED799" />
-          <stop offset="100%" stopColor="#0E6B45" />
+          <stop offset="0%" stopColor="#8E8E93" />
+          <stop offset="100%" stopColor="#3A3A3C" />
         </linearGradient>
         <filter id={`${p}-sh`} x="10" y="14" width="108" height="106" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
           <feDropShadow dx="0" dy="6" stdDeviation="4.5" floodColor="#1D1D1F" floodOpacity="0.17" />
@@ -526,8 +526,8 @@ export function IconDongBoDamMay({ className, idPrefix = 'd', ...props }: Custom
           <stop offset="100%" stopColor="#18181B" />
         </linearGradient>
         <linearGradient id={`${p}-em`} x1="58" y1="68" x2="90" y2="96" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#3FD89A" />
-          <stop offset="100%" stopColor="#0E6B45" />
+          <stop offset="0%" stopColor="#8E8E93" />
+          <stop offset="100%" stopColor="#3A3A3C" />
         </linearGradient>
         <filter id={`${p}-sh`} x="10" y="16" width="110" height="104" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
           <feDropShadow dx="0" dy="6" stdDeviation="4.5" floodColor="#1D1D1F" floodOpacity="0.17" />
@@ -584,8 +584,8 @@ export function IconHaTangBenhVien({ className, idPrefix = 'd', ...props }: Cust
           <stop offset="100%" stopColor="#24242A" />
         </linearGradient>
         <linearGradient id={`${p}-em`} x1="52" y1="24" x2="76" y2="48" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#3CD698" />
-          <stop offset="100%" stopColor="#0E6B45" />
+          <stop offset="0%" stopColor="#8E8E93" />
+          <stop offset="100%" stopColor="#3A3A3C" />
         </linearGradient>
         <filter id={`${p}-sh`} x="10" y="14" width="108" height="106" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
           <feDropShadow dx="0" dy="6" stdDeviation="4.5" floodColor="#1D1D1F" floodOpacity="0.17" />

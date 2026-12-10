@@ -202,9 +202,7 @@ export function PopoverThongTinMayTinh({
             </span>
           </div>
           <div className="min-w-0">
-            <span className="block text-xs text-[var(--text-muted)]">
-              {mayTinh.ipChinh ? 'IP · Cố định' : 'Địa chỉ IP'}
-            </span>
+            <span className="block text-xs text-[var(--text-muted)]">Địa chỉ IP</span>
             <span
               className={cn(
                 'mt-0.5 block truncate text-[13px] font-semibold text-[var(--text-primary)]',
@@ -257,7 +255,7 @@ export function PopoverThongTinMayTinh({
           <NavIconButton
             huong="tien"
             href={`/may-tinh/${mayTinh.id}`}
-            nhan="Xem chi tiết máy tính"
+            nhan="Hồ sơ máy tính"
             variant="subtle"
             size="sm"
             tooltipSide="left"

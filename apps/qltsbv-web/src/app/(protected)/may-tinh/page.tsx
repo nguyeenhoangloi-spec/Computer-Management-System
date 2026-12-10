@@ -741,6 +741,15 @@ function DanhSachMayTinhNoiDung() {
     chuaKiemKe,
   ].filter(Boolean).length;
 
+  const dangCoBoLoc = Boolean(
+    oTimKiem.trim() ||
+      timKiemDebounce.trim() ||
+      khoaPhongId ||
+      tangLoc ||
+      trangThai ||
+      soBoLocNangCao > 0,
+  );
+
   function datLaiBoLocNangCao() {
     setNhomCpu('');
     setRamMinGb('');
@@ -749,6 +758,15 @@ function DanhSachMayTinhNoiDung() {
     setCanNangCap(false);
     setChuaKiemKe(false);
     setTrang(1);
+  }
+
+  function datLaiTatCaBoLoc() {
+    setOTimKiem('');
+    setTimKiemDebounce('');
+    setKhoaPhongId('');
+    setTangLoc('');
+    setTrangThai('');
+    datLaiBoLocNangCao();
   }
 
   const densityPadding: Record<MatDoBang, string> = {
@@ -853,12 +871,7 @@ function DanhSachMayTinhNoiDung() {
 
       {/* Header tieu de & hanh dong nghiep vu — tinh gọn chuẩn macOS 27 (Thao tác + Thêm máy) */}
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 lg:min-h-9 khong-in">
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-xl font-semibold text-[var(--text-primary)]">Máy tính</h1>
-          <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-xs font-medium text-[var(--text-secondary)] tabular-nums">
-            {dinhDangSo(listQuery.data?.tongSo ?? 0)}
-          </span>
-        </div>
+        <h1 className="text-xl font-semibold text-[var(--text-primary)]">Máy tính</h1>
 
         <div className="flex w-full items-center gap-2 sm:w-auto sm:justify-end">
           <DropdownMenu>
@@ -1050,10 +1063,10 @@ function DanhSachMayTinhNoiDung() {
                 align="end"
                 sideOffset={8}
                 collisionPadding={16}
-                className="mac-glass-popup mac-select-popover z-[75] w-[min(420px,calc(100vw-24px))] p-4 text-[var(--text-primary)] outline-none"
+                className="mac-glass-popup mac-select-popover z-[75] w-[min(440px,calc(100vw-24px))] p-4 text-[var(--text-primary)] outline-none"
               >
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[var(--text-primary)]">
+                <div className="mb-3.5 flex items-center justify-between gap-2">
+                  <span className="text-[13.5px] font-semibold text-[var(--text-primary)]">
                     Bộ lọc nâng cao
                   </span>
                   {soBoLocNangCao > 0 ? (
@@ -1066,7 +1079,7 @@ function DanhSachMayTinhNoiDung() {
                     </button>
                   ) : null}
                 </div>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Input
                     placeholder="CPU (i3, i5, i7, Ryzen)"
                     value={nhomCpu}
@@ -1087,7 +1100,7 @@ function DanhSachMayTinhNoiDung() {
                   />
                   <div className="sm:col-span-2">
                     <MacSelect
-                      size="sm"
+                      size="md"
                       ariaLabel="Lọc hệ điều hành"
                       value={heDieuHanh}
                       onChange={(val) => {
@@ -1105,7 +1118,7 @@ function DanhSachMayTinhNoiDung() {
                       ]}
                     />
                   </div>
-                  <label className="flex items-center gap-2 rounded-[var(--radius-4)] bg-[var(--bg-subtle)] px-3 py-2 text-xs transition-colors hover:bg-[var(--bg-subtle-hover)] cursor-pointer">
+                  <label className="flex min-h-[44px] items-center gap-2.5 rounded-[var(--radius-field)] bg-[var(--bg-control)] px-4 py-2.5 text-[13.5px] transition-colors hover:bg-[var(--bg-control-hover)] cursor-pointer">
                     <Checkbox
                       checked={sapHetBaoHanh}
                       onCheckedChange={(v) => {
@@ -1115,7 +1128,7 @@ function DanhSachMayTinhNoiDung() {
                     />
                     <span>Hết BH ≤ 60 ngày</span>
                   </label>
-                  <label className="flex items-center gap-2 rounded-[var(--radius-4)] bg-[var(--bg-subtle)] px-3 py-2 text-xs transition-colors hover:bg-[var(--bg-subtle-hover)] cursor-pointer">
+                  <label className="flex min-h-[44px] items-center gap-2.5 rounded-[var(--radius-field)] bg-[var(--bg-control)] px-4 py-2.5 text-[13.5px] transition-colors hover:bg-[var(--bg-control-hover)] cursor-pointer">
                     <Checkbox
                       checked={canNangCap}
                       onCheckedChange={(v) => {
@@ -1125,7 +1138,7 @@ function DanhSachMayTinhNoiDung() {
                     />
                     <span>Cần nâng cấp</span>
                   </label>
-                  <label className="flex items-center gap-2 rounded-[var(--radius-4)] bg-[var(--bg-subtle)] px-3 py-2 text-xs transition-colors hover:bg-[var(--bg-subtle-hover)] sm:col-span-2 cursor-pointer">
+                  <label className="flex min-h-[44px] items-center gap-2.5 rounded-[var(--radius-field)] bg-[var(--bg-control)] px-4 py-2.5 text-[13.5px] transition-colors hover:bg-[var(--bg-control-hover)] sm:col-span-2 cursor-pointer">
                     <Checkbox
                       checked={chuaKiemKe}
                       onCheckedChange={(v) => {
@@ -1423,8 +1436,19 @@ function DanhSachMayTinhNoiDung() {
       ) : danhSach.length === 0 ? (
         <EmptyState
           bieuTuong={Monitor}
-          tieuDe="Không có máy tính nào khớp bộ lọc"
-          moTa="Hãy điều chỉnh điều kiện tìm kiếm hoặc nhập danh sách máy tính từ Excel."
+          tieuDe={dangCoBoLoc ? 'Không tìm thấy máy tính phù hợp' : 'Chưa có máy tính'}
+          moTa={
+            dangCoBoLoc
+              ? 'Thử thay đổi từ khóa hoặc đặt lại bộ lọc hiện tại.'
+              : 'Thêm máy tính mới hoặc nhập danh sách từ tệp Excel.'
+          }
+          hanhDong={
+            dangCoBoLoc ? (
+              <Button type="button" variant="outline" size="sm" onClick={datLaiTatCaBoLoc}>
+                Đặt lại bộ lọc
+              </Button>
+            ) : undefined
+          }
         />
       ) : cheDoXem === 'bang' ? (
         <DataTableCard

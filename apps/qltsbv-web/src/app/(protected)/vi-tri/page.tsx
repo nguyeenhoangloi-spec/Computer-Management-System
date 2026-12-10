@@ -58,8 +58,8 @@ import {
 } from '@/components/ui/dialog';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import {
+  AnimatedErrorBanner,
   FormActions,
-  FormErrorBanner,
   FormField,
   FormSection,
 } from '@/components/ui/form-section';
@@ -214,6 +214,7 @@ function ViTriNoiDung() {
     tenPhong?: string;
     chung?: string;
   }>({});
+  const [daGuiFormThem, setDaGuiFormThem] = useState(false);
   const dangGuiThemRef = useRef(false);
   const maPhongInputRef = useRef<HTMLInputElement | null>(null);
   const tenPhongInputRef = useRef<HTMLInputElement | null>(null);
@@ -254,6 +255,7 @@ function ViTriNoiDung() {
       setMaPhongMoi('');
       setTenPhongMoi('');
       setLoiForm({});
+      setDaGuiFormThem(false);
       void queryClient.invalidateQueries({ queryKey: ['vi-tri'] });
       void queryClient.invalidateQueries({ queryKey: ['khoa-phong'] });
     },
@@ -430,11 +432,6 @@ function ViTriNoiDung() {
     return Array.from(map.values()).sort((a, b) => a.thuTu - b.thuTu);
   }, [danhSachHienThi]);
 
-  const tongTaiSanDangHien = useMemo(
-    () => danhSachDaLoc.reduce((acc, vt) => acc + vt._count.taiSan, 0),
-    [danhSachDaLoc],
-  );
-
   const dangCoBoLoc = Boolean(tuKhoa.trim() || khoaPhongId || locThietBi);
 
   function doiSapXep(cot: CotSapXep) {
@@ -474,6 +471,7 @@ function ViTriNoiDung() {
   function xuLyTaoViTri(e: React.FormEvent) {
     e.preventDefault();
     if (dangGuiThemRef.current || taoPhongMutation.isPending) return;
+    setDaGuiFormThem(true);
 
     const errKhoa = kiemTraTruong('khoa', khoaThemId);
     const errMa = kiemTraTruong('maPhong', maPhongMoi);
@@ -525,14 +523,7 @@ function ViTriNoiDung() {
     <div className="flex flex-col gap-3.5 md:h-[calc(100dvh-96px)] lg:h-[calc(100dvh-84px)] md:min-h-[480px]">
       {/* Tiêu đề & chuyển chế độ */}
       <div className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-xl font-semibold">Vị trí</h1>
-          <span className="inline-flex min-w-[8.5rem] justify-center rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium tabular-nums text-[var(--text-secondary)]">
-            {!query.isLoading && !query.isError
-              ? `${dinhDangSo(danhSachDaLoc.length)} vị trí · ${dinhDangSo(tongTaiSanDangHien)} thiết bị`
-              : '—'}
-          </span>
-        </div>
+        <h1 className="text-xl font-semibold">Vị trí</h1>
 
         <div className="flex max-w-full flex-wrap items-center gap-2">
           <MacSegmentedControl
@@ -1301,7 +1292,10 @@ function ViTriNoiDung() {
         onOpenChange={(open) => {
           if (!taoPhongMutation.isPending) {
             setMoThem(open);
-            if (!open) setLoiForm({});
+            if (!open) {
+              setLoiForm({});
+              setDaGuiFormThem(false);
+            }
           }
         }}
       >
@@ -1317,7 +1311,7 @@ function ViTriNoiDung() {
 
           <form onSubmit={xuLyTaoViTri} noValidate className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
             <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[48px] [scroll-padding-bottom:80px] [scroll-padding-top:56px] sm:px-4">
-              {loiForm.chung ? <FormErrorBanner>{loiForm.chung}</FormErrorBanner> : null}
+              <AnimatedErrorBanner loi={loiForm.chung} />
 
               <FormSection>
                 <FormField nhan="Khoa phòng quản lý" batBuoc loi={loiForm.khoa}>
@@ -1362,12 +1356,13 @@ function ViTriNoiDung() {
                       setMaPhongMoi(e.target.value);
                       if (loiForm.maPhong) setLoiForm((prev) => ({ ...prev, maPhong: undefined }));
                     }}
-                    onBlur={() =>
+                    onBlur={() => {
+                      if (!maPhongMoi.trim() && !daGuiFormThem) return;
                       setLoiForm((prev) => ({
                         ...prev,
                         maPhong: kiemTraTruong('maPhong', maPhongMoi),
-                      }))
-                    }
+                      }));
+                    }}
                   />
                 </FormField>
 
@@ -1391,12 +1386,13 @@ function ViTriNoiDung() {
                       setTenPhongMoi(e.target.value);
                       if (loiForm.tenPhong) setLoiForm((prev) => ({ ...prev, tenPhong: undefined }));
                     }}
-                    onBlur={() =>
+                    onBlur={() => {
+                      if (!tenPhongMoi.trim() && !daGuiFormThem) return;
                       setLoiForm((prev) => ({
                         ...prev,
                         tenPhong: kiemTraTruong('tenPhong', tenPhongMoi),
-                      }))
-                    }
+                      }));
+                    }}
                   />
                 </FormField>
               </FormSection>
