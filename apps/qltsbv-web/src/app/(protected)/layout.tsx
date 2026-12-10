@@ -40,43 +40,48 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
 
   if (isLoading || isUnauthorized) {
     return (
-      <div className="mac-desktop-canvas flex min-h-dvh w-full max-w-full bg-[var(--bg-canvas)]">
-        {/* Khớp kích thước Sidebar desktop (264px) để tránh nhảy ngang khi phiên xác thực xong */}
-        <aside className="hidden w-[264px] shrink-0 py-3 pl-3 lg:block" aria-hidden="true">
-          <div className="mac-glass-sidebar sticky top-3 h-[calc(100dvh-1.5rem)] rounded-[var(--radius-window)] p-3 space-y-4">
-            <Skeleton className="h-9 w-36 rounded-[var(--radius-6)]" />
-            <div className="space-y-2 pt-2">
-              {Array.from({ length: 7 }).map((_, i) => (
-                <Skeleton key={i} className="h-9 w-full rounded-[var(--radius-4)]" />
+      <div className="mac-shell-frame flex min-h-dvh w-full max-w-full flex-col lg:h-dvh lg:overflow-hidden">
+        {/* Khớp kích thước Top Bar full-width (h-12) */}
+        <div
+          className="mac-docked-toolbar flex h-12 shrink-0 items-center justify-between px-3 sm:px-3.5"
+          aria-hidden="true"
+        >
+          <div className="mac-skeleton-delayed flex items-center">
+            <div className="flex items-center gap-1.5 lg:w-[230px]">
+              <Skeleton className="h-7 w-7 rounded-full" />
+              <Skeleton className="hidden h-7 w-7 rounded-full lg:block" />
+            </div>
+            <Skeleton className="ml-2 h-4 w-36 rounded-full lg:ml-0" />
+          </div>
+          <div className="mac-skeleton-delayed flex items-center gap-1.5">
+            <Skeleton className="hidden h-7 w-16 rounded-full md:block" />
+            <Skeleton className="h-7 w-7 rounded-full" />
+            <Skeleton className="h-7 w-7 rounded-full" />
+          </div>
+        </div>
+        <div className="flex min-h-0 min-w-0 flex-1">
+          {/* Khớp kích thước Sidebar desktop (244px) nằm dưới Top Bar */}
+          <aside className="hidden w-[244px] shrink-0 lg:block" aria-hidden="true">
+            <div className="mac-skeleton-delayed h-full p-2.5 space-y-2">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <Skeleton key={i} className="h-9 w-full rounded-full" />
               ))}
             </div>
-          </div>
-        </aside>
-        <div className="flex min-w-0 flex-1 flex-col">
-          {/* Khớp kích thước Toolbar nổi (h-13) và lề Main */}
-          <div
-            className="mac-glass-toolbar mx-3.5 mt-3 flex h-13 items-center justify-between rounded-[var(--radius-toolbar)] px-3 sm:mx-4 sm:px-3.5 lg:mx-6 lg:px-4"
-            aria-hidden="true"
-          >
-            <Skeleton className="h-5 w-32 rounded-full" />
-            <div className="flex items-center gap-2">
-              <Skeleton className="hidden h-8 w-28 rounded-full sm:block" />
-              <Skeleton className="h-8 w-8 rounded-full" />
-              <Skeleton className="h-8 w-24 rounded-full" />
-            </div>
-          </div>
-          <main className="min-w-0 flex-1 px-3.5 pb-8 pt-5 sm:px-4 sm:pt-6 lg:px-6 lg:pt-6">
-            <div className="space-y-4">
-              <Skeleton className="h-8 w-52 rounded-[var(--radius-6)]" />
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <Skeleton className="h-24 rounded-[var(--radius-12)]" />
-                <Skeleton className="h-24 rounded-[var(--radius-12)]" />
-                <Skeleton className="h-24 rounded-[var(--radius-12)]" />
-                <Skeleton className="h-24 rounded-[var(--radius-12)]" />
+          </aside>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:pb-2 lg:pr-2">
+            <main className="min-w-0 flex-1 bg-[var(--bg-canvas)] px-3.5 pb-8 pt-3 sm:px-4 sm:pt-3.5 lg:h-full lg:overflow-hidden lg:rounded-[16px] lg:px-6 lg:pb-3 lg:pt-4">
+              <div className="mac-skeleton-delayed space-y-4">
+                <Skeleton className="h-8 w-52 rounded-[var(--radius-6)]" />
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  <Skeleton className="h-24 rounded-[var(--radius-12)]" />
+                  <Skeleton className="h-24 rounded-[var(--radius-12)]" />
+                  <Skeleton className="h-24 rounded-[var(--radius-12)]" />
+                  <Skeleton className="h-24 rounded-[var(--radius-12)]" />
+                </div>
+                <Skeleton className="h-[460px] w-full rounded-[var(--radius-12)]" />
               </div>
-              <Skeleton className="h-[460px] w-full rounded-[var(--radius-12)]" />
-            </div>
-          </main>
+            </main>
+          </div>
         </div>
       </div>
     );

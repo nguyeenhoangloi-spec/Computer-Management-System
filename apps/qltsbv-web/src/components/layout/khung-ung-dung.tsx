@@ -18,13 +18,12 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { flushSync } from 'react-dom';
 import { toast } from 'sonner';
 import {
+  ArrowLeft,
+  ArrowRight,
   Boxes,
   Building2,
-  ChevronRight,
-  Contrast,
   HardDrive,
   History,
   Keyboard,
@@ -38,8 +37,6 @@ import {
   Monitor,
   Moon,
   MoreHorizontal,
-  PanelLeftClose,
-  PanelLeftOpen,
   Plus,
   Search,
   Settings2,
@@ -67,7 +64,6 @@ import { cn } from '@/lib/utils';
 import { useGiaoDienStore } from '@/stores/giao-dien.store';
 import { BangPhimTatDialog } from './bang-phim-tat-dialog';
 import { ConfirmDestructiveDialog } from '../ui/alert-dialog';
-import { Button } from '../ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '../ui/dialog';
 import {
   DropdownMenu,
@@ -175,50 +171,6 @@ function useIsMounted(): boolean {
   );
 }
 
-interface ViewTransitionLike {
-  finished?: Promise<unknown>;
-  ready?: Promise<unknown>;
-  updateCallbackDone?: Promise<unknown>;
-  skipTransition?: () => void;
-}
-
-let activeViewTransition: ViewTransitionLike | null = null;
-
-function chuyenDongViewTransition(capNhat: () => void) {
-  if (typeof document === 'undefined' || typeof window === 'undefined') {
-    capNhat();
-    return;
-  }
-  const giamChuyenDong = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const docWithVt = document as Document & {
-    startViewTransition?: (cb: () => void) => ViewTransitionLike;
-  };
-  if (giamChuyenDong || typeof docWithVt.startViewTransition !== 'function') {
-    capNhat();
-    return;
-  }
-  try {
-    activeViewTransition?.skipTransition?.();
-  } catch {
-    // Bo qua neu transition truoc da hoan tat
-  }
-  try {
-    const vt = docWithVt.startViewTransition(() => {
-      flushSync(capNhat);
-    });
-    activeViewTransition = vt;
-    vt.ready?.catch(() => {});
-    vt.updateCallbackDone?.catch(() => {});
-    vt.finished
-      ?.catch(() => {})
-      .finally(() => {
-        if (activeViewTransition === vt) activeViewTransition = null;
-      });
-  } catch {
-    capNhat();
-  }
-}
-
 function layChuCaiDau(hoTen: string): string {
   const daCat = hoTen.trim();
   if (!daCat) return '?';
@@ -245,7 +197,8 @@ export function KhungUngDung({
   const queryClient = useQueryClient();
   const { theme, setTheme } = useTheme();
   const mounted = useIsMounted();
-  const { sidebarThuGon, cheDoKinh, toggleSidebar, toggleCheDoKinh } = useGiaoDienStore();
+  const { sidebarThuGon, toggleSidebar } = useGiaoDienStore();
+  const [hieuUngMoSidebar, setHieuUngMoSidebar] = useState(false);
 
   const [mobileDrawerMounted, setMobileDrawerMounted] = useState(false);
   const [mobileDrawerState, setMobileDrawerState] = useState<'open' | 'closing'>('open');
@@ -286,20 +239,51 @@ export function KhungUngDung({
   const navDesktopRef = useRef<HTMLElement | null>(null);
   const pillDesktopRef = useRef<HTMLSpanElement | null>(null);
   const linkDesktopRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const asideDesktopRef = useRef<HTMLElement | null>(null);
+  const btnToggleSidebarRef = useRef<HTMLButtonElement | null>(null);
+  const btnMoDrawerRef = useRef<HTMLButtonElement | null>(null);
+  const btnDongDrawerRef = useRef<HTMLButtonElement | null>(null);
+
+  const xuLyToggleSidebar = useCallback(() => {
+    const dangAn = useGiaoDienStore.getState().sidebarThuGon;
+    const seAn = !dangAn;
+    if (seAn) {
+      setMoMenuTaiKhoanDesktop(false);
+      const focusTrongSidebar =
+        typeof document !== 'undefined' &&
+        asideDesktopRef.current?.contains(document.activeElement);
+      if (focusTrongSidebar) {
+        requestAnimationFrame(() => {
+          btnToggleSidebarRef.current?.focus({ preventScroll: true });
+        });
+      }
+    }
+    setHieuUngMoSidebar(!seAn);
+    toggleSidebar();
+  }, [toggleSidebar]);
 
   function moMobileDrawer() {
     if (closeDrawerTimer.current) clearTimeout(closeDrawerTimer.current);
     setMobileDrawerMounted(true);
     setMobileDrawerState('open');
+    requestAnimationFrame(() => {
+      btnDongDrawerRef.current?.focus({ preventScroll: true });
+    });
   }
 
   const dongMobileDrawer = useCallback(() => {
     setMoMenuTaiKhoanMobile(false);
     setMobileDrawerState('closing');
     if (closeDrawerTimer.current) clearTimeout(closeDrawerTimer.current);
+    const delayMs =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 150
+        : 215;
     closeDrawerTimer.current = setTimeout(() => {
       setMobileDrawerMounted(false);
-    }, 300);
+      btnMoDrawerRef.current?.focus({ preventScroll: true });
+    }, delayMs);
   }, []);
 
   useEffect(() => {
@@ -379,7 +363,7 @@ export function KhungUngDung({
         return;
       }
 
-      // Ctrl+B (Windows/Linux) / ⌘B (macOS): Thu gọn / mở rộng thanh điều hướng trên Desktop
+      // Ctrl+B (Windows/Linux) / ⌘B (macOS): Ẩn / hiện thanh điều hướng trên Desktop
       if (
         (e.ctrlKey || e.metaKey) &&
         !e.altKey &&
@@ -391,7 +375,7 @@ export function KhungUngDung({
         e.preventDefault();
         e.stopPropagation();
         huyChoPhimG();
-        toggleSidebar();
+        xuLyToggleSidebar();
         return;
       }
 
@@ -483,7 +467,7 @@ export function KhungUngDung({
     moBangPhimTat,
     moThongBaoKhoa,
     router,
-    toggleSidebar,
+    xuLyToggleSidebar,
   ]);
 
   const [moXacNhanDangXuat, setMoXacNhanDangXuat] = useState(false);
@@ -551,6 +535,41 @@ export function KhungUngDung({
         },
       };
     }),
+    ...(!tuKhoaChuan || 'thêm máy tính mới tạo mới'.includes(tuKhoaChuan)
+      ? coQuyen(MA_QUYEN.TAI_SAN_THEM) && coQuyen(MA_QUYEN.MAY_TINH_XEM)
+        ? [
+            {
+              id: 'them-may-tinh-nhanh',
+              nhan: 'Thêm máy tính mới',
+              icon: Plus,
+              phimGoiY: undefined as string | undefined,
+              onSelect: () => {
+                setCommandMo(false);
+                setTuKhoaLenh('');
+                router.push('/may-tinh?taoMoi=1');
+              },
+            },
+          ]
+        : laCheDoHienKhoa
+          ? [
+              {
+                id: 'them-may-tinh-nhanh',
+                nhan: 'Thêm máy tính mới (Khóa)',
+                icon: Lock,
+                phimGoiY: 'Chưa cấp quyền',
+                onSelect: () => {
+                  setCommandMo(false);
+                  setTuKhoaLenh('');
+                  moThongBaoKhoa(
+                    [MA_QUYEN.TAI_SAN_THEM, MA_QUYEN.MAY_TINH_XEM],
+                    'Thêm mới máy tính',
+                    '/may-tinh?taoMoi=1',
+                  );
+                },
+              },
+            ]
+          : []
+      : []),
     ...(!tuKhoaChuan || 'phím tắt bàn phím shortcut'.includes(tuKhoaChuan)
       ? [
           {
@@ -578,6 +597,7 @@ export function KhungUngDung({
     )?.href ?? '';
 
   useLayoutEffect(() => {
+    if (sidebarThuGon) return;
     const nav = navDesktopRef.current;
     const pill = pillDesktopRef.current;
     const activeLink = activeHref ? linkDesktopRefs.current[activeHref] : null;
@@ -586,74 +606,79 @@ export function KhungUngDung({
       return;
     }
 
-    const capNhatPill = () => {
+    const capNhatPill = (tucThoi: boolean) => {
       const target = linkDesktopRefs.current[activeHref];
       if (!target) return;
+      if (tucThoi) {
+        pill.style.transition = 'none';
+      }
       pill.style.transform = `translate3d(0, ${target.offsetTop}px, 0)`;
       pill.style.opacity = '1';
+      if (tucThoi) {
+        void pill.offsetHeight;
+        pill.style.transition = '';
+      }
       nav.dataset.sliding = 'true';
     };
 
-    capNhatPill();
+    capNhatPill(nav.dataset.sliding !== 'true');
 
     if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(capNhatPill);
+    const ro = new ResizeObserver(() => capNhatPill(false));
     ro.observe(nav);
     ro.observe(activeLink);
     return () => ro.disconnect();
   }, [activeHref, sidebarThuGon]);
 
-  const noiDungSidebar = (thuGon: boolean, laDesktop: boolean) => (
+  const noiDungSidebar = (laDesktop: boolean) => (
     <div className="flex h-full flex-col">
-      {/* Hàng Logo khóa tọa độ tuyệt đối (w-12 cố định) — không dịch chuyển khi thu gọn */}
-      <div className="flex h-14 shrink-0 items-center px-3">
-        <Link
-          href={trangMacDinh}
-          title={thuGon ? 'Phòng CNTT' : undefined}
-          className="flex min-w-0 items-center rounded-[var(--radius-6)] focus-visible:outline-2"
-        >
-          <span className="flex h-10 w-12 shrink-0 items-center justify-center">
-            <LogoQltsbv size="sm" />
-          </span>
-          <span
-            aria-hidden={thuGon}
-            className={cn(
-              'truncate pl-0.5 text-lg font-bold leading-snug tracking-tight text-[var(--text-primary)] transition-[opacity,transform] duration-180 ease-[var(--ease-out)]',
-              thuGon ? 'pointer-events-none w-0 -translate-x-2 pl-0 opacity-0' : 'opacity-100 translate-x-0',
-            )}
+      {/* Mobile Drawer có hàng tiêu đề + nút đóng; Desktop dùng chung Top Bar full-width phía trên */}
+      {!laDesktop ? (
+        <div className="flex h-12 shrink-0 items-center justify-between gap-2 px-3">
+          <Link
+            href={trangMacDinh}
+            onClick={dongMobileDrawer}
+            className="flex min-w-0 items-center gap-2 rounded-full py-1 pl-0.5 pr-2 focus-visible:outline-2"
           >
-            Phòng CNTT
-          </span>
-        </Link>
-      </div>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center">
+              <LogoQltsbv size="sm" />
+            </span>
+            <span className="truncate text-[15px] font-bold leading-snug tracking-tight text-[var(--text-primary)]">
+              Phòng CNTT
+            </span>
+          </Link>
+          <button
+            ref={btnDongDrawerRef}
+            type="button"
+            onClick={dongMobileDrawer}
+            aria-label="Đóng menu"
+            className="mac-btn-glass-press relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--sidebar-item-hover)] text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--sidebar-item-active)] after:absolute after:-inset-1.5 after:content-[''] md:after:hidden cursor-pointer"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
 
-      {/* Danh sách điều hướng: khóa trục X (w-12) và giữ nguyên chiều cao nhóm -> ΔX = 0, ΔY = 0 */}
+      {/* Danh sách điều hướng chuẩn Split View macOS 27 — mục chọn dạng viên thuốc rounded-full */}
       <nav
         ref={laDesktop ? navDesktopRef : undefined}
         aria-label="Điều hướng chính"
-        className="mac-scroll-clean relative flex-1 overflow-y-auto overscroll-contain px-3 py-2 space-y-2.5"
+        className="mac-scroll-clean relative flex-1 overflow-y-auto overscroll-contain px-2.5 pt-1 pb-2 space-y-3"
       >
         {laDesktop ? (
           <span
             ref={pillDesktopRef}
             aria-hidden="true"
             style={{ opacity: 0 }}
-            className="pointer-events-none absolute left-3 right-3 top-0 h-9 rounded-[var(--radius-4)] bg-[var(--bg-subtle)] dark:bg-[var(--bg-subtle-hover)] transition-[transform,opacity] duration-220 ease-[var(--ease-out)]"
+            className="pointer-events-none absolute left-2.5 right-2.5 top-0 h-9 rounded-full bg-[var(--sidebar-item-active)] transition-[transform,opacity] duration-[240ms] ease-[var(--ease-drawer)] motion-reduce:transition-none"
           />
         ) : null}
         {nhomHienThi.map((nhom) => (
           <div key={nhom.nhom}>
-            <div className="flex h-5 items-center">
-              {thuGon ? (
-                <span
-                  aria-hidden="true"
-                  className="mx-auto h-0.5 w-4 rounded-full bg-black/[0.08] dark:bg-white/[0.12]"
-                />
-              ) : (
-                <p className="truncate px-3 text-xs font-medium text-[var(--text-muted)]">
-                  {nhom.nhom}
-                </p>
-              )}
+            <div className="flex h-6 items-center px-3">
+              <p className="truncate text-xs font-semibold leading-snug text-[var(--sidebar-section-text)]">
+                {nhom.nhom}
+              </p>
             </div>
             <ul className="space-y-0.5">
               {nhom.muc.map((muc) => {
@@ -671,26 +696,12 @@ export function KhungUngDung({
                             moThongBaoKhoa(muc.quyen, `Truy cập màn hình ${muc.nhan}`, muc.href);
                           }
                         }}
-                        title={
-                          thuGon
-                            ? `${muc.nhan} — Chưa được cấp quyền (bấm xem đường dẫn gửi Admin)`
-                            : `Chưa được cấp quyền ${muc.quyen ?? ''} — bấm để xem đường dẫn gửi Admin`
-                        }
+                        title={`Chưa được cấp quyền ${muc.quyen ?? ''} — bấm để xem đường dẫn gửi Admin`}
                         aria-label={`${muc.nhan} (Chưa được cấp quyền)`}
-                        className="relative z-10 flex h-11 lg:h-9 w-full items-center rounded-[var(--radius-4)] text-[13.5px] font-medium text-[var(--text-muted)] opacity-75 transition-[background-color,opacity] duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 cursor-pointer"
+                        className="relative z-10 flex h-11 lg:h-9 w-full items-center gap-2.5 rounded-full px-3 text-[13.5px] font-medium text-[var(--sidebar-section-text)] opacity-80 transition-[background-color,opacity] duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--sidebar-item-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 cursor-pointer"
                       >
-                        <span className="flex h-9 w-12 shrink-0 items-center justify-center">
-                          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        </span>
-                        <span
-                          aria-hidden={thuGon}
-                          className={cn(
-                            'flex min-w-0 flex-1 items-center justify-between gap-2 pr-3 transition-[opacity,transform] duration-180 ease-[var(--ease-out)]',
-                            thuGon
-                              ? 'pointer-events-none w-0 -translate-x-2 opacity-0 pr-0'
-                              : 'opacity-100 translate-x-0',
-                          )}
-                        >
+                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
                           <span className="truncate">{muc.nhan}</span>
                           <Lock className="h-3.5 w-3.5 shrink-0 opacity-80" aria-hidden="true" />
                         </span>
@@ -712,34 +723,21 @@ export function KhungUngDung({
                       onClick={() => {
                         if (!laDesktop) dongMobileDrawer();
                       }}
-                      title={thuGon ? muc.nhan : undefined}
                       aria-current={active ? 'page' : undefined}
                       className={cn(
-                        'mac-btn-glass-press relative z-10 flex h-11 lg:h-9 items-center rounded-[var(--radius-4)] text-[13.5px] font-medium transition-[background-color,transform] duration-150 ease-[var(--ease-apple)]',
+                        'mac-btn-glass-press relative z-10 flex h-11 lg:h-9 items-center gap-2.5 rounded-full px-3 text-[13.5px] font-medium transition-[background-color,transform] duration-150 ease-[var(--ease-apple)]',
                         active
                           ? cn(
                               'text-[var(--text-primary)] font-semibold',
                               laDesktop
-                                ? 'bg-[var(--bg-subtle)] dark:bg-[var(--bg-subtle-hover)] [[data-sliding="true"]_&]:bg-transparent'
-                                : 'bg-[var(--bg-subtle)] dark:bg-[var(--bg-subtle-hover)]',
+                                ? 'bg-[var(--sidebar-item-active)] [[data-sliding="true"]_&]:bg-transparent'
+                                : 'bg-[var(--sidebar-item-active)]',
                             )
-                          : 'text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
+                          : 'text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--sidebar-item-hover)]',
                       )}
                     >
-                      <span className="flex h-9 w-12 shrink-0 items-center justify-center">
-                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      </span>
-                      <span
-                        aria-hidden={thuGon}
-                        className={cn(
-                          'truncate pr-3 transition-[opacity,transform] duration-180 ease-[var(--ease-out)]',
-                          thuGon
-                            ? 'pointer-events-none w-0 -translate-x-2 opacity-0 pr-0'
-                            : 'opacity-100 translate-x-0',
-                        )}
-                      >
-                        {muc.nhan}
-                      </span>
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{muc.nhan}</span>
                     </Link>
                   </li>
                 );
@@ -749,8 +747,8 @@ export function KhungUngDung({
         ))}
       </nav>
 
-      {/* Khối tài khoản ở đáy sidebar — khóa tọa độ avatar (w-12) giống thanh điều hướng */}
-      <div className="shrink-0 p-3 pt-2">
+      {/* Khối tài khoản ở đáy sidebar — không đường kẻ, căn trục quang học 30px */}
+      <div className="shrink-0 p-2.5">
         <DropdownMenu
           open={laDesktop ? moMenuTaiKhoanDesktop : moMenuTaiKhoanMobile}
           onOpenChange={(open) => {
@@ -766,42 +764,31 @@ export function KhungUngDung({
             <button
               type="button"
               aria-label={`Tài khoản ${nguoiDung.hoTen}`}
-              title={thuGon ? `${nguoiDung.hoTen} (@${nguoiDung.tenDangNhap})` : undefined}
-              className="mac-btn-glass-press flex w-full items-center rounded-full py-1.5 text-left text-[var(--text-primary)] transition-[background-color,transform] duration-150 ease-[var(--ease-apple)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] data-[state=open]:bg-[var(--bg-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
+              className="mac-btn-glass-press flex w-full items-center gap-2.5 rounded-full px-1 py-1.5 text-left text-[var(--text-primary)] transition-[background-color,transform] duration-150 ease-[var(--ease-apple)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--sidebar-item-hover)] data-[state=open]:bg-[var(--sidebar-item-active)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
             >
-              <span className="flex h-9 w-12 shrink-0 items-center justify-center">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--primary-solid)] text-sm font-semibold text-[var(--text-on-primary)]">
-                  {layChuCaiDau(nguoiDung.hoTen)}
-                </span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--primary-solid)] text-xs font-semibold text-[var(--text-on-primary)]">
+                {layChuCaiDau(nguoiDung.hoTen)}
               </span>
-              <span
-                aria-hidden={thuGon}
-                className={cn(
-                  'flex min-w-0 flex-1 items-center gap-2 pr-2.5 transition-[opacity,transform] duration-180 ease-[var(--ease-out)]',
-                  thuGon
-                    ? 'pointer-events-none w-0 -translate-x-2 opacity-0 pr-0'
-                    : 'opacity-100 translate-x-0',
-                )}
-              >
+              <span className="flex min-w-0 flex-1 items-center gap-2 pr-1.5">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-semibold leading-snug text-[var(--text-primary)]">
                     {nguoiDung.hoTen}
                   </span>
-                  <span className="block truncate text-xs leading-snug text-[var(--text-secondary)]">
+                  <span className="block truncate text-xs leading-snug text-[var(--sidebar-section-text)]">
                     @{nguoiDung.tenDangNhap}
                   </span>
                 </span>
                 <MoreHorizontal
-                  className="h-4 w-4 shrink-0 text-[var(--text-secondary)]"
+                  className="h-4 w-4 shrink-0 text-[var(--sidebar-section-text)]"
                   aria-hidden="true"
                 />
               </span>
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            side={thuGon ? 'right' : 'top'}
-            align={thuGon ? 'end' : 'start'}
-            sideOffset={thuGon ? 12 : 8}
+            side="top"
+            align="start"
+            sideOffset={8}
             className="z-[60] w-[236px]"
             onCloseAutoFocus={(e) => {
               if (dangMoHopThoaiTuMenuRef.current) {
@@ -894,88 +881,125 @@ export function KhungUngDung({
   );
 
   return (
-    <div className="mac-desktop-canvas flex min-h-dvh w-full max-w-full text-[var(--text-primary)]">
-      {/* Floating macOS 27 Glass Sidebar (Desktop — 72px ↔ 252px, tọa độ icon khóa tuyệt đối) */}
-      <aside
-        className={cn(
-          'hidden shrink-0 py-3 pl-3 lg:block khong-in',
-          sidebarThuGon ? 'w-[84px]' : 'w-[264px]',
-        )}
-      >
-        <div className="mac-glass-sidebar mac-sidebar-vt sticky top-3 h-[calc(100dvh-1.5rem)] overflow-hidden rounded-[var(--radius-window)]">
-          {noiDungSidebar(sidebarThuGon, true)}
-        </div>
-      </aside>
-
-      {/* Mobile Drawer — mở và đóng trượt đối xứng mượt mà */}
-      {mobileDrawerMounted ? (
-        <div
-          data-drawer-open={mobileDrawerState === 'open' ? 'true' : 'false'}
-          className="fixed inset-0 z-50 flex lg:hidden khong-in"
-        >
-          <div
-            data-state={mobileDrawerState}
-            className="mac-drawer-overlay fixed inset-0 bg-slate-950/32 backdrop-blur-[10px]"
-            onClick={dongMobileDrawer}
-            aria-hidden="true"
-          />
-          <div
-            data-state={mobileDrawerState}
-            className="mac-glass-surface mac-drawer-panel relative z-10 ml-[max(0.75rem,env(safe-area-inset-left))] mr-3 my-[max(0.75rem,env(safe-area-inset-top))] h-[calc(100dvh-max(1.5rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] w-72 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-[var(--radius-window)] pb-[env(safe-area-inset-bottom)]"
-          >
-            <button
-              type="button"
-              onClick={dongMobileDrawer}
-              aria-label="Đóng menu"
-              className="mac-btn-glass-press absolute right-4 top-4 z-20 inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] after:absolute after:-inset-1.5 after:content-[''] md:after:hidden cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            {noiDungSidebar(false, false)}
-          </div>
-        </div>
-      ) : null}
-
-      {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Progressive Blur Mask (macOS 27 Scroll Edge Effect) */}
-        <div className="mac-top-progressive-blur khong-in" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-          <span />
-        </div>
-
-        {/* Floating Translucent Toolbar (macOS 27 — đồng trục lề tuyệt đối với Main) */}
-        <header className="mac-glass-toolbar sticky top-[max(0.75rem,env(safe-area-inset-top))] z-30 mx-3.5 mt-3 flex h-13 items-center justify-between gap-2 rounded-[var(--radius-toolbar)] px-3 sm:mx-4 sm:px-3.5 lg:mx-6 lg:px-4 khong-in">
-          <div className="flex min-w-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={moMobileDrawer}
-              aria-label="Mở menu điều hướng"
-              className="mac-btn-glass-press relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] after:absolute after:-inset-0.5 after:content-[''] lg:hidden cursor-pointer"
-            >
-              <Menu className="h-4 w-4" />
-            </button>
-            {/* Nút đóng/mở Sidebar đặt cố định trên Toolbar chuẩn macOS 27 Finder — icon Sidebar không dịch chuyển */}
-            <button
-              type="button"
-              onClick={() => chuyenDongViewTransition(toggleSidebar)}
-              aria-label={sidebarThuGon ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
-              title={sidebarThuGon ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
-              className="mac-btn-glass-press hidden h-9 w-9 items-center justify-center rounded-full text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--bg-subtle)] lg:inline-flex cursor-pointer"
-            >
-              {sidebarThuGon ? (
-                <PanelLeftOpen className="h-4 w-4" />
-              ) : (
-                <PanelLeftClose className="h-4 w-4" />
+    <div className="mac-shell-frame flex min-h-dvh w-full max-w-full flex-col text-[var(--text-primary)] lg:h-dvh lg:overflow-hidden">
+      {/* Unified Full-Width Top Bar — cố định tuyệt đối phía trên cả Sidebar lẫn Khung nội dung */}
+      <header className="mac-docked-toolbar sticky top-0 z-40 shrink-0 pt-[env(safe-area-inset-top)] khong-in">
+        <div className="flex h-12 items-center justify-between gap-2 px-2.5 sm:px-3.5">
+          {/* Cụm trái cố định tọa độ: [Menu mobile] [Logo] [Toggle Sidebar] [←] [→] [🔍] + Breadcrumb */}
+          <div className="flex min-w-0 items-center">
+            <div
+              className={cn(
+                'flex shrink-0 items-center gap-1',
+                !sidebarThuGon && 'lg:w-[230px]',
               )}
-            </button>
-            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-xs">
+            >
+              <button
+                ref={btnMoDrawerRef}
+                type="button"
+                onClick={moMobileDrawer}
+                aria-label="Mở menu điều hướng"
+                className="mac-btn-glass-press relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--sidebar-item-hover)] after:absolute after:-inset-1 after:content-[''] lg:hidden cursor-pointer"
+              >
+                <Menu className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              <Link
+                href={trangMacDinh}
+                aria-label="Phòng CNTT — Trang chủ"
+                title="Phòng CNTT"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-opacity duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-85 focus-visible:outline-2"
+              >
+                <LogoQltsbv size="sm" />
+              </Link>
+
+              {/* Nút đóng/mở Sidebar khóa cố định vị trí trên Top Bar — tô đặc cột trái khi mở, rỗng khi thu */}
+              <button
+                ref={btnToggleSidebarRef}
+                type="button"
+                aria-pressed={!sidebarThuGon}
+                onClick={xuLyToggleSidebar}
+                aria-label={sidebarThuGon ? 'Hiện thanh điều hướng' : 'Ẩn thanh điều hướng'}
+                title={`${sidebarThuGon ? 'Hiện' : 'Ẩn'} thanh điều hướng (${laMacOs ? '⌘B' : 'Ctrl+B'})`}
+                className="mac-btn-glass-press hidden lg:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--sidebar-item-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <rect
+                    x="2"
+                    y="2.75"
+                    width="14"
+                    height="12.5"
+                    rx="2.75"
+                    stroke="currentColor"
+                    strokeWidth="1.45"
+                  />
+                  {!sidebarThuGon ? (
+                    <rect x="2.75" y="3.5" width="4.75" height="11" rx="1.75" fill="currentColor" />
+                  ) : (
+                    <line
+                      x1="7"
+                      y1="3"
+                      x2="7"
+                      y2="15"
+                      stroke="currentColor"
+                      strokeWidth="1.45"
+                    />
+                  )}
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => router.back()}
+                aria-label="Quay lại trang trước"
+                title="Quay lại"
+                className="mac-btn-glass-press hidden lg:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--sidebar-item-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => router.forward()}
+                aria-label="Đi tới trang sau"
+                title="Đi tới"
+                className="mac-btn-glass-press hidden lg:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--sidebar-item-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setChiSoLenhChon(0);
+                  setCommandMo(true);
+                }}
+                aria-label={`Tìm kiếm nhanh (${laMacOs ? '⌘K' : 'Ctrl+K'})`}
+                title={`Tìm kiếm nhanh (${laMacOs ? '⌘K' : 'Ctrl+K'})`}
+                className="mac-btn-glass-press hidden sm:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--sidebar-item-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <nav
+              aria-label="Breadcrumb"
+              className={cn(
+                'ml-2 flex min-w-0 items-center gap-1.5 text-[13px]',
+                sidebarThuGon ? 'lg:ml-2.5' : 'lg:ml-0',
+              )}
+            >
+              <span className="hidden md:inline shrink-0 font-medium text-[var(--text-secondary)]">
+                Phòng CNTT
+              </span>
+              <span aria-hidden="true" className="hidden md:inline text-[var(--text-muted)]/60">
+                /
+              </span>
               {breadcrumbs.map((crumb, idx) => (
                 <span key={crumb} className="flex min-w-0 items-center gap-1.5">
                   {idx > 0 ? (
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+                    <span aria-hidden="true" className="text-[var(--text-muted)]/60">
+                      /
+                    </span>
                   ) : null}
                   <span
                     title={crumb}
@@ -993,100 +1017,85 @@ export function KhungUngDung({
             </nav>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                setChiSoLenhChon(0);
-                setCommandMo(true);
-              }}
-              aria-label={`Tìm kiếm nhanh (${laMacOs ? '⌘K' : 'Ctrl+K'})`}
-              className="mac-btn-glass-press hidden sm:inline-flex min-h-[34px] items-center justify-between gap-4 rounded-full bg-[var(--bg-control)] px-3.5 text-xs text-[var(--text-primary)] shadow-[var(--shadow-control)] transition-[background-color,box-shadow,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] cursor-pointer"
-            >
-              <span className="flex items-center gap-2">
-                <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                Tìm kiếm
-              </span>
-              <kbd className="inline-flex min-w-[52px] justify-center rounded-full bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-xs font-medium text-[var(--text-secondary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
-                {laMacOs ? '⌘K' : 'Ctrl+K'}
-              </kbd>
-            </button>
-
-            {coQuyen(MA_QUYEN.TAI_SAN_THEM) && coQuyen(MA_QUYEN.MAY_TINH_XEM) ? (
-              <Button asChild size="sm" className="hidden md:inline-flex rounded-full px-3.5">
-                <Link href="/may-tinh?taoMoi=1">
-                  <Plus className="h-3.5 w-3.5" />
-                  Thêm
-                </Link>
-              </Button>
-            ) : laCheDoHienKhoa ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  moThongBaoKhoa(
-                    [MA_QUYEN.TAI_SAN_THEM, MA_QUYEN.MAY_TINH_XEM],
-                    'Thêm mới máy tính từ thanh công cụ',
-                    '/may-tinh?taoMoi=1',
-                  )
-                }
-                className="hidden md:inline-flex rounded-full border-dashed px-3.5 text-[var(--text-muted)]"
-              >
-                <Lock className="h-3.5 w-3.5" />
-                Thêm
-              </Button>
-            ) : null}
-
-            <button
-              type="button"
-              onClick={() => chuyenDongViewTransition(toggleCheDoKinh)}
-              aria-label={
-                cheDoKinh === 'glass'
-                  ? 'Đang bật Kính mờ — chuyển sang Nền đục'
-                  : 'Đang bật Nền đục — chuyển sang Kính mờ'
-              }
-              title={cheDoKinh === 'glass' ? 'Hiệu ứng kính mờ' : 'Nền đục dễ đọc'}
-              className="mac-btn-glass-press relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-primary)] transition-colors duration-150 ease-[var(--ease-apple)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] after:absolute after:-inset-1 after:content-[''] md:after:hidden cursor-pointer"
-            >
-              <Contrast className="h-4 w-4" />
-            </button>
-
+          {/* Cụm phải: chuyển đổi Sáng / Tối gọn kiểu macOS (nút Thêm nằm đúng ngữ cảnh từng trang và Ctrl+K) */}
+          <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
               aria-label="Chuyển đổi giao diện Sáng / Tối"
-              className="mac-btn-glass-press relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-primary)] transition-colors duration-150 ease-[var(--ease-apple)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] after:absolute after:-inset-1 after:content-[''] md:after:hidden cursor-pointer"
+              title={mounted && theme === 'dark' ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
+              className="mac-btn-glass-press relative inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors duration-150 ease-[var(--ease-apple)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--sidebar-item-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] after:absolute after:-inset-1.5 after:content-[''] md:after:hidden cursor-pointer"
             >
               <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
                 <Sun
-                  className={cn(
-                    'h-4 w-4 transition-[opacity,transform,filter] duration-150 ease-[var(--ease-out)] motion-reduce:transition-opacity',
-                    mounted && theme === 'dark'
-                      ? 'scale-100 opacity-100 blur-0'
-                      : 'scale-75 opacity-0 blur-[2px]',
-                  )}
+                  className="h-4 w-4 scale-75 opacity-0 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] dark:scale-100 dark:opacity-100 motion-reduce:transition-opacity"
                   aria-hidden="true"
                 />
                 <Moon
-                  className={cn(
-                    'h-4 w-4 transition-[opacity,transform,filter] duration-150 ease-[var(--ease-out)] motion-reduce:transition-opacity',
-                    mounted && theme === 'dark'
-                      ? 'scale-75 opacity-0 blur-[2px]'
-                      : 'scale-100 opacity-100 blur-0',
-                  )}
+                  className="h-4 w-4 scale-100 opacity-100 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] dark:scale-75 dark:opacity-0 motion-reduce:transition-opacity"
                   aria-hidden="true"
                 />
               </span>
             </button>
           </div>
-        </header>
+        </div>
+      </header>
 
-        <main className="min-w-0 flex-1 px-3.5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-5 sm:px-4 sm:pt-6 lg:px-6 lg:pt-6">
-          <div className="min-w-0">
-            {children}
+      {/* Vùng thân bên dưới Top Bar: Sidebar bên trái + Khung nội dung bo mềm bên phải */}
+      <div className="flex min-h-0 min-w-0 flex-1">
+        {/* Desktop Sidebar nằm dưới Top Bar trên cùng vỏ shell */}
+        {!sidebarThuGon ? (
+          <aside
+            ref={asideDesktopRef}
+            aria-label="Thanh điều hướng bên"
+            className="hidden w-[244px] shrink-0 lg:block khong-in"
+          >
+            <div className={cn(hieuUngMoSidebar && 'mac-sidebar-reveal', 'h-full overflow-hidden')}>
+              {noiDungSidebar(true)}
+            </div>
+          </aside>
+        ) : null}
+
+        {/* Mobile Drawer — trượt dính sát cạnh trái toàn chiều cao */}
+        {mobileDrawerMounted ? (
+          <div
+            data-drawer-open={mobileDrawerState === 'open' ? 'true' : 'false'}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu điều hướng"
+            className="fixed inset-0 z-50 flex lg:hidden khong-in"
+          >
+            <div
+              data-state={mobileDrawerState}
+              className="mac-drawer-overlay fixed inset-0 bg-slate-950/32 backdrop-blur-[10px]"
+              onClick={dongMobileDrawer}
+              aria-hidden="true"
+            />
+            <div
+              data-state={mobileDrawerState}
+              className="mac-docked-sidebar mac-drawer-panel relative z-10 h-dvh w-[280px] max-w-[calc(100vw-3rem)] overflow-hidden pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-popover)]"
+            >
+              {noiDungSidebar(false)}
+            </div>
           </div>
-        </main>
+        ) : null}
+
+        {/* Khung nội dung chính bên phải — bo mềm 16px lồng gọn trong vỏ shell, cuộn gọn bên trong trên desktop */}
+        <div
+          className={cn(
+            'flex min-h-0 min-w-0 flex-1 flex-col lg:pb-2 lg:pr-2',
+            sidebarThuGon && 'lg:pl-2',
+          )}
+        >
+          <main
+            id="khung-noi-dung-chinh"
+            className="mac-scroll-clean min-w-0 flex-1 bg-[var(--bg-canvas)] px-3.5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-3 sm:px-4 sm:pt-3.5 lg:h-full lg:overflow-y-auto lg:overflow-x-clip lg:rounded-[16px] lg:px-6 lg:pb-3 lg:pt-4"
+          >
+            <div className="min-w-0">
+              {children}
+            </div>
+          </main>
+        </div>
       </div>
 
       {/* Spotlight Command Palette — điều hướng nhanh bằng ↑ ↓ Enter Esc */}

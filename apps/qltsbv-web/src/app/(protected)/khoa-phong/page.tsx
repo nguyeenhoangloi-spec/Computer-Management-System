@@ -2,7 +2,7 @@
 
 import { MA_QUYEN, type KhoaPhongNode } from '@qltsbv/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Boxes, FolderTree, Lock, Plus, Table2, Trash2 } from '@/components/icons/qltsbv-icons';
+import { Boxes, Building2, FolderTree, Lock, Plus, Table2, Trash2 } from '@/components/icons/qltsbv-icons';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -32,6 +32,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogHeader,
+  DialogScrollEdge,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
@@ -163,8 +164,14 @@ function KhoaPhongNoiDung() {
   });
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div
+      className={
+        cheDo === 'bang'
+          ? 'flex flex-col gap-3.5 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]'
+          : 'space-y-4'
+      }
+    >
+      <div className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Khoa phòng</h1>
 
         <div className="flex max-w-full flex-wrap items-center gap-2">
@@ -215,6 +222,7 @@ function KhoaPhongNoiDung() {
           <ErrorState thongDiep="Không thể tải danh sách khoa phòng." onThuLai={() => void bangQuery.refetch()} />
         ) : (bangQuery.data ?? []).length === 0 ? (
           <EmptyState
+            bieuTuong={Building2}
             tieuDe="Chưa có khoa phòng nào"
             moTa="Thêm đơn vị hoặc khoa phòng đầu tiên để tổ chức phân bổ tài sản và máy tính."
             hanhDong={
@@ -239,8 +247,8 @@ function KhoaPhongNoiDung() {
             trangHienTai * KICH_THUOC_TRANG,
           );
           return (
-          <DataTableCard>
-            <DataTableScroll className="max-h-[calc(100dvh-185px)] min-h-[280px]">
+          <DataTableCard className="flex min-h-0 flex-1 flex-col">
+            <DataTableScroll className="max-h-[calc(100dvh-185px)] min-h-0 flex-1 lg:max-h-none">
               <DataTable>
                 <DataTableHead>
                   <tr>
@@ -327,10 +335,9 @@ function KhoaPhongNoiDung() {
               </DataTable>
             </DataTableScroll>
             {tongTrang > 1 ? (
-              <DataTableFooter>
+              <DataTableFooter className="mt-auto shrink-0">
                 <span className="tabular-nums text-[var(--text-secondary)]">
-                  Trang {dinhDangSo(trangHienTai)} / {dinhDangSo(tongTrang)} · Tổng{' '}
-                  {dinhDangSo(tatCaKhoa.length)} khoa phòng
+                  Trang {dinhDangSo(trangHienTai)} / {dinhDangSo(tongTrang)}
                 </span>
                 <div className="flex items-center gap-2">
                   <NavIconButton
@@ -371,8 +378,9 @@ function KhoaPhongNoiDung() {
           if (!taoMutation.isPending) setMoThem(open);
         }}
       >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
+        <DialogContent className="relative flex max-w-[420px] flex-col overflow-hidden p-0">
+          <DialogScrollEdge viTri="top" />
+          <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
             <DialogTitle>Thêm khoa phòng</DialogTitle>
             <DialogDescription className="sr-only">
               Nhập mã, tên khoa phòng và người phụ trách để thêm đơn vị mới.
@@ -384,54 +392,64 @@ function KhoaPhongNoiDung() {
               if (taoMutation.isPending) return;
               taoMutation.mutate();
             }}
-            className="space-y-4"
+            className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
           >
-            <FormSection>
-              <FormField nhan="Mã khoa phòng" htmlFor="kp-ma" batBuoc>
-                <Input
-                  id="kp-ma"
-                  required
-                  kieuNhap="ma-dinh-danh"
-                  maxLength={32}
-                  value={maKhoaPhong}
-                  onChange={(e) => setMaKhoaPhong(e.target.value)}
-                  placeholder="KDL"
-                  className="font-mono"
-                />
-              </FormField>
-              <FormField nhan="Tên khoa phòng" htmlFor="kp-ten" batBuoc>
-                <Input
-                  id="kp-ten"
-                  required
-                  maxLength={160}
-                  value={tenKhoaPhong}
-                  onChange={(e) => setTenKhoaPhong(e.target.value)}
-                  placeholder="Khoa Da liễu"
-                />
-              </FormField>
-              <FormField nhan="Người phụ trách" htmlFor="kp-phutrach">
-                <Input
-                  id="kp-phutrach"
-                  maxLength={120}
-                  value={truongKhoa}
-                  onChange={(e) => setTruongKhoa(e.target.value)}
-                  placeholder="Họ và tên người phụ trách"
-                />
-              </FormField>
-            </FormSection>
-            <FormActions>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={taoMutation.isPending}
-                onClick={() => setMoThem(false)}
-              >
-                Hủy
-              </Button>
-              <Button type="submit" dangTai={taoMutation.isPending}>
-                Lưu khoa phòng
-              </Button>
-            </FormActions>
+            <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[48px] [scroll-padding-bottom:80px] [scroll-padding-top:56px] sm:px-4">
+              <FormSection>
+                <FormField nhan="Mã khoa phòng" htmlFor="kp-ma" batBuoc>
+                  <Input
+                    id="kp-ma"
+                    required
+                    kieuNhap="ma-dinh-danh"
+                    maxLength={32}
+                    value={maKhoaPhong}
+                    onChange={(e) => setMaKhoaPhong(e.target.value)}
+                    placeholder="KDL"
+                    className="font-mono"
+                  />
+                </FormField>
+                <FormField nhan="Tên khoa phòng" htmlFor="kp-ten" batBuoc>
+                  <Input
+                    id="kp-ten"
+                    required
+                    maxLength={160}
+                    value={tenKhoaPhong}
+                    onChange={(e) => setTenKhoaPhong(e.target.value)}
+                    placeholder="Khoa Da liễu"
+                  />
+                </FormField>
+                <FormField nhan="Người phụ trách" htmlFor="kp-phutrach">
+                  <Input
+                    id="kp-phutrach"
+                    maxLength={120}
+                    value={truongKhoa}
+                    onChange={(e) => setTruongKhoa(e.target.value)}
+                    placeholder="Họ và tên người phụ trách"
+                  />
+                </FormField>
+              </FormSection>
+            </div>
+            <DialogScrollEdge viTri="bottom" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
+              <FormActions className="pointer-events-auto gap-2 pt-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={taoMutation.isPending}
+                  onClick={() => setMoThem(false)}
+                  className="min-w-[80px] font-semibold"
+                >
+                  Hủy
+                </Button>
+                <Button
+                  type="submit"
+                  dangTai={taoMutation.isPending}
+                  className="min-w-[116px] font-semibold shadow-[var(--shadow-glass)]"
+                >
+                  Lưu khoa phòng
+                </Button>
+              </FormActions>
+            </div>
           </form>
         </DialogContent>
       </Dialog>

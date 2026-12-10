@@ -10,7 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { IconChimNen, KeyRound, Lock, Save, Search, X } from '@/components/icons/qltsbv-icons';
+import { IconChimNen, KeyRound, Lock, Save, X } from '@/components/icons/qltsbv-icons';
 import { BaoVeTrang } from '@/components/phan-quyen/bao-ve-quyen';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
@@ -26,12 +26,11 @@ import {
   DataTableTh,
 } from '@/components/ui/data-table';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
-import { Input } from '@/components/ui/input';
+import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
-import { xuLyEscOTimKiem } from '@/lib/keyboard-shortcuts';
 import { cn } from '@/lib/utils';
 
 interface QuyenItem {
@@ -204,16 +203,35 @@ function MaTranPhanQuyenNoiDung() {
   const quyenDinhViObj = quyenDinhVi ? perms.find((p) => p.maQuyen === quyenDinhVi) : undefined;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-3.5 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]">
+      <div className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-2.5">
         <h1 className="text-xl font-semibold">Phân quyền</h1>
+
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+          <MacSelect
+            size="sm"
+            align="end"
+            ariaLabel="Lọc theo nhóm quyền"
+            value={nhomLoc}
+            onChange={setNhomLoc}
+            searchable={false}
+            className="w-full sm:w-auto sm:min-w-[185px]"
+            options={tuyChonNhom}
+          />
+          <MacSearchInput
+            value={timKiem}
+            onValueChange={setTimKiem}
+            placeholder="Tìm quyền..."
+            aria-label="Tìm kiếm quyền hệ thống"
+          />
+        </div>
       </div>
 
       {/* Thanh định vị khi Admin mở đường dẫn từ thông báo 403 của nhân viên */}
       {quyenDinhVi ? (
         <div
           role="status"
-          className="relative overflow-hidden flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-12)] border border-[var(--primary)]/35 bg-[var(--primary-soft)] px-4 py-3 text-xs"
+          className="relative shrink-0 overflow-hidden flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-12)] bg-[var(--primary-soft)] px-4 py-3 text-xs"
         >
           <IconChimNen tone="emerald" className="-bottom-6 -right-3 opacity-[0.09] dark:opacity-[0.12]">
             <KeyRound className="h-24 w-24" strokeWidth={1.15} />
@@ -242,39 +260,9 @@ function MaTranPhanQuyenNoiDung() {
         </div>
       ) : null}
 
-      {/* Tìm kiếm & lọc nhóm quyền */}
-      <div className="mac-card flex flex-wrap items-center gap-2 p-3">
-        <div className="relative w-full min-w-0 sm:min-w-[220px] sm:flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
-          <Input
-            data-phim-tat-tim-kiem="true"
-            inputMode="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            className="pl-9"
-            placeholder="Tìm quyền..."
-            value={timKiem}
-            onChange={(e) => setTimKiem(e.target.value)}
-            onKeyDown={(e) => xuLyEscOTimKiem(e, timKiem, () => setTimKiem(''))}
-          />
-        </div>
-        <MacSelect
-          size="sm"
-          align="end"
-          ariaLabel="Lọc theo nhóm quyền"
-          value={nhomLoc}
-          onChange={setNhomLoc}
-          searchable={false}
-          className="w-full sm:w-auto sm:min-w-[200px]"
-          options={tuyChonNhom}
-        />
-      </div>
-
       {roles.length === 0 || permsHienThi.length === 0 ? (
         <EmptyState
+          bieuTuong={KeyRound}
           tieuDe={
             roles.length === 0
               ? 'Chưa có vai trò để phân quyền'
@@ -302,12 +290,12 @@ function MaTranPhanQuyenNoiDung() {
           }
         />
       ) : (
-        <DataTableCard>
-          <DataTableScroll className="max-h-[calc(100dvh-250px)] min-h-[280px]">
+        <DataTableCard className="flex min-h-0 flex-1 flex-col">
+          <DataTableScroll className="max-h-[calc(100dvh-195px)] min-h-0 flex-1 lg:max-h-none">
             <DataTable>
               <DataTableHead>
                 <tr>
-                  <DataTableTh className="md:sticky md:left-0 md:z-20 min-w-[240px] max-w-[320px] md:bg-[var(--bg-surface-elevated)] py-3 md:shadow-[1px_0_0_var(--border)]">
+                  <DataTableTh className="md:sticky md:left-0 md:z-20 min-w-[240px] max-w-[320px] md:bg-[var(--bg-table-head)] py-3">
                     Quyền ({dinhDangSo(permsHienThi.length)})
                   </DataTableTh>
                   {roles.map((r) => {
@@ -386,10 +374,10 @@ function MaTranPhanQuyenNoiDung() {
                   >
                     <DataTableTd
                       className={cn(
-                        'md:sticky md:left-0 md:z-[1] md:shadow-[1px_0_0_var(--border)] transition-colors duration-150',
+                        'md:sticky md:left-0 md:z-[1] transition-colors duration-150',
                         laDongDinhVi
                           ? 'md:bg-[var(--primary-soft)]'
-                          : 'md:bg-[var(--bg-surface)] [@media(hover:hover)_and_(pointer:fine)]:md:group-hover:bg-[var(--bg-surface-elevated)]',
+                          : 'md:bg-[var(--bg-table,var(--bg-surface))] group-even:md:bg-[var(--bg-row-alt)] [@media(hover:hover)_and_(pointer:fine)]:md:group-hover:bg-[var(--bg-row-hover)]',
                       )}
                     >
                       <div className="flex flex-wrap items-center gap-1.5">

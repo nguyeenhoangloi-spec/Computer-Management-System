@@ -7,7 +7,7 @@ import {
   type TrangThaiTaiSan,
 } from '@qltsbv/types';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Boxes, Eye, Lock, Search } from '@/components/icons/qltsbv-icons';
+import { Boxes, Eye, Lock } from '@/components/icons/qltsbv-icons';
 import { useState } from 'react';
 import { BaoVeTrang, ChucNangTheoQuyen } from '@/components/phan-quyen/bao-ve-quyen';
 import {
@@ -22,14 +22,13 @@ import {
   DataTableTh,
 } from '@/components/ui/data-table';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
-import { Input } from '@/components/ui/input';
+import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { TableActionIconButton } from '@/components/ui/table-action-button';
 import { ApiClientError, goiApi } from '@/lib/api-client';
 import { boGhiChuNgoac, dinhDangNgay, dinhDangSo } from '@/lib/format';
-import { xuLyEscOTimKiem } from '@/lib/keyboard-shortcuts';
 
 interface TaiSanRow {
   id: string;
@@ -60,59 +59,49 @@ function TatCaTaiSanNoiDung() {
   });
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2.5">
-        <h1 className="text-xl font-semibold">Tất cả tài sản</h1>
-        <span className="inline-flex min-w-[2.5rem] justify-center rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums text-[var(--text-secondary)] shadow-[var(--shadow-subtle)]">
-          {query.data ? dinhDangSo(query.data.tongSo) : '—'}
-        </span>
-      </div>
+    <div className="flex flex-col gap-3.5 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]">
+      <div className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <h1 className="text-xl font-semibold">Tất cả tài sản</h1>
+          <span className="inline-flex min-w-[2.5rem] justify-center rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums text-[var(--text-secondary)]">
+            {query.data ? dinhDangSo(query.data.tongSo) : '—'}
+          </span>
+        </div>
 
-      <div className="mac-card flex flex-wrap items-center gap-2 p-3">
-        <div className="relative w-full min-w-0 sm:min-w-[220px] sm:flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
-          <Input
-            data-phim-tat-tim-kiem="true"
-            inputMode="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            className="pl-9"
-            placeholder="Tìm mã tài sản, tên, serial, người sử dụng..."
-            value={timKiem}
-            onChange={(e) => {
-              setTimKiem(e.target.value);
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+          <MacSelect
+            size="sm"
+            align="end"
+            ariaLabel="Lọc trạng thái tài sản"
+            value={trangThai}
+            onChange={(val) => {
+              setTrangThai(val);
               setTrang(1);
             }}
-            onKeyDown={(e) =>
-              xuLyEscOTimKiem(e, timKiem, () => {
-                setTimKiem('');
-                setTrang(1);
-              })
-            }
+            searchable={false}
+            className="w-full sm:w-auto"
+            options={[
+              { value: '', label: 'Tất cả trạng thái' },
+              ...Object.entries(NHAN_TRANG_THAI_TAI_SAN).map(([k, v]) => ({
+                value: k,
+                label: v,
+              })),
+            ]}
+          />
+          <MacSearchInput
+            value={timKiem}
+            onValueChange={(nextVal) => {
+              setTimKiem(nextVal);
+              setTrang(1);
+            }}
+            onClear={() => {
+              setTimKiem('');
+              setTrang(1);
+            }}
+            placeholder="Tìm mã tài sản, tên, serial, người dùng..."
+            aria-label="Tìm kiếm tài sản"
           />
         </div>
-        <MacSelect
-          size="sm"
-          align="end"
-          ariaLabel="Lọc trạng thái tài sản"
-          value={trangThai}
-          onChange={(val) => {
-            setTrangThai(val);
-            setTrang(1);
-          }}
-          searchable={false}
-          className="w-full sm:w-auto"
-          options={[
-            { value: '', label: 'Tất cả trạng thái' },
-            ...Object.entries(NHAN_TRANG_THAI_TAI_SAN).map(([k, v]) => ({
-              value: k,
-              label: v,
-            })),
-          ]}
-        />
       </div>
 
       {query.isLoading ? (
@@ -127,10 +116,14 @@ function TatCaTaiSanNoiDung() {
           onThuLai={() => void query.refetch()}
         />
       ) : (query.data?.danhSach.length ?? 0) === 0 ? (
-        <EmptyState tieuDe="Chưa có tài sản nào" moTa="Không tìm thấy bản ghi tài sản phù hợp." />
+        <EmptyState
+          bieuTuong={Boxes}
+          tieuDe="Chưa có tài sản nào"
+          moTa="Không tìm thấy bản ghi tài sản phù hợp."
+        />
       ) : (
-        <DataTableCard>
-          <DataTableScroll className="max-h-[calc(100dvh-315px)]">
+        <DataTableCard className="flex min-h-0 flex-1 flex-col">
+          <DataTableScroll className="max-h-[calc(100dvh-195px)] min-h-0 flex-1 lg:max-h-none">
             <DataTable>
               <DataTableHead>
                 <tr>
@@ -222,10 +215,10 @@ function TatCaTaiSanNoiDung() {
               </DataTableBody>
             </DataTable>
           </DataTableScroll>
-          <DataTableFooter>
+          <DataTableFooter className="mt-auto shrink-0">
             <span className="tabular-nums text-[var(--text-secondary)]">
-              Trang {dinhDangSo(query.data?.trang ?? trang)} /{' '}
-              {dinhDangSo(query.data?.tongTrang ?? 1)}
+              Trang <strong>{dinhDangSo(query.data?.trang ?? trang)}</strong>/
+              <strong>{dinhDangSo(query.data?.tongTrang ?? 1)}</strong>
             </span>
             <div className="flex items-center gap-2">
               <NavIconButton

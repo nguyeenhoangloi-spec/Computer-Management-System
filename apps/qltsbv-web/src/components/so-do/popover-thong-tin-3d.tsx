@@ -125,13 +125,13 @@ export function PopoverThongTin3D({
       className={cn(
         'absolute left-3 z-25 hidden w-[264px] sm:left-4 sm:block',
         viTriTren === 'duoi-tab' ? 'top-14 sm:top-14' : 'top-3 sm:top-4',
-        'origin-top-left transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:transition-opacity',
+        'origin-top-left transition-[opacity,transform] motion-reduce:transition-opacity',
         dangMo
-          ? 'pointer-events-auto translate-y-0 scale-100 opacity-100'
-          : 'pointer-events-none -translate-y-1 scale-[0.97] opacity-0',
+          ? 'pointer-events-auto translate-y-0 scale-100 opacity-100 duration-[240ms] ease-[var(--ease-spring-sheet)]'
+          : 'pointer-events-none -translate-y-1.5 scale-[0.9] opacity-0 duration-[175ms] ease-[var(--ease-apple-sheet)]',
       )}
     >
-      <div className="rounded-[var(--radius-12)] bg-[var(--bg-surface)]/95 p-3 text-[var(--text-primary)] shadow-lg">
+      <div className="mac-drawer-sheet rounded-[var(--radius-12)] p-3 text-[var(--text-primary)] shadow-[var(--shadow-popover)]">
         {duLieu.loai === 'tang' ? (
           <>
             <div className="flex items-center justify-between gap-2">

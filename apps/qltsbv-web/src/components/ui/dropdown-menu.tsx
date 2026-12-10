@@ -42,7 +42,7 @@ export const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex min-h-[40px] md:min-h-0 cursor-pointer select-none items-center gap-2 rounded-[var(--radius-6)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] outline-none transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.985] focus:bg-[var(--bg-subtle)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'relative flex min-h-[40px] md:min-h-0 cursor-pointer select-none items-center gap-2 rounded-[var(--radius-6)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] outline-none transition-[background-color,transform] duration-140 ease-[var(--ease-out)] active:scale-[0.975] focus:bg-[var(--bg-subtle)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       className,
     )}
     {...props}
@@ -53,7 +53,7 @@ DropdownMenuItem.displayName = 'DropdownMenuItem';
 export function DropdownMenuSeparator({ className }: { className?: string }) {
   return (
     <DropdownMenuPrimitive.Separator
-      className={cn('my-1.5 mx-2 h-px bg-[var(--border)]', className)}
+      className={cn('my-1.5 h-1 bg-transparent', className)}
     />
   );
 }

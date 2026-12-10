@@ -34,6 +34,10 @@ export const TabsList = React.forwardRef<
     const capNhatViTri = (cuonVaoTam: boolean) => {
       const active = container.querySelector<HTMLElement>('[role="tab"][data-state="active"]');
       if (!active) return;
+      const tucThoi = lanDau || container.dataset.sliding !== 'true';
+      if (tucThoi) {
+        thumb.style.transition = 'none';
+      }
       const totalW = Math.max(container.scrollWidth, container.clientWidth);
       const totalH = container.clientHeight;
       thumb.style.width = `${totalW}px`;
@@ -44,6 +48,10 @@ export const TabsList = React.forwardRef<
       const bottom = Math.max(0, totalH - (top + active.offsetHeight));
       thumb.style.clipPath = `inset(${top}px ${right}px ${bottom}px ${left}px round 9999px)`;
       thumb.style.opacity = '1';
+      if (tucThoi) {
+        void thumb.offsetHeight;
+        thumb.style.transition = '';
+      }
       container.dataset.sliding = 'true';
       if (cuonVaoTam && !lanDau && typeof active.scrollIntoView === 'function') {
         active.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
@@ -85,7 +93,7 @@ export const TabsList = React.forwardRef<
         ref={thumbRef}
         aria-hidden="true"
         style={{ opacity: 0 }}
-        className="pointer-events-none absolute left-0 top-0 bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] transition-[clip-path,opacity] duration-220 ease-[var(--ease-out)]"
+        className="pointer-events-none absolute left-0 top-0 bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] transition-[clip-path,opacity] duration-[240ms] ease-[var(--ease-drawer)] motion-reduce:transition-none"
       />
       {children}
     </TabsPrimitive.List>
@@ -123,6 +131,10 @@ export const TabsContent = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
 >(({ className, ...props }, ref) => (
-  <TabsPrimitive.Content ref={ref} className={cn('mt-4 focus:outline-none', className)} {...props} />
+  <TabsPrimitive.Content
+    ref={ref}
+    className={cn('mac-tab-content mt-4 focus:outline-none', className)}
+    {...props}
+  />
 ));
 TabsContent.displayName = 'TabsContent';

@@ -7,7 +7,7 @@ import { Loader2 } from '@/components/icons/qltsbv-icons';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'mac-btn-glass-press relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-6)] text-sm font-medium focus-visible:outline-2 focus-visible:outline-[var(--primary)] focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none',
+  'mac-btn-glass-press relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium focus-visible:outline-2 focus-visible:outline-[var(--primary)] focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none',
   {
     variants: {
       variant: {
@@ -16,7 +16,7 @@ const buttonVariants = cva(
         secondary:
           'bg-[var(--primary-soft)] text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_srgb,var(--primary)_18%,transparent)]',
         outline:
-          'bg-[var(--bg-control)] text-[var(--text-primary)] shadow-[var(--shadow-control)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]',
+          'bg-[var(--bg-control)] text-[var(--text-primary)] shadow-[var(--shadow-control)] transition-[background-color,box-shadow,transform] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]',
         ghost:
           'text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
         destructive:
@@ -24,7 +24,7 @@ const buttonVariants = cva(
       },
       size: {
         default: 'min-h-[44px] md:min-h-[36px] px-4 py-2',
-        sm: 'min-h-[40px] md:min-h-[32px] px-3 text-xs',
+        sm: 'min-h-[40px] md:min-h-[34px] px-3.5 text-xs',
         lg: 'min-h-[44px] px-5 text-sm',
         icon: 'min-h-[44px] min-w-[44px] md:min-h-[36px] md:min-w-[36px] p-2',
       },

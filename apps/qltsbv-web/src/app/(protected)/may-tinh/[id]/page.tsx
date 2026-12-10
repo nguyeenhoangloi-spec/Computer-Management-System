@@ -311,9 +311,9 @@ function ChiTietMayTinhNoiDung() {
         </div>
       </section>
 
-      {/* Dải 6 thông số tóm tắt (dùng đúng font Be Vietnam Pro, chỉ font-mono cho địa chỉ IP tĩnh) */}
-      <section className="khoi-tranh-cat-in mac-card grid grid-cols-2 divide-y divide-[var(--border)] overflow-hidden sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0 lg:divide-x">
-        <div className="min-w-0 px-4 py-3.5">
+      {/* Dải 6 thông số tóm tắt tách thẻ không đường kẻ chuẩn Apple macOS 27 */}
+      <section className="khoi-tranh-cat-in grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="mac-card min-w-0 px-4 py-3.5">
           <p className="text-xs text-[var(--text-muted)]">CPU</p>
           <p
             title={m.cauHinh?.cpu ?? undefined}
@@ -322,7 +322,7 @@ function ChiTietMayTinhNoiDung() {
             {m.cauHinh?.cpu ?? '—'}
           </p>
         </div>
-        <div className="min-w-0 px-4 py-3.5">
+        <div className="mac-card min-w-0 px-4 py-3.5">
           <p className="text-xs text-[var(--text-muted)]">RAM</p>
           <p
             title={ramHienThi}
@@ -331,7 +331,7 @@ function ChiTietMayTinhNoiDung() {
             {ramHienThi}
           </p>
         </div>
-        <div className="min-w-0 px-4 py-3.5">
+        <div className="mac-card min-w-0 px-4 py-3.5">
           <p className="text-xs text-[var(--text-muted)]">Lưu trữ</p>
           <p
             title={m.tomTatOCung ?? undefined}
@@ -340,7 +340,7 @@ function ChiTietMayTinhNoiDung() {
             {m.tomTatOCung ?? '—'}
           </p>
         </div>
-        <div className="min-w-0 px-4 py-3.5">
+        <div className="mac-card min-w-0 px-4 py-3.5">
           <p className="text-xs text-[var(--text-muted)]">Hệ điều hành</p>
           <p
             title={m.cauHinh?.heDieuHanh ?? undefined}
@@ -349,7 +349,7 @@ function ChiTietMayTinhNoiDung() {
             {m.cauHinh?.heDieuHanh ?? '—'}
           </p>
         </div>
-        <div className="min-w-0 px-4 py-3.5">
+        <div className="mac-card min-w-0 px-4 py-3.5">
           <p className="text-xs text-[var(--text-muted)]">
             {m.ipChinh ? 'IP · Cố định' : 'Địa chỉ IP'}
           </p>
@@ -363,7 +363,7 @@ function ChiTietMayTinhNoiDung() {
             {m.ipChinh ?? 'Tự động'}
           </p>
         </div>
-        <div className="min-w-0 px-4 py-3.5">
+        <div className="mac-card min-w-0 px-4 py-3.5">
           <p className="text-xs text-[var(--text-muted)]">Đánh giá cấu hình</p>
           <p
             className={cn(
@@ -415,7 +415,7 @@ function ChiTietMayTinhNoiDung() {
                   />
                 </dl>
 
-                <div className="border-t border-[var(--border)] pt-4">
+                <div className="pt-2">
                   <h3 className="text-xs font-medium text-[var(--text-muted)]">
                     Hồ sơ nghiệp vụ liên kết
                   </h3>
@@ -546,11 +546,11 @@ function ChiTietMayTinhNoiDung() {
                 {m.oCung.length === 0 ? (
                   <p className="text-sm text-[var(--text-muted)]">Chưa ghi nhận ổ cứng.</p>
                 ) : (
-                  <div className="divide-y divide-[var(--border)]">
+                  <div className="space-y-2">
                     {m.oCung.map((o, i) => (
                       <div
                         key={o.id ?? i}
-                        className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-8)] bg-[var(--bg-inset)] px-3.5 py-3"
                       >
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
@@ -623,11 +623,11 @@ function ChiTietMayTinhNoiDung() {
               {m.cardMang.length === 0 ? (
                 <p className="text-sm text-[var(--text-muted)]">Chưa có thông tin card mạng.</p>
               ) : (
-                <div className="divide-y divide-[var(--border)]">
+                <div className="space-y-2">
                   {m.cardMang.map((c, i) => (
                     <div
                       key={c.id ?? i}
-                      className="grid grid-cols-1 gap-3 py-3 first:pt-0 last:pb-0 sm:grid-cols-2 lg:grid-cols-4"
+                      className="grid grid-cols-1 gap-3 rounded-[var(--radius-8)] bg-[var(--bg-inset)] px-3.5 py-3 sm:grid-cols-2 lg:grid-cols-4"
                     >
                       <div className="min-w-0">
                         <p className="text-xs text-[var(--text-muted)]">Card mạng</p>
@@ -685,11 +685,11 @@ function ChiTietMayTinhNoiDung() {
                   Chưa ghi nhận thiết bị ngoại vi đính kèm.
                 </p>
               ) : (
-                <div className="divide-y divide-[var(--border)]">
+                <div className="space-y-2">
                   {m.thietBiNgoaiVi.map((tb, i) => (
                     <div
                       key={tb.id ?? i}
-                      className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-8)] bg-[var(--bg-inset)] px-3.5 py-3"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
@@ -720,11 +720,11 @@ function ChiTietMayTinhNoiDung() {
               {m.baoHanh.length === 0 ? (
                 <p className="text-sm text-[var(--text-muted)]">Chưa có thông tin hợp đồng bảo hành.</p>
               ) : (
-                <div className="divide-y divide-[var(--border)]">
+                <div className="space-y-2">
                   {m.baoHanh.map((bh) => (
                     <div
                       key={bh.id}
-                      className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-8)] bg-[var(--bg-inset)] px-3.5 py-3"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
@@ -757,11 +757,11 @@ function ChiTietMayTinhNoiDung() {
               {m.nhatKyGanDay.length === 0 ? (
                 <p className="text-sm text-[var(--text-muted)]">Chưa có nhật ký thao tác gần đây.</p>
               ) : (
-                <div className="divide-y divide-[var(--border)]">
+                <div className="space-y-2">
                   {m.nhatKyGanDay.map((nk) => (
                     <div
                       key={nk.id}
-                      className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-8)] bg-[var(--bg-inset)] px-3.5 py-3"
                     >
                       <span className="min-w-0 text-sm text-[var(--text-primary)] [overflow-wrap:anywhere]">
                         <strong className="font-semibold">{nk.hanhDong}</strong> bởi{' '}

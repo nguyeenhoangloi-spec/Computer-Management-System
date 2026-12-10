@@ -22,6 +22,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Trash2,
+  UserCheck,
   Wrench,
   type MacIconProps,
 } from '@/components/icons/qltsbv-icons';
@@ -287,8 +288,14 @@ function HoSoNoiDung() {
         </TabsList>
 
         <TabsContent value="thong-tin">
-          <div className="mac-card min-w-0 overflow-hidden p-5 space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="mac-card relative min-w-0 overflow-hidden p-5 space-y-4">
+            <IconChimNen
+              tone="emerald"
+              className="-bottom-6 -right-3 opacity-[0.07] dark:opacity-[0.09]"
+            >
+              <UserCheck className="h-32 w-32" strokeWidth={1.15} />
+            </IconChimNen>
+            <div className="relative z-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="min-w-0">
                 <p className="text-xs text-[var(--text-muted)]">Họ và tên</p>
                 <p className="text-sm font-medium [overflow-wrap:anywhere]">{nguoiDung.hoTen}</p>
@@ -306,7 +313,7 @@ function HoSoNoiDung() {
                 <p className="text-sm [overflow-wrap:anywhere]">{nguoiDung.chucDanh ?? '—'}</p>
               </div>
             </div>
-            <div className="border-t border-[var(--border)] pt-4">
+            <div className="relative z-10 pt-2">
               <p className="mb-2 text-xs font-medium text-[var(--text-secondary)]">Vai trò được cấp</p>
               {nguoiDung.vaiTro.length === 0 ? (
                 <p className="text-xs text-[var(--text-muted)]">
@@ -379,8 +386,14 @@ function HoSoNoiDung() {
             </div>
 
             {nguoiDung.quyenRieng.length > 0 ? (
-              <div className="mac-card p-5 space-y-3">
-                <div className="flex items-center justify-between gap-2">
+              <div className="mac-card relative overflow-hidden p-5 space-y-3">
+                <IconChimNen
+                  tone="emerald"
+                  className="-bottom-5 -right-3 opacity-[0.06] dark:opacity-[0.08]"
+                >
+                  <ShieldCheck className="h-24 w-24" strokeWidth={1.15} />
+                </IconChimNen>
+                <div className="relative z-10 flex items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                     Điều chỉnh riêng
                   </h3>
@@ -388,7 +401,7 @@ function HoSoNoiDung() {
                     {dinhDangSo(nguoiDung.quyenRieng.length)}
                   </span>
                 </div>
-                <div className="space-y-1.5">
+                <div className="relative z-10 space-y-1.5">
                   {nguoiDung.quyenRieng.map((qr) => (
                     <div
                       key={qr.quyenId}
@@ -417,6 +430,7 @@ function HoSoNoiDung() {
 
             {nhomQuyenHieuLuc.length === 0 ? (
               <EmptyState
+                bieuTuong={KeyRound}
                 tieuDe="Chưa được cấp quyền"
                 moTa="Liên hệ Phòng CNTT để được cấp quyền truy cập nghiệp vụ."
               />
@@ -483,9 +497,15 @@ function HoSoNoiDung() {
             onSubmit={(e) => {
               void doiMkForm.handleSubmit(onDoiMatKhau)(e);
             }}
-            className="mac-card max-w-md space-y-4 p-5"
+            className="mac-card relative overflow-hidden max-w-md space-y-4 p-5"
           >
-            <FormSection tieuDe="Đổi mật khẩu">
+            <IconChimNen
+              tone="emerald"
+              className="-bottom-5 -right-2 opacity-[0.07] dark:opacity-[0.09]"
+            >
+              <KeyRound className="h-28 w-28" strokeWidth={1.15} />
+            </IconChimNen>
+            <FormSection tieuDe="Đổi mật khẩu" className="relative z-10">
               <FormField
                 nhan="Mật khẩu hiện tại"
                 htmlFor="mk-cu"
@@ -522,9 +542,8 @@ function HoSoNoiDung() {
                 />
               </FormField>
             </FormSection>
-            <FormActions>
+            <FormActions className="relative z-10">
               <Button type="submit" dangTai={dangDoiMatKhau}>
-                <KeyRound className="h-4 w-4" />
                 Cập nhật mật khẩu
               </Button>
             </FormActions>
@@ -556,14 +575,14 @@ function HoSoNoiDung() {
             </div>
 
             {mfaSetup ? (
-              <div className="relative z-10 flex flex-col gap-4 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center">
+              <div className="relative z-10 flex flex-col gap-4 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-4 sm:flex-row sm:items-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={mfaSetup.qrDataUrl}
                   alt="Mã QR thiết lập MFA"
                   width={180}
                   height={180}
-                  className="shrink-0 rounded-[var(--radius-8)] border border-[var(--border)] bg-white p-2"
+                  className="shrink-0 rounded-[var(--radius-8)] bg-white p-2 shadow-[var(--shadow-subtle)]"
                 />
                 <div className="min-w-0 space-y-3">
                   <p className="text-xs text-[var(--text-secondary)]">
@@ -598,7 +617,7 @@ function HoSoNoiDung() {
                 onSubmit={(e) => {
                   void mfaForm.handleSubmit(xacNhanMfa)(e);
                 }}
-                className="relative z-10 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-4"
+                className="relative z-10 flex flex-wrap items-center gap-2 pt-2"
               >
                 <Input
                   kieuNhap="chu-so"
@@ -626,6 +645,7 @@ function HoSoNoiDung() {
               />
             ) : (phienQuery.data ?? []).length === 0 ? (
               <EmptyState
+                bieuTuong={MonitorSmartphone}
                 tieuDe="Chưa có phiên đăng nhập hoạt động"
                 moTa="Các phiên đăng nhập còn hiệu lực của tài khoản sẽ hiển thị tại đây để bạn theo dõi và thu hồi từ xa."
               />

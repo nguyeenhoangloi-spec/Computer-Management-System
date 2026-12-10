@@ -26,11 +26,11 @@ import {
   Lock,
   LogOut,
   Plus,
-  Search,
   Settings2,
   ShieldCheck,
   SlidersHorizontal,
   Unlock,
+  UsersRound,
   X,
 } from '@/components/icons/qltsbv-icons';
 import { BaoVeTrang, useBaoCaoThieuQuyen } from '@/components/phan-quyen/bao-ve-quyen';
@@ -58,6 +58,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogHeader,
+  DialogScrollEdge,
   DialogTitle,
 } from '@/components/ui/dialog';
 import {
@@ -74,12 +75,12 @@ import {
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
+import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
 import { NGUOI_DUNG_QUERY_KEY, useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangNgayGio, dinhDangSo } from '@/lib/format';
-import { xuLyEscOTimKiem } from '@/lib/keyboard-shortcuts';
 import { moTaPhamVi } from '@/lib/phan-quyen';
 
 interface NguoiDungRow {
@@ -190,8 +191,9 @@ function ChinhSuaTaiKhoanDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && !suaMutation.isPending && onDong()}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
+      <DialogContent className="relative flex max-w-[600px] flex-col overflow-hidden p-0">
+        <DialogScrollEdge viTri="top" className="h-[96px] sm:h-[82px]" />
+        <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2.5 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
           <DialogTitle>Chỉnh sửa tài khoản — {taiKhoan.tenDangNhap}</DialogTitle>
           <DialogDescription>
             Cập nhật thông tin cá nhân, vai trò và phạm vi truy cập khoa phòng / cơ sở.
@@ -203,159 +205,166 @@ function ChinhSuaTaiKhoanDialog({
             if (suaMutation.isPending || suaVaiTroIds.length === 0 || !phamViSuaHopLe) return;
             suaMutation.mutate();
           }}
-          className="space-y-4"
+          className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
         >
-          <FormSection tieuDe="Thông tin chung">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <FormField nhan="Họ và tên" htmlFor="sua-hoten" batBuoc>
-                <Input
-                  id="sua-hoten"
-                  required
-                  maxLength={120}
-                  value={suaHoTen}
-                  onChange={(e) => setSuaHoTen(e.target.value)}
-                />
-              </FormField>
-              <FormField nhan="Email nội bộ" htmlFor="sua-email" batBuoc>
-                <Input
-                  id="sua-email"
-                  required
-                  type="email"
-                  kieuNhap="email"
-                  maxLength={160}
-                  value={suaEmail}
-                  onChange={(e) => setSuaEmail(e.target.value)}
-                />
-              </FormField>
-              <FormField nhan="Chức danh" htmlFor="sua-chucdanh">
-                <Input
-                  id="sua-chucdanh"
-                  maxLength={120}
-                  value={suaChucDanh}
-                  onChange={(e) => setSuaChucDanh(e.target.value)}
-                />
-              </FormField>
-              <div className="flex items-end pb-2">
-                <label className="flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
-                  <Checkbox
-                    checked={suaBuocDoiMk}
-                    onCheckedChange={(v) => setSuaBuocDoiMk(Boolean(v))}
+          <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[84px] [scroll-padding-bottom:80px] [scroll-padding-top:88px] sm:px-4 sm:pt-[68px]">
+            <FormSection tieuDe="Thông tin chung">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <FormField nhan="Họ và tên" htmlFor="sua-hoten" batBuoc>
+                  <Input
+                    id="sua-hoten"
+                    required
+                    maxLength={120}
+                    value={suaHoTen}
+                    onChange={(e) => setSuaHoTen(e.target.value)}
                   />
-                  <span>Yêu cầu đổi mật khẩu ở lần truy cập tiếp theo</span>
-                </label>
-              </div>
-            </div>
-          </FormSection>
-
-          <FormSection tieuDe="Vai trò" batBuoc>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {roles.map((r) => (
-                <label
-                  key={r.id}
-                  className="flex items-center justify-between gap-2 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
-                >
-                  <span className="flex items-center gap-2.5 min-w-0">
+                </FormField>
+                <FormField nhan="Email nội bộ" htmlFor="sua-email" batBuoc>
+                  <Input
+                    id="sua-email"
+                    required
+                    type="email"
+                    kieuNhap="email"
+                    maxLength={160}
+                    value={suaEmail}
+                    onChange={(e) => setSuaEmail(e.target.value)}
+                  />
+                </FormField>
+                <FormField nhan="Chức danh" htmlFor="sua-chucdanh">
+                  <Input
+                    id="sua-chucdanh"
+                    maxLength={120}
+                    value={suaChucDanh}
+                    onChange={(e) => setSuaChucDanh(e.target.value)}
+                  />
+                </FormField>
+                <div className="flex items-end pb-2">
+                  <label className="flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
                     <Checkbox
-                      checked={suaVaiTroIds.includes(r.id)}
-                      onCheckedChange={(v) =>
-                        setSuaVaiTroIds((prev) =>
-                          v ? [...prev, r.id] : prev.filter((id) => id !== r.id),
-                        )
-                      }
+                      checked={suaBuocDoiMk}
+                      onCheckedChange={(v) => setSuaBuocDoiMk(Boolean(v))}
                     />
-                    <span className="truncate" title={r.tenVaiTro}>{r.tenVaiTro}</span>
-                  </span>
-                  <span className="shrink-0 text-xs text-[var(--text-muted)] tabular-nums">
-                    {dinhDangSo(r.quyen.length)} quyền
-                  </span>
-                </label>
-              ))}
-            </div>
-          </FormSection>
-
-          <FormSection tieuDe="Phạm vi dữ liệu">
-            <MacSelect
-              ariaLabel="Phạm vi dữ liệu tài khoản"
-              value={suaPhamVi}
-              onChange={setSuaPhamVi}
-              searchable={false}
-              className="w-full"
-              options={[
-                { value: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN, label: 'Toàn bệnh viện' },
-                { value: PHAM_VI_DU_LIEU.THEO_KHOA_PHONG, label: 'Theo khoa phòng được gán' },
-                { value: PHAM_VI_DU_LIEU.THEO_CO_SO, label: 'Theo cơ sở được gán' },
-              ]}
-            />
-
-            {suaPhamVi === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG ? (
-              <div className="mt-2.5 flex flex-col gap-2">
-                <Input
-                  placeholder="Lọc nhanh khoa phòng..."
-                  value={locKhoaSua}
-                  onChange={(e) => setLocKhoaSua(e.target.value)}
-                />
-                <div className="mac-scroll-clean relative max-h-44 overflow-y-auto overflow-x-hidden overscroll-contain rounded-[var(--radius-6)] [contain:layout_paint] pr-1">
-                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                    {khoaLocSua.map((kp) => (
-                      <label
-                        key={kp.id}
-                        className="relative flex min-h-8 items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
-                      >
-                        <Checkbox
-                          checked={suaKhoaPhongIds.includes(kp.id)}
-                          onCheckedChange={(v) =>
-                            setSuaKhoaPhongIds((prev) =>
-                              v ? [...prev, kp.id] : prev.filter((id) => id !== kp.id),
-                            )
-                          }
-                        />
-                        <span className="truncate" title={kp.tenKhoaPhong}>{kp.tenKhoaPhong}</span>
-                      </label>
-                    ))}
-                  </div>
+                    <span>Yêu cầu đổi mật khẩu ở lần truy cập tiếp theo</span>
+                  </label>
                 </div>
               </div>
-            ) : null}
+            </FormSection>
 
-            {suaPhamVi === PHAM_VI_DU_LIEU.THEO_CO_SO ? (
-              <div className="mt-2.5 space-y-1.5">
-                {coSoList.map((cs) => (
+            <FormSection tieuDe="Vai trò" batBuoc>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {roles.map((r) => (
                   <label
-                    key={cs.id}
-                    className="flex items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                    key={r.id}
+                    className="flex items-center justify-between gap-2 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-control-hover)]"
                   >
-                    <Checkbox
-                      checked={suaCoSoIds.includes(cs.id)}
-                      onCheckedChange={(v) =>
-                        setSuaCoSoIds((prev) =>
-                          v ? [...prev, cs.id] : prev.filter((id) => id !== cs.id),
-                        )
-                      }
-                    />
-                    <span>{cs.tenCoSo}</span>
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Checkbox
+                        checked={suaVaiTroIds.includes(r.id)}
+                        onCheckedChange={(v) =>
+                          setSuaVaiTroIds((prev) =>
+                            v ? [...prev, r.id] : prev.filter((id) => id !== r.id),
+                          )
+                        }
+                      />
+                      <span className="truncate" title={r.tenVaiTro}>{r.tenVaiTro}</span>
+                    </span>
+                    <span className="shrink-0 text-xs text-[var(--text-muted)] tabular-nums">
+                      {dinhDangSo(r.quyen.length)} quyền
+                    </span>
                   </label>
                 ))}
               </div>
-            ) : null}
-          </FormSection>
+            </FormSection>
 
-          <FormActions>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={suaMutation.isPending}
-              onClick={onDong}
-            >
-              Hủy
-            </Button>
-            <Button
-              type="submit"
-              disabled={suaVaiTroIds.length === 0 || !phamViSuaHopLe}
-              dangTai={suaMutation.isPending}
-            >
-              Lưu thay đổi
-            </Button>
-          </FormActions>
+            <FormSection tieuDe="Phạm vi dữ liệu">
+              <MacSelect
+                ariaLabel="Phạm vi dữ liệu tài khoản"
+                value={suaPhamVi}
+                onChange={setSuaPhamVi}
+                searchable={false}
+                className="w-full"
+                options={[
+                  { value: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN, label: 'Toàn bệnh viện' },
+                  { value: PHAM_VI_DU_LIEU.THEO_KHOA_PHONG, label: 'Theo khoa phòng được gán' },
+                  { value: PHAM_VI_DU_LIEU.THEO_CO_SO, label: 'Theo cơ sở được gán' },
+                ]}
+              />
+
+              {suaPhamVi === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG ? (
+                <div className="mt-2.5 flex flex-col gap-2">
+                  <Input
+                    placeholder="Lọc nhanh khoa phòng..."
+                    value={locKhoaSua}
+                    onChange={(e) => setLocKhoaSua(e.target.value)}
+                  />
+                  <div className="mac-scroll-clean relative max-h-44 overflow-y-auto overflow-x-hidden overscroll-contain rounded-[var(--radius-6)] [contain:layout_paint] pr-1">
+                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      {khoaLocSua.map((kp) => (
+                        <label
+                          key={kp.id}
+                          className="relative flex min-h-8 items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-control-hover)]"
+                        >
+                          <Checkbox
+                            checked={suaKhoaPhongIds.includes(kp.id)}
+                            onCheckedChange={(v) =>
+                              setSuaKhoaPhongIds((prev) =>
+                                v ? [...prev, kp.id] : prev.filter((id) => id !== kp.id),
+                              )
+                            }
+                          />
+                          <span className="truncate" title={kp.tenKhoaPhong}>{kp.tenKhoaPhong}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
+              {suaPhamVi === PHAM_VI_DU_LIEU.THEO_CO_SO ? (
+                <div className="mt-2.5 space-y-1.5">
+                  {coSoList.map((cs) => (
+                    <label
+                      key={cs.id}
+                      className="flex items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-control-hover)]"
+                    >
+                      <Checkbox
+                        checked={suaCoSoIds.includes(cs.id)}
+                        onCheckedChange={(v) =>
+                          setSuaCoSoIds((prev) =>
+                            v ? [...prev, cs.id] : prev.filter((id) => id !== cs.id),
+                          )
+                        }
+                      />
+                      <span>{cs.tenCoSo}</span>
+                    </label>
+                  ))}
+                </div>
+              ) : null}
+            </FormSection>
+          </div>
+
+          <DialogScrollEdge viTri="bottom" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
+            <FormActions className="pointer-events-auto gap-2 pt-0">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={suaMutation.isPending}
+                onClick={onDong}
+                className="min-w-[80px] font-semibold"
+              >
+                Hủy
+              </Button>
+              <Button
+                type="submit"
+                disabled={suaVaiTroIds.length === 0 || !phamViSuaHopLe}
+                dangTai={suaMutation.isPending}
+                className="min-w-[116px] font-semibold shadow-[var(--shadow-glass)]"
+              >
+                Lưu thay đổi
+              </Button>
+            </FormActions>
+          </div>
         </form>
       </DialogContent>
     </Dialog>
@@ -567,10 +576,29 @@ function QuanTriNguoiDungNoiDung({
     (phamViDuLieu === PHAM_VI_DU_LIEU.THEO_CO_SO && coSoIds.length > 0);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Người dùng</h1>
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-3.5 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]">
+      <div className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <h1 className="text-xl font-semibold">Người dùng</h1>
+          <span className="inline-flex min-w-[2.25rem] justify-center rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-xs font-medium tabular-nums text-[var(--text-secondary)]">
+            {usersQuery.data ? dinhDangSo(usersQuery.data.tongSo) : '—'}
+          </span>
+        </div>
+
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+          <MacSearchInput
+            value={timKiem}
+            onValueChange={(nextVal) => {
+              setTimKiem(nextVal);
+              setTrang(1);
+            }}
+            onClear={() => {
+              setTimKiem('');
+              setTrang(1);
+            }}
+            placeholder="Tìm tài khoản, họ tên, email..."
+            aria-label="Tìm kiếm tài khoản người dùng"
+          />
           {coQuyenCauHinh ? (
             <Button asChild variant="outline" size="sm">
               <Link href="/quan-tri/cau-hinh">
@@ -595,7 +623,7 @@ function QuanTriNguoiDungNoiDung({
       {moPhanQuyenUrl || moPhamViUrl ? (
         <div
           role="status"
-          className="relative overflow-hidden flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-12)] border border-[var(--primary)]/35 bg-[var(--primary-soft)] px-4 py-3 text-xs"
+          className="relative shrink-0 overflow-hidden flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-12)] bg-[var(--primary-soft)] px-4 py-3 text-xs"
         >
           <IconChimNen tone="emerald" className="-bottom-6 -right-3 opacity-[0.09] dark:opacity-[0.12]">
             <ShieldCheck className="h-24 w-24" strokeWidth={1.15} />
@@ -630,32 +658,6 @@ function QuanTriNguoiDungNoiDung({
         </div>
       ) : null}
 
-      <div className="mac-card relative p-3">
-        <Search className="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
-        <Input
-          data-phim-tat-tim-kiem="true"
-          inputMode="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          className="pl-9"
-          placeholder="Tìm theo tên đăng nhập, họ tên, email..."
-          value={timKiem}
-          onChange={(e) => {
-            setTimKiem(e.target.value);
-            setTrang(1);
-          }}
-          onKeyDown={(e) =>
-            xuLyEscOTimKiem(e, timKiem, () => {
-              setTimKiem('');
-              setTrang(1);
-            })
-          }
-        />
-      </div>
-
       {usersQuery.isLoading ? (
         <Skeleton className="h-[460px] w-full rounded-[var(--radius-12)]" />
       ) : usersQuery.isError ? (
@@ -665,12 +667,13 @@ function QuanTriNguoiDungNoiDung({
         />
       ) : danhSachNguoiDung.length === 0 ? (
         <EmptyState
+          bieuTuong={UsersRound}
           tieuDe="Không tìm thấy tài khoản phù hợp"
           moTa="Thử thay đổi từ khóa tìm kiếm hoặc tạo tài khoản mới."
         />
       ) : (
-        <DataTableCard>
-          <DataTableScroll className="max-h-[calc(100dvh-280px)]">
+        <DataTableCard className="flex min-h-0 flex-1 flex-col">
+          <DataTableScroll className="max-h-[calc(100dvh-195px)] min-h-0 flex-1 lg:max-h-none">
             <DataTable>
               <DataTableHead>
                 <tr>
@@ -680,7 +683,7 @@ function QuanTriNguoiDungNoiDung({
                   <DataTableTh>Phạm vi dữ liệu</DataTableTh>
                   <DataTableTh>Đăng nhập cuối</DataTableTh>
                   <DataTableTh className="w-[126px]">Trạng thái</DataTableTh>
-                  <DataTableTh className="md:sticky md:right-0 md:z-20 w-[84px] md:bg-[var(--bg-surface-elevated)] text-right md:shadow-[-1px_0_0_var(--border)]">
+                  <DataTableTh className="md:sticky md:right-0 md:z-20 w-[84px] md:bg-[var(--bg-table-head)] text-right">
                     Thao tác
                   </DataTableTh>
                 </tr>
@@ -789,7 +792,7 @@ function QuanTriNguoiDungNoiDung({
                           </span>
                         )}
                       </DataTableTd>
-                      <DataTableTd className="md:sticky md:right-0 md:z-[1] align-top w-[84px] whitespace-nowrap md:bg-[var(--bg-surface)] text-right md:shadow-[-1px_0_0_var(--border)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:md:group-hover:bg-[var(--bg-surface-elevated)]">
+                      <DataTableTd className="md:sticky md:right-0 md:z-[1] align-top w-[84px] whitespace-nowrap md:bg-[var(--bg-table,var(--bg-surface))] group-even:md:bg-[var(--bg-row-alt)] text-right transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:md:group-hover:bg-[var(--bg-row-hover)]">
                         <DropdownMenu>
                           <TableActionTooltip tooltip="Quản lý tài khoản">
                             <Tooltip.Trigger asChild>
@@ -878,11 +881,10 @@ function QuanTriNguoiDungNoiDung({
               </DataTableBody>
             </DataTable>
           </DataTableScroll>
-          <DataTableFooter>
+          <DataTableFooter className="mt-auto shrink-0">
             <span className="tabular-nums text-[var(--text-secondary)]">
               Trang {dinhDangSo(usersQuery.data?.trang ?? trang)} /{' '}
-              {dinhDangSo(usersQuery.data?.tongTrang ?? 1)} · Tổng{' '}
-              {dinhDangSo(usersQuery.data?.tongSo ?? danhSachNguoiDung.length)} tài khoản
+              {dinhDangSo(usersQuery.data?.tongTrang ?? 1)}
             </span>
             <div className="flex items-center gap-2">
               <NavIconButton
@@ -913,8 +915,9 @@ function QuanTriNguoiDungNoiDung({
           if (!taoMutation.isPending) setMoTao(open);
         }}
       >
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
+        <DialogContent className="relative flex max-w-[600px] flex-col overflow-hidden p-0">
+          <DialogScrollEdge viTri="top" />
+          <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
             <DialogTitle>Tạo tài khoản mới</DialogTitle>
             <DialogDescription className="sr-only">
               Cấp tài khoản, mật khẩu khởi tạo, vai trò và phạm vi dữ liệu.
@@ -926,250 +929,257 @@ function QuanTriNguoiDungNoiDung({
               if (taoMutation.isPending || vaiTroIds.length === 0 || !phamViTaoHopLe) return;
               taoMutation.mutate();
             }}
-            className="space-y-4"
+            className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
           >
-            <FormSection tieuDe="Thông tin tài khoản">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <FormField nhan="Tên đăng nhập" htmlFor="nd-user" batBuoc>
-                  <Input
-                    id="nd-user"
-                    required
-                    kieuNhap="ten-dang-nhap"
-                    maxLength={64}
-                    value={tenDangNhap}
-                    onChange={(e) => setTenDangNhap(e.target.value)}
-                    placeholder="nguyen.vana"
-                    className="font-mono"
-                  />
-                </FormField>
-                <FormField nhan="Họ và tên" htmlFor="nd-hoten" batBuoc>
-                  <Input
-                    id="nd-hoten"
-                    required
-                    maxLength={120}
-                    value={hoTen}
-                    onChange={(e) => setHoTen(e.target.value)}
-                    placeholder="Nguyễn Văn A"
-                  />
-                </FormField>
-                <FormField nhan="Email nội bộ" htmlFor="nd-email" batBuoc>
-                  <Input
-                    id="nd-email"
-                    required
-                    type="email"
-                    kieuNhap="email"
-                    maxLength={160}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="ten@bvdnc.vn"
-                  />
-                </FormField>
-                <FormField nhan="Chức danh" htmlFor="nd-chucdanh">
-                  <Input
-                    id="nd-chucdanh"
-                    maxLength={120}
-                    value={chucDanh}
-                    onChange={(e) => setChucDanh(e.target.value)}
-                    placeholder="Kỹ thuật viên, Điều dưỡng..."
-                  />
-                </FormField>
-              </div>
-            </FormSection>
-
-            <FormSection tieuDe="Mật khẩu khởi tạo & Bảo mật lần đầu">
-              <div
-                className={
-                  cheDoMatKhau === CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON
-                    ? 'grid grid-cols-1 gap-3 sm:grid-cols-2'
-                    : 'space-y-3'
-                }
-              >
-                <FormField nhan="Chế độ mật khẩu">
-                  <MacSelect
-                    ariaLabel="Chọn chế độ mật khẩu khởi tạo"
-                    value={cheDoMatKhau}
-                    onChange={setCheDoMatKhau}
-                    searchable={false}
-                    className="w-full"
-                    options={[
-                      {
-                        value: CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH,
-                        label: `Mật khẩu mặc định (${refQuery.data?.cauHinhMatKhau.doDaiMatKhauMacDinh ?? 9} ký tự)`,
-                      },
-                      {
-                        value: CHE_DO_MAT_KHAU_KHOI_TAO.NGAU_NHIEN,
-                        label: 'Sinh mật khẩu mạnh ngẫu nhiên (14 ký tự)',
-                      },
-                      {
-                        value: CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON,
-                        label: 'Quản trị viên nhập thủ công',
-                      },
-                    ]}
-                  />
-                </FormField>
-
-                {cheDoMatKhau === CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON ? (
-                  <FormField nhan="Mật khẩu nhập tay" htmlFor="nd-mk" batBuoc>
-                    <div className="relative">
-                      <Input
-                        id="nd-mk"
-                        required
-                        maxLength={128}
-                        type={hienMkTao ? 'text' : 'password'}
-                        value={matKhau}
-                        onChange={(e) => setMatKhau(e.target.value)}
-                        placeholder={
-                          buocDoiMatKhau
-                            ? 'Tối thiểu 6 ký tự (mật khẩu tạm)'
-                            : '≥ 12 ký tự (A-z, 0-9, !@#)'
-                        }
-                        className="pr-10 font-mono"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setHienMkTao((v) => !v)}
-                        aria-label={hienMkTao ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                        className="absolute right-0.5 sm:right-1 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-secondary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] hover:bg-[var(--bg-subtle)] active:scale-[0.94] cursor-pointer"
-                      >
-                        {hienMkTao ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                    </div>
+            <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[48px] [scroll-padding-bottom:80px] [scroll-padding-top:56px] sm:px-4">
+              <FormSection tieuDe="Thông tin tài khoản">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <FormField nhan="Tên đăng nhập" htmlFor="nd-user" batBuoc>
+                    <Input
+                      id="nd-user"
+                      required
+                      kieuNhap="ten-dang-nhap"
+                      maxLength={64}
+                      value={tenDangNhap}
+                      onChange={(e) => setTenDangNhap(e.target.value)}
+                      placeholder="nguyen.vana"
+                      className="font-mono"
+                    />
                   </FormField>
-                ) : null}
-              </div>
+                  <FormField nhan="Họ và tên" htmlFor="nd-hoten" batBuoc>
+                    <Input
+                      id="nd-hoten"
+                      required
+                      maxLength={120}
+                      value={hoTen}
+                      onChange={(e) => setHoTen(e.target.value)}
+                      placeholder="Nguyễn Văn A"
+                    />
+                  </FormField>
+                  <FormField nhan="Email nội bộ" htmlFor="nd-email" batBuoc>
+                    <Input
+                      id="nd-email"
+                      required
+                      type="email"
+                      kieuNhap="email"
+                      maxLength={160}
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="ten@bvdnc.vn"
+                    />
+                  </FormField>
+                  <FormField nhan="Chức danh" htmlFor="nd-chucdanh">
+                    <Input
+                      id="nd-chucdanh"
+                      maxLength={120}
+                      value={chucDanh}
+                      onChange={(e) => setChucDanh(e.target.value)}
+                      placeholder="Kỹ thuật viên, Điều dưỡng..."
+                    />
+                  </FormField>
+                </div>
+              </FormSection>
 
-              <label className="mt-2 flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
-                <Checkbox
-                  checked={buocDoiMatKhau}
-                  onCheckedChange={(v) => setBuocDoiMatKhau(Boolean(v))}
-                />
-                <span>
-                  Bắt buộc đổi sang mật khẩu cá nhân mạnh (≥12 ký tự) ngay lần đăng nhập đầu tiên
-                </span>
-              </label>
-            </FormSection>
+              <FormSection tieuDe="Mật khẩu khởi tạo & Bảo mật lần đầu">
+                <div
+                  className={
+                    cheDoMatKhau === CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON
+                      ? 'grid grid-cols-1 gap-3 sm:grid-cols-2'
+                      : 'space-y-3'
+                  }
+                >
+                  <FormField nhan="Chế độ mật khẩu">
+                    <MacSelect
+                      ariaLabel="Chọn chế độ mật khẩu khởi tạo"
+                      value={cheDoMatKhau}
+                      onChange={setCheDoMatKhau}
+                      searchable={false}
+                      className="w-full"
+                      options={[
+                        {
+                          value: CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH,
+                          label: `Mật khẩu mặc định (${refQuery.data?.cauHinhMatKhau.doDaiMatKhauMacDinh ?? 9} ký tự)`,
+                        },
+                        {
+                          value: CHE_DO_MAT_KHAU_KHOI_TAO.NGAU_NHIEN,
+                          label: 'Sinh mật khẩu mạnh ngẫu nhiên (14 ký tự)',
+                        },
+                        {
+                          value: CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON,
+                          label: 'Quản trị viên nhập thủ công',
+                        },
+                      ]}
+                    />
+                  </FormField>
 
-            <FormSection tieuDe="Vai trò phân quyền" batBuoc>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {roles.map((r) => (
-                  <label
-                    key={r.id}
-                    className="flex items-center justify-between gap-2 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <Checkbox
-                        checked={vaiTroIds.includes(r.id)}
-                        onCheckedChange={(v) =>
-                          setVaiTroIds((prev) =>
-                            v ? [...prev, r.id] : prev.filter((id) => id !== r.id),
-                          )
-                        }
-                      />
-                      <span className="truncate">{r.tenVaiTro}</span>
-                    </span>
-                    <span className="shrink-0 text-xs text-[var(--text-muted)] tabular-nums">
-                      {r.quyen.length} quyền
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </FormSection>
-
-            <FormSection tieuDe="Phạm vi dữ liệu">
-              <MacSelect
-                ariaLabel="Chọn phạm vi dữ liệu"
-                value={phamViDuLieu}
-                onChange={setPhamViDuLieu}
-                searchable={false}
-                className="w-full"
-                options={[
-                  { value: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN, label: 'Toàn bệnh viện' },
-                  { value: PHAM_VI_DU_LIEU.THEO_KHOA_PHONG, label: 'Theo khoa phòng được gán' },
-                  { value: PHAM_VI_DU_LIEU.THEO_CO_SO, label: 'Theo cơ sở được gán' },
-                ]}
-              />
-
-              {phamViDuLieu === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG ? (
-                <div className="mt-2.5 flex flex-col gap-2">
-                  <Input
-                    placeholder="Lọc nhanh khoa phòng..."
-                    value={locKhoaTao}
-                    onChange={(e) => setLocKhoaTao(e.target.value)}
-                  />
-                  <div className="mac-scroll-clean relative max-h-44 overflow-y-auto overflow-x-hidden overscroll-contain rounded-[var(--radius-6)] [contain:layout_paint] pr-1">
-                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                      {khoaLocTao.map((kp) => (
-                        <label
-                          key={kp.id}
-                          className="relative flex min-h-8 items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                  {cheDoMatKhau === CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON ? (
+                    <FormField nhan="Mật khẩu nhập tay" htmlFor="nd-mk" batBuoc>
+                      <div className="relative">
+                        <Input
+                          id="nd-mk"
+                          required
+                          maxLength={128}
+                          type={hienMkTao ? 'text' : 'password'}
+                          value={matKhau}
+                          onChange={(e) => setMatKhau(e.target.value)}
+                          placeholder={
+                            buocDoiMatKhau
+                              ? 'Tối thiểu 6 ký tự (mật khẩu tạm)'
+                              : '≥ 12 ký tự (A-z, 0-9, !@#)'
+                          }
+                          className="pr-10 font-mono"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setHienMkTao((v) => !v)}
+                          aria-label={hienMkTao ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                          className="absolute right-0.5 sm:right-1 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-secondary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] hover:bg-[var(--bg-subtle)] active:scale-[0.94] cursor-pointer"
                         >
-                          <Checkbox
-                            checked={khoaPhongIds.includes(kp.id)}
-                            onCheckedChange={(v) =>
-                              setKhoaPhongIds((prev) =>
-                                v ? [...prev, kp.id] : prev.filter((id) => id !== kp.id),
-                              )
-                            }
-                          />
-                          <span className="truncate" title={kp.tenKhoaPhong}>{kp.tenKhoaPhong}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                  {khoaPhongIds.length === 0 ? (
-                    <p className="shrink-0 text-xs text-[var(--warning)]">
-                      Cần chọn ít nhất 1 khoa phòng cho phạm vi này.
-                    </p>
+                          {hienMkTao ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </div>
+                    </FormField>
                   ) : null}
                 </div>
-              ) : null}
 
-              {phamViDuLieu === PHAM_VI_DU_LIEU.THEO_CO_SO ? (
-                <div className="mt-2.5 space-y-1.5">
-                  {coSoList.map((cs) => (
+                <label className="mt-2 flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
+                  <Checkbox
+                    checked={buocDoiMatKhau}
+                    onCheckedChange={(v) => setBuocDoiMatKhau(Boolean(v))}
+                  />
+                  <span>
+                    Bắt buộc đổi sang mật khẩu cá nhân mạnh (≥12 ký tự) ngay lần đăng nhập đầu tiên
+                  </span>
+                </label>
+              </FormSection>
+
+              <FormSection tieuDe="Vai trò phân quyền" batBuoc>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {roles.map((r) => (
                     <label
-                      key={cs.id}
-                      className="flex items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-surface-hover)]"
+                      key={r.id}
+                      className="flex items-center justify-between gap-2 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-control-hover)]"
                     >
-                      <Checkbox
-                        checked={coSoIds.includes(cs.id)}
-                        onCheckedChange={(v) =>
-                          setCoSoIds((prev) =>
-                            v ? [...prev, cs.id] : prev.filter((id) => id !== cs.id),
-                          )
-                        }
-                      />
-                      <span>
-                        {cs.tenCoSo} <span className="font-mono text-[var(--text-muted)]">({cs.maCoSo})</span>
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Checkbox
+                          checked={vaiTroIds.includes(r.id)}
+                          onCheckedChange={(v) =>
+                            setVaiTroIds((prev) =>
+                              v ? [...prev, r.id] : prev.filter((id) => id !== r.id),
+                            )
+                          }
+                        />
+                        <span className="truncate">{r.tenVaiTro}</span>
+                      </span>
+                      <span className="shrink-0 text-xs text-[var(--text-muted)] tabular-nums">
+                        {r.quyen.length} quyền
                       </span>
                     </label>
                   ))}
-                  {coSoIds.length === 0 ? (
-                    <p className="text-xs text-[var(--warning)]">
-                      Cần chọn ít nhất 1 cơ sở cho phạm vi này.
-                    </p>
-                  ) : null}
                 </div>
-              ) : null}
-            </FormSection>
+              </FormSection>
 
-            <FormActions>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={taoMutation.isPending}
-                onClick={() => setMoTao(false)}
-              >
-                Hủy
-              </Button>
-              <Button
-                type="submit"
-                disabled={vaiTroIds.length === 0 || !phamViTaoHopLe}
-                dangTai={taoMutation.isPending}
-              >
-                Cấp tài khoản
-              </Button>
-            </FormActions>
+              <FormSection tieuDe="Phạm vi dữ liệu">
+                <MacSelect
+                  ariaLabel="Chọn phạm vi dữ liệu"
+                  value={phamViDuLieu}
+                  onChange={setPhamViDuLieu}
+                  searchable={false}
+                  className="w-full"
+                  options={[
+                    { value: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN, label: 'Toàn bệnh viện' },
+                    { value: PHAM_VI_DU_LIEU.THEO_KHOA_PHONG, label: 'Theo khoa phòng được gán' },
+                    { value: PHAM_VI_DU_LIEU.THEO_CO_SO, label: 'Theo cơ sở được gán' },
+                  ]}
+                />
+
+                {phamViDuLieu === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG ? (
+                  <div className="mt-2.5 flex flex-col gap-2">
+                    <Input
+                      placeholder="Lọc nhanh khoa phòng..."
+                      value={locKhoaTao}
+                      onChange={(e) => setLocKhoaTao(e.target.value)}
+                    />
+                    <div className="mac-scroll-clean relative max-h-44 overflow-y-auto overflow-x-hidden overscroll-contain rounded-[var(--radius-6)] [contain:layout_paint] pr-1">
+                      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                        {khoaLocTao.map((kp) => (
+                          <label
+                            key={kp.id}
+                            className="relative flex min-h-8 items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-control-hover)]"
+                          >
+                            <Checkbox
+                              checked={khoaPhongIds.includes(kp.id)}
+                              onCheckedChange={(v) =>
+                                setKhoaPhongIds((prev) =>
+                                  v ? [...prev, kp.id] : prev.filter((id) => id !== kp.id),
+                                )
+                              }
+                            />
+                            <span className="truncate" title={kp.tenKhoaPhong}>{kp.tenKhoaPhong}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                    {khoaPhongIds.length === 0 ? (
+                      <p className="shrink-0 text-xs text-[var(--warning)]">
+                        Cần chọn ít nhất 1 khoa phòng cho phạm vi này.
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {phamViDuLieu === PHAM_VI_DU_LIEU.THEO_CO_SO ? (
+                  <div className="mt-2.5 space-y-1.5">
+                    {coSoList.map((cs) => (
+                      <label
+                        key={cs.id}
+                        className="flex items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors hover:bg-[var(--bg-control-hover)]"
+                      >
+                        <Checkbox
+                          checked={coSoIds.includes(cs.id)}
+                          onCheckedChange={(v) =>
+                            setCoSoIds((prev) =>
+                              v ? [...prev, cs.id] : prev.filter((id) => id !== cs.id),
+                            )
+                          }
+                        />
+                        <span>
+                          {cs.tenCoSo} <span className="font-mono text-[var(--text-muted)]">({cs.maCoSo})</span>
+                        </span>
+                      </label>
+                    ))}
+                    {coSoIds.length === 0 ? (
+                      <p className="text-xs text-[var(--warning)]">
+                        Cần chọn ít nhất 1 cơ sở cho phạm vi này.
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+              </FormSection>
+            </div>
+
+            <DialogScrollEdge viTri="bottom" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
+              <FormActions className="pointer-events-auto gap-2 pt-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={taoMutation.isPending}
+                  onClick={() => setMoTao(false)}
+                  className="min-w-[80px] font-semibold"
+                >
+                  Hủy
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={vaiTroIds.length === 0 || !phamViTaoHopLe}
+                  dangTai={taoMutation.isPending}
+                  className="min-w-[116px] font-semibold shadow-[var(--shadow-glass)]"
+                >
+                  Cấp tài khoản
+                </Button>
+              </FormActions>
+            </div>
           </form>
         </DialogContent>
       </Dialog>
@@ -1194,8 +1204,9 @@ function QuanTriNguoiDungNoiDung({
         open={Boolean(taiKhoanDatLaiMk)}
         onOpenChange={(o) => !o && !datLaiMkMutation.isPending && setTaiKhoanDatLaiMk(null)}
       >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
+        <DialogContent className="relative flex max-w-[420px] flex-col overflow-hidden p-0">
+          <DialogScrollEdge viTri="top" className="h-[100px] sm:h-[90px]" />
+          <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2.5 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
             <DialogTitle>Đặt lại mật khẩu — {taiKhoanDatLaiMk?.tenDangNhap}</DialogTitle>
             <DialogDescription>
               Cấp lại mật khẩu mặc định hoặc mật khẩu tạm cho tài khoản {taiKhoanDatLaiMk?.hoTen}.
@@ -1207,89 +1218,99 @@ function QuanTriNguoiDungNoiDung({
               if (datLaiMkMutation.isPending) return;
               datLaiMkMutation.mutate();
             }}
-            className="space-y-4"
+            className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
           >
-            <FormSection>
-              <FormField nhan="Chế độ mật khẩu mới">
-                <MacSelect
-                  ariaLabel="Chọn chế độ đặt lại mật khẩu"
-                  value={resetCheDo}
-                  onChange={setResetCheDo}
-                  searchable={false}
-                  className="w-full"
-                  options={[
-                    {
-                      value: CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH,
-                      label: 'Đặt về mật khẩu mặc định hệ thống',
-                    },
-                    {
-                      value: CHE_DO_MAT_KHAU_KHOI_TAO.NGAU_NHIEN,
-                      label: 'Sinh mật khẩu mạnh ngẫu nhiên (14 ký tự)',
-                    },
-                    {
-                      value: CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON,
-                      label: 'Nhập mật khẩu thủ công',
-                    },
-                  ]}
-                />
-              </FormField>
-
-              {resetCheDo === CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON ? (
-                <FormField nhan="Mật khẩu mới" htmlFor="reset-mk-input" batBuoc>
-                  <div className="relative">
-                    <Input
-                      id="reset-mk-input"
-                      required
-                      maxLength={128}
-                      type={hienMkReset ? 'text' : 'password'}
-                      value={resetMatKhau}
-                      onChange={(e) => setResetMatKhau(e.target.value)}
-                      placeholder={resetBuocDoiMk ? 'Tối thiểu 6 ký tự' : '≥ 12 ký tự mạnh'}
-                      className="pr-10 font-mono"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setHienMkReset((v) => !v)}
-                      aria-label={hienMkReset ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                      className="absolute right-0.5 sm:right-1 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-secondary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] hover:bg-[var(--bg-subtle)] active:scale-[0.94] cursor-pointer"
-                    >
-                      {hienMkReset ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
+            <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[90px] [scroll-padding-bottom:80px] [scroll-padding-top:96px] sm:px-4 sm:pt-[82px]">
+              <FormSection>
+                <FormField nhan="Chế độ mật khẩu mới">
+                  <MacSelect
+                    ariaLabel="Chọn chế độ đặt lại mật khẩu"
+                    value={resetCheDo}
+                    onChange={setResetCheDo}
+                    searchable={false}
+                    className="w-full"
+                    options={[
+                      {
+                        value: CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH,
+                        label: 'Đặt về mật khẩu mặc định hệ thống',
+                      },
+                      {
+                        value: CHE_DO_MAT_KHAU_KHOI_TAO.NGAU_NHIEN,
+                        label: 'Sinh mật khẩu mạnh ngẫu nhiên (14 ký tự)',
+                      },
+                      {
+                        value: CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON,
+                        label: 'Nhập mật khẩu thủ công',
+                      },
+                    ]}
+                  />
                 </FormField>
-              ) : null}
 
-              <div className="space-y-2 pt-1">
-                <label className="flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
-                  <Checkbox
-                    checked={resetBuocDoiMk}
-                    onCheckedChange={(v) => setResetBuocDoiMk(Boolean(v))}
-                  />
-                  <span>Bắt buộc đổi sang mật khẩu mạnh khi đăng nhập lại</span>
-                </label>
-                <label className="flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
-                  <Checkbox
-                    checked={resetThuHoiPhien}
-                    onCheckedChange={(v) => setResetThuHoiPhien(Boolean(v))}
-                  />
-                  <span>Thu hồi toàn bộ phiên đăng nhập hiện có trên các thiết bị</span>
-                </label>
-              </div>
-            </FormSection>
+                {resetCheDo === CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON ? (
+                  <FormField nhan="Mật khẩu mới" htmlFor="reset-mk-input" batBuoc>
+                    <div className="relative">
+                      <Input
+                        id="reset-mk-input"
+                        required
+                        maxLength={128}
+                        type={hienMkReset ? 'text' : 'password'}
+                        value={resetMatKhau}
+                        onChange={(e) => setResetMatKhau(e.target.value)}
+                        placeholder={resetBuocDoiMk ? 'Tối thiểu 6 ký tự' : '≥ 12 ký tự mạnh'}
+                        className="pr-10 font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setHienMkReset((v) => !v)}
+                        aria-label={hienMkReset ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                        className="absolute right-0.5 sm:right-1 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-secondary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] hover:bg-[var(--bg-subtle)] active:scale-[0.94] cursor-pointer"
+                      >
+                        {hienMkReset ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </FormField>
+                ) : null}
 
-            <FormActions>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={datLaiMkMutation.isPending}
-                onClick={() => setTaiKhoanDatLaiMk(null)}
-              >
-                Hủy
-              </Button>
-              <Button type="submit" dangTai={datLaiMkMutation.isPending}>
-                Xác nhận đặt lại
-              </Button>
-            </FormActions>
+                <div className="space-y-2 pt-1">
+                  <label className="flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
+                    <Checkbox
+                      checked={resetBuocDoiMk}
+                      onCheckedChange={(v) => setResetBuocDoiMk(Boolean(v))}
+                    />
+                    <span>Bắt buộc đổi sang mật khẩu mạnh khi đăng nhập lại</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
+                    <Checkbox
+                      checked={resetThuHoiPhien}
+                      onCheckedChange={(v) => setResetThuHoiPhien(Boolean(v))}
+                    />
+                    <span>Thu hồi toàn bộ phiên đăng nhập hiện có trên các thiết bị</span>
+                  </label>
+                </div>
+              </FormSection>
+            </div>
+
+            <DialogScrollEdge viTri="bottom" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
+              <FormActions className="pointer-events-auto gap-2 pt-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={datLaiMkMutation.isPending}
+                  onClick={() => setTaiKhoanDatLaiMk(null)}
+                  className="min-w-[80px] font-semibold"
+                >
+                  Hủy
+                </Button>
+                <Button
+                  type="submit"
+                  dangTai={datLaiMkMutation.isPending}
+                  className="min-w-[124px] font-semibold shadow-[var(--shadow-glass)]"
+                >
+                  Xác nhận đặt lại
+                </Button>
+              </FormActions>
+            </div>
           </form>
         </DialogContent>
       </Dialog>

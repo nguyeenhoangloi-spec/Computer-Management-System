@@ -159,7 +159,7 @@ export function MacSelect({
             strokeLinejoin="round"
             aria-hidden="true"
             className={cn(
-              'h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-180 ease-[var(--ease-out)]',
+              'h-3.5 w-3.5 shrink-0 text-[var(--text-muted)] transition-transform duration-[250ms] ease-[var(--ease-spring-popover)] motion-reduce:transition-none',
               open && 'rotate-180',
             )}
           >
@@ -232,16 +232,13 @@ export function MacSelect({
                         role="presentation"
                         className={cn(
                           'px-3 pb-1 text-xs font-semibold tracking-tight text-[var(--text-muted)] select-none',
-                          idx > 0 ? 'mt-2 border-t border-[var(--border)] pt-2' : 'pt-1',
+                          idx > 0 ? 'mt-2 pt-1.5' : 'pt-1',
                         )}
                       >
                         {opt.group}
                       </div>
                     ) : idx > 0 && opt.dividerBefore ? (
-                      <div
-                        role="separator"
-                        className="my-1.5 border-t border-[var(--border)]"
-                      />
+                      <div role="separator" className="my-1.5 h-1 bg-transparent" />
                     ) : null}
                     <button
                       ref={(el) => {
@@ -253,7 +250,7 @@ export function MacSelect({
                       onMouseEnter={() => setActiveIdx(idx)}
                       onClick={() => handleSelect(opt.value)}
                       className={cn(
-                        'flex min-h-[40px] md:min-h-0 w-full items-center justify-between gap-2.5 rounded-[var(--radius-6)] px-3 py-2 text-left text-[13px] text-[var(--text-primary)] transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.985] cursor-pointer',
+                        'flex min-h-[40px] md:min-h-0 w-full items-center justify-between gap-2.5 rounded-[var(--radius-6)] px-3 py-2 text-left text-[13px] text-[var(--text-primary)] transition-[background-color,transform] duration-140 ease-[var(--ease-out)] active:scale-[0.975] cursor-pointer',
                         isSelected
                           ? 'bg-[var(--primary-soft)] font-semibold'
                           : isHighlighted

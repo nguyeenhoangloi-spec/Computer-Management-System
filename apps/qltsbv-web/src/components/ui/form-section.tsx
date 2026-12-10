@@ -68,11 +68,11 @@ export function FormField({
   return (
     <div className={cn('space-y-1.5', className)}>
       {htmlFor ? (
-        <label htmlFor={htmlFor} className="block text-xs font-medium text-[var(--text-primary)]">
+        <label htmlFor={htmlFor} className="mac-field-label block text-xs font-medium text-[var(--text-primary)]">
           {labelContent}
         </label>
       ) : (
-        <span className="block text-xs font-medium text-[var(--text-primary)]">{labelContent}</span>
+        <span className="mac-field-label block text-xs font-medium text-[var(--text-primary)]">{labelContent}</span>
       )}
       {children}
       {loiId ? (
@@ -99,7 +99,10 @@ export function FormActions({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('flex flex-wrap justify-end gap-2 pt-1', className)} {...props}>
+    <div
+      className={cn('mac-form-actions flex flex-wrap justify-end gap-2 pt-1', className)}
+      {...props}
+    >
       {children}
     </div>
   );

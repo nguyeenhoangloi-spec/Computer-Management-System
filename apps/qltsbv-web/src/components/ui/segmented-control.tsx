@@ -36,9 +36,12 @@ export function MacSegmentedControl<T extends string>({
     const activeBtn = btnRefs.current[giaTri];
     if (!container || !thumb || !activeBtn) return;
 
-    const capNhatViTri = () => {
+    const capNhatViTri = (tucThoi: boolean) => {
       const target = btnRefs.current[giaTri];
       if (!target) return;
+      if (tucThoi) {
+        thumb.style.transition = 'none';
+      }
       const totalW = Math.max(container.scrollWidth, container.clientWidth);
       const totalH = container.clientHeight;
       thumb.style.width = `${totalW}px`;
@@ -49,10 +52,14 @@ export function MacSegmentedControl<T extends string>({
       const bottom = Math.max(0, totalH - (top + target.offsetHeight));
       thumb.style.clipPath = `inset(${top}px ${right}px ${bottom}px ${left}px round 9999px)`;
       thumb.style.opacity = '1';
+      if (tucThoi) {
+        void thumb.offsetHeight;
+        thumb.style.transition = '';
+      }
       container.dataset.sliding = 'true';
     };
 
-    capNhatViTri();
+    capNhatViTri(container.dataset.sliding !== 'true');
     // Chỉ cuộn ngang bên trong container, không dùng scrollIntoView để tránh kéo cuộn dọc toàn trang
     if (cuonNgang && container.scrollWidth > container.clientWidth) {
       const btnLeft = activeBtn.offsetLeft;
@@ -67,7 +74,7 @@ export function MacSegmentedControl<T extends string>({
     }
 
     if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(capNhatViTri);
+    const ro = new ResizeObserver(() => capNhatViTri(true));
     ro.observe(container);
     ro.observe(activeBtn);
     return () => ro.disconnect();
@@ -89,7 +96,7 @@ export function MacSegmentedControl<T extends string>({
         ref={thumbRef}
         aria-hidden="true"
         style={{ opacity: 0 }}
-        className="pointer-events-none absolute left-0 top-0 bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] transition-[clip-path,opacity] duration-220 ease-[var(--ease-out)]"
+        className="pointer-events-none absolute left-0 top-0 bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] transition-[clip-path,opacity] duration-[290ms] ease-[var(--ease-spring-sheet)] motion-reduce:transition-none"
       />
 
       {danhSach.map((item) => {
@@ -106,8 +113,8 @@ export function MacSegmentedControl<T extends string>({
             aria-pressed={vaiTro === 'group' ? dangChon : undefined}
             onClick={() => onChange(item.giaTri)}
             className={cn(
-              'mac-btn-glass-press relative z-10 inline-flex whitespace-nowrap items-center justify-center gap-1.5 rounded-full py-1.5 text-xs transition-colors duration-200 ease-[var(--ease-apple)] cursor-pointer',
-              cuonNgang ? 'shrink-0 px-3 sm:px-3.5' : 'min-w-0 px-2 sm:px-3.5',
+              'mac-btn-glass-press relative z-10 inline-flex min-h-[34px] md:min-h-[26px] whitespace-nowrap items-center justify-center gap-1.5 rounded-full py-1.5 md:py-[5px] text-xs transition-colors duration-200 ease-[var(--ease-apple)] cursor-pointer',
+              cuonNgang ? 'shrink-0 px-3 sm:px-3.5' : 'min-w-0 px-2.5 sm:px-3.5',
               dangChon
                 ? 'text-[var(--text-primary)] [[data-sliding="true"]_&]:bg-transparent bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] [[data-sliding="true"]_&]:shadow-none'
                 : 'text-[var(--text-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-track-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)]',

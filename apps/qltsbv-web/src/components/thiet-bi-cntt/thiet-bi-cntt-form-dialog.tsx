@@ -16,6 +16,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogHeader,
+  DialogScrollEdge,
   DialogTitle,
 } from '@/components/ui/dialog';
 import {
@@ -277,10 +278,14 @@ function ThietBiCnttFormBody({
   }
 
   return (
-    <>
-      {loiMayChu ? <FormErrorBanner className="mb-4">{loiMayChu}</FormErrorBanner> : null}
+    <form
+      onSubmit={xuLyGuiForm}
+      noValidate
+      className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
+    >
+      <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[48px] [scroll-padding-bottom:80px] [scroll-padding-top:56px] sm:px-4">
+        {loiMayChu ? <FormErrorBanner>{loiMayChu}</FormErrorBanner> : null}
 
-      <form onSubmit={xuLyGuiForm} noValidate className="space-y-4">
         {/* Phần 1: Phòng QTTB - VTYT bàn giao */}
         <FormSection tieuDe="Thông tin bàn giao (QTTB – VTYT)">
           <FormField
@@ -519,16 +524,30 @@ function ThietBiCnttFormBody({
           </FormField>
         </FormSection>
 
-        <FormActions>
-          <Button type="button" variant="outline" disabled={dangLuu} onClick={onCancel}>
+      </div>
+
+      <DialogScrollEdge viTri="bottom" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
+        <FormActions className="pointer-events-auto gap-2 pt-0">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={dangLuu}
+            onClick={onCancel}
+            className="min-w-[80px] font-semibold"
+          >
             Hủy
           </Button>
-          <Button type="submit" dangTai={dangLuu}>
+          <Button
+            type="submit"
+            dangTai={dangLuu}
+            className="min-w-[116px] font-semibold shadow-[var(--shadow-glass)]"
+          >
             {itemDangSua ? 'Lưu thay đổi' : 'Thêm thiết bị'}
           </Button>
         </FormActions>
-      </form>
-    </>
+      </div>
+    </form>
   );
 }
 
@@ -560,8 +579,9 @@ export function ThietBiCnttFormDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
+      <DialogContent className="relative flex max-w-[600px] flex-col overflow-hidden p-0">
+        <DialogScrollEdge viTri="top" />
+        <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
           <DialogTitle>{tieuDe}</DialogTitle>
           <DialogDescription className="sr-only">{moTa}</DialogDescription>
         </DialogHeader>

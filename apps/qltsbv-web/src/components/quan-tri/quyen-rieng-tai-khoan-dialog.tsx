@@ -18,9 +18,10 @@ import {
   DialogContent,
   DialogDescription,
   DialogHeader,
+  DialogScrollEdge,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { FormActions } from '@/components/ui/form-section';
+import { FormActions, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { NGUOI_DUNG_QUERY_KEY, useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
@@ -176,7 +177,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
 
   return (
     <Dialog open={Boolean(taiKhoan)} onOpenChange={(o) => !o && !luuMutation.isPending && onDong()}>
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="relative flex max-w-[700px] flex-col overflow-hidden p-0">
         <div
           aria-hidden="true"
           className="khong-in pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
@@ -186,18 +187,18 @@ function QuyenRiengTaiKhoanDialogNoiDung({
           </IconChimNen>
         </div>
 
-        <div className="relative z-10">
-          <DialogHeader>
-            <DialogTitle>Cấp thêm & Thu hồi quyền riêng — {taiKhoan.hoTen}</DialogTitle>
-            <DialogDescription>
-              Tài khoản <span className="font-mono font-semibold">{taiKhoan.tenDangNhap}</span> (
-              {taiKhoan.vaiTro.map((v) => v.tenVaiTro).join(', ') || 'Chưa gán vai trò'})
-            </DialogDescription>
-          </DialogHeader>
+        <DialogScrollEdge viTri="top" className="h-[96px] sm:h-[82px]" />
+        <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2.5 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
+          <DialogTitle>Cấp thêm &amp; Thu hồi quyền riêng — {taiKhoan.hoTen}</DialogTitle>
+          <DialogDescription>
+            Tài khoản <span className="font-mono font-semibold">{taiKhoan.tenDangNhap}</span> (
+            {taiKhoan.vaiTro.map((v) => v.tenVaiTro).join(', ') || 'Chưa gán vai trò'})
+          </DialogDescription>
+        </DialogHeader>
 
-        <div className="space-y-3">
+        <div className="mac-scroll-clean relative z-10 min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[84px] [scroll-padding-bottom:80px] [scroll-padding-top:88px] sm:px-4 sm:pt-[68px]">
           {quyenDinhVi ? (
-            <div className="rounded-[var(--radius-8)] border border-[var(--primary)]/35 bg-[var(--primary-soft)] px-3.5 py-2 text-xs text-[var(--primary)]">
+            <div className="rounded-[var(--radius-8)] bg-[var(--primary-soft)] px-3.5 py-2.5 text-xs text-[var(--primary)]">
               Đang định vị quyền theo yêu cầu gửi Admin:{' '}
               <strong className="font-mono">{quyenDinhVi}</strong> — hãy chọn{' '}
               <strong>+ Cấp thêm</strong> để mở ngay cho tài khoản này.
@@ -224,7 +225,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
             </div>
           </div>
 
-          <div className="mac-scroll-clean relative max-h-[360px] overflow-y-auto overflow-x-hidden overscroll-contain [contain:layout_paint] space-y-1.5 pr-1">
+          <div className="space-y-2">
             {danhSachLoc.map((p) => {
               const coTuVaiTro = rolePermSet.has(p.maQuyen);
               const override = overrideMap[p.id];
@@ -245,10 +246,10 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                     itemRefs.current[p.maQuyen] = el;
                   }}
                   className={cn(
-                    'flex flex-col justify-between gap-2 rounded-[var(--radius-8)] border px-3 py-2.5 sm:flex-row sm:items-center',
+                    'flex flex-col justify-between gap-2 rounded-[var(--radius-8)] px-3.5 py-2.5 sm:flex-row sm:items-center',
                     laDinhVi
-                      ? 'border-[var(--primary)] bg-[var(--primary-soft)]/70 ring-1 ring-[var(--primary)]'
-                      : 'border-[var(--border)] bg-[var(--bg-surface)]',
+                      ? 'bg-[var(--primary-soft)] shadow-[inset_0_0_0_1.5px_var(--primary)]'
+                      : 'bg-[var(--bg-inset)]',
                   )}
                 >
                   <div className="min-w-0 space-y-0.5">
@@ -282,7 +283,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                       className={cn(
                         'rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer',
                         trangThai === 'MAC_DINH'
-                          ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-subtle)]'
+                          ? 'bg-[var(--bg-canvas)] text-[var(--text-primary)] shadow-[var(--shadow-track-thumb)] dark:bg-[var(--apple-gray-4)]'
                           : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
                       )}
                     >
@@ -319,7 +320,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
             })}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 border-t border-[var(--border)] pt-3 sm:grid-cols-2 sm:items-center">
+          <FormSection className="grid grid-cols-1 gap-3 space-y-0 sm:grid-cols-2 sm:items-center">
             <Input
               aria-label="Lý do điều chỉnh quyền riêng"
               placeholder="Lý do cấp thêm / thu hồi (ghi vào nhật ký)..."
@@ -333,14 +334,18 @@ function QuyenRiengTaiKhoanDialogNoiDung({
               />
               <span>Đăng xuất toàn bộ phiên hiện tại của tài khoản sau khi lưu</span>
             </label>
-          </div>
+          </FormSection>
+        </div>
 
-          <FormActions>
+        <DialogScrollEdge viTri="bottom" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
+          <FormActions className="pointer-events-auto gap-2 pt-0">
             <Button
               type="button"
               variant="outline"
               disabled={luuMutation.isPending}
               onClick={onDong}
+              className="min-w-[80px] font-semibold"
             >
               Hủy
             </Button>
@@ -348,11 +353,11 @@ function QuyenRiengTaiKhoanDialogNoiDung({
               type="button"
               dangTai={luuMutation.isPending}
               onClick={() => luuMutation.mutate()}
+              className="min-w-[136px] font-semibold shadow-[var(--shadow-glass)]"
             >
               Lưu phân quyền riêng
             </Button>
           </FormActions>
-        </div>
         </div>
       </DialogContent>
     </Dialog>

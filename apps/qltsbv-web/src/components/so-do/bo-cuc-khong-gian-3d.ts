@@ -222,6 +222,7 @@ export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
     khongGianThem: [
       { ten: 'P. MDF & P. Họp - Huấn luyện - Đào tạo', trucCad: 'Trục 11–12 · G–F', moTaViTri: 'Khu kỹ thuật & Đào tạo' },
       { ten: 'Khu Phụ trợ', trucCad: 'Trục 13–15 · G–F', moTaViTri: 'Khu phụ trợ Đông-Bắc' },
+      { ten: 'Quầy BHYT (Kế Quầy Thẩm mỹ)', trucCad: 'Trục 9–10 · A–B', moTaViTri: 'Sảnh chính · Kế Quầy Dịch vụ Thẩm mỹ' },
       { ten: 'Quầy bán hàng tiện ích', trucCad: 'Trục 10.5–11.2 · D–C', moTaViTri: 'Cạnh dãy Quầy Tiếp nhận' },
     ],
     banVeCadUrl: '/ban-ve-tang/tang-1.webp',
@@ -505,7 +506,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 19,
     h: 38,
     khuVuc: 'canh-trai',
-    nhanViTri: 'Cánh trước Trái · Khu Khám 3 (Phòng khám 19–36 & P. Tiếp nhận)',
+    nhanViTri: 'Cánh trước Trái · Khu Khám 3 (P. Sinh hiệu, P. 19–28, Phòng Sản, P. 30–36 gần Xét nghiệm)',
     trucCad: 'Trục 1–5 · D–A',
     nhomMau: 'lam-sang',
     chieuCaoKhoi: 32,

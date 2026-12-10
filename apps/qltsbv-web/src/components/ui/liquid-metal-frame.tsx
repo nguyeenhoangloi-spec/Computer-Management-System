@@ -4,7 +4,6 @@ import { MetalFx, type MetalFxPreset, type MetalFxVariant } from 'metal-fx';
 import { useTheme } from 'next-themes';
 import { useState, useSyncExternalStore, type CSSProperties, type ReactElement } from 'react';
 import { cn } from '@/lib/utils';
-import { useGiaoDienStore } from '@/stores/giao-dien.store';
 
 export type LiquidMetalSurface = 'primary' | 'secondary' | 'control' | 'surface' | 'destructive';
 
@@ -61,7 +60,7 @@ export interface LiquidMetalFrameProps {
  * Project wrapper around `metal-fx` `<MetalFx>`:
  * - Syncs explicit `theme` from `next-themes` (`resolvedTheme`), never `auto`.
  * - Preserves host `:focus-visible` outlines and CSS fallbacks (`normalizeHostStyles={false}`).
- * - Pauses shader updates when idle, disabled, reduced-motion, or in tinted (opaque) glass mode.
+ * - Pauses shader updates when idle, disabled, or under reduced-motion.
  */
 export function LiquidMetalFrame({
   children,
@@ -82,18 +81,16 @@ export function LiquidMetalFrame({
   style,
 }: LiquidMetalFrameProps) {
   const { resolvedTheme } = useTheme();
-  const cheDoKinh = useGiaoDienStore((s) => s.cheDoKinh);
   const reducedMotion = usePrefersReducedMotion();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
 
-  const isTinted = cheDoKinh === 'tinted';
   const highlighted = !disabled && (active || hovered || focused);
   const theme = resolvedTheme === 'dark' ? 'dark' : 'light';
 
-  const strength = isTinted || disabled ? 0 : highlighted ? activeStrength : idleStrength;
-  const paused = isTinted || disabled || reducedMotion || !highlighted;
-  const hideGlow = disableGlow || isTinted || disabled || reducedMotion || !highlighted;
+  const strength = disabled ? 0 : highlighted ? activeStrength : idleStrength;
+  const paused = disabled || reducedMotion || !highlighted;
+  const hideGlow = disableGlow || disabled || reducedMotion || !highlighted;
 
   return (
     <MetalFx

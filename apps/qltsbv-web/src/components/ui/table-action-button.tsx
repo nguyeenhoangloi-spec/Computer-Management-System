@@ -91,7 +91,7 @@ export function TableActionIconButton({
           side={tooltipSide}
           sideOffset={6}
           collisionPadding={12}
-          className="mac-tooltip-content pointer-events-none z-[90] inline-flex max-w-[240px] items-center rounded-full bg-[var(--bg-surface-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-popover)] select-none"
+          className="mac-tooltip-content pointer-events-none z-[90] inline-flex max-w-[240px] items-center rounded-full bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-popover)] select-none dark:bg-[var(--apple-gray-5)]"
         >
           <span className="truncate">{tooltip}</span>
         </Tooltip.Content>
@@ -120,7 +120,7 @@ export function TableActionTooltip({
           side={tooltipSide}
           sideOffset={6}
           collisionPadding={12}
-          className="mac-tooltip-content pointer-events-none z-[90] inline-flex max-w-[240px] items-center rounded-full bg-[var(--bg-surface-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-popover)] select-none"
+          className="mac-tooltip-content pointer-events-none z-[90] inline-flex max-w-[240px] items-center rounded-full bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-popover)] select-none dark:bg-[var(--apple-gray-5)]"
         >
           <span className="truncate">{tooltip}</span>
         </Tooltip.Content>

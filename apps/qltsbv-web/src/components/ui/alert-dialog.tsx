@@ -32,33 +32,42 @@ export function ConfirmDestructiveDialog({
       }}
     >
       <AlertDialogPrimitive.Portal>
-        <AlertDialogPrimitive.Overlay className="mac-dialog-overlay fixed inset-0 z-[90] bg-black/22 backdrop-blur-[12px] dark:bg-black/45" />
-        <AlertDialogPrimitive.Content className="mac-glass-surface mac-dialog-content mac-scroll-clean fixed left-1/2 top-1/2 z-[90] w-[calc(100%-max(1.5rem,env(safe-area-inset-left)+env(safe-area-inset-right)))] sm:w-[calc(100%-2rem)] max-w-md max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] overflow-x-hidden overflow-y-auto overscroll-contain -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-sheet)] p-5 sm:p-6 outline-none">
-          <AlertDialogPrimitive.Title className="text-base font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
-            {tieuDe}
-          </AlertDialogPrimitive.Title>
-          <AlertDialogPrimitive.Description className="mt-2 text-sm text-[var(--text-secondary)] [overflow-wrap:anywhere]">
-            {moTa}
-          </AlertDialogPrimitive.Description>
-          <div className="mt-6 flex flex-wrap justify-end gap-2">
-            <AlertDialogPrimitive.Cancel asChild>
-              <Button type="button" variant="outline" autoFocus disabled={dangXuLy}>
-                Hủy
+        <AlertDialogPrimitive.Overlay className="mac-dialog-overlay fixed inset-0 z-[90] bg-black/18 backdrop-blur-[5px] dark:bg-black/42" />
+        <div className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-5">
+          <AlertDialogPrimitive.Content className="mac-glass-surface mac-dialog-content mac-scroll-clean pointer-events-auto relative w-full max-w-[380px] max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--radius-sheet)] p-5 sm:p-5 outline-none">
+            <AlertDialogPrimitive.Title className="text-[17px] font-semibold leading-snug tracking-[-0.015em] text-[var(--text-primary)] [overflow-wrap:anywhere]">
+              {tieuDe}
+            </AlertDialogPrimitive.Title>
+            <AlertDialogPrimitive.Description className="mt-2 text-[14px] leading-relaxed text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+              {moTa}
+            </AlertDialogPrimitive.Description>
+            <div className="mt-6 grid grid-cols-2 gap-2.5">
+              <AlertDialogPrimitive.Cancel asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  autoFocus
+                  disabled={dangXuLy}
+                  className="min-h-[42px] w-full font-semibold"
+                >
+                  Hủy
+                </Button>
+              </AlertDialogPrimitive.Cancel>
+              <Button
+                type="button"
+                variant={bienThe}
+                dangTai={dangXuLy}
+                className="min-h-[42px] w-full font-semibold"
+                onClick={() => {
+                  if (dangXuLy) return;
+                  onConfirm();
+                }}
+              >
+                {nhanXacNhan}
               </Button>
-            </AlertDialogPrimitive.Cancel>
-            <Button
-              type="button"
-              variant={bienThe}
-              dangTai={dangXuLy}
-              onClick={() => {
-                if (dangXuLy) return;
-                onConfirm();
-              }}
-            >
-              {nhanXacNhan}
-            </Button>
-          </div>
-        </AlertDialogPrimitive.Content>
+            </div>
+          </AlertDialogPrimitive.Content>
+        </div>
       </AlertDialogPrimitive.Portal>
     </AlertDialogPrimitive.Root>
   );

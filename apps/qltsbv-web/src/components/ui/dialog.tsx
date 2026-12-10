@@ -19,38 +19,70 @@ export function DialogContent({
   khongHieuUng?: boolean;
   anNutDong?: boolean;
 }) {
+  const khongDem = Boolean(className && /\bp-0\b/.test(className));
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay
         className={cn(
-          'mac-dialog-overlay-el fixed inset-0 z-50 bg-black/22 backdrop-blur-[12px] dark:bg-black/45',
+          'mac-dialog-overlay-el fixed inset-0 z-50 bg-black/18 backdrop-blur-[5px] dark:bg-black/42',
           !khongHieuUng && 'mac-dialog-overlay',
         )}
       />
-      <DialogPrimitive.Content
-        className={cn(
-          'mac-glass-surface mac-scroll-clean fixed left-1/2 top-1/2 z-50 w-[calc(100%-max(1.5rem,env(safe-area-inset-left)+env(safe-area-inset-right)))] sm:w-[calc(100%-2rem)] max-w-2xl max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] overflow-x-hidden overflow-y-auto overscroll-contain -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-sheet)] p-4 sm:p-6 text-[var(--text-primary)] focus:outline-none',
-          !khongHieuUng && 'mac-dialog-content',
-          className,
-        )}
-        {...props}
-      >
-        {children}
-        {!anNutDong ? (
-          <DialogPrimitive.Close
-            aria-label="Đóng hộp thoại"
-            className="khong-in mac-btn-glass-press absolute right-4 top-4 inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] after:absolute after:-inset-1.5 after:content-[''] md:after:hidden cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </DialogPrimitive.Close>
-        ) : null}
-      </DialogPrimitive.Content>
+      <div className="mac-dialog-viewport pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
+        <DialogPrimitive.Content
+          className={cn(
+            'mac-glass-surface mac-scroll-clean pointer-events-auto relative w-full max-w-[600px] max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] md:max-h-[min(80dvh,680px)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--radius-sheet)] text-[var(--text-primary)] focus:outline-none',
+            !khongDem && 'p-4 sm:p-5',
+            !khongHieuUng && 'mac-dialog-content',
+            className,
+          )}
+          {...props}
+        >
+          {children}
+          {!anNutDong ? (
+            <DialogPrimitive.Close
+              aria-label="Đóng hộp thoại"
+              className="khong-in mac-btn-glass-press absolute right-3 top-3 sm:right-3.5 sm:top-3 z-30 inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-[var(--bg-control)] text-[var(--text-secondary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] after:absolute after:-inset-1.5 after:content-[''] md:after:hidden cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </DialogPrimitive.Close>
+          ) : null}
+        </DialogPrimitive.Content>
+      </div>
     </DialogPrimitive.Portal>
   );
 }
 
 export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('mb-4 flex flex-col gap-1 pr-8', className)} {...props} />;
+  return <div className={cn('mb-3.5 flex flex-col gap-0.5 pr-8', className)} {...props} />;
+}
+
+/**
+ * Màn mờ chuyển sắc 3 tầng chuẩn Apple iOS/macOS 27 Scroll Edge Effect cho hộp thoại có vùng cuộn.
+ * Đặt bằng position: absolute bên ngoài khung cuộn để nội dung tan mềm mại không bị cắt ngang và 0 rung.
+ */
+export function DialogScrollEdge({
+  viTri,
+  className,
+}: {
+  viTri: 'top' | 'bottom';
+  className?: string;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        'khong-in',
+        viTri === 'top' ? 'mac-sheet-edge-top' : 'mac-sheet-edge-bottom',
+        className,
+      )}
+    >
+      <span />
+      <span />
+      <span />
+      <span />
+    </div>
+  );
 }
 
 export const DialogTitle = React.forwardRef<
@@ -59,7 +91,10 @@ export const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn('text-base font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]', className)}
+    className={cn(
+      'text-[16px] font-semibold leading-snug tracking-[-0.018em] text-[var(--text-primary)] [overflow-wrap:anywhere]',
+      className,
+    )}
     {...props}
   />
 ));
@@ -71,7 +106,10 @@ export const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn('text-sm text-[var(--text-secondary)] [overflow-wrap:anywhere]', className)}
+    className={cn(
+      'text-[13px] leading-snug text-[var(--text-secondary)] [overflow-wrap:anywhere]',
+      className,
+    )}
     {...props}
   />
 ));

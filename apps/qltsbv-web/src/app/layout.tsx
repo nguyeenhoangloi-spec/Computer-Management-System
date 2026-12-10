@@ -8,10 +8,11 @@ import '@qltsbv/ui/tokens.css';
 import './globals.css';
 
 const roboto = Roboto({
-  subsets: ['vietnamese', 'latin'],
+  subsets: ['vietnamese', 'latin', 'latin-ext'],
   weight: 'variable',
   variable: '--font-roboto',
-  display: 'swap',
+  display: 'optional',
+  preload: true,
 });
 
 export const viewport: Viewport = {
@@ -21,7 +22,7 @@ export const viewport: Viewport = {
   interactiveWidget: 'resizes-content',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#f5f5f7' },
-    { media: '(prefers-color-scheme: dark)', color: '#0b0b0d' },
+    { media: '(prefers-color-scheme: dark)', color: '#181818' },
   ],
 };
 

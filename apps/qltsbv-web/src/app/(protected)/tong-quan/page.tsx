@@ -7,9 +7,18 @@ import {
   TRANG_THAI_TAI_SAN,
 } from '@qltsbv/types';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Boxes, FolderTree, LayoutDashboard } from '@/components/icons/qltsbv-icons';
+import {
+  AlertTriangle,
+  Boxes,
+  CheckCircle2,
+  FolderTree,
+  IconChimNen,
+  LayoutDashboard,
+  Monitor,
+  Wrench,
+} from '@/components/icons/qltsbv-icons';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useMemo } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -74,7 +83,7 @@ function MacChartTooltip({
   const mauCham = item.color ?? item.payload?.fill ?? 'var(--primary)';
 
   return (
-    <div className="mac-glass-popup !rounded-[14px] border border-[var(--border)] px-3.5 py-2.5 text-xs text-[var(--text-primary)]">
+    <div className="mac-glass-popup !rounded-[14px] px-3.5 py-2.5 text-xs text-[var(--text-primary)]">
       <p className="max-w-[240px] font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
         {tieuDe}
       </p>
@@ -122,6 +131,8 @@ function YAxisSingleLineTick({
 
 type CheDoXemTongQuan = 'mo-hinh-3d' | 'so-do' | 'thong-ke';
 
+const THU_TU_CHE_DO_TONG_QUAN: readonly CheDoXemTongQuan[] = ['mo-hinh-3d', 'so-do', 'thong-ke'];
+
 function TongQuanNoiDung() {
   const router = useRouter();
   const pathname = usePathname();
@@ -150,9 +161,10 @@ function TongQuanNoiDung() {
   const cheDoXem: CheDoXemTongQuan =
     !coQuyenXemSoDo && cheDoYeuCau !== 'thong-ke' ? 'thong-ke' : cheDoYeuCau;
   const dangXemChiTietKhoa = cheDoXem === 'so-do' && Boolean(khoaCayParam);
+  const [huongCheDo, setHuongCheDo] = useState<'none' | 'forward' | 'back'>('none');
 
   const chuyenCheDoXem = useCallback(
-    (next: CheDoXemTongQuan) => {
+    (next: CheDoXemTongQuan, tuBanPhim = false) => {
       if (next !== 'thong-ke' && !coQuyenXemSoDo) {
         if (laCheDoHienKhoa) {
           baoCaoThieuQuyen(
@@ -163,6 +175,13 @@ function TongQuanNoiDung() {
         return;
       }
       if (next === cheDoXem && !searchParams.toString()) return;
+      if (tuBanPhim) {
+        setHuongCheDo('none');
+      } else {
+        const prevIdx = THU_TU_CHE_DO_TONG_QUAN.indexOf(cheDoXem);
+        const nextIdx = THU_TU_CHE_DO_TONG_QUAN.indexOf(next);
+        setHuongCheDo(nextIdx > prevIdx ? 'forward' : nextIdx < prevIdx ? 'back' : 'none');
+      }
       const p = new URLSearchParams();
       if (next !== 'mo-hinh-3d') {
         p.set('cheDo', next);
@@ -191,13 +210,13 @@ function TongQuanNoiDung() {
 
       if (e.key === '1') {
         e.preventDefault();
-        chuyenCheDoXem('mo-hinh-3d');
+        chuyenCheDoXem('mo-hinh-3d', true);
       } else if (e.key === '2') {
         e.preventDefault();
-        chuyenCheDoXem('so-do');
+        chuyenCheDoXem('so-do', true);
       } else if (e.key === '3') {
         e.preventDefault();
-        chuyenCheDoXem('thong-ke');
+        chuyenCheDoXem('thong-ke', true);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -275,6 +294,8 @@ function TongQuanNoiDung() {
               : `${dinhDangSo(khoaPhongId ? khoaThongKeResolved.donViThuocKhoa.length || 1 : khoaPhongList.length)} đơn vị`,
           href: taoLinkMayTinh(),
           tone: 'text-[var(--text-primary)]',
+          icon: Monitor,
+          iconTone: 'emerald' as const,
         },
         {
           nhan: 'Đang dùng',
@@ -282,6 +303,8 @@ function TongQuanNoiDung() {
           moTa: `${dinhDangSo(data.chiSo.duPhong)} dự phòng`,
           href: taoLinkMayTinh({ trangThai: TRANG_THAI_TAI_SAN.DANG_SU_DUNG }),
           tone: 'text-[var(--text-primary)]',
+          icon: CheckCircle2,
+          iconTone: 'emerald' as const,
         },
         {
           nhan: 'Bảo trì · Sửa chữa',
@@ -289,6 +312,8 @@ function TongQuanNoiDung() {
           moTa: `${dinhDangSo(data.chiSo.dangSuaChua)} sửa · ${dinhDangSo(data.chiSo.dangBaoTri)} bảo trì`,
           href: taoLinkMayTinh({ trangThai: TRANG_THAI_TAI_SAN.DANG_SUA_CHUA }),
           tone: 'text-[var(--warning)]',
+          icon: Wrench,
+          iconTone: 'amber' as const,
         },
         {
           nhan: 'Cần xử lý',
@@ -296,12 +321,19 @@ function TongQuanNoiDung() {
           moTa: `${dinhDangSo(data.chiSo.sapHetBaoHanh)} hết BH · ${dinhDangSo(data.chiSo.canNangCap)} nâng cấp`,
           href: taoLinkMayTinh({ sapHetBaoHanh: 'true' }),
           tone: 'text-[var(--error)]',
+          icon: AlertTriangle,
+          iconTone: 'red' as const,
         },
       ]
     : [];
 
   return (
-    <div className="min-w-0 space-y-5 sm:space-y-6">
+    <div
+      className={cn(
+        'min-w-0',
+        cheDoXem === 'mo-hinh-3d' ? 'space-y-3 sm:space-y-3.5' : 'space-y-5 sm:space-y-6',
+      )}
+    >
       {!(cheDoXem === 'so-do' && dangXemChiTietKhoa) ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <h1 className="min-w-0 text-[clamp(20px,2vw,26px)] font-semibold tracking-[-0.028em] leading-[1.2] text-[var(--text-primary)]">
@@ -342,7 +374,17 @@ function TongQuanNoiDung() {
         </div>
       ) : null}
 
-      <div className="min-w-0">
+      <div
+        key={cheDoXem}
+        className={cn(
+          'min-w-0',
+          huongCheDo === 'forward'
+            ? 'mac-panel-view-forward'
+            : huongCheDo === 'back'
+              ? 'mac-panel-view-back'
+              : '',
+        )}
+      >
         {cheDoXem === 'mo-hinh-3d' ? (
           <MoHinhToaNha3D
             khoaMacDinhId={khoaParam}
@@ -425,7 +467,9 @@ function TongQuanNoiDung() {
               aria-label="Chỉ số điều hành chính"
               className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
             >
-              {kpiChinh.map((kpi) => (
+              {kpiChinh.map((kpi) => {
+                const KpiIcon = kpi.icon;
+                return (
                 <button
                   key={kpi.nhan}
                   type="button"
@@ -437,19 +481,25 @@ function TongQuanNoiDung() {
                     }
                   }}
                   className={cn(
-                    'apple-store-card flex min-w-0 flex-col items-start justify-between p-4 text-left sm:p-5',
+                    'apple-store-card relative flex min-w-0 flex-col items-start justify-between overflow-hidden p-4 text-left sm:p-5',
                     coQuyenXemMay || laCheDoHienKhoa ? 'cursor-pointer' : 'cursor-default',
                   )}
                 >
+                  <IconChimNen
+                    tone={kpi.iconTone}
+                    className="-bottom-5 -right-3 opacity-[0.07] dark:opacity-[0.09]"
+                  >
+                    <KpiIcon className="h-24 w-24" strokeWidth={1.15} />
+                  </IconChimNen>
                   <span
                     title={kpi.nhan}
-                    className="truncate max-w-full text-xs font-medium text-[var(--text-secondary)]"
+                    className="relative z-10 truncate max-w-full text-xs font-medium text-[var(--text-secondary)]"
                   >
                     {kpi.nhan}
                   </span>
                   <span
                     className={cn(
-                      'mt-1.5 text-xl sm:text-2xl font-semibold tracking-tight tabular-nums',
+                      'relative z-10 mt-1.5 text-xl sm:text-2xl font-semibold tracking-tight tabular-nums',
                       kpi.tone,
                     )}
                   >
@@ -457,12 +507,13 @@ function TongQuanNoiDung() {
                   </span>
                   <span
                     title={kpi.moTa}
-                    className="mt-1 truncate max-w-full text-xs text-[var(--text-muted)]"
+                    className="relative z-10 mt-1 truncate max-w-full text-xs text-[var(--text-muted)]"
                   >
                     {kpi.moTa}
                   </span>
                 </button>
-              ))}
+                );
+              })}
             </section>
             <div className="grid grid-cols-1 gap-3.5 sm:gap-4 xl:grid-cols-3">
               <div className="mac-card min-w-0 overflow-hidden p-4 sm:p-5 xl:col-span-2">

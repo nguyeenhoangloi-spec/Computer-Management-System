@@ -16,7 +16,6 @@ import {
   CircleCheck as LucideCircleCheck,
   CircleX as LucideCircleX,
   Columns3 as LucideColumns3,
-  Contrast as LucideContrast,
   Copy as LucideCopy,
   Cpu as LucideCpu,
   Download as LucideDownload,
@@ -245,7 +244,6 @@ export const Lock = bocLucideIcon(LucideLock, 'Lock');
 export const Unlock = bocLucideIcon(LucideLockOpen, 'Unlock');
 export const Moon = bocLucideIcon(LucideMoon, 'Moon');
 export const Sun = bocLucideIcon(LucideSun, 'Sun');
-export const Contrast = bocLucideIcon(LucideContrast, 'Contrast');
 export const PanelLeftClose = bocLucideIcon(LucidePanelLeftClose, 'PanelLeftClose');
 export const PanelLeftOpen = bocLucideIcon(LucidePanelLeftOpen, 'PanelLeftOpen');
 export const Menu = bocLucideIcon(LucideMenu, 'Menu');

@@ -794,11 +794,14 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
       { loai: 'ghe-cho', x: 23.0, y: 24.2, w: 11.0, h: 1.8 },
       { loai: 'ghe-cho', x: 37.5, y: 24.2, w: 11.0, h: 1.8 },
       { loai: 'ghe-cho', x: 66.2, y: 33.2, w: 10.6, h: 1.8 },
+      // Quầy BHYT đặt ngay kế bên (phía Tây qua cột vuông) Quầy Dịch vụ Thẩm mỹ dọc vách cửa sổ Nam
+      { loai: 'quay-le-tan', x: 44.4, y: 48.5, w: 5.4, h: 1.7 },
     ],
     nhanKhuVucSan: [
       { nhan: 'P. MDF · HỌP', x: 68.2, y: 8.4 },
       { nhan: 'KHU PHỤ TRỢ', x: 86.2, y: 9.8 },
       { nhan: 'SÂN VƯỜN', x: 26.8, y: 35.5 },
+      { nhan: 'QUẦY BHYT', x: 40.6, y: 50.4 },
     ],
     vungKhoa: {
       // KHOA CẤP CỨU - HSTC: Khớp 100% DWG sát tường Đông X=17.10, né hoàn toàn Thang 1, P. Đồ dơ & WC Tây
@@ -843,8 +846,8 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         tamNhan: [10.8, 47.8],
         nhomMau: 'lam-sang',
         phongCon: [
-          { nhan: 'P. Khám 6–8', x: 12.0, y: 43.8 },
-          { nhan: 'P. Khám 1–5 · Tiếp nhận', x: 10.5, y: 50.2 },
+          { nhan: 'P. Khám 8 · 7 · 6', x: 12.0, y: 43.8 },
+          { nhan: 'P. Sinh hiệu · P. Khám 1–5', x: 10.5, y: 50.2 },
         ],
         noiThat: [
           { loai: 'ban-lab', x: 2.6, y: 49.4, w: 2.6, h: 1.5 },
@@ -1046,7 +1049,7 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           [57.9, 51.8],
           [51.6, 51.8],
         ],
-        tamNhan: [54.75, 49.7],
+        tamNhan: [55.4, 49.7],
         nhomMau: 'tiep-don',
         phongCon: [{ nhan: 'Quầy tiếp nhận Thẩm mỹ (Bên trái thang bộ)', x: 54.75, y: 49.7 }],
         noiThat: [{ loai: 'quay-le-tan', x: 52.1, y: 48.5, w: 5.2, h: 1.7 }],
@@ -1169,9 +1172,9 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         tamNhan: [11.6, 39.2],
         nhomMau: 'lam-sang',
         phongCon: [
-          { nhan: 'P. Khám 27–36', x: 8.8, y: 35.0 },
+          { nhan: 'P. 32–36 (gần XN) · P. 27–31 (P. Sản)', x: 8.8, y: 35.0 },
           { nhan: 'P. Khám 24–26', x: 12.2, y: 43.8 },
-          { nhan: 'P. Khám 19–23 · Tiếp nhận', x: 10.2, y: 50.2 },
+          { nhan: 'P. Sinh hiệu · P. 19–23', x: 10.2, y: 50.2 },
         ],
         noiThat: [
           { loai: 'ban-lab', x: 2.8, y: 33.4, w: 2.6, h: 1.5 },

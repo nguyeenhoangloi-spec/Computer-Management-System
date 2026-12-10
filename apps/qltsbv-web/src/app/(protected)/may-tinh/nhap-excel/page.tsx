@@ -5,7 +5,7 @@ import {
   type KetQuaKiemTraNhapExcel,
   type KetQuaThucHienNhapExcel,
 } from '@qltsbv/types';
-import { CheckCircle2, Download, FileSpreadsheet, Upload, XCircle } from '@/components/icons/qltsbv-icons';
+import { CheckCircle2, Download, FileSpreadsheet, IconChimNen, Upload, XCircle } from '@/components/icons/qltsbv-icons';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -136,9 +136,15 @@ function NhapExcelMayTinhNoiDung() {
       </div>
 
       {/* Buoc tai tep & kiem tra */}
-      <div className="rounded-[var(--radius-12)] border border-[var(--border)] bg-[var(--bg-surface)] p-5 space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <label className="flex flex-1 cursor-pointer items-center gap-3 rounded-[var(--radius-6)] border border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 py-3 text-xs">
+      <div className="mac-card relative overflow-hidden p-5 space-y-4">
+        <IconChimNen
+          tone="emerald"
+          className="-bottom-6 -right-3 opacity-[0.06] dark:opacity-[0.08]"
+        >
+          <FileSpreadsheet className="h-32 w-32" strokeWidth={1.15} />
+        </IconChimNen>
+        <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <label className="flex flex-1 cursor-pointer items-center gap-3 rounded-[var(--radius-8)] bg-[var(--bg-inset)] px-4 py-3 text-xs transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]">
             <FileSpreadsheet className="h-5 w-5 text-[var(--text-primary)]" />
             <span className="truncate font-medium">
               {file ? `${file.name} (${Math.round(file.size / 1024)} KB)` : 'Chọn tệp .xlsx (≤ 10MB, 2.000 dòng)'}
@@ -165,25 +171,25 @@ function NhapExcelMayTinhNoiDung() {
         </div>
 
         {ketQuaKiemTra ? (
-          <div className="space-y-4 border-t border-[var(--border)] pt-4">
+          <div className="relative z-10 space-y-4 pt-2">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
-              <div className="rounded-[var(--radius-6)] border border-[var(--border)] p-3">
+              <div className="rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
                 <p className="text-[var(--text-muted)]">Tổng số dòng</p>
                 <p className="font-mono text-lg font-bold">{ketQuaKiemTra.tongDong}</p>
               </div>
-              <div className="rounded-[var(--radius-6)] border border-[var(--border)] p-3">
+              <div className="rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
                 <p className="text-[var(--text-muted)]">Hợp lệ</p>
                 <p className="font-mono text-lg font-bold text-[var(--text-primary)]">
                   {ketQuaKiemTra.soDongHopLe}
                 </p>
               </div>
-              <div className="rounded-[var(--radius-6)] border border-[var(--border)] p-3">
+              <div className="rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
                 <p className="text-[var(--text-muted)]">Trùng mã trong DB</p>
                 <p className="font-mono text-lg font-bold text-[var(--warning)]">
                   {ketQuaKiemTra.soDongTrungDb}
                 </p>
               </div>
-              <div className="rounded-[var(--radius-6)] border border-[var(--border)] p-3">
+              <div className="rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
                 <p className="text-[var(--text-muted)]">Lỗi cần sửa</p>
                 <p className="font-mono text-lg font-bold text-[var(--error)]">
                   {ketQuaKiemTra.soDongLoi}
@@ -266,7 +272,7 @@ function NhapExcelMayTinhNoiDung() {
         ) : null}
 
         {ketQuaNhap ? (
-          <div className="rounded-[var(--radius-6)] bg-[var(--success-soft)] p-4 text-xs space-y-1">
+          <div className="relative z-10 rounded-[var(--radius-6)] bg-[var(--success-soft)] p-4 text-xs space-y-1">
             <p className="font-semibold text-[var(--text-primary)]">Kết quả Import dữ liệu:</p>
             <p>
               Tạo mới: <strong>{ketQuaNhap.daTaoMoi}</strong> · Cập nhật ghi đè:{' '}

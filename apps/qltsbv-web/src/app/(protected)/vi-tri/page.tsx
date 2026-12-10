@@ -17,13 +17,12 @@ import {
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
+  IconChimNen,
   Layers,
   MapPin,
   Monitor,
   Plus,
-  Search,
   Table2,
-  X,
 } from '@/components/icons/qltsbv-icons';
 import {
   BaoVeTrang,
@@ -36,6 +35,7 @@ import {
   layThuTuTangChuan,
 } from '@/components/so-do/bo-cuc-khong-gian-3d';
 import { Button } from '@/components/ui/button';
+import { useFlipAccordion } from '@/components/ui/mac-fluid-disclosure';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
 import {
   DataTable,
@@ -53,6 +53,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogHeader,
+  DialogScrollEdge,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
@@ -63,6 +64,7 @@ import {
   FormSection,
 } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
+import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { MacSegmentedControl } from '@/components/ui/segmented-control';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -70,7 +72,6 @@ import { TableActionIconButton } from '@/components/ui/table-action-button';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { boGhiChuNgoac, dinhDangSo } from '@/lib/format';
-import { xuLyEscOTimKiem } from '@/lib/keyboard-shortcuts';
 import {
   dayUrlAnToan,
   luiVeHoacDieuHuong,
@@ -380,13 +381,16 @@ function ViTriNoiDung() {
     });
   }, [danhSachChuanHoa, tuKhoa, khoaPhongId, locThietBi, cheDo, cotSapXep, huongSapXep]);
 
-  const [gioiHanHienThi, setGioiHanHienThi] = useState(50);
+  const [trang, setTrang] = useState(1);
+  const [kichThuocTrang, setKichThuocTrang] = useState(25);
 
-  const danhSachHienThi = useMemo(
-    () => danhSachDaLoc.slice(0, gioiHanHienThi),
-    [danhSachDaLoc, gioiHanHienThi],
-  );
-  const conLaiChuaHien = Math.max(0, danhSachDaLoc.length - danhSachHienThi.length);
+  const tongTrang = Math.max(1, Math.ceil(danhSachDaLoc.length / kichThuocTrang));
+  const trangHienTai = Math.min(trang, tongTrang);
+
+  const danhSachHienThi = useMemo(() => {
+    const batDau = (trangHienTai - 1) * kichThuocTrang;
+    return danhSachDaLoc.slice(batDau, batDau + kichThuocTrang);
+  }, [danhSachDaLoc, trangHienTai, kichThuocTrang]);
 
   const nhomTheoTang = useMemo(() => {
     const map = new Map<
@@ -434,6 +438,7 @@ function ViTriNoiDung() {
   const dangCoBoLoc = Boolean(tuKhoa.trim() || khoaPhongId || locThietBi);
 
   function doiSapXep(cot: CotSapXep) {
+    setTrang(1);
     if (cotSapXep === cot) {
       setHuongSapXep((prev) => (prev === 'asc' ? 'desc' : 'asc'));
     } else {
@@ -444,6 +449,7 @@ function ViTriNoiDung() {
 
   function datLaiBoLoc() {
     setTuKhoa('');
+    setTrang(1);
     thayTheUrlAnToan(
       router,
       taoUrlViTri({ tuKhoa: '', khoaPhongId: '', locThietBi: '', viTriId: null }),
@@ -492,6 +498,19 @@ function ViTriNoiDung() {
   const tatCaTangDangMo =
     nhomTheoTang.length > 0 && nhomTheoTang.every((g) => !tangThuGon[g.thuTu]);
 
+  const tangMobileMoKeys = useMemo(
+    () => nhomTheoTang.filter((g) => !tangThuGon[g.thuTu]).map((g) => g.thuTu),
+    [nhomTheoTang, tangThuGon],
+  );
+
+  const accordionMobile = useFlipAccordion(tangMobileMoKeys, {
+    cardRadiusPx: 20,
+    exitingBg: 'var(--bg-surface)',
+    exitingInsetX: 0,
+    exitingOverlapTopPx: 0,
+    exitingPaddingBottomPx: 6,
+  });
+
   function chuyenMoThuTatCaTang() {
     if (tatCaTangDangMo) {
       const next: Record<number, boolean> = {};
@@ -503,12 +522,12 @@ function ViTriNoiDung() {
   }
 
   return (
-    <div className="flex flex-col gap-3.5 md:h-[calc(100dvh-124px)] md:min-h-[480px]">
+    <div className="flex flex-col gap-3.5 md:h-[calc(100dvh-96px)] lg:h-[calc(100dvh-84px)] md:min-h-[480px]">
       {/* Tiêu đề & chuyển chế độ */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+      <div className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-xl font-semibold">Vị trí</h1>
-          <span className="inline-flex min-w-[8.5rem] justify-center rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 text-xs font-medium tabular-nums text-[var(--text-secondary)] shadow-[var(--shadow-subtle)]">
+          <span className="inline-flex min-w-[8.5rem] justify-center rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium tabular-nums text-[var(--text-secondary)]">
             {!query.isLoading && !query.isError
               ? `${dinhDangSo(danhSachDaLoc.length)} vị trí · ${dinhDangSo(tongTaiSanDangHien)} thiết bị`
               : '—'}
@@ -519,7 +538,10 @@ function ViTriNoiDung() {
           <MacSegmentedControl
             nhanAria="Chế độ xem danh sách vị trí"
             giaTri={cheDo}
-            onChange={(next) => thayTheUrlAnToan(router, taoUrlViTri({ cheDo: next }))}
+            onChange={(next) => {
+              setTrang(1);
+              thayTheUrlAnToan(router, taoUrlViTri({ cheDo: next }));
+            }}
             danhSach={[
               {
                 giaTri: 'theo-tang',
@@ -556,101 +578,92 @@ function ViTriNoiDung() {
       </div>
 
       {/* Thanh tìm kiếm & lọc theo khoa / thiết bị */}
-      <div className="mac-card shrink-0 p-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-full min-w-0 sm:min-w-[230px] sm:flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
-            <Input
-              data-phim-tat-tim-kiem="true"
-              inputMode="search"
-              enterKeyHint="search"
-              autoComplete="off"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              className="pl-9 pr-8"
-              placeholder="Tìm mã, tên phòng, khoa phòng..."
-              aria-label="Tìm kiếm vị trí theo mã, tên phòng hoặc khoa phòng"
-              value={tuKhoa}
-              onChange={(e) => setTuKhoa(e.target.value)}
-              onKeyDown={(e) => xuLyEscOTimKiem(e, tuKhoa, () => setTuKhoa(''))}
+      <div className="mac-table-toolbar shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <MacSearchInput
+            value={tuKhoa}
+            onValueChange={(nextVal) => {
+              setTuKhoa(nextVal);
+              setTrang(1);
+            }}
+            onClear={() => {
+              setTuKhoa('');
+              setTrang(1);
+            }}
+            placeholder="Tìm mã, tên phòng, khoa phòng..."
+            aria-label="Tìm kiếm vị trí theo mã, tên phòng hoặc khoa phòng"
+          />
+
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+            <MacSelect
+              size="sm"
+              align="end"
+              ariaLabel="Lọc theo khoa phòng"
+              value={khoaPhongId}
+              onChange={(next) => {
+                setTrang(1);
+                thayTheUrlAnToan(router, taoUrlViTri({ khoaPhongId: next }));
+              }}
+              searchPlaceholder="Tìm khoa phòng..."
+              className="w-full sm:w-auto sm:min-w-[190px]"
+              options={[
+                { value: '', label: 'Tất cả khoa phòng' },
+                ...tuyChonKhoaPhong.map((kp) => ({
+                  value: kp.id,
+                  label: kp.ten,
+                  meta: `${kp.soViTri} vị trí`,
+                })),
+              ]}
             />
-            {tuKhoa ? (
+
+            <MacSelect
+              size="sm"
+              align="end"
+              ariaLabel="Lọc theo tình trạng thiết bị"
+              value={locThietBi}
+              onChange={(v) => {
+                setTrang(1);
+                thayTheUrlAnToan(router, taoUrlViTri({ locThietBi: v as LocThietBi }));
+              }}
+              searchable={false}
+              className="w-full sm:w-auto"
+              options={[
+                { value: '', label: 'Mọi tình trạng' },
+                { value: 'co-thiet-bi', label: 'Có thiết bị' },
+                { value: 'trong', label: 'Chưa có thiết bị' },
+              ]}
+            />
+
+            {cheDo === 'theo-tang' ? (
               <button
                 type="button"
-                aria-label="Xóa từ khóa tìm kiếm"
-                onClick={() => setTuKhoa('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--text-muted)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] active:scale-[0.94] after:absolute after:-inset-2 after:content-[''] md:after:hidden cursor-pointer"
+                disabled={nhomTheoTang.length <= 1}
+                aria-pressed={!tatCaTangDangMo}
+                aria-label={tatCaTangDangMo ? 'Thu gọn tất cả tầng' : 'Mở tất cả tầng'}
+                title={tatCaTangDangMo ? 'Thu gọn tất cả tầng' : 'Mở tất cả tầng'}
+                onClick={chuyenMoThuTatCaTang}
+                className="mac-btn-glass-press hidden h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--bg-control)] text-[var(--text-secondary)] shadow-[var(--shadow-control)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] disabled:pointer-events-none disabled:opacity-40 cursor-pointer md:inline-flex focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
               >
-                <X className="h-3.5 w-3.5" />
+                {tatCaTangDangMo ? (
+                  <ChevronsDownUp className="h-4 w-4" />
+                ) : (
+                  <ChevronsUpDown className="h-4 w-4" />
+                )}
               </button>
             ) : null}
+
+            {dangCoBoLoc ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="rounded-full"
+                onClick={datLaiBoLoc}
+              >
+                Xóa bộ lọc
+              </Button>
+            ) : null}
           </div>
-
-          <MacSelect
-            size="sm"
-            align="end"
-            ariaLabel="Lọc theo khoa phòng"
-            value={khoaPhongId}
-            onChange={(next) => thayTheUrlAnToan(router, taoUrlViTri({ khoaPhongId: next }))}
-            searchPlaceholder="Tìm khoa phòng..."
-            className="w-full sm:w-auto sm:min-w-[195px]"
-            options={[
-              { value: '', label: 'Tất cả khoa phòng' },
-              ...tuyChonKhoaPhong.map((kp) => ({
-                value: kp.id,
-                label: kp.ten,
-                meta: `${kp.soViTri} vị trí`,
-              })),
-            ]}
-          />
-
-          <MacSelect
-            size="sm"
-            align="end"
-            ariaLabel="Lọc theo tình trạng thiết bị"
-            value={locThietBi}
-            onChange={(v) =>
-              thayTheUrlAnToan(router, taoUrlViTri({ locThietBi: v as LocThietBi }))
-            }
-            searchable={false}
-            className="w-full sm:w-auto"
-            options={[
-              { value: '', label: 'Mọi tình trạng' },
-              { value: 'co-thiet-bi', label: 'Có thiết bị' },
-              { value: 'trong', label: 'Chưa có thiết bị' },
-            ]}
-          />
-
-          {cheDo === 'theo-tang' ? (
-            <button
-              type="button"
-              disabled={nhomTheoTang.length <= 1}
-              aria-pressed={!tatCaTangDangMo}
-              aria-label={tatCaTangDangMo ? 'Thu gọn tất cả tầng' : 'Mở tất cả tầng'}
-              title={tatCaTangDangMo ? 'Thu gọn tất cả tầng' : 'Mở tất cả tầng'}
-              onClick={chuyenMoThuTatCaTang}
-              className="mac-btn-glass-press hidden h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--text-secondary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] disabled:pointer-events-none disabled:opacity-40 cursor-pointer md:inline-flex focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
-            >
-              {tatCaTangDangMo ? (
-                <ChevronsDownUp className="h-4 w-4" />
-              ) : (
-                <ChevronsUpDown className="h-4 w-4" />
-              )}
-            </button>
-          ) : null}
-
-          {dangCoBoLoc ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="rounded-full"
-              onClick={datLaiBoLoc}
-            >
-              Xóa bộ lọc
-            </Button>
-          ) : null}
         </div>
       </div>
 
@@ -664,6 +677,7 @@ function ViTriNoiDung() {
         />
       ) : danhSachDaLoc.length === 0 ? (
         <EmptyState
+          bieuTuong={MapPin}
           tieuDe="Không tìm thấy vị trí phù hợp"
           moTa={
             dangCoBoLoc
@@ -680,25 +694,35 @@ function ViTriNoiDung() {
         />
       ) : (
         <>
-          {/* Giao diện thẻ gọn cho màn hình nhỏ (< md) */}
-          <div className="space-y-3 md:hidden">
+          {/* Giao diện thẻ gọn cho màn hình nhỏ (< md) — đóng/mở tầng FLIP GPU mượt chuẩn macOS */}
+          <div
+            ref={(el) => accordionMobile.setListRef(el)}
+            className="relative space-y-3 md:hidden"
+          >
             {nhomTheoTang.map((group) => {
               const dangThu = Boolean(tangThuGon[group.thuTu]);
               return (
-                <section key={group.thuTu} className="mac-card overflow-hidden">
+                <section
+                  key={group.thuTu}
+                  ref={(el) => accordionMobile.registerRow(group.thuTu, el)}
+                  className="mac-card relative overflow-hidden"
+                >
                   <button
                     type="button"
                     aria-expanded={!dangThu}
                     onClick={() =>
                       setTangThuGon((prev) => ({ ...prev, [group.thuTu]: !prev[group.thuTu] }))
                     }
-                    className="flex min-h-[46px] w-full items-center justify-between gap-2 bg-[var(--bg-inset)] px-3.5 py-2.5 text-left transition-colors duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-inset-hover)] active:bg-[var(--bg-inset-hover)] cursor-pointer"
+                    className={cn(
+                      'flex min-h-[46px] w-full items-center justify-between gap-2 bg-[var(--bg-inset)] px-3.5 py-2.5 text-left transition-colors duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-inset-hover)] active:bg-[var(--bg-inset-hover)] cursor-pointer',
+                      dangThu ? 'rounded-[var(--radius-12)]' : 'rounded-t-[var(--radius-12)]',
+                    )}
                   >
                     <div className="flex items-center gap-2">
                       <ChevronRight
                         className={cn(
-                          'h-4 w-4 text-[var(--text-muted)] transition-transform duration-150',
-                          !dangThu && 'rotate-90',
+                          'h-4 w-4 text-[var(--text-muted)] transition-transform duration-[220ms] ease-[var(--ease-drawer)]',
+                          !dangThu && 'rotate-90 text-[var(--text-primary)]',
                         )}
                       />
                       <span className="text-sm font-semibold text-[var(--text-primary)]">
@@ -710,79 +734,85 @@ function ViTriNoiDung() {
                     </span>
                   </button>
 
-                  {!dangThu ? (
-                    <div className="divide-y divide-[var(--border)]">
-                      {group.danhSach.map((vt) => (
-                        <div key={vt.id} className="space-y-2 p-3.5">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <span className="font-mono text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                                {vt.maViTri}
-                              </span>
-                              <p className="mt-0.5 text-sm font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                                {vt.tenPhongHienThi}
-                              </p>
-                              {vt.tenViTriKhacPhong ? (
-                                <p className="text-xs text-[var(--text-muted)] [overflow-wrap:anywhere]">
-                                  Vị trí: {vt.tenViTriHienThi}
-                                </p>
-                              ) : null}
-                            </div>
-                            <span
-                              className={cn(
-                                'shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums',
-                                vt._count.taiSan > 0
-                                  ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
-                                  : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]',
-                              )}
-                            >
-                              {vt._count.taiSan > 0
-                                ? `${dinhDangSo(vt._count.taiSan)} máy`
-                                : 'Trống'}
+                  <div
+                    ref={(el) => accordionMobile.registerBody(group.thuTu, el)}
+                    aria-hidden={dangThu}
+                    inert={dangThu}
+                    className={cn(dangThu ? 'hidden' : 'relative', 'space-y-1 p-1.5')}
+                  >
+                    {group.danhSach.map((vt) => (
+                      <div
+                        key={vt.id}
+                        className="space-y-2 rounded-[var(--radius-6)] p-3 even:bg-[var(--bg-row-alt)]"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="font-mono text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                              {vt.maViTri}
                             </span>
-                          </div>
-
-                          <p className="text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]">
-                            {vt.tenKhoaHienThi}
-                          </p>
-
-                          <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size="sm"
-                              className="rounded-full"
-                              onClick={() => moHopThoaiViTri(vt)}
-                            >
-                              <Monitor className="h-3.5 w-3.5" /> Xem thiết bị
-                            </Button>
-                            {vt.coMoHinh3D ? (
-                              <Button
-                                asChild
-                                variant="outline"
-                                size="sm"
-                                className="rounded-full"
-                              >
-                                <Link
-                                  href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${vt.phongLamViec.khoaPhong.id}&phong=${vt.phongLamViec.id}`}
-                                >
-                                  <Boxes className="h-3.5 w-3.5" /> Xem 3D
-                                </Link>
-                              </Button>
+                            <p className="mt-0.5 text-sm font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                              {vt.tenPhongHienThi}
+                            </p>
+                            {vt.tenViTriKhacPhong ? (
+                              <p className="text-xs text-[var(--text-muted)] [overflow-wrap:anywhere]">
+                                Vị trí: {vt.tenViTriHienThi}
+                              </p>
                             ) : null}
                           </div>
+                          <span
+                            className={cn(
+                              'shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums',
+                              vt._count.taiSan > 0
+                                ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
+                                : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]',
+                            )}
+                          >
+                            {vt._count.taiSan > 0
+                              ? `${dinhDangSo(vt._count.taiSan)} máy`
+                              : 'Trống'}
+                          </span>
                         </div>
-                      ))}
-                    </div>
-                  ) : null}
+
+                        <p className="text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+                          {vt.tenKhoaHienThi}
+                        </p>
+
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            className="rounded-full"
+                            onClick={() => moHopThoaiViTri(vt)}
+                          >
+                            <Monitor className="h-3.5 w-3.5" /> Xem thiết bị
+                          </Button>
+                          {vt.coMoHinh3D ? (
+                            <Button
+                              asChild
+                              variant="outline"
+                              size="sm"
+                              className="rounded-full"
+                            >
+                              <Link
+                                href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${vt.phongLamViec.khoaPhong.id}&phong=${vt.phongLamViec.id}`}
+                              >
+                                <Boxes className="h-3.5 w-3.5" /> Xem 3D
+                              </Link>
+                            </Button>
+                          ) : null}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </section>
               );
             })}
           </div>
 
-          {/* Giao diện bảng quản lý trên Tablet & Desktop (>= md) */}
-          <DataTableCard className="hidden min-h-0 md:flex md:flex-initial md:flex-col">
-            <DataTableScroll className="max-h-none min-h-0 flex-initial">
+          {/* Giao diện bảng quản lý trên Tablet & Desktop (>= md) — neo phân trang sát chân khung */}
+          <DataTableCard className="hidden min-h-0 md:-mt-3.5 md:flex md:flex-1 md:flex-col">
+            <DataTableScroll className="max-h-none min-h-0 flex-1">
               <DataTable>
                 <DataTableHead>
                   <tr>
@@ -859,7 +889,14 @@ function ViTriNoiDung() {
                         const dangThu = Boolean(tangThuGon[group.thuTu]);
                         return (
                           <Fragment key={group.thuTu}>
-                            <tr className="bg-[var(--bg-inset)]">
+                            <tr
+                              data-group-row="true"
+                              className={cn(
+                                !dangThu
+                                  ? 'bg-[var(--bg-surface)]'
+                                  : 'bg-[var(--bg-canvas)]',
+                              )}
+                            >
                               <td colSpan={5} className="p-0">
                                 <button
                                   type="button"
@@ -870,13 +907,13 @@ function ViTriNoiDung() {
                                       [group.thuTu]: !prev[group.thuTu],
                                     }))
                                   }
-                                  className="flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-inset-hover)] active:bg-[var(--bg-inset-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--primary)]"
+                                  className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-row-hover)] active:bg-[var(--bg-row-hover)] sm:px-4 lg:px-6 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
                                 >
                                   <span className="inline-flex items-center gap-2">
                                     <ChevronRight
                                       className={cn(
-                                        'h-3.5 w-3.5 text-[var(--text-muted)] transition-transform duration-150',
-                                        !dangThu && 'rotate-90',
+                                        'h-3.5 w-3.5 text-[var(--text-muted)] transition-transform duration-[220ms] ease-[var(--ease-drawer)]',
+                                        !dangThu && 'rotate-90 text-[var(--text-primary)]',
                                       )}
                                     />
                                     <span className="text-[13px] font-semibold text-[var(--text-primary)]">
@@ -1051,35 +1088,73 @@ function ViTriNoiDung() {
                 </DataTableBody>
               </DataTable>
             </DataTableScroll>
-            {conLaiChuaHien > 0 ? (
-              <DataTableFooter className="shrink-0">
-                <span className="tabular-nums text-[var(--text-secondary)]">
-                  Đang hiển thị {dinhDangSo(danhSachHienThi.length)} /{' '}
-                  {dinhDangSo(danhSachDaLoc.length)} vị trí
+            <DataTableFooter className="mt-auto shrink-0">
+              <div className="flex items-center gap-2 text-[var(--text-secondary)]">
+                <span className="tabular-nums whitespace-nowrap">
+                  Trang <strong>{dinhDangSo(trangHienTai)}</strong>/
+                  <strong>{dinhDangSo(tongTrang)}</strong>
                 </span>
-                <Button
-                  type="button"
-                  variant="outline"
+                <MacSelect
                   size="sm"
-                  className="rounded-full"
-                  onClick={() => setGioiHanHienThi((n) => n + 50)}
-                >
-                  Tải thêm ({dinhDangSo(Math.min(50, conLaiChuaHien))})
-                </Button>
-              </DataTableFooter>
-            ) : null}
+                  ariaLabel="Số dòng mỗi trang"
+                  value={String(kichThuocTrang)}
+                  onChange={(val) => {
+                    setKichThuocTrang(Number(val));
+                    setTrang(1);
+                  }}
+                  searchable={false}
+                  className="shrink-0"
+                  options={[
+                    { value: '25', label: '25 / trang' },
+                    { value: '50', label: '50 / trang' },
+                    { value: '100', label: '100 / trang' },
+                  ]}
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <NavIconButton
+                  huong="lui"
+                  nhan="Trang trước"
+                  variant="subtle"
+                  size="sm"
+                  disabled={trangHienTai <= 1}
+                  onClick={() => setTrang(Math.max(1, trangHienTai - 1))}
+                />
+                <NavIconButton
+                  huong="tien"
+                  nhan="Trang sau"
+                  variant="subtle"
+                  size="sm"
+                  disabled={trangHienTai >= tongTrang}
+                  onClick={() => setTrang(Math.min(tongTrang, trangHienTai + 1))}
+                />
+              </div>
+            </DataTableFooter>
           </DataTableCard>
-          {conLaiChuaHien > 0 ? (
-            <div className="flex justify-center md:hidden">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="rounded-full"
-                onClick={() => setGioiHanHienThi((n) => n + 50)}
-              >
-                Hiển thị thêm ({dinhDangSo(danhSachHienThi.length)} / {dinhDangSo(danhSachDaLoc.length)})
-              </Button>
+          {tongTrang > 1 ? (
+            <div className="flex items-center justify-between gap-2 pt-1 text-xs text-[var(--text-secondary)] md:hidden">
+              <span className="tabular-nums">
+                Trang <strong>{dinhDangSo(trangHienTai)}</strong>/
+                <strong>{dinhDangSo(tongTrang)}</strong>
+              </span>
+              <div className="flex items-center gap-2">
+                <NavIconButton
+                  huong="lui"
+                  nhan="Trang trước"
+                  variant="subtle"
+                  size="sm"
+                  disabled={trangHienTai <= 1}
+                  onClick={() => setTrang(Math.max(1, trangHienTai - 1))}
+                />
+                <NavIconButton
+                  huong="tien"
+                  nhan="Trang sau"
+                  variant="subtle"
+                  size="sm"
+                  disabled={trangHienTai >= tongTrang}
+                  onClick={() => setTrang(Math.min(tongTrang, trangHienTai + 1))}
+                />
+              </div>
             </div>
           ) : null}
         </>
@@ -1087,10 +1162,11 @@ function ViTriNoiDung() {
 
       {/* Hộp thoại xem nhanh các máy tính đang đặt tại vị trí */}
       <Dialog open={Boolean(viTriDangXem)} onOpenChange={(open) => !open && dongHopThoaiViTri()}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="relative flex max-w-[600px] flex-col overflow-hidden p-0">
           {viTriDangXem ? (
             <>
-              <DialogHeader>
+              <DialogScrollEdge viTri="top" className="h-[116px] sm:h-[108px]" />
+              <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2.5 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--primary)]">
                     {viTriDangXem.maViTri}
@@ -1106,7 +1182,7 @@ function ViTriNoiDung() {
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-3">
+              <div className="mac-scroll-clean min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[108px] [scroll-padding-bottom:80px] [scroll-padding-top:116px] sm:px-4 sm:pt-[98px]">
                 {mayTaiViTriQuery.isLoading ? (
                   <div className="space-y-2">
                     <Skeleton className="h-14 w-full" />
@@ -1118,66 +1194,75 @@ function ViTriNoiDung() {
                     onThuLai={() => void mayTaiViTriQuery.refetch()}
                   />
                 ) : (mayTaiViTriQuery.data?.danhSach.length ?? 0) === 0 ? (
-                  <div className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] p-6 text-center">
-                    <p className="text-sm font-medium text-[var(--text-primary)]">
-                      Chưa có máy tính nào đặt tại vị trí này
-                    </p>
-                    <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                      Bạn có thể thêm hoặc điều chuyển máy tính vào phòng này trong mục Máy tính.
-                    </p>
+                  <div className="relative overflow-hidden rounded-[var(--radius-12)] bg-[var(--bg-inset)] p-6 text-center">
+                    <IconChimNen
+                      tone="emerald"
+                      className="-bottom-5 -right-2 opacity-[0.07] dark:opacity-[0.09]"
+                    >
+                      <Monitor className="h-24 w-24" strokeWidth={1.15} />
+                    </IconChimNen>
+                    <div className="relative z-10">
+                      <p className="text-sm font-medium text-[var(--text-primary)]">
+                        Chưa có máy tính nào đặt tại vị trí này
+                      </p>
+                      <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                        Bạn có thể thêm hoặc điều chuyển máy tính vào phòng này trong mục Máy tính.
+                      </p>
+                    </div>
                   </div>
                 ) : (
-                  <div className="mac-scroll-clean max-h-[340px] space-y-2 overflow-y-auto overscroll-contain pr-0.5">
-                    {(mayTaiViTriQuery.data?.danhSach ?? []).map((mt) => (
-                      <div
-                        key={mt.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-4)] bg-[var(--bg-inset)] px-3.5 py-2.5"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                              {mt.maTaiSan}
-                            </span>
-                            <span
-                              title={boGhiChuNgoac(mt.tenMay)}
-                              className="min-w-0 truncate text-[13px] font-semibold text-[var(--text-primary)]"
-                            >
-                              {boGhiChuNgoac(mt.tenMay)}
-                            </span>
-                            <StatusBadge trangThai={mt.trangThai} />
-                          </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--text-secondary)]">
-                            <span className="font-mono [overflow-wrap:anywhere]">{mt.hostname}</span>
-                            <span className="[overflow-wrap:anywhere]">
-                              IP:{' '}
-                              <span className={cn(mt.ipChinh && 'font-mono font-medium')}>
-                                {mt.ipChinh ?? 'Tự động'}
-                              </span>
-                            </span>
-                            {mt.cpu ? <span className="[overflow-wrap:anywhere]">{mt.cpu}</span> : null}
-                            {mt.ramGb ? (
-                              <span className="tabular-nums">{dinhDangSo(mt.ramGb)} GB RAM</span>
-                            ) : null}
-                          </div>
+                  (mayTaiViTriQuery.data?.danhSach ?? []).map((mt) => (
+                    <div
+                      key={mt.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-8)] bg-[var(--bg-inset)] px-3.5 py-2.5"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                            {mt.maTaiSan}
+                          </span>
+                          <span
+                            title={boGhiChuNgoac(mt.tenMay)}
+                            className="min-w-0 truncate text-[13px] font-semibold text-[var(--text-primary)]"
+                          >
+                            {boGhiChuNgoac(mt.tenMay)}
+                          </span>
+                          <StatusBadge trangThai={mt.trangThai} />
                         </div>
-
-                        <NavIconButton
-                          huong="tien"
-                          href={`/may-tinh/${mt.id}`}
-                          nhan={`Mở hồ sơ ${mt.tenMay}`}
-                          variant="surface"
-                          size="sm"
-                          tooltipSide="left"
-                        />
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--text-secondary)]">
+                          <span className="font-mono [overflow-wrap:anywhere]">{mt.hostname}</span>
+                          <span className="[overflow-wrap:anywhere]">
+                            IP:{' '}
+                            <span className={cn(mt.ipChinh && 'font-mono font-medium')}>
+                              {mt.ipChinh ?? 'Tự động'}
+                            </span>
+                          </span>
+                          {mt.cpu ? <span className="[overflow-wrap:anywhere]">{mt.cpu}</span> : null}
+                          {mt.ramGb ? (
+                            <span className="tabular-nums">{dinhDangSo(mt.ramGb)} GB RAM</span>
+                          ) : null}
+                        </div>
                       </div>
-                    ))}
-                  </div>
-                )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+                      <NavIconButton
+                        huong="tien"
+                        href={`/may-tinh/${mt.id}`}
+                        nhan={`Mở hồ sơ ${mt.tenMay}`}
+                        variant="surface"
+                        size="sm"
+                        tooltipSide="left"
+                      />
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <DialogScrollEdge viTri="bottom" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
+                <div className="mac-form-actions pointer-events-auto flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     {viTriDangXem.coMoHinh3D ? (
-                      <Button asChild size="sm" className="rounded-full">
+                      <Button asChild size="sm" className="rounded-full font-semibold shadow-[var(--shadow-glass)]">
                         <Link
                           href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${viTriDangXem.phongLamViec.khoaPhong.id}&phong=${viTriDangXem.phongLamViec.id}`}
                         >
@@ -1197,10 +1282,9 @@ function ViTriNoiDung() {
 
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="rounded-full"
+                    variant="outline"
                     onClick={dongHopThoaiViTri}
+                    className="min-w-[80px] font-semibold"
                   >
                     Đóng
                   </Button>
@@ -1221,8 +1305,9 @@ function ViTriNoiDung() {
           }
         }}
       >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
+        <DialogContent className="relative flex max-w-[420px] flex-col overflow-hidden p-0">
+          <DialogScrollEdge viTri="top" />
+          <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
             <DialogTitle>Thêm phòng &amp; vị trí</DialogTitle>
             <DialogDescription className="sr-only">
               Hệ thống sẽ tạo phòng làm việc mới thuộc khoa đã chọn kèm vị trí đặt thiết bị mặc
@@ -1230,104 +1315,114 @@ function ViTriNoiDung() {
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={xuLyTaoViTri} noValidate className="space-y-4">
-            {loiForm.chung ? <FormErrorBanner>{loiForm.chung}</FormErrorBanner> : null}
+          <form onSubmit={xuLyTaoViTri} noValidate className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[48px] [scroll-padding-bottom:80px] [scroll-padding-top:56px] sm:px-4">
+              {loiForm.chung ? <FormErrorBanner>{loiForm.chung}</FormErrorBanner> : null}
 
-            <FormSection>
-              <FormField nhan="Khoa phòng quản lý" batBuoc loi={loiForm.khoa}>
-                <MacSelect
-                  ariaLabel="Chọn khoa phòng quản lý"
-                  placeholder="Chọn khoa phòng..."
-                  searchPlaceholder="Tìm khoa phòng..."
-                  className="w-full"
-                  value={khoaThemId}
+              <FormSection>
+                <FormField nhan="Khoa phòng quản lý" batBuoc loi={loiForm.khoa}>
+                  <MacSelect
+                    ariaLabel="Chọn khoa phòng quản lý"
+                    placeholder="Chọn khoa phòng..."
+                    searchPlaceholder="Tìm khoa phòng..."
+                    className="w-full"
+                    value={khoaThemId}
+                    disabled={taoPhongMutation.isPending}
+                    onChange={(val) => {
+                      setKhoaThemId(val);
+                      if (loiForm.khoa) setLoiForm((prev) => ({ ...prev, khoa: undefined }));
+                    }}
+                    options={(khoaPhongQuery.data ?? []).map((kp) => ({
+                      value: kp.id,
+                      label: boGhiChuNgoac(kp.tenKhoaPhong),
+                      meta: layTenTangChuan(kp.maKhoaPhong, kp.tenTang) ?? undefined,
+                    }))}
+                  />
+                </FormField>
+
+                <FormField
+                  nhan="Mã phòng"
+                  htmlFor="vi-tri-ma-phong"
+                  batBuoc
+                  loi={loiForm.maPhong}
+                  loiId="vi-tri-ma-phong-err"
+                >
+                  <Input
+                    ref={maPhongInputRef}
+                    id="vi-tri-ma-phong"
+                    kieuNhap="ma-dinh-danh"
+                    maxLength={32}
+                    placeholder="Ví dụ: P201 hoặc QK-NHI"
+                    className="font-mono"
+                    value={maPhongMoi}
+                    disabled={taoPhongMutation.isPending}
+                    aria-invalid={Boolean(loiForm.maPhong) || undefined}
+                    aria-describedby={loiForm.maPhong ? 'vi-tri-ma-phong-err' : undefined}
+                    onChange={(e) => {
+                      setMaPhongMoi(e.target.value);
+                      if (loiForm.maPhong) setLoiForm((prev) => ({ ...prev, maPhong: undefined }));
+                    }}
+                    onBlur={() =>
+                      setLoiForm((prev) => ({
+                        ...prev,
+                        maPhong: kiemTraTruong('maPhong', maPhongMoi),
+                      }))
+                    }
+                  />
+                </FormField>
+
+                <FormField
+                  nhan="Tên phòng / khu vực đặt máy"
+                  htmlFor="vi-tri-ten-phong"
+                  batBuoc
+                  loi={loiForm.tenPhong}
+                  loiId="vi-tri-ten-phong-err"
+                >
+                  <Input
+                    ref={tenPhongInputRef}
+                    id="vi-tri-ten-phong"
+                    maxLength={160}
+                    placeholder="Ví dụ: Phòng khám chuyên khoa 05"
+                    value={tenPhongMoi}
+                    disabled={taoPhongMutation.isPending}
+                    aria-invalid={Boolean(loiForm.tenPhong) || undefined}
+                    aria-describedby={loiForm.tenPhong ? 'vi-tri-ten-phong-err' : undefined}
+                    onChange={(e) => {
+                      setTenPhongMoi(e.target.value);
+                      if (loiForm.tenPhong) setLoiForm((prev) => ({ ...prev, tenPhong: undefined }));
+                    }}
+                    onBlur={() =>
+                      setLoiForm((prev) => ({
+                        ...prev,
+                        tenPhong: kiemTraTruong('tenPhong', tenPhongMoi),
+                      }))
+                    }
+                  />
+                </FormField>
+              </FormSection>
+            </div>
+
+            <DialogScrollEdge viTri="bottom" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
+              <FormActions className="pointer-events-auto gap-2 pt-0">
+                <Button
+                  type="button"
+                  variant="outline"
                   disabled={taoPhongMutation.isPending}
-                  onChange={(val) => {
-                    setKhoaThemId(val);
-                    if (loiForm.khoa) setLoiForm((prev) => ({ ...prev, khoa: undefined }));
-                  }}
-                  options={(khoaPhongQuery.data ?? []).map((kp) => ({
-                    value: kp.id,
-                    label: boGhiChuNgoac(kp.tenKhoaPhong),
-                    meta: layTenTangChuan(kp.maKhoaPhong, kp.tenTang) ?? undefined,
-                  }))}
-                />
-              </FormField>
-
-              <FormField
-                nhan="Mã phòng"
-                htmlFor="vi-tri-ma-phong"
-                batBuoc
-                loi={loiForm.maPhong}
-                loiId="vi-tri-ma-phong-err"
-              >
-                <Input
-                  ref={maPhongInputRef}
-                  id="vi-tri-ma-phong"
-                  kieuNhap="ma-dinh-danh"
-                  maxLength={32}
-                  placeholder="Ví dụ: P201 hoặc QK-NHI"
-                  className="font-mono"
-                  value={maPhongMoi}
-                  disabled={taoPhongMutation.isPending}
-                  aria-invalid={Boolean(loiForm.maPhong) || undefined}
-                  aria-describedby={loiForm.maPhong ? 'vi-tri-ma-phong-err' : undefined}
-                  onChange={(e) => {
-                    setMaPhongMoi(e.target.value);
-                    if (loiForm.maPhong) setLoiForm((prev) => ({ ...prev, maPhong: undefined }));
-                  }}
-                  onBlur={() =>
-                    setLoiForm((prev) => ({
-                      ...prev,
-                      maPhong: kiemTraTruong('maPhong', maPhongMoi),
-                    }))
-                  }
-                />
-              </FormField>
-
-              <FormField
-                nhan="Tên phòng / khu vực đặt máy"
-                htmlFor="vi-tri-ten-phong"
-                batBuoc
-                loi={loiForm.tenPhong}
-                loiId="vi-tri-ten-phong-err"
-              >
-                <Input
-                  ref={tenPhongInputRef}
-                  id="vi-tri-ten-phong"
-                  maxLength={160}
-                  placeholder="Ví dụ: Phòng khám chuyên khoa 05"
-                  value={tenPhongMoi}
-                  disabled={taoPhongMutation.isPending}
-                  aria-invalid={Boolean(loiForm.tenPhong) || undefined}
-                  aria-describedby={loiForm.tenPhong ? 'vi-tri-ten-phong-err' : undefined}
-                  onChange={(e) => {
-                    setTenPhongMoi(e.target.value);
-                    if (loiForm.tenPhong) setLoiForm((prev) => ({ ...prev, tenPhong: undefined }));
-                  }}
-                  onBlur={() =>
-                    setLoiForm((prev) => ({
-                      ...prev,
-                      tenPhong: kiemTraTruong('tenPhong', tenPhongMoi),
-                    }))
-                  }
-                />
-              </FormField>
-            </FormSection>
-
-            <FormActions>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={taoPhongMutation.isPending}
-                onClick={() => setMoThem(false)}
-              >
-                Hủy
-              </Button>
-              <Button type="submit" dangTai={taoPhongMutation.isPending}>
-                Lưu vị trí mới
-              </Button>
-            </FormActions>
+                  onClick={() => setMoThem(false)}
+                  className="min-w-[80px] font-semibold"
+                >
+                  Hủy
+                </Button>
+                <Button
+                  type="submit"
+                  dangTai={taoPhongMutation.isPending}
+                  className="min-w-[116px] font-semibold shadow-[var(--shadow-glass)]"
+                >
+                  Lưu vị trí mới
+                </Button>
+              </FormActions>
+            </div>
           </form>
         </DialogContent>
       </Dialog>

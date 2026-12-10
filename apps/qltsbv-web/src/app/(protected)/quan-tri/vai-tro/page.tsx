@@ -29,6 +29,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogHeader,
+  DialogScrollEdge,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
@@ -108,7 +109,7 @@ function QuanTriVaiTroNoiDung() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Vai trò</h1>
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="outline" size="sm">
@@ -126,6 +127,7 @@ function QuanTriVaiTroNoiDung() {
         <ErrorState thongDiep="Không thể tải danh sách vai trò." onThuLai={() => void rolesQuery.refetch()} />
       ) : (rolesQuery.data ?? []).length === 0 ? (
         <EmptyState
+          bieuTuong={ShieldCheck}
           tieuDe="Chưa có vai trò nào"
           moTa="Tạo vai trò tùy chỉnh để phân nhóm quyền truy cập cho cán bộ bệnh viện."
           hanhDong={
@@ -164,7 +166,7 @@ function QuanTriVaiTroNoiDung() {
                     {vt.moTa ?? '—'}
                   </p>
                 </div>
-                <div className="relative z-10 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2 text-xs">
+                <div className="relative z-10 flex items-center justify-between gap-2 pt-2 text-xs">
                   <span className="min-w-0 tabular-nums text-[var(--text-muted)]">
                     {dinhDangSo(vt.quyen.length)} quyền · {dinhDangSo(vt.soNguoiDung)} người dùng
                   </span>
@@ -190,8 +192,9 @@ function QuanTriVaiTroNoiDung() {
           if (!taoMutation.isPending) setMoTao(open);
         }}
       >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
+        <DialogContent className="relative flex max-w-[420px] flex-col overflow-hidden p-0">
+          <DialogScrollEdge viTri="top" />
+          <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
             <DialogTitle>Tạo vai trò tùy chỉnh</DialogTitle>
             <DialogDescription className="sr-only">
               Nhập mã vai trò, tên vai trò và mô tả để tạo vai trò mới.
@@ -203,54 +206,64 @@ function QuanTriVaiTroNoiDung() {
               if (taoMutation.isPending) return;
               taoMutation.mutate();
             }}
-            className="space-y-4"
+            className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
           >
-            <FormSection>
-              <FormField nhan="Mã vai trò (snake_case)" htmlFor="vt-ma" batBuoc>
-                <Input
-                  id="vt-ma"
-                  required
-                  kieuNhap="ma-snake-case"
-                  maxLength={64}
-                  value={maVaiTro}
-                  onChange={(e) => setMaVaiTro(e.target.value)}
-                  placeholder="pho_khoa_phong"
-                  className="font-mono"
-                />
-              </FormField>
-              <FormField nhan="Tên vai trò" htmlFor="vt-ten" batBuoc>
-                <Input
-                  id="vt-ten"
-                  required
-                  maxLength={120}
-                  value={tenVaiTro}
-                  onChange={(e) => setTenVaiTro(e.target.value)}
-                  placeholder="Phó trưởng khoa phòng"
-                />
-              </FormField>
-              <FormField nhan="Mô tả" htmlFor="vt-mota">
-                <Input
-                  id="vt-mota"
-                  maxLength={500}
-                  value={moTa}
-                  onChange={(e) => setMoTa(e.target.value)}
-                  placeholder="Mô tả ngắn (tùy chọn)"
-                />
-              </FormField>
-            </FormSection>
-            <FormActions>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={taoMutation.isPending}
-                onClick={() => setMoTao(false)}
-              >
-                Hủy
-              </Button>
-              <Button type="submit" dangTai={taoMutation.isPending}>
-                Lưu vai trò
-              </Button>
-            </FormActions>
+            <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[48px] [scroll-padding-bottom:80px] [scroll-padding-top:56px] sm:px-4">
+              <FormSection>
+                <FormField nhan="Mã vai trò (snake_case)" htmlFor="vt-ma" batBuoc>
+                  <Input
+                    id="vt-ma"
+                    required
+                    kieuNhap="ma-snake-case"
+                    maxLength={64}
+                    value={maVaiTro}
+                    onChange={(e) => setMaVaiTro(e.target.value)}
+                    placeholder="pho_khoa_phong"
+                    className="font-mono"
+                  />
+                </FormField>
+                <FormField nhan="Tên vai trò" htmlFor="vt-ten" batBuoc>
+                  <Input
+                    id="vt-ten"
+                    required
+                    maxLength={120}
+                    value={tenVaiTro}
+                    onChange={(e) => setTenVaiTro(e.target.value)}
+                    placeholder="Phó trưởng khoa phòng"
+                  />
+                </FormField>
+                <FormField nhan="Mô tả" htmlFor="vt-mota">
+                  <Input
+                    id="vt-mota"
+                    maxLength={500}
+                    value={moTa}
+                    onChange={(e) => setMoTa(e.target.value)}
+                    placeholder="Mô tả ngắn (tùy chọn)"
+                  />
+                </FormField>
+              </FormSection>
+            </div>
+            <DialogScrollEdge viTri="bottom" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
+              <FormActions className="pointer-events-auto gap-2 pt-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={taoMutation.isPending}
+                  onClick={() => setMoTao(false)}
+                  className="min-w-[80px] font-semibold"
+                >
+                  Hủy
+                </Button>
+                <Button
+                  type="submit"
+                  dangTai={taoMutation.isPending}
+                  className="min-w-[112px] font-semibold shadow-[var(--shadow-glass)]"
+                >
+                  Lưu vai trò
+                </Button>
+              </FormActions>
+            </div>
           </form>
         </DialogContent>
       </Dialog>

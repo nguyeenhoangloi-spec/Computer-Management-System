@@ -208,6 +208,7 @@ function CauHinhHeThongNoiDung() {
         />
       ) : danhSach.length === 0 ? (
         <EmptyState
+          bieuTuong={Settings2}
           tieuDe="Chưa có cấu hình hệ thống"
           moTa="Danh sách tham số bảo mật và vận hành chưa được khởi tạo trên máy chủ."
         />

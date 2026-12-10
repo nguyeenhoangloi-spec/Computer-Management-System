@@ -15,7 +15,7 @@ import {
 /**
  * Hệ thống thông báo chuẩn macOS 27 Liquid Glass (dựa trên Sonner headless/unstyled).
  * - Hiển thị ngay dưới thanh công cụ nổi để không che nút thao tác hoặc avatar.
- * - Đồng bộ tự động với chế độ Sáng/Tối, Kính mờ/Nền mờ đục và Reduced Motion.
+ * - Đồng bộ tự động với chế độ Sáng/Tối và Reduced Motion.
  */
 export function MacToaster() {
   const { resolvedTheme } = useTheme();

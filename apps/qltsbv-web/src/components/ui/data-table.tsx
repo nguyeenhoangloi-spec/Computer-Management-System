@@ -1,13 +1,29 @@
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
-export function DataTableCard({
+export function DataTableToolbar({
   className,
   children,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('mac-card overflow-hidden', className)} {...props}>
+    <div className={cn('mac-table-toolbar min-w-0', className)} {...props}>
+      {children}
+    </div>
+  );
+}
+
+export function DataTableCard({
+  className,
+  fullBleed = true,
+  children,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & { fullBleed?: boolean }) {
+  return (
+    <div
+      className={cn(fullBleed ? 'mac-table-full overflow-hidden' : 'mac-card overflow-hidden', className)}
+      {...props}
+    >
       {children}
     </div>
   );
@@ -21,7 +37,7 @@ export function DataTableScroll({
   return (
     <div
       className={cn(
-        'mac-scroll-clean max-h-[calc(100dvh-285px)] min-h-[260px] overflow-auto overscroll-contain [scrollbar-gutter:stable]',
+        'mac-scroll-clean max-h-[calc(100dvh-250px)] min-h-[260px] overflow-auto overscroll-contain [scrollbar-gutter:stable]',
         className,
       )}
       {...props}
@@ -54,7 +70,7 @@ export function DataTableHead({
   return (
     <thead
       className={cn(
-        'sticky top-0 z-10 bg-[var(--bg-surface-elevated)] text-xs font-semibold text-[var(--text-secondary)] shadow-[inset_0_-1px_0_var(--border)]',
+        'sticky top-0 z-10 bg-[var(--bg-table-head)] text-xs font-semibold text-[var(--text-secondary)]',
         className,
       )}
       {...props}
@@ -82,7 +98,7 @@ export function DataTableBody({
   ...props
 }: React.HTMLAttributes<HTMLTableSectionElement>) {
   return (
-    <tbody className={cn('divide-y divide-[var(--border)]/70', className)} {...props}>
+    <tbody className={cn(className)} {...props}>
       {children}
     </tbody>
   );
@@ -97,8 +113,8 @@ export function DataTableRow({
   return (
     <tr
       className={cn(
-        'group transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-inset)]',
-        selected && 'bg-[var(--primary-soft)]/50',
+        'group transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-row-hover)]',
+        selected && '!bg-[var(--primary-soft)]',
         className,
       )}
       {...props}
@@ -128,7 +144,7 @@ export function DataTableFooter({
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)]/70 px-4 py-2.5 text-xs text-[var(--text-secondary)]',
+        'flex flex-wrap items-center justify-between gap-2 bg-transparent px-3.5 pt-2.5 pb-0 text-xs text-[var(--text-secondary)] sm:px-4 lg:px-6',
         className,
       )}
       {...props}

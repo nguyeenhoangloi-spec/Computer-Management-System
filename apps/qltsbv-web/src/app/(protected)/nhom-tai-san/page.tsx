@@ -6,6 +6,7 @@ import {
   Boxes,
   HardDrive,
   IconChimNen,
+  Layers,
   Monitor,
   Network,
   Plus,
@@ -21,6 +22,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogHeader,
+  DialogScrollEdge,
   DialogTitle,
 } from '@/components/ui/dialog';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
@@ -81,7 +83,7 @@ function NhomTaiSanNoiDung() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold">Nhóm tài sản</h1>
         <ChucNangTheoQuyen
           quyen={MA_QUYEN.TAI_SAN_THEM}
@@ -100,6 +102,7 @@ function NhomTaiSanNoiDung() {
         <ErrorState thongDiep="Không thể tải nhóm tài sản." onThuLai={() => void query.refetch()} />
       ) : (query.data ?? []).length === 0 ? (
         <EmptyState
+          bieuTuong={Layers}
           tieuDe="Chưa có nhóm tài sản"
           moTa="Tạo nhóm tài sản đầu tiên để phân loại máy tính, thiết bị mạng và tài sản CNTT trong bệnh viện."
           hanhDong={
@@ -158,8 +161,9 @@ function NhomTaiSanNoiDung() {
           if (!taoMutation.isPending) setMoThem(open);
         }}
       >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
+        <DialogContent className="relative flex max-w-[420px] flex-col overflow-hidden p-0">
+          <DialogScrollEdge viTri="top" />
+          <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
             <DialogTitle>Thêm nhóm tài sản</DialogTitle>
             <DialogDescription className="sr-only">
               Nhập mã nhóm, tên nhóm và mô tả để tạo nhóm tài sản mới.
@@ -171,54 +175,64 @@ function NhomTaiSanNoiDung() {
               if (taoMutation.isPending) return;
               taoMutation.mutate();
             }}
-            className="space-y-4"
+            className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
           >
-            <FormSection>
-              <FormField nhan="Mã nhóm" htmlFor="nts-ma" batBuoc>
-                <Input
-                  id="nts-ma"
-                  required
-                  kieuNhap="ma-dinh-danh"
-                  maxLength={32}
-                  value={maNhom}
-                  onChange={(e) => setMaNhom(e.target.value)}
-                  placeholder="BO_LUU_DIEN"
-                  className="font-mono"
-                />
-              </FormField>
-              <FormField nhan="Tên nhóm" htmlFor="nts-ten" batBuoc>
-                <Input
-                  id="nts-ten"
-                  required
-                  maxLength={120}
-                  value={tenNhom}
-                  onChange={(e) => setTenNhom(e.target.value)}
-                  placeholder="Bộ lưu điện (UPS)"
-                />
-              </FormField>
-              <FormField nhan="Mô tả" htmlFor="nts-mota">
-                <Input
-                  id="nts-mota"
-                  maxLength={300}
-                  value={moTa}
-                  onChange={(e) => setMoTa(e.target.value)}
-                  placeholder="Mô tả ngắn (tùy chọn)"
-                />
-              </FormField>
-            </FormSection>
-            <FormActions>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={taoMutation.isPending}
-                onClick={() => setMoThem(false)}
-              >
-                Hủy
-              </Button>
-              <Button type="submit" dangTai={taoMutation.isPending}>
-                Lưu nhóm
-              </Button>
-            </FormActions>
+            <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[48px] [scroll-padding-bottom:80px] [scroll-padding-top:56px] sm:px-4">
+              <FormSection>
+                <FormField nhan="Mã nhóm" htmlFor="nts-ma" batBuoc>
+                  <Input
+                    id="nts-ma"
+                    required
+                    kieuNhap="ma-dinh-danh"
+                    maxLength={32}
+                    value={maNhom}
+                    onChange={(e) => setMaNhom(e.target.value)}
+                    placeholder="BO_LUU_DIEN"
+                    className="font-mono"
+                  />
+                </FormField>
+                <FormField nhan="Tên nhóm" htmlFor="nts-ten" batBuoc>
+                  <Input
+                    id="nts-ten"
+                    required
+                    maxLength={120}
+                    value={tenNhom}
+                    onChange={(e) => setTenNhom(e.target.value)}
+                    placeholder="Bộ lưu điện (UPS)"
+                  />
+                </FormField>
+                <FormField nhan="Mô tả" htmlFor="nts-mota">
+                  <Input
+                    id="nts-mota"
+                    maxLength={300}
+                    value={moTa}
+                    onChange={(e) => setMoTa(e.target.value)}
+                    placeholder="Mô tả ngắn (tùy chọn)"
+                  />
+                </FormField>
+              </FormSection>
+            </div>
+            <DialogScrollEdge viTri="bottom" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
+              <FormActions className="pointer-events-auto gap-2 pt-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={taoMutation.isPending}
+                  onClick={() => setMoThem(false)}
+                  className="min-w-[80px] font-semibold"
+                >
+                  Hủy
+                </Button>
+                <Button
+                  type="submit"
+                  dangTai={taoMutation.isPending}
+                  className="min-w-[112px] font-semibold shadow-[var(--shadow-glass)]"
+                >
+                  Lưu nhóm
+                </Button>
+              </FormActions>
+            </div>
           </form>
         </DialogContent>
       </Dialog>

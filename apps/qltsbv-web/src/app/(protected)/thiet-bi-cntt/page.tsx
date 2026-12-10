@@ -19,18 +19,23 @@ import {
   Download,
   Edit,
   FileSpreadsheet,
+  HardDrive,
+  Lock,
+  MoreHorizontal,
   Plus,
   Printer,
-  Search,
   Trash2,
   Upload,
-  X,
 } from '@/components/icons/qltsbv-icons';
 import {
   ThietBiCnttFormDialog,
   type ThietBiCnttFormPayload,
 } from '@/components/thiet-bi-cntt/thiet-bi-cntt-form-dialog';
-import { BaoVeTrang, ChucNangTheoQuyen } from '@/components/phan-quyen/bao-ve-quyen';
+import {
+  BaoVeTrang,
+  ChucNangTheoQuyen,
+  useBaoCaoThieuQuyen,
+} from '@/components/phan-quyen/bao-ve-quyen';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -39,8 +44,16 @@ import {
   DialogContent,
   DialogDescription,
   DialogHeader,
+  DialogScrollEdge,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   DataTable,
   DataTableBody,
@@ -54,13 +67,13 @@ import {
 } from '@/components/ui/data-table';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
+import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
 import { TableActionIconButton } from '@/components/ui/table-action-button';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { ApiClientError, goiApi, taiXuongFile } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
-import { xuLyEscOTimKiem } from '@/lib/keyboard-shortcuts';
 import { cn } from '@/lib/utils';
 
 const THIET_BI_CNTT_QUERY_KEY = ['thiet-bi-cntt'] as const;
@@ -139,7 +152,8 @@ function nhanVaMauTanSuat(tanSuat: TanSuatSuDung | null): {
 
 function TrangThietBiCnttNoiDung() {
   const queryClient = useQueryClient();
-  const { coQuyen } = useNguoiDungHienTai();
+  const { coQuyen, laCheDoHienKhoa } = useNguoiDungHienTai();
+  const baoCaoThieuQuyen = useBaoCaoThieuQuyen();
 
   const coQuyenXem = coQuyen(MA_QUYEN.THIET_BI_CNTT_XEM);
   const coQuyenQuanLy = coQuyen(MA_QUYEN.THIET_BI_CNTT_QUAN_LY);
@@ -361,82 +375,92 @@ function TrangThietBiCnttNoiDung() {
   }
 
   return (
-    <div className="vung-in-ngang space-y-4">
-      {/* Header màn hình */}
-      <div className="khong-in flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="vung-in-ngang flex flex-col gap-3.5 lg:h-[calc(100dvh-84px)] lg:min-h-[540px]">
+      {/* Header màn hình — tinh gọn chuẩn macOS 27 (Thao tác + Thêm thiết bị) */}
+      <div className="khong-in flex shrink-0 flex-wrap items-center justify-between gap-2.5 sm:min-h-9">
         <div className="flex items-center gap-2.5 min-w-0">
           <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
             Thiết bị CNTT
           </h1>
-          <span className="inline-flex min-w-[2.5rem] justify-center rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 font-mono text-xs font-medium text-[var(--text-secondary)] shadow-[var(--shadow-subtle)] tabular-nums">
+          <span className="inline-flex min-w-[2.5rem] justify-center rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-xs font-medium text-[var(--text-secondary)] tabular-nums">
             {thongKe ? dinhDangSo(thongKe.tongDanhMuc) : '—'}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <ChucNangTheoQuyen
-            quyen={MA_QUYEN.THIET_BI_CNTT_QUAN_LY}
-            tenChucNang="Nhập Excel danh mục Thiết bị CNTT"
-            nhanKhiKhoa="Nhập Excel"
-            classNameNutKhoa="rounded-full"
-          >
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              className="rounded-full"
-              onClick={() => {
-                setTepNhap(null);
-                setKetQuaNhap(null);
-                setGhiDeTrungTen(false);
-                setMoDialogNhap(true);
-              }}
-            >
-              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              Nhập Excel
-            </Button>
-          </ChucNangTheoQuyen>
-
-          <ChucNangTheoQuyen
-            quyen={MA_QUYEN.THIET_BI_CNTT_QUAN_LY}
-            tenChucNang="Xuất phiếu báo cáo Thiết bị CNTT"
-            nhanKhiKhoa="Xuất"
-            classNameNutKhoa="rounded-full"
-          >
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="rounded-full"
-              onClick={() => setMoDialogXuat(true)}
-            >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              Xuất
-            </Button>
-          </ChucNangTheoQuyen>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="rounded-full"
-            onClick={xuLyInPhieu}
-          >
-            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-            In
-          </Button>
+        <div className="flex w-full items-center gap-2 sm:w-auto sm:justify-end">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="flex-1 rounded-full sm:flex-none"
+              >
+                <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                Thao tác
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {coQuyenQuanLy ? (
+                <>
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setTepNhap(null);
+                      setKetQuaNhap(null);
+                      setGhiDeTrungTen(false);
+                      setMoDialogNhap(true);
+                    }}
+                  >
+                    <Upload className="h-3.5 w-3.5" aria-hidden="true" /> Nhập Excel
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setMoDialogXuat(true)}>
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" /> Xuất báo cáo
+                  </DropdownMenuItem>
+                </>
+              ) : laCheDoHienKhoa ? (
+                <>
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      baoCaoThieuQuyen(
+                        MA_QUYEN.THIET_BI_CNTT_QUAN_LY,
+                        'Nhập Excel danh mục Thiết bị CNTT',
+                      )
+                    }
+                    className="text-[var(--text-muted)]"
+                  >
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Nhập Excel (Khóa)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      baoCaoThieuQuyen(
+                        MA_QUYEN.THIET_BI_CNTT_QUAN_LY,
+                        'Xuất phiếu báo cáo Thiết bị CNTT',
+                      )
+                    }
+                    className="text-[var(--text-muted)]"
+                  >
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Xuất báo cáo (Khóa)
+                  </DropdownMenuItem>
+                </>
+              ) : null}
+              {coQuyenQuanLy || laCheDoHienKhoa ? <DropdownMenuSeparator /> : null}
+              <DropdownMenuItem onSelect={xuLyInPhieu}>
+                <Printer className="h-3.5 w-3.5" aria-hidden="true" /> In phiếu
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           <ChucNangTheoQuyen
             quyen={MA_QUYEN.THIET_BI_CNTT_QUAN_LY}
             tenChucNang="Thêm thiết bị mới vào danh mục Phòng CNTT"
             nhanKhiKhoa="Thêm thiết bị"
-            classNameNutKhoa="rounded-full"
+            classNameNutKhoa="flex-1 rounded-full sm:flex-none"
           >
             <Button
               type="button"
               variant="primary"
               size="sm"
-              className="rounded-full"
+              className="flex-1 rounded-full sm:flex-none"
               onClick={moThemMoi}
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -447,7 +471,7 @@ function TrangThietBiCnttNoiDung() {
       </div>
 
       {/* 4 KPI Cards — nhấn để lọc nhanh */}
-      <div className="khong-in grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="khong-in grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
         <button
           type="button"
           onClick={() => setTinhTrang('')}
@@ -560,50 +584,20 @@ function TrangThietBiCnttNoiDung() {
       </div>
 
       {/* Thanh tìm kiếm & bộ lọc */}
-      <div className="khong-in mac-card p-3">
-        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
-          <div className="relative min-w-0 flex-1">
-            <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
-              aria-hidden="true"
-            />
-            <input
-              type="text"
-              inputMode="search"
-              enterKeyHint="search"
-              autoComplete="off"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              data-phim-tat-tim-kiem="true"
-              value={timKiemInput}
-              onChange={(e) => setTimKiemInput(e.target.value)}
-              onKeyDown={(e) =>
-                xuLyEscOTimKiem(e, timKiemInput, () => {
-                  setTimKiemInput('');
-                  setTimKiem('');
-                })
-              }
-              placeholder="Tìm thiết bị, model, hãng, ghi chú..."
-              aria-label="Tìm kiếm thiết bị Phòng CNTT"
-              className="h-9 w-full rounded-full bg-[var(--bg-control)] pl-9 pr-9 text-sm text-[var(--text-primary)] shadow-[var(--shadow-control)] placeholder:text-[var(--text-placeholder)] transition-[box-shadow,background-color] duration-200 ease-[var(--ease-apple)] hover:bg-[var(--bg-control-hover)] focus-visible:bg-[var(--bg-control-focus)] focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ring-focus)]"
-            />
-            {timKiemInput ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setTimKiemInput('');
-                  setTimKiem('');
-                }}
-                aria-label="Xóa từ khóa tìm kiếm"
-                className="absolute right-2 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-[var(--text-muted)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] hover:bg-[var(--bg-subtle-hover)] hover:text-[var(--text-primary)] active:scale-[0.94] after:absolute after:-inset-2 after:content-[''] md:after:hidden cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            ) : null}
-          </div>
+      <div className="khong-in mac-table-toolbar shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <MacSearchInput
+            value={timKiemInput}
+            onValueChange={setTimKiemInput}
+            onClear={() => {
+              setTimKiemInput('');
+              setTimKiem('');
+            }}
+            placeholder="Tìm thiết bị, model, hãng, ghi chú..."
+            aria-label="Tìm kiếm thiết bị Phòng CNTT"
+          />
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
             <MacSelect
               size="sm"
               value={nhomThietBi}
@@ -613,7 +607,7 @@ function TrangThietBiCnttNoiDung() {
               }}
               options={nhomOptions}
               ariaLabel="Lọc theo nhóm thiết bị"
-              className="w-full sm:w-auto sm:min-w-[168px]"
+              className="w-full sm:w-auto sm:min-w-[144px]"
             />
             <MacSelect
               size="sm"
@@ -624,7 +618,7 @@ function TrangThietBiCnttNoiDung() {
               }}
               options={TAN_SUAT_FILTER_OPTIONS}
               ariaLabel="Lọc theo tần suất sử dụng"
-              className="w-full sm:w-auto sm:min-w-[155px]"
+              className="w-full sm:w-auto sm:min-w-[144px]"
             />
             <MacSelect
               size="sm"
@@ -635,7 +629,7 @@ function TrangThietBiCnttNoiDung() {
               }}
               options={TINH_TRANG_OPTIONS}
               ariaLabel="Lọc theo tình trạng thiết bị"
-              className="w-full sm:w-auto sm:min-w-[168px]"
+              className="w-full sm:w-auto sm:min-w-[152px]"
             />
             {dangCoBoLoc ? (
               <Button
@@ -673,6 +667,7 @@ function TrangThietBiCnttNoiDung() {
         />
       ) : danhSach.length === 0 ? (
         <EmptyState
+          bieuTuong={HardDrive}
           tieuDe={dangCoBoLoc ? 'Không có thiết bị khớp bộ lọc' : 'Chưa có thiết bị nào'}
           moTa={
             dangCoBoLoc
@@ -695,9 +690,9 @@ function TrangThietBiCnttNoiDung() {
       ) : (
         <>
           {/* Bảng hiển thị trên Desktop & Tablet */}
-          <DataTableCard className="khong-in hidden md:block">
+          <DataTableCard className="khong-in hidden min-h-0 md:flex md:flex-1 md:flex-col lg:-mt-3.5">
             {dangCoBoLoc ? (
-              <div className="flex items-center justify-between border-b border-[var(--border)]/60 px-4 py-2 text-xs text-[var(--text-secondary)]">
+              <div className="flex shrink-0 items-center justify-between px-3.5 py-2 text-xs text-[var(--text-secondary)] sm:px-4 lg:px-6">
                 <span className="tabular-nums">
                   Tìm thấy{' '}
                   <strong className="font-semibold text-[var(--text-primary)]">
@@ -708,7 +703,7 @@ function TrangThietBiCnttNoiDung() {
               </div>
             ) : null}
 
-            <DataTableScroll className="max-h-[calc(100dvh-335px)]">
+            <DataTableScroll className="max-h-[calc(100dvh-285px)] min-h-0 flex-1 lg:max-h-none">
               <DataTable>
                 <DataTableHead>
                   <tr>
@@ -722,7 +717,7 @@ function TrangThietBiCnttNoiDung() {
                     <DataTableTh className="min-w-[124px] max-w-[168px] px-3">Phụ trách</DataTableTh>
                     <DataTableTh className="min-w-[140px]">Ghi chú</DataTableTh>
                     {coQuyenQuanLy ? (
-                      <DataTableTh className="md:sticky md:right-0 md:z-20 w-[88px] md:bg-[var(--bg-surface-elevated)] text-right md:shadow-[-1px_0_0_var(--border)]">
+                      <DataTableTh className="md:sticky md:right-0 md:z-20 w-[88px] md:bg-[var(--bg-table-head)] text-right">
                         Thao tác
                       </DataTableTh>
                     ) : null}
@@ -808,7 +803,7 @@ function TrangThietBiCnttNoiDung() {
                           )}
                         </DataTableTd>
                         {coQuyenQuanLy ? (
-                          <DataTableTd className="md:sticky md:right-0 md:z-[1] align-top md:bg-[var(--bg-surface)] text-right md:shadow-[-1px_0_0_var(--border)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:md:group-hover:bg-[var(--bg-surface-elevated)]">
+                          <DataTableTd className="md:sticky md:right-0 md:z-[1] align-top md:bg-[var(--bg-table,var(--bg-surface))] group-even:md:bg-[var(--bg-row-alt)] text-right transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:md:group-hover:bg-[var(--bg-row-hover)]">
                             <div className="inline-flex items-center justify-end gap-1">
                               <TableActionIconButton
                                 onClick={() => moChinhSua(item)}
@@ -834,10 +829,9 @@ function TrangThietBiCnttNoiDung() {
               </DataTable>
             </DataTableScroll>
             {tongTrang > 1 ? (
-              <DataTableFooter>
+              <DataTableFooter className="mt-auto shrink-0">
                 <span className="tabular-nums text-[var(--text-secondary)]">
-                  Trang {dinhDangSo(trangHienTai)} / {dinhDangSo(tongTrang)} · Tổng{' '}
-                  {dinhDangSo(danhSach.length)} thiết bị
+                  Trang {dinhDangSo(trangHienTai)} / {dinhDangSo(tongTrang)}
                 </span>
                 <div className="flex items-center gap-2">
                   <NavIconButton
@@ -1117,15 +1111,16 @@ function TrangThietBiCnttNoiDung() {
 
       {/* Dialog Xuất phiếu báo cáo định kỳ */}
       <Dialog open={moDialogXuat} onOpenChange={setMoDialogXuat}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
+        <DialogContent className="relative flex max-w-[420px] flex-col overflow-hidden p-0">
+          <DialogScrollEdge viTri="top" />
+          <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
             <DialogTitle>Xuất phiếu báo cáo</DialogTitle>
             <DialogDescription className="sr-only">
               Chọn kỳ báo cáo tháng và năm để xuất hoặc in phiếu tình trạng tài sản Phòng CNTT.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4">
+          <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-4 pt-[48px] [scroll-padding-top:56px] sm:px-4">
             <FormSection className="grid grid-cols-2 gap-3 space-y-0">
               <FormField nhan="Tháng">
                 <MacSelect
@@ -1151,7 +1146,7 @@ function TrangThietBiCnttNoiDung() {
               <Button
                 type="button"
                 variant="primary"
-                className="w-full justify-center"
+                className="w-full justify-center font-semibold shadow-[var(--shadow-glass)]"
                 dangTai={dangXuat === 'xlsx'}
                 disabled={dangXuat !== null}
                 onClick={() => {
@@ -1165,7 +1160,7 @@ function TrangThietBiCnttNoiDung() {
               <Button
                 type="button"
                 variant="outline"
-                className="w-full justify-center"
+                className="w-full justify-center font-semibold"
                 dangTai={dangXuat === 'csv'}
                 disabled={dangXuat !== null}
                 onClick={() => {
@@ -1178,8 +1173,8 @@ function TrangThietBiCnttNoiDung() {
 
               <Button
                 type="button"
-                variant="ghost"
-                className="w-full justify-center"
+                variant="outline"
+                className="w-full justify-center font-semibold"
                 disabled={dangXuat !== null}
                 onClick={xuLyInPhieu}
               >
@@ -1199,15 +1194,16 @@ function TrangThietBiCnttNoiDung() {
           setMoDialogNhap(nextOpen);
         }}
       >
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
+        <DialogContent className="relative flex max-w-[480px] flex-col overflow-hidden p-0">
+          <DialogScrollEdge viTri="top" className="h-[96px] sm:h-[82px]" />
+          <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2.5 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
             <DialogTitle>Nhập thiết bị CNTT</DialogTitle>
             <DialogDescription>
               Tệp .xlsx hoặc .csv theo mẫu phiếu báo cáo (tối đa 5 MB).
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4">
+          <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[84px] [scroll-padding-bottom:80px] [scroll-padding-top:88px] sm:px-4 sm:pt-[68px]">
             <FormSection className="space-y-3">
               <input
                 ref={fileInputRef}
@@ -1222,7 +1218,7 @@ function TrangThietBiCnttNoiDung() {
                 }}
               />
 
-              <div className="flex flex-col items-center justify-center gap-2 rounded-[var(--radius-6)] bg-[var(--bg-surface)] px-4 py-6 text-center">
+              <div className="flex flex-col items-center justify-center gap-2 rounded-[var(--radius-8)] bg-[var(--bg-control)] px-4 py-6 text-center">
                 <FileSpreadsheet
                   className="h-7 w-7 text-[var(--text-secondary)]"
                   aria-hidden="true"
@@ -1245,7 +1241,7 @@ function TrangThietBiCnttNoiDung() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="mt-1 rounded-full"
+                  className="mt-1 rounded-full font-semibold"
                   onClick={() => fileInputRef.current?.click()}
                 >
                   {tepNhap ? 'Đổi tệp khác' : 'Chọn tệp từ máy'}
@@ -1263,25 +1259,25 @@ function TrangThietBiCnttNoiDung() {
             </FormSection>
 
             {ketQuaNhap ? (
-              <div className="rounded-[var(--radius-8)] bg-[var(--success-soft)] p-3.5 text-xs space-y-2">
+              <div className="rounded-[var(--radius-12)] bg-[var(--success-soft)] p-4 text-xs space-y-2.5">
                 <div className="flex items-center gap-2 font-semibold text-[var(--success)]">
                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Hoàn tất xử lý {dinhDangSo(ketQuaNhap.tongDong)} dòng dữ liệu</span>
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
-                  <div className="rounded-[var(--radius-4)] bg-[var(--bg-surface)] py-1.5">
+                  <div className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] py-2">
                     <p className="text-[var(--text-muted)]">Tạo mới</p>
                     <p className="font-semibold text-[var(--text-primary)]">
                       {dinhDangSo(ketQuaNhap.daTaoMoi)}
                     </p>
                   </div>
-                  <div className="rounded-[var(--radius-4)] bg-[var(--bg-surface)] py-1.5">
+                  <div className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] py-2">
                     <p className="text-[var(--text-muted)]">Cập nhật</p>
                     <p className="font-semibold text-[var(--text-primary)]">
                       {dinhDangSo(ketQuaNhap.daCapNhat)}
                     </p>
                   </div>
-                  <div className="rounded-[var(--radius-4)] bg-[var(--bg-surface)] py-1.5">
+                  <div className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] py-2">
                     <p className="text-[var(--text-muted)]">Bỏ qua</p>
                     <p className="font-semibold text-[var(--text-primary)]">
                       {dinhDangSo(ketQuaNhap.boQua)}
@@ -1289,7 +1285,7 @@ function TrangThietBiCnttNoiDung() {
                   </div>
                 </div>
                 {ketQuaNhap.loi.length > 0 ? (
-                  <div className="mac-scroll-clean max-h-28 overflow-y-auto overscroll-contain rounded-[var(--radius-4)] bg-[var(--error-soft)] p-2 text-[var(--error)] space-y-1">
+                  <div className="mac-scroll-clean max-h-28 overflow-y-auto overscroll-contain rounded-[var(--radius-6)] bg-[var(--error-soft)] p-2.5 text-[var(--error)] space-y-1">
                     {ketQuaNhap.loi.map((l) => (
                       <p key={`${l.soDong}-${l.tenThietBi}`}>
                         Dòng {l.soDong} ({l.tenThietBi}): {l.lyDo}
@@ -1299,13 +1295,17 @@ function TrangThietBiCnttNoiDung() {
                 ) : null}
               </div>
             ) : null}
+          </div>
 
-            <FormActions>
+          <DialogScrollEdge viTri="bottom" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
+            <FormActions className="pointer-events-auto gap-2 pt-0">
               <Button
                 type="button"
                 variant="outline"
                 disabled={nhapFileMutation.isPending}
                 onClick={() => setMoDialogNhap(false)}
+                className="min-w-[80px] font-semibold"
               >
                 Đóng
               </Button>
@@ -1317,6 +1317,7 @@ function TrangThietBiCnttNoiDung() {
                   if (!tepNhap) return;
                   void nhapFileMutation.mutateAsync({ file: tepNhap, ghiDe: ghiDeTrungTen });
                 }}
+                className="min-w-[116px] font-semibold shadow-[var(--shadow-glass)]"
               >
                 Nhập dữ liệu
               </Button>

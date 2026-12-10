@@ -115,7 +115,7 @@ export function layDanhSachPhimTat(phimDieuKhien: string): NhomPhimTat[] {
         { phim: ['?'], moTa: 'Mở hoặc đóng bảng hướng dẫn phím tắt' },
         {
           phim: [phimDieuKhien, 'B'],
-          moTa: 'Thu gọn hoặc mở rộng thanh điều hướng (Desktop)',
+          moTa: 'Ẩn hoặc hiện thanh điều hướng (Desktop)',
           kieuKetNoi: 'to-hop',
         },
         {

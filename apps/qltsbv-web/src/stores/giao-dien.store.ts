@@ -3,7 +3,6 @@
 import { create } from 'zustand';
 
 export type MatDoBang = 'chat' | 'vua' | 'thoang';
-export type CheDoKinh = 'glass' | 'tinted';
 
 export interface BoLocDaLuu {
   id: string;
@@ -61,13 +60,10 @@ function ghiBoLocTuyChinh(danhSach: BoLocDaLuu[]) {
 interface GiaoDienState {
   sidebarThuGon: boolean;
   matDoBang: MatDoBang;
-  cheDoKinh: CheDoKinh;
   boLocDaLuu: BoLocDaLuu[];
   daNapBoLoc: boolean;
   toggleSidebar: () => void;
   setMatDoBang: (m: MatDoBang) => void;
-  setCheDoKinh: (c: CheDoKinh) => void;
-  toggleCheDoKinh: () => void;
   napBoLocTuBoNho: () => void;
   luuBoLoc: (item: BoLocDaLuu) => void;
   xoaBoLoc: (id: string) => void;
@@ -76,14 +72,10 @@ interface GiaoDienState {
 export const useGiaoDienStore = create<GiaoDienState>((set, get) => ({
   sidebarThuGon: false,
   matDoBang: 'chat',
-  cheDoKinh: 'glass',
   boLocDaLuu: BO_LOC_MAC_DINH,
   daNapBoLoc: false,
   toggleSidebar: () => set((s) => ({ sidebarThuGon: !s.sidebarThuGon })),
   setMatDoBang: (matDoBang) => set({ matDoBang }),
-  setCheDoKinh: (cheDoKinh) => set({ cheDoKinh }),
-  toggleCheDoKinh: () =>
-    set((s) => ({ cheDoKinh: s.cheDoKinh === 'glass' ? 'tinted' : 'glass' })),
   napBoLocTuBoNho: () => {
     if (get().daNapBoLoc || typeof window === 'undefined') return;
     try {
