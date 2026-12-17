@@ -9,20 +9,18 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Fragment, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
-  ArrowDownUp,
-  Boxes,
   ChevronRight,
   ChevronsDownUp,
+  Cube3D,
   ChevronsUpDown,
+  Filter,
   IconChimNen,
-  Layers,
   MapPin,
   Monitor,
   Plus,
-  Table2,
 } from '@/components/icons/qltsbv-icons';
 import {
   BaoVeTrang,
@@ -41,8 +39,8 @@ import {
   DataTable,
   DataTableBody,
   DataTableCard,
-  DataTableFooter,
   DataTableHead,
+  DataTablePagination,
   DataTableRow,
   DataTableScroll,
   DataTableTd,
@@ -55,6 +53,7 @@ import {
   DialogHeader,
   DialogScrollEdge,
   DialogTitle,
+  useDialogValue,
 } from '@/components/ui/dialog';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import {
@@ -66,9 +65,16 @@ import {
 import { Input } from '@/components/ui/input';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
-import { MacSegmentedControl } from '@/components/ui/segmented-control';
+import { PageHeader } from '@/components/ui/page-header';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import {
+  MacSegmentedControl,
+  lopChuyenTab,
+  useHuongChuyenTab,
+} from '@/components/ui/segmented-control';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { TableActionIconButton } from '@/components/ui/table-action-button';
+import { useDongBoUrlLacQuan } from '@/hooks/use-dong-bo-url-lac-quan';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { boGhiChuNgoac, dinhDangSo } from '@/lib/format';
@@ -104,9 +110,245 @@ interface ViTriChuanHoa extends ViTriRow {
   coMoHinh3D: boolean;
 }
 
+interface NhomTangViTri {
+  thuTu: number;
+  tenTang: string;
+  soKhoa: number;
+  soTaiSan: number;
+  danhSach: ViTriChuanHoa[];
+}
+
+const ViTriFloorMobileSection = memo(function ViTriFloorMobileSection({
+  group,
+  dangThu,
+  registerRow,
+  registerBody,
+  onToggle,
+  onXemThietBi,
+}: {
+  group: NhomTangViTri;
+  dangThu: boolean;
+  registerRow: (key: number, el: HTMLElement | null) => void;
+  registerBody: (key: number, el: HTMLElement | null) => void;
+  onToggle: (thuTu: number) => void;
+  onXemThietBi: (vt: ViTriChuanHoa) => void;
+}) {
+  return (
+    <section
+      ref={(el) => registerRow(group.thuTu, el)}
+      className="mac-card relative overflow-hidden"
+    >
+      <button
+        type="button"
+        aria-expanded={!dangThu}
+        onClick={() => onToggle(group.thuTu)}
+        className={cn(
+          'flex min-h-[46px] w-full items-center justify-between gap-2 bg-[var(--bg-inset)] px-3.5 py-2.5 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-inset-hover)] active:bg-[var(--bg-inset-hover)] cursor-pointer',
+          dangThu ? 'rounded-[var(--radius-12)]' : 'rounded-t-[var(--radius-12)]',
+        )}
+      >
+        <div className="flex items-center gap-2">
+          <ChevronRight
+            className={cn(
+              'h-4 w-4 text-[var(--text-primary)] transition-transform duration-[var(--duration-chevron)] ease-[var(--ease-telegram-sidebar)]',
+              !dangThu && 'rotate-90',
+            )}
+          />
+          <span className="text-sm font-semibold text-[var(--text-primary)]">{group.tenTang}</span>
+        </div>
+        <span className="shrink-0 whitespace-nowrap text-xs font-medium tabular-nums text-[var(--text-primary)]">
+          <span className="font-semibold text-[var(--text-primary)]">
+            {dinhDangSo(group.soTaiSan)} thiết bị
+          </span>
+          , {dinhDangSo(group.danhSach.length)} vị trí
+        </span>
+      </button>
+
+      <div
+        ref={(el) => registerBody(group.thuTu, el)}
+        aria-hidden={dangThu}
+        inert={dangThu}
+        className={cn(dangThu ? 'hidden' : 'relative', 'space-y-1 p-1.5')}
+      >
+        {group.danhSach.map((vt) => (
+          <div
+            key={vt.id}
+            className="space-y-2 rounded-[var(--radius-6)] p-3 even:bg-[var(--bg-row-alt)]"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <span className="font-mono text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                  {vt.maViTri}
+                </span>
+                <p className="mt-0.5 text-sm font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                  {vt.tenPhongHienThi}
+                </p>
+                {vt.tenViTriKhacPhong ? (
+                  <p className="text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                    {vt.tenViTriHienThi}
+                  </p>
+                ) : null}
+              </div>
+              <span
+                className={cn(
+                  'shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums',
+                  vt._count.taiSan > 0
+                    ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
+                    : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]',
+                )}
+              >
+                {vt._count.taiSan > 0 ? `${dinhDangSo(vt._count.taiSan)} máy` : 'Trống'}
+              </span>
+            </div>
+
+            <p className="text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]">
+              {vt.tenKhoaHienThi}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="rounded-full"
+                onClick={() => onXemThietBi(vt)}
+              >
+                <Monitor className="h-3.5 w-3.5" /> Xem thiết bị
+              </Button>
+              {vt.coMoHinh3D ? (
+                <Button asChild variant="outline" size="sm" className="rounded-full">
+                  <Link
+                    href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${vt.phongLamViec.khoaPhong.id}&phong=${vt.phongLamViec.id}`}
+                  >
+                    <Cube3D className="h-3.5 w-3.5" /> Xem 3D
+                  </Link>
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+});
+
+const ViTriFloorTableGroup = memo(function ViTriFloorTableGroup({
+  group,
+  dangThu,
+  onToggle,
+  onXemThietBi,
+}: {
+  group: NhomTangViTri;
+  dangThu: boolean;
+  onToggle: (thuTu: number) => void;
+  onXemThietBi: (vt: ViTriChuanHoa) => void;
+}) {
+  return (
+    <DataTableBody data-group-body="true">
+      <tr data-group-row="true" className="bg-[var(--bg-table-group)]">
+        <td colSpan={5} className="p-0">
+          <button
+            type="button"
+            aria-expanded={!dangThu}
+            onClick={() => onToggle(group.thuTu)}
+            className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left shadow-[inset_0_1px_0_var(--border)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-table-group-hover)] active:bg-[var(--bg-table-group-hover)] sm:px-4 lg:px-6 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+          >
+            <span className="inline-flex items-center gap-2">
+              <ChevronRight
+                className={cn(
+                  'h-3.5 w-3.5 text-[var(--text-primary)] transition-transform duration-[var(--duration-chevron)] ease-[var(--ease-telegram-sidebar)]',
+                  !dangThu && 'rotate-90',
+                )}
+              />
+              <span className="text-[13px] font-semibold text-[var(--text-primary)]">
+                {group.tenTang}
+              </span>
+            </span>
+            <span className="whitespace-nowrap text-xs font-medium tabular-nums text-[var(--text-primary)]">
+              <span className="font-semibold text-[var(--text-primary)]">
+                {dinhDangSo(group.soTaiSan)} thiết bị
+              </span>
+              , {dinhDangSo(group.soKhoa)} đơn vị, {dinhDangSo(group.danhSach.length)} vị trí
+            </span>
+          </button>
+        </td>
+      </tr>
+
+      {!dangThu
+        ? group.danhSach.map((vt) => (
+            <DataTableRow key={vt.id} className="mac-route-enter">
+              <DataTableTd className="max-w-[180px] font-mono text-xs font-semibold text-[var(--text-primary)]">
+                <span className="block truncate" title={vt.maViTri}>
+                  {vt.maViTri}
+                </span>
+              </DataTableTd>
+              <DataTableTd className="max-w-[280px]">
+                <div className="min-w-0">
+                  <p
+                    title={vt.tenPhongHienThi}
+                    className="line-clamp-2 text-[13px] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                  >
+                    {vt.tenPhongHienThi}
+                  </p>
+                  {vt.tenViTriKhacPhong ? (
+                    <p
+                      title={vt.tenViTriHienThi}
+                      className="mt-0.5 line-clamp-1 text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                    >
+                      {vt.tenViTriHienThi}
+                    </p>
+                  ) : null}
+                </div>
+              </DataTableTd>
+              <DataTableTd className="max-w-[220px] text-xs text-[var(--text-primary)]">
+                <p className="line-clamp-2 [overflow-wrap:anywhere]" title={vt.tenKhoaHienThi}>
+                  {vt.tenKhoaHienThi}
+                </p>
+              </DataTableTd>
+              <DataTableTd className="whitespace-nowrap text-right">
+                <button
+                  type="button"
+                  onClick={() => onXemThietBi(vt)}
+                  className={cn(
+                    'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums transition-opacity [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-85 cursor-pointer',
+                    vt._count.taiSan > 0
+                      ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
+                      : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]',
+                  )}
+                >
+                  {vt._count.taiSan > 0 ? `${dinhDangSo(vt._count.taiSan)} máy` : 'Trống'}
+                </button>
+              </DataTableTd>
+              <DataTableTd className="whitespace-nowrap text-right">
+                <div className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
+                  <TableActionIconButton
+                    onClick={() => onXemThietBi(vt)}
+                    nhan={`Xem thiết bị tại ${vt.tenPhongHienThi}`}
+                    tooltip="Xem thiết bị"
+                    tone="primary"
+                    icon={<Monitor className="h-4 w-4" aria-hidden="true" />}
+                  />
+                  {vt.coMoHinh3D ? (
+                    <TableActionIconButton
+                      href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${vt.phongLamViec.khoaPhong.id}&phong=${vt.phongLamViec.id}`}
+                      nhan={`Xem ${vt.tenPhongHienThi} trên mô hình 3D`}
+                      tooltip="Xem trên mô hình 3D"
+                      tone="neutral"
+                      icon={<Cube3D className="h-4 w-4" aria-hidden="true" />}
+                    />
+                  ) : null}
+                </div>
+              </DataTableTd>
+            </DataTableRow>
+          ))
+        : null}
+    </DataTableBody>
+  );
+});
+
 type CheDoXemViTri = 'theo-tang' | 'bang';
+const THU_TU_CHE_DO_VI_TRI: readonly CheDoXemViTri[] = ['theo-tang', 'bang'];
 type LocThietBi = '' | 'co-thiet-bi' | 'trong';
-type CotSapXep = 'tang' | 'maViTri' | 'tenPhong' | 'khoaPhong' | 'soTaiSan';
 
 function boDauTiengViet(str: string): string {
   return str
@@ -138,7 +380,10 @@ function ViTriNoiDung() {
   const coQuyenQuanLy = coQuyen(MA_QUYEN.KHOA_PHONG_QUAN_LY);
   const coQuyenXemMay = coQuyen(MA_QUYEN.MAY_TINH_XEM);
 
-  const cheDo: CheDoXemViTri = searchParams.get('cheDo') === 'bang' ? 'bang' : 'theo-tang';
+  const cheDoTuUrl: CheDoXemViTri = searchParams.get('cheDo') === 'bang' ? 'bang' : 'theo-tang';
+  const [cheDoLocal, setCheDoLocal] = useDongBoUrlLacQuan<CheDoXemViTri>(cheDoTuUrl);
+  const cheDo: CheDoXemViTri = cheDoLocal;
+  const huongCheDo = useHuongChuyenTab(cheDo, THU_TU_CHE_DO_VI_TRI);
   const urlTuKhoa = searchParams.get('tuKhoa') ?? '';
   const khoaPhongId = searchParams.get('khoaPhongId') ?? '';
   const locThietBiRaw = searchParams.get('tinhTrang');
@@ -152,8 +397,6 @@ function ViTriNoiDung() {
     setPrevUrlTuKhoa(urlTuKhoa);
     setTuKhoa(urlTuKhoa);
   }
-  const [cotSapXep, setCotSapXep] = useState<CotSapXep>('tang');
-  const [huongSapXep, setHuongSapXep] = useState<'asc' | 'desc'>('asc');
   const [tangThuGon, setTangThuGon] = useState<Record<number, boolean>>({});
 
   const taoUrlViTri = useCallback(
@@ -205,6 +448,7 @@ function ViTriNoiDung() {
 
   // Hộp thêm phòng / vị trí mới
   const [moThem, setMoThem] = useState(false);
+  const [moLocMobile, setMoLocMobile] = useState(false);
   const [khoaThemId, setKhoaThemId] = useState('');
   const [maPhongMoi, setMaPhongMoi] = useState('');
   const [tenPhongMoi, setTenPhongMoi] = useState('');
@@ -222,6 +466,7 @@ function ViTriNoiDung() {
   const query = useQuery<ViTriRow[]>({
     queryKey: ['vi-tri', 'list'],
     queryFn: () => goiApi<ViTriRow[]>('/vi-tri'),
+    staleTime: 30_000,
   });
 
   const khoaPhongQuery = useQuery<KhoaPhongNode[]>({
@@ -311,6 +556,7 @@ function ViTriNoiDung() {
     () => (viTriParam ? danhSachChuanHoa.find((vt) => vt.id === viTriParam) ?? null : null),
     [danhSachChuanHoa, viTriParam],
   );
+  const viTriHienThi = useDialogValue(viTriDangXem, Boolean(viTriDangXem));
 
   const moHopThoaiViTri = useCallback(
     (vt: ViTriChuanHoa) => {
@@ -348,7 +594,7 @@ function ViTriNoiDung() {
 
   const danhSachDaLoc = useMemo(() => {
     const q = boDauTiengViet(tuKhoa.trim());
-    const filtered = danhSachChuanHoa.filter((vt) => {
+    return danhSachChuanHoa.filter((vt) => {
       if (khoaPhongId && vt.phongLamViec.khoaPhong.id !== khoaPhongId) return false;
       if (locThietBi === 'co-thiet-bi' && vt._count.taiSan === 0) return false;
       if (locThietBi === 'trong' && vt._count.taiSan > 0) return false;
@@ -360,28 +606,7 @@ function ViTriNoiDung() {
       }
       return true;
     });
-
-    if (cheDo === 'theo-tang') return filtered;
-
-    const dir = huongSapXep === 'asc' ? 1 : -1;
-    return [...filtered].sort((a, b) => {
-      if (cotSapXep === 'tang') {
-        if (a.thuTuTang !== b.thuTuTang) return (a.thuTuTang - b.thuTuTang) * dir;
-        return a.phongLamViec.tenPhong.localeCompare(b.phongLamViec.tenPhong, 'vi');
-      }
-      if (cotSapXep === 'maViTri') return a.maViTri.localeCompare(b.maViTri, 'vi') * dir;
-      if (cotSapXep === 'tenPhong')
-        return a.phongLamViec.tenPhong.localeCompare(b.phongLamViec.tenPhong, 'vi') * dir;
-      if (cotSapXep === 'khoaPhong')
-        return (
-          a.phongLamViec.khoaPhong.tenKhoaPhong.localeCompare(
-            b.phongLamViec.khoaPhong.tenKhoaPhong,
-            'vi',
-          ) * dir
-        );
-      return (a._count.taiSan - b._count.taiSan) * dir;
-    });
-  }, [danhSachChuanHoa, tuKhoa, khoaPhongId, locThietBi, cheDo, cotSapXep, huongSapXep]);
+  }, [danhSachChuanHoa, tuKhoa, khoaPhongId, locThietBi]);
 
   const [trang, setTrang] = useState(1);
   const [kichThuocTrang, setKichThuocTrang] = useState(25);
@@ -433,16 +658,6 @@ function ViTriNoiDung() {
   }, [danhSachHienThi]);
 
   const dangCoBoLoc = Boolean(tuKhoa.trim() || khoaPhongId || locThietBi);
-
-  function doiSapXep(cot: CotSapXep) {
-    setTrang(1);
-    if (cotSapXep === cot) {
-      setHuongSapXep((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setCotSapXep(cot);
-      setHuongSapXep(cot === 'soTaiSan' ? 'desc' : 'asc');
-    }
-  }
 
   function datLaiBoLoc() {
     setTuKhoa('');
@@ -509,6 +724,10 @@ function ViTriNoiDung() {
     exitingPaddingBottomPx: 6,
   });
 
+  const xuLyToggleTang = useCallback((thuTu: number) => {
+    setTangThuGon((prev) => ({ ...prev, [thuTu]: !prev[thuTu] }));
+  }, []);
+
   function chuyenMoThuTatCaTang() {
     if (tatCaTangDangMo) {
       const next: Record<number, boolean> = {};
@@ -521,56 +740,55 @@ function ViTriNoiDung() {
 
   return (
     <div className="flex flex-col gap-3.5 md:h-[calc(100dvh-96px)] lg:h-[calc(100dvh-84px)] md:min-h-[480px]">
-      {/* Tiêu đề & chuyển chế độ */}
-      <div className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Vị trí</h1>
-
-        <div className="flex max-w-full flex-wrap items-center gap-2">
-          <MacSegmentedControl
-            nhanAria="Chế độ xem danh sách vị trí"
-            giaTri={cheDo}
-            onChange={(next) => {
-              setTrang(1);
-              thayTheUrlAnToan(router, taoUrlViTri({ cheDo: next }));
-            }}
-            danhSach={[
-              {
-                giaTri: 'theo-tang',
-                nhan: 'Theo tầng',
-                icon: <Layers className="h-3.5 w-3.5 shrink-0" />,
-              },
-              {
-                giaTri: 'bang',
-                nhan: 'Danh sách',
-                icon: <Table2 className="h-3.5 w-3.5 shrink-0" />,
-              },
-            ]}
-          />
-
-          <ChucNangTheoQuyen
-            quyen={MA_QUYEN.KHOA_PHONG_QUAN_LY}
-            tenChucNang="Thêm vị trí / phòng làm việc mới"
-            nhanKhiKhoa="Thêm vị trí"
-            classNameNutKhoa="rounded-full"
-          >
-            <Button
-              type="button"
-              size="sm"
-              className="rounded-full"
-              onClick={() => {
-                setLoiForm({});
-                setMoThem(true);
+      {/* Tiêu đề & chuyển chế độ — 1 hàng gọn trên mobile */}
+      <PageHeader
+        title="Vị trí"
+        className="gap-2 sm:gap-3"
+        actionsClassName="w-auto shrink-0 max-w-full"
+        actions={
+          <>
+            <MacSegmentedControl
+              className="hidden sm:inline-flex"
+              nhanAria="Chế độ xem danh sách vị trí"
+              giaTri={cheDo}
+              onChange={(next) => {
+                setCheDoLocal(next);
+                setTrang(1);
+                thayTheUrlAnToan(router, taoUrlViTri({ cheDo: next }));
               }}
-            >
-              <Plus className="h-4 w-4" /> Thêm vị trí
-            </Button>
-          </ChucNangTheoQuyen>
-        </div>
-      </div>
+              danhSach={[
+                { giaTri: 'theo-tang', nhan: 'Tầng' },
+                { giaTri: 'bang', nhan: 'Danh sách' },
+              ]}
+            />
 
-      {/* Thanh tìm kiếm & lọc theo khoa / thiết bị */}
+            <ChucNangTheoQuyen
+              quyen={MA_QUYEN.KHOA_PHONG_QUAN_LY}
+              tenChucNang="Thêm vị trí / phòng làm việc mới"
+              nhanKhiKhoa="Thêm vị trí"
+              classNameNutKhoa="rounded-full shrink-0"
+            >
+              <Button
+                type="button"
+                size="sm"
+                className="rounded-full shrink-0"
+                onClick={() => {
+                  setLoiForm({});
+                  setMoThem(true);
+                }}
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="sm:hidden">Thêm</span>
+                <span className="hidden sm:inline">Thêm vị trí</span>
+              </Button>
+            </ChucNangTheoQuyen>
+          </>
+        }
+      />
+
+      {/* Thanh tìm kiếm & lọc theo khoa / thiết bị — 1 hàng gọn trên mobile */}
       <div className="mac-table-toolbar shrink-0">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 sm:flex-wrap sm:justify-between">
           <MacSearchInput
             value={tuKhoa}
             onValueChange={(nextVal) => {
@@ -581,11 +799,113 @@ function ViTriNoiDung() {
               setTuKhoa('');
               setTrang(1);
             }}
+            className="min-w-0 flex-1 sm:flex-none sm:w-[280px]"
             placeholder="Tìm mã, tên phòng, khoa phòng..."
             aria-label="Tìm kiếm vị trí theo mã, tên phòng hoặc khoa phòng"
           />
 
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+          {/* Mobile: gom lọc khoa/tình trạng/chế độ xem vào 1 Popover gọn */}
+          <div className="shrink-0 sm:hidden">
+            {(() => {
+              const soLocMobile = [khoaPhongId, locThietBi].filter(Boolean).length;
+              return (
+                <Popover open={moLocMobile} onOpenChange={setMoLocMobile}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      variant={moLocMobile || soLocMobile > 0 ? 'secondary' : 'outline'}
+                      size="sm"
+                      aria-label={soLocMobile > 0 ? `Bộ lọc (${soLocMobile} đang bật)` : 'Bộ lọc'}
+                      className={cn(soLocMobile > 0 ? 'px-3' : 'w-10 px-0')}
+                    >
+                      <Filter filled={moLocMobile || soLocMobile > 0} className="h-4 w-4" aria-hidden="true" />
+                      {soLocMobile > 0 ? (
+                        <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--primary)] px-1 font-mono text-xs font-semibold leading-none text-[var(--text-on-primary)] tabular-nums">
+                          {soLocMobile}
+                        </span>
+                      ) : null}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    align="end"
+                    collisionPadding={16}
+                    className="z-[75] w-[min(340px,calc(100vw-24px))] space-y-3 p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                        Bộ lọc
+                      </span>
+                      {dangCoBoLoc ? (
+                        <button
+                          type="button"
+                          onClick={datLaiBoLoc}
+                          className="text-xs font-medium text-[var(--primary)] cursor-pointer"
+                        >
+                          Đặt lại
+                        </button>
+                      ) : null}
+                    </div>
+                    <MacSegmentedControl
+                      nhanAria="Chế độ xem danh sách vị trí"
+                      giaTri={cheDo}
+                      onChange={(next) => {
+                        setCheDoLocal(next);
+                        setTrang(1);
+                        thayTheUrlAnToan(router, taoUrlViTri({ cheDo: next }));
+                      }}
+                      size="sm"
+                      fullWidth
+                      danhSach={[
+                        { giaTri: 'theo-tang', nhan: 'Theo tầng' },
+                        { giaTri: 'bang', nhan: 'Danh sách' },
+                      ]}
+                    />
+                    <div className="space-y-2.5">
+                      <MacSelect
+                        size="md"
+                        align="end"
+                        ariaLabel="Lọc theo khoa phòng"
+                        value={khoaPhongId}
+                        onChange={(next) => {
+                          setTrang(1);
+                          thayTheUrlAnToan(router, taoUrlViTri({ khoaPhongId: next }));
+                        }}
+                        searchPlaceholder="Tìm khoa phòng..."
+                        className="w-full"
+                        options={[
+                          { value: '', label: 'Tất cả khoa phòng' },
+                          ...tuyChonKhoaPhong.map((kp) => ({
+                            value: kp.id,
+                            label: kp.ten,
+                            meta: `${dinhDangSo(kp.soViTri)} vị trí`,
+                          })),
+                        ]}
+                      />
+                      <MacSelect
+                        size="md"
+                        align="end"
+                        ariaLabel="Lọc theo tình trạng thiết bị"
+                        value={locThietBi}
+                        onChange={(v) => {
+                          setTrang(1);
+                          thayTheUrlAnToan(router, taoUrlViTri({ locThietBi: v as LocThietBi }));
+                        }}
+                        searchable={false}
+                        className="w-full"
+                        options={[
+                          { value: '', label: 'Mọi tình trạng' },
+                          { value: 'co-thiet-bi', label: 'Có thiết bị' },
+                          { value: 'trong', label: 'Chưa có thiết bị' },
+                        ]}
+                      />
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              );
+            })()}
+          </div>
+
+          <div className="hidden sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
             <MacSelect
               size="sm"
               align="end"
@@ -596,13 +916,13 @@ function ViTriNoiDung() {
                 thayTheUrlAnToan(router, taoUrlViTri({ khoaPhongId: next }));
               }}
               searchPlaceholder="Tìm khoa phòng..."
-              className="w-full sm:w-auto sm:min-w-[190px]"
+              className="w-full sm:w-auto sm:max-w-[240px]"
               options={[
                 { value: '', label: 'Tất cả khoa phòng' },
                 ...tuyChonKhoaPhong.map((kp) => ({
                   value: kp.id,
                   label: kp.ten,
-                  meta: `${kp.soViTri} vị trí`,
+                  meta: `${dinhDangSo(kp.soViTri)} vị trí`,
                 })),
               ]}
             />
@@ -633,7 +953,7 @@ function ViTriNoiDung() {
                 aria-label={tatCaTangDangMo ? 'Thu gọn tất cả tầng' : 'Mở tất cả tầng'}
                 title={tatCaTangDangMo ? 'Thu gọn tất cả tầng' : 'Mở tất cả tầng'}
                 onClick={chuyenMoThuTatCaTang}
-                className="mac-btn-glass-press hidden h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--bg-control)] text-[var(--text-secondary)] shadow-[var(--shadow-control)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] disabled:pointer-events-none disabled:opacity-40 cursor-pointer md:inline-flex focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                className="mac-btn-glass-press hidden h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[var(--bg-control)] text-[var(--text-primary)] shadow-[var(--shadow-control)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] disabled:pointer-events-none disabled:opacity-40 cursor-pointer md:inline-flex focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
               >
                 {tatCaTangDangMo ? (
                   <ChevronsDownUp className="h-4 w-4" />
@@ -658,7 +978,15 @@ function ViTriNoiDung() {
         </div>
       </div>
 
-      {/* Khu vực nội dung chính */}
+      {/* Khu vực nội dung chính (không đặt overflow-x-clip ở đây để bảng .mac-table-full liền sát 2 mép khung chính) */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div
+        key={cheDo}
+        className={cn(
+          'flex min-h-0 min-w-0 flex-1 flex-col',
+          lopChuyenTab(huongCheDo, { boFadeBanDau: true }),
+        )}
+      >
       {query.isLoading ? (
         <Skeleton className="h-72 w-full" />
       ) : query.isError ? (
@@ -690,115 +1018,17 @@ function ViTriNoiDung() {
             ref={(el) => accordionMobile.setListRef(el)}
             className="relative space-y-3 md:hidden"
           >
-            {nhomTheoTang.map((group) => {
-              const dangThu = Boolean(tangThuGon[group.thuTu]);
-              return (
-                <section
-                  key={group.thuTu}
-                  ref={(el) => accordionMobile.registerRow(group.thuTu, el)}
-                  className="mac-card relative overflow-hidden"
-                >
-                  <button
-                    type="button"
-                    aria-expanded={!dangThu}
-                    onClick={() =>
-                      setTangThuGon((prev) => ({ ...prev, [group.thuTu]: !prev[group.thuTu] }))
-                    }
-                    className={cn(
-                      'flex min-h-[46px] w-full items-center justify-between gap-2 bg-[var(--bg-inset)] px-3.5 py-2.5 text-left transition-colors duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-inset-hover)] active:bg-[var(--bg-inset-hover)] cursor-pointer',
-                      dangThu ? 'rounded-[var(--radius-12)]' : 'rounded-t-[var(--radius-12)]',
-                    )}
-                  >
-                    <div className="flex items-center gap-2">
-                      <ChevronRight
-                        className={cn(
-                          'h-4 w-4 text-[var(--text-muted)] transition-transform duration-[220ms] ease-[var(--ease-drawer)]',
-                          !dangThu && 'rotate-90 text-[var(--text-primary)]',
-                        )}
-                      />
-                      <span className="text-sm font-semibold text-[var(--text-primary)]">
-                        {group.tenTang}
-                      </span>
-                    </div>
-                    <span className="shrink-0 whitespace-nowrap text-xs font-medium tabular-nums text-[var(--text-secondary)]">
-                      {dinhDangSo(group.danhSach.length)} vị trí · {dinhDangSo(group.soTaiSan)} máy
-                    </span>
-                  </button>
-
-                  <div
-                    ref={(el) => accordionMobile.registerBody(group.thuTu, el)}
-                    aria-hidden={dangThu}
-                    inert={dangThu}
-                    className={cn(dangThu ? 'hidden' : 'relative', 'space-y-1 p-1.5')}
-                  >
-                    {group.danhSach.map((vt) => (
-                      <div
-                        key={vt.id}
-                        className="space-y-2 rounded-[var(--radius-6)] p-3 even:bg-[var(--bg-row-alt)]"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <span className="font-mono text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                              {vt.maViTri}
-                            </span>
-                            <p className="mt-0.5 text-sm font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                              {vt.tenPhongHienThi}
-                            </p>
-                            {vt.tenViTriKhacPhong ? (
-                              <p className="text-xs text-[var(--text-muted)] [overflow-wrap:anywhere]">
-                                Vị trí: {vt.tenViTriHienThi}
-                              </p>
-                            ) : null}
-                          </div>
-                          <span
-                            className={cn(
-                              'shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums',
-                              vt._count.taiSan > 0
-                                ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
-                                : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]',
-                            )}
-                          >
-                            {vt._count.taiSan > 0
-                              ? `${dinhDangSo(vt._count.taiSan)} máy`
-                              : 'Trống'}
-                          </span>
-                        </div>
-
-                        <p className="text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]">
-                          {vt.tenKhoaHienThi}
-                        </p>
-
-                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="sm"
-                            className="rounded-full"
-                            onClick={() => moHopThoaiViTri(vt)}
-                          >
-                            <Monitor className="h-3.5 w-3.5" /> Xem thiết bị
-                          </Button>
-                          {vt.coMoHinh3D ? (
-                            <Button
-                              asChild
-                              variant="outline"
-                              size="sm"
-                              className="rounded-full"
-                            >
-                              <Link
-                                href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${vt.phongLamViec.khoaPhong.id}&phong=${vt.phongLamViec.id}`}
-                              >
-                                <Boxes className="h-3.5 w-3.5" /> Xem 3D
-                              </Link>
-                            </Button>
-                          ) : null}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              );
-            })}
+            {nhomTheoTang.map((group) => (
+              <ViTriFloorMobileSection
+                key={group.thuTu}
+                group={group}
+                dangThu={Boolean(tangThuGon[group.thuTu])}
+                registerRow={accordionMobile.registerRow}
+                registerBody={accordionMobile.registerBody}
+                onToggle={xuLyToggleTang}
+                onXemThietBi={moHopThoaiViTri}
+              />
+            ))}
           </div>
 
           {/* Giao diện bảng quản lý trên Tablet & Desktop (>= md) — neo phân trang sát chân khung */}
@@ -807,369 +1037,161 @@ function ViTriNoiDung() {
               <DataTable>
                 <DataTableHead>
                   <tr>
-                    <DataTableTh className="w-[162px]">
-                      {cheDo === 'bang' ? (
-                        <button
-                          type="button"
-                          onClick={() => doiSapXep('maViTri')}
-                          className="inline-flex items-center gap-1 transition-[color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] active:scale-[0.97] cursor-pointer"
-                        >
-                          Mã vị trí <ArrowDownUp className="h-3 w-3 opacity-60" />
-                        </button>
-                      ) : (
-                        'Mã vị trí'
-                      )}
-                    </DataTableTh>
-                    <DataTableTh>
-                      {cheDo === 'bang' ? (
-                        <button
-                          type="button"
-                          onClick={() => doiSapXep('tenPhong')}
-                          className="inline-flex items-center gap-1 transition-[color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] active:scale-[0.97] cursor-pointer"
-                        >
-                          Phòng / Vị trí <ArrowDownUp className="h-3 w-3 opacity-60" />
-                        </button>
-                      ) : (
-                        'Phòng / Vị trí'
-                      )}
-                    </DataTableTh>
+                    <DataTableTh className="w-[162px]">Mã vị trí</DataTableTh>
+                    <DataTableTh>Phòng / Vị trí</DataTableTh>
                     {cheDo === 'bang' ? (
-                      <DataTableTh className="w-[144px]">
-                        <button
-                          type="button"
-                          onClick={() => doiSapXep('tang')}
-                          className="inline-flex items-center gap-1 transition-[color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] active:scale-[0.97] cursor-pointer"
-                        >
-                          Tầng <ArrowDownUp className="h-3 w-3 opacity-60" />
-                        </button>
-                      </DataTableTh>
+                      <DataTableTh className="w-[144px]">Tầng</DataTableTh>
                     ) : null}
-                    <DataTableTh>
-                      {cheDo === 'bang' ? (
-                        <button
-                          type="button"
-                          onClick={() => doiSapXep('khoaPhong')}
-                          className="inline-flex items-center gap-1 transition-[color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] active:scale-[0.97] cursor-pointer"
-                        >
-                          Khoa phòng <ArrowDownUp className="h-3 w-3 opacity-60" />
-                        </button>
-                      ) : (
-                        'Khoa phòng'
-                      )}
-                    </DataTableTh>
-                    <DataTableTh className="w-[104px] text-right">
-                      {cheDo === 'bang' ? (
-                        <button
-                          type="button"
-                          onClick={() => doiSapXep('soTaiSan')}
-                          className="inline-flex items-center gap-1 transition-[color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] active:scale-[0.97] cursor-pointer"
-                        >
-                          Thiết bị <ArrowDownUp className="h-3 w-3 opacity-60" />
-                        </button>
-                      ) : (
-                        'Thiết bị'
-                      )}
-                    </DataTableTh>
+                    <DataTableTh>Khoa phòng</DataTableTh>
+                    <DataTableTh className="w-[104px] text-right">Thiết bị</DataTableTh>
                     <DataTableTh className="w-[100px] text-right">Thao tác</DataTableTh>
                   </tr>
                 </DataTableHead>
 
-                <DataTableBody>
-                  {cheDo === 'theo-tang'
-                    ? nhomTheoTang.map((group) => {
-                        const dangThu = Boolean(tangThuGon[group.thuTu]);
-                        return (
-                          <Fragment key={group.thuTu}>
-                            <tr
-                              data-group-row="true"
-                              className={cn(
-                                !dangThu
-                                  ? 'bg-[var(--bg-surface)]'
-                                  : 'bg-[var(--bg-canvas)]',
-                              )}
+                {cheDo === 'theo-tang' ? (
+                  nhomTheoTang.map((group) => (
+                    <ViTriFloorTableGroup
+                      key={group.thuTu}
+                      group={group}
+                      dangThu={Boolean(tangThuGon[group.thuTu])}
+                      onToggle={xuLyToggleTang}
+                      onXemThietBi={moHopThoaiViTri}
+                    />
+                  ))
+                ) : (
+                  <DataTableBody>
+                    {danhSachHienThi.map((vt) => (
+                      <DataTableRow key={vt.id}>
+                        <DataTableTd className="max-w-[180px] font-mono text-xs font-semibold text-[var(--text-primary)]">
+                          <span className="block truncate" title={vt.maViTri}>
+                            {vt.maViTri}
+                          </span>
+                        </DataTableTd>
+                        <DataTableTd className="max-w-[280px]">
+                          <div className="min-w-0">
+                            <p
+                              title={vt.tenPhongHienThi}
+                              className="line-clamp-2 text-[13px] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
                             >
-                              <td colSpan={5} className="p-0">
-                                <button
-                                  type="button"
-                                  aria-expanded={!dangThu}
-                                  onClick={() =>
-                                    setTangThuGon((prev) => ({
-                                      ...prev,
-                                      [group.thuTu]: !prev[group.thuTu],
-                                    }))
-                                  }
-                                  className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-row-hover)] active:bg-[var(--bg-row-hover)] sm:px-4 lg:px-6 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
-                                >
-                                  <span className="inline-flex items-center gap-2">
-                                    <ChevronRight
-                                      className={cn(
-                                        'h-3.5 w-3.5 text-[var(--text-muted)] transition-transform duration-[220ms] ease-[var(--ease-drawer)]',
-                                        !dangThu && 'rotate-90 text-[var(--text-primary)]',
-                                      )}
-                                    />
-                                    <span className="text-[13px] font-semibold text-[var(--text-primary)]">
-                                      {group.tenTang}
-                                    </span>
-                                  </span>
-                                  <span className="whitespace-nowrap text-xs font-medium tabular-nums text-[var(--text-secondary)]">
-                                    {dinhDangSo(group.soKhoa)} đơn vị · {dinhDangSo(group.danhSach.length)} vị trí ·{' '}
-                                    <span className="font-semibold text-[var(--text-primary)]">
-                                      {dinhDangSo(group.soTaiSan)} thiết bị
-                                    </span>
-                                  </span>
-                                </button>
-                              </td>
-                            </tr>
-
-                            {!dangThu
-                              ? group.danhSach.map((vt) => (
-                                  <DataTableRow key={vt.id}>
-                                    <DataTableTd className="max-w-[180px] font-mono text-xs font-semibold text-[var(--text-primary)]">
-                                      <span className="block truncate" title={vt.maViTri}>
-                                        {vt.maViTri}
-                                      </span>
-                                    </DataTableTd>
-                                    <DataTableTd className="max-w-[280px]">
-                                      <div className="flex items-start gap-2">
-                                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-                                        <div className="min-w-0">
-                                          <p
-                                            title={vt.tenPhongHienThi}
-                                            className="line-clamp-2 text-[13px] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
-                                          >
-                                            {vt.tenPhongHienThi}
-                                          </p>
-                                          {vt.tenViTriKhacPhong ? (
-                                            <p
-                                              title={vt.tenViTriHienThi}
-                                              className="mt-0.5 line-clamp-1 text-xs text-[var(--text-muted)] [overflow-wrap:anywhere]"
-                                            >
-                                              Vị trí: {vt.tenViTriHienThi}
-                                            </p>
-                                          ) : null}
-                                        </div>
-                                      </div>
-                                    </DataTableTd>
-                                    <DataTableTd className="max-w-[220px] text-xs text-[var(--text-secondary)]">
-                                      <p className="line-clamp-2 [overflow-wrap:anywhere]" title={vt.tenKhoaHienThi}>
-                                        {vt.tenKhoaHienThi}
-                                      </p>
-                                    </DataTableTd>
-                                    <DataTableTd className="whitespace-nowrap text-right">
-                                      <button
-                                        type="button"
-                                        onClick={() => moHopThoaiViTri(vt)}
-                                        className={cn(
-                                          'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums transition-opacity [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-85 cursor-pointer',
-                                          vt._count.taiSan > 0
-                                            ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
-                                            : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]',
-                                        )}
-                                      >
-                                        {vt._count.taiSan > 0
-                                          ? `${dinhDangSo(vt._count.taiSan)} máy`
-                                          : 'Trống'}
-                                      </button>
-                                    </DataTableTd>
-                                    <DataTableTd className="whitespace-nowrap text-right">
-                                      <div className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
-                                        <TableActionIconButton
-                                          onClick={() => moHopThoaiViTri(vt)}
-                                          nhan={`Xem thiết bị tại ${vt.tenPhongHienThi}`}
-                                          tooltip="Xem thiết bị"
-                                          tone="primary"
-                                          icon={<Monitor className="h-4 w-4" aria-hidden="true" />}
-                                        />
-                                        {vt.coMoHinh3D ? (
-                                          <TableActionIconButton
-                                            href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${vt.phongLamViec.khoaPhong.id}&phong=${vt.phongLamViec.id}`}
-                                            nhan={`Xem ${vt.tenPhongHienThi} trên mô hình 3D`}
-                                            tooltip="Xem trên mô hình 3D"
-                                            tone="neutral"
-                                            icon={<Boxes className="h-4 w-4" aria-hidden="true" />}
-                                          />
-                                        ) : null}
-                                      </div>
-                                    </DataTableTd>
-                                  </DataTableRow>
-                                ))
-                              : null}
-                          </Fragment>
-                        );
-                      })
-                    : danhSachHienThi.map((vt) => (
-                        <DataTableRow key={vt.id}>
-                          <DataTableTd className="max-w-[180px] font-mono text-xs font-semibold text-[var(--text-primary)]">
-                            <span className="block truncate" title={vt.maViTri}>
-                              {vt.maViTri}
-                            </span>
-                          </DataTableTd>
-                          <DataTableTd className="max-w-[280px]">
-                            <div className="flex items-start gap-2">
-                              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-                              <div className="min-w-0">
-                                <p
-                                  title={vt.tenPhongHienThi}
-                                  className="line-clamp-2 text-[13px] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
-                                >
-                                  {vt.tenPhongHienThi}
-                                </p>
-                                {vt.tenViTriKhacPhong ? (
-                                  <p
-                                    title={vt.tenViTriHienThi}
-                                    className="mt-0.5 line-clamp-1 text-xs text-[var(--text-muted)] [overflow-wrap:anywhere]"
-                                  >
-                                    Vị trí: {vt.tenViTriHienThi}
-                                  </p>
-                                ) : null}
-                              </div>
-                            </div>
-                          </DataTableTd>
-                          <DataTableTd className="whitespace-nowrap">
-                            <span
-                              title={vt.tenTang}
-                              className="inline-flex whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]"
-                            >
-                              {vt.tenTang}
-                            </span>
-                          </DataTableTd>
-                          <DataTableTd className="max-w-[220px] text-xs text-[var(--text-secondary)]">
-                            <p className="line-clamp-2 [overflow-wrap:anywhere]" title={vt.tenKhoaHienThi}>
-                              {vt.tenKhoaHienThi}
+                              {vt.tenPhongHienThi}
                             </p>
-                          </DataTableTd>
-                          <DataTableTd className="whitespace-nowrap text-right">
-                            <button
-                              type="button"
+                            {vt.tenViTriKhacPhong ? (
+                              <p
+                                title={vt.tenViTriHienThi}
+                                className="mt-0.5 line-clamp-1 text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                              >
+                                {vt.tenViTriHienThi}
+                              </p>
+                            ) : null}
+                          </div>
+                        </DataTableTd>
+                        <DataTableTd className="whitespace-nowrap">
+                          <span
+                            title={vt.tenTang}
+                            className="inline-flex whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]"
+                          >
+                            {vt.tenTang}
+                          </span>
+                        </DataTableTd>
+                        <DataTableTd className="max-w-[220px] text-xs text-[var(--text-primary)]">
+                          <p className="line-clamp-2 [overflow-wrap:anywhere]" title={vt.tenKhoaHienThi}>
+                            {vt.tenKhoaHienThi}
+                          </p>
+                        </DataTableTd>
+                        <DataTableTd className="whitespace-nowrap text-right">
+                          <button
+                            type="button"
+                            onClick={() => moHopThoaiViTri(vt)}
+                            className={cn(
+                              'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums transition-opacity [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-85 cursor-pointer',
+                              vt._count.taiSan > 0
+                                ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
+                                : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]',
+                            )}
+                          >
+                            {vt._count.taiSan > 0
+                              ? `${dinhDangSo(vt._count.taiSan)} máy`
+                              : 'Trống'}
+                          </button>
+                        </DataTableTd>
+                        <DataTableTd className="whitespace-nowrap text-right">
+                          <div className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
+                            <TableActionIconButton
                               onClick={() => moHopThoaiViTri(vt)}
-                              className={cn(
-                                'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums transition-opacity [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-85 cursor-pointer',
-                                vt._count.taiSan > 0
-                                  ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
-                                  : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]',
-                              )}
-                            >
-                              {vt._count.taiSan > 0
-                                ? `${dinhDangSo(vt._count.taiSan)} máy`
-                                : 'Trống'}
-                            </button>
-                          </DataTableTd>
-                          <DataTableTd className="whitespace-nowrap text-right">
-                            <div className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
+                              nhan={`Xem thiết bị tại ${vt.tenPhongHienThi}`}
+                              tooltip="Xem thiết bị"
+                              tone="primary"
+                              icon={<Monitor className="h-4 w-4" aria-hidden="true" />}
+                            />
+                            {vt.coMoHinh3D ? (
                               <TableActionIconButton
-                                onClick={() => moHopThoaiViTri(vt)}
-                                nhan={`Xem thiết bị tại ${vt.tenPhongHienThi}`}
-                                tooltip="Xem thiết bị"
-                                tone="primary"
-                                icon={<Monitor className="h-4 w-4" aria-hidden="true" />}
+                                href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${vt.phongLamViec.khoaPhong.id}&phong=${vt.phongLamViec.id}`}
+                                nhan={`Xem ${vt.tenPhongHienThi} trên mô hình 3D`}
+                                tooltip="Xem trên mô hình 3D"
+                                tone="neutral"
+                                icon={<Cube3D className="h-4 w-4" aria-hidden="true" />}
                               />
-                              {vt.coMoHinh3D ? (
-                                <TableActionIconButton
-                                  href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${vt.phongLamViec.khoaPhong.id}&phong=${vt.phongLamViec.id}`}
-                                  nhan={`Xem ${vt.tenPhongHienThi} trên mô hình 3D`}
-                                  tooltip="Xem trên mô hình 3D"
-                                  tone="neutral"
-                                  icon={<Boxes className="h-4 w-4" aria-hidden="true" />}
-                                />
-                              ) : null}
-                            </div>
-                          </DataTableTd>
-                        </DataTableRow>
-                      ))}
-                </DataTableBody>
+                            ) : null}
+                          </div>
+                        </DataTableTd>
+                      </DataTableRow>
+                    ))}
+                  </DataTableBody>
+                )}
               </DataTable>
             </DataTableScroll>
-            <DataTableFooter className="mt-auto shrink-0">
-              <div className="flex items-center gap-2 text-[var(--text-secondary)]">
-                <span className="tabular-nums whitespace-nowrap">
-                  Trang <strong>{dinhDangSo(trangHienTai)}</strong>/
-                  <strong>{dinhDangSo(tongTrang)}</strong>
-                </span>
-                <MacSelect
-                  size="sm"
-                  ariaLabel="Số dòng mỗi trang"
-                  value={String(kichThuocTrang)}
-                  onChange={(val) => {
-                    setKichThuocTrang(Number(val));
-                    setTrang(1);
-                  }}
-                  searchable={false}
-                  className="shrink-0"
-                  options={[
-                    { value: '25', label: '25 / trang' },
-                    { value: '50', label: '50 / trang' },
-                    { value: '100', label: '100 / trang' },
-                  ]}
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <NavIconButton
-                  huong="lui"
-                  nhan="Trang trước"
-                  variant="subtle"
-                  size="sm"
-                  disabled={trangHienTai <= 1}
-                  onClick={() => setTrang(Math.max(1, trangHienTai - 1))}
-                />
-                <NavIconButton
-                  huong="tien"
-                  nhan="Trang sau"
-                  variant="subtle"
-                  size="sm"
-                  disabled={trangHienTai >= tongTrang}
-                  onClick={() => setTrang(Math.min(tongTrang, trangHienTai + 1))}
-                />
-              </div>
-            </DataTableFooter>
+            <DataTablePagination
+              trang={trangHienTai}
+              tongTrang={tongTrang}
+              onChuyenTrang={setTrang}
+              kichThuocTrang={kichThuocTrang}
+              onDoiKichThuocTrang={(size) => {
+                setKichThuocTrang(size);
+                setTrang(1);
+              }}
+            />
           </DataTableCard>
           {tongTrang > 1 ? (
-            <div className="flex items-center justify-between gap-2 pt-1 text-xs text-[var(--text-secondary)] md:hidden">
-              <span className="tabular-nums">
-                Trang <strong>{dinhDangSo(trangHienTai)}</strong>/
-                <strong>{dinhDangSo(tongTrang)}</strong>
-              </span>
-              <div className="flex items-center gap-2">
-                <NavIconButton
-                  huong="lui"
-                  nhan="Trang trước"
-                  variant="subtle"
-                  size="sm"
-                  disabled={trangHienTai <= 1}
-                  onClick={() => setTrang(Math.max(1, trangHienTai - 1))}
-                />
-                <NavIconButton
-                  huong="tien"
-                  nhan="Trang sau"
-                  variant="subtle"
-                  size="sm"
-                  disabled={trangHienTai >= tongTrang}
-                  onClick={() => setTrang(Math.min(tongTrang, trangHienTai + 1))}
-                />
-              </div>
-            </div>
+            <DataTablePagination
+              trang={trangHienTai}
+              tongTrang={tongTrang}
+              onChuyenTrang={setTrang}
+              flush
+              className="md:hidden"
+            />
           ) : null}
         </>
       )}
+      </div>
+      </div>
 
       {/* Hộp thoại xem nhanh các máy tính đang đặt tại vị trí */}
       <Dialog open={Boolean(viTriDangXem)} onOpenChange={(open) => !open && dongHopThoaiViTri()}>
         <DialogContent className="relative flex max-w-[600px] flex-col overflow-hidden p-0">
-          {viTriDangXem ? (
+          {viTriHienThi ? (
             <>
               <DialogScrollEdge viTri="top" className="h-[116px] sm:h-[108px]" />
               <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2.5 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--primary)]">
-                    {viTriDangXem.maViTri}
+                    {viTriHienThi.maViTri}
                   </span>
-                  <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
-                    {viTriDangXem.tenTang}
+                  <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]">
+                    {viTriHienThi.tenTang}
                   </span>
                 </div>
-                <DialogTitle className="mt-1">{viTriDangXem.tenPhongHienThi}</DialogTitle>
-                <DialogDescription>
-                  {viTriDangXem.tenKhoaHienThi}
-                  {viTriDangXem.tenViTriKhacPhong ? ` · ${viTriDangXem.tenViTriHienThi}` : ''}
+                <DialogTitle className="mt-1">{viTriHienThi.tenPhongHienThi}</DialogTitle>
+                <DialogDescription className="inline-flex flex-wrap items-center gap-1">
+                  <span>{viTriHienThi.tenKhoaHienThi}</span>
+                  {viTriHienThi.tenViTriKhacPhong ? (
+                    <>
+                      <ChevronRight
+                        className="h-3.5 w-3.5 shrink-0 text-[var(--text-primary)]"
+                        aria-hidden="true"
+                      />
+                      <span>{viTriHienThi.tenViTriHienThi}</span>
+                    </>
+                  ) : null}
                 </DialogDescription>
               </DialogHeader>
 
@@ -1196,9 +1218,6 @@ function ViTriNoiDung() {
                       <p className="text-sm font-medium text-[var(--text-primary)]">
                         Chưa có máy tính nào đặt tại vị trí này
                       </p>
-                      <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                        Bạn có thể thêm hoặc điều chuyển máy tính vào phòng này trong mục Máy tính.
-                      </p>
                     </div>
                   </div>
                 ) : (
@@ -1220,7 +1239,7 @@ function ViTriNoiDung() {
                           </span>
                           <StatusBadge trangThai={mt.trangThai} />
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--text-secondary)]">
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--text-primary)]">
                           <span className="font-mono [overflow-wrap:anywhere]">{mt.hostname}</span>
                           <span className="[overflow-wrap:anywhere]">
                             IP:{' '}
@@ -1252,18 +1271,18 @@ function ViTriNoiDung() {
               <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
                 <div className="mac-form-actions pointer-events-auto flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    {viTriDangXem.coMoHinh3D ? (
-                      <Button asChild size="sm" className="rounded-full font-semibold shadow-[var(--shadow-glass)]">
+                    {viTriHienThi.coMoHinh3D ? (
+                      <Button asChild size="sm" className="rounded-full font-semibold">
                         <Link
-                          href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${viTriDangXem.phongLamViec.khoaPhong.id}&phong=${viTriDangXem.phongLamViec.id}`}
+                          href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${viTriHienThi.phongLamViec.khoaPhong.id}&phong=${viTriHienThi.phongLamViec.id}`}
                         >
-                          <Boxes className="h-3.5 w-3.5" /> Mở phòng trên Mô hình 3D
+                          <Cube3D className="h-3.5 w-3.5" /> Xem 3D
                         </Link>
                       </Button>
                     ) : null}
                     <NavIconButton
                       huong="tien"
-                      href={`/may-tinh?khoaPhongId=${viTriDangXem.phongLamViec.khoaPhong.id}`}
+                      href={`/may-tinh?khoaPhongId=${viTriHienThi.phongLamViec.khoaPhong.id}`}
                       nhan="Mở ở trang Máy tính"
                       variant="subtle"
                       size="sm"
@@ -1413,7 +1432,7 @@ function ViTriNoiDung() {
                 <Button
                   type="submit"
                   dangTai={taoPhongMutation.isPending}
-                  className="min-w-[116px] font-semibold shadow-[var(--shadow-glass)]"
+                  className="min-w-[116px] font-semibold"
                 >
                   Lưu vị trí mới
                 </Button>

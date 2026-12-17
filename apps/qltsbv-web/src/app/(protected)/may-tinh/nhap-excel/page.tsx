@@ -24,6 +24,7 @@ import {
   DataTableTh,
 } from '@/components/ui/data-table';
 import { goiApi, taiXuongFile } from '@/lib/api-client';
+import { dinhDangSo } from '@/lib/format';
 import { coOverlayDangMo, dangNhapLieu, laPhimTatBiChan } from '@/lib/keyboard-shortcuts';
 import { quayLaiHoacMacDinh } from '@/lib/lich-su-dieu-huong';
 import { cn } from '@/lib/utils';
@@ -144,10 +145,15 @@ function NhapExcelMayTinhNoiDung() {
           <FileSpreadsheet className="h-32 w-32" strokeWidth={1.15} />
         </IconChimNen>
         <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <label className="flex flex-1 cursor-pointer items-center gap-3 rounded-[var(--radius-8)] bg-[var(--bg-inset)] px-4 py-3 text-xs transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]">
-            <FileSpreadsheet className="h-5 w-5 text-[var(--text-primary)]" />
-            <span className="truncate font-medium">
-              {file ? `${file.name} (${Math.round(file.size / 1024)} KB)` : 'Chọn tệp .xlsx (≤ 10MB, 2.000 dòng)'}
+          <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-[var(--radius-8)] bg-[var(--bg-inset)] px-4 py-3 text-xs transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]">
+            <FileSpreadsheet className="h-5 w-5 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+            <span
+              title={file ? `${file.name} (${dinhDangSo(Math.max(1, Math.round(file.size / 1024)))} KB)` : undefined}
+              className="min-w-0 flex-1 truncate font-medium tabular-nums"
+            >
+              {file
+                ? `${file.name} (${dinhDangSo(Math.max(1, Math.round(file.size / 1024)))} KB)`
+                : 'Chọn tệp .xlsx (≤ 10MB, 2.000 dòng)'}
             </span>
             <input
               type="file"
@@ -173,26 +179,26 @@ function NhapExcelMayTinhNoiDung() {
         {ketQuaKiemTra ? (
           <div className="relative z-10 space-y-4 pt-2">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
-              <div className="rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
-                <p className="text-[var(--text-muted)]">Tổng số dòng</p>
-                <p className="font-mono text-lg font-bold">{ketQuaKiemTra.tongDong}</p>
+              <div className="min-w-0 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
+                <p className="text-[var(--text-primary)]">Tổng số dòng</p>
+                <p className="font-mono text-lg font-bold tabular-nums">{dinhDangSo(ketQuaKiemTra.tongDong)}</p>
               </div>
-              <div className="rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
-                <p className="text-[var(--text-muted)]">Hợp lệ</p>
-                <p className="font-mono text-lg font-bold text-[var(--text-primary)]">
-                  {ketQuaKiemTra.soDongHopLe}
+              <div className="min-w-0 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
+                <p className="text-[var(--text-primary)]">Hợp lệ</p>
+                <p className="font-mono text-lg font-bold tabular-nums text-[var(--text-primary)]">
+                  {dinhDangSo(ketQuaKiemTra.soDongHopLe)}
                 </p>
               </div>
-              <div className="rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
-                <p className="text-[var(--text-muted)]">Trùng mã trong DB</p>
-                <p className="font-mono text-lg font-bold text-[var(--warning)]">
-                  {ketQuaKiemTra.soDongTrungDb}
+              <div className="min-w-0 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
+                <p className="text-[var(--text-primary)]">Trùng mã hiện có</p>
+                <p className="font-mono text-lg font-bold tabular-nums text-[var(--warning)]">
+                  {dinhDangSo(ketQuaKiemTra.soDongTrungDb)}
                 </p>
               </div>
-              <div className="rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
-                <p className="text-[var(--text-muted)]">Lỗi cần sửa</p>
-                <p className="font-mono text-lg font-bold text-[var(--error)]">
-                  {ketQuaKiemTra.soDongLoi}
+              <div className="min-w-0 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
+                <p className="text-[var(--text-primary)]">Lỗi cần sửa</p>
+                <p className="font-mono text-lg font-bold tabular-nums text-[var(--error)]">
+                  {dinhDangSo(ketQuaKiemTra.soDongLoi)}
                 </p>
               </div>
             </div>
@@ -255,9 +261,7 @@ function NhapExcelMayTinhNoiDung() {
                   checked={ghiDeTrungLap}
                   onCheckedChange={(v) => setGhiDeTrungLap(Boolean(v))}
                 />
-                <span>
-                  Xác nhận ghi đè bản ghi trùng mã tài sản (mặc định: bỏ qua dòng đã tồn tại)
-                </span>
+                <span>Xác nhận ghi đè bản ghi trùng mã tài sản</span>
               </label>
               <Button
                 type="button"
@@ -265,7 +269,7 @@ function NhapExcelMayTinhNoiDung() {
                 dangTai={dangNhap}
                 onClick={() => setMoXacNhanNhap(true)}
               >
-                Xác nhận Import ({ketQuaKiemTra.soDongHopLe} dòng hợp lệ)
+                Xác nhận Import ({dinhDangSo(ketQuaKiemTra.soDongHopLe)} dòng hợp lệ)
               </Button>
             </div>
           </div>
@@ -275,9 +279,9 @@ function NhapExcelMayTinhNoiDung() {
           <div className="relative z-10 rounded-[var(--radius-6)] bg-[var(--success-soft)] p-4 text-xs space-y-1">
             <p className="font-semibold text-[var(--text-primary)]">Kết quả Import dữ liệu:</p>
             <p>
-              Tạo mới: <strong>{ketQuaNhap.daTaoMoi}</strong> · Cập nhật ghi đè:{' '}
-              <strong>{ketQuaNhap.daCapNhatGhiDe}</strong> · Bỏ qua trùng:{' '}
-              <strong>{ketQuaNhap.boQua}</strong> · Thất bại: <strong>{ketQuaNhap.thatBai}</strong>
+              Tạo mới: <strong>{ketQuaNhap.daTaoMoi}</strong> | Cập nhật ghi đè:{' '}
+              <strong>{ketQuaNhap.daCapNhatGhiDe}</strong> | Bỏ qua trùng:{' '}
+              <strong>{ketQuaNhap.boQua}</strong> | Thất bại: <strong>{ketQuaNhap.thatBai}</strong>
             </p>
           </div>
         ) : null}

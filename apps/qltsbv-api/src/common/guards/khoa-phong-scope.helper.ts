@@ -1,11 +1,11 @@
 import { ForbiddenException } from '@nestjs/common';
-import { PHAM_VI_DU_LIEU } from '@qltsbv/types';
+import { laNguoiDungRoot, PHAM_VI_DU_LIEU } from '@qltsbv/types';
 import type { Prisma } from '@prisma/client';
 import type { NguoiDungXacThuc } from '../decorators/auth.decorators';
 import { taoChiTietTuChoiQuyen } from './phan-quyen-effective.helper';
 
 export function taoDieuKienTaiSanTheoPhamVi(user: NguoiDungXacThuc): Prisma.TaiSanWhereInput {
-  if (user.phamViDuLieu === PHAM_VI_DU_LIEU.TOAN_BENH_VIEN) {
+  if (laNguoiDungRoot(user.vaiTro) || user.phamViDuLieu === PHAM_VI_DU_LIEU.TOAN_BENH_VIEN) {
     return {};
   }
   if (user.phamViDuLieu === PHAM_VI_DU_LIEU.THEO_CO_SO) {
@@ -21,7 +21,7 @@ export function taoDieuKienTaiSanTheoPhamVi(user: NguoiDungXacThuc): Prisma.TaiS
 }
 
 export function taoDieuKienKhoaPhongTheoPhamVi(user: NguoiDungXacThuc): Prisma.KhoaPhongWhereInput {
-  if (user.phamViDuLieu === PHAM_VI_DU_LIEU.TOAN_BENH_VIEN) {
+  if (laNguoiDungRoot(user.vaiTro) || user.phamViDuLieu === PHAM_VI_DU_LIEU.TOAN_BENH_VIEN) {
     return {};
   }
   if (user.phamViDuLieu === PHAM_VI_DU_LIEU.THEO_CO_SO) {
@@ -40,7 +40,7 @@ export function kiemTraQuyenTruyCapKhoaPhong(
   coSoId?: string | null,
   doiTuongBiChan?: string,
 ): void {
-  if (user.phamViDuLieu === PHAM_VI_DU_LIEU.TOAN_BENH_VIEN) {
+  if (laNguoiDungRoot(user.vaiTro) || user.phamViDuLieu === PHAM_VI_DU_LIEU.TOAN_BENH_VIEN) {
     return;
   }
   if (user.phamViDuLieu === PHAM_VI_DU_LIEU.THEO_CO_SO) {

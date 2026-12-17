@@ -1,12 +1,18 @@
 'use client';
 
-import * as Tooltip from '@radix-ui/react-tooltip';
 import Link from 'next/link';
 import type { MouseEventHandler } from 'react';
-import { ChevronsLeft, ChevronsRight } from '@/components/icons/qltsbv-icons';
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronsLeft,
+  ChevronsRight,
+} from '@/components/icons/qltsbv-icons';
+import { Kbd } from '@/components/ui/kbd';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
-export type NavIconDirection = 'lui' | 'tien';
+export type NavIconDirection = 'lui' | 'tien' | 'len' | 'xuong';
 export type NavIconVariant = 'surface' | 'subtle' | 'primary';
 export type NavIconSize = 'sm' | 'md';
 
@@ -17,20 +23,21 @@ export interface NavIconButtonProps {
   href?: string;
   onClick?: MouseEventHandler<HTMLButtonElement>;
   disabled?: boolean;
+  /** Giữ tương thích hợp đồng cũ; mọi biến thể nay dùng chung một hệ token `.mac-nav-icon` thống nhất toàn hệ thống */
   variant?: NavIconVariant;
   size?: NavIconSize;
   tooltipSide?: 'top' | 'bottom' | 'left' | 'right';
   className?: string;
 }
 
-const VARIANT_CLASSES: Record<NavIconVariant, string> = {
-  surface:
-    'mac-nav-icon-surface bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-subtle)]',
-  subtle:
-    'mac-nav-icon-subtle bg-[var(--bg-subtle)] text-[var(--text-primary)]',
-  // Keep 'primary' in the union for contract compatibility while rendering the neutral navigation style
-  primary:
-    'mac-nav-icon-subtle bg-[var(--bg-subtle)] text-[var(--text-primary)]',
+const DIRECTION_SPEC: Record<
+  NavIconDirection,
+  { Icon: typeof ChevronsLeft; glyphClass: string }
+> = {
+  lui: { Icon: ChevronsLeft, glyphClass: 'mac-nav-icon-glyph-back' },
+  tien: { Icon: ChevronsRight, glyphClass: 'mac-nav-icon-glyph-forward' },
+  len: { Icon: ArrowUp, glyphClass: 'mac-nav-icon-glyph-up' },
+  xuong: { Icon: ArrowDown, glyphClass: 'mac-nav-icon-glyph-down' },
 };
 
 const SIZE_CLASSES: Record<NavIconSize, { button: string; icon: string }> = {
@@ -45,8 +52,8 @@ const SIZE_CLASSES: Record<NavIconSize, { button: string; icon: string }> = {
 };
 
 /**
- * Borderless circular double-chevron (« / ») navigation control with instant tooltip
- * and optional keyboard shortcut hint.
+ * Nút điều hướng tròn chuẩn macOS 27 × Telegram (« / » / ↑ / ↓) dùng chung 1 hệ token màu & hover
+ * (`--nav-icon-bg`, `--nav-icon-bg-hover`, `--nav-icon-bg-active`) thống nhất trên mọi nền Sáng/Tối.
  */
 export function NavIconButton({
   huong,
@@ -55,17 +62,15 @@ export function NavIconButton({
   href,
   onClick,
   disabled = false,
-  variant = 'surface',
   size = 'md',
   tooltipSide = 'top',
   className,
 }: NavIconButtonProps) {
-  const Icon = huong === 'lui' ? ChevronsLeft : ChevronsRight;
+  const { Icon, glyphClass } = DIRECTION_SPEC[huong];
   const sizeSpec = SIZE_CLASSES[size];
 
   const sharedClassName = cn(
-    'mac-nav-icon group relative inline-flex shrink-0 items-center justify-center rounded-full select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]',
-    VARIANT_CLASSES[variant],
+    'mac-nav-icon group relative inline-flex shrink-0 items-center justify-center rounded-full select-none',
     sizeSpec.button,
     disabled ? 'pointer-events-none opacity-35' : 'cursor-pointer',
     className,
@@ -73,11 +78,7 @@ export function NavIconButton({
 
   const iconNode = (
     <Icon
-      className={cn(
-        'mac-nav-icon-glyph',
-        huong === 'lui' ? 'mac-nav-icon-glyph-back' : 'mac-nav-icon-glyph-forward',
-        sizeSpec.icon,
-      )}
+      className={cn('mac-nav-icon-glyph', glyphClass, sizeSpec.icon)}
       strokeWidth={2.1}
       aria-hidden="true"
     />
@@ -104,23 +105,12 @@ export function NavIconButton({
   }
 
   return (
-    <Tooltip.Root disableHoverableContent>
-      <Tooltip.Trigger asChild>{control}</Tooltip.Trigger>
-      <Tooltip.Portal>
-        <Tooltip.Content
-          side={tooltipSide}
-          sideOffset={8}
-          collisionPadding={12}
-          className="mac-tooltip-content pointer-events-none z-[90] inline-flex max-w-[260px] items-center gap-1.5 rounded-full bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-popover)] select-none"
-        >
-          <span className="truncate">{nhan}</span>
-          {phimTat ? (
-            <kbd className="shrink-0 rounded-full bg-[var(--bg-subtle)] px-1.5 py-0.5 font-mono text-xs font-semibold leading-none text-[var(--text-secondary)]">
-              {phimTat}
-            </kbd>
-          ) : null}
-        </Tooltip.Content>
-      </Tooltip.Portal>
-    </Tooltip.Root>
+    <Tooltip>
+      <TooltipTrigger asChild>{control}</TooltipTrigger>
+      <TooltipContent side={tooltipSide}>
+        <span className="truncate">{nhan}</span>
+        {phimTat ? <Kbd tone="subtle" pill>{phimTat}</Kbd> : null}
+      </TooltipContent>
+    </Tooltip>
   );
 }

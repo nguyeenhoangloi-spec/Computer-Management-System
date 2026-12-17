@@ -1,7 +1,12 @@
 import type { ApiErrorResponse, ApiResponse } from '@qltsbv/types';
+import { resolveBreakUiFixture } from './dev-break-ui-fixtures';
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
+
+const MAC_DINH_TIMEOUT_MS = 30_000;
+const LAM_MOI_TIMEOUT_MS = 10_000;
+const TRANSIENT_RETRY_STATUSES = new Set([502, 503, 504]);
 
 export class ApiClientError extends Error {
   readonly status: number;
@@ -34,7 +39,12 @@ export function dangKyLangNgheLoi403(listener: LangNgheLoi403): () => void {
   };
 }
 
+function laLoiTuChoiPhanQuyen403(maLoi: string): boolean {
+  return maLoi !== 'CSRF_KHONG_HOP_LE' && maLoi !== 'TAI_KHOAN_BI_KHOA';
+}
+
 function phatLoi403(err: ApiClientError, path: string, method: string): void {
+  if (!laLoiTuChoiPhanQuyen403(err.maLoi)) return;
   for (const fn of tapLangNghe403) {
     fn(err, path, method);
   }
@@ -42,29 +52,99 @@ function phatLoi403(err: ApiClientError, path: string, method: string): void {
 
 export interface GoiApiOptions extends RequestInit {
   boQuaHopThoai403?: boolean;
+  timeoutMs?: number;
 }
 
 function layCsrfCookie(): string | null {
-  if (typeof document === 'undefined') return null;
+  if (typeof document === 'undefined' || typeof document.cookie !== 'string') return null;
   const match = document.cookie.match(/(?:^|;\s*)qltsbv_csrf=([^;]+)/);
   return match?.[1] ? decodeURIComponent(match[1]) : null;
 }
 
 const MUTATING_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
 
+function choNghiNgan(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchCoGioiHanThoiGian(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  const callerSignal = init.signal;
+  const controller = new AbortController();
+  let daHetThoiGian = false;
+
+  const onCallerAbort = () => controller.abort();
+  if (callerSignal) {
+    if (callerSignal.aborted) {
+      throw new ApiClientError(0, 'DA_HUY_YEU_CAU', 'Yêu cầu đã được hủy.');
+    }
+    callerSignal.addEventListener('abort', onCallerAbort, { once: true });
+  }
+
+  const timer = setTimeout(() => {
+    daHetThoiGian = true;
+    controller.abort();
+  }, Math.max(10, timeoutMs));
+
+  try {
+    return await fetch(url, {
+      ...init,
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (daHetThoiGian) {
+      throw new ApiClientError(
+        408,
+        'YEU_CAU_HET_THOI_GIAN',
+        'Máy chủ phản hồi quá thời gian chờ. Vui lòng thử lại.',
+      );
+    }
+    if (callerSignal?.aborted || (err instanceof Error && err.name === 'AbortError')) {
+      throw new ApiClientError(0, 'DA_HUY_YEU_CAU', 'Yêu cầu đã được hủy.');
+    }
+    throw new ApiClientError(
+      0,
+      'MAT_KET_NOI_API',
+      'Không thể kết nối tới máy chủ API QLTSBV. Vui lòng kiểm tra dịch vụ Backend.',
+    );
+  } finally {
+    clearTimeout(timer);
+    if (callerSignal) {
+      callerSignal.removeEventListener('abort', onCallerAbort);
+    }
+  }
+}
+
 let dangLamMoiPromise: Promise<boolean> | null = null;
 
 async function thuLamMoiPhien(): Promise<boolean> {
   if (dangLamMoiPromise) return dangLamMoiPromise;
-  dangLamMoiPromise = fetch(`${API_BASE_URL}/xac-thuc/lam-moi`, {
-    method: 'POST',
-    credentials: 'include',
-  })
-    .then((r) => r.ok)
-    .catch(() => false)
-    .finally(() => {
+  dangLamMoiPromise = (async () => {
+    try {
+      const r = await fetchCoGioiHanThoiGian(
+        `${API_BASE_URL}/xac-thuc/lam-moi`,
+        {
+          method: 'POST',
+          credentials: 'include',
+        },
+        LAM_MOI_TIMEOUT_MS,
+      );
+      if (!r.ok) return false;
+      const ct = r.headers.get('content-type') ?? '';
+      if (ct.includes('application/json')) {
+        const body = (await r.json().catch(() => null)) as { thanhCong?: boolean } | null;
+        if (body && body.thanhCong === false) return false;
+      }
+      return true;
+    } catch {
+      return false;
+    } finally {
       dangLamMoiPromise = null;
-    });
+    }
+  })();
   return dangLamMoiPromise;
 }
 
@@ -73,8 +153,15 @@ export async function goiApi<T>(
   options: GoiApiOptions = {},
   choPhepThuLai = true,
 ): Promise<T> {
-  const { boQuaHopThoai403 = false, ...fetchOptions } = options;
+  const { boQuaHopThoai403 = false, timeoutMs = MAC_DINH_TIMEOUT_MS, ...fetchOptions } = options;
   const method = (fetchOptions.method ?? 'GET').toUpperCase();
+
+  if (process.env.NODE_ENV === 'development') {
+    const fixture = resolveBreakUiFixture(path, method);
+    if (fixture !== undefined) {
+      return fixture as T;
+    }
+  }
   const headers = new Headers(fetchOptions.headers);
   if (!(fetchOptions.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
@@ -84,39 +171,50 @@ export async function goiApi<T>(
     if (csrf) headers.set('X-CSRF-Token', csrf);
   }
 
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetchCoGioiHanThoiGian(
+    `${API_BASE_URL}${path}`,
+    {
       ...fetchOptions,
       method,
       headers,
       credentials: 'include',
-    });
-  } catch {
-    throw new ApiClientError(
-      0,
-      'MAT_KET_NOI_API',
-      'Không thể kết nối tới máy chủ API QLTSBV. Vui lòng kiểm tra dịch vụ Backend.',
-    );
-  }
+    },
+    timeoutMs,
+  );
 
-  if (
-    response.status === 401 &&
-    choPhepThuLai &&
-    !path.startsWith('/xac-thuc/dang-nhap') &&
-    !path.startsWith('/xac-thuc/lam-moi')
-  ) {
+  const laDuongDanXacThuc =
+    path.startsWith('/xac-thuc/dang-nhap') || path.startsWith('/xac-thuc/lam-moi');
+
+  if (response.status === 401 && choPhepThuLai && !laDuongDanXacThuc) {
     const refreshed = await thuLamMoiPhien();
     if (refreshed) {
       return goiApi<T>(path, options, false);
     }
   }
 
+  // Tu dong phuc hoi 1 lan cho truy van chi doc (GET) khi gap loi tam thoi 502/503/504
+  if (
+    method === 'GET' &&
+    choPhepThuLai &&
+    TRANSIENT_RETRY_STATUSES.has(response.status) &&
+    !laDuongDanXacThuc
+  ) {
+    await choNghiNgan(120);
+    return goiApi<T>(path, options, false);
+  }
+
+  const headerRequestId = response.headers.get('x-request-id') ?? undefined;
   const contentType = response.headers.get('content-type') ?? '';
   if (!contentType.includes('application/json')) {
     if (!response.ok) {
-      const err = new ApiClientError(response.status, `HTTP_${response.status}`, 'Yêu cầu thất bại.');
-      if (response.status === 403 && !boQuaHopThoai403) {
+      const err = new ApiClientError(
+        response.status,
+        `HTTP_${response.status}`,
+        'Yêu cầu thất bại.',
+        undefined,
+        headerRequestId,
+      );
+      if (response.status === 403 && !boQuaHopThoai403 && !laDuongDanXacThuc) {
         phatLoi403(err, path, method);
       }
       throw err;
@@ -124,7 +222,32 @@ export async function goiApi<T>(
     return undefined as T;
   }
 
-  const payload = (await response.json()) as ApiResponse<T> | ApiErrorResponse;
+  let payload: ApiResponse<T> | ApiErrorResponse;
+  try {
+    payload = (await response.json()) as ApiResponse<T> | ApiErrorResponse;
+  } catch {
+    throw new ApiClientError(
+      response.status,
+      'PHAN_HOI_KHONG_HOP_LE',
+      'Phản hồi từ máy chủ không đúng định dạng dữ liệu. Vui lòng thử lại.',
+      undefined,
+      headerRequestId,
+    );
+  }
+
+  if (
+    response.status === 403 &&
+    payload.thanhCong === false &&
+    payload.maLoi === 'CSRF_KHONG_HOP_LE' &&
+    choPhepThuLai &&
+    !laDuongDanXacThuc
+  ) {
+    const refreshed = await thuLamMoiPhien();
+    if (refreshed) {
+      return goiApi<T>(path, options, false);
+    }
+  }
+
   if (!response.ok || payload.thanhCong === false) {
     const errPayload = payload as ApiErrorResponse;
     const err = new ApiClientError(
@@ -132,13 +255,9 @@ export async function goiApi<T>(
       errPayload.maLoi ?? `HTTP_${response.status}`,
       errPayload.thongDiep ?? 'Thao tác không thành công.',
       errPayload.chiTiet,
-      errPayload.requestId,
+      errPayload.requestId ?? headerRequestId,
     );
-    if (
-      response.status === 403 &&
-      !boQuaHopThoai403 &&
-      !path.startsWith('/xac-thuc/dang-nhap')
-    ) {
+    if (response.status === 403 && !boQuaHopThoai403 && !laDuongDanXacThuc) {
       phatLoi403(err, path, method);
     }
     throw err;
@@ -147,11 +266,33 @@ export async function goiApi<T>(
   return payload.duLieu;
 }
 
-export async function taiXuongFile(path: string, tenFileMacDinh: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method: 'GET',
-    credentials: 'include',
-  });
+export async function taiXuongFile(
+  path: string,
+  tenFileMacDinh: string,
+  choPhepThuLai = true,
+): Promise<void> {
+  const response = await fetchCoGioiHanThoiGian(
+    `${API_BASE_URL}${path}`,
+    {
+      method: 'GET',
+      credentials: 'include',
+    },
+    MAC_DINH_TIMEOUT_MS * 2,
+  );
+
+  if (response.status === 401 && choPhepThuLai) {
+    const refreshed = await thuLamMoiPhien();
+    if (refreshed) {
+      return taiXuongFile(path, tenFileMacDinh, false);
+    }
+  }
+
+  if (choPhepThuLai && TRANSIENT_RETRY_STATUSES.has(response.status)) {
+    await choNghiNgan(120);
+    return taiXuongFile(path, tenFileMacDinh, false);
+  }
+
+  const headerRequestId = response.headers.get('x-request-id') ?? undefined;
   if (!response.ok) {
     const contentType = response.headers.get('content-type') ?? '';
     if (contentType.includes('application/json')) {
@@ -162,7 +303,7 @@ export async function taiXuongFile(path: string, tenFileMacDinh: string): Promis
           errPayload.maLoi ?? 'LOI_TAI_TEP',
           errPayload.thongDiep ?? 'Không thể tải tệp từ hệ thống.',
           errPayload.chiTiet,
-          errPayload.requestId,
+          errPayload.requestId ?? headerRequestId,
         );
         if (response.status === 403) {
           phatLoi403(err, path, 'GET');
@@ -172,7 +313,13 @@ export async function taiXuongFile(path: string, tenFileMacDinh: string): Promis
         if (parsedErr instanceof ApiClientError) throw parsedErr;
       }
     }
-    const err = new ApiClientError(response.status, 'LOI_TAI_TEP', 'Không thể tải tệp từ hệ thống.');
+    const err = new ApiClientError(
+      response.status,
+      'LOI_TAI_TEP',
+      'Không thể tải tệp từ hệ thống.',
+      undefined,
+      headerRequestId,
+    );
     if (response.status === 403) {
       phatLoi403(err, path, 'GET');
     }

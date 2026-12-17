@@ -1,11 +1,11 @@
 'use client';
 
-import * as Tooltip from '@radix-ui/react-tooltip';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Check, Copy, IconChimNen, ShieldAlert } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import {
   taoNoiDungGuiAdmin,
@@ -100,8 +100,8 @@ export function KhongCoQuyenPanel({
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2 pt-0.5">
-          <Tooltip.Root disableHoverableContent>
-            <Tooltip.Trigger asChild>
+          <Tooltip>
+            <TooltipTrigger asChild>
               <Button
                 type="button"
                 variant="outline"
@@ -127,18 +127,11 @@ export function KhongCoQuyenPanel({
                   />
                 </span>
               </Button>
-            </Tooltip.Trigger>
-            <Tooltip.Portal>
-              <Tooltip.Content
-                side="top"
-                sideOffset={8}
-                collisionPadding={12}
-                className="mac-tooltip-content pointer-events-none z-[90] inline-flex max-w-[260px] items-center rounded-full bg-[var(--bg-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-popover)] select-none"
-              >
-                {daSaoChep ? 'Đã sao chép' : 'Sao chép gửi Admin'}
-              </Tooltip.Content>
-            </Tooltip.Portal>
-          </Tooltip.Root>
+            </TooltipTrigger>
+            <TooltipContent side="top">
+              {daSaoChep ? 'Đã sao chép' : 'Sao chép gửi Admin'}
+            </TooltipContent>
+          </Tooltip>
           <Button type="button" variant="primary" size="sm" onClick={xuLyDongY}>
             Đồng ý
           </Button>

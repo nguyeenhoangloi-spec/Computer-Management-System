@@ -16,6 +16,7 @@ import {
   MA_QUYEN,
   MA_VAI_TRO,
   PHAM_VI_DU_LIEU,
+  TAT_CA_MA_QUYEN,
   TRANG_THAI_TAI_SAN,
 } from '@qltsbv/types';
 import { describe, expect, it, vi } from 'vitest';
@@ -51,7 +52,7 @@ function makeUser(overrides: Partial<NguoiDungXacThuc> = {}): NguoiDungXacThuc {
     buocDoiMatKhau: false,
     cheDoHienThiKhongCoQuyen: CHE_DO_HIEN_THI_KHONG_CO_QUYEN.AN,
     phamViDuLieu: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN,
-    vaiTro: [{ id: 'role-1', maVaiTro: 'quan_tri_he_thong', tenVaiTro: 'Quản trị hệ thống' }],
+    vaiTro: [{ id: 'role-1', maVaiTro: MA_VAI_TRO.QUAN_TRI_CO_BAN, tenVaiTro: 'Quản trị cơ bản' }],
     quyen: [MA_QUYEN.MAY_TINH_XEM, MA_QUYEN.MAY_TINH_CAP_NHAT],
     quyenTuVaiTro: [MA_QUYEN.MAY_TINH_XEM, MA_QUYEN.MAY_TINH_CAP_NHAT],
     quyenRieng: [],
@@ -134,15 +135,38 @@ describe('QLTSBV Security & Domain Unit/Integration Suite', () => {
     expect(
       guard.canActivate(makeCtx({ [ALLOW_AUTHENTICATED_ONLY_KEY]: true }, makeUser())),
     ).toBe(true);
+
+    // Tai khoan root luon duoc phep moi quyen ke ca khi danh sach quyen rong
+    const rootUser = makeUser({
+      tenDangNhap: 'root',
+      vaiTro: [{ id: 'role-root', maVaiTro: MA_VAI_TRO.ROOT, tenVaiTro: 'Root — Quản trị tối cao' }],
+      quyen: [],
+      quyenTuVaiTro: [],
+    });
+    expect(
+      guard.canActivate(
+        makeCtx(
+          { [REQUIRED_PERMISSIONS_KEY]: [MA_QUYEN.NGUOI_DUNG_QUAN_LY, MA_QUYEN.VAI_TRO_QUAN_LY] },
+          rootUser,
+        ),
+      ),
+    ).toBe(true);
   });
 
-  it('KhoaPhongScopeHelper chan truy cap du lieu khoa phong khac (chong IDOR)', () => {
+  it('KhoaPhongScopeHelper chan truy cap du lieu khoa phong khac (chong IDOR) nhung luon cho phep root', () => {
     const deptUser = makeUser({
       phamViDuLieu: PHAM_VI_DU_LIEU.THEO_KHOA_PHONG,
       khoaPhongIds: ['khoa-a'],
     });
     expect(() => kiemTraQuyenTruyCapKhoaPhong(deptUser, 'khoa-a')).not.toThrow();
     expect(() => kiemTraQuyenTruyCapKhoaPhong(deptUser, 'khoa-b')).toThrow(ForbiddenException);
+
+    const rootUser = makeUser({
+      vaiTro: [{ id: 'role-root', maVaiTro: MA_VAI_TRO.ROOT, tenVaiTro: 'Root — Quản trị tối cao' }],
+      phamViDuLieu: PHAM_VI_DU_LIEU.THEO_KHOA_PHONG,
+      khoaPhongIds: [],
+    });
+    expect(() => kiemTraQuyenTruyCapKhoaPhong(rootUser, 'khoa-b')).not.toThrow();
   });
 
   it('XacThucService khoa tai khoan sau 5 lan sai va thu hoi phien khi tai su dung Refresh Token', async () => {
@@ -515,7 +539,7 @@ describe('QLTSBV Security & Domain Unit/Integration Suite', () => {
     ).rejects.toThrow(ForbiddenException);
   });
 
-  it('tinhQuyenHieuLuc ap dung dung thu tu Vai tro + CAP_THEM - THU_HOI', () => {
+  it('tinhQuyenHieuLuc ap dung dung thu tu Vai tro + CAP_THEM - THU_HOI va luon cap toan quyen cho root', () => {
     const effective = tinhQuyenHieuLuc(
       [MA_QUYEN.TONG_QUAN_XEM, MA_QUYEN.MAY_TINH_XEM, MA_QUYEN.MAY_TINH_CAP_NHAT],
       [
@@ -527,6 +551,16 @@ describe('QLTSBV Security & Domain Unit/Integration Suite', () => {
     expect(effective).toContain(MA_QUYEN.MAY_TINH_XEM);
     expect(effective).toContain(MA_QUYEN.TAI_SAN_NHAP_DU_LIEU);
     expect(effective).not.toContain(MA_QUYEN.MAY_TINH_CAP_NHAT);
+
+    // Root luon co toan bo TAT_CA_MA_QUYEN, khong bi THU_HOI anh huong
+    const rootEffective = tinhQuyenHieuLuc(
+      [],
+      [{ maQuyen: MA_QUYEN.VAI_TRO_QUAN_LY, cheDo: CHE_DO_QUYEN_RIENG.THU_HOI }],
+      { laRoot: true },
+    );
+    expect(rootEffective).toHaveLength(TAT_CA_MA_QUYEN.length);
+    expect(rootEffective).toContain(MA_QUYEN.VAI_TRO_QUAN_LY);
+    expect(rootEffective).toContain(MA_QUYEN.NGUOI_DUNG_QUAN_LY);
   });
 
   it('PermissionsGuard tra chiTiet 403 day du duong dan gui Admin va ghi AuditLog TU_CHOI', () => {
@@ -543,8 +577,10 @@ describe('QLTSBV Security & Domain Unit/Integration Suite', () => {
       switchToHttp: () => ({
         getRequest: () => ({
           user: makeUser({
-            tenDangNhap: 'kythuatvien.cntt',
-            vaiTro: [{ id: 'r-ktv', maVaiTro: MA_VAI_TRO.KY_THUAT_VIEN, tenVaiTro: 'Kỹ thuật viên' }],
+            tenDangNhap: 'quantri1',
+            vaiTro: [
+              { id: 'r-qtcb', maVaiTro: MA_VAI_TRO.QUAN_TRI_CO_BAN, tenVaiTro: 'Quản trị cơ bản' },
+            ],
           }),
           method: 'POST',
           originalUrl: '/api/v1/may-tinh/nhap-excel/thuc-hien',
@@ -567,10 +603,10 @@ describe('QLTSBV Security & Domain Unit/Integration Suite', () => {
     const chiTiet = resp['chiTiet'] as Record<string, unknown>;
     expect(chiTiet['loaiTuChoi']).toBe('THIEU_QUYEN');
     expect(chiTiet['duongDanQuanTriVaiTro']).toBe(
-      '/quan-tri/phan-quyen?quyen=tai_san.nhap_du_lieu&vaiTro=ky_thuat_vien',
+      '/quan-tri/phan-quyen?quyen=tai_san.nhap_du_lieu&vaiTro=quan_tri_co_ban',
     );
     expect(chiTiet['duongDanQuanTriNguoiDung']).toBe(
-      '/quan-tri/nguoi-dung?timKiem=kythuatvien.cntt&moPhanQuyen=tai_san.nhap_du_lieu',
+      '/quan-tri/nguoi-dung?timKiem=quantri1&moPhanQuyen=tai_san.nhap_du_lieu',
     );
     expect(auditMock.ghi).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -580,13 +616,15 @@ describe('QLTSBV Security & Domain Unit/Integration Suite', () => {
     );
   });
 
-  it('VaiTroService chan go quyen quan tri cot loi khoi quan_tri_he_thong', async () => {
+  it('VaiTroService bao ve toan bo quyen vai tro root va chan nguoi khong phai root chinh sua root', async () => {
     const mockPrisma = {
       vaiTro: {
         findUnique: vi.fn().mockResolvedValue({
-          id: 'role-admin',
-          maVaiTro: MA_VAI_TRO.QUAN_TRI_HE_THONG,
+          id: 'role-root',
+          maVaiTro: MA_VAI_TRO.ROOT,
+          laHeThong: true,
           quyen: [{ quyenId: 'q-1' }, { quyenId: 'q-2' }],
+          _count: { nguoiDung: 1 },
         }),
       },
       quyen: {
@@ -597,26 +635,41 @@ describe('QLTSBV Security & Domain Unit/Integration Suite', () => {
       },
     };
     const svc = new VaiTroService(mockPrisma as never, { ghi: vi.fn() } as never);
+    const rootActor = makeUser({
+      vaiTro: [{ id: 'role-root', maVaiTro: MA_VAI_TRO.ROOT, tenVaiTro: 'Root — Quản trị tối cao' }],
+    });
+
+    // Nguoi khong phai root khong duoc sua vai tro root -> 403
     await expect(
-      svc.capNhatQuyenVaiTro('role-admin', ['q-1'], makeUser(), { ip: null, requestId: null }),
+      svc.capNhatQuyenVaiTro('role-root', ['q-1', 'q-2'], makeUser(), { ip: null, requestId: null }),
+    ).rejects.toThrow(ForbiddenException);
+
+    // Ke ca root cung khong duoc go bat ky quyen nao khoi vai tro root -> 400
+    await expect(
+      svc.capNhatQuyenVaiTro('role-root', ['q-1'], rootActor, { ip: null, requestId: null }),
+    ).rejects.toThrow(BadRequestException);
+
+    // Khong duoc xoa vai tro root -> 400
+    await expect(
+      svc.xoaVaiTro('role-root', rootActor, { ip: null, requestId: null }),
     ).rejects.toThrow(BadRequestException);
   });
 
-  it('NguoiDungService tao tai khoan bang mat khau mac dinh tu CauHinhHeThong va chan tu khoa', async () => {
+  it('NguoiDungService tao tai khoan bang mat khau mac dinh tu CauHinhHeThong, chan tu khoa va bao ve tai khoan root', async () => {
     const createdUser = {
       id: 'u-new',
       tenDangNhap: 'nhanvien.moi',
       hoTen: 'Nguyễn Nhân Viên',
       email: 'nhanvien.moi@qltsbv.test',
-      chucDanh: 'Kỹ thuật viên',
+      chucDanh: 'Quản trị viên cơ bản',
       buocDoiMatKhau: true,
       phamViDuLieu: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN,
       vaiTro: [
         {
           vaiTro: {
-            id: 'r-ktv',
-            maVaiTro: MA_VAI_TRO.KY_THUAT_VIEN,
-            tenVaiTro: 'Kỹ thuật viên',
+            id: 'r-qtcb',
+            maVaiTro: MA_VAI_TRO.QUAN_TRI_CO_BAN,
+            tenVaiTro: 'Quản trị cơ bản',
           },
         },
       ],
@@ -625,23 +678,44 @@ describe('QLTSBV Security & Domain Unit/Integration Suite', () => {
     const mockPrisma = {
       nguoiDung: {
         findFirst: vi.fn().mockResolvedValue(null),
-        findUnique: vi.fn().mockResolvedValue({
-          id: 'user-1',
-          tenDangNhap: 'quantri.test',
-          hoTen: 'Admin',
-          email: 'test@qltsbv.test',
-          daKhoa: false,
-          dangHoatDong: true,
-          buocDoiMatKhau: false,
-          phamViDuLieu: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN,
-          soLanDangNhapSai: 0,
-          vaiTro: [],
-          phamViKhoaPhong: [],
+        findUnique: vi.fn().mockImplementation(({ where }: { where: { id: string } }) => {
+          if (where.id === 'u-root') {
+            return Promise.resolve({
+              id: 'u-root',
+              tenDangNhap: 'root',
+              hoTen: 'Root',
+              email: 'root@qltsbv.test',
+              daKhoa: false,
+              dangHoatDong: true,
+              buocDoiMatKhau: false,
+              ngayLuuTru: null,
+              phamViDuLieu: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN,
+              soLanDangNhapSai: 0,
+              vaiTro: [{ vaiTro: { id: 'role-root', maVaiTro: MA_VAI_TRO.ROOT } }],
+              phamViKhoaPhong: [],
+            });
+          }
+          return Promise.resolve({
+            id: 'user-1',
+            tenDangNhap: 'quantri.test',
+            hoTen: 'Admin',
+            email: 'test@qltsbv.test',
+            daKhoa: false,
+            dangHoatDong: true,
+            buocDoiMatKhau: false,
+            ngayLuuTru: null,
+            phamViDuLieu: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN,
+            soLanDangNhapSai: 0,
+            vaiTro: [],
+            phamViKhoaPhong: [],
+          });
         }),
         findUniqueOrThrow: vi.fn().mockResolvedValue(createdUser),
       },
       vaiTro: {
-        findMany: vi.fn().mockResolvedValue([{ id: 'r-ktv', maVaiTro: MA_VAI_TRO.KY_THUAT_VIEN }]),
+        findMany: vi
+          .fn()
+          .mockResolvedValue([{ id: 'r-qtcb', maVaiTro: MA_VAI_TRO.QUAN_TRI_CO_BAN }]),
       },
       cauHinhHeThong: {
         findMany: vi.fn().mockResolvedValue([
@@ -667,7 +741,7 @@ describe('QLTSBV Security & Domain Unit/Integration Suite', () => {
         email: 'nhanvien.moi@qltsbv.test',
         cheDoMatKhau: CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH,
         phamViDuLieu: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN,
-        vaiTroIds: ['r-ktv'],
+        vaiTroIds: ['r-qtcb'],
       },
       makeUser(),
       { ip: '127.0.0.1', requestId: 'req-create' },
@@ -684,5 +758,34 @@ describe('QLTSBV Security & Domain Unit/Integration Suite', () => {
         requestId: null,
       }),
     ).rejects.toThrow(BadRequestException);
+
+    // Chan tai khoan khong phai root chinh sua hoac dat lai mat khau cua root
+    await expect(
+      svc.capNhat('u-root', { hoTen: 'Bi sua trai phep' }, makeUser(), {
+        ip: null,
+        requestId: null,
+      }),
+    ).rejects.toThrow(ForbiddenException);
+    await expect(
+      svc.datLaiMatKhau('u-root', {}, makeUser(), { ip: null, requestId: null }),
+    ).rejects.toThrow(ForbiddenException);
+
+    // Chan tai khoan khong phai root tao tai khoan mang vai tro root
+    mockPrisma.vaiTro.findMany.mockResolvedValueOnce([
+      { id: 'role-root', maVaiTro: MA_VAI_TRO.ROOT },
+    ]);
+    await expect(
+      svc.taoMoi(
+        {
+          tenDangNhap: 'fake.root',
+          hoTen: 'Fake Root',
+          email: 'fakeroot@qltsbv.test',
+          phamViDuLieu: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN,
+          vaiTroIds: ['role-root'],
+        },
+        makeUser(),
+        { ip: null, requestId: null },
+      ),
+    ).rejects.toThrow(ForbiddenException);
   });
 });

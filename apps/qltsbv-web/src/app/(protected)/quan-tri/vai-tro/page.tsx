@@ -1,21 +1,13 @@
 'use client';
 
-import { MA_QUYEN } from '@qltsbv/types';
+import { MA_QUYEN, MA_VAI_TRO } from '@qltsbv/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Boxes,
-  Building2,
-  Eye,
-  History,
   IconChimNen,
-  Monitor,
-  Network,
   Plus,
-  QrCode,
   ShieldCheck,
   Trash2,
   UserCheck,
-  Wrench,
   type MacIconProps,
 } from '@/components/icons/qltsbv-icons';
 import Link from 'next/link';
@@ -35,6 +27,7 @@ import {
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
 
@@ -49,15 +42,8 @@ interface VaiTroRow {
 }
 
 const ICON_THEO_MA_VAI_TRO: Record<string, ComponentType<MacIconProps>> = {
-  kiem_toan_vien: History,
-  ky_thuat_vien: Wrench,
-  nguoi_dung_chi_xem: Eye,
-  nhan_vien_kiem_ke: QrCode,
-  nhan_vien_quan_ly_tai_san: Boxes,
-  quan_tri_cntt: Monitor,
-  quan_tri_he_thong: ShieldCheck,
-  truong_khoa_phong: Building2,
-  truong_phong_cntt: Network,
+  [MA_VAI_TRO.ROOT]: ShieldCheck,
+  [MA_VAI_TRO.QUAN_TRI_CO_BAN]: UserCheck,
 };
 
 function layIconVaiTro(vt: VaiTroRow): ComponentType<MacIconProps> {
@@ -109,17 +95,21 @@ function QuanTriVaiTroNoiDung() {
 
   return (
     <div className="space-y-4">
-      <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Vai trò</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="outline" size="sm">
-            <Link href="/quan-tri/phan-quyen">Phân quyền</Link>
-          </Button>
-          <Button type="button" size="sm" onClick={() => setMoTao(true)}>
-            <Plus className="h-4 w-4" /> Tạo vai trò
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Vai trò"
+        className="gap-3"
+        actionsClassName="w-auto"
+        actions={
+          <>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/quan-tri/phan-quyen">Phân quyền</Link>
+            </Button>
+            <Button type="button" size="sm" onClick={() => setMoTao(true)}>
+              <Plus className="h-3.5 w-3.5" /> Tạo vai trò
+            </Button>
+          </>
+        }
+      />
 
       {rolesQuery.isLoading ? (
         <Skeleton className="h-64 w-full" />
@@ -132,7 +122,7 @@ function QuanTriVaiTroNoiDung() {
           moTa="Tạo vai trò tùy chỉnh để phân nhóm quyền truy cập cho cán bộ bệnh viện."
           hanhDong={
             <Button type="button" size="sm" onClick={() => setMoTao(true)}>
-              <Plus className="h-4 w-4" /> Tạo vai trò
+              <Plus className="h-3.5 w-3.5" /> Tạo vai trò
             </Button>
           }
         />
@@ -162,13 +152,15 @@ function QuanTriVaiTroNoiDung() {
                       </span>
                     ) : null}
                   </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] [overflow-wrap:anywhere]">
-                    {vt.moTa ?? '—'}
-                  </p>
+                  {vt.moTa ? (
+                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                      {vt.moTa}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="relative z-10 flex items-center justify-between gap-2 pt-2 text-xs">
-                  <span className="min-w-0 tabular-nums text-[var(--text-muted)]">
-                    {dinhDangSo(vt.quyen.length)} quyền · {dinhDangSo(vt.soNguoiDung)} người dùng
+                  <span className="min-w-0 tabular-nums text-[var(--text-primary)]">
+                    {dinhDangSo(vt.quyen.length)} quyền | {dinhDangSo(vt.soNguoiDung)} người dùng
                   </span>
                   {!vt.laHeThong ? (
                     <button
@@ -210,7 +202,7 @@ function QuanTriVaiTroNoiDung() {
           >
             <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[48px] [scroll-padding-bottom:80px] [scroll-padding-top:56px] sm:px-4">
               <FormSection>
-                <FormField nhan="Mã vai trò (snake_case)" htmlFor="vt-ma" batBuoc>
+                <FormField nhan="Mã vai trò" htmlFor="vt-ma" batBuoc>
                   <Input
                     id="vt-ma"
                     required
@@ -218,7 +210,7 @@ function QuanTriVaiTroNoiDung() {
                     maxLength={64}
                     value={maVaiTro}
                     onChange={(e) => setMaVaiTro(e.target.value)}
-                    placeholder="pho_khoa_phong"
+                    placeholder="Ví dụ: pho_khoa_phong"
                     className="font-mono"
                   />
                 </FormField>
@@ -229,7 +221,7 @@ function QuanTriVaiTroNoiDung() {
                     maxLength={120}
                     value={tenVaiTro}
                     onChange={(e) => setTenVaiTro(e.target.value)}
-                    placeholder="Phó trưởng khoa phòng"
+                    placeholder="Ví dụ: Phó trưởng khoa phòng"
                   />
                 </FormField>
                 <FormField nhan="Mô tả" htmlFor="vt-mota">
@@ -238,7 +230,7 @@ function QuanTriVaiTroNoiDung() {
                     maxLength={500}
                     value={moTa}
                     onChange={(e) => setMoTa(e.target.value)}
-                    placeholder="Mô tả ngắn (tùy chọn)"
+                    placeholder="Nhập mô tả phạm vi của vai trò"
                   />
                 </FormField>
               </FormSection>
@@ -258,7 +250,7 @@ function QuanTriVaiTroNoiDung() {
                 <Button
                   type="submit"
                   dangTai={taoMutation.isPending}
-                  className="min-w-[112px] font-semibold shadow-[var(--shadow-glass)]"
+                  className="min-w-[112px] font-semibold"
                 >
                   Lưu vai trò
                 </Button>

@@ -1,4 +1,9 @@
+'use client';
+
 import * as React from 'react';
+import { MacSelect } from '@/components/ui/mac-select';
+import { NavIconButton } from '@/components/ui/nav-icon-button';
+import { dinhDangSo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export function DataTableToolbar({
@@ -70,7 +75,7 @@ export function DataTableHead({
   return (
     <thead
       className={cn(
-        'sticky top-0 z-10 bg-[var(--bg-table-head)] text-xs font-semibold text-[var(--text-secondary)]',
+        'sticky top-0 z-10 bg-[var(--bg-table-head)] text-xs font-semibold text-[var(--text-primary)]',
         className,
       )}
       {...props}
@@ -86,7 +91,10 @@ export function DataTableTh({
   ...props
 }: React.ThHTMLAttributes<HTMLTableCellElement>) {
   return (
-    <th className={cn('whitespace-nowrap px-3.5 py-2.5 font-semibold', className)} {...props}>
+    <th
+      className={cn('whitespace-nowrap px-3.5 py-2.5 align-middle font-semibold', className)}
+      {...props}
+    >
       {children}
     </th>
   );
@@ -113,8 +121,8 @@ export function DataTableRow({
   return (
     <tr
       className={cn(
-        'group transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-row-hover)]',
-        selected && '!bg-[var(--primary-soft)]',
+        'group align-middle transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-row-hover)]',
+        selected && '!bg-[var(--bg-row-selected)]',
         className,
       )}
       {...props}
@@ -144,12 +152,94 @@ export function DataTableFooter({
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center justify-between gap-2 bg-transparent px-3.5 pt-2.5 pb-0 text-xs text-[var(--text-secondary)] sm:px-4 lg:px-6',
+        'flex flex-wrap items-center justify-between gap-2 bg-transparent px-3.5 pt-2.5 pb-0 text-xs text-[var(--text-primary)] sm:px-4 lg:px-6',
         className,
       )}
       {...props}
     >
       {children}
     </div>
+  );
+}
+
+const TUY_CHON_KICH_THUOC_MAC_DINH = [25, 50, 100];
+
+/**
+ * Thanh phân trang thống nhất dùng chung cho mọi bảng dữ liệu (định dạng chuẩn `Trang X / Y`,
+ * tùy chọn đổi số dòng mỗi trang và phím tắt `[` / `]`).
+ */
+export function DataTablePagination({
+  trang,
+  tongTrang,
+  onChuyenTrang,
+  kichThuocTrang,
+  onDoiKichThuocTrang,
+  tuyChonKichThuoc = TUY_CHON_KICH_THUOC_MAC_DINH,
+  coPhimTat = false,
+  flush = false,
+  className,
+}: {
+  trang: number;
+  tongTrang: number;
+  onChuyenTrang: (nextPage: number) => void;
+  kichThuocTrang?: number;
+  onDoiKichThuocTrang?: (nextSize: number) => void;
+  tuyChonKichThuoc?: readonly number[];
+  coPhimTat?: boolean;
+  /** Bỏ đệm ngang khung bảng khi hiển thị dưới danh sách thẻ (mobile) */
+  flush?: boolean;
+  className?: string;
+}) {
+  const trangAnToan = Math.max(1, trang);
+  const tongAnToan = Math.max(1, tongTrang);
+
+  return (
+    <DataTableFooter
+      className={cn(
+        flush ? 'px-0 pt-1 sm:px-0 lg:px-0' : 'mt-auto shrink-0',
+        className,
+      )}
+    >
+      <div className="flex items-center gap-2 text-[var(--text-primary)]">
+        <span className="tabular-nums whitespace-nowrap">
+          Trang <strong className="font-semibold text-[var(--text-primary)]">{dinhDangSo(trangAnToan)}</strong> /{' '}
+          <strong className="font-semibold text-[var(--text-primary)]">{dinhDangSo(tongAnToan)}</strong>
+        </span>
+        {kichThuocTrang !== undefined && onDoiKichThuocTrang ? (
+          <MacSelect
+            size="sm"
+            ariaLabel="Số dòng mỗi trang"
+            value={String(kichThuocTrang)}
+            onChange={(val) => onDoiKichThuocTrang(Number(val))}
+            searchable={false}
+            className="shrink-0"
+            options={tuyChonKichThuoc.map((n) => ({
+              value: String(n),
+              label: `${dinhDangSo(n)} / trang`,
+            }))}
+          />
+        ) : null}
+      </div>
+      <div className="flex items-center gap-2">
+        <NavIconButton
+          huong="lui"
+          nhan="Trang trước"
+          phimTat={coPhimTat ? '[' : undefined}
+          variant="subtle"
+          size="sm"
+          disabled={trangAnToan <= 1}
+          onClick={() => onChuyenTrang(Math.max(1, trangAnToan - 1))}
+        />
+        <NavIconButton
+          huong="tien"
+          nhan="Trang sau"
+          phimTat={coPhimTat ? ']' : undefined}
+          variant="subtle"
+          size="sm"
+          disabled={trangAnToan >= tongAnToan}
+          onClick={() => onChuyenTrang(Math.min(tongAnToan, trangAnToan + 1))}
+        />
+      </div>
+    </DataTableFooter>
   );
 }

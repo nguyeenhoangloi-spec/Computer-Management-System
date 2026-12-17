@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
 import {
   dangKyLichSuDieuHuong,
+  danhDauHuongDieuHuong,
   layNhanTrangDieuHuong,
   layTrangTruoc,
   type MucLichSuDieuHuong,
@@ -40,7 +41,10 @@ export function BackLink({ href, nhan, className, quayLaiThongMinh = false }: Ba
         huong="lui"
         nhan={nhanHienThi}
         phimTat="Esc"
-        onClick={() => router.back()}
+        onClick={() => {
+          danhDauHuongDieuHuong('back');
+          router.back();
+        }}
         variant="surface"
         size="md"
         tooltipSide="right"

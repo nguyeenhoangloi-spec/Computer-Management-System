@@ -1,21 +1,29 @@
 'use client';
 
-import { TooltipProvider } from '@radix-ui/react-tooltip';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { usePathname } from 'next/navigation';
 import { ThemeProvider, useTheme } from 'next-themes';
 import { useEffect, useState, type ReactNode } from 'react';
+import { BreakUiDevToggle } from '@/components/dev/break-ui-toggle';
 import { GlobalRipple } from '@/components/ui/global-ripple';
 import { MacToaster } from '@/components/ui/mac-toaster';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { useGiaoDienStore } from '@/stores/giao-dien.store';
 
 function DongBoMauGiaoDien() {
-  const { resolvedTheme } = useTheme();
+  const { resolvedTheme, forcedTheme } = useTheme();
+  const themeHienTai = forcedTheme ?? resolvedTheme;
+  const mucHieuUng = useGiaoDienStore((s) => s.mucHieuUng);
+  const daNapMucHieuUng = useGiaoDienStore((s) => s.daNapMucHieuUng);
+  const napMucHieuUngTuBoNho = useGiaoDienStore((s) => s.napMucHieuUngTuBoNho);
 
   // Đồng bộ thanh địa chỉ / status bar di động (meta theme-color) khi đổi Sáng/Tối thủ công
   // Cập nhật tất cả thẻ theme-color hiện có (kể cả thẻ có media query từ Next.js viewport)
   // vì iOS Safari luôn chọn thẻ theme-color đầu tiên khớp điều kiện theo thứ tự DOM.
   useEffect(() => {
-    const mauNen = resolvedTheme === 'dark' ? '#181818' : '#f5f5f7';
-    document.documentElement.style.colorScheme = resolvedTheme === 'dark' ? 'dark' : 'light';
+    const laToi = themeHienTai === 'dark';
+    const mauNen = laToi ? '#181818' : '#f2f2f7';
+    document.documentElement.style.colorScheme = laToi ? 'dark' : 'light';
     const existingMetas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
     if (existingMetas.length > 0) {
       existingMetas.forEach((m) => {
@@ -28,7 +36,17 @@ function DongBoMauGiaoDien() {
       meta.content = mauNen;
       document.head.appendChild(meta);
     }
-  }, [resolvedTheme]);
+  }, [themeHienTai]);
+
+  // Nạp và đồng bộ mức hiệu ứng giao diện (0: Tối giản, 1: Cân bằng, 2: Đầy đủ) lên html[data-ui-level]
+  useEffect(() => {
+    napMucHieuUngTuBoNho();
+  }, [napMucHieuUngTuBoNho]);
+
+  useEffect(() => {
+    if (!daNapMucHieuUng) return;
+    document.documentElement.dataset.uiLevel = String(mucHieuUng);
+  }, [daNapMucHieuUng, mucHieuUng]);
 
   // Dọn dữ liệu chế độ nền đục cũ nếu trình duyệt từng lưu trước đây
   useEffect(() => {
@@ -44,6 +62,9 @@ function DongBoMauGiaoDien() {
 }
 
 export function Providers({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const forcedTheme =
+    pathname === '/dang-nhap' || pathname?.startsWith('/dang-nhap/') ? 'light' : undefined;
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -58,13 +79,20 @@ export function Providers({ children }: { children: ReactNode }) {
   );
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="light"
+      enableSystem={false}
+      forcedTheme={forcedTheme}
+      disableTransitionOnChange
+    >
       <QueryClientProvider client={queryClient}>
         <TooltipProvider delayDuration={320} skipDelayDuration={400}>
           <DongBoMauGiaoDien />
           <GlobalRipple />
           {children}
           <MacToaster />
+          {process.env.NODE_ENV === 'development' ? <BreakUiDevToggle /> : null}
         </TooltipProvider>
       </QueryClientProvider>
     </ThemeProvider>

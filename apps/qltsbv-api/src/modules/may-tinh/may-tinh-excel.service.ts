@@ -3,6 +3,7 @@ import {
   LoaiMayTinh,
   LoaiOCung,
   MucDoQuanTrong,
+  Prisma,
   TrangThaiTaiSan,
 } from '@prisma/client';
 import type {
@@ -25,6 +26,11 @@ import {
   taoDieuKienTaiSanTheoPhamVi,
 } from '../../common/guards/khoa-phong-scope.helper';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import {
+  kiemTraDanhSachUuidTuyChon,
+  kiemTraEnumTuyChon,
+  kiemTraUuidTuyChon,
+} from '../../common/utils/query-sanitizer.util';
 import { dinhDangTomTatOCung, type LocMayTinhParams } from './may-tinh.service';
 
 interface ParsedRow {
@@ -119,7 +125,15 @@ export class MayTinhExcelService {
 
   private async docFileExcel(buffer: Buffer): Promise<ParsedRow[]> {
     const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(buffer as unknown as ArrayBuffer);
+    try {
+      await wb.xlsx.load(buffer as unknown as ArrayBuffer);
+    } catch {
+      throw new BadRequestException({
+        maLoi: 'TEP_EXCEL_KHONG_HOP_LE',
+        thongDiep:
+          'Không thể đọc tệp Excel. Vui lòng kiểm tra tệp đúng định dạng .xlsx và không đặt mật khẩu.',
+      });
+    }
     const ws = wb.getWorksheet('MayTinh') ?? wb.worksheets[0];
     if (!ws) {
       throw new BadRequestException('Tệp Excel không có sheet dữ liệu hợp lệ.');
@@ -205,28 +219,105 @@ export class MayTinhExcelService {
     return rows;
   }
 
+  private thongDiepLoiDongNhap(err: unknown): string {
+    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+      if (err.code === 'P2002') {
+        return 'Trùng mã định danh duy nhất (mã tài sản, mã máy tính hoặc mã QR) trong CSDL.';
+      }
+      if (err.code === 'P2003') {
+        return 'Dữ liệu tham chiếu khoa phòng hoặc nhóm tài sản không hợp lệ.';
+      }
+    }
+    return 'Không thể ghi bản ghi vào cơ sở dữ liệu do xung đột hoặc sai ràng buộc.';
+  }
+
   async kiemTraNhapExcel(
     buffer: Buffer,
     user: NguoiDungXacThuc,
   ): Promise<KetQuaKiemTraNhapExcel> {
     const parsed = await this.docFileExcel(buffer);
+    return this.kiemTraTuDanhSachDong(parsed, user);
+  }
+
+  private async kiemTraTuDanhSachDong(
+    parsed: ParsedRow[],
+    user: NguoiDungXacThuc,
+  ): Promise<KetQuaKiemTraNhapExcel> {
     const maKhoaSet = [...new Set(parsed.map((r) => r.maKhoaPhong).filter(Boolean))];
     const maTaiSanList = [...new Set(parsed.map((r) => r.maTaiSan).filter(Boolean))];
+    const maMayTinhList = [...new Set(parsed.map((r) => r.maMayTinh).filter(Boolean))];
+    const serialList = [...new Set(parsed.map((r) => r.serialNumber).filter(Boolean))];
 
-    const [khoaPhongRows, taiSanDbRows] = await Promise.all([
+    const taiSanConditions: Prisma.TaiSanWhereInput[] = [];
+    if (maTaiSanList.length > 0) {
+      taiSanConditions.push({ maTaiSan: { in: maTaiSanList } });
+    }
+    if (serialList.length > 0) {
+      taiSanConditions.push({ serialNumber: { in: serialList } });
+    }
+
+    const [khoaPhongRows, taiSanDbRows, mayTinhDbRows] = await Promise.all([
       this.prisma.khoaPhong.findMany({
         where: { maKhoaPhong: { in: maKhoaSet }, ngayLuuTru: null },
         select: { id: true, maKhoaPhong: true, coSoId: true },
       }),
-      this.prisma.taiSan.findMany({
-        where: { maTaiSan: { in: maTaiSanList } },
-        select: { maTaiSan: true },
-      }),
+      taiSanConditions.length > 0
+        ? this.prisma.taiSan.findMany({
+            where:
+              taiSanConditions.length === 1
+                ? taiSanConditions[0]
+                : { OR: taiSanConditions },
+            select: {
+              maTaiSan: true,
+              serialNumber: true,
+              khoaPhongId: true,
+              khoaPhong: { select: { coSoId: true } },
+            },
+          })
+        : Promise.resolve([]),
+      maMayTinhList.length > 0 && this.prisma.mayTinh?.findMany
+        ? this.prisma.mayTinh.findMany({
+            where: { maMayTinh: { in: maMayTinhList } },
+            select: { maMayTinh: true, taiSan: { select: { maTaiSan: true } } },
+          })
+        : Promise.resolve([]),
     ]);
 
     const khoaMap = new Map(khoaPhongRows.map((k) => [k.maKhoaPhong, k]));
-    const dbMaSet = new Set(taiSanDbRows.map((t) => t.maTaiSan));
+    const dbAssetByMa = new Map<
+      string,
+      {
+        maTaiSan: string;
+        serialNumber?: string | null;
+        khoaPhongId?: string;
+        khoaPhong?: { coSoId: string | null } | null;
+      }
+    >();
+    const dbMaBySerial = new Map<string, string>();
+    for (const t of taiSanDbRows as Array<{
+      maTaiSan: string;
+      serialNumber?: string | null;
+      khoaPhongId?: string;
+      khoaPhong?: { coSoId: string | null } | null;
+    }>) {
+      dbAssetByMa.set(t.maTaiSan, t);
+      if (t.serialNumber) {
+        dbMaBySerial.set(t.serialNumber, t.maTaiSan);
+      }
+    }
+    const dbMaTaiSanByMaMayTinh = new Map<string, string>();
+    for (const m of mayTinhDbRows as Array<{
+      maMayTinh: string;
+      taiSan?: { maTaiSan: string } | null;
+    }>) {
+      if (m.taiSan?.maTaiSan) {
+        dbMaTaiSanByMaMayTinh.set(m.maMayTinh, m.taiSan.maTaiSan);
+      }
+    }
+
     const seenMaInFile = new Set<string>();
+    const seenMaMayTinhInFile = new Set<string>();
+    const seenSerialInFile = new Set<string>();
 
     const preview: DongKiemTraNhapExcel[] = [];
     for (const r of parsed) {
@@ -252,14 +343,16 @@ export class MayTinhExcelService {
         }
       }
 
-      if (r.ramGb !== null && (!Number.isInteger(r.ramGb) || r.ramGb <= 0)) {
-        loi.push('ramGb phải là số nguyên dương');
+      if (r.ramGb !== null && (!Number.isInteger(r.ramGb) || r.ramGb <= 0 || r.ramGb > 4096)) {
+        loi.push('ramGb phải là số nguyên dương (1–4096)');
       }
       if (
         r.dungLuongOCungGb !== null &&
-        (!Number.isInteger(r.dungLuongOCungGb) || r.dungLuongOCungGb <= 0)
+        (!Number.isInteger(r.dungLuongOCungGb) ||
+          r.dungLuongOCungGb <= 0 ||
+          r.dungLuongOCungGb > 100_000)
       ) {
-        loi.push('dungLuongOCungGb phải là số nguyên dương');
+        loi.push('dungLuongOCungGb phải là số nguyên dương (1–100000)');
       }
 
       let ipChuan = r.ip;
@@ -289,9 +382,52 @@ export class MayTinhExcelService {
         seenMaInFile.add(r.maTaiSan);
       }
 
-      const trungTrongDb = Boolean(r.maTaiSan && dbMaSet.has(r.maTaiSan));
-      if (trungTrongDb) {
+      if (r.maMayTinh) {
+        if (seenMaMayTinhInFile.has(r.maMayTinh)) {
+          loi.push(`Trùng mã máy tính (maMayTinh) "${r.maMayTinh}" ngay trong tệp Excel`);
+        }
+        seenMaMayTinhInFile.add(r.maMayTinh);
+
+        const ownerMaTs = dbMaTaiSanByMaMayTinh.get(r.maMayTinh);
+        if (ownerMaTs && ownerMaTs !== r.maTaiSan) {
+          loi.push(
+            `Mã máy tính "${r.maMayTinh}" đã thuộc về tài sản "${ownerMaTs}" trong CSDL`,
+          );
+        }
+      }
+
+      if (r.serialNumber) {
+        if (seenSerialInFile.has(r.serialNumber)) {
+          loi.push(`Trùng Serial Number "${r.serialNumber}" ngay trong tệp Excel`);
+        }
+        seenSerialInFile.add(r.serialNumber);
+
+        const ownerBySerial = dbMaBySerial.get(r.serialNumber);
+        if (ownerBySerial && ownerBySerial !== r.maTaiSan) {
+          loi.push(
+            `Serial Number "${r.serialNumber}" đã thuộc về tài sản "${ownerBySerial}" trong CSDL`,
+          );
+        }
+      }
+
+      const existingDb = r.maTaiSan ? dbAssetByMa.get(r.maTaiSan) : undefined;
+      const trungTrongDb = Boolean(existingDb);
+      if (existingDb) {
         canhBao.push(`Mã tài sản "${r.maTaiSan}" đã tồn tại trong CSDL`);
+        // Chong tan cong IDOR: chan ghi de tai san dang thuoc khoa phong ngoai pham vi cua user
+        if (existingDb.khoaPhongId) {
+          try {
+            kiemTraQuyenTruyCapKhoaPhong(
+              user,
+              existingDb.khoaPhongId,
+              existingDb.khoaPhong?.coSoId,
+            );
+          } catch {
+            loi.push(
+              `Tài sản "${r.maTaiSan}" đang thuộc khoa phòng ngoài phạm vi quản lý của bạn`,
+            );
+          }
+        }
       }
 
       preview.push({
@@ -327,7 +463,7 @@ export class MayTinhExcelService {
     context: { ip: string | null; requestId: string | null },
   ): Promise<KetQuaThucHienNhapExcel> {
     const parsed = await this.docFileExcel(buffer);
-    const kiemTra = await this.kiemTraNhapExcel(buffer, user);
+    const kiemTra = await this.kiemTraTuDanhSachDong(parsed, user);
     const hopLeSet = new Set(
       kiemTra.danhSachXemTruoc.filter((d) => d.hopLe).map((d) => d.soDong),
     );
@@ -344,7 +480,7 @@ export class MayTinhExcelService {
     });
     if (!nhomMayTinh) {
       nhomMayTinh = await this.prisma.nhomTaiSan.create({
-        data: { maNhom: 'MAY_TINH', tenNhom: 'Máy tính & Máy trạm', laMayTinh: true },
+        data: { maNhom: 'MAY_TINH', tenNhom: 'Máy tính', laMayTinh: true },
         select: { id: true },
       });
     }
@@ -370,13 +506,20 @@ export class MayTinhExcelService {
       try {
         const existing = await this.prisma.taiSan.findUnique({
           where: { maTaiSan: r.maTaiSan },
-          include: { mayTinh: true },
+          include: { mayTinh: true, khoaPhong: { select: { coSoId: true } } },
         });
 
         if (existing) {
           if (!ghiDeTrungLap) {
             boQua++;
             continue;
+          }
+          if (existing.khoaPhongId) {
+            kiemTraQuyenTruyCapKhoaPhong(
+              user,
+              existing.khoaPhongId,
+              existing.khoaPhong?.coSoId,
+            );
           }
           await this.prisma.$transaction(async (tx) => {
             await tx.taiSan.update({
@@ -502,7 +645,7 @@ export class MayTinhExcelService {
         chiTietLoi.push({
           soDong: r.soDong,
           maTaiSan: r.maTaiSan,
-          lyDo: err instanceof Error ? err.message : 'Lỗi ghi cơ sở dữ liệu',
+          lyDo: this.thongDiepLoiDongNhap(err),
         });
       }
     }
@@ -527,11 +670,18 @@ export class MayTinhExcelService {
     context: { ip: string | null; requestId: string | null },
   ): Promise<Buffer> {
     const scope = taoDieuKienTaiSanTheoPhamVi(user);
+    const khoaPhongIds = kiemTraDanhSachUuidTuyChon(params.khoaPhongIds, 'khoaPhongIds');
+    const khoaPhongId = kiemTraUuidTuyChon(params.khoaPhongId, 'khoaPhongId');
+    const trangThai = kiemTraEnumTuyChon(
+      params.trangThai,
+      Object.values(TrangThaiTaiSan),
+      'trangThai',
+    );
     const khoaFilter =
-      params.khoaPhongIds && params.khoaPhongIds.length > 0
-        ? { khoaPhongId: { in: params.khoaPhongIds } }
-        : params.khoaPhongId
-          ? { khoaPhongId: params.khoaPhongId }
+      khoaPhongIds && khoaPhongIds.length > 0
+        ? { khoaPhongId: { in: khoaPhongIds } }
+        : khoaPhongId
+          ? { khoaPhongId }
           : undefined;
 
     const rows = await this.prisma.mayTinh.findMany({
@@ -539,7 +689,7 @@ export class MayTinhExcelService {
       where: {
         taiSan: {
           AND: [{ ngayLuuTru: null }, scope, ...(khoaFilter ? [khoaFilter] : [])],
-          ...(params.trangThai ? { trangThai: params.trangThai as TrangThaiTaiSan } : {}),
+          ...(trangThai ? { trangThai } : {}),
         },
       },
       orderBy: { taiSan: { maTaiSan: 'asc' } },

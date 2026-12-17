@@ -10,8 +10,8 @@ import {
   DataTable,
   DataTableBody,
   DataTableCard,
-  DataTableFooter,
   DataTableHead,
+  DataTablePagination,
   DataTableRow,
   DataTableScroll,
   DataTableTd,
@@ -24,19 +24,21 @@ import {
   DialogHeader,
   DialogScrollEdge,
   DialogTitle,
+  useDialogValue,
 } from '@/components/ui/dialog';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { FormActions } from '@/components/ui/form-section';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
-import { NavIconButton } from '@/components/ui/nav-icon-button';
+import { PageHeader } from '@/components/ui/page-header';
 import { TableActionIconButton } from '@/components/ui/table-action-button';
 import { goiApi } from '@/lib/api-client';
-import { dinhDangNgayGio, dinhDangSo } from '@/lib/format';
+import { dinhDangNgayGio } from '@/lib/format';
 
 function NhatKyHoatDongNoiDung() {
   const [trang, setTrang] = useState(1);
   const [timKiem, setTimKiem] = useState('');
   const [chiTiet, setChiTiet] = useState<NhatKyHoatDongItem | null>(null);
+  const chiTietHienThi = useDialogValue(chiTiet, Boolean(chiTiet));
 
   const params = new URLSearchParams({ trang: String(trang), kichThuocTrang: '25' });
   if (timKiem.trim()) params.set('timKiem', timKiem.trim());
@@ -49,23 +51,24 @@ function NhatKyHoatDongNoiDung() {
 
   return (
     <div className="flex flex-col gap-3.5 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]">
-      <div className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-2.5">
-        <h1 className="text-xl font-semibold">Nhật ký</h1>
-
-        <MacSearchInput
-          value={timKiem}
-          onValueChange={(nextVal) => {
-            setTimKiem(nextVal);
-            setTrang(1);
-          }}
-          onClear={() => {
-            setTimKiem('');
-            setTrang(1);
-          }}
-          placeholder="Người thực hiện, hành động, ID..."
-          aria-label="Tìm kiếm nhật ký hoạt động"
-        />
-      </div>
+      <PageHeader
+        title="Nhật ký"
+        actions={
+          <MacSearchInput
+            value={timKiem}
+            onValueChange={(nextVal) => {
+              setTimKiem(nextVal);
+              setTrang(1);
+            }}
+            onClear={() => {
+              setTimKiem('');
+              setTrang(1);
+            }}
+            placeholder="Tìm người thực hiện, hành động, mã..."
+            aria-label="Tìm kiếm nhật ký hoạt động"
+          />
+        }
+      />
 
       {query.isLoading ? (
         <Skeleton className="h-[520px] w-full rounded-[var(--radius-12)]" />
@@ -102,10 +105,10 @@ function NhatKyHoatDongNoiDung() {
                 }
               >
                 {(query.data?.danhSach ?? []).map((nk) => {
-                  const ipReqText = `${nk.diaChiIp ?? '—'} · ${nk.requestId?.slice(0, 8) ?? '—'}`;
+                  const ipReqText = `${nk.diaChiIp ?? '—'} | ${nk.requestId?.slice(0, 8) ?? '—'}`;
                   return (
                     <DataTableRow key={nk.id}>
-                      <DataTableTd className="font-mono text-xs tabular-nums whitespace-nowrap text-[var(--text-secondary)]">
+                      <DataTableTd className="font-mono text-xs tabular-nums whitespace-nowrap text-[var(--text-primary)]">
                         {dinhDangNgayGio(nk.ngayTao)}
                       </DataTableTd>
                       <DataTableTd className="max-w-[200px] font-medium">
@@ -118,7 +121,7 @@ function NhatKyHoatDongNoiDung() {
                           {nk.hanhDong}
                         </span>
                       </DataTableTd>
-                      <DataTableTd className="max-w-[220px] text-xs text-[var(--text-secondary)]">
+                      <DataTableTd className="max-w-[220px] text-xs text-[var(--text-primary)]">
                         <p className="line-clamp-2 [overflow-wrap:anywhere]" title={nk.doiTuong}>
                           {nk.doiTuong}
                         </p>
@@ -134,7 +137,7 @@ function NhatKyHoatDongNoiDung() {
                           {nk.ketQua}
                         </span>
                       </DataTableTd>
-                      <DataTableTd className="max-w-[180px] font-mono text-xs text-[var(--text-muted)]">
+                      <DataTableTd className="max-w-[180px] font-mono text-xs text-[var(--text-primary)]">
                         <span className="block truncate" title={ipReqText}>
                           {ipReqText}
                         </span>
@@ -154,30 +157,11 @@ function NhatKyHoatDongNoiDung() {
               </DataTableBody>
             </DataTable>
           </DataTableScroll>
-          <DataTableFooter className="mt-auto shrink-0">
-            <span className="tabular-nums text-[var(--text-secondary)]">
-              Trang {dinhDangSo(query.data?.trang ?? trang)} /{' '}
-              {dinhDangSo(query.data?.tongTrang ?? 1)}
-            </span>
-            <div className="flex items-center gap-2">
-              <NavIconButton
-                huong="lui"
-                nhan="Trang trước"
-                variant="subtle"
-                size="sm"
-                disabled={trang <= 1}
-                onClick={() => setTrang((p) => Math.max(1, p - 1))}
-              />
-              <NavIconButton
-                huong="tien"
-                nhan="Trang sau"
-                variant="subtle"
-                size="sm"
-                disabled={trang >= (query.data?.tongTrang ?? 1)}
-                onClick={() => setTrang((p) => p + 1)}
-              />
-            </div>
-          </DataTableFooter>
+          <DataTablePagination
+            trang={query.data?.trang ?? trang}
+            tongTrang={query.data?.tongTrang ?? 1}
+            onChuyenTrang={setTrang}
+          />
         </DataTableCard>
       )}
 
@@ -185,7 +169,7 @@ function NhatKyHoatDongNoiDung() {
         <DialogContent className="relative flex max-w-[600px] flex-col overflow-hidden p-0">
           <DialogScrollEdge viTri="top" />
           <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
-            <DialogTitle>Chi tiết biến động — {chiTiet?.hanhDong}</DialogTitle>
+            <DialogTitle>Chi tiết biến động — {chiTietHienThi?.hanhDong}</DialogTitle>
             <DialogDescription className="sr-only">
               So sánh dữ liệu trước và sau khi thực hiện thao tác.
             </DialogDescription>
@@ -193,15 +177,15 @@ function NhatKyHoatDongNoiDung() {
           <div className="mac-scroll-clean min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[48px] [scroll-padding-bottom:80px] [scroll-padding-top:56px] sm:px-4">
             <div className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
               <section className="mac-inset min-w-0 space-y-2 p-3.5">
-                <p className="font-semibold text-[var(--text-secondary)]">Dữ liệu trước</p>
+                <p className="font-semibold text-[var(--text-primary)]">Dữ liệu trước</p>
                 <pre className="mac-scroll-clean max-h-64 overflow-auto overscroll-contain rounded-[var(--radius-4)] bg-[var(--bg-control)] p-3 font-mono text-xs text-[var(--text-primary)]">
-                  {JSON.stringify(chiTiet?.duLieuTruoc ?? null, null, 2)}
+                  {JSON.stringify(chiTietHienThi?.duLieuTruoc ?? null, null, 2)}
                 </pre>
               </section>
               <section className="mac-inset min-w-0 space-y-2 p-3.5">
-                <p className="font-semibold text-[var(--text-secondary)]">Dữ liệu sau</p>
+                <p className="font-semibold text-[var(--text-primary)]">Dữ liệu sau</p>
                 <pre className="mac-scroll-clean max-h-64 overflow-auto overscroll-contain rounded-[var(--radius-4)] bg-[var(--bg-control)] p-3 font-mono text-xs text-[var(--text-primary)]">
-                  {JSON.stringify(chiTiet?.duLieuSau ?? null, null, 2)}
+                  {JSON.stringify(chiTietHienThi?.duLieuSau ?? null, null, 2)}
                 </pre>
               </section>
             </div>

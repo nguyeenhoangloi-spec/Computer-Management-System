@@ -68,15 +68,8 @@ export const PHAM_VI_DU_LIEU = {
 export type PhamViDuLieu = (typeof PHAM_VI_DU_LIEU)[keyof typeof PHAM_VI_DU_LIEU];
 
 export const MA_VAI_TRO = {
-  QUAN_TRI_HE_THONG: 'quan_tri_he_thong',
-  TRUONG_PHONG_CNTT: 'truong_phong_cntt',
-  QUAN_TRI_CNTT: 'quan_tri_cntt',
-  KY_THUAT_VIEN: 'ky_thuat_vien',
-  NHAN_VIEN_QUAN_LY_TAI_SAN: 'nhan_vien_quan_ly_tai_san',
-  TRUONG_KHOA_PHONG: 'truong_khoa_phong',
-  NHAN_VIEN_KIEM_KE: 'nhan_vien_kiem_ke',
-  KIEM_TOAN_VIEN: 'kiem_toan_vien',
-  NGUOI_DUNG_CHI_XEM: 'nguoi_dung_chi_xem',
+  ROOT: 'root',
+  QUAN_TRI_CO_BAN: 'quan_tri_co_ban',
 } as const;
 export type MaVaiTro = (typeof MA_VAI_TRO)[keyof typeof MA_VAI_TRO];
 
@@ -172,10 +165,37 @@ export const KHOA_CAU_HINH_PHAN_QUYEN = {
 
 export const MAT_KHAU_MAC_DINH_FALLBACK = 'Bvdnc@123';
 
+export const TAT_CA_MA_QUYEN: readonly MaQuyen[] = Object.values(MA_QUYEN);
+
+export const QUYEN_QUAN_TRI_CO_BAN: readonly MaQuyen[] = [
+  MA_QUYEN.TONG_QUAN_XEM,
+  MA_QUYEN.TAI_SAN_XEM,
+  MA_QUYEN.TAI_SAN_THEM,
+  MA_QUYEN.TAI_SAN_SUA,
+  MA_QUYEN.TAI_SAN_NHAP_DU_LIEU,
+  MA_QUYEN.TAI_SAN_XUAT_DU_LIEU,
+  MA_QUYEN.MAY_TINH_XEM,
+  MA_QUYEN.MAY_TINH_CAP_NHAT,
+  MA_QUYEN.THIET_BI_CNTT_XEM,
+  MA_QUYEN.THIET_BI_CNTT_QUAN_LY,
+  MA_QUYEN.KHOA_PHONG_XEM,
+  MA_QUYEN.KHOA_PHONG_QUAN_LY,
+] as const;
+
 export const QUYEN_QUAN_TRI_COT_LOI: readonly MaQuyen[] = [
   MA_QUYEN.NGUOI_DUNG_QUAN_LY,
   MA_QUYEN.VAI_TRO_QUAN_LY,
 ] as const;
+
+export function laMaVaiTroRoot(maVaiTro?: string | null): boolean {
+  return maVaiTro === MA_VAI_TRO.ROOT;
+}
+
+export function laNguoiDungRoot(
+  vaiTro?: ReadonlyArray<{ maVaiTro: string }> | null,
+): boolean {
+  return Boolean(vaiTro?.some((v) => v.maVaiTro === MA_VAI_TRO.ROOT));
+}
 
 export const NHAN_PHAM_VI_DU_LIEU: Record<PhamViDuLieu, string> = {
   TOAN_BENH_VIEN: 'Toàn bệnh viện',

@@ -1,12 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+
+const HEX_EVEN_PATTERN = /^(?:[0-9a-fA-F]{2})+$/;
 
 @Injectable()
 export class EncryptionService {
   private readonly keyBuffer: Buffer;
 
-  constructor(private readonly configService: ConfigService) {
+  constructor(@Inject(ConfigService) private readonly configService: ConfigService) {
     const rawHex = this.configService.get<string>('APP_ENCRYPTION_KEY') ?? '';
     if (!/^[0-9a-fA-F]{64}$/.test(rawHex)) {
       throw new Error(
@@ -29,9 +31,21 @@ export class EncryptionService {
     if (parts.length !== 4 || parts[0] !== 'v1') {
       throw new Error('Dinh dang du lieu ma hoa khong hop le');
     }
-    const iv = Buffer.from(parts[1]!, 'hex');
-    const authTag = Buffer.from(parts[2]!, 'hex');
-    const encrypted = Buffer.from(parts[3]!, 'hex');
+    const [, ivHex, tagHex, encHex] = parts;
+    if (
+      !ivHex ||
+      ivHex.length !== 24 ||
+      !/^[0-9a-fA-F]{24}$/.test(ivHex) ||
+      !tagHex ||
+      tagHex.length !== 32 ||
+      !/^[0-9a-fA-F]{32}$/.test(tagHex) ||
+      (encHex !== '' && (!encHex || !HEX_EVEN_PATTERN.test(encHex)))
+    ) {
+      throw new Error('Du lieu ma hoa AES-GCM bi hong hoac sai do dai');
+    }
+    const iv = Buffer.from(ivHex, 'hex');
+    const authTag = Buffer.from(tagHex, 'hex');
+    const encrypted = encHex ? Buffer.from(encHex, 'hex') : Buffer.alloc(0);
     const decipher = createDecipheriv('aes-256-gcm', this.keyBuffer, iv);
     decipher.setAuthTag(authTag);
     const decrypted = Buffer.concat([decipher.update(encrypted), decipher.final()]);

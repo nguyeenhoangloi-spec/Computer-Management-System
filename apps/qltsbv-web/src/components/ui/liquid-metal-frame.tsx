@@ -4,6 +4,7 @@ import { MetalFx, type MetalFxPreset, type MetalFxVariant } from 'metal-fx';
 import { useTheme } from 'next-themes';
 import { useState, useSyncExternalStore, type CSSProperties, type ReactElement } from 'react';
 import { cn } from '@/lib/utils';
+import { useGiaoDienStore } from '@/stores/giao-dien.store';
 
 export type LiquidMetalSurface = 'primary' | 'secondary' | 'control' | 'surface' | 'destructive';
 
@@ -82,15 +83,18 @@ export function LiquidMetalFrame({
 }: LiquidMetalFrameProps) {
   const { resolvedTheme } = useTheme();
   const reducedMotion = usePrefersReducedMotion();
+  const mucHieuUng = useGiaoDienStore((s) => s.mucHieuUng);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
 
-  const highlighted = !disabled && (active || hovered || focused);
+  const tatHieuUng = mucHieuUng === 0;
+  const giamGpu = mucHieuUng < 2;
+  const highlighted = !disabled && !tatHieuUng && (active || hovered || focused);
   const theme = resolvedTheme === 'dark' ? 'dark' : 'light';
 
-  const strength = disabled ? 0 : highlighted ? activeStrength : idleStrength;
-  const paused = disabled || reducedMotion || !highlighted;
-  const hideGlow = disableGlow || disabled || reducedMotion || !highlighted;
+  const strength = disabled || tatHieuUng ? 0 : highlighted ? activeStrength : idleStrength;
+  const paused = disabled || reducedMotion || giamGpu || !highlighted;
+  const hideGlow = disableGlow || disabled || reducedMotion || giamGpu || !highlighted;
 
   return (
     <MetalFx

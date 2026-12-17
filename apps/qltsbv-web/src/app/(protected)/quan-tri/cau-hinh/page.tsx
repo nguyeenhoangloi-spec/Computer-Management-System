@@ -31,9 +31,9 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-st
 import { InlineFieldError } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
+import { PageHeader } from '@/components/ui/page-header';
 import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
-import { dinhDangNgayGio } from '@/lib/format';
 
 const CAU_HINH_CHO_CAP_NHAT = new Set(['HEARTBEAT_MAT_LIEN_LAC_PHUT']);
 
@@ -43,14 +43,6 @@ const CAU_HINH_SO_NGUYEN_DUONG: Record<string, { maxLength: number }> = {
   HEARTBEAT_MAT_LIEN_LAC_PHUT: { maxLength: 4 },
   NANG_CAP_RAM_TOI_THIEU_GB: { maxLength: 4 },
   NANG_CAP_TUOI_DOI_NAM: { maxLength: 3 },
-};
-
-const NHAN_NHOM_CAU_HINH: Record<string, string> = {
-  BAO_MAT: 'Bảo mật',
-  PHAN_QUYEN: 'Phân quyền',
-  CANH_BAO: 'Cảnh báo',
-  KY_THUAT: 'Kỹ thuật',
-  GIAM_SAT: 'Giám sát',
 };
 
 const THONG_TIN_HIEN_THI_CAU_HINH: Record<string, { tieuDe: string; moTa: string }> = {
@@ -84,7 +76,7 @@ const THONG_TIN_HIEN_THI_CAU_HINH: Record<string, { tieuDe: string; moTa: string
   },
   [KHOA_CAU_HINH_PHAN_QUYEN.CHE_DO_HIEN_THI_KHONG_CO_QUYEN]: {
     tieuDe: 'Mục không có quyền',
-    moTa: 'Cách hiển thị chức năng chưa được cấp phép',
+    moTa: '',
   },
 };
 
@@ -198,7 +190,7 @@ function CauHinhHeThongNoiDung() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <h1 className="text-xl font-semibold">Cấu hình</h1>
+      <PageHeader title="Cấu hình" />
 
       {query.isLoading ? (
         <Skeleton className="h-64 w-full" />
@@ -291,14 +283,10 @@ function CauHinhHeThongNoiDung() {
                     ) : null}
                   </div>
                   {thongTin.moTa ? (
-                    <p className="text-xs leading-relaxed text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+                    <p className="text-xs leading-relaxed text-[var(--text-primary)] [overflow-wrap:anywhere]">
                       {thongTin.moTa}
                     </p>
                   ) : null}
-                  <p className="text-xs tabular-nums text-[var(--text-muted)]">
-                    {NHAN_NHOM_CAU_HINH[item.nhom] ?? item.nhom} ·{' '}
-                    {dinhDangNgayGio(item.ngayCapNhat)}
-                  </p>
                 </div>
 
                 <div className="relative z-10 flex w-full shrink-0 flex-col items-stretch gap-1 sm:w-auto sm:items-end">
@@ -321,13 +309,13 @@ function CauHinhHeThongNoiDung() {
                             setNhapGiaTri((prev) => ({ ...prev, [item.khoaCauHinh]: e.target.value }));
                           }}
                           onBlur={kiemTraKhiRoi}
-                          placeholder="Tối thiểu 6 ký tự"
+                          placeholder="Nhập ít nhất 6 ký tự"
                         />
                         <button
                           type="button"
                           onClick={() => setHienMatKhauMacDinh((v) => !v)}
                           aria-label={hienMatKhauMacDinh ? 'Ẩn mật khẩu mặc định' : 'Hiện mật khẩu mặc định'}
-                          className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-secondary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
+                          className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-primary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
                         >
                           {hienMatKhauMacDinh ? (
                             <EyeOff className="h-4 w-4" />
@@ -384,7 +372,7 @@ function CauHinhHeThongNoiDung() {
                         aria-describedby={loiTruong ? loiId : undefined}
                         kieuNhap={laSoNguyenDuong ? 'so-nguyen-duong' : undefined}
                         maxLength={cauHinhSo?.maxLength}
-                        placeholder={laSoNguyenDuong ? 'Số ≥ 1' : undefined}
+                        placeholder={laSoNguyenDuong ? 'Từ 1 trở lên' : undefined}
                         className="w-full sm:w-36 font-mono placeholder:font-sans"
                         value={val}
                         onChange={(e) => {

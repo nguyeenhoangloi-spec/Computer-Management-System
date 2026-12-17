@@ -9,6 +9,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  useDialogValue,
 } from '@/components/ui/dialog';
 import { NGUOI_DUNG_QUERY_KEY, useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { dangKyLangNgheLoi403 } from '@/lib/api-client';
@@ -23,6 +24,7 @@ export function HopThoaiTuChoiToanCuc() {
   const queryClient = useQueryClient();
   const { nguoiDung } = useNguoiDungHienTai();
   const [thongTin, setThongTin] = useState<ThongTinTuChoiHienThi | null>(null);
+  const thongTinHienThi = useDialogValue(thongTin, Boolean(thongTin));
 
   useEffect(() => {
     const huyClient = dangKySuKienTuChoiQuyen((info) => {
@@ -50,13 +52,13 @@ export function HopThoaiTuChoiToanCuc() {
   return (
     <Dialog open={Boolean(thongTin)} onOpenChange={(open) => !open && setThongTin(null)}>
       <DialogContent className="max-w-lg">
-        {thongTin ? (
+        {thongTinHienThi ? (
           <div
             aria-hidden="true"
             className="khong-in pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
           >
             <IconChimNen
-              tone={thongTin.loaiTuChoi === 'PHAM_VI_DU_LIEU' ? 'amber' : 'red'}
+              tone={thongTinHienThi.loaiTuChoi === 'PHAM_VI_DU_LIEU' ? 'amber' : 'red'}
               className="-bottom-6 -right-4"
             >
               <ShieldAlert className="h-36 w-36" strokeWidth={1.15} />
@@ -69,10 +71,10 @@ export function HopThoaiTuChoiToanCuc() {
             Chi tiết mã quyền thiếu và đường dẫn hỗ trợ Quản trị viên mở phân quyền đúng điểm.
           </DialogDescription>
         </DialogHeader>
-        {thongTin ? (
+        {thongTinHienThi ? (
           <div className="relative z-10">
             <KhongCoQuyenPanel
-              thongTin={thongTin}
+              thongTin={thongTinHienThi}
               cheDo="hop-thoai"
               onDong={() => setThongTin(null)}
               onDaKiemTraQuyen={() => {

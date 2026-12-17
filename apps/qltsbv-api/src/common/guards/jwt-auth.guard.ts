@@ -10,6 +10,8 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import {
   KHOA_CAU_HINH_PHAN_QUYEN,
+  PHAM_VI_DU_LIEU,
+  laNguoiDungRoot,
   type CheDoQuyenRieng,
   type PhamViDuLieu,
 } from '@qltsbv/types';
@@ -146,7 +148,8 @@ export class JwtAuthGuard implements CanActivate {
       ngayCapNhat: qr.ngayCapNhat.toISOString(),
     }));
 
-    const quyenHieuLuc = tinhQuyenHieuLuc(quyenTuVaiTroSet, quyenRiengList);
+    const laRoot = laNguoiDungRoot(vaiTroList);
+    const quyenHieuLuc = tinhQuyenHieuLuc(quyenTuVaiTroSet, quyenRiengList, { laRoot });
 
     const khoaPhongIds = [
       ...new Set(
@@ -181,10 +184,12 @@ export class JwtAuthGuard implements CanActivate {
       mfaDaBat: user.mfaDaBat,
       buocDoiMatKhau: user.buocDoiMatKhau,
       cheDoHienThiKhongCoQuyen: chuanHoaCheDoHienThi(cheDoCfg?.giaTri),
-      phamViDuLieu: user.phamViDuLieu as PhamViDuLieu,
+      phamViDuLieu: laRoot
+        ? PHAM_VI_DU_LIEU.TOAN_BENH_VIEN
+        : (user.phamViDuLieu as PhamViDuLieu),
       vaiTro: vaiTroList,
       quyen: quyenHieuLuc,
-      quyenTuVaiTro: [...quyenTuVaiTroSet].sort(),
+      quyenTuVaiTro: laRoot ? quyenHieuLuc : [...quyenTuVaiTroSet].sort(),
       quyenRieng: quyenRiengList,
       khoaPhongIds,
       coSoIds,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  capNhatHangLoatMayTinhSchema,
   chongExcelFormulaInjection,
   chuanHoaIpAddress,
   chuanHoaMaTaiSan,
@@ -60,5 +61,24 @@ describe('Chuan hoa du lieu & Bao ve Formula Injection', () => {
       ],
     });
     expect(validPc.success).toBe(true);
+
+    // capNhatHangLoatMayTinhSchema phai tu choi khi khong chon bat ky truong cap nhat nao
+    const emptyBulk = capNhatHangLoatMayTinhSchema.safeParse({
+      ids: ['11111111-1111-4111-8111-111111111111'],
+      lyDo: 'Thử không đổi gì',
+    });
+    expect(emptyBulk.success).toBe(false);
+
+    // oCung phai tu choi khi conTrongGb > dungLuongGb va hanBaoHanh < ngayMua
+    const invalidDiskAndWarranty = taoMayTinhSchema.safeParse({
+      maTaiSan: 'MT-BV-0101',
+      maMayTinh: 'PC-0101',
+      tenMay: 'PC-KKB-02',
+      khoaPhongId: '11111111-1111-4111-8111-111111111111',
+      ngayMua: '2026-06-01',
+      hanBaoHanh: '2025-01-01',
+      oCung: [{ loaiOCung: 'NVMe', dungLuongGb: 512, conTrongGb: 1024 }],
+    });
+    expect(invalidDiskAndWarranty.success).toBe(false);
   });
 });

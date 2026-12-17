@@ -24,9 +24,25 @@ const DISABLED_SELECTOR =
   ':disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])';
 
 const MAX_WAVES_PER_TARGET = 6;
-const FADE_DURATION_MS = 440;
+const DEFAULT_FADE_DURATION_MS = 440;
+const DEFAULT_EXPAND_MIN_MS = 480;
+const DEFAULT_EXPAND_MAX_MS = 720;
 const REDUCED_FADE_DURATION_MS = 180;
 const MAX_HOLD_SAFETY_MS = 12_000;
+
+function readDurationTokenMs(tokenName: string, fallbackMs: number): number {
+  const raw = window.getComputedStyle(document.documentElement).getPropertyValue(tokenName).trim();
+  if (!raw) return fallbackMs;
+  if (raw.endsWith('ms')) {
+    const parsed = Number.parseFloat(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : fallbackMs;
+  }
+  if (raw.endsWith('s')) {
+    const parsed = Number.parseFloat(raw) * 1000;
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : fallbackMs;
+  }
+  return fallbackMs;
+}
 
 function findDirectRippleLayer(host: HTMLElement): HTMLSpanElement | null {
   for (let i = host.children.length - 1; i >= 0; i -= 1) {
@@ -122,6 +138,8 @@ export function GlobalRipple() {
     const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     const spawnRipple = (event: PointerEvent) => {
+      if (document.documentElement.dataset.uiLevel === '0') return;
+
       const resolved = resolveRippleTarget(event);
       if (!resolved) return;
 
@@ -170,7 +188,11 @@ export function GlobalRipple() {
         const maxY = Math.max(y, rect.height - y);
         const radius = Math.hypot(maxX, maxY);
         const diameter = Math.max(Math.ceil(radius * 2.35), 44);
-        const expandMs = Math.round(Math.min(720, Math.max(480, 420 + radius * 1.05)));
+        const expandMin = readDurationTokenMs('--ripple-expand-min', DEFAULT_EXPAND_MIN_MS);
+        const expandMax = readDurationTokenMs('--ripple-expand-max', DEFAULT_EXPAND_MAX_MS);
+        const expandMs = Math.round(
+          Math.min(expandMax, Math.max(expandMin, expandMin - 60 + radius * 1.05)),
+        );
 
         wave.className = 'mac-ripple-wave';
         wave.style.width = `${diameter}px`;
@@ -180,7 +202,7 @@ export function GlobalRipple() {
         wave.style.setProperty('--ripple-expand-ms', `${expandMs}ms`);
 
         minVisibleMs = Math.min(260, Math.round(expandMs * 0.44));
-        fadeMs = FADE_DURATION_MS;
+        fadeMs = readDurationTokenMs('--ripple-fade-duration', DEFAULT_FADE_DURATION_MS);
       }
 
       layer.appendChild(wave);

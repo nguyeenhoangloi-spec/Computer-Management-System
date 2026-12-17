@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { MA_QUYEN } from '@qltsbv/types';
 import { RequirePermissions } from '../../common/decorators/auth.decorators';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { chuanHoaPhanTrang } from '../../common/utils/query-sanitizer.util';
 
 @Injectable()
 export class NhatKyService {
@@ -15,8 +16,12 @@ export class NhatKyService {
     timKiem?: string;
     doiTuong?: string;
   }) {
-    const trang = Math.max(1, Number(query.trang ?? 1));
-    const kichThuocTrang = Math.min(100, Math.max(1, Number(query.kichThuocTrang ?? 25)));
+    const { trang, kichThuocTrang, skip } = chuanHoaPhanTrang(
+      query.trang,
+      query.kichThuocTrang,
+      25,
+      100,
+    );
     const timKiem = query.timKiem?.trim();
 
     const where: Prisma.NhatKyHoatDongWhereInput = {
@@ -37,7 +42,7 @@ export class NhatKyService {
       this.prisma.nhatKyHoatDong.count({ where }),
       this.prisma.nhatKyHoatDong.findMany({
         where,
-        skip: (trang - 1) * kichThuocTrang,
+        skip,
         take: kichThuocTrang,
         orderBy: { ngayTao: 'desc' },
       }),

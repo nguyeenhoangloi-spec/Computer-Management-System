@@ -16,7 +16,7 @@ const buttonVariants = cva(
         secondary:
           'bg-[var(--primary-soft)] text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_srgb,var(--primary)_18%,transparent)]',
         outline:
-          'bg-[var(--bg-control)] text-[var(--text-primary)] shadow-[var(--shadow-control)] transition-[background-color,box-shadow,transform] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]',
+          'bg-[var(--bg-control)] text-[var(--text-primary)] shadow-[var(--shadow-control)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]',
         ghost:
           'text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
         destructive:

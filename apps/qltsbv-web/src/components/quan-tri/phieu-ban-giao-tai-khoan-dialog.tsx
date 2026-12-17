@@ -1,9 +1,6 @@
 'use client';
 
-import {
-  CHE_DO_MAT_KHAU_KHOI_TAO,
-  type PhieuBanGiaoTaiKhoan,
-} from '@qltsbv/types';
+import type { PhieuBanGiaoTaiKhoan } from '@qltsbv/types';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -22,15 +19,10 @@ import {
   DialogHeader,
   DialogScrollEdge,
   DialogTitle,
+  useDialogValue,
 } from '@/components/ui/dialog';
 import { FormActions, FormSection } from '@/components/ui/form-section';
 import { moTaPhamVi } from '@/lib/phan-quyen';
-
-const NHAN_CHE_DO_MK: Record<string, string> = {
-  [CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH]: 'Mật khẩu mặc định hệ thống',
-  [CHE_DO_MAT_KHAU_KHOI_TAO.NGAU_NHIEN]: 'Mật khẩu mạnh sinh ngẫu nhiên',
-  [CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON]: 'Mật khẩu quản trị viên tự nhập',
-};
 
 export function PhieuBanGiaoTaiKhoanDialog({
   phieu,
@@ -43,28 +35,33 @@ export function PhieuBanGiaoTaiKhoanDialog({
 }) {
   const [hienMatKhau, setHienMatKhau] = useState(true);
   const [daSaoChep, setDaSaoChep] = useState(false);
+  const open = Boolean(phieu);
+  const phieuHienThi = useDialogValue(phieu, open);
+  const tieuDeHienThi = useDialogValue(tieuDe, open);
 
-  if (!phieu) return null;
-
-  const phamViStr = moTaPhamVi(
-    phieu.phamViDuLieu,
-    phieu.khoaPhongPhamVi.map((k) => k.tenKhoaPhong),
-    phieu.coSoPhamVi.map((c) => c.tenCoSo),
-  );
-  const vaiTroStr = phieu.vaiTro.map((v) => v.tenVaiTro).join(', ') || 'Chưa gán';
+  const phamViStr = phieuHienThi
+    ? moTaPhamVi(
+        phieuHienThi.phamViDuLieu,
+        phieuHienThi.khoaPhongPhamVi.map((k) => k.tenKhoaPhong),
+        phieuHienThi.coSoPhamVi.map((c) => c.tenCoSo),
+      )
+    : '';
+  const vaiTroStr = phieuHienThi
+    ? phieuHienThi.vaiTro.map((v) => v.tenVaiTro).join(', ') || 'Chưa gán'
+    : '';
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
   async function saoChepThongTin() {
-    if (!phieu) return;
+    if (!phieuHienThi) return;
     const text = [
       '[QLTSBV — THÔNG TIN CẤP TÀI KHOẢN]',
       `• Đường dẫn đăng nhập: ${origin}/dang-nhap`,
-      `• Họ và tên: ${phieu.hoTen}`,
-      `• Tên đăng nhập: ${phieu.tenDangNhap}`,
-      `• Mật khẩu khởi tạo: ${phieu.matKhauKhoiTao}`,
+      `• Họ và tên: ${phieuHienThi.hoTen}`,
+      `• Tên đăng nhập: ${phieuHienThi.tenDangNhap}`,
+      `• Mật khẩu khởi tạo: ${phieuHienThi.matKhauKhoiTao}`,
       `• Vai trò: ${vaiTroStr}`,
       `• Phạm vi dữ liệu: ${phamViStr}`,
-      phieu.buocDoiMatKhau
+      phieuHienThi.buocDoiMatKhau
         ? '• Lưu ý bảo mật: Hệ thống yêu cầu đổi sang mật khẩu cá nhân mạnh (tối thiểu 12 ký tự gồm chữ hoa, chữ thường, số và ký tự đặc biệt) ngay lần đăng nhập đầu tiên.'
         : '• Lưu ý bảo mật: Vui lòng đổi mật khẩu và bật MFA/TOTP trong mục Hồ sơ & Bảo mật.',
     ].join('\n');
@@ -80,125 +77,129 @@ export function PhieuBanGiaoTaiKhoanDialog({
   }
 
   return (
-    <Dialog open={Boolean(phieu)} onOpenChange={(o) => !o && onDong()}>
+    <Dialog open={open} onOpenChange={(o) => !o && onDong()}>
       <DialogContent className="relative flex max-w-[480px] flex-col overflow-hidden p-0">
-        <div
-          aria-hidden="true"
-          className="khong-in pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
-        >
-          <IconChimNen tone="emerald" className="-bottom-6 -right-4">
-            <CheckCircle2 className="h-40 w-40" strokeWidth={1.15} />
-          </IconChimNen>
-        </div>
-
-        <DialogScrollEdge viTri="top" className="h-[96px] sm:h-[82px]" />
-        <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2.5 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
-          <DialogTitle>{tieuDe}</DialogTitle>
-          <DialogDescription>
-            Mật khẩu khởi tạo chỉ hiển thị một lần tại đây để gửi cho người dùng.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="mac-scroll-clean relative z-10 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[84px] [scroll-padding-bottom:80px] [scroll-padding-top:88px] sm:px-4 sm:pt-[68px]">
-          <FormSection className="space-y-3.5 text-xs">
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div className="min-w-0">
-                <p className="text-[var(--text-muted)]">Họ và tên</p>
-                <p className="mt-0.5 text-sm font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                  {phieu.hoTen}
-                </p>
-              </div>
-              <div className="min-w-0">
-                <p className="text-[var(--text-muted)]">Tên đăng nhập</p>
-                <p className="mt-0.5 font-mono text-sm font-semibold text-[var(--text-primary)] select-all [overflow-wrap:anywhere]">
-                  {phieu.tenDangNhap}
-                </p>
-              </div>
+        {phieuHienThi ? (
+          <>
+            <div
+              aria-hidden="true"
+              className="khong-in pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+            >
+              <IconChimNen tone="emerald" className="-bottom-6 -right-4">
+                <CheckCircle2 className="h-40 w-40" strokeWidth={1.15} />
+              </IconChimNen>
             </div>
 
-            <div className="rounded-[var(--radius-8)] bg-[var(--primary-soft)] p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="min-w-0 font-medium text-[var(--primary)]">
-                  Mật khẩu khởi tạo ({NHAN_CHE_DO_MK[phieu.cheDoMatKhau] ?? phieu.cheDoMatKhau})
-                </span>
-                <button
+            <DialogScrollEdge viTri="top" className="h-[96px] sm:h-[82px]" />
+            <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2.5 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
+              <DialogTitle>{tieuDeHienThi}</DialogTitle>
+              <DialogDescription>
+                Mật khẩu khởi tạo chỉ hiển thị một lần tại đây để gửi cho người dùng.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="mac-scroll-clean relative z-10 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[84px] [scroll-padding-bottom:80px] [scroll-padding-top:88px] sm:px-4 sm:pt-[68px]">
+              <FormSection className="space-y-3.5 text-xs">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div className="min-w-0">
+                    <p className="text-[var(--text-primary)]">Họ và tên</p>
+                    <p className="mt-0.5 text-sm font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                      {phieuHienThi.hoTen}
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[var(--text-primary)]">Tên đăng nhập</p>
+                    <p className="mt-0.5 font-mono text-sm font-semibold text-[var(--text-primary)] select-all [overflow-wrap:anywhere]">
+                      {phieuHienThi.tenDangNhap}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-[var(--radius-8)] bg-[var(--primary-soft)] p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 font-medium text-[var(--primary)]">
+                      Mật khẩu khởi tạo
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setHienMatKhau((v) => !v)}
+                      aria-label={hienMatKhau ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      className="shrink-0 inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-full text-[var(--nav-icon-color)] transition-[background-color,color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--nav-icon-bg-hover)] active:bg-[var(--nav-icon-bg-active)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
+                    >
+                      {hienMatKhau ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                  <p className="mt-1 break-all font-mono text-base font-bold tracking-wide text-[var(--text-primary)] select-all">
+                    {hienMatKhau ? phieuHienThi.matKhauKhoiTao : '•'.repeat(Math.max(8, phieuHienThi.matKhauKhoiTao.length))}
+                  </p>
+                  {phieuHienThi.buocDoiMatKhau ? (
+                    <p className="mt-1.5 text-[var(--text-primary)]">
+                      Bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên.
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-control)] p-3 sm:grid-cols-2">
+                  <div className="min-w-0">
+                    <p className="text-[var(--text-primary)]">Vai trò</p>
+                    <p className="mt-0.5 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                      {vaiTroStr}
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[var(--text-primary)]">Phạm vi dữ liệu</p>
+                    <p className="mt-0.5 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                      {phamViStr}
+                    </p>
+                  </div>
+                </div>
+              </FormSection>
+            </div>
+
+            <DialogScrollEdge viTri="bottom" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
+              <FormActions className="pointer-events-auto gap-2 pt-0">
+                <Button
                   type="button"
-                  onClick={() => setHienMatKhau((v) => !v)}
-                  aria-label={hienMatKhau ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                  className="shrink-0 inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-full text-[var(--text-secondary)] transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
+                  variant="outline"
+                  onClick={onDong}
+                  className="min-w-[80px] font-semibold"
                 >
-                  {hienMatKhau ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                </button>
-              </div>
-              <p className="mt-1 break-all font-mono text-base font-bold tracking-wide text-[var(--text-primary)] select-all">
-                {hienMatKhau ? phieu.matKhauKhoiTao : '•'.repeat(Math.max(8, phieu.matKhauKhoiTao.length))}
-              </p>
-              <p className="mt-1.5 text-[var(--text-secondary)]">
-                {phieu.buocDoiMatKhau
-                  ? 'Đang bật bắt buộc đổi sang mật khẩu mạnh (≥12 ký tự) ở lần đăng nhập đầu tiên.'
-                  : 'Không bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên.'}
-              </p>
+                  Đóng
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() => void saoChepThongTin()}
+                  className="min-w-[136px] font-semibold"
+                >
+                  <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
+                    <span
+                      className={
+                        daSaoChep
+                          ? 'inline-flex items-center gap-1.5 transition-[opacity,filter] duration-150 opacity-100 blur-0'
+                          : 'inline-flex items-center gap-1.5 transition-[opacity,filter] duration-150 opacity-0 blur-[2px] pointer-events-none'
+                      }
+                      aria-hidden={!daSaoChep}
+                    >
+                      <Check className="h-3.5 w-3.5" /> Đã sao chép
+                    </span>
+                    <span
+                      className={
+                        !daSaoChep
+                          ? 'inline-flex items-center gap-1.5 transition-[opacity,filter] duration-150 opacity-100 blur-0'
+                          : 'inline-flex items-center gap-1.5 transition-[opacity,filter] duration-150 opacity-0 blur-[2px] pointer-events-none'
+                      }
+                      aria-hidden={daSaoChep}
+                    >
+                      <Copy className="h-3.5 w-3.5" /> Sao chép phiếu bàn giao
+                    </span>
+                  </span>
+                </Button>
+              </FormActions>
             </div>
-
-            <div className="grid grid-cols-1 gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-control)] p-3 sm:grid-cols-2">
-              <div className="min-w-0">
-                <p className="text-[var(--text-muted)]">Vai trò</p>
-                <p className="mt-0.5 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                  {vaiTroStr}
-                </p>
-              </div>
-              <div className="min-w-0">
-                <p className="text-[var(--text-muted)]">Phạm vi dữ liệu</p>
-                <p className="mt-0.5 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                  {phamViStr}
-                </p>
-              </div>
-            </div>
-          </FormSection>
-        </div>
-
-        <DialogScrollEdge viTri="bottom" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
-          <FormActions className="pointer-events-auto gap-2 pt-0">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onDong}
-              className="min-w-[80px] font-semibold"
-            >
-              Đóng
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              onClick={() => void saoChepThongTin()}
-              className="min-w-[136px] font-semibold shadow-[var(--shadow-glass)]"
-            >
-              <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
-                <span
-                  className={
-                    daSaoChep
-                      ? 'inline-flex items-center gap-1.5 transition-[opacity,filter] duration-150 opacity-100 blur-0'
-                      : 'inline-flex items-center gap-1.5 transition-[opacity,filter] duration-150 opacity-0 blur-[2px] pointer-events-none'
-                  }
-                  aria-hidden={!daSaoChep}
-                >
-                  <Check className="h-3.5 w-3.5" /> Đã sao chép
-                </span>
-                <span
-                  className={
-                    !daSaoChep
-                      ? 'inline-flex items-center gap-1.5 transition-[opacity,filter] duration-150 opacity-100 blur-0'
-                      : 'inline-flex items-center gap-1.5 transition-[opacity,filter] duration-150 opacity-0 blur-[2px] pointer-events-none'
-                  }
-                  aria-hidden={daSaoChep}
-                >
-                  <Copy className="h-3.5 w-3.5" /> Sao chép phiếu bàn giao
-                </span>
-              </span>
-            </Button>
-          </FormActions>
-        </div>
+          </>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

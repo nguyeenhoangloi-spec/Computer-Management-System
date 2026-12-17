@@ -1,6 +1,7 @@
 import { Injectable, NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { timingSafeEqual } from 'node:crypto';
+import { damBaoRequestId } from './request-context.middleware';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const EXEMPT_PATHS = new Set([
@@ -10,7 +11,8 @@ const EXEMPT_PATHS = new Set([
 
 @Injectable()
 export class CsrfMiddleware implements NestMiddleware {
-  use(req: Request, res: Response, next: NextFunction): void {
+  use(req: Request & { requestId?: string }, res: Response, next: NextFunction): void {
+    const requestId = damBaoRequestId(req, res);
     if (SAFE_METHODS.has(req.method.toUpperCase())) {
       next();
       return;
@@ -31,6 +33,7 @@ export class CsrfMiddleware implements NestMiddleware {
         thanhCong: false,
         maLoi: 'CSRF_KHONG_HOP_LE',
         thongDiep: 'Yêu cầu thiếu hoặc sai mã xác thực chống giả mạo CSRF.',
+        requestId,
       });
       return;
     }
@@ -44,6 +47,7 @@ export class CsrfMiddleware implements NestMiddleware {
         thanhCong: false,
         maLoi: 'CSRF_KHONG_HOP_LE',
         thongDiep: 'Yêu cầu thiếu hoặc sai mã xác thực chống giả mạo CSRF.',
+        requestId,
       });
       return;
     }

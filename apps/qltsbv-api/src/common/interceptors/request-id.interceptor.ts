@@ -5,8 +5,15 @@ import {
   NestInterceptor,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { randomUUID } from 'node:crypto';
 import { map, type Observable } from 'rxjs';
+import { damBaoRequestId } from '../middleware/request-context.middleware';
+
+function laEnvelopeChuan(data: unknown): data is Record<string, unknown> {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+  const obj = data as Record<string, unknown>;
+  if (typeof obj['thanhCong'] !== 'boolean') return false;
+  return 'duLieu' in obj || 'maLoi' in obj;
+}
 
 @Injectable()
 export class RequestIdInterceptor implements NestInterceptor {
@@ -14,19 +21,12 @@ export class RequestIdInterceptor implements NestInterceptor {
     const http = context.switchToHttp();
     const req = http.getRequest<Request & { requestId?: string }>();
     const res = http.getResponse<Response>();
-
-    const incoming = req.headers['x-request-id'];
-    const requestId =
-      typeof incoming === 'string' && /^[a-zA-Z0-9_-]{8,64}$/.test(incoming)
-        ? incoming
-        : randomUUID();
-    req.requestId = requestId;
-    res.setHeader('X-Request-Id', requestId);
+    const requestId = damBaoRequestId(req, res);
 
     return next.handle().pipe(
       map((data) => {
-        if (data && typeof data === 'object' && 'thanhCong' in data) {
-          return data;
+        if (laEnvelopeChuan(data)) {
+          return 'requestId' in data ? data : { ...data, requestId };
         }
         return {
           thanhCong: true,

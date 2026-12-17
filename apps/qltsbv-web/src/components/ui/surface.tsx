@@ -1,0 +1,61 @@
+import * as React from 'react';
+import { cn } from '@/lib/utils';
+
+const FLOATING_RADIUS_CLASSES = {
+  popover: '',
+  field: '!rounded-[var(--radius-field)]',
+  pill: '!rounded-[var(--radius-pill)]',
+} as const;
+
+export interface FloatingPopupProps extends React.HTMLAttributes<HTMLDivElement> {
+  /** Bật nhịp bung lò xo chuẩn Telegram Web A (--duration-popover, --motion-popover-scale-in) */
+  animated?: boolean;
+  side?: 'top' | 'bottom' | 'left' | 'right';
+  radius?: keyof typeof FLOATING_RADIUS_CLASSES;
+}
+
+/**
+ * Bề mặt khung nổi dùng chung cho gợi ý tìm kiếm, chú giải biểu đồ và thanh gợi ý phím tắt
+ * — đồng bộ 100% token nền (--glass-popover), bo góc (--radius-popover), bóng đổ (--shadow-popover).
+ */
+export const FloatingPopup = React.forwardRef<HTMLDivElement, FloatingPopupProps>(
+  ({ className, animated = false, side = 'bottom', radius = 'popover', ...props }, ref) => (
+    <div
+      ref={ref}
+      data-state={animated ? 'open' : undefined}
+      data-side={animated ? side : undefined}
+      className={cn(
+        'mac-glass-popup text-[var(--text-primary)]',
+        animated && 'mac-select-popover',
+        FLOATING_RADIUS_CLASSES[radius],
+        className,
+      )}
+      {...props}
+    />
+  ),
+);
+FloatingPopup.displayName = 'FloatingPopup';
+
+const GLASS_PANEL_RADIUS_CLASSES = {
+  sheet: 'rounded-[var(--radius-sheet)]',
+  window: 'rounded-[var(--radius-window)]',
+} as const;
+
+export interface GlassPanelProps extends React.HTMLAttributes<HTMLDivElement> {
+  radius?: keyof typeof GLASS_PANEL_RADIUS_CLASSES;
+}
+
+/**
+ * Khung thẻ nổi chuẩn macOS 27 dùng cho màn hình độc lập (khôi phục mật khẩu, đổi mật khẩu bắt buộc, mất kết nối)
+ * — đồng bộ token nền (--glass-modal), bóng đổ (--shadow-sheet) và bo góc (--radius-sheet / --radius-window).
+ */
+export const GlassPanel = React.forwardRef<HTMLDivElement, GlassPanelProps>(
+  ({ className, radius = 'sheet', ...props }, ref) => (
+    <div
+      ref={ref}
+      className={cn('mac-glass-surface', GLASS_PANEL_RADIUS_CLASSES[radius], className)}
+      {...props}
+    />
+  ),
+);
+GlassPanel.displayName = 'GlassPanel';

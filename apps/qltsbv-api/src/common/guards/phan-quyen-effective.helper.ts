@@ -1,6 +1,7 @@
 import {
   CHE_DO_HIEN_THI_KHONG_CO_QUYEN,
   CHE_DO_QUYEN_RIENG,
+  TAT_CA_MA_QUYEN,
   layThongTinQuyen,
   type CheDoHienThiKhongCoQuyen,
   type CheDoQuyenRieng,
@@ -17,7 +18,16 @@ export function chuanHoaCheDoHienThi(raw?: string | null): CheDoHienThiKhongCoQu
 export function tinhQuyenHieuLuc(
   quyenTuVaiTro: Iterable<string>,
   quyenRieng: Array<{ maQuyen: string; cheDo: CheDoQuyenRieng | string }>,
+  options?: { laRoot?: boolean; tatCaQuyenHeThong?: Iterable<string> },
 ): string[] {
+  if (options?.laRoot) {
+    const all = new Set<string>(TAT_CA_MA_QUYEN);
+    for (const q of quyenTuVaiTro) all.add(q);
+    if (options.tatCaQuyenHeThong) {
+      for (const q of options.tatCaQuyenHeThong) all.add(q);
+    }
+    return [...all].sort();
+  }
   const effective = new Set<string>(quyenTuVaiTro);
   for (const item of quyenRieng) {
     if (item.cheDo === CHE_DO_QUYEN_RIENG.CAP_THEM) {

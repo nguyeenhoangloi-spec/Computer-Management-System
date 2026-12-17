@@ -118,18 +118,27 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
   }
 
   return (
-    <div className="mac-backdrop-login flex min-h-dvh items-center justify-center px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6">
+    <div className="mac-backdrop-login flex min-h-svh items-center justify-center px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6">
       <main className="w-full max-w-md">
-        <div className="mac-glass-surface relative overflow-hidden rounded-[var(--radius-sheet)] p-6 sm:p-7">
-          <IconChimNen tone="amber" className="-bottom-6 -right-4">
-            <ShieldAlert className="h-44 w-44" strokeWidth={1.15} />
-          </IconChimNen>
+        <div
+          data-smooth-card="true"
+          className="relative isolate rounded-[var(--radius-sheet)]"
+        >
+          <div
+            data-smooth-card-bg="true"
+            aria-hidden="true"
+            className="mac-glass-surface pointer-events-none absolute inset-0 -z-10 rounded-[inherit]"
+          />
+          <div className="relative overflow-hidden rounded-[inherit] p-6 sm:p-7">
+            <IconChimNen tone="amber" className="-bottom-6 -right-4">
+              <ShieldAlert className="h-44 w-44" strokeWidth={1.15} />
+            </IconChimNen>
           <div className="relative z-10 space-y-5">
             <div className="min-w-0 space-y-1.5">
               <h1 className="text-lg font-semibold leading-snug text-[var(--text-primary)] text-balance">
                 Đổi mật khẩu trước khi bắt đầu
               </h1>
-              <p className="text-xs leading-relaxed text-[var(--text-secondary)] text-pretty">
+              <p className="text-xs leading-relaxed text-[var(--text-primary)] text-pretty">
                 Tài khoản <strong className="font-mono text-[var(--text-primary)]">{nguoiDung.tenDangNhap}</strong>{' '}
                 đang dùng mật khẩu mặc định hoặc mật khẩu tạm do Quản trị viên cấp. Vui lòng đặt mật
                 khẩu cá nhân mạnh để kích hoạt đầy đủ quyền truy cập.
@@ -155,6 +164,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                   id="force-mk-cu"
                   type={hienCu ? 'text' : 'password'}
                   autoComplete="current-password"
+                  placeholder="Nhập mật khẩu hiện tại"
                   className="pr-11"
                   aria-invalid={Boolean(form.formState.errors.matKhauHienTai) || undefined}
                   aria-describedby={form.formState.errors.matKhauHienTai ? 'force-mk-cu-err' : undefined}
@@ -175,7 +185,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                   type="button"
                   onClick={() => setHienCu((v) => !v)}
                   aria-label={hienCu ? 'Ẩn mật khẩu hiện tại' : 'Hiện mật khẩu hiện tại'}
-                  className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-secondary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-primary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
                 >
                   {hienCu ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -183,7 +193,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
             </FormField>
 
             <FormField
-              nhan="Mật khẩu mới (tối thiểu 12 ký tự)"
+              nhan="Mật khẩu mới"
               htmlFor="force-mk-moi"
               batBuoc
               loi={form.formState.errors.matKhauMoi?.message}
@@ -194,6 +204,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                   id="force-mk-moi"
                   type={hienMoi ? 'text' : 'password'}
                   autoComplete="new-password"
+                  placeholder="Nhập mật khẩu mới (tối thiểu 12 ký tự mạnh)"
                   className="pr-11"
                   aria-invalid={Boolean(form.formState.errors.matKhauMoi) || undefined}
                   aria-describedby={form.formState.errors.matKhauMoi ? 'force-mk-moi-err' : undefined}
@@ -214,7 +225,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                   type="button"
                   onClick={() => setHienMoi((v) => !v)}
                   aria-label={hienMoi ? 'Ẩn mật khẩu mới' : 'Hiện mật khẩu mới'}
-                  className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-secondary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-primary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
                 >
                   {hienMoi ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -227,7 +238,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                   key={tc.nhan}
                   className={cn(
                     'flex items-center gap-1.5 font-medium transition-colors duration-150',
-                    tc.dat ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]',
+                    tc.dat ? 'text-[var(--success)]' : 'text-[var(--text-primary)] opacity-65',
                   )}
                 >
                   <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -248,6 +259,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                   id="force-mk-xn"
                   type={hienXacNhan ? 'text' : 'password'}
                   autoComplete="new-password"
+                  placeholder="Nhập lại mật khẩu mới để xác nhận"
                   className="pr-11"
                   aria-invalid={Boolean(form.formState.errors.xacNhanMatKhauMoi) || undefined}
                   aria-describedby={
@@ -270,7 +282,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                   type="button"
                   onClick={() => setHienXacNhan((v) => !v)}
                   aria-label={hienXacNhan ? 'Ẩn xác nhận mật khẩu' : 'Hiện xác nhận mật khẩu'}
-                  className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-secondary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-primary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
                 >
                   {hienXacNhan ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -286,7 +298,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="w-full text-[var(--text-secondary)]"
+                className="w-full text-[var(--text-primary)]"
                 dangTai={dangDangXuat}
                 onClick={() => void xuLyDangXuat()}
               >
@@ -295,8 +307,9 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
               </Button>
             </div>
 
-            <AnimatedErrorBanner loi={loiChung} />
+            <AnimatedErrorBanner loi={loiChung} wrapperClassName="pt-3.5" />
           </form>
+          </div>
           </div>
         </div>
       </main>

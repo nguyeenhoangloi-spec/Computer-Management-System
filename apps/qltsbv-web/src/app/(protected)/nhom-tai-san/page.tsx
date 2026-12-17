@@ -4,13 +4,13 @@ import { MA_QUYEN } from '@qltsbv/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Boxes,
-  HardDrive,
+  CategoryStack,
   IconChimNen,
-  Layers,
   Monitor,
   Network,
   Plus,
   Printer,
+  ServerStack,
   type MacIconProps,
 } from '@/components/icons/qltsbv-icons';
 import { useState, type ComponentType } from 'react';
@@ -28,6 +28,7 @@ import {
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
 
@@ -41,7 +42,7 @@ interface NhomTaiSanItem {
 }
 
 const ICON_THEO_MA_NHOM: Record<string, ComponentType<MacIconProps>> = {
-  MAY_CHU: HardDrive,
+  MAY_CHU: ServerStack,
   MAY_IN: Printer,
   MAY_TINH: Monitor,
   THIET_BI_MANG: Network,
@@ -83,18 +84,22 @@ function NhomTaiSanNoiDung() {
 
   return (
     <div className="space-y-4">
-      <div className="flex min-h-9 flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Nhóm tài sản</h1>
-        <ChucNangTheoQuyen
-          quyen={MA_QUYEN.TAI_SAN_THEM}
-          tenChucNang="Thêm nhóm tài sản mới"
-          nhanKhiKhoa="Thêm nhóm"
-        >
-          <Button type="button" size="sm" onClick={() => setMoThem(true)}>
-            <Plus className="h-4 w-4" /> Thêm nhóm
-          </Button>
-        </ChucNangTheoQuyen>
-      </div>
+      <PageHeader
+        title="Nhóm tài sản"
+        className="gap-3"
+        actionsClassName="w-auto"
+        actions={
+          <ChucNangTheoQuyen
+            quyen={MA_QUYEN.TAI_SAN_THEM}
+            tenChucNang="Thêm nhóm tài sản mới"
+            nhanKhiKhoa="Thêm nhóm"
+          >
+            <Button type="button" size="sm" onClick={() => setMoThem(true)}>
+              <Plus className="h-3.5 w-3.5" /> Thêm nhóm
+            </Button>
+          </ChucNangTheoQuyen>
+        }
+      />
 
       {query.isLoading ? (
         <Skeleton className="h-48 w-full" />
@@ -102,7 +107,7 @@ function NhomTaiSanNoiDung() {
         <ErrorState thongDiep="Không thể tải nhóm tài sản." onThuLai={() => void query.refetch()} />
       ) : (query.data ?? []).length === 0 ? (
         <EmptyState
-          bieuTuong={Layers}
+          bieuTuong={CategoryStack}
           tieuDe="Chưa có nhóm tài sản"
           moTa="Tạo nhóm tài sản đầu tiên để phân loại máy tính, thiết bị mạng và tài sản CNTT trong bệnh viện."
           hanhDong={
@@ -112,7 +117,7 @@ function NhomTaiSanNoiDung() {
               nhanKhiKhoa="Thêm nhóm"
             >
               <Button type="button" size="sm" onClick={() => setMoThem(true)}>
-                <Plus className="h-4 w-4" /> Thêm nhóm
+                <Plus className="h-3.5 w-3.5" /> Thêm nhóm
               </Button>
             </ChucNangTheoQuyen>
           }
@@ -139,16 +144,18 @@ function NhomTaiSanNoiDung() {
                   >
                     {g.maNhom}
                   </span>
-                  <span className="shrink-0 whitespace-nowrap font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+                  <span className="shrink-0 whitespace-nowrap font-mono text-xs tabular-nums text-[var(--text-primary)]">
                     {dinhDangSo(g._count.taiSan)} tài sản
                   </span>
                 </div>
                 <p className="relative z-10 text-sm font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
                   {g.tenNhom}
                 </p>
-                <p className="relative z-10 text-xs text-[var(--text-secondary)] [overflow-wrap:anywhere]">
-                  {g.moTa ?? 'Nhóm tài sản chuẩn hệ thống'}
-                </p>
+                {g.moTa ? (
+                  <p className="relative z-10 text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                    {g.moTa}
+                  </p>
+                ) : null}
               </div>
             );
           })}
@@ -187,7 +194,7 @@ function NhomTaiSanNoiDung() {
                     maxLength={32}
                     value={maNhom}
                     onChange={(e) => setMaNhom(e.target.value)}
-                    placeholder="BO_LUU_DIEN"
+                    placeholder="Ví dụ: BO_LUU_DIEN"
                     className="font-mono"
                   />
                 </FormField>
@@ -198,7 +205,7 @@ function NhomTaiSanNoiDung() {
                     maxLength={120}
                     value={tenNhom}
                     onChange={(e) => setTenNhom(e.target.value)}
-                    placeholder="Bộ lưu điện (UPS)"
+                    placeholder="Ví dụ: Bộ lưu điện (UPS)"
                   />
                 </FormField>
                 <FormField nhan="Mô tả" htmlFor="nts-mota">
@@ -207,7 +214,7 @@ function NhomTaiSanNoiDung() {
                     maxLength={300}
                     value={moTa}
                     onChange={(e) => setMoTa(e.target.value)}
-                    placeholder="Mô tả ngắn (tùy chọn)"
+                    placeholder="Nhập mô tả ngắn gọn về nhóm tài sản"
                   />
                 </FormField>
               </FormSection>
@@ -227,7 +234,7 @@ function NhomTaiSanNoiDung() {
                 <Button
                   type="submit"
                   dangTai={taoMutation.isPending}
-                  className="min-w-[112px] font-semibold shadow-[var(--shadow-glass)]"
+                  className="min-w-[112px] font-semibold"
                 >
                   Lưu nhóm
                 </Button>

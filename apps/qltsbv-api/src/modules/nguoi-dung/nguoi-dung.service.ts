@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -13,6 +14,8 @@ import {
   MAT_KHAU_MAC_DINH_FALLBACK,
   PHAM_VI_DU_LIEU,
   QUYEN_QUAN_TRI_COT_LOI,
+  laMaVaiTroRoot,
+  laNguoiDungRoot,
   type CheDoMatKhauKhoiTao,
   type CheDoQuyenRieng,
   type PhieuBanGiaoTaiKhoan,
@@ -23,6 +26,7 @@ import type { NguoiDungXacThuc } from '../../common/decorators/auth.decorators';
 import { tinhQuyenHieuLuc } from '../../common/guards/phan-quyen-effective.helper';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { PasswordService } from '../../common/security/password.service';
+import { chuanHoaPhanTrang } from '../../common/utils/query-sanitizer.util';
 
 function taoMatKhauManhNgauNhien(doDai = 14): string {
   const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -129,8 +133,12 @@ export class NguoiDungService {
   }
 
   async danhSach(query: { trang?: number; kichThuocTrang?: number; timKiem?: string }) {
-    const trang = Math.max(1, Number(query.trang ?? 1));
-    const kichThuocTrang = Math.min(100, Math.max(1, Number(query.kichThuocTrang ?? 20)));
+    const { trang, kichThuocTrang, skip } = chuanHoaPhanTrang(
+      query.trang,
+      query.kichThuocTrang,
+      20,
+      100,
+    );
     const timKiem = query.timKiem?.trim();
 
     const where = {
@@ -151,7 +159,7 @@ export class NguoiDungService {
       this.prisma.nguoiDung.count({ where }),
       this.prisma.nguoiDung.findMany({
         where,
-        skip: (trang - 1) * kichThuocTrang,
+        skip,
         take: kichThuocTrang,
         orderBy: { ngayTao: 'desc' },
         select: {
@@ -222,7 +230,8 @@ export class NguoiDungService {
           lyDo: qr.lyDo ?? null,
           ngayCapNhat: qr.ngayCapNhat.toISOString(),
         }));
-        const quyenHieuLuc = tinhQuyenHieuLuc(rolePermSet, quyenRieng);
+        const laRoot = laNguoiDungRoot(vaiTro);
+        const quyenHieuLuc = tinhQuyenHieuLuc(rolePermSet, quyenRieng, { laRoot });
         const coSoMap = new Map<string, { id: string; maCoSo: string; tenCoSo: string }>();
         for (const p of u.phamViKhoaPhong) {
           if (p.coSo) coSoMap.set(p.coSo.id, p.coSo);
@@ -238,11 +247,11 @@ export class NguoiDungService {
           daKhoa: u.daKhoa,
           mfaDaBat: u.mfaDaBat,
           buocDoiMatKhau: u.buocDoiMatKhau,
-          phamViDuLieu: u.phamViDuLieu,
+          phamViDuLieu: laRoot ? PhamViDuLieu.TOAN_BENH_VIEN : u.phamViDuLieu,
           lanDangNhapCuoi: u.lanDangNhapCuoi,
           ngayTao: u.ngayTao,
           vaiTro,
-          quyenTuVaiTro: [...rolePermSet].sort(),
+          quyenTuVaiTro: laRoot ? quyenHieuLuc : [...rolePermSet].sort(),
           quyenRieng,
           soQuyenHieuLuc: quyenHieuLuc.length,
           soQuyenCapThem: quyenRieng.filter((q) => q.cheDo === CHE_DO_QUYEN_RIENG.CAP_THEM).length,
@@ -424,6 +433,11 @@ export class NguoiDungService {
       throw new BadRequestException('Có vai trò không tồn tại trong hệ thống.');
     }
 
+    const ganVaiTroRoot = validRoles.some((r) => laMaVaiTroRoot(r.maVaiTro));
+    if (ganVaiTroRoot && !laNguoiDungRoot(actor.vaiTro)) {
+      throw new ForbiddenException('Chỉ tài khoản Root mới được phép gán vai trò Root.');
+    }
+
     const cheDoMatKhau = (input.cheDoMatKhau ??
       CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH) as CheDoMatKhauKhoiTao;
     const { matKhauThucTe, buocDoiMatKhau } = await this.giaiQuyetMatKhauKhoiTao(
@@ -433,7 +447,9 @@ export class NguoiDungService {
     );
     const matKhauHash = await this.passwordService.bamMatKhau(matKhauThucTe);
 
-    const phamViDuLieu = input.phamViDuLieu as PhamViDuLieu;
+    const phamViDuLieu = ganVaiTroRoot
+      ? PhamViDuLieu.TOAN_BENH_VIEN
+      : (input.phamViDuLieu as PhamViDuLieu);
     const scopePreview = await this.taoDanhSachBanGhiPhamVi(
       '00000000-0000-0000-0000-000000000000',
       phamViDuLieu,
@@ -496,35 +512,35 @@ export class NguoiDungService {
     return this.taoPhieuBanGiao(created.id, matKhauThucTe, cheDoMatKhau);
   }
 
-  private async kiemTraChongMatAdminCuoiCung(targetUserId: string, nextVaiTroIds?: string[]) {
-    const adminRole = await this.prisma.vaiTro.findUnique({
-      where: { maVaiTro: MA_VAI_TRO.QUAN_TRI_HE_THONG },
+  private async kiemTraChongMatRootCuoiCung(targetUserId: string, nextVaiTroIds?: string[]) {
+    const rootRole = await this.prisma.vaiTro.findUnique({
+      where: { maVaiTro: MA_VAI_TRO.ROOT },
       select: { id: true },
     });
-    if (!adminRole) return;
+    if (!rootRole) return;
 
-    const targetHasAdmin = await this.prisma.nguoiDungVaiTro.findUnique({
-      where: { nguoiDungId_vaiTroId: { nguoiDungId: targetUserId, vaiTroId: adminRole.id } },
+    const targetHasRoot = await this.prisma.nguoiDungVaiTro.findUnique({
+      where: { nguoiDungId_vaiTroId: { nguoiDungId: targetUserId, vaiTroId: rootRole.id } },
       select: { nguoiDungId: true },
     });
-    if (!targetHasAdmin) return;
+    if (!targetHasRoot) return;
 
-    const seMatAdmin =
-      nextVaiTroIds !== undefined ? !nextVaiTroIds.includes(adminRole.id) : true;
-    if (!seMatAdmin) return;
+    const seMatRoot =
+      nextVaiTroIds !== undefined ? !nextVaiTroIds.includes(rootRole.id) : true;
+    if (!seMatRoot) return;
 
-    const otherActiveAdmins = await this.prisma.nguoiDung.count({
+    const otherActiveRoots = await this.prisma.nguoiDung.count({
       where: {
         id: { not: targetUserId },
         dangHoatDong: true,
         daKhoa: false,
         ngayLuuTru: null,
-        vaiTro: { some: { vaiTroId: adminRole.id } },
+        vaiTro: { some: { vaiTroId: rootRole.id } },
       },
     });
-    if (otherActiveAdmins === 0) {
+    if (otherActiveRoots === 0) {
       throw new BadRequestException(
-        'Hệ thống phải còn ít nhất 1 tài khoản Quản trị hệ thống đang hoạt động. Không thể khóa hoặc gỡ vai trò của quản trị viên cuối cùng.',
+        'Hệ thống phải còn ít nhất 1 tài khoản Root đang hoạt động. Không thể khóa, vô hiệu hóa hoặc gỡ vai trò của tài khoản Root cuối cùng.',
       );
     }
   }
@@ -553,25 +569,37 @@ export class NguoiDungService {
         phamViKhoaPhong: { select: { khoaPhongId: true, coSoId: true } },
       },
     });
-    if (!existing) throw new NotFoundException('Không tìm thấy tài khoản người dùng.');
+    if (!existing || existing.ngayLuuTru !== null) {
+      throw new NotFoundException('Không tìm thấy tài khoản người dùng.');
+    }
+
+    const mucTieuLaRoot = (existing.vaiTro ?? []).some((v) => laMaVaiTroRoot(v.vaiTro.maVaiTro));
+    if (mucTieuLaRoot && !laNguoiDungRoot(actor.vaiTro)) {
+      throw new ForbiddenException('Chỉ tài khoản Root mới được phép chỉnh sửa tài khoản Root.');
+    }
 
     if (id === actor.id && (input.daKhoa === true || input.dangHoatDong === false)) {
       throw new BadRequestException('Không thể tự khóa hoặc vô hiệu hóa tài khoản đang đăng nhập.');
     }
 
     if (input.daKhoa === true || input.dangHoatDong === false) {
-      await this.kiemTraChongMatAdminCuoiCung(id);
+      await this.kiemTraChongMatRootCuoiCung(id);
     }
+    let coVaiTroRootMoi = mucTieuLaRoot;
     if (input.vaiTroIds) {
       const uniqueRoles = [...new Set(input.vaiTroIds)];
       const validRoles = await this.prisma.vaiTro.findMany({
         where: { id: { in: uniqueRoles } },
-        select: { id: true },
+        select: { id: true, maVaiTro: true },
       });
       if (validRoles.length !== uniqueRoles.length) {
         throw new BadRequestException('Có vai trò không tồn tại trong hệ thống.');
       }
-      await this.kiemTraChongMatAdminCuoiCung(id, uniqueRoles);
+      coVaiTroRootMoi = validRoles.some((r) => laMaVaiTroRoot(r.maVaiTro));
+      if (coVaiTroRootMoi && !laNguoiDungRoot(actor.vaiTro)) {
+        throw new ForbiddenException('Chỉ tài khoản Root mới được phép gán vai trò Root.');
+      }
+      await this.kiemTraChongMatRootCuoiCung(id, uniqueRoles);
     }
 
     if (input.email && input.email.trim().toLowerCase() !== existing.email.toLowerCase()) {
@@ -585,8 +613,11 @@ export class NguoiDungService {
       if (dup) throw new ConflictException('Email đã được sử dụng bởi tài khoản khác.');
     }
 
-    const phamViMoi = (input.phamViDuLieu ?? existing.phamViDuLieu) as PhamViDuLieu;
+    const phamViMoi = coVaiTroRootMoi
+      ? PhamViDuLieu.TOAN_BENH_VIEN
+      : ((input.phamViDuLieu ?? existing.phamViDuLieu) as PhamViDuLieu);
     const canCapNhatPhamVi =
+      coVaiTroRootMoi ||
       input.phamViDuLieu !== undefined ||
       input.khoaPhongIds !== undefined ||
       input.coSoIds !== undefined;
@@ -624,7 +655,9 @@ export class NguoiDungService {
                 soLanDangNhapSai: input.daKhoa ? existing.soLanDangNhapSai : 0,
               }
             : {}),
-          ...(input.phamViDuLieu !== undefined ? { phamViDuLieu: phamViMoi } : {}),
+          ...(coVaiTroRootMoi || input.phamViDuLieu !== undefined
+            ? { phamViDuLieu: phamViMoi }
+            : {}),
           nguoiCapNhatId: actor.id,
         },
       });
@@ -693,10 +726,23 @@ export class NguoiDungService {
   ): Promise<PhieuBanGiaoTaiKhoan> {
     const existing = await this.prisma.nguoiDung.findUnique({
       where: { id },
-      select: { id: true, tenDangNhap: true, ngayLuuTru: true },
+      select: {
+        id: true,
+        tenDangNhap: true,
+        ngayLuuTru: true,
+        vaiTro: { select: { vaiTro: { select: { maVaiTro: true } } } },
+      },
     });
     if (!existing || existing.ngayLuuTru !== null) {
       throw new NotFoundException('Không tìm thấy tài khoản người dùng.');
+    }
+    if (
+      (existing.vaiTro ?? []).some((v) => laMaVaiTroRoot(v.vaiTro.maVaiTro)) &&
+      !laNguoiDungRoot(actor.vaiTro)
+    ) {
+      throw new ForbiddenException(
+        'Chỉ tài khoản Root mới được phép đặt lại mật khẩu cho tài khoản Root.',
+      );
     }
 
     const cheDoMatKhau = (input.cheDoMatKhau ??
@@ -759,11 +805,18 @@ export class NguoiDungService {
     const existing = await this.prisma.nguoiDung.findUnique({
       where: { id },
       include: {
+        vaiTro: { include: { vaiTro: { select: { maVaiTro: true } } } },
         quyenRieng: { include: { quyen: { select: { id: true, maQuyen: true } } } },
       },
     });
     if (!existing || existing.ngayLuuTru !== null) {
       throw new NotFoundException('Không tìm thấy tài khoản người dùng.');
+    }
+    const mucTieuLaRoot = (existing.vaiTro ?? []).some((v) => laMaVaiTroRoot(v.vaiTro.maVaiTro));
+    if (mucTieuLaRoot && !laNguoiDungRoot(actor.vaiTro)) {
+      throw new ForbiddenException(
+        'Chỉ tài khoản Root mới được phép thao tác quyền trên tài khoản Root.',
+      );
     }
 
     const dedupMap = new Map<string, { quyenId: string; cheDo: PrismaCheDoQuyenRieng; lyDo: string | null }>();
@@ -787,6 +840,13 @@ export class NguoiDungService {
       throw new BadRequestException('Có mã quyền không tồn tại trong hệ thống.');
     }
     const maById = new Map(validPerms.map((p) => [p.id, p.maQuyen]));
+
+    // Tai khoan Root luon giu toan bo quyen he thong, khong the thu hoi quyen rieng
+    if (mucTieuLaRoot && entries.some((e) => e.cheDo === PrismaCheDoQuyenRieng.THU_HOI)) {
+      throw new BadRequestException(
+        'Tài khoản Root luôn giữ toàn bộ quyền hệ thống, không thể thu hồi quyền riêng.',
+      );
+    }
 
     // Chong tu thu hoi quyen quan tri cot loi cua chinh tai khoan dang dang nhap
     if (id === actor.id) {
@@ -870,9 +930,24 @@ export class NguoiDungService {
   ) {
     const existing = await this.prisma.nguoiDung.findUnique({
       where: { id },
-      select: { id: true, tenDangNhap: true },
+      select: {
+        id: true,
+        tenDangNhap: true,
+        ngayLuuTru: true,
+        vaiTro: { select: { vaiTro: { select: { maVaiTro: true } } } },
+      },
     });
-    if (!existing) throw new NotFoundException('Không tìm thấy tài khoản người dùng.');
+    if (!existing || existing.ngayLuuTru !== null) {
+      throw new NotFoundException('Không tìm thấy tài khoản người dùng.');
+    }
+    if (
+      (existing.vaiTro ?? []).some((v) => laMaVaiTroRoot(v.vaiTro.maVaiTro)) &&
+      !laNguoiDungRoot(actor.vaiTro)
+    ) {
+      throw new ForbiddenException(
+        'Chỉ tài khoản Root mới được phép thu hồi phiên của tài khoản Root.',
+      );
+    }
 
     const result = await this.prisma.phienDangNhap.updateMany({
       where: {

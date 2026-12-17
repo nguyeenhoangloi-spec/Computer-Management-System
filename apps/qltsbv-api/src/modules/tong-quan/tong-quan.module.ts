@@ -13,6 +13,11 @@ import {
 } from '../../common/decorators/auth.decorators';
 import { taoDieuKienTaiSanTheoPhamVi } from '../../common/guards/khoa-phong-scope.helper';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import {
+  chuanHoaKhoangNgay,
+  kiemTraDanhSachUuidTuyChon,
+  kiemTraUuidTuyChon,
+} from '../../common/utils/query-sanitizer.util';
 
 @Injectable()
 export class TongQuanService {
@@ -29,6 +34,12 @@ export class TongQuanService {
     },
     user: NguoiDungXacThuc,
   ): Promise<DashboardTongQuanResponse> {
+    const khoaPhongIds = kiemTraDanhSachUuidTuyChon(query.khoaPhongIds, 'khoaPhongIds');
+    const khoaPhongId = kiemTraUuidTuyChon(query.khoaPhongId, 'khoaPhongId');
+    const coSoId = kiemTraUuidTuyChon(query.coSoId, 'coSoId');
+    const nhomTaiSanId = kiemTraUuidTuyChon(query.nhomTaiSanId, 'nhomTaiSanId');
+    const { tuNgay, denNgay } = chuanHoaKhoangNgay(query.tuNgay, query.denNgay);
+
     const scope = taoDieuKienTaiSanTheoPhamVi(user);
     const cauHinhRows = await this.prisma.cauHinhHeThong.findMany({
       where: {
@@ -44,26 +55,14 @@ export class TongQuanService {
       select: { khoaCauHinh: true, giaTri: true },
     });
     const cfgMap = new Map(cauHinhRows.map((c) => [c.khoaCauHinh, Number(c.giaTri)]));
-    const soNgayBaoHanh =
-      Number.isFinite(cfgMap.get('CANH_BAO_BAO_HANH_NGAY')) &&
-      (cfgMap.get('CANH_BAO_BAO_HANH_NGAY') ?? 0) > 0
-        ? cfgMap.get('CANH_BAO_BAO_HANH_NGAY')!
-        : 60;
-    const ramToiThieuGb =
-      Number.isFinite(cfgMap.get('NANG_CAP_RAM_TOI_THIEU_GB')) &&
-      (cfgMap.get('NANG_CAP_RAM_TOI_THIEU_GB') ?? 0) > 0
-        ? cfgMap.get('NANG_CAP_RAM_TOI_THIEU_GB')!
-        : 8;
-    const tuoiDoiToiDaNam =
-      Number.isFinite(cfgMap.get('NANG_CAP_TUOI_DOI_NAM')) &&
-      (cfgMap.get('NANG_CAP_TUOI_DOI_NAM') ?? 0) > 0
-        ? cfgMap.get('NANG_CAP_TUOI_DOI_NAM')!
-        : 6;
-    const heartbeatPhut =
-      Number.isFinite(cfgMap.get('HEARTBEAT_MAT_LIEN_LAC_PHUT')) &&
-      (cfgMap.get('HEARTBEAT_MAT_LIEN_LAC_PHUT') ?? 0) > 0
-        ? cfgMap.get('HEARTBEAT_MAT_LIEN_LAC_PHUT')!
-        : 15;
+    const layNguong = (k: string, def: number, maxSafe: number) => {
+      const v = cfgMap.get(k);
+      return typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(maxSafe, v) : def;
+    };
+    const soNgayBaoHanh = layNguong('CANH_BAO_BAO_HANH_NGAY', 60, 3650);
+    const ramToiThieuGb = layNguong('NANG_CAP_RAM_TOI_THIEU_GB', 8, 1024);
+    const tuoiDoiToiDaNam = layNguong('NANG_CAP_TUOI_DOI_NAM', 6, 50);
+    const heartbeatPhut = layNguong('HEARTBEAT_MAT_LIEN_LAC_PHUT', 15, 10_080);
 
     const now = new Date();
     const ngayCanhBaoBh = new Date(now.getTime() + soNgayBaoHanh * 24 * 60 * 60_000);
@@ -71,21 +70,21 @@ export class TongQuanService {
     const mocHeartbeat = new Date(now.getTime() - heartbeatPhut * 60_000);
 
     const khoaFilter =
-      query.khoaPhongIds && query.khoaPhongIds.length > 0
-        ? { khoaPhongId: { in: query.khoaPhongIds } }
-        : query.khoaPhongId
-          ? { khoaPhongId: query.khoaPhongId }
+      khoaPhongIds && khoaPhongIds.length > 0
+        ? { khoaPhongId: { in: khoaPhongIds } }
+        : khoaPhongId
+          ? { khoaPhongId }
           : undefined;
 
     const baseTaiSanWhere = {
       AND: [{ ngayLuuTru: null }, scope, ...(khoaFilter ? [khoaFilter] : [])],
-      ...(query.coSoId ? { khoaPhong: { coSoId: query.coSoId } } : {}),
-      ...(query.nhomTaiSanId ? { nhomTaiSanId: query.nhomTaiSanId } : {}),
-      ...(query.tuNgay || query.denNgay
+      ...(coSoId ? { khoaPhong: { coSoId } } : {}),
+      ...(nhomTaiSanId ? { nhomTaiSanId } : {}),
+      ...(tuNgay || denNgay
         ? {
             ngayTao: {
-              ...(query.tuNgay ? { gte: new Date(query.tuNgay) } : {}),
-              ...(query.denNgay ? { lte: new Date(query.denNgay) } : {}),
+              ...(tuNgay ? { gte: tuNgay } : {}),
+              ...(denNgay ? { lte: denNgay } : {}),
             },
           }
         : {}),

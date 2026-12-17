@@ -180,7 +180,18 @@ export class KhoaPhongService {
   ) {
     const kp = await this.prisma.khoaPhong.findUnique({
       where: { id },
-      include: { _count: { select: { taiSan: true, phongLamViec: true } } },
+      include: {
+        _count: {
+          select: {
+            taiSan: true,
+            phongLamViec: true,
+            banGiao: true,
+            dieuChuyenTu: true,
+            dieuChuyenDen: true,
+            dotKiemKe: true,
+          },
+        },
+      },
     });
     if (!kp) throw new NotFoundException('Không tìm thấy khoa phòng.');
 
@@ -192,7 +203,22 @@ export class KhoaPhongService {
       );
     }
 
-    await this.prisma.khoaPhong.delete({ where: { id } });
+    const soHoSoLichSu =
+      (kp._count.banGiao ?? 0) +
+      (kp._count.dieuChuyenTu ?? 0) +
+      (kp._count.dieuChuyenDen ?? 0) +
+      (kp._count.dotKiemKe ?? 0);
+    if (soHoSoLichSu > 0) {
+      throw new ConflictException(
+        `Không thể xóa khoa phòng "${kp.tenKhoaPhong}" vì đang có ${soHoSoLichSu} biên bản bàn giao, điều chuyển hoặc kiểm kê liên kết.`,
+      );
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.viTri.deleteMany({ where: { phongLamViec: { khoaPhongId: id } } });
+      await tx.phongLamViec.deleteMany({ where: { khoaPhongId: id } });
+      await tx.khoaPhong.delete({ where: { id } });
+    });
     await this.auditLog.ghi({
       nguoiThucHienId: actor.id,
       tenNguoiThucHien: actor.tenDangNhap,

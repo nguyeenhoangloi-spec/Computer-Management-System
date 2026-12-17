@@ -394,11 +394,29 @@ export class ThietBiCnttService {
     };
   }
 
+  private kiemTraSoLuongHopLe(
+    soLuongBanGiao: number,
+    soLuongThucTe: number | null | undefined,
+    soLuongHong: number,
+  ): void {
+    const tran = Math.max(soLuongBanGiao, soLuongThucTe ?? soLuongBanGiao);
+    if (soLuongHong > tran) {
+      throw new BadRequestException({
+        maLoi: 'DU_LIEU_KHONG_HOP_LE',
+        thongDiep: `Số lượng hỏng (${soLuongHong}) không được vượt quá tổng số lượng thiết bị (${tran}).`,
+      });
+    }
+  }
+
   async taoMoi(
     input: z.infer<typeof taoThietBiCnttSchema>,
     actor: NguoiDungXacThuc,
     ctx: RequestContextMeta,
   ): Promise<ThietBiPhongCnttItem> {
+    const soLuongThucTe =
+      input.soLuongThucTe === undefined ? input.soLuongBanGiao : input.soLuongThucTe;
+    this.kiemTraSoLuongHopLe(input.soLuongBanGiao, soLuongThucTe, input.soLuongHong);
+
     let thuTu = input.thuTu;
     if (thuTu === undefined) {
       const agg = await this.prisma.thietBiPhongCntt.aggregate({
@@ -461,6 +479,12 @@ export class ThietBiCnttService {
     if (!existing) {
       throw new NotFoundException('Không tìm thấy thiết bị Phòng CNTT.');
     }
+
+    const nextBanGiao = input.soLuongBanGiao ?? existing.soLuongBanGiao;
+    const nextThucTe =
+      input.soLuongThucTe !== undefined ? input.soLuongThucTe : existing.soLuongThucTe;
+    const nextHong = input.soLuongHong ?? existing.soLuongHong;
+    this.kiemTraSoLuongHopLe(nextBanGiao, nextThucTe, nextHong);
 
     const updated = await this.prisma.thietBiPhongCntt.update({
       where: { id },
@@ -852,7 +876,15 @@ export class ThietBiCnttService {
       matrix = parseCsvRfc4180(buffer.toString('utf-8'));
     } else if (lowerName.endsWith('.xlsx')) {
       const wb = new ExcelJS.Workbook();
-      await wb.xlsx.load(buffer as unknown as Parameters<typeof wb.xlsx.load>[0]);
+      try {
+        await wb.xlsx.load(buffer as unknown as Parameters<typeof wb.xlsx.load>[0]);
+      } catch {
+        throw new BadRequestException({
+          maLoi: 'TEP_EXCEL_KHONG_HOP_LE',
+          thongDiep:
+            'Không thể đọc tệp Excel. Vui lòng kiểm tra tệp đúng định dạng .xlsx và không đặt mật khẩu.',
+        });
+      }
       const ws = wb.worksheets[0];
       if (!ws) {
         throw new BadRequestException('Tệp Excel không có sheet dữ liệu.');
@@ -924,6 +956,13 @@ export class ThietBiCnttService {
     let boQua = 0;
     const loi: Array<{ soDong: number; tenThietBi: string; lyDo: string }> = [];
 
+    if (matrix.length - headerIdx - 1 > 2000) {
+      throw new BadRequestException({
+        maLoi: 'DU_LIEU_KHONG_HOP_LE',
+        thongDiep: 'Mỗi lần nhập tối đa 2.000 dòng thiết bị Phòng CNTT.',
+      });
+    }
+
     for (let i = headerIdx + 1; i < matrix.length; i += 1) {
       const cells = matrix[i] ?? [];
       const joined = cells.map((c) => c.trim()).join('');
@@ -976,28 +1015,36 @@ export class ThietBiCnttService {
 
       const key = tenRaw.toLowerCase();
       const existed = existingByName.get(key);
-      if (existed) {
-        if (ghiDeTrungTen) {
-          const updated = await this.prisma.thietBiPhongCntt.update({
-            where: { id: existed.id },
-            data: payload,
-          });
-          existingByName.set(key, updated);
-          daCapNhat += 1;
+      try {
+        if (existed) {
+          if (ghiDeTrungTen) {
+            const updated = await this.prisma.thietBiPhongCntt.update({
+              where: { id: existed.id },
+              data: payload,
+            });
+            existingByName.set(key, updated);
+            daCapNhat += 1;
+          } else {
+            boQua += 1;
+          }
         } else {
-          boQua += 1;
+          maxThuTu = Math.max(maxThuTu + 1, sttParsed ?? 0);
+          const created = await this.prisma.thietBiPhongCntt.create({
+            data: {
+              ...payload,
+              thuTu: maxThuTu,
+              nguoiTaoId: actor.id,
+            },
+          });
+          existingByName.set(key, created);
+          daTaoMoi += 1;
         }
-      } else {
-        maxThuTu = Math.max(maxThuTu + 1, sttParsed ?? 0);
-        const created = await this.prisma.thietBiPhongCntt.create({
-          data: {
-            ...payload,
-            thuTu: maxThuTu,
-            nguoiTaoId: actor.id,
-          },
+      } catch {
+        loi.push({
+          soDong,
+          tenThietBi: tenRaw,
+          lyDo: 'Không thể lưu dòng dữ liệu này vào cơ sở dữ liệu.',
         });
-        existingByName.set(key, created);
-        daTaoMoi += 1;
       }
     }
 

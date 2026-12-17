@@ -14,8 +14,8 @@ import {
   DataTable,
   DataTableBody,
   DataTableCard,
-  DataTableFooter,
   DataTableHead,
+  DataTablePagination,
   DataTableRow,
   DataTableScroll,
   DataTableTd,
@@ -24,11 +24,11 @@ import {
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
-import { NavIconButton } from '@/components/ui/nav-icon-button';
+import { PageHeader } from '@/components/ui/page-header';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { TableActionIconButton } from '@/components/ui/table-action-button';
 import { ApiClientError, goiApi } from '@/lib/api-client';
-import { boGhiChuNgoac, dinhDangNgay, dinhDangSo } from '@/lib/format';
+import { boGhiChuNgoac, dinhDangNgay } from '@/lib/format';
 
 interface TaiSanRow {
   id: string;
@@ -60,44 +60,47 @@ function TatCaTaiSanNoiDung() {
 
   return (
     <div className="flex flex-col gap-3.5 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]">
-      <div className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-2.5">
-        <h1 className="text-xl font-semibold">Tất cả tài sản</h1>
-
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-          <MacSelect
-            size="sm"
-            align="end"
-            ariaLabel="Lọc trạng thái tài sản"
-            value={trangThai}
-            onChange={(val) => {
-              setTrangThai(val);
-              setTrang(1);
-            }}
-            searchable={false}
-            className="w-full sm:w-auto"
-            options={[
-              { value: '', label: 'Tất cả trạng thái' },
-              ...Object.entries(NHAN_TRANG_THAI_TAI_SAN).map(([k, v]) => ({
-                value: k,
-                label: v,
-              })),
-            ]}
-          />
-          <MacSearchInput
-            value={timKiem}
-            onValueChange={(nextVal) => {
-              setTimKiem(nextVal);
-              setTrang(1);
-            }}
-            onClear={() => {
-              setTimKiem('');
-              setTrang(1);
-            }}
-            placeholder="Tìm mã tài sản, tên, serial, người dùng..."
-            aria-label="Tìm kiếm tài sản"
-          />
-        </div>
-      </div>
+      <PageHeader
+        title="Tài sản"
+        actionsClassName="w-full sm:w-auto"
+        actions={
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <MacSearchInput
+              value={timKiem}
+              onValueChange={(nextVal) => {
+                setTimKiem(nextVal);
+                setTrang(1);
+              }}
+              onClear={() => {
+                setTimKiem('');
+                setTrang(1);
+              }}
+              className="min-w-0 flex-1 sm:order-2 sm:flex-none sm:w-[280px]"
+              placeholder="Tìm mã tài sản, tên, serial..."
+              aria-label="Tìm kiếm tài sản"
+            />
+            <MacSelect
+              size="sm"
+              align="end"
+              ariaLabel="Lọc trạng thái tài sản"
+              value={trangThai}
+              onChange={(val) => {
+                setTrangThai(val);
+                setTrang(1);
+              }}
+              searchable={false}
+              className="w-auto max-w-[160px] shrink-0 sm:order-1 sm:max-w-none"
+              options={[
+                { value: '', label: 'Tất cả trạng thái' },
+                ...Object.entries(NHAN_TRANG_THAI_TAI_SAN).map(([k, v]) => ({
+                  value: k,
+                  label: v,
+                })),
+              ]}
+            />
+          </div>
+        }
+      />
 
       {query.isLoading ? (
         <Skeleton className="h-[520px] w-full rounded-[var(--radius-12)]" />
@@ -113,11 +116,20 @@ function TatCaTaiSanNoiDung() {
       ) : (query.data?.danhSach.length ?? 0) === 0 ? (
         <EmptyState
           bieuTuong={Boxes}
-          tieuDe="Chưa có tài sản nào"
-          moTa="Không tìm thấy bản ghi tài sản phù hợp."
+          tieuDe={
+            timKiem.trim() || trangThai
+              ? 'Không tìm thấy tài sản phù hợp'
+              : 'Chưa có tài sản nào'
+          }
+          moTa={
+            timKiem.trim() || trangThai
+              ? 'Thử đổi từ khóa hoặc đặt lại bộ lọc.'
+              : 'Danh sách tài sản sẽ hiển thị tại đây.'
+          }
         />
       ) : (
-        <DataTableCard className="flex min-h-0 flex-1 flex-col">
+        <>
+          <DataTableCard className="hidden min-h-0 md:flex md:flex-1 md:flex-col">
           <DataTableScroll className="max-h-[calc(100dvh-195px)] min-h-0 flex-1 lg:max-h-none">
             <DataTable>
               <DataTableHead>
@@ -155,10 +167,9 @@ function TatCaTaiSanNoiDung() {
                           {tenTaiSanHienThi}
                         </p>
                       </DataTableTd>
-                      <DataTableTd className="max-w-[190px] text-xs text-[var(--text-secondary)]">
-                        <span className="flex min-w-0 items-center gap-1.5" title={ts.nhomTaiSan.tenNhom}>
-                          <Boxes className="h-3.5 w-3.5 shrink-0" />
-                          <span className="truncate">{ts.nhomTaiSan.tenNhom}</span>
+                      <DataTableTd className="max-w-[190px] text-xs text-[var(--text-primary)]">
+                        <span className="block truncate" title={ts.nhomTaiSan.tenNhom}>
+                          {ts.nhomTaiSan.tenNhom}
                         </span>
                       </DataTableTd>
                       <DataTableTd className="max-w-[220px]">
@@ -166,7 +177,7 @@ function TatCaTaiSanNoiDung() {
                           {tenKhoaHienThi}
                         </p>
                       </DataTableTd>
-                      <DataTableTd className="max-w-[180px] text-xs text-[var(--text-secondary)]">
+                      <DataTableTd className="max-w-[180px] text-xs text-[var(--text-primary)]">
                         <span className="block truncate" title={nguoiSuDungHienThi}>
                           {nguoiSuDungHienThi}
                         </span>
@@ -201,7 +212,7 @@ function TatCaTaiSanNoiDung() {
                             />
                           </ChucNangTheoQuyen>
                         ) : (
-                          <span className="text-[var(--text-muted)]">—</span>
+                          <span className="text-[var(--text-primary)]">—</span>
                         )}
                       </DataTableTd>
                   </DataTableRow>
@@ -210,31 +221,80 @@ function TatCaTaiSanNoiDung() {
               </DataTableBody>
             </DataTable>
           </DataTableScroll>
-          <DataTableFooter className="mt-auto shrink-0">
-            <span className="tabular-nums text-[var(--text-secondary)]">
-              Trang <strong>{dinhDangSo(query.data?.trang ?? trang)}</strong>/
-              <strong>{dinhDangSo(query.data?.tongTrang ?? 1)}</strong>
-            </span>
-            <div className="flex items-center gap-2">
-              <NavIconButton
-                huong="lui"
-                nhan="Trang trước"
-                variant="subtle"
-                size="sm"
-                disabled={trang <= 1}
-                onClick={() => setTrang((p) => Math.max(1, p - 1))}
-              />
-              <NavIconButton
-                huong="tien"
-                nhan="Trang sau"
-                variant="subtle"
-                size="sm"
-                disabled={trang >= (query.data?.tongTrang ?? 1)}
-                onClick={() => setTrang((p) => p + 1)}
-              />
-            </div>
-          </DataTableFooter>
+          <DataTablePagination
+            trang={query.data?.trang ?? trang}
+            tongTrang={query.data?.tongTrang ?? 1}
+            onChuyenTrang={setTrang}
+          />
         </DataTableCard>
+
+          {/* Danh sách thẻ gọn trên Mobile (< 768px) */}
+          <div className="space-y-2.5 md:hidden">
+            {query.data?.danhSach.map((ts) => {
+              const tenTaiSanHienThi = boGhiChuNgoac(ts.tenTaiSan);
+              const tenKhoaHienThi = boGhiChuNgoac(ts.khoaPhong.tenKhoaPhong);
+              return (
+                <article key={ts.id} className="mac-card space-y-2 p-3.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <span
+                      title={ts.maTaiSan}
+                      className="min-w-0 truncate font-mono text-xs font-semibold text-[var(--text-primary)]"
+                    >
+                      {ts.maTaiSan}
+                    </span>
+                    <StatusBadge trangThai={ts.trangThai} />
+                  </div>
+                  <div className="min-w-0 space-y-0.5">
+                    <p
+                      title={tenTaiSanHienThi}
+                      className="text-sm font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                    >
+                      {tenTaiSanHienThi}
+                    </p>
+                    <p title={tenKhoaHienThi} className="truncate text-xs text-[var(--text-primary)]">
+                      {tenKhoaHienThi}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-0.5">
+                    <span className="min-w-0 truncate text-xs text-[var(--text-primary)] opacity-80">
+                      {ts.nhomTaiSan.tenNhom}
+                      {ts.hanBaoHanh ? ` | BH ${dinhDangNgay(ts.hanBaoHanh)}` : ''}
+                    </span>
+                    {ts.mayTinh ? (
+                      <ChucNangTheoQuyen
+                        quyen={MA_QUYEN.MAY_TINH_XEM}
+                        tenChucNang={`Xem hồ sơ máy tính ${ts.maTaiSan}`}
+                        renderKhiKhoa={(mo) => (
+                          <TableActionIconButton
+                            onClick={mo}
+                            nhan={`Xem hồ sơ ${ts.maTaiSan} (Chưa được cấp quyền)`}
+                            tooltip="Chưa được cấp quyền xem hồ sơ"
+                            tone="muted"
+                            icon={<Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+                          />
+                        )}
+                      >
+                        <TableActionIconButton
+                          href={`/may-tinh/${ts.mayTinh.id}`}
+                          nhan={`Xem hồ sơ ${tenTaiSanHienThi}`}
+                          tooltip="Xem hồ sơ"
+                          tone="primary"
+                          icon={<Eye className="h-4 w-4" aria-hidden="true" />}
+                        />
+                      </ChucNangTheoQuyen>
+                    ) : null}
+                  </div>
+                </article>
+              );
+            })}
+            <DataTablePagination
+              trang={query.data?.trang ?? trang}
+              tongTrang={query.data?.tongTrang ?? 1}
+              onChuyenTrang={setTrang}
+              flush
+            />
+          </div>
+        </>
       )}
     </div>
   );

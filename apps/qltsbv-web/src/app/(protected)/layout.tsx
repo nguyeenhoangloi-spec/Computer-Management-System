@@ -8,6 +8,7 @@ import { BuocDoiMatKhauGate } from '@/components/phan-quyen/buoc-doi-mat-khau-ga
 import { HopThoaiTuChoiToanCuc } from '@/components/phan-quyen/hop-thoai-tu-choi-toan-cuc';
 import { Button } from '@/components/ui/button';
 import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { GlassPanel } from '@/components/ui/surface';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { ApiClientError } from '@/lib/api-client';
 import { ghiNhanDieuHuong } from '@/lib/lich-su-dieu-huong';
@@ -40,7 +41,7 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
 
   if (isLoading || isUnauthorized) {
     return (
-      <div className="mac-shell-frame flex min-h-dvh w-full max-w-full flex-col lg:h-dvh lg:overflow-hidden">
+      <div className="mac-shell-frame flex min-h-svh w-full max-w-full flex-col lg:h-dvh lg:overflow-hidden">
         {/* Khớp kích thước Top Bar full-width (h-12) */}
         <div
           className="mac-docked-toolbar flex h-12 shrink-0 items-center justify-between px-3 sm:px-3.5"
@@ -69,7 +70,7 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
             </div>
           </aside>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:pb-2 lg:pr-2">
-            <main className="min-w-0 flex-1 bg-[var(--bg-canvas)] px-3.5 pb-8 pt-3 sm:px-4 sm:pt-3.5 lg:h-full lg:overflow-hidden lg:rounded-[16px] lg:px-6 lg:pb-3 lg:pt-4">
+            <main className="min-w-0 flex-1 bg-[var(--bg-canvas)] px-3.5 pb-8 pt-3 sm:px-4 sm:pt-3.5 lg:h-full lg:overflow-hidden lg:[scrollbar-gutter:stable] lg:rounded-[var(--radius-8)] lg:px-6 lg:pb-3 lg:pt-4">
               <div className="mac-skeleton-delayed space-y-4">
                 <Skeleton className="h-8 w-52 rounded-[var(--radius-6)]" />
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -89,8 +90,8 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
 
   if (isError || !nguoiDung) {
     return (
-      <div className="mac-backdrop-login flex min-h-dvh items-center justify-center p-4 sm:p-6">
-        <div className="mac-glass-surface w-full max-w-md space-y-4 rounded-[var(--radius-window)] p-6">
+      <div className="mac-backdrop-login flex min-h-svh items-center justify-center p-4 sm:p-6">
+        <GlassPanel radius="window" className="w-full max-w-md space-y-4 p-6">
           <ErrorState
             tieuDe="Mất kết nối máy chủ"
             thongDiep={
@@ -99,11 +100,11 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
             onThuLai={() => void refetch()}
           />
           <div className="flex justify-end">
-            <Button asChild variant="primary" className="rounded-[12px]">
+            <Button asChild variant="primary" className="rounded-[var(--radius-6)]">
               <Link href="/dang-nhap">Đăng nhập</Link>
             </Button>
           </div>
-        </div>
+        </GlassPanel>
       </div>
     );
   }

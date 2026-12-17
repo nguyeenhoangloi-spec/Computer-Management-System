@@ -23,6 +23,35 @@ const TOI_DA_MUC = 40;
 
 let boNhoTam: MucLichSuDieuHuong[] | null = null;
 const danhSachLangNghe = new Set<() => void>();
+let huongDieuHuongRoute: 'none' | 'back' | 'forward' = 'none';
+let thoiDiemDanhDauHuong = 0;
+let daDangKyPopstate = false;
+
+export function danhDauHuongDieuHuong(huong: 'none' | 'back' | 'forward') {
+  huongDieuHuongRoute = huong;
+  thoiDiemDanhDauHuong = huong === 'none' ? 0 : Date.now();
+}
+
+export function docHuongDieuHuongRoute(): 'none' | 'back' | 'forward' {
+  const conHieuLuc = thoiDiemDanhDauHuong > 0 && Date.now() - thoiDiemDanhDauHuong < 1500;
+  return conHieuLuc ? huongDieuHuongRoute : 'none';
+}
+
+export function xoaHuongDieuHuongRoute() {
+  huongDieuHuongRoute = 'none';
+  thoiDiemDanhDauHuong = 0;
+}
+
+function damBaoLangNghePopstate() {
+  if (typeof window === 'undefined' || daDangKyPopstate) return;
+  daDangKyPopstate = true;
+  window.addEventListener('popstate', () => {
+    const prev = layTrangTruoc();
+    if (prev && prev.url === layUrlHienTai()) {
+      danhDauHuongDieuHuong('back');
+    }
+  });
+}
 
 function thongBaoThayDoi() {
   for (const fn of danhSachLangNghe) {
@@ -95,6 +124,7 @@ export function layUrlHienTai(): string {
 /** Ghi nhận một bước điều hướng khi `pathname` hoặc `searchParams` thay đổi */
 export function ghiNhanDieuHuong(pathname: string, search: string) {
   if (typeof window === 'undefined') return;
+  damBaoLangNghePopstate();
   const cleanSearch = search.startsWith('?') ? search.slice(1) : search;
   const url = cleanSearch ? `${pathname}?${cleanSearch}` : pathname;
   const stack = [...docNganXep()];
@@ -108,6 +138,9 @@ export function ghiNhanDieuHuong(pathname: string, search: string) {
   // Người dùng bấm nút Back trình duyệt -> lùi ngăn xếp tương ứng
   const prev = stack[stack.length - 2];
   if (prev && prev.url === url) {
+    if (top && prev.pathname !== top.pathname) {
+      danhDauHuongDieuHuong('back');
+    }
     stack.pop();
     luuNganXep(stack);
     thongBaoThayDoi();
@@ -187,6 +220,10 @@ export function luiVeHoacDieuHuong(
   opts?: { thayTheNeuKhongKhop?: boolean },
 ) {
   if (laTrangTruocKhopUrl(targetUrl)) {
+    const prev = layTrangTruoc();
+    if (prev && typeof window !== 'undefined' && prev.pathname !== window.location.pathname) {
+      danhDauHuongDieuHuong('back');
+    }
     router.back();
     return;
   }
@@ -199,6 +236,7 @@ export function luiVeHoacDieuHuong(
 
 /** Quay lại trang ngay trước đó trong ứng dụng, hoặc nhảy về đường dẫn mặc định khi mở trực tiếp tab mới */
 export function quayLaiHoacMacDinh(router: RouterCoBan, fallbackHref: string) {
+  danhDauHuongDieuHuong('back');
   if (layTrangTruoc()) {
     router.back();
   } else {
@@ -219,17 +257,17 @@ export function layNhanTrangDieuHuong(entry: MucLichSuDieuHuong): string {
   const cheDo = params.get('cheDo');
 
   if (entry.pathname === '/tong-quan') {
-    if (cheDo === 'so-do') return 'Sơ đồ tầng';
+    if (cheDo === 'so-do') return 'Sơ đồ';
     if (cheDo === 'thong-ke') return 'Thống kê';
-    return 'Mô hình 3D';
+    return 'Mô hình';
   }
   if (entry.pathname === '/khoa-phong') {
-    if (cheDo === 'cay') return 'Sơ đồ cây';
+    if (cheDo === 'cay') return 'Sơ đồ';
     if (cheDo === 'bang') return 'Khoa phòng';
-    return 'Mô hình 3D';
+    return 'Mô hình';
   }
   if (entry.pathname === '/vi-tri') return 'Vị trí';
-  if (entry.pathname === '/may-tinh') return 'Danh sách máy tính';
+  if (entry.pathname === '/may-tinh') return 'Máy tính';
   if (entry.pathname.startsWith('/may-tinh/')) return 'Hồ sơ máy tính';
   if (entry.pathname === '/tai-san') return 'Tài sản';
   if (entry.pathname === '/nhom-tai-san') return 'Nhóm tài sản';

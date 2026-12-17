@@ -9,11 +9,8 @@ import {
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
-  Boxes,
   CheckCircle2,
-  FolderTree,
   IconChimNen,
-  LayoutDashboard,
   Monitor,
   Wrench,
 } from '@/components/icons/qltsbv-icons';
@@ -33,11 +30,20 @@ import {
 } from 'recharts';
 import { BaoVeTrang, useBaoCaoThieuQuyen } from '@/components/phan-quyen/bao-ve-quyen';
 import { MoHinhToaNha3D } from '@/components/so-do/mo-hinh-toa-nha-3d';
-import { SoDoCayBenhVien } from '@/components/so-do/so-do-cay-benh-vien';
+import {
+  SoDoCayBenhVien,
+  type TrangThaiChuyenKhoaSoDo,
+} from '@/components/so-do/so-do-cay-benh-vien';
 import { Button } from '@/components/ui/button';
 import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { MacSelect } from '@/components/ui/mac-select';
-import { MacSegmentedControl } from '@/components/ui/segmented-control';
+import {
+  MacSegmentedControl,
+  lopChuyenTab,
+  useHuongChuyenTab,
+} from '@/components/ui/segmented-control';
+import { FloatingPopup } from '@/components/ui/surface';
+import { useDongBoUrlLacQuan } from '@/hooks/use-dong-bo-url-lac-quan';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { boGhiChuNgoac, dinhDangSo, dinhDangTienVnd } from '@/lib/format';
@@ -51,7 +57,14 @@ import {
 } from '@/lib/nhom-khoa-nhieu-tang';
 import { cn } from '@/lib/utils';
 
-const CHART_COLORS = ['#0E6B45', '#0071E3', '#B25000', '#D70015', '#1E8E3E', '#8E8E93'];
+const CHART_COLORS = [
+  'var(--chart-1)',
+  'var(--chart-2)',
+  'var(--chart-3)',
+  'var(--chart-4)',
+  'var(--chart-5)',
+  'var(--chart-6)',
+];
 
 interface ChartTooltipEntry {
   name?: string | number;
@@ -83,11 +96,11 @@ function MacChartTooltip({
   const mauCham = item.color ?? item.payload?.fill ?? 'var(--primary)';
 
   return (
-    <div className="mac-glass-popup !rounded-[14px] px-3.5 py-2.5 text-xs text-[var(--text-primary)]">
+    <FloatingPopup radius="field" className="px-3.5 py-2.5 text-xs">
       <p className="max-w-[240px] font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
         {tieuDe}
       </p>
-      <p className="mt-1 flex items-center gap-1.5 text-[var(--text-secondary)]">
+      <p className="mt-1 flex items-center gap-1.5 text-[var(--text-primary)]">
         <span
           aria-hidden="true"
           className="inline-block h-2 w-2 shrink-0 rounded-full"
@@ -98,7 +111,7 @@ function MacChartTooltip({
           {soLuong}
         </span>
       </p>
-    </div>
+    </FloatingPopup>
   );
 }
 
@@ -158,13 +171,56 @@ function TongQuanNoiDung() {
       : coQuyenXemSoDo
         ? 'mo-hinh-3d'
         : 'thong-ke';
-  const cheDoXem: CheDoXemTongQuan =
+  const cheDoTuUrl: CheDoXemTongQuan =
     !coQuyenXemSoDo && cheDoYeuCau !== 'thong-ke' ? 'thong-ke' : cheDoYeuCau;
-  const dangXemChiTietKhoa = cheDoXem === 'so-do' && Boolean(khoaCayParam);
-  const [huongCheDo, setHuongCheDo] = useState<'none' | 'forward' | 'back'>('none');
+
+  // Cập nhật tab lạc quan (0ms) kèm hàng đợi chống echo URL (0 giật ngược khi bấm nhanh liên tiếp)
+  const [cheDoLocal, setCheDoLocal] = useDongBoUrlLacQuan<CheDoXemTongQuan>(cheDoTuUrl);
+  const cheDoXem: CheDoXemTongQuan =
+    !coQuyenXemSoDo && cheDoLocal !== 'thong-ke' ? 'thong-ke' : cheDoLocal;
+
+  // Giữ ấm 2 chế độ nặng (3D Canvas & Sơ đồ tầng) sau lần mở đầu để chuyển tab mượt 60-120fps, không khựng dựng lại Canvas
+  const [daMo3D, setDaMo3D] = useState(cheDoXem === 'mo-hinh-3d');
+  const [daMoSoDo, setDaMoSoDo] = useState(cheDoXem === 'so-do');
+  if (cheDoXem === 'mo-hinh-3d' && !daMo3D) setDaMo3D(true);
+  if (cheDoXem === 'so-do' && !daMoSoDo) setDaMoSoDo(true);
+
+  // Cổng Portal Tầng 2 & đồng bộ 0ms trạng thái vào/lùi chi tiết đơn vị (trượt nguyên khối chuẩn Telegram, 0px nhảy dọc)
+  const [stage2Host, setStage2Host] = useState<HTMLElement | null>(null);
+  const [trangThaiKhoa, setTrangThaiKhoa] = useState<TrangThaiChuyenKhoaSoDo>({
+    dangXemKhoa: Boolean(khoaCayParam),
+    cheDoChuyen: 'none',
+    scrollOffset: 0,
+  });
+  const [prevKhoaCayParam, setPrevKhoaCayParam] = useState(khoaCayParam);
+  if (!daMoSoDo && prevKhoaCayParam !== khoaCayParam) {
+    setPrevKhoaCayParam(khoaCayParam);
+    const nextDangXem = Boolean(khoaCayParam);
+    if (trangThaiKhoa.dangXemKhoa !== nextDangXem) {
+      setTrangThaiKhoa((prev) => ({
+        ...prev,
+        dangXemKhoa: nextDangXem,
+        cheDoChuyen: nextDangXem ? 'entering' : 'returning',
+      }));
+    }
+  }
+  const capNhatTrangThaiKhoa = useCallback((next: TrangThaiChuyenKhoaSoDo) => {
+    setTrangThaiKhoa((prev) =>
+      prev.dangXemKhoa === next.dangXemKhoa &&
+      prev.cheDoChuyen === next.cheDoChuyen &&
+      prev.scrollOffset === next.scrollOffset
+        ? prev
+        : next,
+    );
+  }, []);
+  const dangXemChiTietKhoa = cheDoXem === 'so-do' && trangThaiKhoa.dangXemKhoa;
+  const dangVaoChiTietKhoa = dangXemChiTietKhoa && trangThaiKhoa.cheDoChuyen === 'entering';
+  const dangQuayLaiTuKhoa =
+    cheDoXem === 'so-do' && !dangXemChiTietKhoa && trangThaiKhoa.cheDoChuyen === 'returning';
+  const huongCheDo = useHuongChuyenTab(cheDoXem, THU_TU_CHE_DO_TONG_QUAN);
 
   const chuyenCheDoXem = useCallback(
-    (next: CheDoXemTongQuan, tuBanPhim = false) => {
+    (next: CheDoXemTongQuan) => {
       if (next !== 'thong-ke' && !coQuyenXemSoDo) {
         if (laCheDoHienKhoa) {
           baoCaoThieuQuyen(
@@ -175,12 +231,14 @@ function TongQuanNoiDung() {
         return;
       }
       if (next === cheDoXem && !searchParams.toString()) return;
-      if (tuBanPhim) {
-        setHuongCheDo('none');
-      } else {
-        const prevIdx = THU_TU_CHE_DO_TONG_QUAN.indexOf(cheDoXem);
-        const nextIdx = THU_TU_CHE_DO_TONG_QUAN.indexOf(next);
-        setHuongCheDo(nextIdx > prevIdx ? 'forward' : nextIdx < prevIdx ? 'back' : 'none');
+      setCheDoLocal(next);
+      if (next === 'mo-hinh-3d' && typeof window !== 'undefined') {
+        const khungCuon = document.getElementById('khung-noi-dung-chinh');
+        if (khungCuon && khungCuon.scrollTop > 0) {
+          khungCuon.scrollTop = 0;
+        } else if (window.scrollY > 0) {
+          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        }
       }
       const p = new URLSearchParams();
       if (next !== 'mo-hinh-3d') {
@@ -188,7 +246,7 @@ function TongQuanNoiDung() {
       }
       dayUrlAnToan(router, taoUrlTuQuery(pathname, p));
     },
-    [baoCaoThieuQuyen, cheDoXem, coQuyenXemSoDo, laCheDoHienKhoa, pathname, router, searchParams],
+    [baoCaoThieuQuyen, cheDoXem, coQuyenXemSoDo, laCheDoHienKhoa, pathname, router, searchParams, setCheDoLocal],
   );
 
   const capNhatBoLocThongKe = useCallback(
@@ -210,13 +268,13 @@ function TongQuanNoiDung() {
 
       if (e.key === '1') {
         e.preventDefault();
-        chuyenCheDoXem('mo-hinh-3d', true);
+        chuyenCheDoXem('mo-hinh-3d');
       } else if (e.key === '2') {
         e.preventDefault();
-        chuyenCheDoXem('so-do', true);
+        chuyenCheDoXem('so-do');
       } else if (e.key === '3') {
         e.preventDefault();
-        chuyenCheDoXem('thong-ke', true);
+        chuyenCheDoXem('thong-ke');
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -290,7 +348,7 @@ function TongQuanNoiDung() {
           giaTri: dinhDangSo(data.chiSo.tongMayTinh),
           moTa:
             khoaThongKeResolved.cacTangCuaKhoa.length > 1
-              ? `${khoaThongKeResolved.cacTangCuaKhoa.map((t) => t.tenTang).join(', ')} · ${dinhDangSo(khoaThongKeResolved.donViThuocKhoa.length)} đơn vị`
+              ? `${khoaThongKeResolved.cacTangCuaKhoa.map((t) => t.tenTang).join(', ')} | ${dinhDangSo(khoaThongKeResolved.donViThuocKhoa.length)} đơn vị`
               : `${dinhDangSo(khoaPhongId ? khoaThongKeResolved.donViThuocKhoa.length || 1 : khoaPhongList.length)} đơn vị`,
           href: taoLinkMayTinh(),
           tone: 'text-[var(--text-primary)]',
@@ -307,9 +365,9 @@ function TongQuanNoiDung() {
           iconTone: 'emerald' as const,
         },
         {
-          nhan: 'Bảo trì · Sửa chữa',
+          nhan: 'Bảo trì | Sửa chữa',
           giaTri: dinhDangSo(data.chiSo.dangSuaChua + data.chiSo.dangBaoTri),
-          moTa: `${dinhDangSo(data.chiSo.dangSuaChua)} sửa · ${dinhDangSo(data.chiSo.dangBaoTri)} bảo trì`,
+          moTa: `${dinhDangSo(data.chiSo.dangSuaChua)} sửa | ${dinhDangSo(data.chiSo.dangBaoTri)} bảo trì`,
           href: taoLinkMayTinh({ trangThai: TRANG_THAI_TAI_SAN.DANG_SUA_CHUA }),
           tone: 'text-[var(--warning)]',
           icon: Wrench,
@@ -318,7 +376,7 @@ function TongQuanNoiDung() {
         {
           nhan: 'Cần xử lý',
           giaTri: dinhDangSo(data.chiSo.sapHetBaoHanh + data.chiSo.canNangCap),
-          moTa: `${dinhDangSo(data.chiSo.sapHetBaoHanh)} hết BH · ${dinhDangSo(data.chiSo.canNangCap)} nâng cấp`,
+          moTa: `${dinhDangSo(data.chiSo.sapHetBaoHanh)} hết BH | ${dinhDangSo(data.chiSo.canNangCap)} nâng cấp`,
           href: taoLinkMayTinh({ sapHetBaoHanh: 'true' }),
           tone: 'text-[var(--error)]',
           icon: AlertTriangle,
@@ -330,14 +388,32 @@ function TongQuanNoiDung() {
   return (
     <div
       className={cn(
-        'min-w-0',
-        cheDoXem === 'mo-hinh-3d' ? 'space-y-3 sm:space-y-3.5' : 'space-y-5 sm:space-y-6',
+        'mac-page-push-stage relative min-w-0',
+        (dangVaoChiTietKhoa || dangQuayLaiTuKhoa) && 'overflow-x-clip',
       )}
     >
-      {!(cheDoXem === 'so-do' && dangXemChiTietKhoa) ? (
+      {/* TẦNG 1: Tiêu đề + Thanh tab + 3 chế độ chính — lùi parallax chuẩn Telegram khi đi sâu vào đơn vị, không giật nhảy dọc */}
+      <div
+        hidden={dangXemChiTietKhoa && !dangVaoChiTietKhoa}
+        aria-hidden={dangXemChiTietKhoa || undefined}
+        inert={dangXemChiTietKhoa || undefined}
+        style={
+          dangVaoChiTietKhoa && trangThaiKhoa.scrollOffset > 0
+            ? { top: -trangThaiKhoa.scrollOffset }
+            : undefined
+        }
+        className={cn(
+          'min-w-0 space-y-3.5 sm:space-y-4',
+          dangVaoChiTietKhoa
+            ? 'pointer-events-none absolute inset-x-0 top-0 z-0 mac-panel-view-exit-forward'
+            : dangQuayLaiTuKhoa
+              ? 'relative z-0 mac-panel-view-back'
+              : 'relative z-0',
+        )}
+      >
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <h1 className="min-w-0 text-[clamp(20px,2vw,26px)] font-semibold tracking-[-0.028em] leading-[1.2] text-[var(--text-primary)]">
-            {cheDoXem === 'thong-ke' ? 'Thống kê thiết bị' : 'Bệnh viện Đại học Nam Cần Thơ'}
+            {cheDoXem === 'thong-ke' ? 'Thống kê' : 'Bệnh viện Đại học Nam Cần Thơ'}
           </h1>
 
           <div className="flex w-full min-w-0 items-center sm:w-auto sm:justify-end">
@@ -353,48 +429,66 @@ function TongQuanNoiDung() {
                   ? [
                       {
                         giaTri: 'mo-hinh-3d' as CheDoXemTongQuan,
-                        nhan: coQuyenXemSoDo ? 'Mô hình 3D' : 'Mô hình 3D (Khóa)',
-                        icon: <Boxes className="h-3.5 w-3.5 shrink-0" />,
+                        nhan: coQuyenXemSoDo ? 'Mô hình' : 'Mô hình (Khóa)',
                       },
                       {
                         giaTri: 'so-do' as CheDoXemTongQuan,
-                        nhan: coQuyenXemSoDo ? 'Sơ đồ tầng' : 'Sơ đồ tầng (Khóa)',
-                        icon: <FolderTree className="h-3.5 w-3.5 shrink-0" />,
+                        nhan: coQuyenXemSoDo ? 'Sơ đồ' : 'Sơ đồ (Khóa)',
                       },
                     ]
                   : []),
                 {
                   giaTri: 'thong-ke',
                   nhan: 'Thống kê',
-                  icon: <LayoutDashboard className="h-3.5 w-3.5 shrink-0" />,
                 },
               ]}
             />
           </div>
         </div>
-      ) : null}
 
-      <div
-        key={cheDoXem}
-        className={cn(
-          'min-w-0',
-          huongCheDo === 'forward'
-            ? 'mac-panel-view-forward'
-            : huongCheDo === 'back'
-              ? 'mac-panel-view-back'
-              : '',
-        )}
-      >
-        {cheDoXem === 'mo-hinh-3d' ? (
+      {daMo3D ? (
+        <div
+          hidden={cheDoXem !== 'mo-hinh-3d'}
+          aria-hidden={cheDoXem !== 'mo-hinh-3d' || undefined}
+          className={cn(
+            'min-w-0',
+            cheDoXem === 'mo-hinh-3d' && lopChuyenTab(huongCheDo, { boFadeBanDau: true }),
+          )}
+        >
           <MoHinhToaNha3D
+            dangHienThi={cheDoXem === 'mo-hinh-3d'}
             khoaMacDinhId={khoaParam}
             phongMacDinhId={phongParam}
             mayMacDinhId={mayParam}
           />
-        ) : cheDoXem === 'so-do' ? (
-          <SoDoCayBenhVien />
-        ) : (
-          <div className="min-w-0 space-y-4 sm:space-y-5">
+        </div>
+      ) : null}
+
+      {daMoSoDo ? (
+        <div
+          hidden={cheDoXem !== 'so-do'}
+          aria-hidden={cheDoXem !== 'so-do' || undefined}
+          className={cn(
+            'min-w-0',
+            cheDoXem === 'so-do' && lopChuyenTab(huongCheDo, { boFadeBanDau: true }),
+          )}
+        >
+          <SoDoCayBenhVien
+            dangHienThi={cheDoXem === 'so-do'}
+            stage2Host={stage2Host}
+            onTrangThaiChuyenKhoaChange={capNhatTrangThaiKhoa}
+            boHieuUngVaoBanDau
+          />
+        </div>
+      ) : null}
+
+      {cheDoXem === 'thong-ke' ? (
+        <div
+          className={cn(
+            'min-w-0 space-y-4 sm:space-y-5',
+            lopChuyenTab(huongCheDo, { boFadeBanDau: true }),
+          )}
+        >
             <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
               <MacSelect
                 size="sm"
@@ -493,7 +587,7 @@ function TongQuanNoiDung() {
                   </IconChimNen>
                   <span
                     title={kpi.nhan}
-                    className="relative z-10 truncate max-w-full text-xs font-medium text-[var(--text-secondary)]"
+                    className="relative z-10 truncate max-w-full text-xs font-medium text-[var(--text-primary)]"
                   >
                     {kpi.nhan}
                   </span>
@@ -507,7 +601,7 @@ function TongQuanNoiDung() {
                   </span>
                   <span
                     title={kpi.moTa}
-                    className="relative z-10 mt-1 truncate max-w-full text-xs text-[var(--text-muted)]"
+                    className="relative z-10 mt-1 truncate max-w-full text-xs text-[var(--text-primary)]"
                   >
                     {kpi.moTa}
                   </span>
@@ -522,7 +616,7 @@ function TongQuanNoiDung() {
                 </h2>
                 {/* Mobile: danh sách thanh ngang gọn gàng, hiển thị trọn tên khoa phòng không chồng chữ */}
                 {data.phanBoKhoaPhong.length === 0 ? (
-                  <p className="py-12 text-center text-xs text-[var(--text-muted)]">
+                  <p className="py-12 text-center text-xs text-[var(--text-primary)]">
                     Chưa có dữ liệu phân bổ máy tính theo khoa phòng.
                   </p>
                 ) : (
@@ -534,7 +628,10 @@ function TongQuanNoiDung() {
                           ...data.phanBoKhoaPhong.map((item) => item.soLuong),
                         );
                         return data.phanBoKhoaPhong.map((item) => {
-                          const pct = Math.max(6, Math.round((item.soLuong / maxSoLuong) * 100));
+                          const pct =
+                            item.soLuong <= 0
+                              ? 0
+                              : Math.min(100, Math.max(6, Math.round((item.soLuong / maxSoLuong) * 100)));
                           const tenHienThi = boGhiChuNgoac(item.tenKhoaPhong);
                           return (
                             <li key={item.khoaPhongId} className="space-y-1">
@@ -545,7 +642,7 @@ function TongQuanNoiDung() {
                                 >
                                   {tenHienThi}
                                 </span>
-                                <span className="shrink-0 font-mono font-semibold text-[var(--text-secondary)] tabular-nums">
+                                <span className="shrink-0 font-mono font-semibold text-[var(--text-primary)] tabular-nums">
                                   {dinhDangSo(item.soLuong)}
                                 </span>
                               </div>
@@ -576,7 +673,7 @@ function TongQuanNoiDung() {
                             axisLine={{ stroke: 'var(--border)' }}
                             tickLine={false}
                             tickFormatter={(v) => dinhDangSo(Number(v))}
-                            tick={{ fontSize: 12, fill: 'var(--text-secondary)' }}
+                            tick={{ fontSize: 12, fill: 'var(--text-primary)' }}
                           />
                           <YAxis
                             type="category"
@@ -602,7 +699,7 @@ function TongQuanNoiDung() {
               <div className="mac-card min-w-0 overflow-hidden p-4 sm:p-5">
                 <h2 className="mb-4 text-sm font-semibold text-[var(--text-primary)]">Tình trạng</h2>
                 {data.phanBoTrangThai.length === 0 ? (
-                  <p className="py-12 text-center text-xs text-[var(--text-muted)]">
+                  <p className="py-12 text-center text-xs text-[var(--text-primary)]">
                     Chưa có dữ liệu tình trạng thiết bị.
                   </p>
                 ) : (
@@ -636,7 +733,7 @@ function TongQuanNoiDung() {
                     <ul className="mt-2 space-y-1.5 text-xs">
                       {data.phanBoTrangThai.map((s, idx) => (
                         <li key={s.trangThai} className="flex items-center justify-between gap-2">
-                          <span className="flex min-w-0 items-center gap-2 text-[var(--text-secondary)]">
+                          <span className="flex min-w-0 items-center gap-2 text-[var(--text-primary)]">
                             <span
                               className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
                               style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }}
@@ -658,9 +755,9 @@ function TongQuanNoiDung() {
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
               <div className="mac-card min-w-0 p-5">
-                <h3 className="mb-3 text-xs font-semibold text-[var(--text-secondary)]">CPU</h3>
+                <h3 className="mb-3 text-xs font-semibold text-[var(--text-primary)]">CPU</h3>
                 {data.phanBoCpu.length === 0 ? (
-                  <p className="text-xs text-[var(--text-muted)]">Chưa có dữ liệu CPU.</p>
+                  <p className="text-xs text-[var(--text-primary)]">Chưa có dữ liệu CPU.</p>
                 ) : (
                   <ul className="space-y-2 text-xs">
                     {data.phanBoCpu.map((item) => (
@@ -678,11 +775,11 @@ function TongQuanNoiDung() {
               </div>
 
               <div className="mac-card min-w-0 p-5">
-                <h3 className="mb-3 text-xs font-semibold text-[var(--text-secondary)]">
+                <h3 className="mb-3 text-xs font-semibold text-[var(--text-primary)]">
                   RAM & Tuổi đời
                 </h3>
                 {data.phanBoRam.length === 0 && data.phanBoTuoiDoi.length === 0 ? (
-                  <p className="text-xs text-[var(--text-muted)]">Chưa có dữ liệu RAM & tuổi đời.</p>
+                  <p className="text-xs text-[var(--text-primary)]">Chưa có dữ liệu RAM & tuổi đời.</p>
                 ) : (
                   <>
                     <ul className="space-y-1.5 text-xs">
@@ -697,10 +794,12 @@ function TongQuanNoiDung() {
                         </li>
                       ))}
                     </ul>
-                    {data.phanBoRam.length > 0 && data.phanBoTuoiDoi.length > 0 ? (
-                      <div className="my-2.5 h-px bg-[var(--border)]" />
-                    ) : null}
-                    <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
+                    <ul
+                      className={cn(
+                        'space-y-1 text-xs text-[var(--text-primary)]',
+                        data.phanBoRam.length > 0 && 'mt-3',
+                      )}
+                    >
                       {data.phanBoTuoiDoi.map((t) => (
                         <li key={t.nhomTuoi} className="flex items-center justify-between gap-2">
                           <span className="min-w-0 truncate" title={`Tuổi ${t.nhomTuoi}`}>
@@ -717,11 +816,11 @@ function TongQuanNoiDung() {
               </div>
 
               <div className="mac-card min-w-0 p-5">
-                <h3 className="mb-3 text-xs font-semibold text-[var(--text-secondary)]">
+                <h3 className="mb-3 text-xs font-semibold text-[var(--text-primary)]">
                   Hệ điều hành
                 </h3>
                 {data.phanBoHeDieuHanh.length === 0 ? (
-                  <p className="text-xs text-[var(--text-muted)]">Chưa có dữ liệu hệ điều hành.</p>
+                  <p className="text-xs text-[var(--text-primary)]">Chưa có dữ liệu hệ điều hành.</p>
                 ) : (
                   <ul className="space-y-2 text-xs">
                     {data.phanBoHeDieuHanh.map((item) => (
@@ -739,9 +838,9 @@ function TongQuanNoiDung() {
               </div>
 
               <div className="mac-card min-w-0 p-5">
-                <h3 className="mb-3 text-xs font-semibold text-[var(--text-secondary)]">Sửa chữa</h3>
+                <h3 className="mb-3 text-xs font-semibold text-[var(--text-primary)]">Sửa chữa</h3>
                 {data.suaChuaTheoThang.length === 0 ? (
-                  <p className="text-xs text-[var(--text-muted)]">Chưa có phiếu sửa chữa.</p>
+                  <p className="text-xs text-[var(--text-primary)]">Chưa có phiếu sửa chữa.</p>
                 ) : (
                   <ul className="space-y-2 text-xs">
                     {data.suaChuaTheoThang.slice(-6).map((sc) => (
@@ -749,7 +848,7 @@ function TongQuanNoiDung() {
                         <span className="shrink-0 whitespace-nowrap font-mono tabular-nums">
                           {sc.thang}
                         </span>
-                        <span className="shrink-0 whitespace-nowrap text-[var(--text-secondary)] tabular-nums">
+                        <span className="shrink-0 whitespace-nowrap text-[var(--text-primary)] tabular-nums">
                           {dinhDangSo(sc.soPhieu)} phiếu
                         </span>
                         <span className="ml-auto shrink-0 whitespace-nowrap font-mono font-medium tabular-nums">
@@ -764,8 +863,11 @@ function TongQuanNoiDung() {
             </div>
             ) : null}
           </div>
-        )}
+      ) : null}
       </div>
+
+      {/* TẦNG 2: Cổng Portal cho Chi tiết đơn vị — không đặt relative để lớp trượt lùi (absolute top-0) neo đúng top: 0 của trang */}
+      <div ref={setStage2Host} className="min-w-0" />
     </div>
   );
 }

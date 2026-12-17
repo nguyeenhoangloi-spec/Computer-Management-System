@@ -1,12 +1,13 @@
 'use client';
 
 import type { MayTinhListItem } from '@qltsbv/types';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Edit, Trash2 } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { FloatingPopup } from '@/components/ui/surface';
 import { boGhiChuNgoac } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -72,7 +73,7 @@ export function PopoverThongTinMayTinh({
       : Math.min(anchorRect.bottom + 10, Math.max(12, vh - estimatedHeight - 12));
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const s = springRef.current;
     if (!mayTinh || !anchorRect) {
       if (s.rafId) cancelAnimationFrame(s.rafId);
@@ -88,9 +89,12 @@ export function PopoverThongTinMayTinh({
 
     const reduceMotion =
       typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      (document.documentElement.dataset.uiLevel === '0' ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     if (!s.initialized || reduceMotion) {
+      if (s.rafId) cancelAnimationFrame(s.rafId);
+      s.rafId = 0;
       s.x = targetLeft;
       s.y = targetTop;
       s.vx = 0;
@@ -100,6 +104,11 @@ export function PopoverThongTinMayTinh({
         shellRef.current.style.transform = `translate3d(${s.x}px, ${s.y}px, 0)`;
       }
       return;
+    }
+
+    // Giữ nguyên tọa độ lò xo hiện tại khi đổi sang máy tính kế bên (không để React nhảy vọt về tọa độ đích rồi giật ngược)
+    if (shellRef.current) {
+      shellRef.current.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, 0)`;
     }
 
     if (s.rafId) return;
@@ -162,7 +171,7 @@ export function PopoverThongTinMayTinh({
     mayTinh.tomTatOCung ??
     (mayTinh.tongDungLuongLuuTruGb ? `${mayTinh.tongDungLuongLuuTruGb} GB` : null);
   const ramVaOCung =
-    [mayTinh.ramGb ? `${mayTinh.ramGb} GB` : null, oCungHienThi].filter(Boolean).join(' · ') || '—';
+    [mayTinh.ramGb ? `${mayTinh.ramGb} GB` : null, oCungHienThi].filter(Boolean).join(' | ') || '—';
 
   return createPortal(
     <div
@@ -174,13 +183,12 @@ export function PopoverThongTinMayTinh({
       className="mac-hover-popup-shell"
       style={{
         width: cardWidth,
-        transform: `translate3d(${targetLeft}px, ${targetTop}px, 0)`,
       }}
     >
-      <div
+      <FloatingPopup
         data-state={dangMo ? 'open' : 'closing'}
         data-side={showAbove ? 'top' : 'bottom'}
-        className="mac-glass-popup mac-hover-popup-panel mac-scroll-clean max-h-[calc(100dvh-24px)] overflow-y-auto overscroll-contain p-4 text-[var(--text-primary)]"
+        className="mac-hover-popup-panel mac-scroll-clean max-h-[calc(100dvh-24px)] overflow-y-auto overscroll-contain p-4"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -196,13 +204,13 @@ export function PopoverThongTinMayTinh({
 
         <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-[var(--radius-4)] bg-[var(--bg-inset)] px-3.5 py-3">
           <div className="min-w-0">
-            <span className="block text-xs text-[var(--text-muted)]">Hệ điều hành</span>
+            <span className="block text-xs text-[var(--text-primary)]">Hệ điều hành</span>
             <span className="mt-0.5 block truncate text-[13px] font-medium text-[var(--text-primary)]">
               {mayTinh.heDieuHanh ?? '—'}
             </span>
           </div>
           <div className="min-w-0">
-            <span className="block text-xs text-[var(--text-muted)]">Địa chỉ IP</span>
+            <span className="block text-xs text-[var(--text-primary)]">Địa chỉ IP</span>
             <span
               className={cn(
                 'mt-0.5 block truncate text-[13px] font-semibold text-[var(--text-primary)]',
@@ -213,13 +221,13 @@ export function PopoverThongTinMayTinh({
             </span>
           </div>
           <div className="min-w-0">
-            <span className="block text-xs text-[var(--text-muted)]">CPU</span>
+            <span className="block text-xs text-[var(--text-primary)]">CPU</span>
             <span className="mt-0.5 block truncate text-[13px] font-medium text-[var(--text-primary)]">
               {mayTinh.cpu ?? '—'}
             </span>
           </div>
           <div className="min-w-0">
-            <span className="block text-xs text-[var(--text-muted)]">RAM · Ổ cứng</span>
+            <span className="block text-xs text-[var(--text-primary)]">RAM | Ổ cứng</span>
             <span className="mt-0.5 block truncate text-[13px] font-medium tabular-nums text-[var(--text-primary)]">
               {ramVaOCung}
             </span>
@@ -262,7 +270,7 @@ export function PopoverThongTinMayTinh({
             className="ml-auto"
           />
         </div>
-      </div>
+      </FloatingPopup>
     </div>,
     document.body,
   );

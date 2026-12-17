@@ -9,6 +9,54 @@ export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
 
+/**
+ * Giữ nguyên dữ liệu đang hiển thị trong suốt nhịp thu gọn đóng hộp thoại (185ms),
+ * tránh mất tiêu đề, trống dữ liệu hoặc sập chiều cao về 0px khi state ngoài bị xóa về null.
+ */
+export function useDialogValue<T>(value: T, open: boolean): T {
+  const [latched, setLatched] = React.useState<T>(value);
+  if (open && !Object.is(latched, value)) {
+    setLatched(value);
+  }
+  return open ? value : latched;
+}
+
+/**
+ * Tạo khóa phiên ổn định cho form bên trong hộp thoại: chỉ tăng khi hộp thoại mở phiên mới
+ * (false → true hoặc đổi bản ghi khi đang mở), giữ nguyên thân form suốt nhịp đóng 185ms.
+ */
+export function useDialogSessionKey(
+  open: boolean,
+  identity?: string | number | null,
+): string {
+  const [state, setState] = React.useState<{
+    prevOpen: boolean;
+    session: number;
+    lastIdentity: string | number | null;
+  }>(() => ({
+    prevOpen: open,
+    session: 0,
+    lastIdentity: identity ?? null,
+  }));
+
+  const nextIdentity = identity ?? null;
+  if (open && (!state.prevOpen || nextIdentity !== state.lastIdentity)) {
+    setState({
+      prevOpen: true,
+      session: state.session + 1,
+      lastIdentity: nextIdentity,
+    });
+  } else if (!open && state.prevOpen) {
+    setState({
+      prevOpen: false,
+      session: state.session,
+      lastIdentity: state.lastIdentity,
+    });
+  }
+
+  return `${state.session}-${state.lastIdentity ?? 'default'}`;
+}
+
 export function DialogContent({
   className,
   children,
@@ -24,7 +72,7 @@ export function DialogContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay
         className={cn(
-          'mac-dialog-overlay-el fixed inset-0 z-50 bg-black/14 backdrop-blur-[4px] dark:bg-black/38',
+          'mac-dialog-overlay-el mac-overlay-backdrop fixed inset-0 z-50',
           !khongHieuUng && 'mac-dialog-overlay',
         )}
       />
@@ -41,9 +89,14 @@ export function DialogContent({
         {!anNutDong ? (
           <DialogPrimitive.Close
             aria-label="Đóng hộp thoại"
-            className="khong-in mac-btn-glass-press absolute right-4 top-3.5 sm:right-5 sm:top-4 z-30 inline-flex h-9 w-9 sm:h-[34px] sm:w-[34px] items-center justify-center rounded-full bg-[var(--bg-control)] text-[var(--text-secondary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)] after:absolute after:-inset-1.5 after:content-[''] md:after:hidden cursor-pointer"
+            className={cn(
+              'khong-in mac-close-btn absolute z-30',
+              khongDem
+                ? 'right-2 top-2'
+                : 'right-3 top-3 sm:right-3.5 sm:top-3.5',
+            )}
           >
-            <X className="h-4 w-4" />
+            <X aria-hidden="true" />
           </DialogPrimitive.Close>
         ) : null}
       </DialogPrimitive.Content>
@@ -52,12 +105,11 @@ export function DialogContent({
 }
 
 export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('mb-3.5 flex flex-col gap-0.5 pr-8', className)} {...props} />;
+  return <div className={cn('mb-3.5 flex min-w-0 flex-col gap-0.5 pr-11', className)} {...props} />;
 }
 
 /**
- * Màn mờ chuyển sắc 3 tầng chuẩn Apple iOS/macOS 27 Scroll Edge Effect cho hộp thoại có vùng cuộn.
- * Đặt bằng position: absolute bên ngoài khung cuộn để nội dung tan mềm mại không bị cắt ngang và 0 rung.
+ * Màn chuyển sắc mềm mép cuộn đầu/chân hộp thoại đồng bộ theo --glass-modal (0 lớp blur lồng nhau, 0 rung).
  */
 export function DialogScrollEdge({
   viTri,
@@ -74,12 +126,7 @@ export function DialogScrollEdge({
         viTri === 'top' ? 'mac-sheet-edge-top' : 'mac-sheet-edge-bottom',
         className,
       )}
-    >
-      <span />
-      <span />
-      <span />
-      <span />
-    </div>
+    />
   );
 }
 
@@ -90,7 +137,7 @@ export const DialogTitle = React.forwardRef<
   <DialogPrimitive.Title
     ref={ref}
     className={cn(
-      'text-[17px] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)] [overflow-wrap:anywhere]',
+      'min-w-0 text-[17px] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)] [overflow-wrap:anywhere]',
       className,
     )}
     {...props}
@@ -105,7 +152,7 @@ export const DialogDescription = React.forwardRef<
   <DialogPrimitive.Description
     ref={ref}
     className={cn(
-      'text-[13px] leading-snug text-[var(--text-secondary)] [overflow-wrap:anywhere]',
+      'text-[13px] leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]',
       className,
     )}
     {...props}

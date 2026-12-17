@@ -1,12 +1,54 @@
 'use client';
 
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+
+export type HuongChuyenTab = 'initial' | 'forward' | 'back';
+
+/**
+ * Tự động xác định hướng chuyển tab/chế độ xem ('forward' | 'back' | 'initial')
+ * theo thứ tự chỉ mục để nội dung trượt trái/phải đồng bộ với viên thuốc chọn.
+ */
+export function useHuongChuyenTab<T extends string>(
+  giaTri: T,
+  thuTu: ReadonlyArray<T>,
+): HuongChuyenTab {
+  const [trangThai, setTrangThai] = useState<{
+    giaTri: T;
+    huong: HuongChuyenTab;
+  }>({
+    giaTri,
+    huong: 'initial',
+  });
+
+  if (trangThai.giaTri !== giaTri) {
+    const prevIdx = thuTu.indexOf(trangThai.giaTri);
+    const nextIdx = thuTu.indexOf(giaTri);
+    const huong: HuongChuyenTab =
+      prevIdx !== -1 && nextIdx !== -1 && nextIdx !== prevIdx
+        ? nextIdx > prevIdx
+          ? 'forward'
+          : 'back'
+        : 'initial';
+    setTrangThai({ giaTri, huong });
+  }
+
+  return trangThai.huong;
+}
+
+export function lopChuyenTab(
+  huong: HuongChuyenTab,
+  tuyChon?: { boFadeBanDau?: boolean },
+): string {
+  if (huong === 'forward') return 'mac-tab-forward';
+  if (huong === 'back') return 'mac-tab-back';
+  return tuyChon?.boFadeBanDau ? '' : 'mac-tab-fade';
+}
 
 export interface MucSegmented<T extends string> {
   giaTri: T;
   nhan: string;
-  icon?: ReactNode;
+  icon?: ReactNode | ((active: boolean) => ReactNode);
 }
 
 export function MacSegmentedControl<T extends string>({
@@ -16,6 +58,8 @@ export function MacSegmentedControl<T extends string>({
   nhanAria,
   vaiTro = 'group',
   cuonNgang = false,
+  fullWidth = false,
+  size = 'md',
   className,
 }: {
   danhSach: Array<MucSegmented<T>>;
@@ -24,42 +68,46 @@ export function MacSegmentedControl<T extends string>({
   nhanAria: string;
   vaiTro?: 'group' | 'tablist';
   cuonNgang?: boolean;
+  fullWidth?: boolean;
+  size?: 'sm' | 'md';
   className?: string;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const thumbRef = useRef<HTMLSpanElement | null>(null);
   const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const giaTriRef = useRef<T>(giaTri);
+  const lastSizeRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
+  const danhSachKey = danhSach.map((item) => `${item.giaTri}:${item.nhan}`).join('|');
 
   useLayoutEffect(() => {
+    giaTriRef.current = giaTri;
     const container = containerRef.current;
     const thumb = thumbRef.current;
     const activeBtn = btnRefs.current[giaTri];
     if (!container || !thumb || !activeBtn) return;
+    if (container.clientWidth === 0 || container.clientHeight === 0) return;
 
-    const capNhatViTri = (tucThoi: boolean) => {
-      const target = btnRefs.current[giaTri];
-      if (!target) return;
-      if (tucThoi) {
-        thumb.style.transition = 'none';
-      }
-      const totalW = Math.max(container.scrollWidth, container.clientWidth);
-      const totalH = container.clientHeight;
-      thumb.style.width = `${totalW}px`;
-      thumb.style.height = `${totalH}px`;
-      const top = target.offsetTop;
-      const left = target.offsetLeft;
-      const right = Math.max(0, totalW - (left + target.offsetWidth));
-      const bottom = Math.max(0, totalH - (top + target.offsetHeight));
-      thumb.style.clipPath = `inset(${top}px ${right}px ${bottom}px ${left}px round 9999px)`;
-      thumb.style.opacity = '1';
-      if (tucThoi) {
-        void thumb.offsetHeight;
-        thumb.style.transition = '';
-      }
-      container.dataset.sliding = 'true';
-    };
+    const tucThoi = container.dataset.sliding !== 'true';
+    if (tucThoi) {
+      thumb.style.transition = 'none';
+    }
+    const totalW = Math.max(container.scrollWidth, container.clientWidth);
+    const totalH = container.clientHeight;
+    lastSizeRef.current = { w: totalW, h: totalH };
+    thumb.style.width = `${totalW}px`;
+    thumb.style.height = `${totalH}px`;
+    const top = activeBtn.offsetTop;
+    const left = activeBtn.offsetLeft;
+    const right = Math.max(0, totalW - (left + activeBtn.offsetWidth));
+    const bottom = Math.max(0, totalH - (top + activeBtn.offsetHeight));
+    thumb.style.clipPath = `inset(${top}px ${right}px ${bottom}px ${left}px round 9999px)`;
+    thumb.style.opacity = '1';
+    if (tucThoi) {
+      void thumb.offsetHeight;
+      thumb.style.transition = '';
+    }
+    container.dataset.sliding = 'true';
 
-    capNhatViTri(container.dataset.sliding !== 'true');
     // Chỉ cuộn ngang bên trong container, không dùng scrollIntoView để tránh kéo cuộn dọc toàn trang
     if (cuonNgang && container.scrollWidth > container.clientWidth) {
       const btnLeft = activeBtn.offsetLeft;
@@ -72,13 +120,38 @@ export function MacSegmentedControl<T extends string>({
         container.scrollTo({ left: btnRight - container.clientWidth + 8, behavior: 'smooth' });
       }
     }
+  }, [giaTri, danhSachKey, cuonNgang]);
 
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => capNhatViTri(true));
+  // Theo dõi thay đổi kích thước thật sự của container (không khởi tạo lại khi cha re-render để tránh cắt ngang nhịp trượt viên thuốc)
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    const thumb = thumbRef.current;
+    if (!container || !thumb || typeof ResizeObserver === 'undefined') return;
+
+    const ro = new ResizeObserver(() => {
+      if (container.clientWidth === 0 || container.clientHeight === 0) return;
+      const totalW = Math.max(container.scrollWidth, container.clientWidth);
+      const totalH = container.clientHeight;
+      if (lastSizeRef.current.w === totalW && lastSizeRef.current.h === totalH) return;
+      lastSizeRef.current = { w: totalW, h: totalH };
+      const target = btnRefs.current[giaTriRef.current];
+      if (!target) return;
+      thumb.style.transition = 'none';
+      thumb.style.width = `${totalW}px`;
+      thumb.style.height = `${totalH}px`;
+      const top = target.offsetTop;
+      const left = target.offsetLeft;
+      const right = Math.max(0, totalW - (left + target.offsetWidth));
+      const bottom = Math.max(0, totalH - (top + target.offsetHeight));
+      thumb.style.clipPath = `inset(${top}px ${right}px ${bottom}px ${left}px round 9999px)`;
+      thumb.style.opacity = '1';
+      void thumb.offsetHeight;
+      thumb.style.transition = '';
+      container.dataset.sliding = 'true';
+    });
     ro.observe(container);
-    ro.observe(activeBtn);
     return () => ro.disconnect();
-  }, [giaTri, danhSach, cuonNgang]);
+  }, []);
 
   return (
     <div
@@ -87,16 +160,17 @@ export function MacSegmentedControl<T extends string>({
       aria-label={nhanAria}
       className={cn(
         'relative inline-flex max-w-full items-center rounded-full bg-[var(--bg-track)] p-1 select-none',
+        fullWidth && 'flex w-full',
         cuonNgang && 'no-scrollbar flex-nowrap overflow-x-auto overscroll-x-contain',
         className,
       )}
     >
-      {/* Viên thuốc trượt GPU bằng clip-path (không animate width/height gây reflow) */}
+      {/* Viên thuốc trượt GPU bằng clip-path đồng nhịp với chuyển động nội dung Telegram */}
       <span
         ref={thumbRef}
         aria-hidden="true"
         style={{ opacity: 0 }}
-        className="pointer-events-none absolute left-0 top-0 bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] transition-[clip-path,opacity] duration-[290ms] ease-[var(--ease-spring-sheet)] motion-reduce:transition-none"
+        className="mac-sliding-thumb pointer-events-none absolute left-0 top-0 bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] transition-[clip-path,opacity] duration-[var(--duration-tab)] ease-[var(--ease-telegram-tab)] motion-reduce:transition-none"
       />
 
       {danhSach.map((item) => {
@@ -113,14 +187,23 @@ export function MacSegmentedControl<T extends string>({
             aria-pressed={vaiTro === 'group' ? dangChon : undefined}
             onClick={() => onChange(item.giaTri)}
             className={cn(
-              'mac-btn-glass-press relative z-10 inline-flex min-h-[34px] md:min-h-[26px] whitespace-nowrap items-center justify-center gap-1.5 rounded-full py-1.5 md:py-[5px] text-xs transition-colors duration-200 ease-[var(--ease-apple)] cursor-pointer',
-              cuonNgang ? 'shrink-0 px-3 sm:px-3.5' : 'min-w-0 px-2.5 sm:px-3.5',
+              'mac-btn-glass-press relative z-10 inline-flex whitespace-nowrap items-center justify-center gap-1.5 rounded-full text-xs transition-colors duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:!outline-none focus-visible:!shadow-[var(--shadow-focus-inset)] cursor-pointer',
+              size === 'sm'
+                ? 'min-h-[30px] md:min-h-[28px] py-1 px-2.5'
+                : 'min-h-[34px] md:min-h-[26px] py-1.5 md:py-[5px]',
+              fullWidth
+                ? 'min-w-0 flex-1'
+                : cuonNgang
+                  ? 'shrink-0 px-3 sm:px-3.5'
+                  : size === 'md'
+                    ? 'min-w-0 px-2.5 sm:px-3.5'
+                    : 'min-w-0',
               dangChon
                 ? 'text-[var(--text-primary)] [[data-sliding="true"]_&]:bg-transparent bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] [[data-sliding="true"]_&]:shadow-none'
-                : 'text-[var(--text-secondary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-track-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--text-primary)]',
+                : 'text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-track-hover)]',
             )}
           >
-            {item.icon}
+            {typeof item.icon === 'function' ? item.icon(dangChon) : item.icon}
             <span
               data-label={item.nhan}
               className={cn(

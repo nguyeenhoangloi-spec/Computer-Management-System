@@ -18,11 +18,12 @@ import {
  * - Đồng bộ tự động với chế độ Sáng/Tối và Reduced Motion.
  */
 export function MacToaster() {
-  const { resolvedTheme } = useTheme();
+  const { resolvedTheme, forcedTheme } = useTheme();
+  const themeHienTai = forcedTheme ?? resolvedTheme;
 
   return (
     <Toaster
-      theme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      theme={themeHienTai === 'dark' ? 'dark' : 'light'}
       position="top-right"
       closeButton
       visibleToasts={4}
@@ -44,7 +45,7 @@ export function MacToaster() {
         warning: <AlertTriangle className="h-[18px] w-[18px]" strokeWidth={1.9} />,
         info: <InfoCircle className="h-[18px] w-[18px]" strokeWidth={1.9} />,
         loading: <Loader2 className="h-[18px] w-[18px] animate-spin" strokeWidth={1.9} />,
-        close: <X className="h-3.5 w-3.5" strokeWidth={2} />,
+        close: <X aria-hidden="true" />,
       }}
       toastOptions={{
         unstyled: true,

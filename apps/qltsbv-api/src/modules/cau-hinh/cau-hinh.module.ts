@@ -55,13 +55,13 @@ const CAU_HINH_BAT_BUOC: Array<{
   },
 ];
 
-const CAU_HINH_SO_NGUYEN_DUONG = new Set([
-  'CANH_BAO_BAO_HANH_NGAY',
-  'NANG_CAP_RAM_TOI_THIEU_GB',
-  'NANG_CAP_TUOI_DOI_NAM',
-  'HEARTBEAT_MAT_LIEN_LAC_PHUT',
-  'KHOA_TAI_KHOAN_SO_LAN_SAI',
-]);
+const GIOI_HAN_CAU_HINH_SO: Record<string, { min: number; max: number }> = {
+  CANH_BAO_BAO_HANH_NGAY: { min: 1, max: 3650 },
+  NANG_CAP_RAM_TOI_THIEU_GB: { min: 1, max: 1024 },
+  NANG_CAP_TUOI_DOI_NAM: { min: 1, max: 50 },
+  HEARTBEAT_MAT_LIEN_LAC_PHUT: { min: 1, max: 10_080 },
+  KHOA_TAI_KHOAN_SO_LAN_SAI: { min: 3, max: 50 },
+};
 
 @Injectable()
 export class CauHinhService {
@@ -120,10 +120,13 @@ export class CauHinhService {
       ) {
         throw new BadRequestException('Giá trị chỉ chấp nhận "AN" hoặc "HIEN_KHOA".');
       }
-    } else if (CAU_HINH_SO_NGUYEN_DUONG.has(khoa)) {
+    } else if (khoa in GIOI_HAN_CAU_HINH_SO) {
+      const bound = GIOI_HAN_CAU_HINH_SO[khoa]!;
       const n = Number(giaTriSach);
-      if (!Number.isInteger(n) || n <= 0) {
-        throw new BadRequestException('Giá trị cấu hình phải là số nguyên dương.');
+      if (!Number.isFinite(n) || !Number.isInteger(n) || n < bound.min || n > bound.max) {
+        throw new BadRequestException(
+          `Giá trị cấu hình "${khoa}" phải là số nguyên trong khoảng ${bound.min}–${bound.max}.`,
+        );
       }
     }
 

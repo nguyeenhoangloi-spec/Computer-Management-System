@@ -111,10 +111,10 @@ export function ChucNangTheoQuyen({
       variant="outline"
       size={kichThuocNutKhoa}
       onClick={moThongBao}
-      title={`Chức năng bị khóa — cần quyền ${list.join(', ')}. Bấm để xem chi tiết gửi Admin.`}
-      aria-label={`${nhanKhiKhoa ?? tenChucNang} (Chưa được cấp quyền — bấm để xem đường dẫn gửi Admin)`}
+      title={`Chức năng bị khóa — cần quyền ${list.join(', ')}`}
+      aria-label={`${nhanKhiKhoa ?? tenChucNang} (Chưa được cấp quyền)`}
       className={cn(
-        'border-dashed text-[var(--text-muted)] opacity-85 hover:opacity-100',
+        'bg-[var(--bg-subtle)] text-[var(--text-primary)] opacity-80 hover:opacity-100',
         classNameNutKhoa,
       )}
     >

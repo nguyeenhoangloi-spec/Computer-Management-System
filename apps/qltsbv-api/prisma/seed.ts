@@ -10,7 +10,7 @@ import {
   TrangThaiTaiSan,
 } from '@prisma/client';
 import { argon2Sync, randomBytes } from 'node:crypto';
-import { MA_QUYEN, MA_VAI_TRO } from '@qltsbv/types';
+import { MA_QUYEN, MA_VAI_TRO, QUYEN_QUAN_TRI_CO_BAN } from '@qltsbv/types';
 import { DU_LIEU_9_TANG_BVDHNCT, OS_META } from './du-lieu-benh-vien';
 import { DU_LIEU_THIET_BI_PHONG_CNTT } from './du-lieu-thiet-bi-cntt';
 
@@ -68,137 +68,48 @@ const CAU_HINH_VAI_TRO: Array<{
   maVaiTro: string;
   tenVaiTro: string;
   moTa: string;
+  laHeThong: boolean;
   quyen: string[];
 }> = [
   {
-    maVaiTro: MA_VAI_TRO.QUAN_TRI_HE_THONG,
-    tenVaiTro: 'Quản trị hệ thống',
-    moTa: 'Toàn quyền quản trị hệ thống, người dùng, phân quyền và cấu hình.',
+    maVaiTro: MA_VAI_TRO.ROOT,
+    tenVaiTro: 'Root — Quản trị tối cao',
+    moTa: 'Cấp quyền cao nhất hệ thống, sở hữu toàn bộ mọi quyền và không thể bị giới hạn.',
+    laHeThong: true,
     quyen: DANH_SACH_QUYEN.map((q) => q.maQuyen),
   },
   {
-    maVaiTro: MA_VAI_TRO.TRUONG_PHONG_CNTT,
-    tenVaiTro: 'Trưởng phòng CNTT',
-    moTa: 'Điều hành hạ tầng CNTT, phê duyệt điều chuyển/thanh lý và giám sát nhật ký.',
-    quyen: DANH_SACH_QUYEN.filter(
-      (q) => q.maQuyen !== MA_QUYEN.NGUOI_DUNG_QUAN_LY && q.maQuyen !== MA_QUYEN.VAI_TRO_QUAN_LY,
-    ).map((q) => q.maQuyen),
-  },
-  {
-    maVaiTro: MA_VAI_TRO.QUAN_TRI_CNTT,
-    tenVaiTro: 'Quản trị CNTT',
-    moTa: 'Quản lý danh mục máy tính, nhập xuất Excel, bảo trì, sửa chữa.',
-    quyen: [
-      MA_QUYEN.TONG_QUAN_XEM,
-      MA_QUYEN.TAI_SAN_XEM,
-      MA_QUYEN.TAI_SAN_THEM,
-      MA_QUYEN.TAI_SAN_SUA,
-      MA_QUYEN.TAI_SAN_LUU_TRU,
-      MA_QUYEN.TAI_SAN_BAN_GIAO,
-      MA_QUYEN.TAI_SAN_DIEU_CHUYEN,
-      MA_QUYEN.TAI_SAN_NHAP_DU_LIEU,
-      MA_QUYEN.TAI_SAN_XUAT_DU_LIEU,
-      MA_QUYEN.MAY_TINH_XEM,
-      MA_QUYEN.MAY_TINH_CAP_NHAT,
-      MA_QUYEN.KHOA_PHONG_XEM,
-      MA_QUYEN.KHOA_PHONG_QUAN_LY,
-      MA_QUYEN.BAO_TRI_QUAN_LY,
-      MA_QUYEN.SUA_CHUA_PHAN_CONG,
-      MA_QUYEN.BAO_CAO_XUAT,
-      MA_QUYEN.THIET_BI_CNTT_XEM,
-      MA_QUYEN.THIET_BI_CNTT_QUAN_LY,
-    ],
-  },
-  {
-    maVaiTro: MA_VAI_TRO.KY_THUAT_VIEN,
-    tenVaiTro: 'Kỹ thuật viên',
-    moTa: 'Cập nhật cấu hình phần cứng, bảo trì và xử lý sự cố máy tính.',
-    quyen: [
-      MA_QUYEN.TONG_QUAN_XEM,
-      MA_QUYEN.TAI_SAN_XEM,
-      MA_QUYEN.TAI_SAN_SUA,
-      MA_QUYEN.TAI_SAN_BAN_GIAO,
-      MA_QUYEN.MAY_TINH_XEM,
-      MA_QUYEN.MAY_TINH_CAP_NHAT,
-      MA_QUYEN.KHOA_PHONG_XEM,
-      MA_QUYEN.BAO_TRI_QUAN_LY,
-      MA_QUYEN.THIET_BI_CNTT_XEM,
-      MA_QUYEN.THIET_BI_CNTT_QUAN_LY,
-    ],
-  },
-  {
-    maVaiTro: MA_VAI_TRO.NHAN_VIEN_QUAN_LY_TAI_SAN,
-    tenVaiTro: 'Nhân viên quản lý tài sản',
-    moTa: 'Quản lý vòng đời, nhập xuất dữ liệu, kiểm kê và báo cáo tài sản.',
-    quyen: [
-      MA_QUYEN.TONG_QUAN_XEM,
-      MA_QUYEN.TAI_SAN_XEM,
-      MA_QUYEN.TAI_SAN_THEM,
-      MA_QUYEN.TAI_SAN_SUA,
-      MA_QUYEN.TAI_SAN_LUU_TRU,
-      MA_QUYEN.TAI_SAN_BAN_GIAO,
-      MA_QUYEN.TAI_SAN_DIEU_CHUYEN,
-      MA_QUYEN.TAI_SAN_THANH_LY,
-      MA_QUYEN.TAI_SAN_NHAP_DU_LIEU,
-      MA_QUYEN.TAI_SAN_XUAT_DU_LIEU,
-      MA_QUYEN.MAY_TINH_XEM,
-      MA_QUYEN.MAY_TINH_CAP_NHAT,
-      MA_QUYEN.KHOA_PHONG_XEM,
-      MA_QUYEN.KIEM_KE_QUAN_LY,
-      MA_QUYEN.BAO_CAO_XUAT,
-    ],
-  },
-  {
-    maVaiTro: MA_VAI_TRO.TRUONG_KHOA_PHONG,
-    tenVaiTro: 'Trưởng khoa phòng',
-    moTa: 'Xem và theo dõi tài sản trong phạm vi khoa phòng phụ trách.',
-    quyen: [
-      MA_QUYEN.TONG_QUAN_XEM,
-      MA_QUYEN.TAI_SAN_XEM,
-      MA_QUYEN.MAY_TINH_XEM,
-      MA_QUYEN.KHOA_PHONG_XEM,
-    ],
-  },
-  {
-    maVaiTro: MA_VAI_TRO.NHAN_VIEN_KIEM_KE,
-    tenVaiTro: 'Nhân viên kiểm kê',
-    moTa: 'Thực hiện kiểm kê định kỳ, đối chiếu mã QR và xuất báo cáo kiểm kê.',
-    quyen: [
-      MA_QUYEN.TONG_QUAN_XEM,
-      MA_QUYEN.TAI_SAN_XEM,
-      MA_QUYEN.TAI_SAN_XUAT_DU_LIEU,
-      MA_QUYEN.MAY_TINH_XEM,
-      MA_QUYEN.KHOA_PHONG_XEM,
-      MA_QUYEN.KIEM_KE_QUAN_LY,
-      MA_QUYEN.BAO_CAO_XUAT,
-    ],
-  },
-  {
-    maVaiTro: MA_VAI_TRO.KIEM_TOAN_VIEN,
-    tenVaiTro: 'Kiểm toán viên',
-    moTa: 'Quyền chỉ đọc toàn bệnh viện, xem nhật ký kiểm toán và xuất báo cáo.',
-    quyen: [
-      MA_QUYEN.TONG_QUAN_XEM,
-      MA_QUYEN.TAI_SAN_XEM,
-      MA_QUYEN.TAI_SAN_XUAT_DU_LIEU,
-      MA_QUYEN.MAY_TINH_XEM,
-      MA_QUYEN.KHOA_PHONG_XEM,
-      MA_QUYEN.BAO_CAO_XUAT,
-      MA_QUYEN.NHAT_KY_XEM,
-    ],
-  },
-  {
-    maVaiTro: MA_VAI_TRO.NGUOI_DUNG_CHI_XEM,
-    tenVaiTro: 'Người dùng chỉ xem',
-    moTa: 'Chỉ xem thông tin tài sản cơ bản trong khoa phòng được phân quyền.',
-    quyen: [
-      MA_QUYEN.TONG_QUAN_XEM,
-      MA_QUYEN.TAI_SAN_XEM,
-      MA_QUYEN.MAY_TINH_XEM,
-      MA_QUYEN.KHOA_PHONG_XEM,
-    ],
+    maVaiTro: MA_VAI_TRO.QUAN_TRI_CO_BAN,
+    tenVaiTro: 'Quản trị cơ bản',
+    moTa: 'Thao tác nghiệp vụ cơ bản (xem, thêm, sửa, nhập/xuất dữ liệu máy tính, tài sản, thiết bị CNTT, khoa phòng); không bao gồm xóa và quản trị hệ thống.',
+    laHeThong: false,
+    quyen: [...QUYEN_QUAN_TRI_CO_BAN],
   },
 ];
+
+const MA_VAI_TRO_CU_CAN_DON = [
+  'quan_tri_he_thong',
+  'truong_phong_cntt',
+  'quan_tri_cntt',
+  'ky_thuat_vien',
+  'nhan_vien_quan_ly_tai_san',
+  'truong_khoa_phong',
+  'nhan_vien_kiem_ke',
+  'kiem_toan_vien',
+  'nguoi_dung_chi_xem',
+] as const;
+
+const TEN_DANG_NHAP_CU_CAN_DON = [
+  'quantri.hethong',
+  'truongphong.cntt',
+  'quantri.cntt',
+  'kythuatvien.cntt',
+  'quanly.taisan',
+  'truongkhoa.khambenh',
+  'nhanvien.kiemke',
+  'kiemtoan.noibo',
+  'chixem.hscc',
+] as const;
 
 function thongTinCpu(cpuStr?: string): { cpu: string; theHe: string; soNhan: number; soLuong: number } {
   const name = cpuStr ?? 'Intel Core i3-10105 @ 3.70GHz';
@@ -250,23 +161,25 @@ async function main() {
   for (const vt of CAU_HINH_VAI_TRO) {
     const role = await prisma.vaiTro.upsert({
       where: { maVaiTro: vt.maVaiTro },
-      update: { tenVaiTro: vt.tenVaiTro, moTa: vt.moTa, laHeThong: true },
+      update: { tenVaiTro: vt.tenVaiTro, moTa: vt.moTa, laHeThong: vt.laHeThong },
       create: {
         maVaiTro: vt.maVaiTro,
         tenVaiTro: vt.tenVaiTro,
         moTa: vt.moTa,
-        laHeThong: true,
+        laHeThong: vt.laHeThong,
       },
     });
     vaiTroMap.set(vt.maVaiTro, role.id);
 
     await prisma.vaiTroQuyen.deleteMany({ where: { vaiTroId: role.id } });
-    await prisma.vaiTroQuyen.createMany({
-      data: vt.quyen
-        .map((ma) => quyenMap.get(ma))
-        .filter((id): id is string => Boolean(id))
-        .map((quyenId) => ({ vaiTroId: role.id, quyenId })),
-    });
+    if (vt.quyen.length > 0) {
+      await prisma.vaiTroQuyen.createMany({
+        data: vt.quyen
+          .map((ma) => quyenMap.get(ma))
+          .filter((id): id is string => Boolean(id))
+          .map((quyenId) => ({ vaiTroId: role.id, quyenId })),
+      });
+    }
   }
 
   // 2. Co so, Toa nha chinh 9 tang, 43 don vi & cac phong thuc te
@@ -328,12 +241,13 @@ async function main() {
     for (const ph of dv.phong) {
       const maPhong = `P-${dv.ma}-${ph.maSuffix}`;
       const maViTri = `VT-${dv.ma}-${ph.maSuffix}`;
+      const phongTangId = tangMap.get(ph.tang ?? dv.tang) ?? tangId;
       const phong = await prisma.phongLamViec.upsert({
         where: { khoaPhongId_maPhong: { khoaPhongId: kp.id, maPhong } },
-        update: { tenPhong: ph.tenPhong, tangId },
+        update: { tenPhong: ph.tenPhong, tangId: phongTangId },
         create: {
           khoaPhongId: kp.id,
-          tangId,
+          tangId: phongTangId,
           maPhong,
           tenPhong: ph.tenPhong,
         },
@@ -354,7 +268,7 @@ async function main() {
     danhSachKhoaIds.push({ id: kp.id, ma: dv.ma });
   }
 
-  // 3. 9 tai khoan mau phan quyen (du lieu gia lap phat trien)
+  // 3. Tai khoan root toi cao + 4 tai khoan quan tri co ban (cac quyen khac se cap dan sau)
   const danhSachNguoiDung: Array<{
     tenDangNhap: string;
     hoTen: string;
@@ -362,81 +276,46 @@ async function main() {
     chucDanh: string;
     maVaiTro: string;
     phamVi: PhamViDuLieu;
-    khoaPhongMa?: string;
   }> = [
     {
-      tenDangNhap: 'quantri.hethong',
-      hoTen: 'Nguyễn Hoàng Quản Trị',
-      email: 'quantri.hethong@qltsbv.test',
-      chucDanh: 'Quản trị hệ thống',
-      maVaiTro: MA_VAI_TRO.QUAN_TRI_HE_THONG,
+      tenDangNhap: 'root',
+      hoTen: 'Quản trị tối cao (Root)',
+      email: 'root@qltsbv.test',
+      chucDanh: 'Quản trị tối cao hệ thống',
+      maVaiTro: MA_VAI_TRO.ROOT,
       phamVi: PhamViDuLieu.TOAN_BENH_VIEN,
     },
     {
-      tenDangNhap: 'truongphong.cntt',
-      hoTen: 'ThS. Nguyễn Văn An',
-      email: 'truongphong.cntt@qltsbv.test',
-      chucDanh: 'Trưởng phòng CNTT',
-      maVaiTro: MA_VAI_TRO.TRUONG_PHONG_CNTT,
+      tenDangNhap: 'quantri1',
+      hoTen: 'Quản trị viên 1',
+      email: 'quantri1@qltsbv.test',
+      chucDanh: 'Quản trị viên cơ bản',
+      maVaiTro: MA_VAI_TRO.QUAN_TRI_CO_BAN,
       phamVi: PhamViDuLieu.TOAN_BENH_VIEN,
     },
     {
-      tenDangNhap: 'quantri.cntt',
-      hoTen: 'Trần Minh Hải',
-      email: 'quantri.cntt@qltsbv.test',
-      chucDanh: 'Chuyên viên Quản trị CNTT',
-      maVaiTro: MA_VAI_TRO.QUAN_TRI_CNTT,
+      tenDangNhap: 'quantri2',
+      hoTen: 'Quản trị viên 2',
+      email: 'quantri2@qltsbv.test',
+      chucDanh: 'Quản trị viên cơ bản',
+      maVaiTro: MA_VAI_TRO.QUAN_TRI_CO_BAN,
       phamVi: PhamViDuLieu.TOAN_BENH_VIEN,
     },
     {
-      tenDangNhap: 'kythuatvien.cntt',
-      hoTen: 'Lê Hoàng Kỹ Thuật',
-      email: 'kythuatvien@qltsbv.test',
-      chucDanh: 'Kỹ thuật viên CNTT',
-      maVaiTro: MA_VAI_TRO.KY_THUAT_VIEN,
+      tenDangNhap: 'quantri3',
+      hoTen: 'Quản trị viên 3',
+      email: 'quantri3@qltsbv.test',
+      chucDanh: 'Quản trị viên cơ bản',
+      maVaiTro: MA_VAI_TRO.QUAN_TRI_CO_BAN,
       phamVi: PhamViDuLieu.TOAN_BENH_VIEN,
     },
     {
-      tenDangNhap: 'quanly.taisan',
-      hoTen: 'Phạm Thị Thu Hương',
-      email: 'quanly.taisan@qltsbv.test',
-      chucDanh: 'Nhân viên quản lý tài sản',
-      maVaiTro: MA_VAI_TRO.NHAN_VIEN_QUAN_LY_TAI_SAN,
+      tenDangNhap: 'quantri4',
+      hoTen: 'Quản trị viên 4',
+      email: 'quantri4@qltsbv.test',
+      chucDanh: 'Quản trị viên cơ bản',
+      maVaiTro: MA_VAI_TRO.QUAN_TRI_CO_BAN,
       phamVi: PhamViDuLieu.TOAN_BENH_VIEN,
-    },
-    {
-      tenDangNhap: 'truongkhoa.khambenh',
-      hoTen: 'BS.CKII Trần Minh Quân',
-      email: 'truongkhoa.kkb@qltsbv.test',
-      chucDanh: 'Trưởng Khoa Khám bệnh',
-      maVaiTro: MA_VAI_TRO.TRUONG_KHOA_PHONG,
-      phamVi: PhamViDuLieu.THEO_KHOA_PHONG,
-      khoaPhongMa: 'KKB',
-    },
-    {
-      tenDangNhap: 'nhanvien.kiemke',
-      hoTen: 'Đỗ Văn Kiểm Kê',
-      email: 'kiemke@qltsbv.test',
-      chucDanh: 'Nhân viên kiểm kê',
-      maVaiTro: MA_VAI_TRO.NHAN_VIEN_KIEM_KE,
-      phamVi: PhamViDuLieu.TOAN_BENH_VIEN,
-    },
-    {
-      tenDangNhap: 'kiemtoan.noibo',
-      hoTen: 'Vũ Thị Kiểm Toán',
-      email: 'kiemtoan@qltsbv.test',
-      chucDanh: 'Kiểm toán viên nội bộ',
-      maVaiTro: MA_VAI_TRO.KIEM_TOAN_VIEN,
-      phamVi: PhamViDuLieu.TOAN_BENH_VIEN,
-    },
-    {
-      tenDangNhap: 'chixem.hscc',
-      hoTen: 'ĐD. Lê Thị Hoa',
-      email: 'chixem.hscc@qltsbv.test',
-      chucDanh: 'Điều dưỡng hành chính',
-      maVaiTro: MA_VAI_TRO.NGUOI_DUNG_CHI_XEM,
-      phamVi: PhamViDuLieu.THEO_KHOA_PHONG,
-      khoaPhongMa: 'KCC',
     },
   ];
 
@@ -446,9 +325,16 @@ async function main() {
       where: { tenDangNhap: u.tenDangNhap },
       update: {
         hoTen: u.hoTen,
+        email: u.email,
         chucDanh: u.chucDanh,
         phamViDuLieu: u.phamVi,
         matKhauHash,
+        dangHoatDong: true,
+        daKhoa: false,
+        khoaDenLuc: null,
+        soLanDangNhapSai: 0,
+        buocDoiMatKhau: false,
+        ngayLuuTru: null,
       },
       create: {
         tenDangNhap: u.tenDangNhap,
@@ -457,34 +343,92 @@ async function main() {
         chucDanh: u.chucDanh,
         matKhauHash,
         phamViDuLieu: u.phamVi,
+        buocDoiMatKhau: false,
       },
     });
-    if (u.maVaiTro === MA_VAI_TRO.QUAN_TRI_HE_THONG) adminUserId = user.id;
+    if (u.maVaiTro === MA_VAI_TRO.ROOT) adminUserId = user.id;
 
     const vaiTroId = vaiTroMap.get(u.maVaiTro)!;
-    await prisma.nguoiDungVaiTro.upsert({
-      where: { nguoiDungId_vaiTroId: { nguoiDungId: user.id, vaiTroId } },
-      update: {},
-      create: { nguoiDungId: user.id, vaiTroId },
+    await prisma.nguoiDungVaiTro.deleteMany({ where: { nguoiDungId: user.id } });
+    await prisma.nguoiDungVaiTro.create({
+      data: { nguoiDungId: user.id, vaiTroId },
     });
-
-    if (u.khoaPhongMa) {
-      const kp = khoaPhongMap.get(u.khoaPhongMa);
-      if (kp) {
-        await prisma.phamViKhoaPhong.upsert({
-          where: { nguoiDungId_khoaPhongId: { nguoiDungId: user.id, khoaPhongId: kp.id } },
-          update: {},
-          create: { nguoiDungId: user.id, khoaPhongId: kp.id, coSoId: coSo.id },
-        });
-      }
-    }
+    await prisma.nguoiDungQuyen.deleteMany({ where: { nguoiDungId: user.id } });
+    await prisma.phamViKhoaPhong.deleteMany({ where: { nguoiDungId: user.id } });
   }
+
+  // Don sach cac vai tro phan quyen san & tai khoan mau cu (chuyen FK sang root de giu nguyen du lieu)
+  const obsoleteUsers = await prisma.nguoiDung.findMany({
+    where: {
+      OR: [
+        { tenDangNhap: { in: [...TEN_DANG_NHAP_CU_CAN_DON] } },
+        { tenDangNhap: { startsWith: 'test.' } },
+      ],
+    },
+    select: { id: true },
+  });
+  const obsoleteUserIds = obsoleteUsers.map((u) => u.id).filter((id) => id !== adminUserId);
+  if (obsoleteUserIds.length > 0 && adminUserId) {
+    await prisma.yeuCauHoTro.updateMany({
+      where: { nguoiTaoId: { in: obsoleteUserIds } },
+      data: { nguoiTaoId: adminUserId },
+    });
+    await prisma.binhLuanHoTro.updateMany({
+      where: { nguoiGuiId: { in: obsoleteUserIds } },
+      data: { nguoiGuiId: adminUserId },
+    });
+    await prisma.taiSan.updateMany({
+      where: { nguoiTaoId: { in: obsoleteUserIds } },
+      data: { nguoiTaoId: adminUserId },
+    });
+    await prisma.taiSan.updateMany({
+      where: { nguoiCapNhatId: { in: obsoleteUserIds } },
+      data: { nguoiCapNhatId: adminUserId },
+    });
+    await prisma.thietBiPhongCntt.updateMany({
+      where: { nguoiTaoId: { in: obsoleteUserIds } },
+      data: { nguoiTaoId: adminUserId },
+    });
+    await prisma.thietBiPhongCntt.updateMany({
+      where: { nguoiCapNhatId: { in: obsoleteUserIds } },
+      data: { nguoiCapNhatId: adminUserId },
+    });
+    await prisma.lichSuTrangThai.updateMany({
+      where: { nguoiThucHienId: { in: obsoleteUserIds } },
+      data: { nguoiThucHienId: adminUserId },
+    });
+    await prisma.lichSuBaoTri.updateMany({
+      where: { nguoiThucHienId: { in: obsoleteUserIds } },
+      data: { nguoiThucHienId: adminUserId },
+    });
+    await prisma.dieuChuyenTaiSan.updateMany({
+      where: { nguoiDeXuatId: { in: obsoleteUserIds } },
+      data: { nguoiDeXuatId: adminUserId },
+    });
+    await prisma.dieuChuyenTaiSan.updateMany({
+      where: { nguoiPheDuyetId: { in: obsoleteUserIds } },
+      data: { nguoiPheDuyetId: adminUserId },
+    });
+    await prisma.chiTietKiemKe.updateMany({
+      where: { nguoiKiemKeId: { in: obsoleteUserIds } },
+      data: { nguoiKiemKeId: adminUserId },
+    });
+    await prisma.nhatKyHoatDong.updateMany({
+      where: { nguoiThucHienId: { in: obsoleteUserIds } },
+      data: { nguoiThucHienId: adminUserId },
+    });
+    await prisma.nguoiDung.deleteMany({ where: { id: { in: obsoleteUserIds } } });
+  }
+
+  await prisma.vaiTro.deleteMany({
+    where: { maVaiTro: { in: [...MA_VAI_TRO_CU_CAN_DON] } },
+  });
 
   // 4. Nhom tai san & Nha cung cap
   const nhomMayTinh = await prisma.nhomTaiSan.upsert({
     where: { maNhom: 'MAY_TINH' },
-    update: {},
-    create: { maNhom: 'MAY_TINH', tenNhom: 'Máy tính & Máy trạm', laMayTinh: true },
+    update: { tenNhom: 'Máy tính' },
+    create: { maNhom: 'MAY_TINH', tenNhom: 'Máy tính', laMayTinh: true },
   });
   for (const [ma, ten] of [
     ['MAY_IN', 'Máy in văn phòng & Y tế'],
@@ -585,7 +529,8 @@ async function main() {
       const targetViTriId = kpEntry.viTriTheoPhong.get(ph.maSuffix)!;
       for (const item of ph.may) {
         seq += 1;
-        if (item.os === 'LINUX') totalLinux += 1;
+        const laLinux = item.os === 'LINUX' || item.os === 'LINUX_MINT';
+        if (laLinux) totalLinux += 1;
         else totalWin += 1;
 
         const code = `MT-BV-${String(seq).padStart(4, '0')}`;
@@ -605,7 +550,8 @@ async function main() {
         const diskType = LoaiOCung.SSD;
         const diskCap = 256;
         const ipCoDinh = item.ipCoDinh ?? null;
-        const subnetTang = ipCoDinh ? Number(ipCoDinh.split('.')[2] ?? dv.tang) : dv.tang;
+        const tangPhongThuc = ph.tang ?? dv.tang;
+        const subnetTang = ipCoDinh ? Number(ipCoDinh.split('.')[2] ?? tangPhongThuc) : tangPhongThuc;
         const macSuffix1 = (seq >> 8).toString(16).padStart(2, '0').toUpperCase();
         const macSuffix2 = (seq & 0xff).toString(16).padStart(2, '0').toUpperCase();
 
@@ -658,7 +604,7 @@ async function main() {
                     biosUefi: 'UEFI 2.7',
                     gpu: 'Intel UHD Graphics 630',
                     tpmPhienBan: '2.0',
-                    secureBoot: item.os !== 'LINUX',
+                    secureBoot: !laLinux,
                     manHinh: 'Màn hình 24 inch IPS',
                     domainWorkgroup: 'BV.NCTU.LOCAL',
                     heDieuHanh: osMeta.ten,
@@ -666,10 +612,10 @@ async function main() {
                     osBuild: null,
                     kienTrucOs: '64-bit',
                     trangThaiKichHoatOs: item.kichHoat ?? osMeta.kichHoatMacDinh,
-                    antivirus: item.os === 'LINUX' ? 'ClamAV Enterprise' : 'Windows Defender',
-                    phienBanAntivirus: item.os === 'LINUX' ? '1.4' : '4.18',
+                    antivirus: laLinux ? 'ClamAV Enterprise' : 'Windows Defender',
+                    phienBanAntivirus: laLinux ? '1.4' : '4.18',
                     trangThaiCapNhat: 'Cập nhật mới nhất',
-                    maHoaODia: item.os !== 'LINUX',
+                    maHoaODia: !laLinux,
                     trangThaiBaoMat: 'Đạt chuẩn',
                   },
                 },
@@ -692,7 +638,7 @@ async function main() {
                       diaChiMac: `A4:5E:60:C1:${macSuffix1}:${macSuffix2}`,
                       gateway: `10.1.${subnetTang}.1`,
                       dns: '10.1.1.1',
-                      vlan: `${dv.tang === 0 ? 'Tầng hầm' : `Tầng ${dv.tang}`} · 10.1.${subnetTang}.x`,
+                      vlan: `${tangPhongThuc === 0 ? 'Tầng hầm' : `Tầng ${tangPhongThuc}`} | 10.1.${subnetTang}.x`,
                       laCardChinh: true,
                     },
                   ],

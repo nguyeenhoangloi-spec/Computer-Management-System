@@ -10,7 +10,7 @@ import {
   type MayTinhChiTiet,
   type TrangThaiTaiSan,
 } from '@qltsbv/types';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Plus, Trash2 } from '@/components/icons/qltsbv-icons';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
@@ -22,6 +22,8 @@ import {
   DialogHeader,
   DialogScrollEdge,
   DialogTitle,
+  useDialogSessionKey,
+  useDialogValue,
 } from '@/components/ui/dialog';
 import {
   AnimatedErrorBanner,
@@ -255,7 +257,7 @@ function MayTinhFormBody({
         <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pb-[92px] pt-[58px] [scroll-padding-bottom:100px] [scroll-padding-top:68px] sm:px-6">
           <AnimatedErrorBanner
             loi={xungDotLoi}
-            bannerClassName={cn('transition-opacity duration-150', dangLuu && 'opacity-60')}
+            bannerClassName={cn(dangLuu && 'opacity-60')}
           />
 
           <FormSection tieuDe="Thông tin định danh & vị trí">
@@ -269,7 +271,7 @@ function MayTinhFormBody({
                 disabled={Boolean(mayTinhSua)}
                 value={maTaiSan}
                 onChange={(e) => setMaTaiSan(e.target.value)}
-                placeholder="MT-BV-0351"
+                placeholder="Ví dụ: MT-BV-0351"
                 className="font-mono"
               />
             </FormField>
@@ -282,7 +284,7 @@ function MayTinhFormBody({
                 disabled={Boolean(mayTinhSua)}
                 value={maMayTinh}
                 onChange={(e) => setMaMayTinh(e.target.value)}
-                placeholder="PC-0351"
+                placeholder="Ví dụ: PC-0351"
                 className="font-mono"
               />
             </FormField>
@@ -293,7 +295,7 @@ function MayTinhFormBody({
                 maxLength={200}
                 value={tenMay}
                 onChange={(e) => setTenMay(e.target.value)}
-                placeholder="PC-KHAMBENH-09"
+                placeholder="Ví dụ: Máy trạm Khám bệnh 09"
               />
             </FormField>
             <FormField nhan="Hostname" htmlFor={`${uid}-host`} batBuoc>
@@ -304,7 +306,7 @@ function MayTinhFormBody({
                 maxLength={120}
                 value={hostname}
                 onChange={(e) => setHostname(e.target.value)}
-                placeholder="BV-KKB-09"
+                placeholder="Ví dụ: BV-KKB-09"
                 className="font-mono"
               />
             </FormField>
@@ -313,6 +315,7 @@ function MayTinhFormBody({
                 id={`${uid}-sn`}
                 kieuNhap="ma-dinh-danh"
                 maxLength={100}
+                placeholder="Nhập số sê-ri của máy"
                 value={serialNumber}
                 onChange={(e) => setSerialNumber(e.target.value)}
                 className="font-mono"
@@ -322,6 +325,7 @@ function MayTinhFormBody({
               <Input
                 id={`${uid}-nsd`}
                 maxLength={120}
+                placeholder="Nhập họ và tên người sử dụng"
                 value={nguoiSuDung}
                 onChange={(e) => setNguoiSuDung(e.target.value)}
               />
@@ -365,7 +369,7 @@ function MayTinhFormBody({
                         const tenViTri = boGhiChuNgoac(v.tenViTri);
                         const label =
                           tenViTri && tenViTri.toLowerCase() !== tenPhong.toLowerCase()
-                            ? `${tenPhong} · ${tenViTri}`
+                            ? `${tenPhong} > ${tenViTri}`
                             : tenPhong;
                         return { value: v.id, label };
                       }),
@@ -428,6 +432,7 @@ function MayTinhFormBody({
                   { value: 'Windows 11 Home', label: 'Windows 11 Home' },
                   { value: 'Windows 11 Pro', label: 'Windows 11 Pro' },
                   { value: 'Windows 10 Pro', label: 'Windows 10 Pro' },
+                  { value: 'Linux Mint', label: 'Linux Mint' },
                   { value: 'Linux', label: 'Linux' },
                 ]}
               />
@@ -435,7 +440,7 @@ function MayTinhFormBody({
             <FormField nhan="Hãng sản xuất" htmlFor={`${uid}-hang`}>
               <Input
                 id={`${uid}-hang`}
-                placeholder="VD: Dell, HP, Lenovo"
+                placeholder="Ví dụ: Dell, HP, Lenovo"
                 maxLength={100}
                 value={hangSanXuat}
                 onChange={(e) => setHangSanXuat(e.target.value)}
@@ -444,7 +449,7 @@ function MayTinhFormBody({
             <FormField nhan="Model" htmlFor={`${uid}-model`}>
               <Input
                 id={`${uid}-model`}
-                placeholder="VD: OptiPlex 3090"
+                placeholder="Ví dụ: OptiPlex 3090"
                 maxLength={100}
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
@@ -454,7 +459,7 @@ function MayTinhFormBody({
               <FormField nhan="Bộ xử lý (CPU)" htmlFor={`${uid}-cpu`}>
                 <Input
                   id={`${uid}-cpu`}
-                  placeholder="VD: Intel Core i5-12400 @ 2.50GHz"
+                  placeholder="Ví dụ: Intel Core i5-12400"
                   maxLength={150}
                   value={cpu}
                   onChange={(e) => setCpu(e.target.value)}
@@ -465,7 +470,7 @@ function MayTinhFormBody({
                   id={`${uid}-ram`}
                   kieuNhap="so-nguyen-duong"
                   maxLength={4}
-                  placeholder="GB"
+                  placeholder="Ví dụ: 16"
                   className="font-mono tabular-nums"
                   value={ramGb}
                   onChange={(e) => setRamGb(e.target.value)}
@@ -476,7 +481,7 @@ function MayTinhFormBody({
               <Input
                 id={`${uid}-mb`}
                 maxLength={150}
-                placeholder="ASUS PRIME B760M-A / Dell Q670"
+                placeholder="Ví dụ: ASUS PRIME B760M-A"
                 value={mainboard}
                 onChange={(e) => setMainboard(e.target.value)}
               />
@@ -486,7 +491,7 @@ function MayTinhFormBody({
                 id={`${uid}-gpu`}
                 aria-label="Card đồ họa (GPU)"
                 maxLength={150}
-                placeholder="VD: Intel UHD Graphics 630"
+                placeholder="Ví dụ: Intel UHD Graphics 630"
                 value={gpu}
                 onChange={(e) => setGpu(e.target.value)}
               />
@@ -518,7 +523,7 @@ function MayTinhFormBody({
               <Input
                 aria-label="Hãng hoặc tên ổ cứng"
                 maxLength={150}
-                placeholder="Hãng / tên ổ cứng (VD: Lexar)"
+                placeholder="Ví dụ: Samsung, Lexar"
                 className="flex-1 min-w-[160px]"
                 value={disk.tenOCung}
                 onChange={(e) =>
@@ -546,7 +551,7 @@ function MayTinhFormBody({
                 kieuNhap="so-nguyen-duong"
                 maxLength={6}
                 aria-label="Dung lượng ổ cứng (GB)"
-                placeholder="GB"
+                placeholder="Số GB"
                 className="w-24 font-mono tabular-nums"
                 value={disk.dungLuongGb > 0 ? String(disk.dungLuongGb) : ''}
                 onChange={(e) =>
@@ -600,7 +605,8 @@ function MayTinhFormBody({
           {cardMang.map((nic, idx) => (
             <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-4">
               <Input
-                placeholder="Tên Adapter"
+                aria-label="Tên card mạng"
+                placeholder="Tên card mạng"
                 value={nic.tenAdapter}
                 onChange={(e) =>
                   setCardMang((prev) =>
@@ -609,9 +615,10 @@ function MayTinhFormBody({
                 }
               />
               <Input
+                aria-label="Địa chỉ IPv4"
                 kieuNhap="dia-chi-ipv4"
                 maxLength={15}
-                placeholder="Trống = Tự động (vd 10.1.1.15)"
+                placeholder="Địa chỉ IP"
                 className="font-mono"
                 value={nic.diaChiIp}
                 onChange={(e) =>
@@ -621,9 +628,10 @@ function MayTinhFormBody({
                 }
               />
               <Input
+                aria-label="Địa chỉ MAC"
                 kieuNhap="dia-chi-mac"
                 maxLength={17}
-                placeholder="MAC (A4:5E:60:...)"
+                placeholder="Địa chỉ MAC"
                 className="font-mono"
                 value={nic.diaChiMac}
                 onChange={(e) =>
@@ -634,7 +642,8 @@ function MayTinhFormBody({
               />
               <div className="flex items-center gap-2">
                 <Input
-                  placeholder="Dải tầng (10.1.1.x)"
+                  aria-label="Dải mạng hoặc VLAN"
+                  placeholder="VLAN"
                   value={nic.vlan}
                   onChange={(e) =>
                     setCardMang((prev) =>
@@ -665,7 +674,7 @@ function MayTinhFormBody({
                 id={`${uid}-lydo`}
                 value={lyDoThayDoi}
                 onChange={(e) => setLyDoThayDoi(e.target.value)}
-                placeholder="Ghi nhận lý do cập nhật cấu hình / vị trí / trạng thái"
+                placeholder="Nhập lý do cập nhật cấu hình, vị trí hoặc trạng thái"
               />
             </FormField>
           </FormSection>
@@ -688,7 +697,7 @@ function MayTinhFormBody({
             <Button
               type="submit"
               dangTai={dangLuu}
-              className="min-w-[116px] font-semibold shadow-[var(--shadow-glass)]"
+              className="min-w-[116px] font-semibold"
             >
               {mayTinhSua ? 'Lưu thay đổi' : 'Tạo máy tính'}
             </Button>
@@ -713,7 +722,7 @@ function MayTinhFormBody({
               khoaPhongList.find((k) => k.id === khoaPhongId)?.tenKhoaPhong ?? 'đơn vị mới';
             muc.push(`Điều chuyển từ "${mayTinhSua.tenKhoaPhong}" sang "${khoaMoi}"`);
           }
-          return `${muc.join(' · ')}. Thay đổi sẽ được ghi nhận vào lịch sử trạng thái và nhật ký kiểm toán.`;
+          return `${muc.join(' | ')}.`;
         })()}
         nhanXacNhan="Lưu thay đổi"
         bienThe={coChuyenTrangThaiNghiemTrong ? 'destructive' : 'primary'}
@@ -726,7 +735,7 @@ function MayTinhFormBody({
   );
 }
 
-export function MayTinhFormDialog({
+export const MayTinhFormDialog = memo(function MayTinhFormDialog({
   open,
   onOpenChange,
   khoaPhongList,
@@ -749,6 +758,11 @@ export function MayTinhFormDialog({
   const xuLyKhoaDong = useCallback((locked: boolean) => {
     khoaDongRef.current = locked;
   }, []);
+  const mayTinhHienThi = useDialogValue(mayTinhSua, open);
+  const sessionKey = useDialogSessionKey(
+    open,
+    `${mayTinhSua?.id ?? 'new'}-${macDinhKhoaPhongId ?? ''}-${macDinhViTriId ?? ''}`,
+  );
 
   return (
     <Dialog
@@ -762,7 +776,7 @@ export function MayTinhFormDialog({
         <DialogScrollEdge viTri="top" />
         <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
           <DialogTitle>
-            {mayTinhSua ? `Chỉnh sửa máy tính ${mayTinhSua.maTaiSan}` : 'Thêm máy tính'}
+            {mayTinhHienThi ? `Chỉnh sửa máy tính ${mayTinhHienThi.maTaiSan}` : 'Thêm máy tính'}
           </DialogTitle>
           <DialogDescription className="sr-only">
             Hỗ trợ nhiều ổ cứng và nhiều card mạng. Mã tài sản, Serial, IP và MAC được chuẩn hóa
@@ -770,12 +784,12 @@ export function MayTinhFormDialog({
           </DialogDescription>
         </DialogHeader>
         <MayTinhFormBody
-          key={`${mayTinhSua?.id ?? 'new'}-${macDinhKhoaPhongId ?? ''}-${macDinhViTriId ?? ''}-${open ? 'open' : 'closed'}`}
+          key={sessionKey}
           khoaPhongList={khoaPhongList}
           viTriList={viTriList}
           macDinhKhoaPhongId={macDinhKhoaPhongId}
           macDinhViTriId={macDinhViTriId}
-          mayTinhSua={mayTinhSua}
+          mayTinhSua={mayTinhHienThi}
           onKhoaDongChange={xuLyKhoaDong}
           onClose={() => onOpenChange(false)}
           onSaved={onSaved}
@@ -783,4 +797,4 @@ export function MayTinhFormDialog({
       </DialogContent>
     </Dialog>
   );
-}
+});

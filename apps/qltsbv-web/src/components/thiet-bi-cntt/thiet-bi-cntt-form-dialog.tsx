@@ -18,6 +18,8 @@ import {
   DialogHeader,
   DialogScrollEdge,
   DialogTitle,
+  useDialogSessionKey,
+  useDialogValue,
 } from '@/components/ui/dialog';
 import {
   AnimatedErrorBanner,
@@ -319,8 +321,8 @@ function ThietBiCnttFormBody({
               onBlur={() => kiemTraKhiRoiTruong('tenThietBi')}
               aria-invalid={Boolean(errors.tenThietBi)}
               aria-describedby={errors.tenThietBi ? `${uid}-ten-err` : undefined}
-              placeholder="Ví dụ: Máy in màu HP 8210, Bộ dụng cụ sửa chữa..."
-              className="min-h-[68px] resize-y"
+              placeholder="Ví dụ: Máy in màu HP 8210, Bộ dụng cụ sửa chữa"
+              className="min-h-[68px]"
             />
           </FormField>
 
@@ -353,7 +355,7 @@ function ThietBiCnttFormBody({
                 onBlur={() => kiemTraKhiRoiTruong('thuTu')}
                 aria-invalid={Boolean(errors.thuTu)}
                 aria-describedby={errors.thuTu ? `${uid}-stt-err` : undefined}
-                placeholder="Tự động"
+                placeholder="Tự động đánh số"
                 className="tabular-nums"
               />
             </FormField>
@@ -377,7 +379,7 @@ function ThietBiCnttFormBody({
                 maxLength={120}
                 value={values.serialNumber}
                 onChange={(e) => capNhatField('serialNumber', e.target.value)}
-                placeholder="Nhập số Serial (nếu có)"
+                placeholder="Nhập số sê-ri thiết bị"
               />
             </FormField>
           </div>
@@ -389,7 +391,7 @@ function ThietBiCnttFormBody({
                 maxLength={120}
                 value={values.hangSanXuat}
                 onChange={(e) => capNhatField('hangSanXuat', e.target.value)}
-                placeholder="Dell, Canon, HP..."
+                placeholder="Ví dụ: Dell, HP"
               />
             </FormField>
 
@@ -399,7 +401,7 @@ function ThietBiCnttFormBody({
                 maxLength={120}
                 value={values.xuatXu}
                 onChange={(e) => capNhatField('xuatXu', e.target.value)}
-                placeholder="Việt Nam, Trung Quốc..."
+                placeholder="Ví dụ: Việt Nam"
               />
             </FormField>
 
@@ -421,7 +423,7 @@ function ThietBiCnttFormBody({
                 onBlur={() => kiemTraKhiRoiTruong('namSanXuat')}
                 aria-invalid={Boolean(errors.namSanXuat)}
                 aria-describedby={errors.namSanXuat ? `${uid}-namsx-err` : undefined}
-                placeholder="2024"
+                placeholder="Ví dụ: 2024"
                 className="tabular-nums"
               />
             </FormField>
@@ -450,6 +452,7 @@ function ThietBiCnttFormBody({
                 onBlur={() => kiemTraKhiRoiTruong('soLuongBanGiao')}
                 aria-invalid={Boolean(errors.soLuongBanGiao)}
                 aria-describedby={errors.soLuongBanGiao ? `${uid}-slbg-err` : undefined}
+                placeholder="Nhập số lượng"
                 className="tabular-nums"
               />
             </FormField>
@@ -496,6 +499,7 @@ function ThietBiCnttFormBody({
                 onBlur={() => kiemTraKhiRoiTruong('soLuongHong')}
                 aria-invalid={Boolean(errors.soLuongHong)}
                 aria-describedby={errors.soLuongHong ? `${uid}-slhong-err` : undefined}
+                placeholder="Nhập số lượng"
                 className="tabular-nums"
               />
             </FormField>
@@ -518,7 +522,7 @@ function ThietBiCnttFormBody({
                 maxLength={160}
                 value={values.nguoiPhuTrach}
                 onChange={(e) => capNhatField('nguoiPhuTrach', e.target.value)}
-                placeholder="Nhập họ tên người phụ trách"
+                placeholder="Nhập họ và tên người phụ trách"
               />
             </FormField>
           </div>
@@ -530,8 +534,8 @@ function ThietBiCnttFormBody({
               maxLength={1500}
               value={values.ghiChu}
               onChange={(e) => capNhatField('ghiChu', e.target.value)}
-              placeholder="Ví dụ: Đã làm biên bản sự việc, 1 máy đặt tại Kiosk bốc số..."
-              className="min-h-[64px] resize-y"
+              placeholder="Ví dụ: Đã lập biên bản sự việc, 1 máy đặt tại quầy bốc số"
+              className="min-h-[64px]"
             />
           </FormField>
         </FormSection>
@@ -553,7 +557,7 @@ function ThietBiCnttFormBody({
           <Button
             type="submit"
             dangTai={dangLuu}
-            className="min-w-[116px] font-semibold shadow-[var(--shadow-glass)]"
+            className="min-w-[116px] font-semibold"
           >
             {itemDangSua ? 'Lưu thay đổi' : 'Thêm thiết bị'}
           </Button>
@@ -578,8 +582,10 @@ export function ThietBiCnttFormDialog({
   loiMayChu: string | null;
   onSubmit: (payload: ThietBiCnttFormPayload) => Promise<void> | void;
 }) {
-  const tieuDe = itemDangSua ? 'Cập nhật thiết bị' : 'Thêm thiết bị';
-  const moTa = itemDangSua
+  const itemHienThi = useDialogValue(itemDangSua, open);
+  const sessionKey = useDialogSessionKey(open, itemDangSua?.id ?? 'new');
+  const tieuDe = itemHienThi ? 'Cập nhật thiết bị' : 'Thêm thiết bị';
+  const moTa = itemHienThi
     ? 'Cập nhật thông tin bàn giao và kiểm kê thiết bị Phòng CNTT.'
     : 'Thêm thiết bị mới vào danh mục Phòng CNTT.';
 
@@ -598,16 +604,14 @@ export function ThietBiCnttFormDialog({
           <DialogDescription className="sr-only">{moTa}</DialogDescription>
         </DialogHeader>
 
-        {open ? (
-          <ThietBiCnttFormBody
-            key={itemDangSua?.id ?? 'new'}
-            itemDangSua={itemDangSua}
-            dangLuu={dangLuu}
-            loiMayChu={loiMayChu}
-            onCancel={() => onOpenChange(false)}
-            onSubmit={onSubmit}
-          />
-        ) : null}
+        <ThietBiCnttFormBody
+          key={sessionKey}
+          itemDangSua={itemHienThi}
+          dangLuu={dangLuu}
+          loiMayChu={loiMayChu}
+          onCancel={() => onOpenChange(false)}
+          onSubmit={onSubmit}
+        />
       </DialogContent>
     </Dialog>
   );

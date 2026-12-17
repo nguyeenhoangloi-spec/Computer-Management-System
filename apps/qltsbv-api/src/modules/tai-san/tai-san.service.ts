@@ -12,6 +12,11 @@ import {
   taoDieuKienTaiSanTheoPhamVi,
 } from '../../common/guards/khoa-phong-scope.helper';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import {
+  chuanHoaPhanTrang,
+  kiemTraEnumTuyChon,
+  kiemTraUuidTuyChon,
+} from '../../common/utils/query-sanitizer.util';
 
 @Injectable()
 export class TaiSanService {
@@ -31,16 +36,27 @@ export class TaiSanService {
     },
     user: NguoiDungXacThuc,
   ) {
-    const trang = Math.max(1, Number(query.trang ?? 1));
-    const kichThuocTrang = Math.min(100, Math.max(1, Number(query.kichThuocTrang ?? 25)));
+    const { trang, kichThuocTrang, skip } = chuanHoaPhanTrang(
+      query.trang,
+      query.kichThuocTrang,
+      25,
+      100,
+    );
     const timKiem = query.timKiem?.trim();
+    const trangThai = kiemTraEnumTuyChon(
+      query.trangThai,
+      Object.values(TrangThaiTaiSan),
+      'trangThai',
+    );
+    const nhomTaiSanId = kiemTraUuidTuyChon(query.nhomTaiSanId, 'nhomTaiSanId');
+    const khoaPhongId = kiemTraUuidTuyChon(query.khoaPhongId, 'khoaPhongId');
 
     const where: Prisma.TaiSanWhereInput = {
       ngayLuuTru: null,
       ...taoDieuKienTaiSanTheoPhamVi(user),
-      ...(query.trangThai ? { trangThai: query.trangThai as TrangThaiTaiSan } : {}),
-      ...(query.nhomTaiSanId ? { nhomTaiSanId: query.nhomTaiSanId } : {}),
-      ...(query.khoaPhongId ? { khoaPhongId: query.khoaPhongId } : {}),
+      ...(trangThai ? { trangThai } : {}),
+      ...(nhomTaiSanId ? { nhomTaiSanId } : {}),
+      ...(khoaPhongId ? { khoaPhongId } : {}),
       ...(timKiem
         ? {
             OR: [
@@ -57,7 +73,7 @@ export class TaiSanService {
       this.prisma.taiSan.count({ where }),
       this.prisma.taiSan.findMany({
         where,
-        skip: (trang - 1) * kichThuocTrang,
+        skip,
         take: kichThuocTrang,
         orderBy: { ngayCapNhat: 'desc' },
         include: {

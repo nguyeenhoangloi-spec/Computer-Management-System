@@ -38,6 +38,8 @@ const PERMS = [
   ['vai_tro.quan_ly', 'Quản lý vai trò & phân quyền', 'quan_tri'],
   ['nhat_ky.xem', 'Xem nhật ký hoạt động hệ thống', 'quan_tri'],
   ['cau_hinh.quan_ly', 'Cấu hình tham số hệ thống', 'quan_tri'],
+  ['thiet_bi_cntt.xem', 'Xem danh mục thiết bị riêng Phòng CNTT', 'thiet_bi_cntt'],
+  ['thiet_bi_cntt.quan_ly', 'Quản lý & xuất phiếu thiết bị riêng Phòng CNTT', 'thiet_bi_cntt'],
 ].map(([maQuyen, tenQuyen, nhomQuyen]) => ({
   id: crypto.randomUUID(),
   maQuyen,
@@ -50,133 +52,32 @@ const permByCode = new Map(PERMS.map((p) => [p.maQuyen, p]));
 const ROLES = [
   {
     id: crypto.randomUUID(),
-    maVaiTro: 'quan_tri_he_thong',
-    tenVaiTro: 'Quản trị hệ thống',
-    moTa: 'Toàn quyền quản trị hệ thống, người dùng, phân quyền và cấu hình.',
+    maVaiTro: 'root',
+    tenVaiTro: 'Root — Quản trị tối cao',
+    moTa: 'Cấp quyền cao nhất hệ thống, sở hữu toàn bộ mọi quyền và không thể bị giới hạn.',
     laHeThong: true,
     quyenCodes: PERMS.map((p) => p.maQuyen),
   },
   {
     id: crypto.randomUUID(),
-    maVaiTro: 'truong_phong_cntt',
-    tenVaiTro: 'Trưởng phòng CNTT',
-    moTa: 'Điều hành hạ tầng CNTT, phê duyệt điều chuyển/thanh lý và giám sát nhật ký.',
-    laHeThong: true,
-    quyenCodes: PERMS.map((p) => p.maQuyen).filter(
-      (c) => c !== 'nguoi_dung.quan_ly' && c !== 'vai_tro.quan_ly',
-    ),
-  },
-  {
-    id: crypto.randomUUID(),
-    maVaiTro: 'quan_tri_cntt',
-    tenVaiTro: 'Quản trị CNTT',
-    moTa: 'Quản lý danh mục máy tính, nhập xuất Excel, bảo trì, sửa chữa.',
-    laHeThong: true,
+    maVaiTro: 'quan_tri_co_ban',
+    tenVaiTro: 'Quản trị cơ bản',
+    moTa: 'Thao tác nghiệp vụ cơ bản (xem, thêm, sửa, nhập/xuất dữ liệu máy tính, tài sản, thiết bị CNTT, khoa phòng); không bao gồm xóa và quản trị hệ thống.',
+    laHeThong: false,
     quyenCodes: [
       'tong_quan.xem',
       'tai_san.xem',
       'tai_san.them',
       'tai_san.sua',
-      'tai_san.ban_giao',
-      'tai_san.dieu_chuyen',
       'tai_san.nhap_du_lieu',
       'tai_san.xuat_du_lieu',
       'may_tinh.xem',
       'may_tinh.cap_nhat',
+      'thiet_bi_cntt.xem',
+      'thiet_bi_cntt.quan_ly',
       'khoa_phong.xem',
       'khoa_phong.quan_ly',
-      'bao_tri.quan_ly',
-      'sua_chua.phan_cong',
-      'bao_cao.xuat',
     ],
-  },
-  {
-    id: crypto.randomUUID(),
-    maVaiTro: 'ky_thuat_vien',
-    tenVaiTro: 'Kỹ thuật viên',
-    moTa: 'Cập nhật cấu hình phần cứng, bảo trì và xử lý sự cố máy tính.',
-    laHeThong: true,
-    quyenCodes: [
-      'tong_quan.xem',
-      'tai_san.xem',
-      'tai_san.sua',
-      'tai_san.ban_giao',
-      'may_tinh.xem',
-      'may_tinh.cap_nhat',
-      'khoa_phong.xem',
-      'bao_tri.quan_ly',
-    ],
-  },
-  {
-    id: crypto.randomUUID(),
-    maVaiTro: 'nhan_vien_quan_ly_tai_san',
-    tenVaiTro: 'Nhân viên quản lý tài sản',
-    moTa: 'Quản lý vòng đời, nhập xuất dữ liệu, kiểm kê và báo cáo tài sản.',
-    laHeThong: true,
-    quyenCodes: [
-      'tong_quan.xem',
-      'tai_san.xem',
-      'tai_san.them',
-      'tai_san.sua',
-      'tai_san.ban_giao',
-      'tai_san.dieu_chuyen',
-      'tai_san.thanh_ly',
-      'tai_san.nhap_du_lieu',
-      'tai_san.xuat_du_lieu',
-      'may_tinh.xem',
-      'may_tinh.cap_nhat',
-      'khoa_phong.xem',
-      'kiem_ke.quan_ly',
-      'bao_cao.xuat',
-    ],
-  },
-  {
-    id: crypto.randomUUID(),
-    maVaiTro: 'truong_khoa_phong',
-    tenVaiTro: 'Trưởng khoa phòng',
-    moTa: 'Xem và theo dõi tài sản trong phạm vi khoa phòng phụ trách.',
-    laHeThong: true,
-    quyenCodes: ['tong_quan.xem', 'tai_san.xem', 'may_tinh.xem', 'khoa_phong.xem'],
-  },
-  {
-    id: crypto.randomUUID(),
-    maVaiTro: 'nhan_vien_kiem_ke',
-    tenVaiTro: 'Nhân viên kiểm kê',
-    moTa: 'Thực hiện kiểm kê định kỳ, đối chiếu mã QR và xuất báo cáo kiểm kê.',
-    laHeThong: true,
-    quyenCodes: [
-      'tong_quan.xem',
-      'tai_san.xem',
-      'tai_san.xuat_du_lieu',
-      'may_tinh.xem',
-      'khoa_phong.xem',
-      'kiem_ke.quan_ly',
-      'bao_cao.xuat',
-    ],
-  },
-  {
-    id: crypto.randomUUID(),
-    maVaiTro: 'kiem_toan_vien',
-    tenVaiTro: 'Kiểm toán viên',
-    moTa: 'Quyền chỉ đọc toàn bệnh viện, xem nhật ký kiểm toán và xuất báo cáo.',
-    laHeThong: true,
-    quyenCodes: [
-      'tong_quan.xem',
-      'tai_san.xem',
-      'tai_san.xuat_du_lieu',
-      'may_tinh.xem',
-      'khoa_phong.xem',
-      'bao_cao.xuat',
-      'nhat_ky.xem',
-    ],
-  },
-  {
-    id: crypto.randomUUID(),
-    maVaiTro: 'nguoi_dung_chi_xem',
-    tenVaiTro: 'Người dùng chỉ xem',
-    moTa: 'Chỉ xem thông tin tài sản cơ bản trong khoa phòng được phân quyền.',
-    laHeThong: true,
-    quyenCodes: ['tong_quan.xem', 'tai_san.xem', 'may_tinh.xem', 'khoa_phong.xem'],
   },
 ];
 
@@ -256,15 +157,11 @@ const ASSET_GROUPS = [
 ];
 
 const USERS = [
-  ['quantri.hethong', 'Nguyễn Hoàng Quản Trị', 'quantri.hethong@qltsbv.test', 'Quản trị hệ thống', 'quan_tri_he_thong', 'TOAN_BENH_VIEN', null],
-  ['truongphong.cntt', 'ThS. Nguyễn Văn An', 'truongphong.cntt@qltsbv.test', 'Trưởng phòng CNTT', 'truong_phong_cntt', 'TOAN_BENH_VIEN', null],
-  ['quantri.cntt', 'Trần Minh Hải', 'quantri.cntt@qltsbv.test', 'Chuyên viên Quản trị CNTT', 'quan_tri_cntt', 'TOAN_BENH_VIEN', null],
-  ['kythuatvien.cntt', 'Lê Hoàng Kỹ Thuật', 'kythuatvien@qltsbv.test', 'Kỹ thuật viên CNTT', 'ky_thuat_vien', 'TOAN_BENH_VIEN', null],
-  ['quanly.taisan', 'Phạm Thị Thu Hương', 'quanly.taisan@qltsbv.test', 'Nhân viên quản lý tài sản', 'nhan_vien_quan_ly_tai_san', 'TOAN_BENH_VIEN', null],
-  ['truongkhoa.khambenh', 'BS.CKII Trần Minh Quân', 'truongkhoa.kkb@qltsbv.test', 'Trưởng Khoa Khám bệnh', 'truong_khoa_phong', 'THEO_KHOA_PHONG', 'KKB'],
-  ['nhanvien.kiemke', 'Đỗ Văn Kiểm Kê', 'kiemke@qltsbv.test', 'Nhân viên kiểm kê', 'nhan_vien_kiem_ke', 'TOAN_BENH_VIEN', null],
-  ['kiemtoan.noibo', 'Vũ Thị Kiểm Toán', 'kiemtoan@qltsbv.test', 'Kiểm toán viên nội bộ', 'kiem_toan_vien', 'TOAN_BENH_VIEN', null],
-  ['chixem.hscc', 'ĐD. Lê Thị Hoa', 'chixem.hscc@qltsbv.test', 'Điều dưỡng hành chính', 'nguoi_dung_chi_xem', 'THEO_KHOA_PHONG', 'HSCC'],
+  ['root', 'Quản trị tối cao (Root)', 'root@qltsbv.test', 'Quản trị tối cao hệ thống', 'root', 'TOAN_BENH_VIEN', null],
+  ['quantri1', 'Quản trị viên 1', 'quantri1@qltsbv.test', 'Quản trị viên cơ bản', 'quan_tri_co_ban', 'TOAN_BENH_VIEN', null],
+  ['quantri2', 'Quản trị viên 2', 'quantri2@qltsbv.test', 'Quản trị viên cơ bản', 'quan_tri_co_ban', 'TOAN_BENH_VIEN', null],
+  ['quantri3', 'Quản trị viên 3', 'quantri3@qltsbv.test', 'Quản trị viên cơ bản', 'quan_tri_co_ban', 'TOAN_BENH_VIEN', null],
+  ['quantri4', 'Quản trị viên 4', 'quantri4@qltsbv.test', 'Quản trị viên cơ bản', 'quan_tri_co_ban', 'TOAN_BENH_VIEN', null],
 ].map(([tenDangNhap, hoTen, email, chucDanh, maVaiTro, phamViDuLieu, kpMa]) => {
   const role = ROLES.find((r) => r.maVaiTro === maVaiTro);
   const kp = kpMa ? KHOA_PHONGS.find((k) => k.maKhoaPhong === kpMa) : null;
@@ -525,6 +422,9 @@ const COMPUTERS = Array.from({ length: 350 }, (_, idx) => {
 });
 
 const CONFIGS = [
+  ['MAT_KHAU_MAC_DINH_TAI_KHOAN', 'Bvdnc@123', 'Mật khẩu mặc định nội bộ khi cấp tài khoản mới hoặc đặt lại mật khẩu', 'BAO_MAT'],
+  ['BUOC_DOI_MAT_KHAU_LAN_DAU', 'true', 'Bắt buộc người dùng đổi sang mật khẩu mạnh ngay lần đăng nhập đầu tiên', 'BAO_MAT'],
+  ['CHE_DO_HIEN_THI_KHONG_CO_QUYEN', 'AN', 'Chế độ hiển thị chức năng chưa được cấp phép: AN hoặc HIEN_KHOA', 'PHAN_QUYEN'],
   ['CANH_BAO_BAO_HANH_NGAY', '60', 'Số ngày cảnh báo trước khi hết hạn bảo hành', 'CANH_BAO'],
   ['NANG_CAP_RAM_TOI_THIEU_GB', '8', 'Ngưỡng RAM tối thiểu (dưới ngưỡng đề xuất nâng cấp)', 'KY_THUAT'],
   ['NANG_CAP_TUOI_DOI_NAM', '6', 'Số năm sử dụng đề xuất nâng cấp thay thế', 'KY_THUAT'],
@@ -538,6 +438,49 @@ const CONFIGS = [
   nhom,
   ngayCapNhat: new Date().toISOString(),
 }));
+
+const THIET_BI_CNTT = [
+  {
+    id: crypto.randomUUID(),
+    thuTu: 1,
+    tenThietBi: 'Máy chủ ứng dụng HIS trung tâm [Giả lập]',
+    nhomThietBi: 'HA_TANG_CNTT',
+    model: 'PowerEdge R750',
+    serialNumber: 'SRV-HIS-001',
+    hangSanXuat: 'Dell',
+    xuatXu: 'Malaysia',
+    namSanXuat: 2024,
+    soLuongBanGiao: 2,
+    soLuongThucTe: 2,
+    soLuongHong: 0,
+    tanSuatSuDung: 'THUONG_XUYEN',
+    nguoiPhuTrach: 'ThS. Nguyễn Văn An',
+    ghiChu: null,
+    ngayTao: new Date().toISOString(),
+    ngayCapNhat: new Date().toISOString(),
+  },
+  {
+    id: crypto.randomUUID(),
+    thuTu: 2,
+    tenThietBi: 'Switch quang lõi L3 24 cổng SFP+ [Giả lập]',
+    nhomThietBi: 'HA_TANG_CNTT',
+    model: 'Catalyst 9300',
+    serialNumber: 'SW-CORE-002',
+    hangSanXuat: 'Cisco',
+    xuatXu: 'USA',
+    namSanXuat: 2023,
+    soLuongBanGiao: 2,
+    soLuongThucTe: 2,
+    soLuongHong: 0,
+    tanSuatSuDung: 'THUONG_XUYEN',
+    nguoiPhuTrach: 'ThS. Nguyễn Văn An',
+    ghiChu: null,
+    ngayTao: new Date().toISOString(),
+    ngayCapNhat: new Date().toISOString(),
+  },
+];
+
+const BO_TRI_SO_DO = new Map();
 
 const AUDIT_LOGS = [
   {
@@ -563,11 +506,24 @@ function buildUserProfile(user) {
     .map((id) => ROLES.find((r) => r.id === id))
     .filter(Boolean)
     .map((r) => ({ id: r.id, maVaiTro: r.maVaiTro, tenVaiTro: r.tenVaiTro }));
-  const quyenSet = new Set();
+  const laRoot = vaiTro.some((v) => v.maVaiTro === 'root');
+  const quyenTuVaiTroSet = new Set();
   for (const rId of user.vaiTroIds) {
     const r = ROLES.find((item) => item.id === rId);
-    if (r) r.quyenCodes.forEach((c) => quyenSet.add(c));
+    if (r) r.quyenCodes.forEach((c) => quyenTuVaiTroSet.add(c));
   }
+  const quyenRieng = Array.isArray(user.quyenRieng) ? user.quyenRieng : [];
+  const effectiveSet = new Set(laRoot ? PERMS.map((p) => p.maQuyen) : quyenTuVaiTroSet);
+  if (!laRoot) {
+    for (const qr of quyenRieng) {
+      if (qr.cheDo === 'CAP_THEM') effectiveSet.add(qr.maQuyen);
+    }
+    for (const qr of quyenRieng) {
+      if (qr.cheDo === 'THU_HOI') effectiveSet.delete(qr.maQuyen);
+    }
+  }
+  const cheDoCfg = CONFIGS.find((c) => c.khoaCauHinh === 'CHE_DO_HIEN_THI_KHONG_CO_QUYEN');
+  const cheDoHienThiKhongCoQuyen = cheDoCfg?.giaTri === 'HIEN_KHOA' ? 'HIEN_KHOA' : 'AN';
   const khoaPhongPhamVi = user.khoaPhongIds
     .map((id) => KHOA_PHONGS.find((k) => k.id === id))
     .filter(Boolean)
@@ -579,10 +535,15 @@ function buildUserProfile(user) {
     email: user.email,
     chucDanh: user.chucDanh,
     mfaDaBat: user.mfaDaBat,
-    phamViDuLieu: user.phamViDuLieu,
+    buocDoiMatKhau: Boolean(user.buocDoiMatKhau),
+    cheDoHienThiKhongCoQuyen,
+    phamViDuLieu: laRoot ? 'TOAN_BENH_VIEN' : user.phamViDuLieu,
     vaiTro,
-    quyen: [...quyenSet],
+    quyen: [...effectiveSet].sort(),
+    quyenTuVaiTro: laRoot ? [...effectiveSet].sort() : [...quyenTuVaiTroSet].sort(),
+    quyenRieng,
     khoaPhongPhamVi,
+    coSoPhamVi: [],
   };
 }
 
@@ -640,12 +601,16 @@ function setCors(req, res) {
   }
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,PUT,DELETE,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,X-CSRF-Token');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,X-CSRF-Token,X-Request-Id');
+  res.setHeader('Access-Control-Expose-Headers', 'X-Request-Id,Content-Disposition');
   res.setHeader('Vary', 'Origin');
 }
 
 function sendJson(res, status, payload, cookies = null) {
   if (cookies) res.setHeader('Set-Cookie', cookies);
+  if (payload?.requestId && !res.getHeader('X-Request-Id')) {
+    res.setHeader('X-Request-Id', payload.requestId);
+  }
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(payload));
 }
@@ -682,6 +647,7 @@ function paginate(items, trangRaw, sizeRaw) {
 }
 
 function summarizeComputer(c) {
+  const kp = KHOA_PHONGS.find((k) => k.id === c.khoaPhongId);
   return {
     id: c.id,
     taiSanId: c.taiSanId,
@@ -694,6 +660,7 @@ function summarizeComputer(c) {
     hangSanXuat: c.hangSanXuat,
     model: c.model,
     cpu: c.cpu,
+    mainboard: c.cauHinh?.mainboard ?? null,
     ramGb: c.ramGb,
     tongDungLuongLuuTruGb: c.tongDungLuongLuuTruGb,
     tomTatOCung: c.tomTatOCung,
@@ -703,6 +670,10 @@ function summarizeComputer(c) {
     macChinh: c.macChinh,
     khoaPhongId: c.khoaPhongId,
     tenKhoaPhong: c.tenKhoaPhong,
+    phongLamViecId: kp?.phongId ?? null,
+    tenPhong: kp?.tenPhong ?? null,
+    viTriId: kp?.viTriId ?? null,
+    tenViTri: kp?.tenViTri ?? null,
     nguoiSuDung: c.nguoiSuDung,
     trangThai: c.trangThai,
     mucDoQuanTrong: c.mucDoQuanTrong,
@@ -721,7 +692,12 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  const reqId = crypto.randomUUID();
+  const incomingReqId = req.headers['x-request-id'];
+  const reqId =
+    typeof incomingReqId === 'string' && /^[a-zA-Z0-9_-]{8,64}$/.test(incomingReqId)
+      ? incomingReqId
+      : crypto.randomUUID();
+  res.setHeader('X-Request-Id', reqId);
   const url = new URL(req.url || '/', `http://localhost:${PORT}`);
   const path = url.pathname.replace(/^\/api\/v1/, '');
   const method = (req.method || 'GET').toUpperCase();
@@ -1040,6 +1016,78 @@ const server = http.createServer(async (req, res) => {
     return ok(res, kp, reqId, 201);
   }
 
+  const kpPhongMatch = path.match(/^\/khoa-phong\/([^/]+)\/phong$/);
+  if (method === 'POST' && kpPhongMatch) {
+    const kp = KHOA_PHONGS.find((k) => k.id === kpPhongMatch[1]);
+    if (!kp) return fail(res, 404, 'KHONG_TIM_THAY', 'Không tìm thấy khoa phòng.', reqId);
+    const body = await readJsonBody(req);
+    const maPhong = String(body.maPhong || '').trim().toUpperCase();
+    const tenPhong = String(body.tenPhong || '').trim();
+    if (maPhong.length < 2 || tenPhong.length < 2) {
+      return fail(res, 400, 'DU_LIEU_KHONG_HOP_LE', 'Mã phòng và tên phòng tối thiểu 2 ký tự.', reqId);
+    }
+    const phongId = crypto.randomUUID();
+    const viTriId = crypto.randomUUID();
+    return ok(
+      res,
+      {
+        id: phongId,
+        khoaPhongId: kp.id,
+        tangId: kp.tangId,
+        maPhong,
+        tenPhong,
+        viTri: [{ id: viTriId, phongLamViecId: phongId, maViTri: `VT-${maPhong}-01`, tenViTri: `Dãy bàn chính ${tenPhong}` }],
+      },
+      reqId,
+      201,
+    );
+  }
+
+  const kpSoDoGetDelMatch = path.match(/^\/khoa-phong\/([^/]+)\/bo-tri-so-do$/);
+  if (kpSoDoGetDelMatch && kpSoDoGetDelMatch[1] !== 'bo-tri-so-do') {
+    const kpId = kpSoDoGetDelMatch[1];
+    if (method === 'GET') {
+      const rows = [...BO_TRI_SO_DO.values()].filter((r) => r.khoaPhongId === kpId);
+      return ok(res, rows, reqId);
+    }
+    if (method === 'DELETE') {
+      const khoaPhongKey = (url.searchParams.get('khoaPhongKey') || '').trim();
+      let soBanGhi = 0;
+      for (const [mtId, item] of BO_TRI_SO_DO.entries()) {
+        if (item.khoaPhongId === kpId && (!khoaPhongKey || item.khoaPhongKey === khoaPhongKey)) {
+          BO_TRI_SO_DO.delete(mtId);
+          soBanGhi++;
+        }
+      }
+      return ok(res, { daDatLai: true, soBanGhi }, reqId);
+    }
+  }
+
+  const soDoMayPutMatch = path.match(/^\/khoa-phong\/bo-tri-so-do\/([^/]+)$/);
+  if (method === 'PUT' && soDoMayPutMatch) {
+    const mayTinhId = soDoMayPutMatch[1];
+    const comp = COMPUTERS.find((c) => c.id === mayTinhId);
+    if (!comp) return fail(res, 404, 'KHONG_TIM_THAY', 'Không tìm thấy máy tính.', reqId);
+    const body = await readJsonBody(req);
+    const existing = BO_TRI_SO_DO.get(mayTinhId);
+    const saved = {
+      id: existing?.id ?? crypto.randomUUID(),
+      mayTinhId,
+      khoaPhongId: comp.khoaPhongId,
+      khoaPhongKey: String(body.khoaPhongKey || '').trim(),
+      toaDoX: body.anKhoiSoDo ? null : Number(body.toaDoX ?? 0),
+      toaDoY: body.anKhoiSoDo ? null : Number(body.toaDoY ?? 0),
+      huongQuay: body.anKhoiSoDo ? null : (body.huongQuay ?? 0),
+      daThietLapHuong: body.anKhoiSoDo ? false : Boolean(body.daThietLapHuong ?? true),
+      kieuBan: body.kieuBan || 'ban-may',
+      anKhoiSoDo: Boolean(body.anKhoiSoDo),
+      moTaViTri: body.moTaViTri ?? null,
+      ngayCapNhat: new Date().toISOString(),
+    };
+    BO_TRI_SO_DO.set(mayTinhId, saved);
+    return ok(res, saved, reqId);
+  }
+
   const kpDelMatch = path.match(/^\/khoa-phong\/([^/]+)$/);
   if (method === 'DELETE' && kpDelMatch) {
     const idx = KHOA_PHONGS.findIndex((k) => k.id === kpDelMatch[1]);
@@ -1136,25 +1184,53 @@ const server = http.createServer(async (req, res) => {
     return ok(res, { daTaoMoi: 1, daCapNhatGhiDe: 0, boQua: 0, thatBai: 0, chiTietLoi: [] }, reqId);
   }
 
-  // May tinh bulk update
-  if (method === 'POST' && path === '/may-tinh/cap-nhat-hang-loat') {
+  // May tinh bulk update & bulk delete
+  if ((method === 'PATCH' || method === 'POST') && path === '/may-tinh/cap-nhat-hang-loat') {
     const body = await readJsonBody(req);
     const ids = Array.isArray(body.ids) ? body.ids : [];
+    if (!body.trangThai && !body.khoaPhongId && !body.mucDoQuanTrong) {
+      return fail(res, 400, 'DU_LIEU_KHONG_HOP_LE', 'Vui lòng chọn ít nhất một thông tin cần cập nhật.', reqId);
+    }
     const kp = body.khoaPhongId ? KHOA_PHONGS.find((k) => k.id === body.khoaPhongId) : null;
+    let soLuongCapNhat = 0;
     for (const id of ids) {
       const comp = COMPUTERS.find((c) => c.id === id);
       if (comp) {
         if (body.trangThai) comp.trangThai = body.trangThai;
+        if (body.mucDoQuanTrong) comp.mucDoQuanTrong = body.mucDoQuanTrong;
         if (kp) {
           comp.khoaPhongId = kp.id;
           comp.tenKhoaPhong = kp.tenKhoaPhong;
         }
         comp.phienBan += 1;
         comp.ngayCapNhat = new Date().toISOString();
+        soLuongCapNhat++;
       }
     }
-    addAudit(currentUser, 'CAP_NHAT_HANG_LOAT', 'MAY_TINH', null, 'THANH_CONG', reqId, { soLuong: ids.length });
-    return ok(res, { daCapNhat: ids.length }, reqId);
+    addAudit(currentUser, 'CAP_NHAT_HANG_LOAT', 'MAY_TINH', null, 'THANH_CONG', reqId, { soLuong: soLuongCapNhat });
+    return ok(res, { soLuongCapNhat }, reqId);
+  }
+
+  if (method === 'POST' && path === '/may-tinh/xoa-hang-loat') {
+    const body = await readJsonBody(req);
+    const idsSet = Array.isArray(body.ids) && body.ids.length > 0 ? new Set(body.ids) : null;
+    const kpId = body.khoaPhongId || null;
+    const phongId = body.phongLamViecId || null;
+    const kpMatch = phongId ? KHOA_PHONGS.find((k) => k.phongId === phongId) : null;
+    let soLuongDaXoa = 0;
+    for (let i = COMPUTERS.length - 1; i >= 0; i--) {
+      const c = COMPUTERS[i];
+      const match =
+        (idsSet && idsSet.has(c.id)) ||
+        (kpId && c.khoaPhongId === kpId) ||
+        (kpMatch && c.khoaPhongId === kpMatch.id);
+      if (match) {
+        COMPUTERS.splice(i, 1);
+        soLuongDaXoa++;
+      }
+    }
+    addAudit(currentUser, 'XOA_HANG_LOAT_MAY_TINH', 'MAY_TINH', null, 'THANH_CONG', reqId, { soLuongDaXoa });
+    return ok(res, { soLuongDaXoa }, reqId);
   }
 
   // May tinh list & create
@@ -1337,6 +1413,14 @@ const server = http.createServer(async (req, res) => {
       addAudit(currentUser, 'CAP_NHAT_MAY_TINH', 'MAY_TINH', comp.id, 'THANH_CONG', reqId);
       return ok(res, comp, reqId);
     }
+
+    if (method === 'DELETE') {
+      const idx = COMPUTERS.findIndex((c) => c.id === id);
+      if (idx !== -1) COMPUTERS.splice(idx, 1);
+      BO_TRI_SO_DO.delete(id);
+      addAudit(currentUser, 'XOA_MEM_MAY_TINH', 'MAY_TINH', comp.id, 'THANH_CONG', reqId);
+      return ok(res, { id: comp.id, taiSanId: comp.taiSanId, daXoa: true }, reqId);
+    }
   }
 
   // Tai san & Nhom tai san
@@ -1389,40 +1473,181 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Nguoi dung
+  if (method === 'GET' && path === '/nguoi-dung/tham-chieu') {
+    const defPwCfg = CONFIGS.find((c) => c.khoaCauHinh === 'MAT_KHAU_MAC_DINH_TAI_KHOAN');
+    const forceCfg = CONFIGS.find((c) => c.khoaCauHinh === 'BUOC_DOI_MAT_KHAU_LAN_DAU');
+    return ok(
+      res,
+      {
+        vaiTro: ROLES.map((r) => ({
+          id: r.id,
+          maVaiTro: r.maVaiTro,
+          tenVaiTro: r.tenVaiTro,
+          moTa: r.moTa,
+          laHeThong: r.laHeThong,
+          quyen: r.quyenCodes.map((c) => permByCode.get(c)).filter(Boolean),
+        })),
+        quyen: PERMS,
+        khoaPhong: KHOA_PHONGS.map((k) => ({
+          id: k.id,
+          maKhoaPhong: k.maKhoaPhong,
+          tenKhoaPhong: k.tenKhoaPhong,
+          coSoId: k.coSoId,
+        })),
+        coSo: [{ id: CO_SO_ID, maCoSo: 'CS-CHINH', tenCoSo: 'Bệnh viện Đa khoa Trung tâm [Dữ liệu giả lập]' }],
+        cauHinhMatKhau: {
+          doDaiMatKhauMacDinh: (defPwCfg?.giaTri || 'Bvdnc@123').length,
+          buocDoiMatKhauMacDinh: forceCfg?.giaTri !== 'false',
+        },
+      },
+      reqId,
+    );
+  }
+
   if (method === 'GET' && path === '/nguoi-dung') {
     const timKiem = (url.searchParams.get('timKiem') || '').trim().toLowerCase();
     const filtered = USERS.filter((u) => {
       if (!timKiem) return true;
       return `${u.tenDangNhap} ${u.hoTen} ${u.email}`.toLowerCase().includes(timKiem);
-    }).map((u) => ({
-      ...buildUserProfile(u),
-      dangHoatDong: u.dangHoatDong,
-      daKhoa: u.daKhoa,
-      lanDangNhapCuoi: u.lanDangNhapCuoi,
-    }));
+    }).map((u) => {
+      const prof = buildUserProfile(u);
+      return {
+        ...prof,
+        dangHoatDong: u.dangHoatDong,
+        daKhoa: u.daKhoa,
+        lanDangNhapCuoi: u.lanDangNhapCuoi,
+        ngayTao: u.lanDangNhapCuoi || new Date().toISOString(),
+        soQuyenHieuLuc: prof.quyen.length,
+        soQuyenCapThem: prof.quyenRieng.filter((q) => q.cheDo === 'CAP_THEM').length,
+        soQuyenThuHoi: prof.quyenRieng.filter((q) => q.cheDo === 'THU_HOI').length,
+        soPhienHoatDong: [...SESSIONS.values()].filter((s) => s.userId === u.id).length,
+      };
+    });
     return ok(res, paginate(filtered, url.searchParams.get('trang'), url.searchParams.get('kichThuocTrang')), reqId);
   }
 
   if (method === 'POST' && path === '/nguoi-dung') {
     const body = await readJsonBody(req);
+    const defPwCfg = CONFIGS.find((c) => c.khoaCauHinh === 'MAT_KHAU_MAC_DINH_TAI_KHOAN');
+    const matKhauKhoiTao = String(body.matKhau || defPwCfg?.giaTri || DEFAULT_DEV_PASSWORD);
     const u = {
       id: crypto.randomUUID(),
       tenDangNhap: String(body.tenDangNhap || '').trim(),
       hoTen: String(body.hoTen || '').trim(),
       email: String(body.email || '').trim(),
       chucDanh: body.chucDanh || null,
-      matKhau: String(body.matKhau || DEFAULT_DEV_PASSWORD),
+      matKhau: matKhauKhoiTao,
       dangHoatDong: true,
       daKhoa: false,
       mfaDaBat: false,
+      buocDoiMatKhau: body.buocDoiMatKhau ?? true,
       phamViDuLieu: body.phamViDuLieu || 'THEO_KHOA_PHONG',
       lanDangNhapCuoi: null,
       vaiTroIds: Array.isArray(body.vaiTroIds) && body.vaiTroIds.length ? body.vaiTroIds : [ROLES[ROLES.length - 1].id],
       khoaPhongIds: Array.isArray(body.khoaPhongIds) ? body.khoaPhongIds : [],
+      quyenRieng: [],
     };
     USERS.push(u);
     addAudit(currentUser, 'TAO_NGUOI_DUNG', 'NGUOI_DUNG', u.id, 'THANH_CONG', reqId, { tenDangNhap: u.tenDangNhap });
-    return ok(res, buildUserProfile(u), reqId, 201);
+    const prof = buildUserProfile(u);
+    return ok(
+      res,
+      {
+        id: u.id,
+        tenDangNhap: u.tenDangNhap,
+        hoTen: u.hoTen,
+        email: u.email,
+        chucDanh: u.chucDanh,
+        matKhauKhoiTao,
+        cheDoMatKhau: body.cheDoMatKhau || 'MAC_DINH',
+        buocDoiMatKhau: u.buocDoiMatKhau,
+        phamViDuLieu: prof.phamViDuLieu,
+        vaiTro: prof.vaiTro,
+        khoaPhongPhamVi: prof.khoaPhongPhamVi,
+        coSoPhamVi: prof.coSoPhamVi,
+        thoiDiemTao: new Date().toISOString(),
+      },
+      reqId,
+      201,
+    );
+  }
+
+  const userResetPwMatch = path.match(/^\/nguoi-dung\/([^/]+)\/dat-lai-mat-khau$/);
+  if (method === 'POST' && userResetPwMatch) {
+    const u = USERS.find((item) => item.id === userResetPwMatch[1]);
+    if (!u) return fail(res, 404, 'KHONG_TIM_THAY', 'Không tìm thấy tài khoản.', reqId);
+    const body = await readJsonBody(req);
+    const defPwCfg = CONFIGS.find((c) => c.khoaCauHinh === 'MAT_KHAU_MAC_DINH_TAI_KHOAN');
+    const mkMoi = String(body.matKhau || defPwCfg?.giaTri || 'Bvdnc@123');
+    u.matKhau = mkMoi;
+    u.buocDoiMatKhau = body.buocDoiMatKhau ?? true;
+    const prof = buildUserProfile(u);
+    return ok(
+      res,
+      {
+        id: u.id,
+        tenDangNhap: u.tenDangNhap,
+        hoTen: u.hoTen,
+        email: u.email,
+        chucDanh: u.chucDanh,
+        matKhauKhoiTao: mkMoi,
+        cheDoMatKhau: body.cheDoMatKhau || 'MAC_DINH',
+        buocDoiMatKhau: u.buocDoiMatKhau,
+        phamViDuLieu: prof.phamViDuLieu,
+        vaiTro: prof.vaiTro,
+        khoaPhongPhamVi: prof.khoaPhongPhamVi,
+        coSoPhamVi: prof.coSoPhamVi,
+        thoiDiemTao: new Date().toISOString(),
+      },
+      reqId,
+    );
+  }
+
+  const userQuyenRiengMatch = path.match(/^\/nguoi-dung\/([^/]+)\/quyen-rieng$/);
+  if (method === 'PUT' && userQuyenRiengMatch) {
+    const u = USERS.find((item) => item.id === userQuyenRiengMatch[1]);
+    if (!u) return fail(res, 404, 'KHONG_TIM_THAY', 'Không tìm thấy tài khoản.', reqId);
+    const body = await readJsonBody(req);
+    const danhSach = Array.isArray(body.danhSach) ? body.danhSach : [];
+    u.quyenRieng = danhSach
+      .map((item) => {
+        const perm = PERMS.find((p) => p.id === item.quyenId);
+        if (!perm) return null;
+        return {
+          quyenId: perm.id,
+          maQuyen: perm.maQuyen,
+          tenQuyen: perm.tenQuyen,
+          nhomQuyen: perm.nhomQuyen,
+          cheDo: item.cheDo,
+          lyDo: item.lyDo ?? null,
+          ngayCapNhat: new Date().toISOString(),
+        };
+      })
+      .filter(Boolean);
+    return ok(
+      res,
+      {
+        id: u.id,
+        soQuyenCapThem: u.quyenRieng.filter((q) => q.cheDo === 'CAP_THEM').length,
+        soQuyenThuHoi: u.quyenRieng.filter((q) => q.cheDo === 'THU_HOI').length,
+        soPhienDaThuHoi: 0,
+      },
+      reqId,
+    );
+  }
+
+  const userRevokeSessMatch = path.match(/^\/nguoi-dung\/([^/]+)\/thu-hoi-phien$/);
+  if (method === 'POST' && userRevokeSessMatch) {
+    const u = USERS.find((item) => item.id === userRevokeSessMatch[1]);
+    if (!u) return fail(res, 404, 'KHONG_TIM_THAY', 'Không tìm thấy tài khoản.', reqId);
+    let soPhienDaThuHoi = 0;
+    for (const [sid, s] of SESSIONS.entries()) {
+      if (s.userId === u.id && sid !== sess.id) {
+        SESSIONS.delete(sid);
+        soPhienDaThuHoi++;
+      }
+    }
+    return ok(res, { id: u.id, soPhienDaThuHoi }, reqId);
   }
 
   const userPatchMatch = path.match(/^\/nguoi-dung\/([^/]+)$/);
@@ -1430,9 +1655,16 @@ const server = http.createServer(async (req, res) => {
     const u = USERS.find((item) => item.id === userPatchMatch[1]);
     if (!u) return fail(res, 404, 'KHONG_TIM_THAY', 'Không tìm thấy tài khoản.', reqId);
     const body = await readJsonBody(req);
+    if (typeof body.hoTen === 'string') u.hoTen = body.hoTen.trim();
+    if (typeof body.email === 'string') u.email = body.email.trim();
+    if ('chucDanh' in body) u.chucDanh = body.chucDanh;
     if (typeof body.daKhoa === 'boolean') u.daKhoa = body.daKhoa;
     if (typeof body.dangHoatDong === 'boolean') u.dangHoatDong = body.dangHoatDong;
-    return ok(res, buildUserProfile(u), reqId);
+    if (typeof body.buocDoiMatKhau === 'boolean') u.buocDoiMatKhau = body.buocDoiMatKhau;
+    if (typeof body.phamViDuLieu === 'string') u.phamViDuLieu = body.phamViDuLieu;
+    if (Array.isArray(body.vaiTroIds) && body.vaiTroIds.length > 0) u.vaiTroIds = body.vaiTroIds;
+    if (Array.isArray(body.khoaPhongIds)) u.khoaPhongIds = body.khoaPhongIds;
+    return ok(res, { id: u.id, daCapNhat: true }, reqId);
   }
 
   // Vai tro & Phan quyen
@@ -1468,9 +1700,12 @@ const server = http.createServer(async (req, res) => {
   }
 
   const rolePermMatch = path.match(/^\/vai-tro\/([^/]+)\/quyen$/);
-  if (method === 'PATCH' && rolePermMatch) {
+  if ((method === 'PUT' || method === 'PATCH') && rolePermMatch) {
     const role = ROLES.find((r) => r.id === rolePermMatch[1]);
     if (!role) return fail(res, 404, 'KHONG_TIM_THAY', 'Không tìm thấy vai trò.', reqId);
+    if (role.maVaiTro === 'root') {
+      return fail(res, 400, 'KHONG_THE_GO_QUYEN_ROOT', 'Vai trò Root luôn giữ toàn bộ quyền hệ thống.', reqId);
+    }
     const body = await readJsonBody(req);
     const qIds = Array.isArray(body.quyenIds) ? body.quyenIds : [];
     role.quyenCodes = qIds
@@ -1515,9 +1750,107 @@ const server = http.createServer(async (req, res) => {
     return ok(res, cfg, reqId);
   }
 
+  // Thiet bi Phong CNTT
+  if (method === 'GET' && path === '/thiet-bi-cntt/xuat-phieu') {
+    const header = 'STT,Tên thiết bị y tế,Chủng loại (Model),Số Serial,Hãng sản xuất,Số lượng bàn giao,Số lượng thực tế,Số lượng hỏng';
+    const lines = THIET_BI_CNTT.map(
+      (r, idx) =>
+        `${idx + 1},"${r.tenThietBi}","${r.model || ''}","${r.serialNumber || ''}","${r.hangSanXuat || ''}",${r.soLuongBanGiao},${r.soLuongThucTe ?? ''},${r.soLuongHong}`,
+    );
+    const csv = `\uFEFF${header}\n${lines.join('\n')}`;
+    res.writeHead(200, {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="phieu-bao-cao-tai-san-phong-cntt.csv"',
+    });
+    res.end(csv);
+    return;
+  }
+
+  if (method === 'POST' && path === '/thiet-bi-cntt/nhap-file') {
+    await readJsonBody(req);
+    return ok(res, { tongDong: 0, daTaoMoi: 0, daCapNhat: 0, boQua: 0, loi: [] }, reqId);
+  }
+
+  if (method === 'GET' && path === '/thiet-bi-cntt') {
+    const timKiem = (url.searchParams.get('timKiem') || '').trim().toLowerCase();
+    const nhomFilter = (url.searchParams.get('nhomThietBi') || '').trim();
+    const nhomKeys = ['HA_TANG_CNTT', 'MAY_IN_NGOAI_VI', 'DUNG_CU_KY_THUAT', 'NOI_THAT_VAN_PHONG'];
+    const danhSach = THIET_BI_CNTT.filter((r) => {
+      if (nhomFilter && r.nhomThietBi !== nhomFilter) return false;
+      if (timKiem && !`${r.tenThietBi} ${r.model || ''} ${r.serialNumber || ''}`.toLowerCase().includes(timKiem)) return false;
+      return true;
+    });
+    const thongKe = {
+      tongDanhMuc: THIET_BI_CNTT.length,
+      tongSoLuongBanGiao: THIET_BI_CNTT.reduce((s, r) => s + r.soLuongBanGiao, 0),
+      tongSoLuongThucTe: THIET_BI_CNTT.reduce((s, r) => s + (r.soLuongThucTe ?? 0), 0),
+      tongSoLuongHong: THIET_BI_CNTT.reduce((s, r) => s + r.soLuongHong, 0),
+      soMucHong: THIET_BI_CNTT.filter((r) => r.soLuongHong > 0).length,
+      soMucChenhLech: THIET_BI_CNTT.filter((r) => r.soLuongThucTe === null || r.soLuongThucTe !== r.soLuongBanGiao).length,
+      theoNhom: nhomKeys.map((nhom) => {
+        const sub = THIET_BI_CNTT.filter((r) => r.nhomThietBi === nhom);
+        return { nhom, soMuc: sub.length, tongSoLuong: sub.reduce((s, r) => s + r.soLuongBanGiao, 0) };
+      }),
+    };
+    return ok(res, { danhSach, thongKe }, reqId);
+  }
+
+  if (method === 'POST' && path === '/thiet-bi-cntt') {
+    const body = await readJsonBody(req);
+    const tenThietBi = String(body.tenThietBi || '').trim();
+    if (tenThietBi.length < 2) {
+      return fail(res, 400, 'DU_LIEU_KHONG_HOP_LE', 'Tên thiết bị tối thiểu 2 ký tự.', reqId);
+    }
+    const item = {
+      id: crypto.randomUUID(),
+      thuTu: Number(body.thuTu) || THIET_BI_CNTT.length + 1,
+      tenThietBi,
+      nhomThietBi: body.nhomThietBi || 'HA_TANG_CNTT',
+      model: body.model ?? null,
+      serialNumber: body.serialNumber ?? null,
+      hangSanXuat: body.hangSanXuat ?? null,
+      xuatXu: body.xuatXu ?? null,
+      namSanXuat: body.namSanXuat ?? null,
+      soLuongBanGiao: Number(body.soLuongBanGiao ?? 1),
+      soLuongThucTe: body.soLuongThucTe === undefined ? Number(body.soLuongBanGiao ?? 1) : body.soLuongThucTe,
+      soLuongHong: Number(body.soLuongHong ?? 0),
+      tanSuatSuDung: body.tanSuatSuDung ?? null,
+      nguoiPhuTrach: body.nguoiPhuTrach ?? null,
+      ghiChu: body.ghiChu ?? null,
+      ngayTao: new Date().toISOString(),
+      ngayCapNhat: new Date().toISOString(),
+    };
+    THIET_BI_CNTT.push(item);
+    return ok(res, item, reqId, 201);
+  }
+
+  const tbCnttMatch = path.match(/^\/thiet-bi-cntt\/([^/]+)$/);
+  if (tbCnttMatch) {
+    const tbId = tbCnttMatch[1];
+    const idx = THIET_BI_CNTT.findIndex((r) => r.id === tbId);
+    if (idx === -1) return fail(res, 404, 'KHONG_TIM_THAY', 'Không tìm thấy thiết bị Phòng CNTT.', reqId);
+    if (method === 'PATCH') {
+      const body = await readJsonBody(req);
+      THIET_BI_CNTT[idx] = {
+        ...THIET_BI_CNTT[idx],
+        ...body,
+        ngayCapNhat: new Date().toISOString(),
+      };
+      return ok(res, THIET_BI_CNTT[idx], reqId);
+    }
+    if (method === 'DELETE') {
+      THIET_BI_CNTT.splice(idx, 1);
+      return ok(res, { thanhCong: true, id: tbId }, reqId);
+    }
+  }
+
   return fail(res, 404, 'KHONG_TIM_THAY_ENDPOINT', `Không tìm thấy đường dẫn ${method} ${path}`, reqId);
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`[QLTSBV Dev Preview API] Dang lang nghe tai http://127.0.0.1:${PORT}/api/v1 (350 may tinh gia lap, mat khau mac dinh: ${DEFAULT_DEV_PASSWORD})`);
-});
+export { server };
+
+if (process.env.QLTSBV_PREVIEW_NO_LISTEN !== '1') {
+  server.listen(PORT, '127.0.0.1', () => {
+    console.log(`[QLTSBV Dev Preview API] Dang lang nghe tai http://127.0.0.1:${PORT}/api/v1 (350 may tinh gia lap, mat khau mac dinh: ${DEFAULT_DEV_PASSWORD})`);
+  });
+}

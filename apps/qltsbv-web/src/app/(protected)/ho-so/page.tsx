@@ -12,8 +12,8 @@ import {
   Building2,
   Check,
   FileSpreadsheet,
-  HardDrive,
   IconChimNen,
+  ItHardware,
   KeyRound,
   LayoutDashboard,
   Monitor,
@@ -37,10 +37,13 @@ import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useDongBoUrlLacQuan } from '@/hooks/use-dong-bo-url-lac-quan';
 import { NGUOI_DUNG_QUERY_KEY, useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangNgayGio } from '@/lib/format';
+import { thayTheUrlAnToan } from '@/lib/lich-su-dieu-huong';
 import { moTaPhamVi } from '@/lib/phan-quyen';
 
 interface PhienItem {
@@ -72,7 +75,7 @@ const ICON_NHOM_QUYEN: Record<string, ComponentType<MacIconProps>> = {
   tong_quan: LayoutDashboard,
   tai_san: Boxes,
   may_tinh: Monitor,
-  thiet_bi_cntt: HardDrive,
+  thiet_bi_cntt: ItHardware,
   khoa_phong: Building2,
   van_hanh: Wrench,
   kiem_ke: QrCode,
@@ -87,7 +90,9 @@ function HoSoNoiDung() {
   const { nguoiDung, lamMoiQuyen } = useNguoiDungHienTai();
   const [dangDongBoQuyen, setDangDongBoQuyen] = useState(false);
   const tabParam = searchParams.get('tab');
-  const tabHienTai = tabParam && TAB_HO_SO_HOP_LE.has(tabParam) ? tabParam : 'thong-tin';
+  const tabTuUrl = tabParam && TAB_HO_SO_HOP_LE.has(tabParam) ? tabParam : 'thong-tin';
+  const [tabLocal, setTabLocal] = useDongBoUrlLacQuan(tabTuUrl);
+  const tabHienTai = tabLocal;
   const [mfaSetup, setMfaSetup] = useState<{
     secretThuCong: string;
     qrDataUrl: string;
@@ -109,6 +114,7 @@ function HoSoNoiDung() {
   const phienQuery = useQuery<PhienItem[]>({
     queryKey: ['xac-thuc', 'phien'],
     queryFn: () => goiApi<PhienItem[]>('/xac-thuc/phien-dang-nhap'),
+    staleTime: 30_000,
   });
 
   const doiMkForm = useForm<z.infer<typeof doiMatKhauSchema>>({
@@ -272,21 +278,20 @@ function HoSoNoiDung() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <h1 className="text-xl font-semibold text-[var(--text-primary)]">Hồ sơ & Bảo mật</h1>
+      <PageHeader title="Hồ sơ" />
 
       <Tabs
         value={tabHienTai}
-        onValueChange={(next) =>
-          router.replace(next === 'thong-tin' ? '/ho-so' : `/ho-so?tab=${next}`, {
-            scroll: false,
-          })
-        }
+        onValueChange={(next) => {
+          setTabLocal(next);
+          thayTheUrlAnToan(router, next === 'thong-tin' ? '/ho-so' : `/ho-so?tab=${next}`);
+        }}
       >
         <TabsList>
           <TabsTrigger value="thong-tin">Thông tin</TabsTrigger>
           <TabsTrigger value="quyen">Phân quyền</TabsTrigger>
-          <TabsTrigger value="mat-khau">Đổi mật khẩu</TabsTrigger>
-          <TabsTrigger value="mfa">MFA / TOTP</TabsTrigger>
+          <TabsTrigger value="mat-khau">Mật khẩu</TabsTrigger>
+          <TabsTrigger value="mfa">MFA</TabsTrigger>
           <TabsTrigger value="phien">Phiên</TabsTrigger>
         </TabsList>
 
@@ -300,28 +305,26 @@ function HoSoNoiDung() {
             </IconChimNen>
             <div className="relative z-10 grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div className="min-w-0 space-y-1">
-                <p className="text-xs font-medium text-[var(--text-muted)]">Họ và tên</p>
+                <p className="text-xs font-medium text-[var(--text-primary)]">Họ và tên</p>
                 <p className="text-[14.5px] font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">{nguoiDung.hoTen}</p>
               </div>
               <div className="min-w-0 space-y-1">
-                <p className="text-xs font-medium text-[var(--text-muted)]">Tên đăng nhập</p>
+                <p className="text-xs font-medium text-[var(--text-primary)]">Tên đăng nhập</p>
                 <p className="font-mono text-[14.5px] text-[var(--text-primary)] [overflow-wrap:anywhere]">{nguoiDung.tenDangNhap}</p>
               </div>
               <div className="min-w-0 space-y-1">
-                <p className="text-xs font-medium text-[var(--text-muted)]">Email nội bộ</p>
+                <p className="text-xs font-medium text-[var(--text-primary)]">Email nội bộ</p>
                 <p className="text-[14.5px] text-[var(--text-primary)] [overflow-wrap:anywhere]">{nguoiDung.email}</p>
               </div>
               <div className="min-w-0 space-y-1">
-                <p className="text-xs font-medium text-[var(--text-muted)]">Chức danh</p>
+                <p className="text-xs font-medium text-[var(--text-primary)]">Chức danh</p>
                 <p className="text-[14.5px] text-[var(--text-primary)] [overflow-wrap:anywhere]">{nguoiDung.chucDanh ?? '—'}</p>
               </div>
             </div>
             <div className="relative z-10 space-y-2 pt-1">
-              <p className="text-xs font-medium text-[var(--text-secondary)]">Vai trò được cấp</p>
+              <p className="text-xs font-medium text-[var(--text-primary)]">Vai trò được cấp</p>
               {nguoiDung.vaiTro.length === 0 ? (
-                <p className="text-xs text-[var(--text-muted)]">
-                  Tài khoản chưa được gán vai trò nào.
-                </p>
+                <p className="text-[14.5px] text-[var(--text-primary)]">—</p>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {nguoiDung.vaiTro.map((v) => (
@@ -352,7 +355,7 @@ function HoSoNoiDung() {
                   <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                     Phân quyền tài khoản
                   </h2>
-                  <p className="text-xs text-[var(--text-secondary)]">
+                  <p className="text-xs text-[var(--text-primary)]">
                     Phạm vi:{' '}
                     <strong className="font-medium text-[var(--text-primary)]">
                       {moTaPhamVi(
@@ -403,7 +406,7 @@ function HoSoNoiDung() {
                       <div className="min-w-0 [overflow-wrap:anywhere]">
                         <p className="font-medium text-[var(--text-primary)]">{qr.tenQuyen}</p>
                         {qr.lyDo ? (
-                          <p className="mt-0.5 text-[var(--text-muted)]">{qr.lyDo}</p>
+                          <p className="mt-0.5 text-[var(--text-primary)]">{qr.lyDo}</p>
                         ) : null}
                       </div>
                       <span
@@ -464,7 +467,7 @@ function HoSoNoiDung() {
                             className="flex items-start gap-2 rounded-[var(--radius-4)] bg-[var(--bg-inset)] px-3 py-2 text-xs text-[var(--text-primary)]"
                           >
                             <Check
-                              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]"
+                              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-primary)]"
                               strokeWidth={2.2}
                               aria-hidden="true"
                             />
@@ -493,7 +496,7 @@ function HoSoNoiDung() {
             >
               <KeyRound className="h-28 w-28" strokeWidth={1.15} />
             </IconChimNen>
-            <FormSection tieuDe="Đổi mật khẩu" className="relative z-10">
+            <FormSection className="relative z-10">
               <FormField
                 nhan="Mật khẩu hiện tại"
                 htmlFor="mk-cu"
@@ -505,6 +508,7 @@ function HoSoNoiDung() {
                   id="mk-cu"
                   type="password"
                   autoComplete="current-password"
+                  placeholder="Nhập mật khẩu hiện tại"
                   aria-invalid={Boolean(doiMkForm.formState.errors.matKhauHienTai) || undefined}
                   aria-describedby={
                     doiMkForm.formState.errors.matKhauHienTai ? 'mk-cu-error' : undefined
@@ -533,7 +537,7 @@ function HoSoNoiDung() {
                   id="mk-moi"
                   type="password"
                   autoComplete="new-password"
-                  placeholder="Tối thiểu 12 ký tự (hoa, thường, số, ký tự)"
+                  placeholder="Tối thiểu 12 ký tự gồm chữ hoa, thường, số và ký tự đặc biệt"
                   aria-invalid={Boolean(doiMkForm.formState.errors.matKhauMoi) || undefined}
                   aria-describedby={doiMkForm.formState.errors.matKhauMoi ? 'mk-moi-error' : undefined}
                   {...mkMoiField}
@@ -571,9 +575,6 @@ function HoSoNoiDung() {
                 <p className="text-sm font-semibold">
                   Trạng thái MFA/TOTP: {nguoiDung.mfaDaBat ? 'Đang bật' : 'Chưa bật'}
                 </p>
-                <p className="text-xs text-[var(--text-secondary)]">
-                  Bảo vệ bổ sung bằng mã TOTP 6 chữ số (Google Authenticator / Microsoft Authenticator).
-                </p>
               </div>
               {!nguoiDung.mfaDaBat && !mfaSetup ? (
                 <Button type="button" dangTai={dangThietLapMfa} onClick={batDauThietLapMfa}>
@@ -593,10 +594,10 @@ function HoSoNoiDung() {
                   className="shrink-0 rounded-[var(--radius-8)] bg-white p-2 shadow-[var(--shadow-subtle)]"
                 />
                 <div className="min-w-0 space-y-3">
-                  <p className="text-xs text-[var(--text-secondary)]">
+                  <p className="text-xs text-[var(--text-primary)]">
                     Quét mã QR hoặc nhập khóa bí mật thủ công:
                   </p>
-                  <p className="break-all rounded bg-[var(--bg-subtle)] px-3 py-1.5 font-mono text-xs select-all">
+                  <p className="[overflow-wrap:anywhere] rounded bg-[var(--bg-subtle)] px-3 py-1.5 font-mono text-xs select-all">
                     {mfaSetup.secretThuCong}
                   </p>
                   <form
@@ -608,7 +609,7 @@ function HoSoNoiDung() {
                     <Input
                       kieuNhap="chu-so"
                       maxLength={6}
-                      placeholder="Mã 6 số"
+                      placeholder="Nhập mã 6 số"
                       className="w-36 font-mono"
                       {...mfaForm.register('maTotp')}
                     />
@@ -672,28 +673,21 @@ function HoSoNoiDung() {
                   <div className="relative z-10 min-w-0 space-y-1 text-xs">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <p className="min-w-0 font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                        {p.laPhienHienTai ? 'Phiên hiện tại' : 'Phiên khác'} · IP:{' '}
+                        {p.laPhienHienTai ? 'Phiên hiện tại' : 'Phiên khác'} | IP:{' '}
                         <span className="font-mono [overflow-wrap:anywhere]">{p.diaChiIp ?? '—'}</span>
                       </p>
                       <span
                         className={
                           p.ghiNho
                             ? 'shrink-0 whitespace-nowrap rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-medium text-[var(--primary)]'
-                            : 'shrink-0 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]'
+                            : 'shrink-0 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-primary)]'
                         }
                       >
-                        {p.ghiNho ? 'Ghi nhớ · 30 ngày' : 'Phiên tạm'}
+                        {p.ghiNho ? 'Ghi nhớ' : 'Phiên tạm'}
                       </span>
                     </div>
-                    <p
-                      title={p.userAgent ?? 'Trình duyệt nội bộ'}
-                      className="text-[var(--text-secondary)] line-clamp-1"
-                    >
-                      {p.userAgent ?? 'Trình duyệt nội bộ'}
-                    </p>
-                    <p className="tabular-nums text-[var(--text-muted)]">
-                      Hoạt động gần nhất: {dinhDangNgayGio(p.lanDungCuoi)} · Hết hạn:{' '}
-                      {dinhDangNgayGio(p.hetHanLuc)}
+                    <p className="tabular-nums text-[var(--text-primary)]">
+                      Hoạt động gần nhất: {dinhDangNgayGio(p.lanDungCuoi)}
                     </p>
                   </div>
                   <Button

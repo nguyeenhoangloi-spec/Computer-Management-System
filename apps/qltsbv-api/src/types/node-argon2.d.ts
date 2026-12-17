@@ -10,6 +10,12 @@ declare module 'node:crypto' {
     associatedData?: Buffer;
   }
 
+  export function argon2(
+    algorithm: 'argon2d' | 'argon2i' | 'argon2id',
+    options: Argon2Options,
+    callback: (err: Error | null, derivedKey: Buffer) => void,
+  ): void;
+
   export function argon2Sync(
     algorithm: 'argon2d' | 'argon2i' | 'argon2id',
     options: Argon2Options,

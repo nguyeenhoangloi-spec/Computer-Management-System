@@ -64,13 +64,21 @@ export const xacNhanMfaSchema = z.object({
     .regex(/^\d{6}$/, 'Mã xác thực gồm đúng 6 chữ số'),
 });
 
-export const oCungInputSchema = z.object({
-  tenOCung: z.string().trim().min(1, 'Tên ổ cứng không được để trống').max(120),
-  loaiOCung: z.enum(loaiOCungValues),
-  dungLuongGb: z.number().int().min(1, 'Dung lượng phải > 0').max(100000),
-  conTrongGb: z.number().int().min(0).max(100000).nullable().optional(),
-  sucKhoeSmart: z.string().trim().max(64).nullable().optional(),
-});
+export const oCungInputSchema = z
+  .object({
+    tenOCung: z.string().trim().min(1, 'Tên ổ cứng không được để trống').max(120),
+    loaiOCung: z.enum(loaiOCungValues),
+    dungLuongGb: z.number().int().min(1, 'Dung lượng phải > 0').max(100000),
+    conTrongGb: z.number().int().min(0).max(100000).nullable().optional(),
+    sucKhoeSmart: z.string().trim().max(64).nullable().optional(),
+  })
+  .refine(
+    (d) => d.conTrongGb === undefined || d.conTrongGb === null || d.conTrongGb <= d.dungLuongGb,
+    {
+      message: 'Dung lượng còn trống không được vượt quá tổng dung lượng ổ cứng',
+      path: ['conTrongGb'],
+    },
+  );
 
 export const cardMangInputSchema = z.object({
   tenAdapter: z.string().trim().min(1, 'Tên card mạng không được để trống').max(120),
@@ -170,13 +178,18 @@ export const capNhatMayTinhSchema = taoMayTinhSchema.partial().extend({
   lyDoThayDoi: z.string().trim().max(500).optional(),
 });
 
-export const capNhatHangLoatMayTinhSchema = z.object({
-  ids: z.array(z.string().uuid()).min(1, 'Cần chọn ít nhất 1 máy tính').max(200),
-  trangThai: z.enum(trangThaiValues).optional(),
-  khoaPhongId: z.string().uuid().optional(),
-  mucDoQuanTrong: z.enum(mucDoValues).optional(),
-  lyDo: z.string().trim().min(2, 'Vui lòng nhập lý do cập nhật hàng loạt').max(500),
-});
+export const capNhatHangLoatMayTinhSchema = z
+  .object({
+    ids: z.array(z.string().uuid()).min(1, 'Cần chọn ít nhất 1 máy tính').max(200),
+    trangThai: z.enum(trangThaiValues).optional(),
+    khoaPhongId: z.string().uuid().optional(),
+    mucDoQuanTrong: z.enum(mucDoValues).optional(),
+    lyDo: z.string().trim().min(2, 'Vui lòng nhập lý do cập nhật hàng loạt').max(500),
+  })
+  .refine((d) => Boolean(d.trangThai || d.khoaPhongId || d.mucDoQuanTrong), {
+    message:
+      'Vui lòng chọn ít nhất một thông tin cần cập nhật (trạng thái, khoa phòng hoặc mức độ quan trọng)',
+  });
 
 export const taoKhoaPhongSchema = z.object({
   maKhoaPhong: z.string().trim().min(2).max(32),

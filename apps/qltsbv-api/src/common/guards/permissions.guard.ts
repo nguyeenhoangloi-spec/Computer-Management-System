@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { KetQuaNhatKy } from '@prisma/client';
-import { layThongTinQuyen, type MaQuyen } from '@qltsbv/types';
+import { laNguoiDungRoot, layThongTinQuyen, type MaQuyen } from '@qltsbv/types';
 import { AuditLogService } from '../audit/audit-log.service';
 import {
   ALLOW_AUTHENTICATED_ONLY_KEY,
@@ -82,6 +82,11 @@ export class PermissionsGuard implements CanActivate {
         thongDiep: 'Chức năng chưa được khai báo quyền truy cập (Deny by Default).',
         chiTiet,
       });
+    }
+
+    // Tai khoan root la cap cao nhat, luon duoc phep moi quyen he thong
+    if (laNguoiDungRoot(user.vaiTro)) {
+      return true;
     }
 
     const missingPermissions = requiredPermissions.filter((perm) => !user.quyen.includes(perm));

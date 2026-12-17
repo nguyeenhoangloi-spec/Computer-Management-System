@@ -31,7 +31,7 @@ import type { NguoiDungHienTai } from '@qltsbv/types';
 type FormValues = z.input<typeof dangNhapSchema>;
 
 const LOGIN_INPUT_CLASS =
-  'min-h-[48px] md:min-h-[46px] px-4 py-2.5 text-base leading-6 border-[1.5px] border-dashed border-[var(--apple-gray-1)] transition-[border-color,box-shadow,background-color] hover:border-[var(--text-secondary)] focus-visible:border-[var(--ring-focus)] focus-visible:shadow-[0_0_0_3px_var(--primary-soft)] aria-[invalid=true]:border-[var(--error)] aria-[invalid=true]:bg-[var(--bg-control-focus)] aria-[invalid=true]:shadow-[0_0_0_3px_var(--error-soft)] aria-[invalid=true]:hover:border-[var(--error)] aria-[invalid=true]:focus-visible:border-[var(--error)] aria-[invalid=true]:focus-visible:shadow-[0_0_0_3px_var(--error-soft)]';
+  'min-h-[48px] md:min-h-[46px] rounded-full px-[18px] py-2.5 text-base leading-6 border-dashed border-[var(--border-control-disabled)] hover:border-[var(--text-primary)]/45 focus-visible:border-transparent aria-[invalid=true]:border-transparent aria-[invalid=true]:bg-[var(--bg-control-focus)]';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -171,17 +171,22 @@ export default function DangNhapPage() {
   }
 
   return (
-    <div className="mac-backdrop-login relative flex min-h-dvh items-center justify-center overflow-hidden px-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))] sm:px-6 sm:py-12">
+    <div className="mac-backdrop-login relative flex min-h-svh items-center justify-center overflow-hidden px-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))] sm:px-6 sm:py-12">
       <NenHoaTietCntt />
 
       <main className="relative z-10 w-full max-w-[400px]">
-        <div className="rounded-[var(--radius-sheet)] bg-[var(--bg-canvas)] p-7 shadow-[var(--shadow-popover)] sm:p-8 dark:bg-[var(--apple-gray-6)]">
+        <div
+          data-smooth-card="true"
+          className="relative isolate rounded-[var(--radius-sheet)] p-7 sm:p-8"
+        >
+          <div
+            data-smooth-card-bg="true"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-[var(--bg-canvas)] shadow-[var(--shadow-popover)]"
+          />
           <div className="mb-6 flex flex-col items-center text-center">
             <LogoQltsbv size="lg" className="mb-3" />
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]">
-              Phòng CNTT
-            </p>
-            <h1 className="mt-1 text-xl font-semibold text-[var(--text-primary)]">Đăng nhập</h1>
+            <h1 className="text-xl font-semibold text-[var(--text-primary)]">Đăng nhập</h1>
           </div>
 
           <form
@@ -205,7 +210,7 @@ export default function DangNhapPage() {
                     disabled={dangDangNhap}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={xuLyXoaTaiKhoanDaNho}
-                    className="text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] hover:underline disabled:pointer-events-none disabled:opacity-50 cursor-pointer"
+                    className="text-xs font-medium text-[var(--text-primary)] transition-colors hover:underline disabled:pointer-events-none disabled:opacity-50 cursor-pointer"
                   >
                     Xóa tên đã nhớ
                   </button>
@@ -220,7 +225,7 @@ export default function DangNhapPage() {
                 autoCorrect="off"
                 spellCheck={false}
                 enterKeyHint="next"
-                placeholder="quantri.cntt"
+                placeholder="Nhập tên đăng nhập"
                 className={LOGIN_INPUT_CLASS}
                 aria-invalid={Boolean(form.formState.errors.tenDangNhap)}
                 aria-describedby={
@@ -263,7 +268,7 @@ export default function DangNhapPage() {
                   maxLength={128}
                   autoComplete="current-password"
                   enterKeyHint="go"
-                  placeholder="••••••••"
+                  placeholder="Nhập mật khẩu"
                   className={cn(LOGIN_INPUT_CLASS, 'pr-12')}
                   aria-invalid={Boolean(form.formState.errors.matKhau)}
                   aria-describedby={form.formState.errors.matKhau ? 'matKhau-error' : undefined}
@@ -288,7 +293,7 @@ export default function DangNhapPage() {
                   type="button"
                   onClick={() => setHienMatKhau((v) => !v)}
                   aria-label={hienMatKhau ? 'Ẩn mật khẩu' : 'Hiển thị mật khẩu'}
-                  className="absolute right-1 md:right-1.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-[8px] text-[var(--text-primary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] hover:bg-[var(--bg-subtle)] active:scale-[0.94] cursor-pointer"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 md:h-9 md:w-9 items-center justify-center rounded-full text-[var(--text-primary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] hover:bg-[var(--bg-subtle)] active:scale-[0.94] cursor-pointer"
                 >
                   {hienMatKhau ? (
                     <EyeOff className="h-[18px] w-[18px]" />
@@ -316,7 +321,7 @@ export default function DangNhapPage() {
                   kieuNhap="chu-so"
                   inputMode="numeric"
                   maxLength={6}
-                  placeholder="000000"
+                  placeholder="Nhập mã xác thực 6 số"
                   className={cn(LOGIN_INPUT_CLASS, 'font-mono tracking-widest')}
                   {...form.register('maMfa')}
                 />
@@ -327,7 +332,7 @@ export default function DangNhapPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label
                   htmlFor="ghiNho"
-                  className="inline-flex min-h-[44px] md:min-h-[32px] items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer select-none"
+                  className="inline-flex min-h-[44px] md:min-h-[32px] items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer select-none"
                 >
                   <Checkbox
                     id="ghiNho"
@@ -344,7 +349,7 @@ export default function DangNhapPage() {
                 </label>
                 <Link
                   href="/quen-mat-khau"
-                  className="inline-flex min-h-[44px] md:min-h-[32px] items-center text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] hover:underline"
+                  className="inline-flex min-h-[44px] md:min-h-[32px] items-center text-xs font-medium text-[var(--text-primary)] transition-colors hover:underline"
                 >
                   Quên mật khẩu?
                 </Link>
@@ -355,7 +360,7 @@ export default function DangNhapPage() {
               <Button
                 type="submit"
                 size="lg"
-                className="w-full rounded-[14px]"
+                className="w-full rounded-[var(--radius-control)]"
                 dangTai={dangDangNhap}
               >
                 <Lock className="h-4 w-4" aria-hidden="true" />
@@ -363,7 +368,8 @@ export default function DangNhapPage() {
               </Button>
               <AnimatedErrorBanner
                 loi={loiHeThong}
-                bannerClassName={cn('mt-3 transition-opacity duration-150', dangDangNhap && 'opacity-60')}
+                wrapperClassName="pt-3"
+                bannerClassName={cn(dangDangNhap && 'opacity-60')}
               />
             </div>
           </form>

@@ -5,7 +5,7 @@ import {
   layThuTuTangChuan,
 } from '@/components/so-do/bo-cuc-khong-gian-3d';
 import type { MacSelectOption } from '@/components/ui/mac-select';
-import { boGhiChuNgoac } from '@/lib/format';
+import { boGhiChuNgoac, dinhDangSo } from '@/lib/format';
 
 export const TIEN_TO_NHOM_KHOA = 'nhom:';
 export const UUID_KHONG_KHOP = '00000000-0000-0000-0000-000000000000';
@@ -38,7 +38,7 @@ export const NHOM_KHOA_NHIEU_TANG: readonly NhomKhoaNhieuTang[] = [
     maNhom: 'PTCKT',
     tenKhoa: 'Phòng Tài chính - Kế toán',
     maDonViThanhPhan: ['QTHU', 'PTCKT'],
-    tuKhoaTim: ['tai chinh ke toan', 'tai chinh', 'ke toan', 'tckt', 'ptckt', 'quay thu', 'thu ngan'],
+    tuKhoaTim: ['tai chinh ke toan', 'tai chinh', 'ke toan', 'tckt', 'ptckt', 'quay thu', 'thu ngan', 'truc dem'],
   },
   {
     maNhom: 'PCSKH',
@@ -139,7 +139,7 @@ export function taoTuyChonLocKhoa(
     options.push({
       value: taoGiaTriNhomKhoa(nhom.maNhom),
       label: nhom.tenKhoa,
-      meta: `${nhanTang} · ${tongMay}`,
+      meta: `${nhanTang} | ${dinhDangSo(tongMay)}`,
       dividerBefore: !coNhomNhieuTang,
     });
     coNhomNhieuTang = true;
@@ -158,7 +158,7 @@ export function taoTuyChonLocKhoa(
     options.push({
       value: k.id,
       label: boGhiChuNgoac(k.tenKhoaPhong),
-      meta: `${nhanTang} · ${k.tongMayTinh}`,
+      meta: `${nhanTang} | ${dinhDangSo(k.tongMayTinh)}`,
       dividerBefore: !daThemVachDonViLe,
     });
     daThemVachDonViLe = true;
@@ -179,7 +179,7 @@ export function taoTuyChonLocTang(khoaPhongList: KhoaPhongNode[]): MacSelectOpti
     ...sorted.map(([thuTu, tongMay]) => ({
       value: String(thuTu),
       label: dinhDangTenTangDayDu(thuTu),
-      meta: `${tongMay}`,
+      meta: dinhDangSo(tongMay),
     })),
   ];
 }

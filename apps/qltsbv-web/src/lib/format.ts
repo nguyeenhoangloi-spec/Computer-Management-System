@@ -1,43 +1,49 @@
 const TIMEZONE = 'Asia/Ho_Chi_Minh';
 
+// Khởi tạo 1 lần ở cấp module để tránh tạo mới Intl.*Format hàng trăm lần mỗi nhịp render bảng / sơ đồ
+const NUMBER_FORMATTER = new Intl.NumberFormat('vi-VN');
+const VND_FORMATTER = new Intl.NumberFormat('vi-VN', {
+  style: 'currency',
+  currency: 'VND',
+  maximumFractionDigits: 0,
+});
+const DATE_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: TIMEZONE,
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
+const DATE_TIME_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: TIMEZONE,
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
 export function dinhDangSo(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-  return new Intl.NumberFormat('vi-VN').format(value);
+  return NUMBER_FORMATTER.format(value);
 }
 
 export function dinhDangTienVnd(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—';
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: 'VND',
-    maximumFractionDigits: 0,
-  }).format(value);
+  return VND_FORMATTER.format(value);
 }
 
 export function dinhDangNgay(iso: string | Date | null | undefined): string {
   if (!iso) return '—';
   const date = iso instanceof Date ? iso : new Date(iso);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('vi-VN', {
-    timeZone: TIMEZONE,
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(date);
+  return DATE_FORMATTER.format(date);
 }
 
 export function dinhDangNgayGio(iso: string | Date | null | undefined): string {
   if (!iso) return '—';
   const date = iso instanceof Date ? iso : new Date(iso);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('vi-VN', {
-    timeZone: TIMEZONE,
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date);
+  return DATE_TIME_FORMATTER.format(date);
 }
 
 /**

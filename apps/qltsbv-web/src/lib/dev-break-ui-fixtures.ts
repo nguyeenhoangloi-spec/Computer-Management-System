@@ -234,7 +234,7 @@ const WORST_DEPTS: KhoaPhongNode[] = [
     tenToaNha: 'Khối A',
     tangId: 'tg-4',
     tenTang: 'Tầng 4',
-    truongKhoa: '👩🏽‍💻 Priya · نور الهدى عبد الرحمن · 王秀英',
+    truongKhoa: '👩🏽‍💻 Priya | نور الهدى عبد الرحمن | 王秀英',
     soDienThoai: null,
     tongTaiSan: 999999,
     tongMayTinh: 100000,
@@ -260,18 +260,13 @@ function makeCurrentUser(mode: Exclude<BreakUiDatasetMode, 'real'>): NguoiDungHi
       vaiTro: [
         {
           id: 'role-1',
-          maVaiTro: 'quan_tri_he_thong',
-          tenVaiTro: 'Quản trị viên Hệ thống Hạ tầng Y tế Toàn diện Cấp Bệnh viện Đại học',
+          maVaiTro: 'root',
+          tenVaiTro: 'Root — Quản trị tối cao Hệ thống Hạ tầng Y tế Toàn diện Cấp Bệnh viện Đại học',
         },
         {
           id: 'role-2',
-          maVaiTro: 'truong_phong_cntt',
-          tenVaiTro: 'Trưởng phòng Công nghệ thông tin',
-        },
-        {
-          id: 'role-3',
-          maVaiTro: 'kiem_toan_vien',
-          tenVaiTro: 'Kiểm toán viên nội bộ & An toàn thông tin',
+          maVaiTro: 'quan_tri_co_ban',
+          tenVaiTro: 'Quản trị cơ bản',
         },
       ],
       quyen: ALL_PERMS,
@@ -298,16 +293,16 @@ function makeCurrentUser(mode: Exclude<BreakUiDatasetMode, 'real'>): NguoiDungHi
 
   return {
     id: 'user-self-1',
-    tenDangNhap: 'quantri.cntt',
-    hoTen: mode === 'one' ? 'An' : 'Nguyễn Minh Quân',
-    email: 'quantri.cntt@example.com',
-    chucDanh: mode === 'empty' ? null : 'Trưởng phòng Công nghệ thông tin',
+    tenDangNhap: 'root',
+    hoTen: mode === 'one' ? 'An' : 'Quản trị tối cao (Root)',
+    email: 'root@qltsbv.test',
+    chucDanh: mode === 'empty' ? null : 'Quản trị tối cao hệ thống',
     mfaDaBat: mode !== 'empty',
     buocDoiMatKhau: false,
     cheDoHienThiKhongCoQuyen: CHE_DO_HIEN_THI_KHONG_CO_QUYEN.HIEN_KHOA,
     phamViDuLieu: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN,
     vaiTro: [
-      { id: 'role-1', maVaiTro: 'quan_tri_he_thong', tenVaiTro: 'Quản trị hệ thống' },
+      { id: 'role-1', maVaiTro: 'root', tenVaiTro: 'Root — Quản trị tối cao' },
     ],
     quyen: ALL_PERMS,
     quyenTuVaiTro: ALL_PERMS,
@@ -1207,14 +1202,14 @@ function makeUsers(mode: Exclude<BreakUiDatasetMode, 'real'>, page = 1, pageSize
   }
 
   const baseRoles = [
-    { id: 'role-1', maVaiTro: 'quan_tri_he_thong', tenVaiTro: 'Quản trị hệ thống' },
+    { id: 'role-1', maVaiTro: 'root', tenVaiTro: 'Root — Quản trị tối cao' },
     {
       id: 'role-2',
       maVaiTro: 'quan_tri_ha_tang',
       tenVaiTro: 'Quản trị viên Hạ tầng Công nghệ thông tin & An toàn Dữ liệu Bệnh viện',
     },
-    { id: 'role-3', maVaiTro: 'ky_thuat_vien', tenVaiTro: 'Kỹ thuật viên' },
-    { id: 'role-4', maVaiTro: 'kiem_toan_vien', tenVaiTro: 'Kiểm toán viên' },
+    { id: 'role-3', maVaiTro: 'quan_tri_co_ban', tenVaiTro: 'Quản trị cơ bản' },
+    { id: 'role-4', maVaiTro: 'vai_tro_tuy_chinh', tenVaiTro: 'Vai trò tùy chỉnh' },
   ];
 
   if (mode === 'one') {
@@ -1310,7 +1305,7 @@ function makeUsers(mode: Exclude<BreakUiDatasetMode, 'real'>, page = 1, pageSize
         tenDangNhap: 'dang.thi.ngoc.han.xss',
         hoTen: 'Đặng Thị Ngọc Hân — <script>alert(1)</script> &amp; **bold**',
         email: 'first.last+billing-notifications@sub.department.region.example.test',
-        chucDanh: 'Benachrichtigungseinstellungen · Điều dưỡng trưởng',
+        chucDanh: 'Benachrichtigungseinstellungen | Điều dưỡng trưởng',
         dangHoatDong: true,
         daKhoa: false,
         mfaDaBat: true,
@@ -1330,7 +1325,7 @@ function makeUsers(mode: Exclude<BreakUiDatasetMode, 'real'>, page = 1, pageSize
       {
         id: 'user-4',
         tenDangNhap: 'priya.montgomery',
-        hoTen: '👩🏽‍💻 Priya · Christopher Alexander Montgomery III · نور الهدى',
+        hoTen: '👩🏽‍💻 Priya | Christopher Alexander Montgomery III | نور الهدى',
         email: 'priya.ops@example.org',
         chucDanh: 'Phụ trách vận hành thiết bị',
         dangHoatDong: true,
@@ -1457,12 +1452,12 @@ function makeRoles(mode: Exclude<BreakUiDatasetMode, 'real'>) {
     return [
       {
         id: 'role-1',
-        maVaiTro: 'quan_tri_he_thong',
-        tenVaiTro: 'Quản trị hệ thống',
-        moTa: 'Toàn quyền quản trị hệ thống.',
+        maVaiTro: 'root',
+        tenVaiTro: 'Root — Quản trị tối cao',
+        moTa: 'Cấp quyền cao nhất hệ thống, sở hữu toàn bộ mọi quyền.',
         laHeThong: true,
         soNguoiDung: 1,
-        quyen: allPermObjs.slice(0, 1),
+        quyen: allPermObjs,
       },
     ];
   }
@@ -1470,9 +1465,9 @@ function makeRoles(mode: Exclude<BreakUiDatasetMode, 'real'>) {
     return [
       {
         id: 'role-1',
-        maVaiTro: 'quan_tri_he_thong',
+        maVaiTro: 'root',
         tenVaiTro:
-          'Quản trị viên Hệ thống Hạ tầng Công nghệ thông tin, Bảo mật Y tế & Thiết bị Chuyên sâu Toàn Bệnh viện',
+          'Root — Quản trị tối cao Hệ thống Hạ tầng Công nghệ thông tin, Bảo mật Y tế & Thiết bị Chuyên sâu Toàn Bệnh viện',
         moTa: 'Mô tả vai trò siêu dài kiểm tra wrap/clamp: <script>alert(1)</script> &amp; bartholomew.fitzgerald@northwind-industries-holdings.example.com — Benachrichtigungseinstellungen — Đặng Thị Ngọc Hân Ầ Ỡ Ặ Ự.',
         laHeThong: true,
         soNguoiDung: 1284,
@@ -1492,21 +1487,21 @@ function makeRoles(mode: Exclude<BreakUiDatasetMode, 'real'>) {
   return [
     {
       id: 'role-1',
-      maVaiTro: 'quan_tri_he_thong',
-      tenVaiTro: 'Quản trị hệ thống',
-      moTa: 'Toàn quyền cấu hình, quản trị tài khoản và phân quyền.',
+      maVaiTro: 'root',
+      tenVaiTro: 'Root — Quản trị tối cao',
+      moTa: 'Cấp quyền cao nhất hệ thống, sở hữu toàn bộ mọi quyền.',
       laHeThong: true,
-      soNguoiDung: 3,
+      soNguoiDung: 1,
       quyen: allPermObjs,
     },
     {
       id: 'role-2',
-      maVaiTro: 'ky_thuat_vien',
-      tenVaiTro: 'Kỹ thuật viên CNTT',
-      moTa: 'Theo dõi, cập nhật máy tính và thiết bị hạ tầng CNTT.',
+      maVaiTro: 'quan_tri_co_ban',
+      tenVaiTro: 'Quản trị cơ bản',
+      moTa: 'Thao tác nghiệp vụ cơ bản về máy tính, tài sản, thiết bị CNTT và khoa phòng.',
       laHeThong: false,
-      soNguoiDung: 8,
-      quyen: allPermObjs.slice(0, 10),
+      soNguoiDung: 4,
+      quyen: allPermObjs.slice(0, 12),
     },
   ];
 }
@@ -1559,7 +1554,7 @@ function makeAuditLogs(
     nguoiThucHienId: 'user-self-1',
     tenNguoiThucHien: 'Nguyễn Minh Quân',
     hanhDong: 'MAY_TINH_CAP_NHAT',
-    doiTuong: 'MayTinh · MT-BV-0001',
+    doiTuong: 'MayTinh | MT-BV-0001',
     doiTuongId: 'mt-1',
     ketQua: KET_QUA_NHAT_KY.THANH_CONG,
     requestId: '9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8d7e6f',
@@ -1627,7 +1622,7 @@ export function resolveBreakUiFixture(path: string, method: string): unknown | u
     return [
       {
         id: 'ph-1',
-        userAgent: 'Chrome 131 · Windows 11',
+        userAgent: 'Chrome 131 | Windows 11',
         diaChiIp: '10.1.0.10',
         ghiNho: true,
         ngayTao: '2026-12-01T01:00:00.000Z',

@@ -1,6 +1,6 @@
 import { LoaiMayTinh } from '@prisma/client';
 
-export type OsLoai = 'WIN11_HOME' | 'WIN11_PRO' | 'WIN10_PRO' | 'LINUX';
+export type OsLoai = 'WIN11_HOME' | 'WIN11_PRO' | 'WIN10_PRO' | 'LINUX' | 'LINUX_MINT';
 
 export interface MayTinhThucTeSeed {
   viTri: string;
@@ -18,6 +18,8 @@ export interface MayTinhThucTeSeed {
 export interface PhongThucTeSeed {
   maSuffix: string;
   tenPhong: string;
+  /** Ghi đè tầng thực tế nếu phòng đặt ở tầng khác tầng chính của khoa/đơn vị (VD: Quầy thu Trực đêm T1 thuộc PTCKT T2) */
+  tang?: number;
   may: MayTinhThucTeSeed[];
 }
 
@@ -47,6 +49,10 @@ export const OS_META: Record<
   },
   LINUX: {
     ten: 'Linux',
+    kichHoatMacDinh: 'Mã nguồn mở',
+  },
+  LINUX_MINT: {
+    ten: 'Linux Mint',
     kichHoatMacDinh: 'Mã nguồn mở',
   },
 };
@@ -153,14 +159,21 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
       },
       {
         maSuffix: 'NGOAI',
-        tenPhong: 'Khu vực ngoài (Tiếp nhận & Chẩn đoán)',
+        tenPhong: 'Khu Chẩn đoán hình ảnh (X-Quang, CT, MRI & eFilm)',
         may: [
-          { viTri: 'Quầy tiếp nhận siêu âm', hostname: 'KCDHA-QTN', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Máy eFilm 1', hostname: 'KHOACDHA-W1', os: 'WIN10_PRO', mainboard: MB_GIGA_H410, cpu: 'Intel Core i5-10400 @ 2.90GHz', ipCoDinh: '10.1.1.15' },
           { viTri: 'Máy eFilm 2', hostname: 'KHOACDHA-W2', os: 'WIN10_PRO', mainboard: MB_H510_A, ipCoDinh: '10.1.1.16' },
+          { viTri: 'Phòng X-Quang & CT', hostname: 'KCDHA-XQ01', os: 'WIN10_PRO', mainboard: MB_H610_E, cpu: 'Intel Core i5-10400 @ 2.90GHz' },
+        ],
+      },
+      {
+        maSuffix: 'SA',
+        tenPhong: 'Khu Siêu âm (Quầy tiếp nhận & Siêu âm 1, 2, 5)',
+        may: [
+          { viTri: 'Quầy tiếp nhận siêu âm', hostname: 'KCDHA-QTN', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Phòng Siêu âm 1', hostname: 'KCDHA-SA01', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Phòng Siêu âm 2', hostname: 'KCDHA-SA02', os: 'WIN11_HOME', mainboard: MB_H510_B },
-          { viTri: 'Phòng X-Quang & CT', hostname: 'KCDHA-XQ01', os: 'WIN10_PRO', mainboard: MB_H610_E, cpu: 'Intel Core i5-10400 @ 2.90GHz' },
+          { viTri: 'Phòng Siêu âm 5', hostname: 'KCDHA-SA05', os: 'WIN11_HOME', mainboard: MB_H510_E },
         ],
       },
     ],
@@ -362,6 +375,14 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
           { viTri: 'Quầy Dược Tầng 1-1', hostname: 'DUOC-Q01', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Quầy Dược Tầng 1-2', hostname: 'DUOC-Q02', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Quầy thu Dược - BHYT', hostname: 'PTCKT-QDUOC', os: 'WIN11_HOME', mainboard: MB_H510_A },
+        ],
+      },
+      {
+        maSuffix: 'TVD',
+        tenPhong: 'P. Tư vấn Dược | Nhà thuốc BV',
+        may: [
+          { viTri: 'P. Tư vấn Dược 1', hostname: 'DUOC-TVD01', os: 'WIN11_HOME', mainboard: MB_H510_E },
+          { viTri: 'P. Tư vấn Dược 2', hostname: 'DUOC-TVD02', os: 'WIN11_HOME', mainboard: MB_H510_E },
         ],
       },
     ],
@@ -628,12 +649,20 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
       },
       {
         maSuffix: 'QT2',
-        tenPhong: 'Quầy thu Tầng 2 & Trực đêm',
+        tenPhong: 'Quầy thu Tầng 2',
         may: [
           { viTri: 'Quầy thu Tầng 2-1', hostname: 'QTT-2-1', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Quầy thu Tầng 2-2', hostname: 'QTT-2-2', os: 'LINUX', mainboard: MB_H510_E },
           { viTri: 'Quầy thu Tầng 2-3', hostname: 'QTT-2-3', os: 'LINUX', mainboard: MB_H510_E },
-          { viTri: 'Quầy thu Trực đêm', hostname: 'QTT-DEM', os: 'LINUX', mainboard: MB_H510_E },
+        ],
+      },
+      {
+        maSuffix: 'DEM',
+        tenPhong: 'Quầy thu Trực đêm',
+        tang: 1,
+        may: [
+          { viTri: 'Quầy thu Trực đêm 1', hostname: 'QTT-DEM1', os: 'WIN11_HOME', mainboard: MB_H510_E },
+          { viTri: 'Quầy thu Trực đêm 2', hostname: 'QTT-DEM2', os: 'WIN11_HOME', mainboard: MB_H510_E },
         ],
       },
     ],
@@ -665,9 +694,9 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
         tenPhong: 'Phòng Quản lý chất lượng',
         may: [
           { viTri: 'Trưởng phòng', hostname: 'PQLCL-TP', os: 'WIN11_HOME', mainboard: MB_B760_E },
-          { viTri: 'Phó phòng', hostname: 'PQLCL-PP', os: 'LINUX', mainboard: MB_H510_E },
-          { viTri: 'Hành chính 1', hostname: 'PQLCL-HC01', os: 'LINUX', mainboard: MB_H510_E },
-          { viTri: 'Hành chính 2', hostname: 'PQLCL-HC02', os: 'LINUX', mainboard: MB_H510_E },
+          { viTri: 'Phó phòng', hostname: 'PQLCL-PP', os: 'LINUX_MINT', mainboard: MB_H510_E },
+          { viTri: 'Hành chính 1', hostname: 'PQLCL-HC01', os: 'LINUX_MINT', mainboard: MB_H510_E },
+          { viTri: 'Hành chính 2', hostname: 'PQLCL-HC02', os: 'LINUX_MINT', mainboard: MB_H510_E },
         ],
       },
     ],
@@ -722,10 +751,16 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
     phong: [
       {
         maSuffix: '01',
-        tenPhong: 'Phòng Điều dưỡng & Loa gọi',
+        tenPhong: 'Phòng Điều dưỡng',
         may: [
           { viTri: 'Trưởng phòng', hostname: 'PDD-TP', os: 'WIN11_HOME', mainboard: MB_H410_VH },
           { viTri: 'Hành chính 1', hostname: 'PDD-PTP', os: 'WIN11_HOME', mainboard: MB_H510_B2, ipCoDinh: '10.1.2.26' },
+        ],
+      },
+      {
+        maSuffix: 'LOA',
+        tenPhong: 'Phòng Loa gọi Khu 2 (Kế Phòng 16)',
+        may: [
           { viTri: 'Máy loa gọi Khu 2', hostname: 'KKB2-QSH', os: 'WIN11_HOME', mainboard: MB_H510_E },
         ],
       },

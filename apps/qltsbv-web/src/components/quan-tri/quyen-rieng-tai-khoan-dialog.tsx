@@ -4,11 +4,12 @@ import {
   CHE_DO_QUYEN_RIENG,
   NHAN_NHOM_QUYEN,
   QUYEN_QUAN_TRI_COT_LOI,
+  laNguoiDungRoot,
   type CheDoQuyenRieng,
   type QuyenRiengItem,
 } from '@qltsbv/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { IconChimNen, KeyRound, Lock, Search } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,8 @@ import {
   DialogHeader,
   DialogScrollEdge,
   DialogTitle,
+  useDialogSessionKey,
+  useDialogValue,
 } from '@/components/ui/dialog';
 import { FormActions, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
@@ -58,16 +61,30 @@ export function QuyenRiengTaiKhoanDialog({
   quyenDinhVi?: string;
   onDong: () => void;
 }) {
-  if (!taiKhoan) return null;
+  const open = Boolean(taiKhoan);
+  const taiKhoanHienThi = useDialogValue(taiKhoan, open);
+  const quyenDinhViHienThi = useDialogValue(quyenDinhVi, open);
+  const sessionKey = useDialogSessionKey(open, `${taiKhoan?.id ?? ''}-${quyenDinhVi ?? ''}`);
+  const khoaDongRef = useRef(false);
+  const xuLyKhoaDong = useCallback((locked: boolean) => {
+    khoaDongRef.current = locked;
+  }, []);
 
   return (
-    <QuyenRiengTaiKhoanDialogNoiDung
-      key={`${taiKhoan.id}-${quyenDinhVi ?? ''}`}
-      taiKhoan={taiKhoan}
-      tatCaQuyen={tatCaQuyen}
-      quyenDinhVi={quyenDinhVi}
-      onDong={onDong}
-    />
+    <Dialog open={open} onOpenChange={(o) => !o && !khoaDongRef.current && onDong()}>
+      <DialogContent className="relative flex max-w-[700px] flex-col overflow-hidden p-0">
+        {taiKhoanHienThi ? (
+          <QuyenRiengTaiKhoanDialogNoiDung
+            key={sessionKey}
+            taiKhoan={taiKhoanHienThi}
+            tatCaQuyen={tatCaQuyen}
+            quyenDinhVi={quyenDinhViHienThi}
+            onKhoaDongChange={xuLyKhoaDong}
+            onDong={onDong}
+          />
+        ) : null}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -75,11 +92,13 @@ function QuyenRiengTaiKhoanDialogNoiDung({
   taiKhoan,
   tatCaQuyen,
   quyenDinhVi,
+  onKhoaDongChange,
   onDong,
 }: {
   taiKhoan: TaiKhoanPhanQuyenTarget;
   tatCaQuyen: QuyenThamChieu[];
   quyenDinhVi?: string;
+  onKhoaDongChange: (locked: boolean) => void;
   onDong: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -148,6 +167,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
   });
 
   const laChinhMinh = nguoiDung?.id === taiKhoan.id;
+  const taiKhoanLaRoot = laNguoiDungRoot(taiKhoan.vaiTro);
   const soCapThem = Object.values(overrideMap).filter(
     (v) => v === CHE_DO_QUYEN_RIENG.CAP_THEM,
   ).length;
@@ -156,6 +176,10 @@ function QuyenRiengTaiKhoanDialogNoiDung({
   ).length;
 
   function datTrangThai(perm: QuyenThamChieu, next: TrangThaiChon) {
+    if (taiKhoanLaRoot) {
+      toast.warning('Tài khoản Root luôn giữ toàn bộ quyền hệ thống, không thể điều chỉnh quyền riêng.');
+      return;
+    }
     if (
       laChinhMinh &&
       next === CHE_DO_QUYEN_RIENG.THU_HOI &&
@@ -175,9 +199,13 @@ function QuyenRiengTaiKhoanDialogNoiDung({
     });
   }
 
+  useEffect(() => {
+    onKhoaDongChange(luuMutation.isPending);
+    return () => onKhoaDongChange(false);
+  }, [luuMutation.isPending, onKhoaDongChange]);
+
   return (
-    <Dialog open={Boolean(taiKhoan)} onOpenChange={(o) => !o && !luuMutation.isPending && onDong()}>
-      <DialogContent className="relative flex max-w-[700px] flex-col overflow-hidden p-0">
+    <>
         <div
           aria-hidden="true"
           className="khong-in pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
@@ -197,20 +225,25 @@ function QuyenRiengTaiKhoanDialogNoiDung({
         </DialogHeader>
 
         <div className="mac-scroll-clean relative z-10 min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[84px] [scroll-padding-bottom:80px] [scroll-padding-top:88px] sm:px-4 sm:pt-[68px]">
+          {taiKhoanLaRoot ? (
+            <div className="rounded-[var(--radius-8)] bg-[var(--primary-soft)] px-3.5 py-2.5 text-xs text-[var(--primary)]">
+              Tài khoản mang vai trò <strong>Root</strong> luôn sở hữu toàn bộ quyền hệ thống và không thể bị thu hồi quyền.
+            </div>
+          ) : null}
+
           {quyenDinhVi ? (
             <div className="rounded-[var(--radius-8)] bg-[var(--primary-soft)] px-3.5 py-2.5 text-xs text-[var(--primary)]">
-              Đang định vị quyền theo yêu cầu gửi Admin:{' '}
-              <strong className="font-mono">{quyenDinhVi}</strong> — hãy chọn{' '}
-              <strong>+ Cấp thêm</strong> để mở ngay cho tài khoản này.
+              Đang định vị quyền:{' '}
+              <strong className="font-mono">{quyenDinhVi}</strong>
             </div>
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="relative min-w-[200px] flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-primary)]" />
               <Input
                 className="pl-9"
-                placeholder="Tìm mã quyền hoặc tên chức năng..."
+                placeholder="Tìm tên quyền hoặc chức năng..."
                 value={timKiem}
                 onChange={(e) => setTimKiem(e.target.value)}
               />
@@ -230,14 +263,15 @@ function QuyenRiengTaiKhoanDialogNoiDung({
               const coTuVaiTro = rolePermSet.has(p.maQuyen);
               const override = overrideMap[p.id];
               const trangThai: TrangThaiChon = override ?? 'MAC_DINH';
-              const hieuLuc =
-                trangThai === CHE_DO_QUYEN_RIENG.CAP_THEM
+              const hieuLuc = taiKhoanLaRoot
+                ? true
+                : trangThai === CHE_DO_QUYEN_RIENG.CAP_THEM
                   ? true
                   : trangThai === CHE_DO_QUYEN_RIENG.THU_HOI
                     ? false
                     : coTuVaiTro;
               const laDinhVi = Boolean(quyenDinhVi && p.maQuyen === quyenDinhVi);
-              const baoVeTuThuHoi = laChinhMinh && TAP_QUYEN_COT_LOI.has(p.maQuyen);
+              const baoVeTuThuHoi = taiKhoanLaRoot || (laChinhMinh && TAP_QUYEN_COT_LOI.has(p.maQuyen));
 
               return (
                 <div
@@ -248,55 +282,51 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                   className={cn(
                     'flex flex-col justify-between gap-2 rounded-[var(--radius-8)] px-3.5 py-2.5 sm:flex-row sm:items-center',
                     laDinhVi
-                      ? 'bg-[var(--primary-soft)] shadow-[inset_0_0_0_1.5px_var(--primary)]'
+                      ? 'bg-[var(--primary-soft)] shadow-[var(--shadow-selection-soft)]'
                       : 'bg-[var(--bg-inset)]',
                   )}
                 >
-                  <div className="min-w-0 space-y-0.5">
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                        {p.maQuyen}
+                      <span className="text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                        {p.tenQuyen}
                       </span>
                       <span
                         className={cn(
                           'rounded-full px-2 py-0.5 text-xs font-medium',
                           hieuLuc
                             ? 'bg-[var(--success-soft)] text-[var(--success)]'
-                            : 'bg-[var(--bg-subtle)] text-[var(--text-muted)]',
+                            : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]',
                         )}
                       >
                         {hieuLuc ? 'Đang bật' : 'Đang ẩn/chặn'}
                       </span>
-                      <span className="text-xs text-[var(--text-muted)]">
-                        ({coTuVaiTro ? 'Có sẵn ở vai trò' : 'Vai trò chưa có'})
-                      </span>
                     </div>
-                    <p className="text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                      {p.tenQuyen}
-                    </p>
                   </div>
 
                   <div className="inline-flex max-w-full flex-wrap shrink-0 items-center rounded-full bg-[var(--bg-subtle)] p-0.5 text-xs">
                     <button
                       type="button"
+                      disabled={taiKhoanLaRoot}
                       onClick={() => datTrangThai(p, 'MAC_DINH')}
                       className={cn(
-                        'rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer',
+                        'rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100',
                         trangThai === 'MAC_DINH'
                           ? 'bg-[var(--bg-canvas)] text-[var(--text-primary)] shadow-[var(--shadow-track-thumb)] dark:bg-[var(--apple-gray-4)]'
-                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                          : 'text-[var(--text-primary)]',
                       )}
                     >
                       Theo vai trò
                     </button>
                     <button
                       type="button"
+                      disabled={taiKhoanLaRoot}
                       onClick={() => datTrangThai(p, CHE_DO_QUYEN_RIENG.CAP_THEM)}
                       className={cn(
-                        'rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer',
+                        'rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100',
                         trangThai === CHE_DO_QUYEN_RIENG.CAP_THEM
                           ? 'bg-[var(--success)] text-white shadow-[var(--shadow-subtle)]'
-                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                          : 'text-[var(--text-primary)]',
                       )}
                     >
                       + Cấp thêm
@@ -309,7 +339,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                         'inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100',
                         trangThai === CHE_DO_QUYEN_RIENG.THU_HOI
                           ? 'bg-[var(--error)] text-white shadow-[var(--shadow-subtle)]'
-                          : 'text-[var(--text-secondary)] hover:text-[var(--error)]',
+                          : 'text-[var(--text-primary)] hover:text-[var(--error)]',
                       )}
                     >
                       {baoVeTuThuHoi ? <Lock className="h-3 w-3" /> : null}− Thu hồi
@@ -323,11 +353,11 @@ function QuyenRiengTaiKhoanDialogNoiDung({
           <FormSection className="grid grid-cols-1 gap-3 space-y-0 sm:grid-cols-2 sm:items-center">
             <Input
               aria-label="Lý do điều chỉnh quyền riêng"
-              placeholder="Lý do cấp thêm / thu hồi (ghi vào nhật ký)..."
+              placeholder="Nhập lý do cấp thêm hoặc thu hồi quyền"
               value={lyDoChung}
               onChange={(e) => setLyDoChung(e.target.value)}
             />
-            <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
+            <label className="flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
               <Checkbox
                 checked={thuHoiPhien}
                 onCheckedChange={(v) => setThuHoiPhien(Boolean(v))}
@@ -351,15 +381,15 @@ function QuyenRiengTaiKhoanDialogNoiDung({
             </Button>
             <Button
               type="button"
+              disabled={taiKhoanLaRoot}
               dangTai={luuMutation.isPending}
               onClick={() => luuMutation.mutate()}
-              className="min-w-[136px] font-semibold shadow-[var(--shadow-glass)]"
+              className="min-w-[136px] font-semibold"
             >
               Lưu phân quyền riêng
             </Button>
           </FormActions>
         </div>
-      </DialogContent>
-    </Dialog>
+    </>
   );
 }

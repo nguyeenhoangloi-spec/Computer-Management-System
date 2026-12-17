@@ -21,7 +21,7 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
   interactiveWidget: 'resizes-content',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f5f5f7' },
+    { media: '(prefers-color-scheme: light)', color: '#e6e6e6' },
     { media: '(prefers-color-scheme: dark)', color: '#181818' },
   ],
 };
@@ -32,14 +32,20 @@ export const metadata: Metadata = {
     'Hệ thống Quản lý Tài sản và Hạ tầng CNTT Bệnh viện — Quản trị tập trung thiết bị, cấu hình và vòng đời tài sản.',
 };
 
+const UI_LEVEL_INIT_SCRIPT = `(function(){try{var v=localStorage.getItem('qltsbv-ui-level-v1');if(v!=='0'&&v!=='1'&&v!=='2'){if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){v='0';}else if(window.matchMedia&&window.matchMedia('(prefers-reduced-transparency: reduce)').matches){v='1';}else{v='2';}}document.documentElement.dataset.uiLevel=v;}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="vi"
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={roboto.variable}
     >
-      <body className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: UI_LEVEL_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-svh bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased">
         <NextIntlClientProvider locale="vi" messages={messages} timeZone="Asia/Ho_Chi_Minh">
           <Providers>{children}</Providers>
         </NextIntlClientProvider>

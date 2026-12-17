@@ -9,6 +9,7 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { PermissionsGuard } from './common/guards/permissions.guard';
 import { RequestIdInterceptor } from './common/interceptors/request-id.interceptor';
 import { CsrfMiddleware } from './common/middleware/csrf.middleware';
+import { RequestContextMiddleware } from './common/middleware/request-context.middleware';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { CauHinhModule } from './modules/cau-hinh/cau-hinh.module';
 import { HealthModule } from './modules/health/health.module';
@@ -73,6 +74,6 @@ import { XacThucModule } from './modules/xac-thuc/xac-thuc.module';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(CsrfMiddleware).forRoutes('*');
+    consumer.apply(RequestContextMiddleware, CsrfMiddleware).forRoutes('*');
   }
 }
