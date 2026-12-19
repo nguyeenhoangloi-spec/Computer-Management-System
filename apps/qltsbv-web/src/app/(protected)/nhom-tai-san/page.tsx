@@ -13,7 +13,7 @@ import {
   ServerStack,
   type MacIconProps,
 } from '@/components/icons/qltsbv-icons';
-import { useState, type ComponentType } from 'react';
+import { useState, type ComponentType, type CSSProperties } from 'react';
 import { toast } from 'sonner';
 import { BaoVeTrang, ChucNangTheoQuyen } from '@/components/phan-quyen/bao-ve-quyen';
 import { Button } from '@/components/ui/button';
@@ -102,7 +102,18 @@ function NhomTaiSanNoiDung() {
       />
 
       {query.isLoading ? (
-        <Skeleton className="h-48 w-full" />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div key={idx} className="mac-card space-y-2.5 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-4 w-16" />
+              </div>
+              <Skeleton className="h-4 w-2/3" />
+              <Skeleton className="h-3.5 w-full" />
+            </div>
+          ))}
+        </div>
       ) : query.isError ? (
         <ErrorState thongDiep="Không thể tải nhóm tài sản." onThuLai={() => void query.refetch()} />
       ) : (query.data ?? []).length === 0 ? (
@@ -124,12 +135,13 @@ function NhomTaiSanNoiDung() {
         />
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {(query.data ?? []).map((g) => {
+          {(query.data ?? []).map((g, idx) => {
             const GroupIcon = layIconNhomTaiSan(g);
             return (
               <div
                 key={g.id}
-                className="mac-card relative min-w-0 overflow-hidden p-4 space-y-2"
+                style={{ '--stagger-i': idx } as CSSProperties}
+                className="mac-card mac-stagger-item relative min-w-0 overflow-hidden p-4 space-y-2"
               >
                 <IconChimNen
                   tone="emerald"
@@ -194,8 +206,8 @@ function NhomTaiSanNoiDung() {
                     maxLength={32}
                     value={maNhom}
                     onChange={(e) => setMaNhom(e.target.value)}
-                    placeholder="Ví dụ: BO_LUU_DIEN"
-                    className="font-mono"
+                    placeholder="Chữ hoa, gạch dưới"
+                    className="font-mono placeholder:font-sans"
                   />
                 </FormField>
                 <FormField nhan="Tên nhóm" htmlFor="nts-ten" batBuoc>
@@ -205,7 +217,7 @@ function NhomTaiSanNoiDung() {
                     maxLength={120}
                     value={tenNhom}
                     onChange={(e) => setTenNhom(e.target.value)}
-                    placeholder="Ví dụ: Bộ lưu điện (UPS)"
+                    placeholder="Tên gọi hiển thị"
                   />
                 </FormField>
                 <FormField nhan="Mô tả" htmlFor="nts-mota">
@@ -214,7 +226,7 @@ function NhomTaiSanNoiDung() {
                     maxLength={300}
                     value={moTa}
                     onChange={(e) => setMoTa(e.target.value)}
-                    placeholder="Nhập mô tả ngắn gọn về nhóm tài sản"
+                    placeholder="Ghi chú ngắn gọn"
                   />
                 </FormField>
               </FormSection>

@@ -18,6 +18,13 @@ export interface FloatingPopupProps extends React.HTMLAttributes<HTMLDivElement>
  * Bề mặt khung nổi dùng chung cho gợi ý tìm kiếm, chú giải biểu đồ và thanh gợi ý phím tắt
  * — đồng bộ 100% token nền (--glass-popover), bo góc (--radius-popover), bóng đổ (--shadow-popover).
  */
+const FLOATING_ORIGIN_CLASSES = {
+  top: 'origin-bottom',
+  bottom: 'origin-top',
+  left: 'origin-right',
+  right: 'origin-left',
+} as const;
+
 export const FloatingPopup = React.forwardRef<HTMLDivElement, FloatingPopupProps>(
   ({ className, animated = false, side = 'bottom', radius = 'popover', ...props }, ref) => (
     <div
@@ -27,6 +34,7 @@ export const FloatingPopup = React.forwardRef<HTMLDivElement, FloatingPopupProps
       className={cn(
         'mac-glass-popup text-[var(--text-primary)]',
         animated && 'mac-select-popover',
+        animated && FLOATING_ORIGIN_CLASSES[side],
         FLOATING_RADIUS_CLASSES[radius],
         className,
       )}

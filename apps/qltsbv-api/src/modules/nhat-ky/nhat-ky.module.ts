@@ -4,7 +4,10 @@ import { Prisma } from '@prisma/client';
 import { MA_QUYEN } from '@qltsbv/types';
 import { RequirePermissions } from '../../common/decorators/auth.decorators';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import { chuanHoaPhanTrang } from '../../common/utils/query-sanitizer.util';
+import {
+  chuanHoaChuoiQuery,
+  chuanHoaPhanTrang,
+} from '../../common/utils/query-sanitizer.util';
 
 @Injectable()
 export class NhatKyService {
@@ -22,10 +25,11 @@ export class NhatKyService {
       25,
       100,
     );
-    const timKiem = query.timKiem?.trim();
+    const timKiem = chuanHoaChuoiQuery(query.timKiem, 'timKiem', 200);
+    const doiTuong = chuanHoaChuoiQuery(query.doiTuong, 'doiTuong', 80);
 
     const where: Prisma.NhatKyHoatDongWhereInput = {
-      ...(query.doiTuong ? { doiTuong: query.doiTuong } : {}),
+      ...(doiTuong ? { doiTuong } : {}),
       ...(timKiem
         ? {
             OR: [

@@ -59,7 +59,7 @@ export interface MacViewStackProps<T> {
   open?: boolean;
   /** Dùng độ lùi parallax trang rộng (--motion-page-parallax) thay vì ngăn kéo nhỏ (--motion-panel-parallax) */
   pageParallax?: boolean;
-  /** Lớp nền đặc của tấm trượt trên cùng (mặc định mac-drawer-sheet; trang rộng dùng bg-[var(--bg-canvas)]) */
+  /** Lớp nền lớp trượt đè của MacViewStack (mặc định mac-drawer-sheet-slide tránh lặp blur trong ngăn kéo kính; trang rộng dùng bg-[var(--bg-canvas)]) */
   surfaceClassName?: string;
   /** Bóng tách lớp cho chuyển cảnh đẩy/lùi ngang */
   topSheetShadowClassName?: string;
@@ -92,7 +92,7 @@ export function MacViewStack<T>({
   snapshotSignature,
   open = true,
   pageParallax = false,
-  surfaceClassName = 'mac-drawer-sheet',
+  surfaceClassName = 'mac-drawer-sheet-slide',
   topSheetShadowClassName = 'shadow-[var(--shadow-push-edge)]',
   className,
   layerClassName,

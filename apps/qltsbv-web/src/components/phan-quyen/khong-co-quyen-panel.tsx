@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Check, Copy, IconChimNen, ShieldAlert } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,14 @@ export function KhongCoQuyenPanel({
   const router = useRouter();
   const { nguoiDung } = useNguoiDungHienTai();
   const [daSaoChep, setDaSaoChep] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    },
+    [],
+  );
 
   const laPhamVi = thongTin.loaiTuChoi === 'PHAM_VI_DU_LIEU';
   const tomTat = taoThanhPhanThongBaoNgan(thongTin);
@@ -39,7 +47,11 @@ export function KhongCoQuyenPanel({
       await navigator.clipboard.writeText(noiDung);
       setDaSaoChep(true);
       toast.success('Đã sao chép thông báo và đường dẫn gửi Quản trị viên.');
-      setTimeout(() => setDaSaoChep(false), 2400);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => {
+        setDaSaoChep(false);
+        copyTimerRef.current = null;
+      }, 2400);
     } catch {
       toast.error(
         'Trình duyệt không hỗ trợ sao chép tự động. Vui lòng chụp màn hình thông báo này gửi Quản trị viên.',
@@ -113,15 +125,15 @@ export function KhongCoQuyenPanel({
                 <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
                   <Copy
                     className={cn(
-                      'h-4 w-4 transition-[opacity,transform,filter] duration-150 ease-[var(--ease-out)] motion-reduce:transition-opacity',
-                      daSaoChep ? 'scale-75 opacity-0 blur-[2px]' : 'scale-100 opacity-100 blur-0',
+                      'h-4 w-4 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
+                      daSaoChep ? 'scale-95 opacity-0' : 'scale-100 opacity-100',
                     )}
                     aria-hidden="true"
                   />
                   <Check
                     className={cn(
-                      'h-4 w-4 text-[var(--text-primary)] transition-[opacity,transform,filter] duration-150 ease-[var(--ease-out)] motion-reduce:transition-opacity',
-                      daSaoChep ? 'scale-100 opacity-100 blur-0' : 'scale-75 opacity-0 blur-[2px]',
+                      'h-4 w-4 text-[var(--text-primary)] transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
+                      daSaoChep ? 'scale-100 opacity-100' : 'scale-95 opacity-0',
                     )}
                     aria-hidden="true"
                   />
@@ -133,7 +145,7 @@ export function KhongCoQuyenPanel({
             </TooltipContent>
           </Tooltip>
           <Button type="button" variant="primary" size="sm" onClick={xuLyDongY}>
-            Đồng ý
+            {cheDo === 'hop-thoai' ? 'Đóng' : 'Quay lại'}
           </Button>
         </div>
       </div>

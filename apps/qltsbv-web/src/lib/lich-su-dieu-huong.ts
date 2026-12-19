@@ -135,12 +135,9 @@ export function ghiNhanDieuHuong(pathname: string, search: string) {
     return;
   }
 
-  // Người dùng bấm nút Back trình duyệt -> lùi ngăn xếp tương ứng
+  // Người dùng bấm nút Back trình duyệt -> lùi ngăn xếp tương ứng (hướng 'back' đã được popstate / nút Lùi gắn đồng bộ trước khi vẽ)
   const prev = stack[stack.length - 2];
   if (prev && prev.url === url) {
-    if (top && prev.pathname !== top.pathname) {
-      danhDauHuongDieuHuong('back');
-    }
     stack.pop();
     luuNganXep(stack);
     thongBaoThayDoi();

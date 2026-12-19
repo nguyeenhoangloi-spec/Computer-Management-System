@@ -19,14 +19,16 @@ const buttonVariants = cva(
           'bg-[var(--bg-control)] text-[var(--text-primary)] shadow-[var(--shadow-control)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]',
         ghost:
           'text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
+        'destructive-ghost':
+          'text-[var(--error)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] active:bg-[color-mix(in_srgb,var(--error)_18%,transparent)] focus-visible:outline-[var(--error)]',
         destructive:
           'bg-[var(--error-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-solid-hover)]',
       },
       size: {
-        default: 'min-h-[44px] md:min-h-[36px] px-4 py-2',
-        sm: 'min-h-[40px] md:min-h-[34px] px-3.5 text-xs',
-        lg: 'min-h-[44px] px-5 text-sm',
-        icon: 'min-h-[44px] min-w-[44px] md:min-h-[36px] md:min-w-[36px] p-2',
+        default: 'min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-toolbar)] px-4 py-2',
+        sm: 'min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-toolbar)] px-3.5 text-[13px]',
+        lg: 'min-h-[var(--control-h-touch)] px-5 text-sm',
+        icon: 'min-h-[var(--control-h-touch)] min-w-[var(--control-h-touch)] md:min-h-[var(--control-h-toolbar)] md:min-w-[var(--control-h-toolbar)] p-2',
       },
     },
     defaultVariants: {
@@ -85,7 +87,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 inline-flex items-center justify-center"
               >
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
               </span>
             ) : null}
           </>

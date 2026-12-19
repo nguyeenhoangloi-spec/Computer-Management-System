@@ -26,6 +26,12 @@ import {
   type NguoiDungXacThuc,
 } from '../../common/decorators/auth.decorators';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
+import { chuanHoaSoNguyenTuyChon } from '../../common/utils/query-sanitizer.util';
+import {
+  CSV_MIME_TYPE,
+  EXCEL_MIME_TYPE,
+  taoContentDisposition,
+} from '../../common/utils/spreadsheet.util';
 import { ThietBiCnttService } from './thiet-bi-cntt.service';
 
 @ApiTags('Thiết bị CNTT')
@@ -50,33 +56,53 @@ export class ThietBiCnttController {
   }
 
   @RequirePermissions(MA_QUYEN.THIET_BI_CNTT_QUAN_LY)
+  @Get('mau-nhap')
+  async taiMauNhap(@Res() res: Response) {
+    const buffer = await this.service.taoFileMauNhap();
+    res.setHeader('Content-Type', EXCEL_MIME_TYPE);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader(
+      'Content-Disposition',
+      taoContentDisposition('mau-nhap-thiet-bi-cntt-qltsbv.xlsx'),
+    );
+    res.send(buffer);
+  }
+
+  @RequirePermissions(MA_QUYEN.THIET_BI_CNTT_QUAN_LY)
   @Get('xuat-phieu')
   async xuatPhieu(
-    @Query('dinhDang') dinhDang: string | undefined,
+    @Query('dinhDang') dinhDangRaw: string | undefined,
     @Query('thang') thangRaw: string | undefined,
     @Query('nam') namRaw: string | undefined,
     @CurrentUser() actor: NguoiDungXacThuc,
     @Req() req: Request & { requestId?: string },
     @Res() res: Response,
   ) {
-    const format = dinhDang === 'csv' ? 'csv' : 'xlsx';
-    const thang = thangRaw ? Number(thangRaw) : undefined;
-    const nam = namRaw ? Number(namRaw) : undefined;
+    const dinhDangNorm = (dinhDangRaw ?? 'xlsx').trim().toLowerCase();
+    if (dinhDangNorm !== 'xlsx' && dinhDangNorm !== 'csv') {
+      throw new BadRequestException({
+        maLoi: 'DU_LIEU_KHONG_HOP_LE',
+        thongDiep: 'Định dạng xuất phiếu chỉ hỗ trợ "xlsx" hoặc "csv".',
+      });
+    }
+    const format: 'xlsx' | 'csv' = dinhDangNorm;
+    const thang =
+      thangRaw !== undefined && thangRaw.trim() !== ''
+        ? chuanHoaSoNguyenTuyChon(Number(thangRaw), 'thang', 1, 12)
+        : undefined;
+    const nam =
+      namRaw !== undefined && namRaw.trim() !== ''
+        ? chuanHoaSoNguyenTuyChon(Number(namRaw), 'nam', 2020, 2100)
+        : undefined;
 
     const { buffer, filename } = await this.service.xuatPhieu(format, thang, nam, actor, {
       ip: req.ip ?? null,
       requestId: req.requestId ?? null,
     });
 
-    if (format === 'csv') {
-      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    } else {
-      res.setHeader(
-        'Content-Type',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      );
-    }
-    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Type', format === 'csv' ? CSV_MIME_TYPE : EXCEL_MIME_TYPE);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Disposition', taoContentDisposition(filename));
     res.send(buffer);
   }
 
@@ -89,8 +115,10 @@ export class ThietBiCnttController {
     @CurrentUser() actor: NguoiDungXacThuc,
     @Req() req: Request & { requestId?: string },
   ) {
-    if (!file) {
-      throw new BadRequestException('Vui lòng chọn tệp Excel (.xlsx) hoặc CSV (.csv).');
+    if (!file || !file.buffer || file.buffer.length === 0) {
+      throw new BadRequestException(
+        'Vui lòng chọn tệp Excel (.xlsx) hoặc CSV (.csv) có dữ liệu để nhập.',
+      );
     }
     const lower = file.originalname.toLowerCase();
     if (!lower.endsWith('.xlsx') && !lower.endsWith('.csv')) {

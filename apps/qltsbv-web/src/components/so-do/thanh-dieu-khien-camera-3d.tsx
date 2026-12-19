@@ -180,7 +180,7 @@ export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
                         aria-pressed={active}
                         onClick={() => onDatPreset(preset.giaTri)}
                         className={cn(
-                          'mac-btn-glass-press flex min-h-[36px] items-center justify-between gap-1.5 rounded-[var(--radius-6)] px-3 py-1.5 text-left text-xs transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                          'mac-btn-glass-press flex min-h-[44px] md:min-h-[36px] items-center justify-between gap-1.5 rounded-[var(--radius-6)] px-3 py-1.5 text-left text-xs transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                           active
                             ? 'bg-[var(--primary-soft)] font-semibold text-[var(--primary)]'
                             : 'bg-[var(--bg-control)] font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]',
@@ -216,7 +216,7 @@ export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
                     type="button"
                     title="Xoay trái 45° (←)"
                     onClick={() => onXoayNhanh(-45)}
-                    className="mac-btn-glass-press inline-flex h-8 items-center justify-center gap-1 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-2 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+                    className="mac-btn-glass-press inline-flex h-11 md:h-8 items-center justify-center gap-1 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-2 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
                   >
                     <svg
                       width="13"
@@ -238,7 +238,7 @@ export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
                     type="button"
                     title="Xoay phải 45° (→)"
                     onClick={() => onXoayNhanh(45)}
-                    className="mac-btn-glass-press inline-flex h-8 items-center justify-center gap-1 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-2 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+                    className="mac-btn-glass-press inline-flex h-11 md:h-8 items-center justify-center gap-1 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-2 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
                   >
                     <svg
                       width="13"
@@ -260,7 +260,7 @@ export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
                     type="button"
                     title="Đặt lại góc nhìn (R)"
                     onClick={onDatLaiGocNhin}
-                    className="mac-btn-glass-press inline-flex h-8 items-center justify-center gap-1 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-2 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+                    className="mac-btn-glass-press inline-flex h-11 md:h-8 items-center justify-center gap-1 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-2 text-xs font-medium text-[var(--text-primary)] transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
                   >
                     <LocateFixed className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>Đặt lại</span>
@@ -326,7 +326,7 @@ export const ThanhDieuKhienCamera3D = memo(function ThanhDieuKhienCamera3D({
     <div
       data-bv3d-hud="true"
       className={cn(
-        'mac-hud-shift pointer-events-none absolute bottom-3 right-3 z-20 flex items-center gap-1.5 transition-transform duration-[var(--duration-drawer)] motion-reduce:transition-none sm:bottom-3.5 sm:right-3.5',
+        'mac-hud-shift pointer-events-none absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] z-20 flex items-center gap-1.5 transition-transform duration-[var(--duration-drawer)] motion-reduce:transition-none sm:bottom-3.5 sm:right-3.5',
         hienThanhPhai
           ? 'ease-[var(--ease-telegram-sidebar)] xl:-translate-x-[308px]'
           : 'ease-[var(--ease-telegram-out)]',
@@ -374,7 +374,7 @@ export const ThanhDieuKhienCamera3D = memo(function ThanhDieuKhienCamera3D({
           aria-label="Đặt tỷ lệ thu phóng về 100%"
           title="Đưa tỷ lệ về 100%"
           onClick={onZoomReset}
-          className="inline-flex h-7 min-w-[42px] items-center justify-center whitespace-nowrap rounded-full px-1 text-xs font-medium tabular-nums tracking-tight text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+          className="inline-flex h-7 min-w-[42px] items-center justify-center whitespace-nowrap rounded-full px-1 text-xs font-medium tabular-nums tracking-tight text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.96] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
         >
           <span ref={zoomLabelRef}>100%</span>
         </button>

@@ -10,10 +10,11 @@ import {
 } from '@/components/icons/qltsbv-icons';
 import { Kbd } from '@/components/ui/kbd';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { danhDauHuongDieuHuong } from '@/lib/lich-su-dieu-huong';
 import { cn } from '@/lib/utils';
 
 export type NavIconDirection = 'lui' | 'tien' | 'len' | 'xuong';
-export type NavIconVariant = 'surface' | 'subtle' | 'primary';
+export type NavIconVariant = 'surface' | 'subtle' | 'primary' | 'ghost';
 export type NavIconSize = 'sm' | 'md';
 
 export interface NavIconButtonProps {
@@ -62,6 +63,7 @@ export function NavIconButton({
   href,
   onClick,
   disabled = false,
+  variant = 'subtle',
   size = 'md',
   tooltipSide = 'top',
   className,
@@ -71,6 +73,7 @@ export function NavIconButton({
 
   const sharedClassName = cn(
     'mac-nav-icon group relative inline-flex shrink-0 items-center justify-center rounded-full select-none',
+    variant === 'ghost' && 'mac-nav-icon-ghost',
     sizeSpec.button,
     disabled ? 'pointer-events-none opacity-35' : 'cursor-pointer',
     className,
@@ -85,7 +88,15 @@ export function NavIconButton({
   );
 
   const control = href ? (
-    <Link href={href} aria-label={nhan} className={sharedClassName}>
+    <Link
+      href={href}
+      aria-label={nhan}
+      onClick={() => {
+        if (huong === 'lui') danhDauHuongDieuHuong('back');
+        else if (huong === 'tien') danhDauHuongDieuHuong('forward');
+      }}
+      className={sharedClassName}
+    >
       {iconNode}
     </Link>
   ) : (

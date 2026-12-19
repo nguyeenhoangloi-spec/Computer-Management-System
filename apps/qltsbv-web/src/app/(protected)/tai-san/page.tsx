@@ -2,13 +2,14 @@
 
 import {
   MA_QUYEN,
-  NHAN_TRANG_THAI_TAI_SAN,
+  type KhoaPhongNode,
   type PaginatedResponse,
   type TrangThaiTaiSan,
 } from '@qltsbv/types';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Boxes, Eye, Lock } from '@/components/icons/qltsbv-icons';
-import { useState } from 'react';
+import { useCallback, useMemo, useState, type MouseEvent } from 'react';
+import { MayTinhChiTietDialog } from '@/components/may-tinh/may-tinh-chi-tiet-dialog';
 import { BaoVeTrang, ChucNangTheoQuyen } from '@/components/phan-quyen/bao-ve-quyen';
 import {
   DataTable,
@@ -27,8 +28,19 @@ import { MacSelect } from '@/components/ui/mac-select';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { TableActionIconButton } from '@/components/ui/table-action-button';
+import {
+  TableClearFilterButton,
+  TableFilterButton,
+  TableFilterField,
+  TableToolbar,
+  type TableFilterChip,
+} from '@/components/ui/table-toolbar';
+import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { ApiClientError, goiApi } from '@/lib/api-client';
+import { TUY_CHON_LOC_TRANG_THAI_TAI_SAN } from '@/lib/bo-loc-tai-san';
 import { boGhiChuNgoac, dinhDangNgay } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { useGiaoDienStore } from '@/stores/giao-dien.store';
 
 interface TaiSanRow {
   id: string;
@@ -44,13 +56,82 @@ interface TaiSanRow {
 }
 
 function TatCaTaiSanNoiDung() {
+  const { coQuyen } = useNguoiDungHienTai();
+  const coQuyenXemKhoa = coQuyen(MA_QUYEN.KHOA_PHONG_XEM);
+  const bangTruotPhai = useGiaoDienStore((s) => s.bangTruotPhai);
   const [trang, setTrang] = useState(1);
   const [timKiem, setTimKiem] = useState('');
+  const [khoaPhongId, setKhoaPhongId] = useState('');
   const [trangThai, setTrangThai] = useState('');
+  const [moLocMobile, setMoLocMobile] = useState(false);
+  const [mayXemChiTietId, setMayXemChiTietId] = useState<string | null>(null);
+
+  const khoaPhongQuery = useQuery<KhoaPhongNode[]>({
+    queryKey: ['khoa-phong', 'list'],
+    queryFn: () => goiApi<KhoaPhongNode[]>('/khoa-phong'),
+    enabled: coQuyenXemKhoa,
+  });
+
+  const tuyChonKhoa = useMemo(() => {
+    const danhSachKhoa = (khoaPhongQuery.data ?? [])
+      .map((kp) => ({
+        value: kp.id,
+        label: boGhiChuNgoac(kp.tenKhoaPhong),
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'vi'));
+    return [{ value: '', label: 'Tất cả khoa phòng' }, ...danhSachKhoa];
+  }, [khoaPhongQuery.data]);
+
+  const xuLyMoChiTietMay = useCallback(
+    (e: MouseEvent, id: string) => {
+      if (!bangTruotPhai) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      setMayXemChiTietId(id);
+    },
+    [bangTruotPhai],
+  );
 
   const params = new URLSearchParams({ trang: String(trang), kichThuocTrang: '25' });
   if (timKiem.trim()) params.set('timKiem', timKiem.trim());
+  if (khoaPhongId) params.set('khoaPhongId', khoaPhongId);
   if (trangThai) params.set('trangThai', trangThai);
+
+  const dangLoc = Boolean(khoaPhongId || trangThai);
+  const soBoLocMobile = [coQuyenXemKhoa ? khoaPhongId : '', trangThai].filter(Boolean).length;
+  const datLaiChiBoLoc = () => {
+    setKhoaPhongId('');
+    setTrangThai('');
+    setTrang(1);
+  };
+  const chipBoLoc: TableFilterChip[] = [];
+  if (coQuyenXemKhoa && khoaPhongId) {
+    const tenKhoa = tuyChonKhoa.find((o) => o.value === khoaPhongId)?.label ?? khoaPhongId;
+    chipBoLoc.push({
+      id: 'khoa-phong',
+      nhan: 'Khoa',
+      giaTri: tenKhoa,
+      mobileOnly: true,
+      onRemove: () => {
+        setKhoaPhongId('');
+        setTrang(1);
+      },
+    });
+  }
+  if (trangThai) {
+    const tenTrangThai =
+      TUY_CHON_LOC_TRANG_THAI_TAI_SAN.find((o) => o.value === trangThai)?.label ?? trangThai;
+    chipBoLoc.push({
+      id: 'trang-thai',
+      nhan: 'Tình trạng',
+      giaTri: tenTrangThai,
+      mobileOnly: true,
+      onRemove: () => {
+        setTrangThai('');
+        setTrang(1);
+      },
+    });
+  }
 
   const query = useQuery<PaginatedResponse<TaiSanRow>>({
     queryKey: ['tai-san', 'list', params.toString()],
@@ -59,51 +140,132 @@ function TatCaTaiSanNoiDung() {
   });
 
   return (
-    <div className="flex flex-col gap-3.5 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]">
-      <PageHeader
-        title="Tài sản"
-        actionsClassName="w-full sm:w-auto"
-        actions={
-          <div className="flex w-full items-center gap-2 sm:w-auto">
-            <MacSearchInput
-              value={timKiem}
-              onValueChange={(nextVal) => {
-                setTimKiem(nextVal);
-                setTrang(1);
-              }}
-              onClear={() => {
-                setTimKiem('');
-                setTrang(1);
-              }}
-              className="min-w-0 flex-1 sm:order-2 sm:flex-none sm:w-[280px]"
-              placeholder="Tìm mã tài sản, tên, serial..."
-              aria-label="Tìm kiếm tài sản"
-            />
-            <MacSelect
-              size="sm"
-              align="end"
-              ariaLabel="Lọc trạng thái tài sản"
-              value={trangThai}
-              onChange={(val) => {
-                setTrangThai(val);
-                setTrang(1);
-              }}
-              searchable={false}
-              className="w-auto max-w-[160px] shrink-0 sm:order-1 sm:max-w-none"
-              options={[
-                { value: '', label: 'Tất cả trạng thái' },
-                ...Object.entries(NHAN_TRANG_THAI_TAI_SAN).map(([k, v]) => ({
-                  value: k,
-                  label: v,
-                })),
-              ]}
-            />
-          </div>
+    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]">
+      <PageHeader title="Tài sản" />
+
+      <TableToolbar
+        search={
+          <MacSearchInput
+            value={timKiem}
+            onValueChange={(nextVal) => {
+              setTimKiem(nextVal);
+              setTrang(1);
+            }}
+            onClear={() => {
+              setTimKiem('');
+              setTrang(1);
+            }}
+            className="min-w-0 flex-1 sm:flex-none sm:w-[280px]"
+            placeholder="Tìm mã, tên, số sê-ri..."
+            aria-label="Tìm kiếm tài sản"
+          />
         }
+        filter={
+          <>
+            <div className="hidden sm:contents">
+              {coQuyenXemKhoa ? (
+                <MacSelect
+                  size="sm"
+                  align="end"
+                  active={Boolean(khoaPhongId)}
+                  disabled={khoaPhongQuery.isLoading && tuyChonKhoa.length <= 1}
+                  ariaLabel="Lọc theo khoa phòng"
+                  searchPlaceholder="Tìm khoa phòng..."
+                  value={khoaPhongId}
+                  onChange={(val) => {
+                    setKhoaPhongId(val);
+                    setTrang(1);
+                  }}
+                  className="sm:w-auto sm:max-w-[230px]"
+                  options={tuyChonKhoa}
+                />
+              ) : null}
+              <MacSelect
+                size="sm"
+                align="end"
+                active={Boolean(trangThai)}
+                ariaLabel="Lọc tình trạng tài sản"
+                value={trangThai}
+                onChange={(val) => {
+                  setTrangThai(val);
+                  setTrang(1);
+                }}
+                searchable={false}
+                className="sm:w-auto"
+                options={TUY_CHON_LOC_TRANG_THAI_TAI_SAN}
+              />
+              {dangLoc ? <TableClearFilterButton onClick={datLaiChiBoLoc} /> : null}
+            </div>
+            <TableFilterButton
+              triggerClassName="sm:hidden"
+              open={moLocMobile}
+              onOpenChange={setMoLocMobile}
+              activeCount={soBoLocMobile}
+              onReset={datLaiChiBoLoc}
+            >
+              <div className="space-y-3">
+                {coQuyenXemKhoa ? (
+                  <TableFilterField label="Khoa phòng">
+                    <MacSelect
+                      size="md"
+                      disabled={khoaPhongQuery.isLoading && tuyChonKhoa.length <= 1}
+                      ariaLabel="Lọc theo khoa phòng"
+                      searchPlaceholder="Tìm khoa phòng..."
+                      value={khoaPhongId}
+                      onChange={(val) => {
+                        setKhoaPhongId(val);
+                        setTrang(1);
+                      }}
+                      className="w-full"
+                      options={tuyChonKhoa}
+                    />
+                  </TableFilterField>
+                ) : null}
+                <TableFilterField label="Tình trạng">
+                  <MacSelect
+                    size="md"
+                    ariaLabel="Lọc tình trạng tài sản"
+                    value={trangThai}
+                    onChange={(val) => {
+                      setTrangThai(val);
+                      setTrang(1);
+                    }}
+                    searchable={false}
+                    className="w-full"
+                    options={TUY_CHON_LOC_TRANG_THAI_TAI_SAN}
+                  />
+                </TableFilterField>
+              </div>
+            </TableFilterButton>
+          </>
+        }
+        chips={chipBoLoc}
+        onResetFilters={datLaiChiBoLoc}
       />
 
       {query.isLoading ? (
-        <Skeleton className="h-[520px] w-full rounded-[var(--radius-12)]" />
+        <>
+          <DataTableCard className="hidden min-h-0 md:flex md:flex-1 md:flex-col">
+            <div className="space-y-2 px-4 py-3 lg:px-6">
+              <Skeleton className="h-9 w-full rounded-[var(--radius-6)]" />
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <Skeleton key={idx} className="h-11 w-full rounded-[var(--radius-6)]" />
+              ))}
+            </div>
+          </DataTableCard>
+          <div className="space-y-2.5 md:hidden">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <div key={idx} className="mac-card space-y-2.5 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-5 w-20 rounded-full" />
+                </div>
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-3.5 w-1/2" />
+              </div>
+            ))}
+          </div>
+        </>
       ) : query.isError ? (
         <ErrorState
           thongDiep={
@@ -117,14 +279,26 @@ function TatCaTaiSanNoiDung() {
         <EmptyState
           bieuTuong={Boxes}
           tieuDe={
-            timKiem.trim() || trangThai
+            timKiem.trim() || dangLoc
               ? 'Không tìm thấy tài sản phù hợp'
               : 'Chưa có tài sản nào'
           }
           moTa={
-            timKiem.trim() || trangThai
-              ? 'Thử đổi từ khóa hoặc đặt lại bộ lọc.'
+            timKiem.trim() || dangLoc
+              ? 'Thử đổi từ khóa hoặc xóa bộ lọc đang chọn.'
               : 'Danh sách tài sản sẽ hiển thị tại đây.'
+          }
+          hanhDong={
+            timKiem.trim() || dangLoc ? (
+              <TableClearFilterButton
+                onClick={() => {
+                  setTimKiem('');
+                  setKhoaPhongId('');
+                  setTrangThai('');
+                  setTrang(1);
+                }}
+              />
+            ) : undefined
           }
         />
       ) : (
@@ -134,14 +308,14 @@ function TatCaTaiSanNoiDung() {
             <DataTable>
               <DataTableHead>
                 <tr>
-                  <DataTableTh>Mã tài sản</DataTableTh>
-                  <DataTableTh>Tên tài sản</DataTableTh>
-                  <DataTableTh>Nhóm</DataTableTh>
-                  <DataTableTh>Khoa phòng</DataTableTh>
-                  <DataTableTh>Người sử dụng</DataTableTh>
-                  <DataTableTh>Hạn bảo hành</DataTableTh>
-                  <DataTableTh>Tình trạng</DataTableTh>
-                  <DataTableTh className="w-[76px] text-right">Hồ sơ</DataTableTh>
+                  <DataTableTh className="w-[11%] min-w-[116px]">Mã tài sản</DataTableTh>
+                  <DataTableTh className="w-[19%] min-w-[170px]">Tên tài sản</DataTableTh>
+                  <DataTableTh className="w-[10%] min-w-[104px]">Nhóm</DataTableTh>
+                  <DataTableTh className="w-[18%] min-w-[160px]">Khoa phòng</DataTableTh>
+                  <DataTableTh className="w-[16%] min-w-[150px]">Người sử dụng</DataTableTh>
+                  <DataTableTh className="w-[10%] min-w-[112px]">Hạn bảo hành</DataTableTh>
+                  <DataTableTh className="w-[10%] min-w-[126px]">Tình trạng</DataTableTh>
+                  <DataTableTh className="w-[6%] min-w-[76px] text-right">Hồ sơ</DataTableTh>
                 </tr>
               </DataTableHead>
               <DataTableBody
@@ -205,6 +379,9 @@ function TatCaTaiSanNoiDung() {
                           >
                             <TableActionIconButton
                               href={`/may-tinh/${ts.mayTinh.id}`}
+                              onClick={(e) => {
+                                if (ts.mayTinh) xuLyMoChiTietMay(e, ts.mayTinh.id);
+                              }}
                               nhan={`Xem hồ sơ ${tenTaiSanHienThi}`}
                               tooltip="Xem hồ sơ"
                               tone="primary"
@@ -229,7 +406,12 @@ function TatCaTaiSanNoiDung() {
         </DataTableCard>
 
           {/* Danh sách thẻ gọn trên Mobile (< 768px) */}
-          <div className="space-y-2.5 md:hidden">
+          <div
+            className={cn(
+              'space-y-2.5 md:hidden transition-opacity duration-150',
+              query.isPlaceholderData && 'opacity-65',
+            )}
+          >
             {query.data?.danhSach.map((ts) => {
               const tenTaiSanHienThi = boGhiChuNgoac(ts.tenTaiSan);
               const tenKhoaHienThi = boGhiChuNgoac(ts.khoaPhong.tenKhoaPhong);
@@ -256,7 +438,10 @@ function TatCaTaiSanNoiDung() {
                     </p>
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-0.5">
-                    <span className="min-w-0 truncate text-xs text-[var(--text-primary)] opacity-80">
+                    <span
+                      title={`${ts.nhomTaiSan.tenNhom}${ts.hanBaoHanh ? ` | BH ${dinhDangNgay(ts.hanBaoHanh)}` : ''}`}
+                      className="min-w-0 truncate text-xs tabular-nums text-[var(--text-primary)] opacity-80"
+                    >
                       {ts.nhomTaiSan.tenNhom}
                       {ts.hanBaoHanh ? ` | BH ${dinhDangNgay(ts.hanBaoHanh)}` : ''}
                     </span>
@@ -276,6 +461,9 @@ function TatCaTaiSanNoiDung() {
                       >
                         <TableActionIconButton
                           href={`/may-tinh/${ts.mayTinh.id}`}
+                          onClick={(e) => {
+                            if (ts.mayTinh) xuLyMoChiTietMay(e, ts.mayTinh.id);
+                          }}
                           nhan={`Xem hồ sơ ${tenTaiSanHienThi}`}
                           tooltip="Xem hồ sơ"
                           tone="primary"
@@ -296,6 +484,14 @@ function TatCaTaiSanNoiDung() {
           </div>
         </>
       )}
+
+      <MayTinhChiTietDialog
+        mayTinhId={mayXemChiTietId}
+        open={Boolean(mayXemChiTietId)}
+        onOpenChange={(open) => {
+          if (!open) setMayXemChiTietId(null);
+        }}
+      />
     </div>
   );
 }

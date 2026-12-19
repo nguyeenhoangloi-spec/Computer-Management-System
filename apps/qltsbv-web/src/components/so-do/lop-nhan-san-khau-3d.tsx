@@ -160,8 +160,8 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
               tabIndex={laAnBoiLoc ? -1 : 0}
               aria-hidden={laAnBoiLoc}
               aria-label={`Mở góc phòng 3D ${kp.tenKhoaPhong}`}
-              onMouseEnter={() => {
-                if (laAnBoiLoc) return;
+              onPointerEnter={(e) => {
+                if (e.pointerType !== 'mouse' || laAnBoiLoc) return;
                 onHoverKhuNgoai(kp.maKhoaPhong);
                 onPrefetchKhoa(kp.id);
                 onMoPopover3D(taoDuLieuPopoverKhoa(kp, 'Khu ngoài trời'));
@@ -169,7 +169,8 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
               onPointerDown={() => {
                 if (!laAnBoiLoc) onPrefetchKhoa(kp.id);
               }}
-              onMouseLeave={() => {
+              onPointerLeave={(e) => {
+                if (e.pointerType !== 'mouse') return;
                 onHoverKhuNgoai(null);
                 onDatHenAnPopover3D();
               }}
@@ -188,13 +189,14 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                 if (laAnBoiLoc) return;
                 onChonPhongTrenTang(taoMucTieuTuKhoa(kp, THU_TU_KHU_NGOAI, 'Khu ngoài trời'));
               }}
+              data-hover={laDangHover ? 'true' : undefined}
               className={cn(
-                'pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs leading-none shadow-[var(--shadow-glass)] will-change-transform transition-[background-color,color,opacity] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
+                "pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs leading-none will-change-transform transition-[background-color,color,opacity] after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
                 laDangChon
-                  ? 'z-20 bg-[var(--primary-solid)] text-[var(--text-on-primary)]'
+                  ? 'z-20 bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-glass)]'
                   : laDangHover
-                    ? 'z-10 bg-[var(--bg-subtle)] text-[var(--text-primary)]'
-                    : 'bg-[var(--bg-surface)] text-[var(--text-primary)]',
+                    ? 'mac-pin-3d-glass z-10 text-[var(--text-primary)]'
+                    : 'mac-pin-3d-glass text-[var(--text-primary)]',
               )}
             >
               <span className="font-bold">{rutGonTenKhoa(kp.tenKhoaPhong)}</span>
@@ -207,7 +209,7 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                 )}
               >
                 <span
-                  className="h-1.5 w-1.5 rounded-full"
+                  className="h-1.5 w-1.5 shrink-0 rounded-full"
                   style={{
                     backgroundColor: laDangChon ? 'var(--text-on-primary)' : layMauTrangThaiDonVi(kp),
                   }}
@@ -238,12 +240,13 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
               type="button"
               tabIndex={laAnBoiLoc ? -1 : 0}
               aria-hidden={laAnBoiLoc}
-              onMouseEnter={() => {
-                if (laAnBoiLoc) return;
+              onPointerEnter={(e) => {
+                if (e.pointerType !== 'mouse' || laAnBoiLoc) return;
                 onHoverTang(tang.thuTu);
                 onMoPopover3D(taoDuLieuPopoverTang(tang, tomTatLoc));
               }}
-              onMouseLeave={() => {
+              onPointerLeave={(e) => {
+                if (e.pointerType !== 'mouse') return;
                 onHoverTang(null);
                 onDatHenAnPopover3D();
               }}
@@ -261,13 +264,14 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                 if (laAnBoiLoc) return;
                 onChonTangCap1(tang.thuTu, tangHieuLucThuTu === tang.thuTu || laNoiBatKhoa);
               }}
+              data-hover={laDangHover ? 'true' : undefined}
               className={cn(
-                'pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs leading-none shadow-[var(--shadow-glass)] will-change-transform transition-[background-color,color,opacity] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
+                "pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs leading-none will-change-transform transition-[background-color,color,opacity] after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
                 laDangChon
-                  ? 'z-20 bg-[var(--primary-solid)] text-[var(--text-on-primary)]'
+                  ? 'z-20 bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-glass)]'
                   : laDangHover
-                    ? 'z-10 bg-[var(--bg-subtle)] text-[var(--text-primary)]'
-                    : 'bg-[var(--bg-surface)] text-[var(--text-primary)]',
+                    ? 'mac-pin-3d-glass z-10 text-[var(--text-primary)]'
+                    : 'mac-pin-3d-glass text-[var(--text-primary)]',
               )}
             >
               <span className="font-bold">{meta?.nhanNgan ?? `T${tang.thuTu}`}</span>
@@ -303,7 +307,7 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                           : 'var(--status-dot-ok)'
                   }
                 />
-                {soMayHienThi}
+                {dinhDangSo(soMayHienThi)}
               </span>
             </button>
           );
@@ -363,7 +367,8 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                   else pinElMapRef.current.delete(key);
                 }}
                 type="button"
-                onMouseEnter={() => {
+                onPointerEnter={(e) => {
+                  if (e.pointerType !== 'mouse') return;
                   onHoverKhoa(khoa.id);
                   onPrefetchKhoa(khoa.id);
                   if (isFocused) return;
@@ -376,7 +381,8 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                   onMoPopover3D(taoDuLieuPopoverKhoa(khoa, viTriKhuVuc, locKhoaTrenTang));
                 }}
                 onPointerDown={() => onPrefetchKhoa(khoa.id)}
-                onMouseLeave={() => {
+                onPointerLeave={(e) => {
+                  if (e.pointerType !== 'mouse') return;
                   onHoverKhoa(null);
                   onDatHenAnPopover3D();
                 }}
@@ -408,12 +414,12 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                     : `Định vị ${khoa.tenKhoaPhong} trên mặt bằng tầng (${soMayPill} máy)`
                 }
                 className={cn(
-                  'pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold leading-none shadow-[var(--shadow-glass)] will-change-transform transition-[background-color,color,opacity] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
+                  "pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold leading-none will-change-transform transition-[background-color,color,opacity] after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
                   isHover || isFocused || laDangCachLy
                     ? 'z-30 bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-glass)]'
                     : khoaDinhViId
-                      ? 'z-10 bg-[var(--bg-surface)]/92 text-[var(--text-primary)] opacity-85 hover:opacity-100 hover:bg-[var(--bg-subtle)]'
-                      : 'z-10 bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]',
+                      ? 'mac-pin-3d-glass z-10 text-[var(--text-primary)] opacity-85 hover:opacity-100'
+                      : 'mac-pin-3d-glass z-10 text-[var(--text-primary)]',
                 )}
               >
                 <StatusDot
@@ -485,14 +491,16 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                   else pinElMapRef.current.delete(key);
                 }}
                 type="button"
-                onMouseEnter={() => {
+                onPointerEnter={(e) => {
+                  if (e.pointerType !== 'mouse') return;
                   onHoverKhoa(lk.id);
                   onPrefetchKhoa(lk.khoaGoc.id);
                   if (isFocused) return;
                   onMoPopover3D(popoverLk);
                 }}
                 onPointerDown={() => onPrefetchKhoa(lk.khoaGoc.id)}
-                onMouseLeave={() => {
+                onPointerLeave={(e) => {
+                  if (e.pointerType !== 'mouse') return;
                   onHoverKhoa(null);
                   onDatHenAnPopover3D();
                 }}
@@ -516,12 +524,12 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                     : `Định vị ${lk.tenHienThi} trên mặt bằng tầng (${lk.soMay} thiết bị)`
                 }
                 className={cn(
-                  'pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold leading-none shadow-[var(--shadow-glass)] will-change-transform transition-[background-color,color,opacity] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
+                  "pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold leading-none will-change-transform transition-[background-color,color,opacity] after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
                   isHover || isFocused || laDangCachLy
                     ? 'z-30 bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-glass)]'
                     : khoaDinhViId
-                      ? 'z-15 bg-[var(--bg-surface)]/92 text-[var(--text-primary)] opacity-85 hover:opacity-100 hover:bg-[var(--bg-subtle)]'
-                      : 'z-15 bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]',
+                      ? 'mac-pin-3d-glass z-15 text-[var(--text-primary)] opacity-85 hover:opacity-100'
+                      : 'mac-pin-3d-glass z-15 text-[var(--text-primary)]',
                 )}
               >
                 <StatusDot
@@ -573,11 +581,13 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
               type="button"
               data-may-pin={ban.may.maTaiSan}
               aria-label={`${ban.nhanNgan} | ${ban.may.maTaiSan}`}
-              onMouseEnter={() => {
+              onPointerEnter={(e) => {
+                if (e.pointerType !== 'mouse') return;
                 onHoverMay(ban.may.id);
                 onMoPopover3D(taoDuLieuPopoverMay(ban));
               }}
-              onMouseLeave={() => {
+              onPointerLeave={(e) => {
+                if (e.pointerType !== 'mouse') return;
                 onHoverMay(null);
                 onDatHenAnPopover3D();
               }}
@@ -595,10 +605,10 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                 onChonMayTrongPhong(ban.may.id);
               }}
               className={cn(
-                'pointer-events-auto absolute left-0 top-0 flex h-[24px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold leading-none will-change-transform transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
+                "pointer-events-auto absolute left-0 top-0 flex h-[24px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-semibold leading-none will-change-transform transition-colors after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
                 dangChon
                   ? 'z-30 bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-glass)]'
-                  : 'z-15 bg-[var(--bg-surface)]/95 text-[var(--text-primary)] shadow-[var(--shadow-subtle)] hover:bg-[var(--bg-subtle)]',
+                  : 'mac-pin-3d-glass z-15 text-[var(--text-primary)]',
               )}
             >
               <StatusDot color={dangChon ? 'var(--text-on-primary)' : dotColor} />

@@ -1123,28 +1123,86 @@ const server = http.createServer(async (req, res) => {
   if (method === 'GET' && path === '/may-tinh/xuat') {
     const khoaFilter = url.searchParams.get('khoaPhongId');
     const stFilter = url.searchParams.get('trangThai');
-    const rows = filterComputersByScope(profile).filter(
-      (c) => (!khoaFilter || c.khoaPhongId === khoaFilter) && (!stFilter || c.trangThai === stFilter),
-    );
-    const header = 'Mã tài sản,Mã máy tính,Tên máy,Khoa phòng,CPU,RAM (GB),IP,MAC,Trạng thái';
-    const lines = rows.map(
-      (r) =>
-        `"${r.maTaiSan}","${r.maMayTinh}","${r.tenMay}","${r.tenKhoaPhong}","${r.cpu || ''}","${r.ramGb || ''}","${r.ipChinh || ''}","${r.macChinh || ''}","${NHAN_TRANG_THAI[r.trangThai] || r.trangThai}"`,
-    );
-    const csv = `\uFEFF${header}\n${lines.join('\n')}`;
+    const timKiem = (url.searchParams.get('timKiem') || '').trim().toLowerCase();
+    const rows = filterComputersByScope(profile).filter((c) => {
+      if (khoaFilter && c.khoaPhongId !== khoaFilter) return false;
+      if (stFilter && c.trangThai !== stFilter) return false;
+      if (timKiem) {
+        const hay = `${c.maTaiSan} ${c.maMayTinh} ${c.tenMay} ${c.hostname} ${c.ipChinh || ''} ${c.tenKhoaPhong}`.toLowerCase();
+        if (!hay.includes(timKiem)) return false;
+      }
+      return true;
+    });
+    const header = [
+      'Mã tài sản',
+      'Mã máy tính',
+      'Tên máy',
+      'Hostname',
+      'Serial Number',
+      'Mã khoa phòng',
+      'Tên khoa phòng',
+      'Loại máy',
+      'Trạng thái',
+      'Mức độ quan trọng',
+      'Hãng sản xuất',
+      'Model',
+      'CPU',
+      'RAM (GB)',
+      'Loại ổ cứng',
+      'Dung lượng ổ cứng (GB)',
+      'Tóm tắt lưu trữ',
+      'Hệ điều hành',
+      'Địa chỉ IP',
+      'Địa chỉ MAC',
+      'Người sử dụng',
+      'Hạn bảo hành',
+    ]
+      .map((h) => `"${h}"`)
+      .join(',');
+    const lines = rows.map((r) => {
+      const kp = KHOA_PHONGS.find((k) => k.id === r.khoaPhongId);
+      const cells = [
+        r.maTaiSan,
+        r.maMayTinh,
+        r.tenMay,
+        r.hostname,
+        r.serialNumber || '',
+        kp?.maKhoaPhong || '',
+        r.tenKhoaPhong,
+        'Máy tính để bàn',
+        NHAN_TRANG_THAI[r.trangThai] || r.trangThai,
+        'Trung bình',
+        r.hangSanXuat || '',
+        r.model || '',
+        r.cpu || '',
+        r.ramGb || '',
+        'SSD',
+        r.tongDungLuongLuuTruGb || 256,
+        r.tomTatOCung || '',
+        r.heDieuHanh || '',
+        r.ipChinh || '',
+        r.macChinh || '',
+        r.nguoiSuDung || '',
+        r.hanBaoHanh ? String(r.hanBaoHanh).slice(0, 10) : '',
+      ];
+      return cells.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',');
+    });
+    const csv = `\uFEFF${header}\r\n${lines.join('\r\n')}`;
     res.writeHead(200, {
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': 'attachment; filename="danh-sach-may-tinh-qltsbv.csv"',
+      'X-Request-Id': reqId,
     });
     res.end(csv);
     return;
   }
 
   if (method === 'GET' && path === '/may-tinh/nhap-excel/mau') {
-    const csv = `\uFEFFmaTaiSan,maMayTinh,tenMay,hostname,serialNumber,khoaPhongMa,ip,mac\nMT-BV-0999,PC-0999,PC-PCNTT-999,BV-PCNTT-999,SNBV26000999,PCNTT,10.20.99.10,00:1B:44:11:99:10\n`;
+    const csv = `\uFEFF"Mã tài sản (*)","Mã máy tính (*)","Tên máy (*)","Hostname (*)","Serial Number","Mã khoa phòng (*)","Tên khoa phòng","Loại máy","Trạng thái","Mức độ quan trọng","Hãng sản xuất","Model","CPU","RAM (GB)","Loại ổ cứng","Dung lượng ổ cứng (GB)","Tóm tắt lưu trữ","Hệ điều hành","Địa chỉ IP","Địa chỉ MAC","Người sử dụng","Hạn bảo hành"\r\n"MT-BV-0999","PC-0999","PC-PCNTT-999","BV-PCNTT-999","SNBV26000999","PCNTT","Phòng Công nghệ thông tin","Máy tính để bàn","Đang sử dụng","Trung bình","Dell","OptiPlex 7010","Intel Core i5",16,"SSD",512,"512 GB SSD","Windows 11 Pro","10.20.99.10","00:1B:44:11:99:10","KS. Nguyễn Văn A","2029-12-31"\r\n`;
     res.writeHead(200, {
       'Content-Type': 'text/csv; charset=utf-8',
       'Content-Disposition': 'attachment; filename="mau-nhap-may-tinh-qltsbv.csv"',
+      'X-Request-Id': reqId,
     });
     res.end(csv);
     return;
@@ -1751,6 +1809,17 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Thiet bi Phong CNTT
+  if (method === 'GET' && path === '/thiet-bi-cntt/mau-nhap') {
+    const csv = `\uFEFFSTT,Tên thiết bị y tế,Chủng loại (Model),Số Serial,Hãng sản xuất,Xuất xứ,Năm sản xuất,Số lượng bàn giao,Số lượng thực tế,Số lượng hỏng,Tần suất sử dụng,Người phụ trách quản lý,Ghi chú,Nhóm thiết bị\r\n1,"Thiết bị tường lửa bảo mật (Firewall)","FortiGate 100F","FG100FTK260001","Fortinet","Mỹ",2025,1,1,0,"Thường xuyên","KS. Nguyễn Văn A","Đặt tại tủ Rack trung tâm","Hạ tầng CNTT"\r\n`;
+    res.writeHead(200, {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="mau-nhap-thiet-bi-cntt-qltsbv.csv"',
+      'X-Request-Id': reqId,
+    });
+    res.end(csv);
+    return;
+  }
+
   if (method === 'GET' && path === '/thiet-bi-cntt/xuat-phieu') {
     const header = 'STT,Tên thiết bị y tế,Chủng loại (Model),Số Serial,Hãng sản xuất,Số lượng bàn giao,Số lượng thực tế,Số lượng hỏng';
     const lines = THIET_BI_CNTT.map(

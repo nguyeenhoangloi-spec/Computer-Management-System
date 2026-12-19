@@ -11,7 +11,7 @@ import {
   type MacIconProps,
 } from '@/components/icons/qltsbv-icons';
 import Link from 'next/link';
-import { useState, type ComponentType } from 'react';
+import { useState, type ComponentType, type CSSProperties } from 'react';
 import { toast } from 'sonner';
 import { BaoVeTrang } from '@/components/phan-quyen/bao-ve-quyen';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
@@ -112,7 +112,18 @@ function QuanTriVaiTroNoiDung() {
       />
 
       {rolesQuery.isLoading ? (
-        <Skeleton className="h-64 w-full" />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div key={idx} className="mac-card space-y-3 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-5 w-16 rounded-full" />
+              </div>
+              <Skeleton className="h-3.5 w-full" />
+              <Skeleton className="h-3.5 w-2/3" />
+            </div>
+          ))}
+        </div>
       ) : rolesQuery.isError ? (
         <ErrorState thongDiep="Không thể tải danh sách vai trò." onThuLai={() => void rolesQuery.refetch()} />
       ) : (rolesQuery.data ?? []).length === 0 ? (
@@ -128,12 +139,13 @@ function QuanTriVaiTroNoiDung() {
         />
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {(rolesQuery.data ?? []).map((vt) => {
+          {(rolesQuery.data ?? []).map((vt, idx) => {
             const RoleIcon = layIconVaiTro(vt);
             return (
               <div
                 key={vt.id}
-                className="mac-card relative min-w-0 overflow-hidden flex flex-col justify-between space-y-3 p-4"
+                style={{ '--stagger-i': idx } as CSSProperties}
+                className="mac-card mac-stagger-item relative min-w-0 overflow-hidden flex flex-col justify-between space-y-3 p-4"
               >
                 <IconChimNen
                   tone={vt.laHeThong ? 'emerald' : 'blue'}
@@ -158,15 +170,15 @@ function QuanTriVaiTroNoiDung() {
                     </p>
                   ) : null}
                 </div>
-                <div className="relative z-10 flex items-center justify-between gap-2 pt-2 text-xs">
-                  <span className="min-w-0 tabular-nums text-[var(--text-primary)]">
+                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pt-2 text-xs">
+                  <span className="min-w-0 tabular-nums text-[var(--text-primary)] [overflow-wrap:anywhere]">
                     {dinhDangSo(vt.quyen.length)} quyền | {dinhDangSo(vt.soNguoiDung)} người dùng
                   </span>
                   {!vt.laHeThong ? (
                     <button
                       type="button"
                       onClick={() => setVaiTroCanXoa(vt)}
-                      className="shrink-0 inline-flex items-center gap-1 text-[var(--error)] transition-[opacity,transform] duration-150 ease-[var(--ease-out)] hover:underline active:scale-[0.97] cursor-pointer"
+                      className="shrink-0 inline-flex min-h-[44px] md:min-h-0 items-center gap-1 rounded-full px-3 md:px-2 py-1 text-[var(--error)] transition-[background-color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)]"
                     >
                       <Trash2 className="h-3.5 w-3.5" /> Xóa
                     </button>
@@ -210,8 +222,8 @@ function QuanTriVaiTroNoiDung() {
                     maxLength={64}
                     value={maVaiTro}
                     onChange={(e) => setMaVaiTro(e.target.value)}
-                    placeholder="Ví dụ: pho_khoa_phong"
-                    className="font-mono"
+                    placeholder="Chữ thường, gạch dưới"
+                    className="font-mono placeholder:font-sans"
                   />
                 </FormField>
                 <FormField nhan="Tên vai trò" htmlFor="vt-ten" batBuoc>
@@ -221,7 +233,7 @@ function QuanTriVaiTroNoiDung() {
                     maxLength={120}
                     value={tenVaiTro}
                     onChange={(e) => setTenVaiTro(e.target.value)}
-                    placeholder="Ví dụ: Phó trưởng khoa phòng"
+                    placeholder="Tên gọi hiển thị"
                   />
                 </FormField>
                 <FormField nhan="Mô tả" htmlFor="vt-mota">
@@ -230,7 +242,7 @@ function QuanTriVaiTroNoiDung() {
                     maxLength={500}
                     value={moTa}
                     onChange={(e) => setMoTa(e.target.value)}
-                    placeholder="Nhập mô tả phạm vi của vai trò"
+                    placeholder="Phạm vi áp dụng"
                   />
                 </FormField>
               </FormSection>

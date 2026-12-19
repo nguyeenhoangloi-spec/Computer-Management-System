@@ -23,7 +23,15 @@ import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { TaiSanService } from './tai-san.service';
 
 const taoNhomSchema = z.object({
-  maNhom: z.string().trim().min(2).max(40),
+  maNhom: z
+    .string()
+    .trim()
+    .min(2)
+    .max(40)
+    .regex(
+      /^[A-Za-z0-9_-]+$/,
+      'Mã nhóm tài sản chỉ gồm chữ không dấu, số, dấu gạch ngang và dấu gạch dưới',
+    ),
   tenNhom: z.string().trim().min(2).max(120),
   moTa: z.string().trim().max(400).optional(),
   laMayTinh: z.boolean().optional().default(false),

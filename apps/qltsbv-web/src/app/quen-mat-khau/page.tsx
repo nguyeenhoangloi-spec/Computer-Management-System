@@ -4,11 +4,11 @@ import { GlassPanel } from '@/components/ui/surface';
 
 export default function QuenMatKhauPage() {
   return (
-    <main className="mac-backdrop-login flex min-h-svh items-center justify-center px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6">
+    <main className="mac-backdrop-login mac-login-page-bg flex min-h-svh items-center justify-center px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6">
       <GlassPanel radius="sheet" className="relative w-full max-w-[380px] overflow-hidden p-7 sm:p-8 text-center">
         <IconChimNen
           tone="emerald"
-          className="-bottom-6 -right-3 opacity-[0.07] dark:opacity-[0.09]"
+          className="-bottom-6 -right-3 opacity-[0.07]"
         >
           <ShieldAlert className="h-32 w-32" strokeWidth={1.15} />
         </IconChimNen>

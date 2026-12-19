@@ -51,7 +51,7 @@ export function MacSwitch({
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        "mac-btn-glass-press relative inline-flex shrink-0 items-center rounded-full cursor-pointer disabled:pointer-events-none disabled:opacity-50 after:absolute after:-inset-2 after:content-[''] md:after:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]",
+        "mac-btn-glass-press relative inline-flex shrink-0 items-center rounded-full cursor-pointer disabled:pointer-events-none disabled:opacity-50 after:absolute after:-inset-y-3 after:-inset-x-1 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]",
         className,
       )}
     >
@@ -86,7 +86,7 @@ export function MacSwitchRow({
       disabled={disabled}
       onClick={onToggle}
       className={cn(
-        'mac-btn-glass-press flex min-h-[42px] md:min-h-[38px] w-full items-center justify-between gap-2 rounded-[var(--radius-6)] px-2.5 py-1.5 text-left text-xs font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control)] disabled:pointer-events-none disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+        'mac-btn-glass-press flex min-h-[44px] md:min-h-[38px] w-full items-center justify-between gap-2 rounded-[var(--radius-6)] px-2.5 py-1.5 text-left text-xs font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control)] disabled:pointer-events-none disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
         className,
       )}
     >

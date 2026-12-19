@@ -51,7 +51,7 @@ export function HopThoaiTuChoiToanCuc() {
 
   return (
     <Dialog open={Boolean(thongTin)} onOpenChange={(open) => !open && setThongTin(null)}>
-      <DialogContent className="max-w-lg">
+      <DialogContent khongTruotPhai className="max-w-lg">
         {thongTinHienThi ? (
           <div
             aria-hidden="true"

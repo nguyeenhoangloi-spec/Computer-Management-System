@@ -1549,6 +1549,35 @@ function makeAuditLogs(
     ];
     return { danhSach: rows, tongSo: 1284, trang: page, kichThuocTrang: pageSize, tongTrang: 52 };
   }
+  if (mode === 'huge') {
+    const total = 1284;
+    const start = (page - 1) * pageSize;
+    const count = Math.max(0, Math.min(pageSize, total - start));
+    const danhSach: NhatKyHoatDongItem[] = Array.from({ length: count }, (_, idx) => {
+      const n = start + idx + 1;
+      return {
+        id: `nk-${n}`,
+        nguoiThucHienId: 'user-self-1',
+        tenNguoiThucHien: `Cán bộ CNTT #${n}`,
+        hanhDong: n % 3 === 0 ? 'MAY_TINH_CAP_NHAT' : n % 3 === 1 ? 'TAI_SAN_TAO_MOI' : 'TU_CHOI_TRUY_CAP',
+        doiTuong: `MayTinh | MT-BV-${String(n).padStart(4, '0')}`,
+        doiTuongId: `mt-${n}`,
+        ketQua: n % 3 === 2 ? KET_QUA_NHAT_KY.TU_CHOI : KET_QUA_NHAT_KY.THANH_CONG,
+        requestId: `9f8e7d6c-5b4a-4c3d-8e2f-${String(n).padStart(12, '0')}`,
+        diaChiIp: `10.1.${Math.floor(n / 250)}.${(n % 250) + 1}`,
+        duLieuTruoc: { ramGb: 8 },
+        duLieuSau: { ramGb: 16 },
+        ngayTao: '2026-12-06T09:15:00.000Z',
+      };
+    });
+    return {
+      danhSach,
+      tongSo: total,
+      trang: page,
+      kichThuocTrang: pageSize,
+      tongTrang: Math.ceil(total / pageSize),
+    };
+  }
   const demoRow: NhatKyHoatDongItem = {
     id: 'nk-1',
     nguoiThucHienId: 'user-self-1',
@@ -1650,6 +1679,10 @@ export function resolveBreakUiFixture(path: string, method: string): unknown | u
       }));
     }
     return DEMO_DEPTS;
+  }
+
+  if (pathname.startsWith('/khoa-phong/') && pathname.endsWith('/bo-tri-so-do')) {
+    return [];
   }
 
   if (pathname === '/khoa-phong/cay-to-chuc') {
@@ -1772,7 +1805,11 @@ export function resolveBreakUiFixture(path: string, method: string): unknown | u
     };
   }
 
-  if (pathname.startsWith('/may-tinh/')) {
+  if (
+    pathname.startsWith('/may-tinh/') &&
+    !pathname.startsWith('/may-tinh/xuat') &&
+    !pathname.startsWith('/may-tinh/nhap-excel')
+  ) {
     const id = pathname.slice('/may-tinh/'.length);
     return makeComputerDetail(mode, id);
   }
@@ -1950,10 +1987,50 @@ export function resolveBreakUiFixture(path: string, method: string): unknown | u
       },
       {
         id: 'ch-3',
+        khoaCauHinh: 'MAT_KHAU_MAC_DINH_TAI_KHOAN',
+        giaTri: mode === 'worst' ? 'Bvdnc@2026!VeryLongDefaultPasswordForStressTestingBreakUi123456' : 'Bvdnc@123',
+        moTa: 'Mật khẩu mặc định khi cấp tài khoản',
+        nhom: 'BAO_MAT',
+        ngayCapNhat: '2026-12-06T08:00:00.000Z',
+      },
+      {
+        id: 'ch-4',
         khoaCauHinh: 'CANH_BAO_BAO_HANH_NGAY',
         giaTri: mode === 'worst' ? '1284' : '60',
         moTa: 'Cảnh báo trước khi hết hạn bảo hành',
         nhom: 'CANH_BAO',
+        ngayCapNhat: '2026-12-06T08:00:00.000Z',
+      },
+      {
+        id: 'ch-5',
+        khoaCauHinh: 'HEARTBEAT_MAT_LIEN_LAC_PHUT',
+        giaTri: '15',
+        moTa: 'Số phút mất tín hiệu để báo ngoại tuyến',
+        nhom: 'GIAM_SAT',
+        ngayCapNhat: '2026-12-06T08:00:00.000Z',
+      },
+      {
+        id: 'ch-6',
+        khoaCauHinh: 'NANG_CAP_RAM_TOI_THIEU_GB',
+        giaTri: mode === 'worst' ? '4096' : '8',
+        moTa: 'Ngưỡng RAM tối thiểu đề xuất nâng cấp',
+        nhom: 'KY_THUAT',
+        ngayCapNhat: '2026-12-06T08:00:00.000Z',
+      },
+      {
+        id: 'ch-7',
+        khoaCauHinh: 'NANG_CAP_TUOI_DOI_NAM',
+        giaTri: mode === 'worst' ? '99' : '5',
+        moTa: 'Tuổi thọ thiết bị đề xuất thay thế',
+        nhom: 'KY_THUAT',
+        ngayCapNhat: '2026-12-06T08:00:00.000Z',
+      },
+      {
+        id: 'ch-8',
+        khoaCauHinh: 'CHE_DO_HIEN_THI_KHONG_CO_QUYEN',
+        giaTri: CHE_DO_HIEN_THI_KHONG_CO_QUYEN.HIEN_KHOA,
+        moTa: 'Hiển thị mục không có quyền',
+        nhom: 'PHAN_QUYEN',
         ngayCapNhat: '2026-12-06T08:00:00.000Z',
       },
     ];

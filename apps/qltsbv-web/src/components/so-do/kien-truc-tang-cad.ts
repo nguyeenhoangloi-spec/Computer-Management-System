@@ -494,47 +494,65 @@ function taoTangThapChuVDoiXung(
   thuTu: number,
   khoaTrai: { ma: string; nhomMau: NhomMauKhuVuc },
   khoaPhai: { ma: string; nhomMau: NhomMauKhuVuc },
-  laPhongDaoTaoHoacThamMy = false,
+  tuyChon?: {
+    loaiTrai?: ChiTietNoiThat3D['loai'];
+    loaiPhai?: ChiTietNoiThat3D['loai'];
+    laThamMyTrai?: boolean;
+  },
 ): HinhHocSanTangCad {
   const tuongBao = taoTuongBaoTuDaGiac(DA_GIAC_THAP_CHU_V, 3.0, 'ngoai-kinh');
   const tuongNoiBoDwg = taoVachDwgTheoTang(thuTu, 2.18, 0.22);
 
-  const itemLoai: ChiTietNoiThat3D['loai'] = laPhongDaoTaoHoacThamMy ? 'ban-huan-luyen' : 'giuong-benh';
+  const itemTrai: ChiTietNoiThat3D['loai'] = tuyChon?.loaiTrai ?? 'giuong-benh';
+  const itemPhai: ChiTietNoiThat3D['loai'] = tuyChon?.loaiPhai ?? 'giuong-benh';
+  const laThamMyTrai = Boolean(tuyChon?.laThamMyTrai);
 
   const noiThatTrai: ChiTietNoiThat3D[] = [
-    // Dãy phòng phía Bắc (Trục 5–9, F–E)
-    { loai: itemLoai, x: 22.0, y: 13.8, w: 3.4, h: 1.8 },
-    { loai: itemLoai, x: 22.0, y: 16.8, w: 3.4, h: 1.8 },
-    { loai: itemLoai, x: 29.2, y: 13.8, w: 3.4, h: 1.8 },
-    { loai: itemLoai, x: 29.2, y: 16.8, w: 3.4, h: 1.8 },
-    { loai: itemLoai, x: 36.6, y: 13.8, w: 3.4, h: 1.8 },
-    { loai: itemLoai, x: 36.6, y: 16.8, w: 3.4, h: 1.8 },
-    // P. Huấn luyện (Trục 8–9, F–E đúng tang-5.webp!)
-    { loai: 'ban-huan-luyen', x: 44.2, y: 14.0, w: 5.2, h: 4.2 },
-    // Quầy Điều dưỡng trực chữ L + cạnh chéo 45° ngã ba Trục 8 (khớp 100% tang-5.webp!)
+    // Dãy phòng phía Bắc (Trục 5–8, F–E — P. 2–3 Giường / Điều trị chuẩn tang-5..7.webp)
+    { loai: itemTrai, x: 22.0, y: 13.8, w: 3.2, h: 1.7 },
+    { loai: itemTrai, x: 22.0, y: 16.5, w: 3.2, h: 1.7 },
+    { loai: itemTrai, x: 29.2, y: 13.8, w: 3.2, h: 1.7 },
+    { loai: itemTrai, x: 29.2, y: 16.5, w: 3.2, h: 1.7 },
+    { loai: itemTrai, x: 36.6, y: 13.8, w: 3.2, h: 1.7 },
+    { loai: itemTrai, x: 36.6, y: 16.5, w: 3.2, h: 1.7 },
+    // P. Huấn luyện / Tư vấn (Trục 8–9, F–E đúng tang-5..7.webp!)
+    { loai: laThamMyTrai ? 'ban-hop' : 'ban-huan-luyen', x: 44.2, y: 14.0, w: 5.0, h: 3.6 },
+    // Dãy phòng phía Nam thẳng (Trục 5–7, E–D: P. 1–2 Giường chuẩn tang-5.webp!)
+    { loai: itemTrai, x: 22.2, y: 23.2, w: 3.0, h: 1.6 },
+    { loai: itemTrai, x: 29.0, y: 23.2, w: 3.0, h: 1.6 },
+    // Lõi trục giữa (Trục 9–10: P. Đ.D Trưởng, P. Trưởng khoa, P. Bác sĩ)
+    { loai: 'ban-hop', x: 52.8, y: 23.2, w: 3.6, h: 1.8 },
+    { loai: 'ban-hop', x: 52.8, y: 29.8, w: 3.6, h: 1.8 },
+    // Quầy Điều dưỡng trực / Lễ tân chữ L + cạnh chéo 45° ngã ba Trục 8 (khớp 100% tang-5..7.webp!)
     { loai: 'quay-le-tan', x: 40.4, y: 22.6, w: 4.6, h: 1.7 },
     { loai: 'quay-le-tan', x: 41.2, y: 25.4, w: 4.0, h: 1.5, goc: 45 },
-    // Giường bệnh trong 3 phòng cánh chéo 45° trái (căn gọn hoàn toàn bên trong mặt kính 45°)
-    { loai: itemLoai, x: 37.7, y: 30.1, w: 3.0, h: 1.6, goc: 45 },
-    { loai: itemLoai, x: 41.5, y: 33.9, w: 3.0, h: 1.6, goc: 45 },
-    { loai: itemLoai, x: 45.0, y: 37.2, w: 2.8, h: 1.5, goc: 45 },
+    // Giường bệnh / chăm sóc trong 3 phòng cánh chéo 45° trái (căn gọn hoàn toàn bên trong mặt kính 45°)
+    { loai: itemTrai, x: 37.7, y: 30.1, w: 3.0, h: 1.6, goc: 45 },
+    { loai: itemTrai, x: 41.5, y: 33.9, w: 3.0, h: 1.6, goc: 45 },
+    { loai: itemTrai, x: 45.0, y: 37.2, w: 2.8, h: 1.5, goc: 45 },
   ];
 
   const noiThatPhai: ChiTietNoiThat3D[] = [
     // Dãy phòng phía Bắc (Trục 12–15, F–E)
-    { loai: itemLoai, x: 75.5, y: 13.8, w: 3.4, h: 1.8 },
-    { loai: itemLoai, x: 75.5, y: 16.8, w: 3.4, h: 1.8 },
-    { loai: itemLoai, x: 83.4, y: 13.8, w: 3.4, h: 1.8 },
-    { loai: itemLoai, x: 83.4, y: 16.8, w: 3.4, h: 1.8 },
-    { loai: itemLoai, x: 90.6, y: 13.8, w: 3.4, h: 1.8 },
-    { loai: itemLoai, x: 90.6, y: 16.8, w: 3.4, h: 1.8 },
-    // Quầy Điều dưỡng trực chữ L + cạnh chéo -45° ngã ba Trục 12 (đối xứng 100% tang-5.webp!)
+    { loai: itemPhai, x: 75.5, y: 13.8, w: 3.2, h: 1.7 },
+    { loai: itemPhai, x: 75.5, y: 16.5, w: 3.2, h: 1.7 },
+    { loai: itemPhai, x: 83.4, y: 13.8, w: 3.2, h: 1.7 },
+    { loai: itemPhai, x: 83.4, y: 16.5, w: 3.2, h: 1.7 },
+    { loai: itemPhai, x: 90.6, y: 13.8, w: 3.2, h: 1.7 },
+    { loai: itemPhai, x: 90.6, y: 16.5, w: 3.2, h: 1.7 },
+    // Dãy phòng phía Nam thẳng (Trục 13–15, E–D: P. 1–2 Giường / Khu lọc máu chuẩn tang-5..7.webp!)
+    { loai: itemPhai, x: 83.6, y: 23.2, w: 3.0, h: 1.6 },
+    { loai: itemPhai, x: 89.2, y: 23.2, w: 3.0, h: 1.6 },
+    // Lõi trục giữa (Trục 10–11: P. Đ.D Trưởng, P. Trưởng khoa / Khám BS, Hành chính)
+    { loai: 'ban-hop', x: 59.8, y: 23.2, w: 3.6, h: 1.8 },
+    { loai: 'ban-hop', x: 59.8, y: 29.8, w: 3.6, h: 1.8 },
+    // Quầy Điều dưỡng trực chữ L + cạnh chéo -45° ngã ba Trục 12 (đối xứng 100% tang-5..7.webp!)
     { loai: 'quay-le-tan', x: 71.2, y: 22.6, w: 4.6, h: 1.7 },
     { loai: 'quay-le-tan', x: 71.0, y: 25.4, w: 4.0, h: 1.5, goc: -45 },
-    // Giường bệnh trong 3 phòng cánh chéo 45° phải (đối xứng hoàn hảo qua Trục 10 = 58.1)
-    { loai: itemLoai, x: 75.5, y: 30.1, w: 3.0, h: 1.6, goc: -45 },
-    { loai: itemLoai, x: 71.7, y: 33.9, w: 3.0, h: 1.6, goc: -45 },
-    { loai: itemLoai, x: 68.4, y: 37.2, w: 2.8, h: 1.5, goc: -45 },
+    // Giường bệnh / lọc máu trong 3 phòng cánh chéo 45° phải (đối xứng hoàn hảo qua Trục 10 = 58.1)
+    { loai: itemPhai, x: 75.5, y: 30.1, w: 3.0, h: 1.6, goc: -45 },
+    { loai: itemPhai, x: 71.7, y: 33.9, w: 3.0, h: 1.6, goc: -45 },
+    { loai: itemPhai, x: 68.4, y: 37.2, w: 2.8, h: 1.5, goc: -45 },
   ];
 
   return {
@@ -798,10 +816,10 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
       { loai: 'quay-le-tan', x: 44.4, y: 48.5, w: 5.4, h: 1.7 },
     ],
     nhanKhuVucSan: [
-      { nhan: 'P. MDF | HỌP', x: 68.2, y: 8.4 },
-      { nhan: 'KHU PHỤ TRỢ', x: 86.2, y: 9.8 },
+      { nhan: 'P. MDF | HỌP', x: 65.4, y: 7.2 },
+      { nhan: 'KHU PHỤ TRỢ', x: 96.5, y: 17.5 },
       { nhan: 'SÂN VƯỜN', x: 26.8, y: 35.5 },
-      { nhan: 'QUẦY BHYT', x: 40.6, y: 50.4 },
+      { nhan: 'QUẦY BHYT', x: 37.6, y: 50.8 },
     ],
     vungKhoa: {
       // KHOA CẤP CỨU - HSTC: Khớp 100% DWG sát tường Đông X=17.10, né hoàn toàn Thang 1, P. Đồ dơ & WC Tây
@@ -2003,6 +2021,10 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           { loai: 'may-cdha', x: 43.2, y: 7.4, w: 5.0, h: 3.4 },
           { loai: 'giuong-benh', x: 22.8, y: 13.8, w: 3.2, h: 1.6 },
           { loai: 'giuong-benh', x: 31.2, y: 13.8, w: 3.2, h: 1.6 },
+          { loai: 'giuong-benh', x: 22.4, y: 23.2, w: 3.0, h: 1.6 },
+          { loai: 'giuong-benh', x: 29.2, y: 23.2, w: 3.0, h: 1.6 },
+          { loai: 'ban-hop', x: 52.8, y: 23.6, w: 3.6, h: 1.8 },
+          { loai: 'ban-hop', x: 52.8, y: 30.2, w: 3.6, h: 1.8 },
           { loai: 'giuong-benh', x: 38.0, y: 31.8, w: 3.0, h: 1.6, goc: 45 },
           { loai: 'giuong-benh', x: 42.4, y: 36.2, w: 3.0, h: 1.6, goc: 45 },
           { loai: 'quay-le-tan', x: 40.6, y: 22.8, w: 4.0, h: 1.7 },
@@ -2039,6 +2061,10 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           { loai: 'giuong-benh', x: 75.5, y: 14.8, w: 3.0, h: 1.6 },
           { loai: 'giuong-benh', x: 83.2, y: 14.8, w: 3.0, h: 1.6 },
           { loai: 'giuong-benh', x: 90.2, y: 14.8, w: 3.0, h: 1.6 },
+          { loai: 'giuong-benh', x: 83.6, y: 23.2, w: 3.0, h: 1.6 },
+          { loai: 'giuong-benh', x: 89.2, y: 23.2, w: 3.0, h: 1.6 },
+          { loai: 'ban-hop', x: 59.8, y: 23.6, w: 3.6, h: 1.8 },
+          { loai: 'ban-hop', x: 59.8, y: 30.2, w: 3.6, h: 1.8 },
           { loai: 'giuong-benh', x: 74.8, y: 31.8, w: 3.0, h: 1.6, goc: -45 },
           { loai: 'giuong-benh', x: 70.6, y: 36.0, w: 3.0, h: 1.6, goc: -45 },
           { loai: 'quay-le-tan', x: 71.0, y: 22.8, w: 4.0, h: 1.7 },
@@ -2061,12 +2087,12 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
     { ma: 'KNH', nhomMau: 'lam-sang' },
   ),
 
-  // === TẦNG 7: Khớp Bảng thang máy & tang-7.webp — Thẩm mỹ DNC - La Ratio (Trái) & Đơn vị Thận nhân tạo (Phải) ===
+  // === TẦNG 7: Khớp Bảng thang máy & tang-7.webp — Thẩm mỹ DNC - La Ratio (Trái) & Đơn vị Thận nhân tạo (Phải — giường lọc máu) ===
   7: taoTangThapChuVDoiXung(
     7,
     { ma: 'QTM', nhomMau: 'lam-sang' },
     { ma: 'DNTNT', nhomMau: 'can-lam-sang' },
-    true,
+    { loaiTrai: 'giuong-benh', loaiPhai: 'giuong-benh', laThamMyTrai: true },
   ),
 
   // === TẦNG 8: Khớp 100% DWG từng phòng & góc lũng — YHCT (KPH), P. Chủ tịch HĐQT góc Tây (CTY), Ban Trợ lý & Họp HĐQT (BTLCC) ===
@@ -2255,13 +2281,21 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           { nhan: 'Nhà hàng | Căn tin', x: 78.6, y: 24.0 },
         ],
         noiThat: [
-          { loai: 'ban-can-tin', x: 74.8, y: 14.0, w: 3.4, h: 3.2 },
-          { loai: 'ban-can-tin', x: 81.4, y: 14.0, w: 3.4, h: 3.2 },
-          { loai: 'ban-can-tin', x: 67.8, y: 22.4, w: 3.4, h: 3.2 },
-          { loai: 'ban-can-tin', x: 74.5, y: 22.4, w: 3.4, h: 3.2 },
-          { loai: 'ban-can-tin', x: 81.2, y: 22.4, w: 3.4, h: 3.2 },
-          { loai: 'ban-lab', x: 89.8, y: 14.2, w: 4.8, h: 2.4 },
-          { loai: 'quay-le-tan', x: 88.2, y: 22.4, w: 4.0, h: 2.2 },
+          // Nhà hàng VIP phía Bắc (2×2 cụm bàn ăn đặt gọn trong khoang Nhà hàng VIP 78.2..88.2, tách hẳn vách Vệ sinh chuẩn tang-9.webp)
+          { loai: 'ban-can-tin', x: 79.4, y: 12.6, w: 2.8, h: 2.3 },
+          { loai: 'ban-can-tin', x: 84.2, y: 12.6, w: 2.8, h: 2.3 },
+          { loai: 'ban-can-tin', x: 79.4, y: 15.5, w: 2.8, h: 2.3 },
+          { loai: 'ban-can-tin', x: 84.2, y: 15.5, w: 2.8, h: 2.3 },
+          // Khu Bếp Dinh dưỡng phía Đông-Bắc (2 đảo sơ chế inox chuẩn tang-9.webp)
+          { loai: 'ban-lab', x: 89.6, y: 12.6, w: 5.2, h: 2.0 },
+          { loai: 'ban-lab', x: 89.6, y: 15.6, w: 5.2, h: 2.0 },
+          // Quầy thu ngân Căn tin đặt đúng góc Tây-Bắc sát cửa đôi hành lang (ổ mạng T9.SW02.02 chuẩn 1:1 tang-9.webp!)
+          { loai: 'quay-le-tan', x: 65.5, y: 21.8, w: 3.4, h: 1.6 },
+          // Cụm bàn ăn Nhà hàng / Căn tin phía Nam
+          { loai: 'ban-can-tin', x: 71.2, y: 22.4, w: 3.4, h: 3.2 },
+          { loai: 'ban-can-tin', x: 77.6, y: 22.4, w: 3.4, h: 3.2 },
+          { loai: 'ban-can-tin', x: 84.0, y: 22.4, w: 3.4, h: 3.2 },
+          { loai: 'ban-can-tin', x: 89.2, y: 22.4, w: 3.2, h: 3.2 },
         ],
       },
     },

@@ -33,11 +33,11 @@ export function BangPhimTatDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="khong-in relative flex max-w-[600px] flex-col overflow-hidden p-0">
+      <DialogContent khongTruotPhai className="khong-in relative flex max-w-[600px] flex-col overflow-hidden p-0">
         <DialogScrollEdge viTri="top" />
         <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
           <DialogTitle className="flex items-center gap-2">
-            <Keyboard className="h-4 w-4 text-[var(--text-primary)]" aria-hidden="true" />
+            <Keyboard className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
             Phím tắt bàn phím
           </DialogTitle>
           <DialogDescription className="sr-only">
@@ -76,7 +76,7 @@ export function BangPhimTatDialog({
                           biKhoa && 'opacity-65',
                         )}
                       >
-                        <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)]">
+                        <span className="inline-flex min-w-0 items-center gap-1.5 text-[var(--text-primary)] [overflow-wrap:anywhere]">
                           {biKhoa ? <Lock className="h-3 w-3 shrink-0 text-[var(--text-primary)]" aria-hidden="true" /> : null}
                           <span>{item.moTa}</span>
                         </span>

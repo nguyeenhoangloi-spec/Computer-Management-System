@@ -24,11 +24,12 @@ const DISABLED_SELECTOR =
   ':disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])';
 
 const MAX_WAVES_PER_TARGET = 6;
-const DEFAULT_FADE_DURATION_MS = 440;
-const DEFAULT_EXPAND_MIN_MS = 480;
-const DEFAULT_EXPAND_MAX_MS = 720;
-const REDUCED_FADE_DURATION_MS = 180;
+const DEFAULT_FADE_DURATION_MS = 200;
+const DEFAULT_EXPAND_MIN_MS = 220;
+const DEFAULT_EXPAND_MAX_MS = 280;
+const REDUCED_FADE_DURATION_MS = 140;
 const MAX_HOLD_SAFETY_MS = 12_000;
+const TOUCH_SCROLL_CANCEL_PX = 8;
 
 function readDurationTokenMs(tokenName: string, fallbackMs: number): number {
   const raw = window.getComputedStyle(document.documentElement).getPropertyValue(tokenName).trim();
@@ -136,6 +137,9 @@ export function GlobalRipple() {
     const activeCleanups = new Set<() => void>();
     const waveCleanupMap = new WeakMap<Element, () => void>();
     const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const cachedExpandMin = readDurationTokenMs('--ripple-expand-min', DEFAULT_EXPAND_MIN_MS);
+    const cachedExpandMax = readDurationTokenMs('--ripple-expand-max', DEFAULT_EXPAND_MAX_MS);
+    const cachedFadeMs = readDurationTokenMs('--ripple-fade-duration', DEFAULT_FADE_DURATION_MS);
 
     const spawnRipple = (event: PointerEvent) => {
       if (document.documentElement.dataset.uiLevel === '0') return;
@@ -188,10 +192,8 @@ export function GlobalRipple() {
         const maxY = Math.max(y, rect.height - y);
         const radius = Math.hypot(maxX, maxY);
         const diameter = Math.max(Math.ceil(radius * 2.35), 44);
-        const expandMin = readDurationTokenMs('--ripple-expand-min', DEFAULT_EXPAND_MIN_MS);
-        const expandMax = readDurationTokenMs('--ripple-expand-max', DEFAULT_EXPAND_MAX_MS);
         const expandMs = Math.round(
-          Math.min(expandMax, Math.max(expandMin, expandMin - 60 + radius * 1.05)),
+          Math.min(cachedExpandMax, Math.max(cachedExpandMin, cachedExpandMin + radius * 0.25)),
         );
 
         wave.className = 'mac-ripple-wave';
@@ -201,8 +203,8 @@ export function GlobalRipple() {
         wave.style.top = `${y - diameter / 2}px`;
         wave.style.setProperty('--ripple-expand-ms', `${expandMs}ms`);
 
-        minVisibleMs = Math.min(260, Math.round(expandMs * 0.44));
-        fadeMs = readDurationTokenMs('--ripple-fade-duration', DEFAULT_FADE_DURATION_MS);
+        minVisibleMs = Math.min(90, Math.round(expandMs * 0.35));
+        fadeMs = cachedFadeMs;
       }
 
       layer.appendChild(wave);
@@ -214,10 +216,17 @@ export function GlobalRipple() {
       let fadeFallbackTimer: ReturnType<typeof setTimeout> | null = null;
       let maxHoldTimer: ReturnType<typeof setTimeout> | null = null;
 
+      const startClientX = event.clientX;
+      const startClientY = event.clientY;
+      const isTouch = event.pointerType === 'touch';
+
       const detachReleaseListeners = () => {
         window.removeEventListener('pointerup', onPointerEnd, true);
         window.removeEventListener('pointercancel', onPointerCancel, true);
         window.removeEventListener('blur', onWindowBlur);
+        if (isTouch) {
+          window.removeEventListener('pointermove', onTouchMove, true);
+        }
         if (isMouse) {
           host.removeEventListener('pointerleave', onHostPointerLeave);
         }
@@ -299,6 +308,16 @@ export function GlobalRipple() {
         }
       };
 
+      const onTouchMove = (ev: PointerEvent) => {
+        if (ev.pointerId !== pointerId) return;
+        if (
+          Math.abs(ev.clientX - startClientX) > TOUCH_SCROLL_CANCEL_PX ||
+          Math.abs(ev.clientY - startClientY) > TOUCH_SCROLL_CANCEL_PX
+        ) {
+          scheduleRelease(true);
+        }
+      };
+
       const onHostPointerLeave = (ev: PointerEvent) => {
         if (ev.pointerId === pointerId) {
           scheduleRelease(false);
@@ -315,6 +334,9 @@ export function GlobalRipple() {
       window.addEventListener('pointerup', onPointerEnd, { passive: true, capture: true });
       window.addEventListener('pointercancel', onPointerCancel, { passive: true, capture: true });
       window.addEventListener('blur', onWindowBlur, { passive: true });
+      if (isTouch) {
+        window.addEventListener('pointermove', onTouchMove, { passive: true, capture: true });
+      }
       if (isMouse) {
         host.addEventListener('pointerleave', onHostPointerLeave, { passive: true });
       }

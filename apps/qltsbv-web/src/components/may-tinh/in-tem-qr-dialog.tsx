@@ -81,7 +81,7 @@ export function InTemQrDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="khung-in-tem-qr relative flex max-w-[700px] flex-col overflow-hidden p-0 print:static print:translate-x-0 print:translate-y-0">
+      <DialogContent khongTruotPhai className="khung-in-tem-qr relative flex max-w-[700px] flex-col overflow-hidden p-0 print:static print:translate-x-0 print:translate-y-0">
         <DialogScrollEdge viTri="top" />
         <DialogHeader className="khong-in pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
           <DialogTitle>In tem QR</DialogTitle>

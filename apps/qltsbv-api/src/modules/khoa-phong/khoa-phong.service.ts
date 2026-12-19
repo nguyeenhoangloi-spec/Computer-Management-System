@@ -1,5 +1,12 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { TrangThaiTaiSan } from '@prisma/client';
+import { PHAM_VI_DU_LIEU } from '@qltsbv/types';
 import { AuditLogService } from '../../common/audit/audit-log.service';
 import type { NguoiDungXacThuc } from '../../common/decorators/auth.decorators';
 import {
@@ -7,6 +14,7 @@ import {
   taoDieuKienKhoaPhongTheoPhamVi,
 } from '../../common/guards/khoa-phong-scope.helper';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { chuanHoaChuoiQuery } from '../../common/utils/query-sanitizer.util';
 
 @Injectable()
 export class KhoaPhongService {
@@ -103,6 +111,12 @@ export class KhoaPhongService {
     actor: NguoiDungXacThuc,
     context: { ip: string | null; requestId: string | null },
   ) {
+    if (actor.phamViDuLieu === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG) {
+      throw new ForbiddenException(
+        'Tài khoản phạm vi theo khoa phòng không được phép tạo mới khoa phòng.',
+      );
+    }
+
     const ma = input.maKhoaPhong.trim().toUpperCase();
     const ten = input.tenKhoaPhong.trim();
     const existing = await this.prisma.khoaPhong.findUnique({
@@ -115,14 +129,50 @@ export class KhoaPhongService {
 
     let coSoId = input.coSoId ?? null;
     let toaNhaId = input.toaNhaId ?? null;
-    if (input.tangId && (!coSoId || !toaNhaId)) {
+
+    if (input.tangId) {
       const tang = await this.prisma.tang.findUnique({
         where: { id: input.tangId },
         include: { toaNha: { select: { id: true, coSoId: true } } },
       });
-      if (tang) {
-        toaNhaId = toaNhaId ?? tang.toaNha.id;
-        coSoId = coSoId ?? tang.toaNha.coSoId;
+      if (!tang) {
+        throw new NotFoundException('Không tìm thấy tầng đã chọn.');
+      }
+      if (toaNhaId && toaNhaId !== tang.toaNha.id) {
+        throw new BadRequestException('Tầng đã chọn không thuộc tòa nhà được chỉ định.');
+      }
+      if (coSoId && coSoId !== tang.toaNha.coSoId) {
+        throw new BadRequestException('Tầng đã chọn không thuộc cơ sở được chỉ định.');
+      }
+      toaNhaId = tang.toaNha.id;
+      coSoId = tang.toaNha.coSoId;
+    } else if (toaNhaId && this.prisma.toaNha?.findUnique) {
+      const toaNha = await this.prisma.toaNha.findUnique({
+        where: { id: toaNhaId },
+        select: { id: true, coSoId: true },
+      });
+      if (!toaNha) {
+        throw new NotFoundException('Không tìm thấy tòa nhà đã chọn.');
+      }
+      if (coSoId && coSoId !== toaNha.coSoId) {
+        throw new BadRequestException('Tòa nhà đã chọn không thuộc cơ sở được chỉ định.');
+      }
+      coSoId = toaNha.coSoId;
+    } else if (coSoId && this.prisma.coSo?.findUnique) {
+      const coSo = await this.prisma.coSo.findUnique({
+        where: { id: coSoId },
+        select: { id: true },
+      });
+      if (!coSo) {
+        throw new NotFoundException('Không tìm thấy cơ sở đã chọn.');
+      }
+    }
+
+    if (actor.phamViDuLieu === PHAM_VI_DU_LIEU.THEO_CO_SO) {
+      if (!coSoId || !actor.coSoIds.includes(coSoId)) {
+        throw new ForbiddenException(
+          'Bạn không có quyền tạo khoa phòng ngoài cơ sở được phân công.',
+        );
       }
     }
 
@@ -193,7 +243,9 @@ export class KhoaPhongService {
         },
       },
     });
-    if (!kp) throw new NotFoundException('Không tìm thấy khoa phòng.');
+    if (!kp || Boolean(kp.ngayLuuTru)) {
+      throw new NotFoundException('Không tìm thấy khoa phòng.');
+    }
 
     kiemTraQuyenTruyCapKhoaPhong(actor, kp.id, kp.coSoId, kp.tenKhoaPhong);
 
@@ -327,7 +379,15 @@ export class KhoaPhongService {
     kiemTraQuyenTruyCapKhoaPhong(user, kp.id, kp.coSoId, kp.tenKhoaPhong);
 
     const rows = await this.prisma.boTriMayTrenSoDo.findMany({
-      where: { khoaPhongId },
+      where: {
+        khoaPhongId,
+        mayTinh: {
+          taiSan: {
+            ngayLuuTru: null,
+            khoaPhongId,
+          },
+        },
+      },
       orderBy: { ngayCapNhat: 'desc' },
     });
 
@@ -459,6 +519,7 @@ export class KhoaPhongService {
     actor: NguoiDungXacThuc,
     context: { ip: string | null; requestId: string | null },
   ) {
+    const keyChuan = chuanHoaChuoiQuery(khoaPhongKey, 'khoaPhongKey', 120);
     const kp = await this.prisma.khoaPhong.findUnique({
       where: { id: khoaPhongId },
       select: { id: true, coSoId: true, tenKhoaPhong: true, ngayLuuTru: true },
@@ -468,8 +529,8 @@ export class KhoaPhongService {
     }
     kiemTraQuyenTruyCapKhoaPhong(actor, kp.id, kp.coSoId, kp.tenKhoaPhong);
 
-    const where = khoaPhongKey?.trim()
-      ? { khoaPhongId, khoaPhongKey: khoaPhongKey.trim() }
+    const where = keyChuan
+      ? { khoaPhongId, khoaPhongKey: keyChuan }
       : { khoaPhongId };
     const res = await this.prisma.boTriMayTrenSoDo.deleteMany({ where });
 
@@ -481,7 +542,7 @@ export class KhoaPhongService {
       doiTuongId: khoaPhongId,
       diaChiIp: context.ip,
       requestId: context.requestId,
-      duLieuSau: { khoaPhongKey: khoaPhongKey ?? null, soBanGhiDatLai: res.count },
+      duLieuSau: { khoaPhongKey: keyChuan ?? null, soBanGhiDatLai: res.count },
     });
 
     return { daDatLai: true, soBanGhi: res.count };

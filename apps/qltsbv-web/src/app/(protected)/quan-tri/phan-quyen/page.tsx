@@ -29,6 +29,7 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-st
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { PageHeader } from '@/components/ui/page-header';
+import { TableToolbar } from '@/components/ui/table-toolbar';
 import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
@@ -68,7 +69,7 @@ function MaTranPhanQuyenNoiDung() {
   const vaiTroDinhVi = searchParams.get('vaiTro')?.trim() ?? '';
 
   const [timKiem, setTimKiem] = useState('');
-  const [nhomLoc, setNhomLoc] = useState('');
+  const [vaiTroMobileId, setVaiTroMobileId] = useState('');
   const [thayDoi, setThayDoi] = useState<Record<string, Set<string>>>({});
   const [moXacNhanLuu, setMoXacNhanLuu] = useState(false);
   const nutLuuRef = useRef<HTMLButtonElement | null>(null);
@@ -160,25 +161,16 @@ function MaTranPhanQuyenNoiDung() {
     }
   }, [perms.length, quyenDinhVi]);
 
-  const tuyChonNhom = useMemo(() => {
-    const groups = [...new Set(perms.map((p) => p.nhomQuyen))];
-    return [
-      { value: '', label: 'Tất cả nhóm quyền' },
-      ...groups.map((g) => ({ value: g, label: NHAN_NHOM_QUYEN[g] ?? g })),
-    ];
-  }, [perms]);
-
   const permsHienThi = useMemo(() => {
     const q = timKiem.trim().toLowerCase();
     return perms.filter((p) => {
-      if (nhomLoc && p.nhomQuyen !== nhomLoc) return false;
       if (q) {
         const hay = `${p.maQuyen} ${p.tenQuyen} ${NHAN_NHOM_QUYEN[p.nhomQuyen] ?? p.nhomQuyen}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [nhomLoc, perms, timKiem]);
+  }, [perms, timKiem]);
 
   const tapVaiTroCoThayDoi = useMemo(() => {
     const ids = new Set<string>();
@@ -256,45 +248,22 @@ function MaTranPhanQuyenNoiDung() {
     setThayDoi({});
   }
 
-  if (rolesQuery.isLoading || permsQuery.isLoading) return <Skeleton className="h-96 w-full" />;
-  if (rolesQuery.isError || permsQuery.isError) {
-    return (
-      <ErrorState
-        thongDiep="Không thể tải ma trận phân quyền."
-        onThuLai={() => {
-          void rolesQuery.refetch();
-          void permsQuery.refetch();
-        }}
-      />
-    );
-  }
-
   const vaiTroDinhViObj = vaiTroDinhVi ? roles.find((r) => r.maVaiTro === vaiTroDinhVi) : undefined;
   const quyenDinhViObj = quyenDinhVi ? perms.find((p) => p.maQuyen === quyenDinhVi) : undefined;
 
   return (
-    <div className="flex flex-col gap-3.5 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]">
-      <PageHeader
-        title="Phân quyền"
-        actions={
-          <>
-            <MacSelect
-              size="sm"
-              align="end"
-              ariaLabel="Lọc theo nhóm quyền"
-              value={nhomLoc}
-              onChange={setNhomLoc}
-              searchable={false}
-              className="w-full sm:w-auto sm:max-w-[220px]"
-              options={tuyChonNhom}
-            />
-            <MacSearchInput
-              value={timKiem}
-              onValueChange={setTimKiem}
-              placeholder="Tìm quyền..."
-              aria-label="Tìm kiếm quyền hệ thống"
-            />
-          </>
+    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]">
+      <PageHeader title="Phân quyền" />
+
+      <TableToolbar
+        search={
+          <MacSearchInput
+            value={timKiem}
+            onValueChange={setTimKiem}
+            className="min-w-0 flex-1 sm:flex-none sm:w-[280px]"
+            placeholder="Tìm quyền, nhóm quyền..."
+            aria-label="Tìm kiếm quyền hệ thống"
+          />
         }
       />
 
@@ -309,7 +278,7 @@ function MaTranPhanQuyenNoiDung() {
           </IconChimNen>
           <div className="relative z-10 min-w-0 space-y-0.5">
             <p className="font-semibold text-[var(--primary)]">Đang định vị quyền cần mở</p>
-            <p className="text-[var(--text-primary)]">
+            <p className="text-[var(--text-primary)] [overflow-wrap:anywhere]">
               <strong>{quyenDinhViObj?.tenQuyen ?? quyenDinhVi}</strong>
               {vaiTroDinhVi ? (
                 <>
@@ -331,42 +300,57 @@ function MaTranPhanQuyenNoiDung() {
         </div>
       ) : null}
 
-      {roles.length === 0 || permsHienThi.length === 0 ? (
+      {rolesQuery.isLoading || permsQuery.isLoading ? (
+        <DataTableCard className="flex min-h-0 flex-1 flex-col">
+          <div className="space-y-2 px-4 py-3 lg:px-6">
+            <Skeleton className="h-9 w-full rounded-[var(--radius-6)]" />
+            {Array.from({ length: 9 }).map((_, idx) => (
+              <Skeleton key={idx} className="h-10 w-full rounded-[var(--radius-6)]" />
+            ))}
+          </div>
+        </DataTableCard>
+      ) : rolesQuery.isError || permsQuery.isError ? (
+        <ErrorState
+          thongDiep="Không thể tải ma trận phân quyền."
+          onThuLai={() => {
+            void rolesQuery.refetch();
+            void permsQuery.refetch();
+          }}
+        />
+      ) : roles.length === 0 || permsHienThi.length === 0 ? (
         <EmptyState
           bieuTuong={KeyRound}
           tieuDe={
             roles.length === 0
               ? 'Chưa có vai trò để phân quyền'
-              : 'Không có quyền nào khớp bộ lọc'
+              : 'Không tìm thấy quyền phù hợp'
           }
           moTa={
             roles.length === 0
               ? 'Tạo vai trò trước khi thiết lập ma trận phân quyền.'
-              : 'Thử xóa từ khóa tìm kiếm hoặc chọn nhóm quyền khác.'
+              : 'Thử xóa từ khóa hoặc tìm theo tên nhóm quyền.'
           }
           hanhDong={
-            timKiem || nhomLoc ? (
+            timKiem ? (
               <Button
                 type="button"
-                variant="outline"
+                variant="destructive-ghost"
                 size="sm"
-                onClick={() => {
-                  setTimKiem('');
-                  setNhomLoc('');
-                }}
+                onClick={() => setTimKiem('')}
               >
-                Đặt lại bộ lọc
+                Xóa tìm kiếm
               </Button>
             ) : undefined
           }
         />
       ) : (
-        <DataTableCard className="flex min-h-0 flex-1 flex-col">
+        <>
+        <DataTableCard className="hidden min-h-0 md:flex md:flex-1 md:flex-col">
           <DataTableScroll className="max-h-[calc(100dvh-195px)] min-h-0 flex-1 lg:max-h-none">
             <DataTable>
               <DataTableHead>
                 <tr>
-                  <DataTableTh className="md:sticky md:left-0 md:z-20 min-w-[240px] max-w-[320px] md:bg-[var(--bg-table-head)]">
+                  <DataTableTh className="md:sticky md:left-0 md:z-20 min-w-[260px] md:bg-[var(--bg-table-head)]">
                     Quyền
                   </DataTableTh>
                   {roles.map((r) => {
@@ -377,13 +361,13 @@ function MaTranPhanQuyenNoiDung() {
                         key={r.id}
                         title={r.tenVaiTro}
                         className={cn(
-                          'min-w-[116px] text-center',
+                          'w-[220px] min-w-[152px] text-center',
                           laCotDinhVi && 'bg-[var(--primary-soft)]/70',
                           coSua && 'text-[var(--primary)]',
                         )}
                       >
-                        <span className="relative inline-flex max-w-[220px] items-center justify-center leading-normal align-middle">
-                          <span className="truncate">{r.tenVaiTro}</span>
+                        <span className="relative inline-flex min-w-0 max-w-[220px] items-center justify-center leading-normal align-middle">
+                          <span className="min-w-0 truncate">{r.tenVaiTro}</span>
                           {coSua ? (
                             <>
                               <span
@@ -472,11 +456,11 @@ function MaTranPhanQuyenNoiDung() {
             </DataTableBody>
           </DataTable>
         </DataTableScroll>
-        <DataTableFooter className="mt-auto shrink-0">
+        <DataTableFooter className="mt-auto shrink-0 flex-nowrap">
           <div
             role="status"
             aria-live="polite"
-            className="flex min-w-0 items-center gap-2 text-[var(--text-primary)]"
+            className="flex min-h-[20px] min-w-0 flex-1 items-center gap-2 text-[var(--text-primary)]"
           >
             {coThayDoi ? (
               <>
@@ -485,7 +469,7 @@ function MaTranPhanQuyenNoiDung() {
                   aria-hidden="true"
                 />
                 <span
-                  className="tabular-nums text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                  className="truncate tabular-nums text-[var(--text-primary)]"
                   title={vaiTroCoThayDoi.map((r) => r.tenVaiTro).join(', ')}
                 >
                   {vaiTroCoThayDoi.length === 1 ? (
@@ -509,19 +493,22 @@ function MaTranPhanQuyenNoiDung() {
               </>
             ) : null}
           </div>
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-            {coThayDoi ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={luuMutation.isPending}
-                className="min-h-[44px] md:min-h-[36px]"
-                onClick={boTatCaThayDoi}
-              >
-                Hoàn tác
-              </Button>
-            ) : null}
+          <div className="ml-auto flex shrink-0 items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!coThayDoi || luuMutation.isPending}
+              aria-hidden={!coThayDoi || undefined}
+              tabIndex={coThayDoi ? 0 : -1}
+              className={cn(
+                'min-h-[44px] md:min-h-[36px] shrink-0 transition-opacity duration-150',
+                !coThayDoi && 'invisible pointer-events-none',
+              )}
+              onClick={boTatCaThayDoi}
+            >
+              Hoàn tác
+            </Button>
             <Button
               ref={nutLuuRef}
               type="button"
@@ -529,7 +516,7 @@ function MaTranPhanQuyenNoiDung() {
               variant={coThayDoi ? 'primary' : 'secondary'}
               disabled={!coThayDoi}
               dangTai={luuMutation.isPending}
-              className="min-h-[44px] md:min-h-[36px]"
+              className="min-h-[44px] md:min-h-[36px] shrink-0"
               onClick={() => setMoXacNhanLuu(true)}
             >
               <Save className="h-3.5 w-3.5" aria-hidden="true" />
@@ -538,6 +525,134 @@ function MaTranPhanQuyenNoiDung() {
           </div>
         </DataTableFooter>
       </DataTableCard>
+
+      {/* Giao diện phân quyền gọn theo từng vai trò trên Mobile (< 768px) — không cuộn ngang ma trận */}
+      {(() => {
+        const vaiTroMacDinh =
+          (vaiTroDinhVi ? roles.find((r) => r.maVaiTro === vaiTroDinhVi) : undefined) ??
+          roles.find((r) => !laMaVaiTroRoot(r.maVaiTro)) ??
+          roles[0];
+        const vaiTroDangXem =
+          roles.find((r) => r.id === vaiTroMobileId) ?? vaiTroMacDinh;
+        if (!vaiTroDangXem) return null;
+        const laRootMobile = laMaVaiTroRoot(vaiTroDangXem.maVaiTro);
+        const tapQuyenMobile = layTapQuyen(vaiTroDangXem);
+        return (
+          <div className="space-y-3 md:hidden">
+            <MacSelect
+              size="md"
+              ariaLabel="Chọn vai trò cần phân quyền"
+              value={vaiTroDangXem.id}
+              onChange={setVaiTroMobileId}
+              className="w-full"
+              options={roles.map((r) => ({
+                value: r.id,
+                label: tapVaiTroCoThayDoi.has(r.id) ? `${r.tenVaiTro} •` : r.tenVaiTro,
+              }))}
+            />
+
+            {laRootMobile ? (
+              <p className="rounded-[var(--radius-8)] bg-[var(--primary-soft)] px-3.5 py-2.5 text-xs text-[var(--primary)]">
+                Vai trò Root luôn giữ toàn bộ quyền hệ thống. Chọn vai trò khác để điều chỉnh.
+              </p>
+            ) : null}
+
+            <div className="mac-card divide-y divide-[var(--border-subtle)] overflow-hidden">
+              {permsHienThi.map((p) => {
+                const checked = laRootMobile ? true : tapQuyenMobile.has(p.id);
+                const laDongDinhVi = Boolean(quyenDinhVi && p.maQuyen === quyenDinhVi);
+                return (
+                  <label
+                    key={p.id}
+                    className={cn(
+                      'flex min-h-[52px] items-center justify-between gap-3 px-3.5 py-2.5',
+                      !laRootMobile && 'cursor-pointer',
+                      laDongDinhVi && 'bg-[var(--bg-row-selected)]',
+                    )}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-[13px] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                        {p.tenQuyen}
+                      </span>
+                      {laDongDinhVi || QUYEN_PHAN_HE_DANG_PHAT_TRIEN.has(p.maQuyen) ? (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {laDongDinhVi ? (
+                            <span className="rounded-full bg-[var(--primary-solid)] px-2 py-0.5 text-xs font-semibold text-[var(--text-on-primary)] whitespace-nowrap">
+                              Cần mở
+                            </span>
+                          ) : null}
+                          {QUYEN_PHAN_HE_DANG_PHAT_TRIEN.has(p.maQuyen) ? (
+                            <span className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--warning)] whitespace-nowrap">
+                              Đang phát triển
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {laRootMobile ? (
+                        <Lock className="h-3.5 w-3.5 text-[var(--text-primary)] opacity-60" aria-hidden="true" />
+                      ) : null}
+                      <Checkbox
+                        aria-label={`${vaiTroDangXem.tenVaiTro} - ${p.tenQuyen}`}
+                        checked={checked}
+                        disabled={laRootMobile || luuMutation.isPending}
+                        onCheckedChange={(v) => toggleQuyen(vaiTroDangXem, p, Boolean(v))}
+                      />
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+
+            <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-2 rounded-[var(--radius-12)] bg-[var(--glass-modal)] p-2.5 shadow-[var(--shadow-popover)] backdrop-blur-md">
+              <div
+                role="status"
+                aria-live="polite"
+                className="min-w-0 flex-1 truncate px-1 text-xs tabular-nums text-[var(--text-primary)]"
+              >
+                {coThayDoi ? (
+                  <span>
+                    Chưa lưu: <strong>{dinhDangSo(tongSoThayDoi)}</strong> thay đổi
+                  </span>
+                ) : (
+                  <span className="opacity-70">Đã đồng bộ</span>
+                )}
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!coThayDoi || luuMutation.isPending}
+                  aria-hidden={!coThayDoi || undefined}
+                  tabIndex={coThayDoi ? 0 : -1}
+                  className={cn(
+                    'shrink-0 transition-opacity duration-150',
+                    !coThayDoi && 'invisible pointer-events-none',
+                  )}
+                  onClick={boTatCaThayDoi}
+                >
+                  Hoàn tác
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={coThayDoi ? 'primary' : 'secondary'}
+                  disabled={!coThayDoi}
+                  dangTai={luuMutation.isPending}
+                  className="shrink-0"
+                  onClick={() => setMoXacNhanLuu(true)}
+                >
+                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                  Lưu
+                </Button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+      </>
       )}
 
       <ConfirmDestructiveDialog

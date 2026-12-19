@@ -21,12 +21,17 @@ export function DataTableToolbar({
 export function DataTableCard({
   className,
   fullBleed = true,
+  reveal = true,
   children,
   ...props
-}: React.HTMLAttributes<HTMLDivElement> & { fullBleed?: boolean }) {
+}: React.HTMLAttributes<HTMLDivElement> & { fullBleed?: boolean; reveal?: boolean }) {
   return (
     <div
-      className={cn(fullBleed ? 'mac-table-full overflow-hidden' : 'mac-card overflow-hidden', className)}
+      className={cn(
+        fullBleed ? 'mac-table-full overflow-hidden' : 'mac-card overflow-hidden',
+        reveal && 'mac-content-reveal',
+        className,
+      )}
       {...props}
     >
       {children}
@@ -106,7 +111,13 @@ export function DataTableBody({
   ...props
 }: React.HTMLAttributes<HTMLTableSectionElement>) {
   return (
-    <tbody className={cn(className)} {...props}>
+    <tbody
+      className={cn(
+        'transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]',
+        className,
+      )}
+      {...props}
+    >
       {children}
     </tbody>
   );
@@ -121,7 +132,7 @@ export function DataTableRow({
   return (
     <tr
       className={cn(
-        'group align-middle transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-row-hover)]',
+        'group align-middle transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-row-hover)]',
         selected && '!bg-[var(--bg-row-selected)]',
         className,
       )}

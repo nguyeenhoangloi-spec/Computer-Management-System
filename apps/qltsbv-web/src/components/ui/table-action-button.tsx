@@ -40,7 +40,7 @@ export interface TableActionIconButtonProps {
   icon: ReactNode;
   tone?: TableActionTone;
   href?: string;
-  onClick?: MouseEventHandler<HTMLButtonElement>;
+  onClick?: MouseEventHandler<HTMLElement>;
   disabled?: boolean;
   tooltipSide?: 'top' | 'bottom' | 'left' | 'right';
   className?: string;
@@ -64,7 +64,7 @@ export function TableActionIconButton({
   const sharedClassName = tableActionIconClass(tone, disabled, className);
 
   const control = href ? (
-    <Link href={href} aria-label={ariaLabel} className={sharedClassName}>
+    <Link href={href} onClick={onClick} aria-label={ariaLabel} className={sharedClassName}>
       {icon}
     </Link>
   ) : (

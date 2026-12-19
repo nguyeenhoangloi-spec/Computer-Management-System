@@ -245,7 +245,7 @@ function KhoaPhongNoiDung() {
         }
         className={cn(
           cheDo === 'bang'
-            ? 'flex flex-col gap-3.5 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]'
+            ? 'flex flex-col gap-4 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]'
             : 'space-y-4',
           dangVaoChiTietKhoa
             ? 'pointer-events-none absolute inset-x-0 top-0 z-0 mac-panel-view-exit-forward'
@@ -261,6 +261,7 @@ function KhoaPhongNoiDung() {
         actions={
           <>
             <MacSegmentedControl
+              cuonNgang
               nhanAria="Chế độ xem khoa phòng"
               giaTri={cheDo}
               onChange={chuyenCheDo}
@@ -342,7 +343,28 @@ function KhoaPhongNoiDung() {
           )}
         >
           {bangQuery.isLoading ? (
-            <Skeleton className="h-72 w-full" />
+            <>
+              <DataTableCard className="hidden min-h-0 md:flex md:flex-1 md:flex-col">
+                <div className="space-y-2 px-4 py-3 lg:px-6">
+                  <Skeleton className="h-9 w-full rounded-[var(--radius-6)]" />
+                  {Array.from({ length: 8 }).map((_, idx) => (
+                    <Skeleton key={idx} className="h-11 w-full rounded-[var(--radius-6)]" />
+                  ))}
+                </div>
+              </DataTableCard>
+              <div className="space-y-2.5 md:hidden">
+                {Array.from({ length: 4 }).map((_, idx) => (
+                  <div key={idx} className="mac-card space-y-2 p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Skeleton className="h-4 w-20" />
+                      <Skeleton className="h-4 w-16" />
+                    </div>
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-3.5 w-1/2" />
+                  </div>
+                ))}
+              </div>
+            </>
           ) : bangQuery.isError ? (
             <ErrorState thongDiep="Không thể tải danh sách khoa phòng." onThuLai={() => void bangQuery.refetch()} />
           ) : (bangQuery.data ?? []).length === 0 ? (
@@ -372,18 +394,23 @@ function KhoaPhongNoiDung() {
               trangHienTai * KICH_THUOC_TRANG,
             );
             return (
-            <DataTableCard className="flex min-h-0 flex-1 flex-col">
+            <>
+            <DataTableCard className="hidden min-h-0 md:flex md:flex-1 md:flex-col">
               <DataTableScroll className="max-h-[calc(100dvh-185px)] min-h-0 flex-1 lg:max-h-none">
                 <DataTable>
                   <DataTableHead>
                     <tr>
-                      <DataTableTh>Mã khoa</DataTableTh>
-                      <DataTableTh>Tên khoa phòng</DataTableTh>
-                      <DataTableTh>Tầng / Khu vực</DataTableTh>
-                      <DataTableTh>Phụ trách</DataTableTh>
-                      <DataTableTh className="text-right">Máy tính / Tài sản</DataTableTh>
-                      <DataTableTh className="text-right">Đang dùng / Sửa / Hỏng</DataTableTh>
-                      <DataTableTh className="w-[84px] text-right">Thao tác</DataTableTh>
+                      <DataTableTh className="w-[10%] min-w-[104px]">Mã khoa</DataTableTh>
+                      <DataTableTh className="w-[23%] min-w-[200px]">Tên khoa phòng</DataTableTh>
+                      <DataTableTh className="w-[18%] min-w-[160px]">Tầng / Khu vực</DataTableTh>
+                      <DataTableTh className="w-[18%] min-w-[160px]">Phụ trách</DataTableTh>
+                      <DataTableTh className="w-[11%] min-w-[126px] text-center">
+                        Máy tính / Tài sản
+                      </DataTableTh>
+                      <DataTableTh className="w-[13%] min-w-[156px] text-center">
+                        Đang dùng / Sửa / Hỏng
+                      </DataTableTh>
+                      <DataTableTh className="w-[7%] min-w-[84px] text-right">Thao tác</DataTableTh>
                     </tr>
                   </DataTableHead>
                   <DataTableBody>
@@ -422,10 +449,10 @@ function KhoaPhongNoiDung() {
                               {kp.truongKhoa ?? '—'}
                             </p>
                           </DataTableTd>
-                          <DataTableTd className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                          <DataTableTd className="text-center font-mono text-xs tabular-nums whitespace-nowrap">
                             {dinhDangSo(kp.tongMayTinh)} / {dinhDangSo(kp.tongTaiSan)}
                           </DataTableTd>
-                          <DataTableTd className="text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                          <DataTableTd className="text-center font-mono text-xs tabular-nums whitespace-nowrap">
                             <span className="font-medium text-[var(--text-primary)]">{dinhDangSo(kp.dangSuDung)}</span> /{' '}
                             <span className="text-[var(--warning)]">{dinhDangSo(kp.dangSuaChua)}</span> /{' '}
                             <span className="text-[var(--error)]">{dinhDangSo(kp.huHong)}</span>
@@ -467,6 +494,92 @@ function KhoaPhongNoiDung() {
                 />
               ) : null}
             </DataTableCard>
+
+            {/* Thẻ gọn trên Mobile (< 768px) — tránh bảng cuộn ngang */}
+            <div className="space-y-2.5 md:hidden">
+              {dsTrang.map((kp) => {
+                const tenTangChuan = layTenTangChuan(kp.maKhoaPhong, kp.tenTang);
+                const tenKhoaHienThi = boGhiChuNgoac(kp.tenKhoaPhong);
+                return (
+                  <article key={kp.id} className="mac-card space-y-1.5 p-3.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                          <span
+                            title={kp.maKhoaPhong}
+                            className="font-mono font-semibold text-[var(--text-primary)]"
+                          >
+                            {kp.maKhoaPhong}
+                          </span>
+                          {tenTangChuan ? (
+                            <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs text-[var(--text-primary)]">
+                              {tenTangChuan}
+                            </span>
+                          ) : null}
+                        </div>
+                        <p
+                          title={tenKhoaHienThi}
+                          className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                        >
+                          {tenKhoaHienThi}
+                        </p>
+                      </div>
+                      <ChucNangTheoQuyen
+                        quyen={MA_QUYEN.KHOA_PHONG_QUAN_LY}
+                        tenChucNang={`Xóa khoa phòng ${tenKhoaHienThi}`}
+                        renderKhiKhoa={(mo) => (
+                          <TableActionIconButton
+                            onClick={mo}
+                            nhan={`Xóa ${tenKhoaHienThi} (Chưa được cấp quyền)`}
+                            tooltip="Chưa được cấp quyền xóa khoa phòng"
+                            tone="muted"
+                            icon={<Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+                          />
+                        )}
+                      >
+                        <TableActionIconButton
+                          onClick={() => setKhoaCanXoa(kp)}
+                          nhan={`Xóa ${tenKhoaHienThi}`}
+                          tooltip="Xóa khoa phòng"
+                          tone="danger"
+                          icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                        />
+                      </ChucNangTheoQuyen>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs tabular-nums text-[var(--text-primary)] opacity-85">
+                      <span>{dinhDangSo(kp.tongMayTinh)} máy</span>
+                      <span aria-hidden="true" className="opacity-40">·</span>
+                      <span>{dinhDangSo(kp.dangSuDung)} đang dùng</span>
+                      {kp.dangSuaChua > 0 ? (
+                        <>
+                          <span aria-hidden="true" className="opacity-40">·</span>
+                          <span className="font-medium text-[var(--warning)]">
+                            {dinhDangSo(kp.dangSuaChua)} sửa
+                          </span>
+                        </>
+                      ) : null}
+                      {kp.huHong > 0 ? (
+                        <>
+                          <span aria-hidden="true" className="opacity-40">·</span>
+                          <span className="font-medium text-[var(--error)]">
+                            {dinhDangSo(kp.huHong)} hỏng
+                          </span>
+                        </>
+                      ) : null}
+                    </div>
+                  </article>
+                );
+              })}
+              {tongTrang > 1 ? (
+                <DataTablePagination
+                  trang={trangHienTai}
+                  tongTrang={tongTrang}
+                  onChuyenTrang={setTrangBang}
+                  flush
+                />
+              ) : null}
+            </div>
+            </>
             );
           })()}
         </div>
@@ -504,8 +617,8 @@ function KhoaPhongNoiDung() {
                     maxLength={32}
                     value={maKhoaPhong}
                     onChange={(e) => setMaKhoaPhong(e.target.value)}
-                    placeholder="Ví dụ: KDL"
-                    className="font-mono"
+                    placeholder="Viết tắt không dấu"
+                    className="font-mono placeholder:font-sans"
                   />
                 </FormField>
                 <FormField nhan="Tên khoa phòng" htmlFor="kp-ten" batBuoc>
@@ -515,7 +628,7 @@ function KhoaPhongNoiDung() {
                     maxLength={160}
                     value={tenKhoaPhong}
                     onChange={(e) => setTenKhoaPhong(e.target.value)}
-                    placeholder="Ví dụ: Khoa Da liễu"
+                    placeholder="Tên đầy đủ đơn vị"
                   />
                 </FormField>
                 <FormField nhan="Người phụ trách" htmlFor="kp-phutrach">
@@ -524,7 +637,7 @@ function KhoaPhongNoiDung() {
                     maxLength={120}
                     value={truongKhoa}
                     onChange={(e) => setTruongKhoa(e.target.value)}
-                    placeholder="Nhập họ và tên người phụ trách"
+                    placeholder="Họ và tên"
                   />
                 </FormField>
               </FormSection>

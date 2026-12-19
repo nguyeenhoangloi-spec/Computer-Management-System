@@ -1,7 +1,7 @@
 'use client';
 
 import type { PhieuBanGiaoTaiKhoan } from '@qltsbv/types';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
   Check,
@@ -35,6 +35,14 @@ export function PhieuBanGiaoTaiKhoanDialog({
 }) {
   const [hienMatKhau, setHienMatKhau] = useState(true);
   const [daSaoChep, setDaSaoChep] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    },
+    [],
+  );
   const open = Boolean(phieu);
   const phieuHienThi = useDialogValue(phieu, open);
   const tieuDeHienThi = useDialogValue(tieuDe, open);
@@ -70,7 +78,11 @@ export function PhieuBanGiaoTaiKhoanDialog({
       await navigator.clipboard.writeText(text);
       setDaSaoChep(true);
       toast.success('Đã sao chép phiếu bàn giao tài khoản.');
-      setTimeout(() => setDaSaoChep(false), 2400);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => {
+        setDaSaoChep(false);
+        copyTimerRef.current = null;
+      }, 2400);
     } catch {
       toast.error('Không thể sao chép tự động. Vui lòng chọn và sao chép trực tiếp.');
     }
@@ -78,7 +90,7 @@ export function PhieuBanGiaoTaiKhoanDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onDong()}>
-      <DialogContent className="relative flex max-w-[480px] flex-col overflow-hidden p-0">
+      <DialogContent khongTruotPhai className="relative flex max-w-[480px] flex-col overflow-hidden p-0">
         {phieuHienThi ? (
           <>
             <div
@@ -92,13 +104,15 @@ export function PhieuBanGiaoTaiKhoanDialog({
 
             <DialogScrollEdge viTri="top" className="h-[96px] sm:h-[82px]" />
             <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2.5 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
-              <DialogTitle>{tieuDeHienThi}</DialogTitle>
-              <DialogDescription>
+              <DialogTitle title={tieuDeHienThi} className="truncate">
+                {tieuDeHienThi}
+              </DialogTitle>
+              <DialogDescription className="line-clamp-2">
                 Mật khẩu khởi tạo chỉ hiển thị một lần tại đây để gửi cho người dùng.
               </DialogDescription>
             </DialogHeader>
 
-            <div className="mac-scroll-clean relative z-10 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[84px] [scroll-padding-bottom:80px] [scroll-padding-top:88px] sm:px-4 sm:pt-[68px]">
+            <div className="mac-scroll-clean relative z-10 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[76px] pt-[92px] [scroll-padding-bottom:84px] [scroll-padding-top:96px] sm:px-4 sm:pt-[76px]">
               <FormSection className="space-y-3.5 text-xs">
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <div className="min-w-0">
@@ -126,7 +140,24 @@ export function PhieuBanGiaoTaiKhoanDialog({
                       aria-label={hienMatKhau ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                       className="shrink-0 inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-full text-[var(--nav-icon-color)] transition-[background-color,color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--nav-icon-bg-hover)] active:bg-[var(--nav-icon-bg-active)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
                     >
-                      {hienMatKhau ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                      <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
+                        <Eye
+                          className={
+                            !hienMatKhau
+                              ? 'h-3.5 w-3.5 scale-100 opacity-100 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity'
+                              : 'h-3.5 w-3.5 scale-90 opacity-0 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity'
+                          }
+                          aria-hidden="true"
+                        />
+                        <EyeOff
+                          className={
+                            hienMatKhau
+                              ? 'h-3.5 w-3.5 scale-100 opacity-100 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity'
+                              : 'h-3.5 w-3.5 scale-90 opacity-0 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity'
+                          }
+                          aria-hidden="true"
+                        />
+                      </span>
                     </button>
                   </div>
                   <p className="mt-1 break-all font-mono text-base font-bold tracking-wide text-[var(--text-primary)] select-all">
@@ -177,22 +208,24 @@ export function PhieuBanGiaoTaiKhoanDialog({
                     <span
                       className={
                         daSaoChep
-                          ? 'inline-flex items-center gap-1.5 transition-[opacity,filter] duration-150 opacity-100 blur-0'
-                          : 'inline-flex items-center gap-1.5 transition-[opacity,filter] duration-150 opacity-0 blur-[2px] pointer-events-none'
+                          ? 'inline-flex items-center gap-1.5 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] scale-100 opacity-100 motion-reduce:scale-100 motion-reduce:transition-opacity'
+                          : 'inline-flex items-center gap-1.5 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] scale-95 opacity-0 pointer-events-none motion-reduce:scale-100 motion-reduce:transition-opacity'
                       }
                       aria-hidden={!daSaoChep}
                     >
-                      <Check className="h-3.5 w-3.5" /> Đã sao chép
+                      <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Đã sao chép
                     </span>
                     <span
                       className={
                         !daSaoChep
-                          ? 'inline-flex items-center gap-1.5 transition-[opacity,filter] duration-150 opacity-100 blur-0'
-                          : 'inline-flex items-center gap-1.5 transition-[opacity,filter] duration-150 opacity-0 blur-[2px] pointer-events-none'
+                          ? 'inline-flex items-center gap-1.5 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] scale-100 opacity-100 motion-reduce:scale-100 motion-reduce:transition-opacity'
+                          : 'inline-flex items-center gap-1.5 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] scale-95 opacity-0 pointer-events-none motion-reduce:scale-100 motion-reduce:transition-opacity'
                       }
                       aria-hidden={daSaoChep}
                     >
-                      <Copy className="h-3.5 w-3.5" /> Sao chép phiếu bàn giao
+                      <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="sm:hidden">Sao chép phiếu</span>
+                      <span className="hidden sm:inline">Sao chép phiếu bàn giao</span>
                     </span>
                   </span>
                 </Button>

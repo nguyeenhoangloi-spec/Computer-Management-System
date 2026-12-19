@@ -277,7 +277,7 @@ function HoSoNoiDung() {
   if (!nguoiDung) return null;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
+    <div className="mx-auto max-w-4xl space-y-4">
       <PageHeader title="Hồ sơ" />
 
       <Tabs
@@ -355,7 +355,7 @@ function HoSoNoiDung() {
                   <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                     Phân quyền tài khoản
                   </h2>
-                  <p className="text-xs text-[var(--text-primary)]">
+                  <p className="text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]">
                     Phạm vi:{' '}
                     <strong className="font-medium text-[var(--text-primary)]">
                       {moTaPhamVi(
@@ -471,7 +471,7 @@ function HoSoNoiDung() {
                               strokeWidth={2.2}
                               aria-hidden="true"
                             />
-                            <span className="leading-snug">{item.tenQuyen}</span>
+                            <span className="min-w-0 leading-snug [overflow-wrap:anywhere]">{item.tenQuyen}</span>
                           </li>
                         ))}
                       </ul>
@@ -508,7 +508,7 @@ function HoSoNoiDung() {
                   id="mk-cu"
                   type="password"
                   autoComplete="current-password"
-                  placeholder="Nhập mật khẩu hiện tại"
+                  placeholder="Mật khẩu đang dùng"
                   aria-invalid={Boolean(doiMkForm.formState.errors.matKhauHienTai) || undefined}
                   aria-describedby={
                     doiMkForm.formState.errors.matKhauHienTai ? 'mk-cu-error' : undefined
@@ -537,9 +537,13 @@ function HoSoNoiDung() {
                   id="mk-moi"
                   type="password"
                   autoComplete="new-password"
-                  placeholder="Tối thiểu 12 ký tự gồm chữ hoa, thường, số và ký tự đặc biệt"
+                  placeholder="Ít nhất 12 ký tự"
                   aria-invalid={Boolean(doiMkForm.formState.errors.matKhauMoi) || undefined}
-                  aria-describedby={doiMkForm.formState.errors.matKhauMoi ? 'mk-moi-error' : undefined}
+                  aria-describedby={
+                    doiMkForm.formState.errors.matKhauMoi
+                      ? 'mk-moi-hint mk-moi-error'
+                      : 'mk-moi-hint'
+                  }
                   {...mkMoiField}
                   onChange={(e) => {
                     if (doiMkForm.formState.errors.matKhauMoi) {
@@ -552,6 +556,12 @@ function HoSoNoiDung() {
                     void mkMoiField.onBlur(e);
                   }}
                 />
+                <p
+                  id="mk-moi-hint"
+                  className="text-xs leading-4 text-[var(--text-primary)] opacity-65 text-pretty"
+                >
+                  Gồm chữ hoa, chữ thường, số và ký tự đặc biệt.
+                </p>
               </FormField>
             </FormSection>
             <FormActions className="relative z-10">
@@ -572,7 +582,7 @@ function HoSoNoiDung() {
             </IconChimNen>
             <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-sm font-semibold">
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
                   Trạng thái MFA/TOTP: {nguoiDung.mfaDaBat ? 'Đang bật' : 'Chưa bật'}
                 </p>
               </div>
@@ -609,8 +619,8 @@ function HoSoNoiDung() {
                     <Input
                       kieuNhap="chu-so"
                       maxLength={6}
-                      placeholder="Nhập mã 6 số"
-                      className="w-36 font-mono"
+                      placeholder="Mã 6 số"
+                      className="w-36 max-w-full font-mono placeholder:font-sans"
                       {...mfaForm.register('maTotp')}
                     />
                     <Button type="submit" dangTai={dangXacNhanMfa}>
@@ -631,8 +641,8 @@ function HoSoNoiDung() {
                 <Input
                   kieuNhap="chu-so"
                   maxLength={6}
-                  placeholder="Nhập mã 6 số để tắt MFA"
-                  className="w-56 font-mono"
+                  placeholder="Mã xác thực 6 số"
+                  className="w-56 max-w-full font-mono placeholder:font-sans"
                   {...mfaForm.register('maTotp')}
                 />
                 <Button type="submit" variant="destructive" dangTai={dangTatMfa}>

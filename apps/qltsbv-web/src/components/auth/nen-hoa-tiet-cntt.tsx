@@ -1,7 +1,9 @@
 import Image from 'next/image';
 
+const NEN_DANG_NHAP_HIEN_TAI = '/background/14-pixel-yte-cntt.webp';
+
 /**
- * Ảnh nền trang Đăng nhập (chỉ dùng giao diện Sáng).
+ * Ảnh nền họa tiết lưới chấm + biểu tượng pixel Y tế & CNTT cho trang Đăng nhập (chỉ dùng giao diện Sáng).
  * Hoàn toàn tĩnh, thuần trang trí (aria-hidden, alt rỗng) và không cản thao tác.
  */
 export function NenHoaTietCntt() {
@@ -11,7 +13,7 @@ export function NenHoaTietCntt() {
       className="pointer-events-none absolute inset-0 overflow-hidden select-none"
     >
       <Image
-        src="/brand/nen-dang-nhap.webp"
+        src={NEN_DANG_NHAP_HIEN_TAI}
         alt=""
         fill
         preload

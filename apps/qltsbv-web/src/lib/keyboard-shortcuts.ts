@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
 
 const BO_CHON_NHAP_LIEU = 'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
 const BO_CHON_OVERLAY =
-  '[role="dialog"]:not([data-state="closed"]), [role="alertdialog"]:not([data-state="closed"]), [role="menu"]:not([data-state="closed"]), [data-radix-popper-content-wrapper]:has([data-state="open"]), [data-drawer-open="true"]';
+  '[role="dialog"]:not([data-state="closed"]):not([data-hover-popover="true"]), [role="alertdialog"]:not([data-state="closed"]), [role="menu"]:not([data-state="closed"]), [data-radix-popper-content-wrapper]:has([data-state="open"]), [data-drawer-open="true"]';
 
 /**
  * Kiểm tra sự kiện bàn phím đang bị chặn bởi IME tiếng Việt (Telex/VNI) hoặc đã được xử lý.

@@ -57,11 +57,20 @@ function chonLoaiDoodle(tieuDe: string, moTa: string): LoaiDoodleEmptyState {
   return 'thiet-bi';
 }
 
-export function Skeleton({ className }: { className?: string }) {
+export function Skeleton({
+  className,
+  treHienThi = true,
+}: {
+  className?: string;
+  /** Trì hoãn hiện 160ms mặc định để tránh chớp khung xám khi API phản hồi nhanh */
+  treHienThi?: boolean;
+}) {
   return (
     <div
+      data-skeleton="true"
       className={cn(
-        'animate-pulse rounded-[var(--radius-8)] bg-[var(--bg-subtle)]',
+        treHienThi ? 'mac-skeleton' : 'mac-skeleton-instant',
+        'rounded-[var(--radius-8)] bg-[var(--bg-subtle)]',
         className,
       )}
       aria-hidden="true"
@@ -97,10 +106,10 @@ export function EmptyState({
           <EmptyStateDoodle loai={loaiDoodle} />
         </div>
 
-        <p className="text-[15px] font-semibold tracking-[-0.014em] text-[var(--text-primary)] text-balance">
+        <p className="max-w-full text-[15px] font-semibold tracking-[-0.014em] text-[var(--text-primary)] text-balance [overflow-wrap:anywhere]">
           {tieuDe}
         </p>
-        <p className="mt-1.5 max-w-[360px] text-[13px] leading-relaxed text-[var(--text-primary)] text-pretty">
+        <p className="mt-1.5 max-w-[360px] text-[13px] leading-relaxed text-[var(--text-primary)] text-pretty [overflow-wrap:anywhere]">
           {moTa}
         </p>
         {hanhDong ? (
@@ -123,14 +132,14 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="relative flex flex-col items-start justify-between gap-4 overflow-hidden rounded-[var(--radius-12)] bg-[var(--error-soft)] p-5 sm:flex-row sm:items-center"
+      className="mac-content-reveal relative flex flex-col items-start justify-between gap-4 overflow-hidden rounded-[var(--radius-12)] bg-[var(--error-soft)] p-5 sm:flex-row sm:items-center"
     >
       <IconChimNen tone="red" className="-bottom-5 -right-2 opacity-[0.09] dark:opacity-[0.12]">
         <AlertTriangle className="h-24 w-24" strokeWidth={1.15} />
       </IconChimNen>
       <div className="relative z-10 min-w-0">
-        <p className="text-sm font-semibold text-[var(--text-primary)]">{tieuDe}</p>
-        <p className="mt-0.5 text-xs text-[var(--text-primary)]">{thongDiep}</p>
+        <p className="text-sm font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">{tieuDe}</p>
+        <p className="mt-0.5 text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]">{thongDiep}</p>
       </div>
       {onThuLai ? (
         <Button

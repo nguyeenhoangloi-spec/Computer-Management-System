@@ -31,8 +31,16 @@ import { FormActions } from '@/components/ui/form-section';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { PageHeader } from '@/components/ui/page-header';
 import { TableActionIconButton } from '@/components/ui/table-action-button';
+import { TableToolbar } from '@/components/ui/table-toolbar';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangNgayGio } from '@/lib/format';
+import { cn } from '@/lib/utils';
+
+const NHAN_KET_QUA_NHAT_KY: Record<string, string> = {
+  THANH_CONG: 'Thành công',
+  TU_CHOI: 'Từ chối',
+  THAT_BAI: 'Thất bại',
+};
 
 function NhatKyHoatDongNoiDung() {
   const [trang, setTrang] = useState(1);
@@ -50,10 +58,11 @@ function NhatKyHoatDongNoiDung() {
   });
 
   return (
-    <div className="flex flex-col gap-3.5 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]">
-      <PageHeader
-        title="Nhật ký"
-        actions={
+    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]">
+      <PageHeader title="Nhật ký" />
+
+      <TableToolbar
+        search={
           <MacSearchInput
             value={timKiem}
             onValueChange={(nextVal) => {
@@ -64,14 +73,36 @@ function NhatKyHoatDongNoiDung() {
               setTimKiem('');
               setTrang(1);
             }}
-            placeholder="Tìm người thực hiện, hành động, mã..."
+            className="min-w-0 flex-1 sm:flex-none sm:w-[280px]"
+            placeholder="Tìm người dùng, thao tác..."
             aria-label="Tìm kiếm nhật ký hoạt động"
           />
         }
       />
 
       {query.isLoading ? (
-        <Skeleton className="h-[520px] w-full rounded-[var(--radius-12)]" />
+        <>
+          <DataTableCard className="hidden min-h-0 md:flex md:flex-1 md:flex-col">
+            <div className="space-y-2 px-4 py-3 lg:px-6">
+              <Skeleton className="h-9 w-full rounded-[var(--radius-6)]" />
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <Skeleton key={idx} className="h-11 w-full rounded-[var(--radius-6)]" />
+              ))}
+            </div>
+          </DataTableCard>
+          <div className="space-y-2.5 md:hidden">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <div key={idx} className="mac-card space-y-2 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Skeleton className="h-4 w-36" />
+                  <Skeleton className="h-5 w-20 rounded-full" />
+                </div>
+                <Skeleton className="h-3.5 w-3/4" />
+                <Skeleton className="h-3.5 w-1/2" />
+              </div>
+            ))}
+          </div>
+        </>
       ) : query.isError ? (
         <ErrorState thongDiep="Không thể tải nhật ký hoạt động." onThuLai={() => void query.refetch()} />
       ) : (query.data?.danhSach ?? []).length === 0 ? (
@@ -85,18 +116,19 @@ function NhatKyHoatDongNoiDung() {
           }
         />
       ) : (
-        <DataTableCard className="flex min-h-0 flex-1 flex-col">
+        <>
+        <DataTableCard className="hidden min-h-0 md:flex md:flex-1 md:flex-col">
           <DataTableScroll className="max-h-[calc(100dvh-195px)] min-h-0 flex-1 lg:max-h-none">
             <DataTable>
               <DataTableHead>
                 <tr>
-                  <DataTableTh>Thời gian</DataTableTh>
-                  <DataTableTh>Người thực hiện</DataTableTh>
-                  <DataTableTh>Hành động</DataTableTh>
-                  <DataTableTh>Đối tượng</DataTableTh>
-                  <DataTableTh>Kết quả</DataTableTh>
-                  <DataTableTh>IP / Request ID</DataTableTh>
-                  <DataTableTh className="w-[84px] text-right">Chi tiết</DataTableTh>
+                  <DataTableTh className="w-[14%] min-w-[144px]">Thời gian</DataTableTh>
+                  <DataTableTh className="w-[12%] min-w-[124px]">Người thực hiện</DataTableTh>
+                  <DataTableTh className="w-[22%] min-w-[184px]">Hành động</DataTableTh>
+                  <DataTableTh className="w-[17%] min-w-[156px]">Đối tượng</DataTableTh>
+                  <DataTableTh className="w-[14%] min-w-[132px]">Kết quả</DataTableTh>
+                  <DataTableTh className="w-[14%] min-w-[136px]">IP / Request ID</DataTableTh>
+                  <DataTableTh className="w-[7%] min-w-[84px] text-right">Chi tiết</DataTableTh>
                 </tr>
               </DataTableHead>
               <DataTableBody
@@ -130,11 +162,11 @@ function NhatKyHoatDongNoiDung() {
                         <span
                           className={
                             nk.ketQua === 'THANH_CONG'
-                              ? 'inline-flex items-center rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--success)]'
-                              : 'inline-flex items-center rounded-full bg-[var(--error-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--error)]'
+                              ? 'inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--success)]'
+                              : 'inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-[var(--error-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--error)]'
                           }
                         >
-                          {nk.ketQua}
+                          {NHAN_KET_QUA_NHAT_KY[nk.ketQua] ?? nk.ketQua}
                         </span>
                       </DataTableTd>
                       <DataTableTd className="max-w-[180px] font-mono text-xs text-[var(--text-primary)]">
@@ -163,13 +195,76 @@ function NhatKyHoatDongNoiDung() {
             onChuyenTrang={setTrang}
           />
         </DataTableCard>
+
+        {/* Thẻ nhật ký gọn trên Mobile (< 768px) */}
+        <div
+          className={cn(
+            'space-y-2.5 md:hidden transition-opacity duration-150',
+            query.isPlaceholderData && 'opacity-65',
+          )}
+        >
+          {(query.data?.danhSach ?? []).map((nk) => (
+            <article key={nk.id} className="mac-card space-y-1.5 p-3.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p
+                    title={nk.hanhDong}
+                    className="truncate font-mono text-xs font-semibold text-[var(--text-primary)]"
+                  >
+                    {nk.hanhDong}
+                  </p>
+                  <p
+                    title={nk.doiTuong}
+                    className="mt-0.5 line-clamp-1 text-xs text-[var(--text-primary)] opacity-85 [overflow-wrap:anywhere]"
+                  >
+                    {nk.doiTuong}
+                  </p>
+                </div>
+                <span
+                  className={
+                    nk.ketQua === 'THANH_CONG'
+                      ? 'inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-[var(--success-soft)] px-2 py-0.5 text-xs font-medium text-[var(--success)]'
+                      : 'inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-xs font-medium text-[var(--error)]'
+                  }
+                >
+                  {NHAN_KET_QUA_NHAT_KY[nk.ketQua] ?? nk.ketQua}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <p className="min-w-0 truncate text-xs tabular-nums text-[var(--text-primary)] opacity-75">
+                  <span className="font-medium">{nk.tenNguoiThucHien}</span> ·{' '}
+                  {dinhDangNgayGio(nk.ngayTao)}
+                </p>
+                <TableActionIconButton
+                  onClick={() => setChiTiet(nk)}
+                  nhan={`So sánh chi tiết ${nk.hanhDong}`}
+                  tooltip="So sánh trước / sau"
+                  tone="primary"
+                  icon={<ArrowLeftRight className="h-4 w-4" aria-hidden="true" />}
+                />
+              </div>
+            </article>
+          ))}
+          <DataTablePagination
+            trang={query.data?.trang ?? trang}
+            tongTrang={query.data?.tongTrang ?? 1}
+            onChuyenTrang={setTrang}
+            flush
+          />
+        </div>
+        </>
       )}
 
       <Dialog open={Boolean(chiTiet)} onOpenChange={(o) => !o && setChiTiet(null)}>
         <DialogContent className="relative flex max-w-[600px] flex-col overflow-hidden p-0">
           <DialogScrollEdge viTri="top" />
           <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
-            <DialogTitle>Chi tiết biến động — {chiTietHienThi?.hanhDong}</DialogTitle>
+            <DialogTitle
+              title={`Chi tiết biến động — ${chiTietHienThi?.hanhDong ?? ''}`}
+              className="truncate"
+            >
+              Biến động — {chiTietHienThi?.hanhDong}
+            </DialogTitle>
             <DialogDescription className="sr-only">
               So sánh dữ liệu trước và sau khi thực hiện thao tác.
             </DialogDescription>

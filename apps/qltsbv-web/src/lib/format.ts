@@ -35,14 +35,14 @@ export function dinhDangTienVnd(value: number | null | undefined): string {
 export function dinhDangNgay(iso: string | Date | null | undefined): string {
   if (!iso) return '—';
   const date = iso instanceof Date ? iso : new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
+  if (Number.isNaN(date.getTime()) || date.getTime() <= 0) return '—';
   return DATE_FORMATTER.format(date);
 }
 
 export function dinhDangNgayGio(iso: string | Date | null | undefined): string {
   if (!iso) return '—';
   const date = iso instanceof Date ? iso : new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
+  if (Number.isNaN(date.getTime()) || date.getTime() <= 0) return '—';
   return DATE_TIME_FORMATTER.format(date);
 }
 

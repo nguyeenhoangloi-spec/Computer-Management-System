@@ -26,7 +26,10 @@ import type { NguoiDungXacThuc } from '../../common/decorators/auth.decorators';
 import { tinhQuyenHieuLuc } from '../../common/guards/phan-quyen-effective.helper';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { PasswordService } from '../../common/security/password.service';
-import { chuanHoaPhanTrang } from '../../common/utils/query-sanitizer.util';
+import {
+  chuanHoaChuoiQuery,
+  chuanHoaPhanTrang,
+} from '../../common/utils/query-sanitizer.util';
 
 function taoMatKhauManhNgauNhien(doDai = 14): string {
   const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -139,7 +142,7 @@ export class NguoiDungService {
       20,
       100,
     );
-    const timKiem = query.timKiem?.trim();
+    const timKiem = chuanHoaChuoiQuery(query.timKiem, 'timKiem', 200);
 
     const where = {
       ngayLuuTru: null,

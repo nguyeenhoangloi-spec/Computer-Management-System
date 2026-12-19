@@ -25,8 +25,9 @@ export function PageHeader({
       )}
     >
       <h1
+        title={typeof title === 'string' ? title : undefined}
         className={cn(
-          'min-w-0 truncate text-lg sm:text-xl font-semibold tracking-tight text-[var(--text-primary)]',
+          'min-w-0 line-clamp-2 text-lg sm:text-xl font-semibold leading-snug tracking-tight text-[var(--text-primary)] text-balance',
           titleClassName,
         )}
       >

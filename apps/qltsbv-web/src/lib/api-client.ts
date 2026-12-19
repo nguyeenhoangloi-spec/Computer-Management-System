@@ -203,6 +203,10 @@ export async function goiApi<T>(
     return goiApi<T>(path, options, false);
   }
 
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
   const headerRequestId = response.headers.get('x-request-id') ?? undefined;
   const contentType = response.headers.get('content-type') ?? '';
   if (!contentType.includes('application/json')) {
@@ -224,8 +228,28 @@ export async function goiApi<T>(
 
   let payload: ApiResponse<T> | ApiErrorResponse;
   try {
-    payload = (await response.json()) as ApiResponse<T> | ApiErrorResponse;
-  } catch {
+    const rawText = await response.text();
+    if (rawText.trim() === '') {
+      if (response.ok) {
+        return undefined as T;
+      }
+      const emptyErr = new ApiClientError(
+        response.status,
+        `HTTP_${response.status}`,
+        'Yêu cầu thất bại.',
+        undefined,
+        headerRequestId,
+      );
+      if (response.status === 403 && !boQuaHopThoai403 && !laDuongDanXacThuc) {
+        phatLoi403(emptyErr, path, method);
+      }
+      throw emptyErr;
+    }
+    payload = JSON.parse(rawText) as ApiResponse<T> | ApiErrorResponse;
+  } catch (parseErr) {
+    if (parseErr instanceof ApiClientError) {
+      throw parseErr;
+    }
     throw new ApiClientError(
       response.status,
       'PHAN_HOI_KHONG_HOP_LE',
@@ -266,11 +290,33 @@ export async function goiApi<T>(
   return payload.duLieu;
 }
 
+function trichXuatTenFileTuDisposition(
+  disposition: string | null,
+  macDinh: string,
+): string {
+  if (!disposition) return macDinh;
+  const utf8Match = /filename\*\s*=\s*UTF-8''([^;\r\n]+)/i.exec(disposition);
+  if (utf8Match?.[1]) {
+    try {
+      const decoded = decodeURIComponent(utf8Match[1].trim()).replace(/[/\\]/g, '_');
+      if (decoded) return decoded;
+    } catch {
+      // Fallback sang filename thuong ben duoi
+    }
+  }
+  const asciiMatch = /filename\s*=\s*"?([^";\r\n]+)"?/i.exec(disposition);
+  if (asciiMatch?.[1]) {
+    const cleaned = asciiMatch[1].trim().replace(/[/\\]/g, '_');
+    if (cleaned) return cleaned;
+  }
+  return macDinh;
+}
+
 export async function taiXuongFile(
   path: string,
   tenFileMacDinh: string,
   choPhepThuLai = true,
-): Promise<void> {
+): Promise<string> {
   const response = await fetchCoGioiHanThoiGian(
     `${API_BASE_URL}${path}`,
     {
@@ -325,13 +371,18 @@ export async function taiXuongFile(
     }
     throw err;
   }
+  const tenFileThucTe = trichXuatTenFileTuDisposition(
+    response.headers.get('content-disposition'),
+    tenFileMacDinh,
+  );
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = tenFileMacDinh;
+  a.download = tenFileThucTe;
   document.body.appendChild(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+  return tenFileThucTe;
 }

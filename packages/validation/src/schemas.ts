@@ -117,11 +117,16 @@ export const thietBiNgoaiViInputSchema = z.object({
   tinhTrang: z.string().trim().max(64).nullable().optional(),
 });
 
-export const taoMayTinhSchema = z.object({
+const taoMayTinhBaseSchema = z.object({
   maTaiSan: z.string().trim().min(3, 'Mã tài sản tối thiểu 3 ký tự').max(50),
   maMayTinh: z.string().trim().min(3, 'Mã máy tính tối thiểu 3 ký tự').max(50),
   tenMay: z.string().trim().min(2, 'Tên máy tính tối thiểu 2 ký tự').max(160),
-  hostname: z.string().trim().min(2, 'Hostname tối thiểu 2 ký tự').max(120),
+  hostname: z
+    .string()
+    .trim()
+    .min(2, 'Hostname tối thiểu 2 ký tự')
+    .max(120)
+    .refine((v) => !/\s/.test(v), 'Hostname không được chứa khoảng trắng'),
   serialNumber: z.string().trim().max(100).nullable().optional(),
   loaiMay: z.enum(loaiMayValues).default(LOAI_MAY_TINH.MAY_BAN),
   hangSanXuat: z.string().trim().max(100).nullable().optional(),
@@ -173,10 +178,45 @@ export const taoMayTinhSchema = z.object({
   thietBiNgoaiVi: z.array(thietBiNgoaiViInputSchema).optional().default([]),
 });
 
-export const capNhatMayTinhSchema = taoMayTinhSchema.partial().extend({
-  phienBan: z.number().int().min(1, 'Thiếu số phiên bản chống xung đột'),
-  lyDoThayDoi: z.string().trim().max(500).optional(),
-});
+function kiemTraBatBienNgayMayTinhSchema(
+  data: {
+    ngayMua?: string | null;
+    ngayDuaVaoSuDung?: string | null;
+    hanBaoHanh?: string | null;
+  },
+  ctx: z.RefinementCtx,
+): void {
+  const tMua = typeof data.ngayMua === 'string' ? Date.parse(data.ngayMua) : Number.NaN;
+  const tSuDung =
+    typeof data.ngayDuaVaoSuDung === 'string' ? Date.parse(data.ngayDuaVaoSuDung) : Number.NaN;
+  const tBaoHanh = typeof data.hanBaoHanh === 'string' ? Date.parse(data.hanBaoHanh) : Number.NaN;
+
+  if (!Number.isNaN(tMua) && !Number.isNaN(tBaoHanh) && tBaoHanh < tMua) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['hanBaoHanh'],
+      message: 'Hạn bảo hành không được nhỏ hơn ngày mua thiết bị',
+    });
+  }
+
+  if (!Number.isNaN(tMua) && !Number.isNaN(tSuDung) && tSuDung < tMua) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['ngayDuaVaoSuDung'],
+      message: 'Ngày đưa vào sử dụng không được nhỏ hơn ngày mua thiết bị',
+    });
+  }
+}
+
+export const taoMayTinhSchema = taoMayTinhBaseSchema.superRefine(kiemTraBatBienNgayMayTinhSchema);
+
+export const capNhatMayTinhSchema = taoMayTinhBaseSchema
+  .partial()
+  .extend({
+    phienBan: z.number().int().min(1, 'Thiếu số phiên bản chống xung đột'),
+    lyDoThayDoi: z.string().trim().max(500).optional(),
+  })
+  .superRefine(kiemTraBatBienNgayMayTinhSchema);
 
 export const capNhatHangLoatMayTinhSchema = z
   .object({

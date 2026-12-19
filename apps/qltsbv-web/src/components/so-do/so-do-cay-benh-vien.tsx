@@ -302,6 +302,20 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
   } | null>(null);
   const hidePopoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const unmountPopoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Chặn sự kiện mouseenter giả khi danh sách máy mới tải trồi lên ngay dưới con trỏ chuột đang đứng yên sau khi bấm vào khoa */
+  const choChuotDiChuyenRef = useRef<boolean>(false);
+  const mocChuotRef = useRef<{ x: number; y: number } | null>(null);
+
+  const huyHenAnPopover = useCallback(() => {
+    if (hidePopoverTimer.current) {
+      clearTimeout(hidePopoverTimer.current);
+      hidePopoverTimer.current = null;
+    }
+    if (unmountPopoverTimer.current) {
+      clearTimeout(unmountPopoverTimer.current);
+      unmountPopoverTimer.current = null;
+    }
+  }, []);
 
   // Dialog states
   const [moFormMay, setMoFormMay] = useState(false);
@@ -628,7 +642,10 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     setKhoaDangChonId(kpId);
     setPhongLocId('tat-ca');
     setTuKhoaMay('');
+    huyHenAnPopover();
     setHoveredMay(null);
+    choChuotDiChuyenRef.current = true;
+    mocChuotRef.current = null;
     onKhoaChonChange?.(true);
     if (dangOLuoi) {
       onTrangThaiChuyenKhoaChange?.({
@@ -655,7 +672,10 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     setKhoaDangChonId(null);
     setPhongLocId('tat-ca');
     setTuKhoaMay('');
+    huyHenAnPopover();
     setHoveredMay(null);
+    choChuotDiChuyenRef.current = true;
+    mocChuotRef.current = null;
     onKhoaChonChange?.(false);
     onTrangThaiChuyenKhoaChange?.({
       dangXemKhoa: false,
@@ -666,7 +686,15 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     const targetUrl = taoUrlSoDo({ khoaCay: null, phongLoc: 'tat-ca' });
     dangKyUrlKyVong(taoUrlKeySoDo({ khoaCay: null, phongLoc: 'tat-ca' }));
     luiVeHoacDieuHuong(router, targetUrl);
-  }, [dangKyUrlKyVong, onKhoaChonChange, onTrangThaiChuyenKhoaChange, router, taoUrlKeySoDo, taoUrlSoDo]);
+  }, [
+    dangKyUrlKyVong,
+    huyHenAnPopover,
+    onKhoaChonChange,
+    onTrangThaiChuyenKhoaChange,
+    router,
+    taoUrlKeySoDo,
+    taoUrlSoDo,
+  ]);
 
   const mayTinhKhoaQuery = useQuery<PaginatedResponse<MayTinhListItem>>({
     queryKey: ['may-tinh', 'theo-khoa', khoaStage2?.id],
@@ -830,18 +858,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     return result;
   }, [khoaStage2, danhSachMayTrongKhoa, phongLocId]);
 
-  function huyHenAnPopover() {
-    if (hidePopoverTimer.current) {
-      clearTimeout(hidePopoverTimer.current);
-      hidePopoverTimer.current = null;
-    }
-    if (unmountPopoverTimer.current) {
-      clearTimeout(unmountPopoverTimer.current);
-      unmountPopoverTimer.current = null;
-    }
-  }
-
-  useEffect(() => () => huyHenAnPopover(), []);
+  useEffect(() => () => huyHenAnPopover(), [huyHenAnPopover]);
 
   const prefetchMayTinh = useCallback(
     (mayId: string) => {
@@ -877,7 +894,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [dangHienThi, hoveredMay, khoaDangChonId, quayLaiSoDoTang]);
+  }, [dangHienThi, hoveredMay, huyHenAnPopover, khoaDangChonId, quayLaiSoDoTang]);
 
   function datHenAnPopover() {
     huyHenAnPopover();
@@ -889,7 +906,12 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     }, 150);
   }
 
-  function moPopoverChoThe(item: MayTinhListItem, el: HTMLElement) {
+  function moPopoverChoThe(item: MayTinhListItem, el: HTMLElement, boQuaChoChuot = false) {
+    if (!boQuaChoChuot && choChuotDiChuyenRef.current) return;
+    if (boQuaChoChuot) {
+      choChuotDiChuyenRef.current = false;
+      mocChuotRef.current = null;
+    }
     huyHenAnPopover();
     prefetchMayTinh(item.id);
     const r = el.getBoundingClientRect();
@@ -1116,6 +1138,18 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
       aria-label={`Danh sách phòng và máy tính thuộc ${khoaStage2.tenKhoaPhong}`}
       aria-hidden={dangThoatStage2 || undefined}
       inert={dangThoatStage2 || undefined}
+      onPointerMove={(e) => {
+        if (e.pointerType !== 'mouse' || !choChuotDiChuyenRef.current) return;
+        const moc = mocChuotRef.current;
+        if (!moc) {
+          mocChuotRef.current = { x: e.clientX, y: e.clientY };
+          return;
+        }
+        if (Math.hypot(e.clientX - moc.x, e.clientY - moc.y) >= 3) {
+          choChuotDiChuyenRef.current = false;
+          mocChuotRef.current = null;
+        }
+      }}
       onAnimationEnd={(e) => {
         if (e.target === e.currentTarget && drillAnim !== 'none') {
           setDrillAnim('none');
@@ -1164,7 +1198,6 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
               options={khoaCungTangStage2.map((kp) => ({
                 value: kp.id,
                 label: boGhiChuNgoac(kp.tenKhoaPhong),
-                meta: dinhDangSo(kp.tongMayTinh),
               }))}
             />
           ) : (
@@ -1373,7 +1406,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                             type="button"
                             aria-label={`Thao tác phòng ${boGhiChuNgoac(phong.tenPhong.split('—')[0] ?? phong.tenPhong)}`}
                             title="Thao tác phòng"
-                            className="mac-nav-icon inline-flex h-10 w-10 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-full cursor-pointer"
+                            className="mac-nav-icon inline-flex h-11 w-11 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-full cursor-pointer"
                           >
                             <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
                           </button>
@@ -1427,9 +1460,26 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                       <div
                         key={mt.id}
                         onPointerDown={() => prefetchMayTinh(mt.id)}
-                        onMouseEnter={(e) => moPopoverChoThe(mt, e.currentTarget)}
-                        onMouseLeave={datHenAnPopover}
-                        onFocus={(e) => moPopoverChoThe(mt, e.currentTarget)}
+                        onPointerEnter={(e) => {
+                          if (e.pointerType !== 'mouse') return;
+                          moPopoverChoThe(mt, e.currentTarget);
+                        }}
+                        onPointerMove={(e) => {
+                          if (e.pointerType !== 'mouse' || !choChuotDiChuyenRef.current) return;
+                          const moc = mocChuotRef.current;
+                          if (!moc) {
+                            mocChuotRef.current = { x: e.clientX, y: e.clientY };
+                            return;
+                          }
+                          if (Math.hypot(e.clientX - moc.x, e.clientY - moc.y) >= 3) {
+                            moPopoverChoThe(mt, e.currentTarget, true);
+                          }
+                        }}
+                        onPointerLeave={(e) => {
+                          if (e.pointerType !== 'mouse') return;
+                          datHenAnPopover();
+                        }}
+                        onFocus={(e) => moPopoverChoThe(mt, e.currentTarget, true)}
                         onBlur={datHenAnPopover}
                         className={cn(
                           'apple-store-card group relative [&:has(:focus-visible)]:outline-2 [&:has(:focus-visible)]:outline-offset-2 [&:has(:focus-visible)]:outline-[var(--primary)]',
@@ -1699,7 +1749,6 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                     options={danhSachTangTrongDb.map((t) => ({
                       value: t.id,
                       label: t.tenTang,
-                      meta: `${danhSachTang.find((x) => x.thuTu === t.thuTu)?.khoaList.length ?? 0} đơn vị`,
                     }))}
                   />
                 </FormField>
@@ -1711,8 +1760,8 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                     maxLength={32}
                     value={maKhoaMoi}
                     onChange={(e) => setMaKhoaMoi(e.target.value)}
-                    placeholder="Ví dụ: PKTYS"
-                    className="font-mono"
+                    placeholder="Viết tắt không dấu"
+                    className="font-mono placeholder:font-sans"
                   />
                 </FormField>
                 <FormField nhan="Tên đơn vị" htmlFor="sd-ten-khoa" batBuoc>
@@ -1721,7 +1770,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                     required
                     value={tenKhoaMoi}
                     onChange={(e) => setTenKhoaMoi(e.target.value)}
-                    placeholder="Ví dụ: Phòng Kỹ thuật Y sinh"
+                    placeholder="Tên đầy đủ đơn vị"
                   />
                 </FormField>
                 <FormField nhan="Người phụ trách" htmlFor="sd-phu-trach">
@@ -1729,7 +1778,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                     id="sd-phu-trach"
                     value={truongKhoaMoi}
                     onChange={(e) => setTruongKhoaMoi(e.target.value)}
-                    placeholder="Nhập họ và tên người phụ trách"
+                    placeholder="Họ và tên"
                   />
                 </FormField>
               </FormSection>
@@ -1792,8 +1841,8 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                     maxLength={32}
                     value={maPhongMoi}
                     onChange={(e) => setMaPhongMoi(e.target.value)}
-                    placeholder="Ví dụ: P-KKB-04"
-                    className="font-mono"
+                    placeholder="Ký hiệu viết tắt"
+                    className="font-mono placeholder:font-sans"
                   />
                 </FormField>
                 <FormField nhan="Tên phòng" htmlFor="sd-ten-phong" batBuoc>
@@ -1802,7 +1851,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                     required
                     value={tenPhongMoi}
                     onChange={(e) => setTenPhongMoi(e.target.value)}
-                    placeholder="Ví dụ: Phòng 04 — Siêu âm chuyên sâu"
+                    placeholder="Ghi rõ phòng hoặc quầy"
                   />
                 </FormField>
               </FormSection>

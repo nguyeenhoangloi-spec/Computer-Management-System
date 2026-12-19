@@ -114,10 +114,14 @@ export function MacSegmentedControl<T extends string>({
       const btnRight = btnLeft + activeBtn.offsetWidth;
       const viewLeft = container.scrollLeft;
       const viewRight = viewLeft + container.clientWidth;
+      const reduceMotion =
+        document.documentElement.dataset.uiLevel === '0' ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const scrollBehavior: ScrollBehavior = reduceMotion ? 'auto' : 'smooth';
       if (btnLeft < viewLeft) {
-        container.scrollTo({ left: Math.max(0, btnLeft - 8), behavior: 'smooth' });
+        container.scrollTo({ left: Math.max(0, btnLeft - 8), behavior: scrollBehavior });
       } else if (btnRight > viewRight) {
-        container.scrollTo({ left: btnRight - container.clientWidth + 8, behavior: 'smooth' });
+        container.scrollTo({ left: btnRight - container.clientWidth + 8, behavior: scrollBehavior });
       }
     }
   }, [giaTri, danhSachKey, cuonNgang]);
@@ -187,10 +191,10 @@ export function MacSegmentedControl<T extends string>({
             aria-pressed={vaiTro === 'group' ? dangChon : undefined}
             onClick={() => onChange(item.giaTri)}
             className={cn(
-              'mac-btn-glass-press relative z-10 inline-flex whitespace-nowrap items-center justify-center gap-1.5 rounded-full text-xs transition-colors duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:!outline-none focus-visible:!shadow-[var(--shadow-focus-inset)] cursor-pointer',
+              'mac-btn-glass-press relative z-10 inline-flex whitespace-nowrap items-center justify-center gap-1.5 rounded-full text-[13px] transition-colors duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:!outline-none focus-visible:!shadow-[var(--shadow-focus-inset)] cursor-pointer',
               size === 'sm'
-                ? 'min-h-[30px] md:min-h-[28px] py-1 px-2.5'
-                : 'min-h-[34px] md:min-h-[26px] py-1.5 md:py-[5px]',
+                ? "min-h-[36px] md:h-[28px] md:min-h-[28px] py-1 px-2.5 text-xs after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden"
+                : 'min-h-[40px] md:h-[28px] md:min-h-[28px] py-1.5 md:py-1',
               fullWidth
                 ? 'min-w-0 flex-1'
                 : cuonNgang

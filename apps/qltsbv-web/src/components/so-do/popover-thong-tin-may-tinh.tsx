@@ -62,9 +62,11 @@ export function PopoverThongTinMayTinh({
   let targetLeft = 0;
   let targetTop = 0;
   let showAbove = false;
+  let originX = Math.round(cardWidth / 2);
   if (anchorRect) {
     const center = anchorRect.left + anchorRect.width / 2;
     targetLeft = Math.max(12, Math.min(center - cardWidth / 2, vw - cardWidth - 12));
+    originX = Math.round(Math.max(20, Math.min(cardWidth - 20, center - targetLeft)));
     const spaceBelow = vh - anchorRect.bottom - 12;
     const spaceAbove = anchorRect.top - 12;
     showAbove = spaceBelow < estimatedHeight && spaceAbove >= estimatedHeight;
@@ -177,6 +179,8 @@ export function PopoverThongTinMayTinh({
     <div
       ref={shellRef}
       role="dialog"
+      data-hover-popover="true"
+      data-state={dangMo ? 'open' : 'closed'}
       aria-label={`Thông tin chi tiết ${mayTinh.tenMay}`}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
@@ -188,6 +192,7 @@ export function PopoverThongTinMayTinh({
       <FloatingPopup
         data-state={dangMo ? 'open' : 'closing'}
         data-side={showAbove ? 'top' : 'bottom'}
+        style={{ transformOrigin: `${originX}px ${showAbove ? 'bottom' : 'top'}` }}
         className="mac-hover-popup-panel mac-scroll-clean max-h-[calc(100dvh-24px)] overflow-y-auto overscroll-contain p-4"
       >
         <div className="flex items-start justify-between gap-2">
@@ -244,18 +249,18 @@ export function PopoverThongTinMayTinh({
                 onClick={() => onSua(mayTinh)}
                 className="rounded-full"
               >
-                <Edit className="h-3.5 w-3.5" /> Sửa
+                <Edit className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Sửa
               </Button>
             ) : null}
             {coTheXoa ? (
               <Button
                 type="button"
-                variant="ghost"
+                variant="destructive-ghost"
                 size="sm"
                 onClick={() => onXoa(mayTinh)}
-                className="rounded-full text-[var(--error)] hover:bg-[var(--error-soft)]"
+                className="rounded-full"
               >
-                <Trash2 className="h-3.5 w-3.5" /> Xóa
+                <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Xóa
               </Button>
             ) : null}
           </div>

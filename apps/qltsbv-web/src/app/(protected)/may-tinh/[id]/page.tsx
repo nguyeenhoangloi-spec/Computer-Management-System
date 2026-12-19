@@ -223,7 +223,7 @@ function ChiTietMayTinhNoiDung() {
   const hangVaModel = [m.hangSanXuat, m.model].filter(Boolean).join(' ') || '—';
 
   return (
-    <div className="mac-drill-forward space-y-4">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="khong-in">
           <BackLink quayLaiThongMinh href="/may-tinh" nhan="Danh sách máy tính" />
@@ -256,14 +256,14 @@ function ChiTietMayTinhNoiDung() {
 
           <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
             <div className="min-w-0 space-y-2 text-sm text-[var(--text-primary)]">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                <span className="inline-flex min-w-0 items-center gap-1.5">
-                  <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--text-primary)]" />
+              <div className="flex flex-wrap items-start gap-x-4 gap-y-1.5">
+                <span className="inline-flex min-w-0 items-start gap-1.5">
+                  <Building2 className="mt-[3px] h-3.5 w-3.5 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
                   <span className="min-w-0 [overflow-wrap:anywhere]">{tenKhoaHienThi}</span>
                 </span>
                 {hienThiNguoiSuDung ? (
-                  <span className="inline-flex min-w-0 items-center gap-1.5">
-                    <UserCheck className="h-3.5 w-3.5 shrink-0 text-[var(--text-primary)]" />
+                  <span className="inline-flex min-w-0 items-start gap-1.5">
+                    <UserCheck className="mt-[3px] h-3.5 w-3.5 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
                     <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
                       {hienThiNguoiSuDung}
                     </span>
@@ -272,13 +272,13 @@ function ChiTietMayTinhNoiDung() {
               </div>
 
               {tangHienThi || phongHienThi ? (
-                <div className="inline-flex min-w-0 flex-wrap items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--text-primary)]" />
+                <div className="inline-flex min-w-0 flex-wrap items-start gap-1.5">
+                  <MapPin className="mt-[3px] h-3.5 w-3.5 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
                   {tangHienThi ? (
                     <span className="min-w-0 [overflow-wrap:anywhere]">{tangHienThi}</span>
                   ) : null}
                   {tangHienThi && phongHienThi ? (
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-primary)]" />
+                    <ChevronRight className="mt-[3px] h-3.5 w-3.5 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
                   ) : null}
                   {phongHienThi ? (
                     <span className="min-w-0 [overflow-wrap:anywhere]">{phongHienThi}</span>
@@ -377,6 +377,7 @@ function ChiTietMayTinhNoiDung() {
         <div className="mac-card min-w-0 px-4 py-3.5">
           <p className="text-xs text-[var(--text-primary)]">Đánh giá cấu hình</p>
           <p
+            title={m.canNangCap ? 'Cần nâng cấp' : 'Đạt chuẩn'}
             className={cn(
               'mt-1 truncate text-sm font-semibold',
               m.canNangCap ? 'text-[var(--warning)]' : 'text-[var(--text-primary)]',
@@ -425,31 +426,6 @@ function ChiTietMayTinhNoiDung() {
                     className="sm:col-span-2 lg:col-span-3"
                   />
                 </dl>
-
-                <div className="pt-2">
-                  <h3 className="text-xs font-medium text-[var(--text-primary)]">
-                    Hồ sơ nghiệp vụ liên kết
-                  </h3>
-                  <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-                    {[
-                      ['Bàn giao', m.thongTinVongDoi.soBanGiao],
-                      ['Điều chuyển', m.thongTinVongDoi.soDieuChuyen],
-                      ['Sửa chữa', m.thongTinVongDoi.soSuaChua],
-                      ['Bảo trì', m.thongTinVongDoi.soBaoTri],
-                      ['Kiểm kê', m.thongTinVongDoi.soKiemKe],
-                    ].map(([nhan, so]) => (
-                      <div
-                        key={String(nhan)}
-                        className="rounded-[var(--radius-4)] bg-[var(--bg-inset)] px-3 py-2.5"
-                      >
-                        <p className="text-xs text-[var(--text-primary)]">{nhan}</p>
-                        <p className="mt-0.5 text-base font-semibold tabular-nums text-[var(--text-primary)]">
-                          {dinhDangSo(Number(so))}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
               </div>
             </div>
 
@@ -509,7 +485,7 @@ function ChiTietMayTinhNoiDung() {
                       m.cauHinh?.cpu
                         ? `${m.cauHinh.cpu}${
                             m.cauHinh.soNhan || m.cauHinh.soLuong
-                              ? ` (${m.cauHinh.soNhan ?? '—'} nhân / ${m.cauHinh.soLuong ?? '—'} luồng)`
+                              ? ` (${m.cauHinh.soNhan != null ? dinhDangSo(m.cauHinh.soNhan) : '—'} nhân / ${m.cauHinh.soLuong != null ? dinhDangSo(m.cauHinh.soLuong) : '—'} luồng)`
                               : ''
                           }`
                         : '—'
@@ -567,13 +543,13 @@ function ChiTietMayTinhNoiDung() {
                           <p className="text-sm font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                             {o.tenOCung}
                           </p>
-                          <p className="text-xs text-[var(--text-primary)]">{o.loaiOCung}</p>
+                          <p className="text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]">{o.loaiOCung}</p>
                         </div>
                         <div className="shrink-0 text-right">
                           <p className="text-sm font-semibold tabular-nums text-[var(--text-primary)]">
                             {dinhDangSo(o.dungLuongGb)} GB
                           </p>
-                          <p className="text-xs text-[var(--text-primary)]">
+                          <p className="text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]">
                             Tình trạng: {o.sucKhoeSmart ?? 'Tốt'}
                           </p>
                         </div>
@@ -645,7 +621,7 @@ function ChiTietMayTinhNoiDung() {
                         <p className="mt-0.5 text-sm font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                           {c.tenAdapter}
                           {c.laCardChinh ? (
-                            <span className="ml-1.5 rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-medium text-[var(--primary)]">
+                            <span className="ml-1.5 inline-flex whitespace-nowrap rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-medium text-[var(--primary)]">
                               Chính
                             </span>
                           ) : null}
@@ -709,7 +685,10 @@ function ChiTietMayTinhNoiDung() {
                           {tb.hangSanXuat ? ` | ${tb.hangSanXuat}` : ''}
                         </p>
                       </div>
-                      <span className="shrink-0 rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]">
+                      <span
+                        title={tb.tinhTrang ?? 'Tốt'}
+                        className="max-w-full shrink-0 truncate whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]"
+                      >
                         {tb.tinhTrang ?? 'Tốt'}
                       </span>
                     </div>
@@ -746,7 +725,7 @@ function ChiTietMayTinhNoiDung() {
                           {lamSachTenNhaCungCap(bh.nhaCungCap)}
                         </p>
                       </div>
-                      <span className="shrink-0 text-sm font-medium tabular-nums text-[var(--text-primary)]">
+                      <span className="shrink-0 whitespace-nowrap text-sm font-medium tabular-nums text-[var(--text-primary)]">
                         {dinhDangNgay(bh.ngayBatDau)} → {dinhDangNgay(bh.ngayKetThuc)}
                       </span>
                     </div>

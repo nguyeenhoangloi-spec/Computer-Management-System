@@ -81,18 +81,20 @@ const LOGO_DIM: Record<'sm' | 'md' | 'lg', number> = {
 export function LogoQltsbv({
   size = 'md',
   className,
-}: {
+  style,
+  ...props
+}: React.HTMLAttributes<HTMLSpanElement> & {
   size?: 'sm' | 'md' | 'lg';
-  className?: string;
 }) {
   const px = LOGO_DIM[size];
   return (
     <span
+      {...props}
       className={cn(
         'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full shadow-[var(--shadow-subtle)]',
         className,
       )}
-      style={{ width: px, height: px }}
+      style={{ width: px, height: px, ...style }}
     >
       <Image
         src="/brand/logo-bvdnc.png"

@@ -38,8 +38,11 @@ export interface KetQuaCapPhatToken {
 const THOI_HAN_GHI_NHO_NGAY = 30;
 const THOI_HAN_PHIEN_NGAN_NGAY = 1;
 const THOI_GIAN_AN_HAN_XOAY_VONG_TOKEN_MS = 5_000;
+const THOI_GIAN_CHONG_PHAT_LAI_TOTP_MS = 60_000;
+const GIOI_HAN_BO_NHO_CACHE_PHIEN = 5_000;
 
 interface BanGhiAnHanXoayVong {
+  nguoiDungId: string;
   previousHash: string;
   ip: string | null;
   expiresAt: number;
@@ -50,6 +53,7 @@ interface BanGhiAnHanXoayVong {
 export class XacThucService {
   private readonly anHanXoayVongMap = new Map<string, BanGhiAnHanXoayVong>();
   private readonly dangXoayVongMap = new Map<string, Promise<KetQuaCapPhatToken>>();
+  private readonly totpDaSuDungMap = new Map<string, number>();
 
   constructor(
     private readonly repo: XacThucRepository,
@@ -75,6 +79,36 @@ export class XacThucService {
         thongDiep:
           'Dữ liệu khóa xác thực hai lớp không hợp lệ hoặc khóa mã hóa đã thay đổi. Vui lòng liên hệ Quản trị viên để đặt lại MFA.',
       });
+    }
+  }
+
+  private xacThucVaGhiNhanTotp(nguoiDungId: string, maTotpRaw: string, secret: string): boolean {
+    const nowMs = Date.now();
+    for (const [k, exp] of this.totpDaSuDungMap.entries()) {
+      if (exp <= nowMs) this.totpDaSuDungMap.delete(k);
+    }
+    const maTotp = maTotpRaw.trim();
+    const replayKey = `${nguoiDungId}:${maTotp}`;
+    const existingExp = this.totpDaSuDungMap.get(replayKey);
+    if (existingExp !== undefined && existingExp > nowMs) {
+      return false;
+    }
+    if (!authenticator.check(maTotp, secret)) {
+      return false;
+    }
+    if (this.totpDaSuDungMap.size >= GIOI_HAN_BO_NHO_CACHE_PHIEN) {
+      const oldestKey = this.totpDaSuDungMap.keys().next().value;
+      if (oldestKey !== undefined) this.totpDaSuDungMap.delete(oldestKey);
+    }
+    this.totpDaSuDungMap.set(replayKey, nowMs + THOI_GIAN_CHONG_PHAT_LAI_TOTP_MS);
+    return true;
+  }
+
+  private xoaCacheAnHanCuaNguoiDung(nguoiDungId: string): void {
+    for (const [phienId, entry] of this.anHanXoayVongMap.entries()) {
+      if (entry.nguoiDungId === nguoiDungId) {
+        this.anHanXoayVongMap.delete(phienId);
+      }
     }
   }
 
@@ -203,9 +237,15 @@ export class XacThucService {
         typeof this.repo.layGiaTriCauHinhSo === 'function'
           ? await this.repo.layGiaTriCauHinhSo('KHOA_TAI_KHOAN_SO_LAN_SAI')
           : null;
-      const maxAttempts =
+      const rawMaxAttempts =
         dbMaxAttempts ?? Number(this.configService.get('AUTH_LOCKOUT_MAX_ATTEMPTS') ?? 5);
-      const lockoutMinutes = Number(this.configService.get('AUTH_LOCKOUT_MINUTES') ?? 15);
+      const maxAttempts = Number.isFinite(rawMaxAttempts)
+        ? Math.min(50, Math.max(3, Math.trunc(rawMaxAttempts)))
+        : 5;
+      const rawLockoutMinutes = Number(this.configService.get('AUTH_LOCKOUT_MINUTES') ?? 15);
+      const lockoutMinutes = Number.isFinite(rawLockoutMinutes)
+        ? Math.min(1440, Math.max(1, Math.trunc(rawLockoutMinutes)))
+        : 15;
       const soLanNen = daHetHanTamKhoa ? 0 : user.soLanDangNhapSai;
       const soLanMoi = soLanNen + 1;
       const biKhoa = soLanMoi >= maxAttempts;
@@ -240,7 +280,7 @@ export class XacThucService {
         });
       }
       const secret = this.giaiMaMfaAnToan(user.mfaBiMatMaHoa);
-      if (!secret || !authenticator.check(input.maMfa, secret)) {
+      if (!secret || !this.xacThucVaGhiNhanTotp(user.id, input.maMfa, secret)) {
         await this.auditLog.ghi({
           nguoiThucHienId: user.id,
           tenNguoiThucHien: user.tenDangNhap,
@@ -436,7 +476,15 @@ export class XacThucService {
       csrfToken,
       ghiNho: phien.ghiNho,
     };
+    if (
+      !this.anHanXoayVongMap.has(phien.id) &&
+      this.anHanXoayVongMap.size >= GIOI_HAN_BO_NHO_CACHE_PHIEN
+    ) {
+      const oldestKey = this.anHanXoayVongMap.keys().next().value;
+      if (oldestKey !== undefined) this.anHanXoayVongMap.delete(oldestKey);
+    }
     this.anHanXoayVongMap.set(phien.id, {
+      nguoiDungId: user.id,
       previousHash: incomingHash,
       ip: context.ip,
       expiresAt: Date.now() + THOI_GIAN_AN_HAN_XOAY_VONG_TOKEN_MS,
@@ -492,6 +540,7 @@ export class XacThucService {
 
     const hashMoi = await this.passwordService.bamMatKhau(input.matKhauMoi);
     await this.repo.capNhatMatKhau(user.id, hashMoi);
+    this.xoaCacheAnHanCuaNguoiDung(user.id);
     // Thu hoi cac phien khac sau khi doi mat khau
     await this.repo.thuHoiTatCaPhienCuaNguoiDung(user.id, 'DOI_MAT_KHAU');
 
@@ -508,6 +557,19 @@ export class XacThucService {
   }
 
   async thietLapMfa(nguoiDungId: string, tenDangNhap: string) {
+    if (typeof this.repo.timNguoiDungTheoId === 'function') {
+      const user = await this.repo.timNguoiDungTheoId(nguoiDungId);
+      if (!user || !user.dangHoatDong || user.ngayLuuTru !== null) {
+        throw new UnauthorizedException('Tài khoản hiện không khả dụng.');
+      }
+      if (user.mfaDaBat) {
+        throw new BadRequestException({
+          maLoi: 'MFA_DA_KICH_HOAT',
+          thongDiep:
+            'Tài khoản đã bật xác thực hai lớp. Vui lòng tắt MFA hiện tại bằng mã TOTP hợp lệ trước khi thiết lập lại.',
+        });
+      }
+    }
     const secret = authenticator.generateSecret();
     const maHoa = this.encryptionService.maHoa(secret);
     await this.repo.capNhatMfa(nguoiDungId, false, maHoa);
@@ -526,7 +588,7 @@ export class XacThucService {
       throw new BadRequestException('Vui lòng khởi tạo thiết lập MFA trước.');
     }
     const secret = this.giaiMaMfaAnToan(user.mfaBiMatMaHoa);
-    if (!authenticator.check(maTotp, secret)) {
+    if (!this.xacThucVaGhiNhanTotp(nguoiDungId, maTotp, secret)) {
       throw new BadRequestException('Mã TOTP không đúng hoặc đã hết hạn.');
     }
     await this.repo.capNhatMfa(nguoiDungId, true, user.mfaBiMatMaHoa);
@@ -553,7 +615,7 @@ export class XacThucService {
       throw new BadRequestException('Tài khoản chưa bật xác thực hai lớp.');
     }
     const secret = this.giaiMaMfaAnToan(user.mfaBiMatMaHoa);
-    if (!authenticator.check(maTotp, secret)) {
+    if (!this.xacThucVaGhiNhanTotp(nguoiDungId, maTotp, secret)) {
       throw new BadRequestException('Mã TOTP không hợp lệ.');
     }
     await this.repo.capNhatMfa(nguoiDungId, false, null);

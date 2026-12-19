@@ -321,7 +321,7 @@ function ThietBiCnttFormBody({
               onBlur={() => kiemTraKhiRoiTruong('tenThietBi')}
               aria-invalid={Boolean(errors.tenThietBi)}
               aria-describedby={errors.tenThietBi ? `${uid}-ten-err` : undefined}
-              placeholder="Ví dụ: Máy in màu HP 8210, Bộ dụng cụ sửa chữa"
+              placeholder="Tên đầy đủ thiết bị, dụng cụ"
               className="min-h-[68px]"
             />
           </FormField>
@@ -355,7 +355,7 @@ function ThietBiCnttFormBody({
                 onBlur={() => kiemTraKhiRoiTruong('thuTu')}
                 aria-invalid={Boolean(errors.thuTu)}
                 aria-describedby={errors.thuTu ? `${uid}-stt-err` : undefined}
-                placeholder="Tự động đánh số"
+                placeholder="Tự động"
                 className="tabular-nums"
               />
             </FormField>
@@ -368,7 +368,7 @@ function ThietBiCnttFormBody({
                 maxLength={160}
                 value={values.model}
                 onChange={(e) => capNhatField('model', e.target.value)}
-                placeholder="Ví dụ: PowerEdge R760xs, ZK9500"
+                placeholder="Mã dòng thiết bị"
               />
             </FormField>
 
@@ -379,7 +379,7 @@ function ThietBiCnttFormBody({
                 maxLength={120}
                 value={values.serialNumber}
                 onChange={(e) => capNhatField('serialNumber', e.target.value)}
-                placeholder="Nhập số sê-ri thiết bị"
+                placeholder="Số sê-ri trên tem"
               />
             </FormField>
           </div>
@@ -391,7 +391,7 @@ function ThietBiCnttFormBody({
                 maxLength={120}
                 value={values.hangSanXuat}
                 onChange={(e) => capNhatField('hangSanXuat', e.target.value)}
-                placeholder="Ví dụ: Dell, HP"
+                placeholder="Dell, HP..."
               />
             </FormField>
 
@@ -401,7 +401,7 @@ function ThietBiCnttFormBody({
                 maxLength={120}
                 value={values.xuatXu}
                 onChange={(e) => capNhatField('xuatXu', e.target.value)}
-                placeholder="Ví dụ: Việt Nam"
+                placeholder="Quốc gia"
               />
             </FormField>
 
@@ -423,7 +423,7 @@ function ThietBiCnttFormBody({
                 onBlur={() => kiemTraKhiRoiTruong('namSanXuat')}
                 aria-invalid={Boolean(errors.namSanXuat)}
                 aria-describedby={errors.namSanXuat ? `${uid}-namsx-err` : undefined}
-                placeholder="Ví dụ: 2024"
+                placeholder="YYYY"
                 className="tabular-nums"
               />
             </FormField>
@@ -452,7 +452,7 @@ function ThietBiCnttFormBody({
                 onBlur={() => kiemTraKhiRoiTruong('soLuongBanGiao')}
                 aria-invalid={Boolean(errors.soLuongBanGiao)}
                 aria-describedby={errors.soLuongBanGiao ? `${uid}-slbg-err` : undefined}
-                placeholder="Nhập số lượng"
+                placeholder="Số lượng"
                 className="tabular-nums"
               />
             </FormField>
@@ -499,7 +499,7 @@ function ThietBiCnttFormBody({
                 onBlur={() => kiemTraKhiRoiTruong('soLuongHong')}
                 aria-invalid={Boolean(errors.soLuongHong)}
                 aria-describedby={errors.soLuongHong ? `${uid}-slhong-err` : undefined}
-                placeholder="Nhập số lượng"
+                placeholder="Số lượng"
                 className="tabular-nums"
               />
             </FormField>
@@ -522,7 +522,7 @@ function ThietBiCnttFormBody({
                 maxLength={160}
                 value={values.nguoiPhuTrach}
                 onChange={(e) => capNhatField('nguoiPhuTrach', e.target.value)}
-                placeholder="Nhập họ và tên người phụ trách"
+                placeholder="Họ và tên"
               />
             </FormField>
           </div>
@@ -534,7 +534,7 @@ function ThietBiCnttFormBody({
               maxLength={1500}
               value={values.ghiChu}
               onChange={(e) => capNhatField('ghiChu', e.target.value)}
-              placeholder="Ví dụ: Đã lập biên bản sự việc, 1 máy đặt tại quầy bốc số"
+              placeholder="Tình trạng, biên bản, nơi đặt..."
               className="min-h-[64px]"
             />
           </FormField>

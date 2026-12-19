@@ -5,8 +5,6 @@ import {
   MucDoQuanTrong,
   PhamViDuLieu,
   PrismaClient,
-  TrangThaiPheDuyet,
-  TrangThaiPhieu,
   TrangThaiTaiSan,
 } from '@prisma/client';
 import { argon2Sync, randomBytes } from 'node:crypto';
@@ -442,21 +440,7 @@ async function main() {
     });
   }
 
-  const nhaCungCapList = [];
-  for (const [ma, ten] of [
-    ['NCC-01', 'Công ty Giải pháp CNTT Y tế Việt [Giả lập]'],
-    ['NCC-02', 'Công ty Hạ tầng Mạng Sao Bắc [Giả lập]'],
-    ['NCC-03', 'Công ty Thiết bị Tin học Phương Nam [Giả lập]'],
-  ]) {
-    const ncc = await prisma.nhaCungCap.upsert({
-      where: { maNhaCungCap: ma },
-      update: {},
-      create: { maNhaCungCap: ma, tenNhaCungCap: ten },
-    });
-    nhaCungCapList.push(ncc);
-  }
-
-  // 5. Lam sach du lieu seed cu (duLieuGiaLap = true) va nap 254 may tinh thuc te theo 9 tang
+  // 5. Lam sach du lieu seed cu (duLieuGiaLap = true) va nap 259 may tinh thuc te theo 9 tang
   const seededAssets = await prisma.taiSan.findMany({
     where: { duLieuGiaLap: true },
     select: { id: true },
@@ -477,6 +461,21 @@ async function main() {
     await prisma.lichSuTrangThai.deleteMany({ where: { taiSanId: { in: seededIds } } });
     await prisma.taiSan.deleteMany({ where: { id: { in: seededIds } } });
   }
+
+  // Don sach nha cung cap gia lap & dot kiem ke gia lap cu (neu khong con du lieu that tham chieu)
+  await prisma.nhaCungCap.deleteMany({
+    where: {
+      maNhaCungCap: { in: ['NCC-01', 'NCC-02', 'NCC-03'] },
+      taiSan: { none: {} },
+      baoHanh: { none: {} },
+    },
+  });
+  await prisma.dotKiemKe.deleteMany({
+    where: {
+      maDot: 'KK-2026-Q4',
+      chiTiet: { none: {} },
+    },
+  });
 
   // Don phong & vi tri gia lap cu khong con tai san lien ket
   const validPhongKeys = new Set<string>();
@@ -507,18 +506,6 @@ async function main() {
     });
   }
 
-  const dotKiemKe = await prisma.dotKiemKe.upsert({
-    where: { maDot: 'KK-2026-Q4' },
-    update: {},
-    create: {
-      maDot: 'KK-2026-Q4',
-      tenDot: 'Đợt kiểm kê tài sản CNTT Quý 4/2026',
-      ngayBatDau: new Date('2026-11-01T00:00:00Z'),
-      ngayKetThuc: new Date('2026-12-20T23:59:59Z'),
-      trangThai: 'DANG_THUC_HIEN',
-    },
-  });
-
   let seq = 0;
   let totalWin = 0;
   let totalLinux = 0;
@@ -539,31 +526,22 @@ async function main() {
         const ramGb = item.ramGb ?? 8;
         const hw = hangVaModelTuMainboard(item.mainboard, item.loaiMay);
         const loaiMay = item.loaiMay ?? LoaiMayTinh.MAY_BAN;
-        const ncc = nhaCungCapList[seq % nhaCungCapList.length]!;
-        const namMua = 2022 + (seq % 4);
-        const ngayMua = new Date(Date.UTC(namMua, seq % 12, 1 + (seq % 25)));
-        const hanBaoHanh =
-          seq % 18 === 0
-            ? new Date(Date.UTC(2026, 11, 18 + (seq % 35)))
-            : new Date(Date.UTC(namMua + 3, seq % 12, 1 + (seq % 25)));
 
         const diskType = LoaiOCung.SSD;
         const diskCap = 256;
         const ipCoDinh = item.ipCoDinh ?? null;
         const tangPhongThuc = ph.tang ?? dv.tang;
         const subnetTang = ipCoDinh ? Number(ipCoDinh.split('.')[2] ?? tangPhongThuc) : tangPhongThuc;
-        const macSuffix1 = (seq >> 8).toString(16).padStart(2, '0').toUpperCase();
-        const macSuffix2 = (seq & 0xff).toString(16).padStart(2, '0').toUpperCase();
 
-        const taiSan = await prisma.taiSan.create({
+        await prisma.taiSan.create({
           data: {
             maTaiSan: code,
             tenTaiSan: `${item.viTri} (${dv.ten})`,
             nhomTaiSanId: nhomMayTinh.id,
             khoaPhongId: kpEntry.id,
             viTriId: targetViTriId,
-            nhaCungCapId: ncc.id,
-            serialNumber: `SNBV26${String(seq).padStart(6, '0')}`,
+            nhaCungCapId: null,
+            serialNumber: null,
             hangSanXuat: hw.hang,
             model: hw.model,
             qrCode: code,
@@ -578,10 +556,10 @@ async function main() {
                 : dv.ma === 'KKB' || dv.ma === 'CDHA' || dv.ma === 'KNS' || dv.ma === 'KXN'
                   ? MucDoQuanTrong.CAO
                   : MucDoQuanTrong.TRUNG_BINH,
-            ngayMua,
-            ngayDuaVaoSuDung: ngayMua,
-            giaTriMua: ramGb >= 16 ? 17500000 : 12800000,
-            hanBaoHanh,
+            ngayMua: null,
+            ngayDuaVaoSuDung: null,
+            giaTriMua: null,
+            hanBaoHanh: null,
             duLieuGiaLap: true,
             nguoiTaoId: adminUserId,
             mayTinh: {
@@ -590,7 +568,7 @@ async function main() {
                 tenMay: item.viTri,
                 hostname: item.hostname,
                 loaiMay,
-                thoiDiemKetNoiCuoi: new Date(Date.now() - (seq % 8) * 60000),
+                thoiDiemKetNoiCuoi: null,
                 cauHinh: {
                   create: {
                     cpu: cpuInfo.cpu,
@@ -625,8 +603,8 @@ async function main() {
                       tenOCung: 'Lexar',
                       loaiOCung: diskType,
                       dungLuongGb: diskCap,
-                      conTrongGb: Math.floor(diskCap * 0.52),
-                      sucKhoeSmart: 'Tốt (100%)',
+                      conTrongGb: null,
+                      sucKhoeSmart: null,
                     },
                   ],
                 },
@@ -635,7 +613,7 @@ async function main() {
                     {
                       tenAdapter: 'Realtek PCIe GbE Family Controller',
                       diaChiIp: ipCoDinh,
-                      diaChiMac: `A4:5E:60:C1:${macSuffix1}:${macSuffix2}`,
+                      diaChiMac: null,
                       gateway: `10.1.${subnetTang}.1`,
                       dns: '10.1.1.1',
                       vlan: `${tangPhongThuc === 0 ? 'Tầng hầm' : `Tầng ${tangPhongThuc}`} | 10.1.${subnetTang}.x`,
@@ -655,17 +633,6 @@ async function main() {
                 },
               },
             },
-            baoHanh: {
-              create: [
-                {
-                  nhaCungCapId: ncc.id,
-                  soHopDong: `HD-${namMua}-${String((seq % 9) + 1).padStart(2, '0')}`,
-                  ngayBatDau: ngayMua,
-                  ngayKetThuc: hanBaoHanh,
-                  dieuKhoan: 'Bảo hành tận nơi trong 24 giờ làm việc',
-                },
-              ],
-            },
             lichSuTrangThai: {
               create: [
                 {
@@ -676,57 +643,6 @@ async function main() {
                 },
               ],
             },
-          },
-        });
-
-        if (seq <= 10) {
-          await prisma.lichSuBaoTri.create({
-            data: {
-              taiSanId: taiSan.id,
-              noiDung: 'Vệ sinh định kỳ, kiểm tra keo tản nhiệt & SMART ổ cứng',
-              ketQua: 'Đạt chuẩn vận hành',
-              chiPhi: 150000,
-              nguoiThucHienId: adminUserId,
-              ngayBaoTri: new Date(Date.UTC(2026, seq % 11, 10)),
-            },
-          });
-        }
-
-        if (seq <= 6) {
-          await prisma.phieuSuaChua.create({
-            data: {
-              maPhieu: `SC-2026-${String(seq).padStart(4, '0')}`,
-              taiSanId: taiSan.id,
-              moTaSuCo: 'Nâng cấp RAM / kiểm tra nguồn định kỳ',
-              trangThai: seq % 2 === 0 ? TrangThaiPhieu.HOAN_THANH : TrangThaiPhieu.DANG_XU_LY,
-              chiPhi: 850000 + seq * 120000,
-              ngayTao: new Date(Date.UTC(2026, (seq + 4) % 11, 15)),
-            },
-          });
-        }
-
-        if (seq <= 4 && danhSachKhoaIds[seq]) {
-          await prisma.dieuChuyenTaiSan.create({
-            data: {
-              taiSanId: taiSan.id,
-              tuKhoaPhongId: kpEntry.id,
-              denKhoaPhongId: danhSachKhoaIds[seq]!.id,
-              lyDo: 'Cân đối thiết bị phục vụ tiếp đón bệnh nhân',
-              trangThai: TrangThaiPheDuyet.HOAN_THANH,
-              nguoiDeXuatId: adminUserId,
-              nguoiPheDuyetId: adminUserId,
-            },
-          });
-        }
-
-        await prisma.chiTietKiemKe.create({
-          data: {
-            dotKiemKeId: dotKiemKe.id,
-            taiSanId: taiSan.id,
-            daKiemKe: true,
-            tinhTrangThucTe: TrangThaiTaiSan.DANG_SU_DUNG,
-            nguoiKiemKeId: adminUserId,
-            thoiGianQuet: new Date(),
           },
         });
       }

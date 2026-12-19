@@ -498,3 +498,15 @@ export function Pause({ filled = false, ...props }: MacIconProps) {
     </MacIcon>
   );
 }
+
+/** Mở toàn trang / Phóng rộng khung chi tiết — 2 mũi tên chéo đối xứng chuẩn Apple HIG */
+export function Maximize2({ ...props }: MacIconProps) {
+  return (
+    <MacIcon {...props}>
+      <path
+        d="M14.25 4.75h5v5M19.25 4.75l-5.75 5.75M9.75 19.25h-5v-5M4.75 19.25l5.75-5.75"
+        stroke="currentColor"
+      />
+    </MacIcon>
+  );
+}

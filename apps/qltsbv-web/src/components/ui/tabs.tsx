@@ -7,6 +7,10 @@ import { useHuongChuyenTab, type HuongChuyenTab } from './segmented-control';
 
 const TabsDirectionContext = React.createContext<HuongChuyenTab>('initial');
 const TabsOrderSetterContext = React.createContext<((thuTuMoi: string[]) => void) | null>(null);
+const TabsInputModeContext = React.createContext<{
+  markKeyboard: () => void;
+  markPointer: () => void;
+} | null>(null);
 
 export function Tabs({
   value,
@@ -18,6 +22,8 @@ export function Tabs({
 }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.Root>) {
   const [uncontrolledVal, setUncontrolledVal] = React.useState(defaultValue ?? '');
   const [thuTuTab, setThuTuTab] = React.useState<string[]>([]);
+  const [skipAnim, setSkipAnim] = React.useState(false);
+  const lastInputKeyboardRef = React.useRef(false);
   const currentValue = value !== undefined ? value : uncontrolledVal;
   const huong = useHuongChuyenTab(currentValue, thuTuTab);
 
@@ -29,23 +35,38 @@ export function Tabs({
     );
   }, []);
 
+  const inputModeApi = React.useMemo(
+    () => ({
+      markKeyboard: () => {
+        lastInputKeyboardRef.current = true;
+      },
+      markPointer: () => {
+        lastInputKeyboardRef.current = false;
+      },
+    }),
+    [],
+  );
+
   return (
-    <TabsOrderSetterContext.Provider value={capNhatThuTuTab}>
-      <TabsDirectionContext.Provider value={huong}>
-        <TabsPrimitive.Root
-          value={value}
-          defaultValue={defaultValue}
-          onValueChange={(next) => {
-            if (value === undefined) setUncontrolledVal(next);
-            onValueChange?.(next);
-          }}
-          className={cn('-mx-1.5 overflow-x-clip px-1.5', className)}
-          {...props}
-        >
-          {children}
-        </TabsPrimitive.Root>
-      </TabsDirectionContext.Provider>
-    </TabsOrderSetterContext.Provider>
+    <TabsInputModeContext.Provider value={inputModeApi}>
+      <TabsOrderSetterContext.Provider value={capNhatThuTuTab}>
+        <TabsDirectionContext.Provider value={skipAnim ? 'initial' : huong}>
+          <TabsPrimitive.Root
+            value={value}
+            defaultValue={defaultValue}
+            onValueChange={(next) => {
+              setSkipAnim(lastInputKeyboardRef.current);
+              if (value === undefined) setUncontrolledVal(next);
+              onValueChange?.(next);
+            }}
+            className={cn('-mx-1.5 overflow-x-clip px-1.5', className)}
+            {...props}
+          >
+            {children}
+          </TabsPrimitive.Root>
+        </TabsDirectionContext.Provider>
+      </TabsOrderSetterContext.Provider>
+    </TabsInputModeContext.Provider>
   );
 }
 
@@ -54,6 +75,7 @@ export const TabsList = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
 >(({ className, children, ...props }, ref) => {
   const capNhatThuTuTab = React.useContext(TabsOrderSetterContext);
+  const inputMode = React.useContext(TabsInputModeContext);
   const innerRef = React.useRef<HTMLDivElement | null>(null);
   const thumbRef = React.useRef<HTMLSpanElement | null>(null);
 
@@ -116,10 +138,14 @@ export const TabsList = React.forwardRef<
         const btnRight = btnLeft + active.offsetWidth;
         const viewLeft = container.scrollLeft;
         const viewRight = viewLeft + container.clientWidth;
+        const reduceMotion =
+          document.documentElement.dataset.uiLevel === '0' ||
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const scrollBehavior: ScrollBehavior = reduceMotion ? 'auto' : 'smooth';
         if (btnLeft < viewLeft) {
-          container.scrollTo({ left: Math.max(0, btnLeft - 8), behavior: 'smooth' });
+          container.scrollTo({ left: Math.max(0, btnLeft - 8), behavior: scrollBehavior });
         } else if (btnRight > viewRight) {
-          container.scrollTo({ left: btnRight - container.clientWidth + 8, behavior: 'smooth' });
+          container.scrollTo({ left: btnRight - container.clientWidth + 8, behavior: scrollBehavior });
         }
       }
       lanDau = false;
@@ -161,6 +187,21 @@ export const TabsList = React.forwardRef<
   return (
     <TabsPrimitive.List
       ref={setRefs}
+      onPointerDown={(e) => {
+        inputMode?.markPointer();
+        props.onPointerDown?.(e);
+      }}
+      onKeyDown={(e) => {
+        if (
+          e.key === 'ArrowLeft' ||
+          e.key === 'ArrowRight' ||
+          e.key === 'Home' ||
+          e.key === 'End'
+        ) {
+          inputMode?.markKeyboard();
+        }
+        props.onKeyDown?.(e);
+      }}
       className={cn(
         'no-scrollbar relative inline-flex max-w-full flex-nowrap items-center gap-0.5 sm:gap-1 overflow-x-auto overscroll-x-contain rounded-full bg-[var(--bg-track)] p-1 select-none',
         className,
@@ -188,7 +229,7 @@ export const TabsTrigger = React.forwardRef<
     value={value}
     data-tab-value={value}
     className={cn(
-      'mac-btn-glass-press relative z-10 inline-flex min-h-[34px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-2.5 sm:px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors duration-[var(--duration-normal)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-track-hover)] data-[state=active]:bg-[var(--bg-track-thumb)] data-[state=active]:shadow-[var(--shadow-track-thumb)] [[data-sliding="true"]_&]:data-[state=active]:bg-transparent [[data-sliding="true"]_&]:data-[state=active]:shadow-none focus-visible:!outline-none focus-visible:!shadow-[var(--shadow-focus-inset)] cursor-pointer',
+      'mac-btn-glass-press relative z-10 inline-flex min-h-[40px] md:h-[28px] md:min-h-[28px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 sm:px-3.5 py-1.5 md:py-1 text-[13px] font-medium text-[var(--text-primary)] transition-colors duration-[var(--duration-normal)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-track-hover)] data-[state=active]:bg-[var(--bg-track-thumb)] data-[state=active]:shadow-[var(--shadow-track-thumb)] [[data-sliding="true"]_&]:data-[state=active]:bg-transparent [[data-sliding="true"]_&]:data-[state=active]:shadow-none focus-visible:!outline-none focus-visible:!shadow-[var(--shadow-focus-inset)] cursor-pointer',
       className,
     )}
     {...props}

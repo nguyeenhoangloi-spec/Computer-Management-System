@@ -9,7 +9,6 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { NenHoaTietCntt } from '@/components/auth/nen-hoa-tiet-cntt';
 import { Eye, EyeOff, Lock, LogoQltsbv } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -17,6 +16,7 @@ import { AnimatedErrorBanner, InlineFieldError } from '@/components/ui/form-sect
 import { Input } from '@/components/ui/input';
 import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
 import { ApiClientError, goiApi } from '@/lib/api-client';
+import { batDauChuyenTiepDangNhap } from '@/lib/chuyen-tiep-dang-nhap';
 import { timTrangMacDinhChoPhep } from '@/lib/phan-quyen';
 import {
   coCookiePhien,
@@ -31,7 +31,7 @@ import type { NguoiDungHienTai } from '@qltsbv/types';
 type FormValues = z.input<typeof dangNhapSchema>;
 
 const LOGIN_INPUT_CLASS =
-  'min-h-[48px] md:min-h-[46px] rounded-full px-[18px] py-2.5 text-base leading-6 border-dashed border-[var(--border-control-disabled)] hover:border-[var(--text-primary)]/45 focus-visible:border-transparent aria-[invalid=true]:border-transparent aria-[invalid=true]:bg-[var(--bg-control-focus)]';
+  'min-h-[48px] md:min-h-[46px] rounded-full px-[18px] pt-[var(--field-pad-t)] pb-[var(--field-pad-b)] text-base leading-6 border-dashed border-[var(--border-control-disabled)] hover:border-[var(--text-primary)]/45 focus-visible:border-solid focus-visible:border-[var(--primary)] aria-[invalid=true]:border-solid aria-[invalid=true]:border-[var(--error)] aria-[invalid=true]:focus-visible:border-[var(--error)] aria-[invalid=true]:bg-[var(--bg-control-focus)]';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -51,6 +51,7 @@ export default function DangNhapPage() {
   const daKhoiPhucGhiNhoRef = useRef(false);
   const tenDangNhapInputRef = useRef<HTMLInputElement | null>(null);
   const matKhauInputRef = useRef<HTMLInputElement | null>(null);
+  const logoDangNhapRef = useRef<HTMLDivElement | null>(null);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(dangNhapSchema),
@@ -142,12 +143,27 @@ export default function DangNhapPage() {
         xoaGhiNhoDangNhap();
       }
       queryClient.setQueryData(NGUOI_DUNG_QUERY_KEY, res.nguoiDung);
+      const trangDich = timTrangMacDinhChoPhep(res.nguoiDung);
       if (res.nguoiDung.buocDoiMatKhau) {
-        toast.info('Vui lòng đổi mật khẩu cá nhân trước khi sử dụng hệ thống.');
+        toast.info('Vui lòng đổi mật khẩu trước khi tiếp tục.');
+        router.replace(trangDich);
       } else {
-        toast.success(`Chào mừng ${res.nguoiDung.hoTen}`);
+        const logoEl = logoDangNhapRef.current?.querySelector<HTMLElement>('[data-logo-origin="login"]');
+        const rect = logoEl?.getBoundingClientRect();
+        batDauChuyenTiepDangNhap({
+          originRect:
+            rect && rect.width > 0
+              ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+              : null,
+          loiChaoMung: 'Đăng nhập thành công',
+        });
+        // Nhường 2 nhịp rAF để lớp phủ và đường trượt logo được đẩy lên GPU compositor trước khi mount trang đích
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            router.replace(trangDich);
+          });
+        });
       }
-      router.replace(timTrangMacDinhChoPhep(res.nguoiDung));
     } catch (err) {
       const thongDiepLoi =
         err instanceof ApiClientError
@@ -171,9 +187,7 @@ export default function DangNhapPage() {
   }
 
   return (
-    <div className="mac-backdrop-login relative flex min-h-svh items-center justify-center overflow-hidden px-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))] sm:px-6 sm:py-12">
-      <NenHoaTietCntt />
-
+    <div className="mac-backdrop-login mac-login-page-bg relative flex min-h-svh items-center justify-center overflow-hidden px-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2.5rem,env(safe-area-inset-top))] sm:px-6 sm:py-12">
       <main className="relative z-10 w-full max-w-[400px]">
         <div
           data-smooth-card="true"
@@ -182,10 +196,10 @@ export default function DangNhapPage() {
           <div
             data-smooth-card-bg="true"
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-[var(--bg-canvas)] shadow-[var(--shadow-popover)]"
+            className="mac-login-card-surface pointer-events-none absolute inset-0 -z-10 rounded-[inherit]"
           />
-          <div className="mb-6 flex flex-col items-center text-center">
-            <LogoQltsbv size="lg" className="mb-3" />
+          <div ref={logoDangNhapRef} className="mb-6 flex flex-col items-center text-center">
+            <LogoQltsbv size="lg" data-logo-origin="login" className="mb-3" />
             <h1 className="text-xl font-semibold text-[var(--text-primary)]">Đăng nhập</h1>
           </div>
 
@@ -210,7 +224,7 @@ export default function DangNhapPage() {
                     disabled={dangDangNhap}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={xuLyXoaTaiKhoanDaNho}
-                    className="text-xs font-medium text-[var(--text-primary)] transition-colors hover:underline disabled:pointer-events-none disabled:opacity-50 cursor-pointer"
+                    className="rounded-full px-2 py-0.5 text-xs font-medium text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--error)] active:bg-[var(--error-soft)] active:text-[var(--error)] disabled:pointer-events-none disabled:opacity-50 cursor-pointer focus-visible:text-[var(--error)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)]"
                   >
                     Xóa tên đã nhớ
                   </button>
@@ -225,7 +239,7 @@ export default function DangNhapPage() {
                 autoCorrect="off"
                 spellCheck={false}
                 enterKeyHint="next"
-                placeholder="Nhập tên đăng nhập"
+                placeholder="Tài khoản nội bộ"
                 className={LOGIN_INPUT_CLASS}
                 aria-invalid={Boolean(form.formState.errors.tenDangNhap)}
                 aria-describedby={
@@ -268,7 +282,7 @@ export default function DangNhapPage() {
                   maxLength={128}
                   autoComplete="current-password"
                   enterKeyHint="go"
-                  placeholder="Nhập mật khẩu"
+                  placeholder="Mật khẩu của bạn"
                   className={cn(LOGIN_INPUT_CLASS, 'pr-12')}
                   aria-invalid={Boolean(form.formState.errors.matKhau)}
                   aria-describedby={form.formState.errors.matKhau ? 'matKhau-error' : undefined}
@@ -295,11 +309,22 @@ export default function DangNhapPage() {
                   aria-label={hienMatKhau ? 'Ẩn mật khẩu' : 'Hiển thị mật khẩu'}
                   className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 md:h-9 md:w-9 items-center justify-center rounded-full text-[var(--text-primary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] hover:bg-[var(--bg-subtle)] active:scale-[0.94] cursor-pointer"
                 >
-                  {hienMatKhau ? (
-                    <EyeOff className="h-[18px] w-[18px]" />
-                  ) : (
-                    <Eye className="h-[18px] w-[18px]" />
-                  )}
+                  <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
+                    <Eye
+                      className={cn(
+                        'h-[18px] w-[18px] transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
+                        hienMatKhau ? 'scale-90 opacity-0' : 'scale-100 opacity-100',
+                      )}
+                      aria-hidden="true"
+                    />
+                    <EyeOff
+                      className={cn(
+                        'h-[18px] w-[18px] transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
+                        hienMatKhau ? 'scale-100 opacity-100' : 'scale-90 opacity-0',
+                      )}
+                      aria-hidden="true"
+                    />
+                  </span>
                 </button>
               </div>
               <InlineFieldError
@@ -321,8 +346,11 @@ export default function DangNhapPage() {
                   kieuNhap="chu-so"
                   inputMode="numeric"
                   maxLength={6}
-                  placeholder="Nhập mã xác thực 6 số"
-                  className={cn(LOGIN_INPUT_CLASS, 'font-mono tracking-widest')}
+                  placeholder="Mã 6 chữ số"
+                  className={cn(
+                    LOGIN_INPUT_CLASS,
+                    'font-mono tracking-widest placeholder:font-sans placeholder:tracking-normal',
+                  )}
                   {...form.register('maMfa')}
                 />
               </div>

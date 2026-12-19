@@ -30,6 +30,7 @@ import {
 } from '../../common/guards/khoa-phong-scope.helper';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import {
+  chuanHoaChuoiQuery,
   chuanHoaPhanTrang,
   chuanHoaSoNguyenTuyChon,
   kiemTraDanhSachUuidTuyChon,
@@ -79,6 +80,173 @@ export interface LocMayTinhParams {
   chuaKiemKe?: boolean;
 }
 
+export interface NguongCauHinhMayTinh {
+  soNgayBaoHanh: number;
+  ramToiThieuGb: number;
+  tuoiDoiToiDaNam: number;
+}
+
+export async function docNguongCauHinhMayTinh(
+  prisma: PrismaService,
+): Promise<NguongCauHinhMayTinh> {
+  if (!prisma?.cauHinhHeThong?.findMany) {
+    return { soNgayBaoHanh: 60, ramToiThieuGb: 8, tuoiDoiToiDaNam: 6 };
+  }
+  const rows = await prisma.cauHinhHeThong.findMany({
+    where: {
+      khoaCauHinh: {
+        in: [
+          'CANH_BAO_BAO_HANH_NGAY',
+          'NANG_CAP_RAM_TOI_THIEU_GB',
+          'NANG_CAP_TUOI_DOI_NAM',
+        ],
+      },
+    },
+    select: { khoaCauHinh: true, giaTri: true },
+  });
+  const m = new Map(rows.map((r) => [r.khoaCauHinh, Number(r.giaTri)]));
+  const lay = (k: string, def: number, maxSafe: number) => {
+    const v = m.get(k);
+    return typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(maxSafe, v) : def;
+  };
+  return {
+    soNgayBaoHanh: lay('CANH_BAO_BAO_HANH_NGAY', 60, 3650),
+    ramToiThieuGb: lay('NANG_CAP_RAM_TOI_THIEU_GB', 8, 1024),
+    tuoiDoiToiDaNam: lay('NANG_CAP_TUOI_DOI_NAM', 6, 50),
+  };
+}
+
+export function xayDungDieuKienLocMayTinh(
+  params: LocMayTinhParams,
+  user: NguoiDungXacThuc,
+  nguong: NguongCauHinhMayTinh,
+): Prisma.MayTinhWhereInput {
+  const now = new Date();
+  const hanBaoHanhCanhBao = new Date(now.getTime() + nguong.soNgayBaoHanh * 24 * 60 * 60_000);
+  const mocQuaTuoiTruoc = new Date(now.getTime() - nguong.tuoiDoiToiDaNam * 365 * 24 * 60 * 60_000);
+
+  const khoaPhongIds = kiemTraDanhSachUuidTuyChon(params.khoaPhongIds, 'khoaPhongIds');
+  const khoaPhongId = kiemTraUuidTuyChon(params.khoaPhongId, 'khoaPhongId');
+  const viTriId = kiemTraUuidTuyChon(params.viTriId, 'viTriId');
+  const phongLamViecId = kiemTraUuidTuyChon(params.phongLamViecId, 'phongLamViecId');
+  const trangThai = kiemTraEnumTuyChon(
+    params.trangThai,
+    Object.values(TrangThaiTaiSan),
+    'trangThai',
+  );
+  const mucDoQuanTrong = kiemTraEnumTuyChon(
+    params.mucDoQuanTrong,
+    Object.values(MucDoQuanTrong),
+    'mucDoQuanTrong',
+  );
+  const ramMinGb = chuanHoaSoNguyenTuyChon(params.ramMinGb, 'ramMinGb', 0, 16384);
+  const ramMaxGb = chuanHoaSoNguyenTuyChon(params.ramMaxGb, 'ramMaxGb', 0, 16384);
+
+  const khoaPhongFilter: Prisma.TaiSanWhereInput | undefined =
+    khoaPhongIds && khoaPhongIds.length > 0
+      ? { khoaPhongId: { in: khoaPhongIds } }
+      : khoaPhongId
+        ? { khoaPhongId }
+        : undefined;
+
+  const taiSanWhere: Prisma.TaiSanWhereInput = {
+    AND: [
+      { ngayLuuTru: null },
+      taoDieuKienTaiSanTheoPhamVi(user),
+      ...(khoaPhongFilter ? [khoaPhongFilter] : []),
+    ],
+    ...(viTriId ? { viTriId } : {}),
+    ...(phongLamViecId ? { viTri: { phongLamViecId } } : {}),
+    ...(trangThai ? { trangThai } : {}),
+    ...(mucDoQuanTrong ? { mucDoQuanTrong } : {}),
+    ...(params.sapHetBaoHanh
+      ? { hanBaoHanh: { gte: now, lte: hanBaoHanhCanhBao } }
+      : {}),
+    ...(params.chuaKiemKe
+      ? { chiTietKiemKe: { some: { daKiemKe: false } } }
+      : {}),
+  };
+
+  const cauHinhFilters: Prisma.CauHinhMayTinhWhereInput = {};
+  const nhomCpu = chuanHoaChuoiQuery(params.nhomCpu, 'nhomCpu', 160);
+  const heDieuHanh = chuanHoaChuoiQuery(params.heDieuHanh, 'heDieuHanh', 120);
+  const timKiem = chuanHoaChuoiQuery(params.timKiem, 'timKiem', 200);
+  if (nhomCpu) {
+    cauHinhFilters.cpu = { contains: nhomCpu, mode: 'insensitive' };
+  }
+  if (heDieuHanh) {
+    cauHinhFilters.heDieuHanh = { contains: heDieuHanh, mode: 'insensitive' };
+  }
+  if (ramMinGb !== undefined || ramMaxGb !== undefined) {
+    cauHinhFilters.ramGb = {
+      ...(ramMinGb !== undefined ? { gte: ramMinGb } : {}),
+      ...(ramMaxGb !== undefined ? { lte: ramMaxGb } : {}),
+    };
+  }
+
+  const andConditions: Prisma.MayTinhWhereInput[] = [{ taiSan: taiSanWhere }];
+  if (Object.keys(cauHinhFilters).length > 0) {
+    andConditions.push({ cauHinh: cauHinhFilters });
+  }
+
+  if (params.canNangCap) {
+    andConditions.push({
+      OR: [
+        { cauHinh: { ramGb: { lt: nguong.ramToiThieuGb } } },
+        { taiSan: { ngayMua: { lt: mocQuaTuoiTruoc } } },
+        {
+          AND: [
+            { oCung: { some: {} } },
+            { oCung: { every: { loaiOCung: LoaiOCung.HDD } } },
+          ],
+        },
+      ],
+    });
+  }
+
+  if (timKiem) {
+    const q = timKiem;
+    andConditions.push({
+      OR: [
+        { maMayTinh: { contains: q, mode: 'insensitive' } },
+        { tenMay: { contains: q, mode: 'insensitive' } },
+        { hostname: { contains: q, mode: 'insensitive' } },
+        { taiSan: { maTaiSan: { contains: q, mode: 'insensitive' } } },
+        { taiSan: { serialNumber: { contains: q, mode: 'insensitive' } } },
+        { taiSan: { nguoiSuDung: { contains: q, mode: 'insensitive' } } },
+        { taiSan: { khoaPhong: { tenKhoaPhong: { contains: q, mode: 'insensitive' } } } },
+        { cauHinh: { mainboard: { contains: q, mode: 'insensitive' } } },
+        { cauHinh: { heDieuHanh: { contains: q, mode: 'insensitive' } } },
+        { cardMang: { some: { diaChiIp: { contains: q, mode: 'insensitive' } } } },
+        { cardMang: { some: { diaChiMac: { contains: q, mode: 'insensitive' } } } },
+      ],
+    });
+  }
+
+  return { AND: andConditions };
+}
+
+export function xayDungSapXepMayTinh(
+  sapXep?: string,
+  huong: 'asc' | 'desc' = 'asc',
+): Prisma.MayTinhOrderByWithRelationInput {
+  switch (sapXep) {
+    case 'maTaiSan':
+      return { taiSan: { maTaiSan: huong } };
+    case 'tenMay':
+      return { tenMay: huong };
+    case 'khoaPhong':
+      return { taiSan: { khoaPhong: { tenKhoaPhong: huong } } };
+    case 'trangThai':
+      return { taiSan: { trangThai: huong } };
+    case 'ramGb':
+      return { cauHinh: { ramGb: huong } };
+    case 'ngayCapNhat':
+    default:
+      return { taiSan: { ngayCapNhat: sapXep ? huong : 'desc' } };
+  }
+}
+
 @Injectable()
 export class MayTinhService {
   constructor(
@@ -86,36 +254,8 @@ export class MayTinhService {
     private readonly auditLog: AuditLogService,
   ) {}
 
-  private async docNguongCauHinh(): Promise<{
-    soNgayBaoHanh: number;
-    ramToiThieuGb: number;
-    tuoiDoiToiDaNam: number;
-  }> {
-    if (!this.prisma.cauHinhHeThong?.findMany) {
-      return { soNgayBaoHanh: 60, ramToiThieuGb: 8, tuoiDoiToiDaNam: 6 };
-    }
-    const rows = await this.prisma.cauHinhHeThong.findMany({
-      where: {
-        khoaCauHinh: {
-          in: [
-            'CANH_BAO_BAO_HANH_NGAY',
-            'NANG_CAP_RAM_TOI_THIEU_GB',
-            'NANG_CAP_TUOI_DOI_NAM',
-          ],
-        },
-      },
-      select: { khoaCauHinh: true, giaTri: true },
-    });
-    const m = new Map(rows.map((r) => [r.khoaCauHinh, Number(r.giaTri)]));
-    const lay = (k: string, def: number, maxSafe: number) => {
-      const v = m.get(k);
-      return typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.min(maxSafe, v) : def;
-    };
-    return {
-      soNgayBaoHanh: lay('CANH_BAO_BAO_HANH_NGAY', 60, 3650),
-      ramToiThieuGb: lay('NANG_CAP_RAM_TOI_THIEU_GB', 8, 1024),
-      tuoiDoiToiDaNam: lay('NANG_CAP_TUOI_DOI_NAM', 6, 50),
-    };
+  private docNguongCauHinh(): Promise<NguongCauHinhMayTinh> {
+    return docNguongCauHinhMayTinh(this.prisma);
   }
 
   private kiemTraBatBienPhanCungVaNgay(input: {
@@ -182,14 +322,49 @@ export class MayTinhService {
     }>,
   ) {
     let daCoCardChinh = false;
+    const seenMac = new Set<string>();
+    const seenIp = new Set<string>();
+    const seenIpv6 = new Set<string>();
     const list = cardMang.map((cm) => {
       const laChinh = Boolean(cm.laCardChinh) && !daCoCardChinh;
       if (laChinh) daCoCardChinh = true;
+      const diaChiIp = chuanHoaIpAddress(cm.diaChiIp);
+      const diaChiIpv6 = chuanHoaIpAddress(cm.diaChiIpv6);
+      const diaChiMac = chuanHoaMacAddress(cm.diaChiMac);
+
+      if (diaChiMac) {
+        if (seenMac.has(diaChiMac)) {
+          throw new BadRequestException({
+            maLoi: 'DU_LIEU_KHONG_HOP_LE',
+            thongDiep: `Trùng địa chỉ MAC "${diaChiMac}" giữa các card mạng trên cùng một máy tính.`,
+          });
+        }
+        seenMac.add(diaChiMac);
+      }
+      if (diaChiIp) {
+        if (seenIp.has(diaChiIp)) {
+          throw new BadRequestException({
+            maLoi: 'DU_LIEU_KHONG_HOP_LE',
+            thongDiep: `Trùng địa chỉ IP "${diaChiIp}" giữa các card mạng trên cùng một máy tính.`,
+          });
+        }
+        seenIp.add(diaChiIp);
+      }
+      if (diaChiIpv6) {
+        if (seenIpv6.has(diaChiIpv6)) {
+          throw new BadRequestException({
+            maLoi: 'DU_LIEU_KHONG_HOP_LE',
+            thongDiep: `Trùng địa chỉ IPv6 "${diaChiIpv6}" giữa các card mạng trên cùng một máy tính.`,
+          });
+        }
+        seenIpv6.add(diaChiIpv6);
+      }
+
       return {
         tenAdapter: cm.tenAdapter,
-        diaChiIp: chuanHoaIpAddress(cm.diaChiIp),
-        diaChiIpv6: chuanHoaIpAddress(cm.diaChiIpv6),
-        diaChiMac: chuanHoaMacAddress(cm.diaChiMac),
+        diaChiIp,
+        diaChiIpv6,
+        diaChiMac,
         gateway: cm.gateway ?? null,
         dns: cm.dns ?? null,
         vlan: cm.vlan ?? null,
@@ -205,129 +380,16 @@ export class MayTinhService {
   private buildWhere(
     params: LocMayTinhParams,
     user: NguoiDungXacThuc,
-    nguong: { soNgayBaoHanh: number; ramToiThieuGb: number; tuoiDoiToiDaNam: number },
+    nguong: NguongCauHinhMayTinh,
   ): Prisma.MayTinhWhereInput {
-    const now = new Date();
-    const hanBaoHanhCanhBao = new Date(now.getTime() + nguong.soNgayBaoHanh * 24 * 60 * 60_000);
-    const mocQuaTuoiTruoc = new Date(now.getTime() - nguong.tuoiDoiToiDaNam * 365 * 24 * 60 * 60_000);
-
-    const khoaPhongIds = kiemTraDanhSachUuidTuyChon(params.khoaPhongIds, 'khoaPhongIds');
-    const khoaPhongId = kiemTraUuidTuyChon(params.khoaPhongId, 'khoaPhongId');
-    const viTriId = kiemTraUuidTuyChon(params.viTriId, 'viTriId');
-    const phongLamViecId = kiemTraUuidTuyChon(params.phongLamViecId, 'phongLamViecId');
-    const trangThai = kiemTraEnumTuyChon(
-      params.trangThai,
-      Object.values(TrangThaiTaiSan),
-      'trangThai',
-    );
-    const mucDoQuanTrong = kiemTraEnumTuyChon(
-      params.mucDoQuanTrong,
-      Object.values(MucDoQuanTrong),
-      'mucDoQuanTrong',
-    );
-    const ramMinGb = chuanHoaSoNguyenTuyChon(params.ramMinGb, 'ramMinGb', 0, 16384);
-    const ramMaxGb = chuanHoaSoNguyenTuyChon(params.ramMaxGb, 'ramMaxGb', 0, 16384);
-
-    const khoaPhongFilter: Prisma.TaiSanWhereInput | undefined =
-      khoaPhongIds && khoaPhongIds.length > 0
-        ? { khoaPhongId: { in: khoaPhongIds } }
-        : khoaPhongId
-          ? { khoaPhongId }
-          : undefined;
-
-    const taiSanWhere: Prisma.TaiSanWhereInput = {
-      AND: [
-        { ngayLuuTru: null },
-        taoDieuKienTaiSanTheoPhamVi(user),
-        ...(khoaPhongFilter ? [khoaPhongFilter] : []),
-      ],
-      ...(viTriId ? { viTriId } : {}),
-      ...(phongLamViecId ? { viTri: { phongLamViecId } } : {}),
-      ...(trangThai ? { trangThai } : {}),
-      ...(mucDoQuanTrong ? { mucDoQuanTrong } : {}),
-      ...(params.sapHetBaoHanh
-        ? { hanBaoHanh: { gte: now, lte: hanBaoHanhCanhBao } }
-        : {}),
-      ...(params.chuaKiemKe
-        ? { chiTietKiemKe: { some: { daKiemKe: false } } }
-        : {}),
-    };
-
-    const cauHinhFilters: Prisma.CauHinhMayTinhWhereInput = {};
-    if (params.nhomCpu?.trim()) {
-      cauHinhFilters.cpu = { contains: params.nhomCpu.trim(), mode: 'insensitive' };
-    }
-    if (params.heDieuHanh?.trim()) {
-      cauHinhFilters.heDieuHanh = { contains: params.heDieuHanh.trim(), mode: 'insensitive' };
-    }
-    if (ramMinGb !== undefined || ramMaxGb !== undefined) {
-      cauHinhFilters.ramGb = {
-        ...(ramMinGb !== undefined ? { gte: ramMinGb } : {}),
-        ...(ramMaxGb !== undefined ? { lte: ramMaxGb } : {}),
-      };
-    }
-
-    const andConditions: Prisma.MayTinhWhereInput[] = [{ taiSan: taiSanWhere }];
-    if (Object.keys(cauHinhFilters).length > 0) {
-      andConditions.push({ cauHinh: cauHinhFilters });
-    }
-
-    if (params.canNangCap) {
-      andConditions.push({
-        OR: [
-          { cauHinh: { ramGb: { lt: nguong.ramToiThieuGb } } },
-          { taiSan: { ngayMua: { lt: mocQuaTuoiTruoc } } },
-          {
-            AND: [
-              { oCung: { some: {} } },
-              { oCung: { every: { loaiOCung: LoaiOCung.HDD } } },
-            ],
-          },
-        ],
-      });
-    }
-
-    if (params.timKiem?.trim()) {
-      const q = params.timKiem.trim();
-      andConditions.push({
-        OR: [
-          { maMayTinh: { contains: q, mode: 'insensitive' } },
-          { tenMay: { contains: q, mode: 'insensitive' } },
-          { hostname: { contains: q, mode: 'insensitive' } },
-          { taiSan: { maTaiSan: { contains: q, mode: 'insensitive' } } },
-          { taiSan: { serialNumber: { contains: q, mode: 'insensitive' } } },
-          { taiSan: { nguoiSuDung: { contains: q, mode: 'insensitive' } } },
-          { taiSan: { khoaPhong: { tenKhoaPhong: { contains: q, mode: 'insensitive' } } } },
-          { cauHinh: { mainboard: { contains: q, mode: 'insensitive' } } },
-          { cauHinh: { heDieuHanh: { contains: q, mode: 'insensitive' } } },
-          { cardMang: { some: { diaChiIp: { contains: q, mode: 'insensitive' } } } },
-          { cardMang: { some: { diaChiMac: { contains: q, mode: 'insensitive' } } } },
-        ],
-      });
-    }
-
-    return { AND: andConditions };
+    return xayDungDieuKienLocMayTinh(params, user, nguong);
   }
 
   private buildOrderBy(
     sapXep?: string,
     huong: 'asc' | 'desc' = 'asc',
   ): Prisma.MayTinhOrderByWithRelationInput {
-    switch (sapXep) {
-      case 'maTaiSan':
-        return { taiSan: { maTaiSan: huong } };
-      case 'tenMay':
-        return { tenMay: huong };
-      case 'khoaPhong':
-        return { taiSan: { khoaPhong: { tenKhoaPhong: huong } } };
-      case 'trangThai':
-        return { taiSan: { trangThai: huong } };
-      case 'ramGb':
-        return { cauHinh: { ramGb: huong } };
-      case 'ngayCapNhat':
-      default:
-        return { taiSan: { ngayCapNhat: sapXep ? huong : 'desc' } };
-    }
+    return xayDungSapXepMayTinh(sapXep, huong);
   }
 
   async danhSach(
@@ -692,9 +754,11 @@ export class MayTinhService {
 
     const khoaPhong = await this.prisma.khoaPhong.findUnique({
       where: { id: input.khoaPhongId },
-      select: { id: true, coSoId: true },
+      select: { id: true, coSoId: true, ngayLuuTru: true },
     });
-    if (!khoaPhong) throw new NotFoundException('Không tìm thấy khoa phòng.');
+    if (!khoaPhong || Boolean(khoaPhong.ngayLuuTru)) {
+      throw new NotFoundException('Không tìm thấy khoa phòng.');
+    }
     kiemTraQuyenTruyCapKhoaPhong(actor, khoaPhong.id, khoaPhong.coSoId);
 
     if (input.viTriId) {
@@ -824,6 +888,7 @@ export class MayTinhService {
     input: {
       phienBan: number;
       lyDoThayDoi?: string;
+      maMayTinh?: string;
       tenMay?: string;
       hostname?: string;
       serialNumber?: string | null;
@@ -837,6 +902,9 @@ export class MayTinhService {
       mucDichSuDung?: string | null;
       trangThai?: string;
       mucDoQuanTrong?: string;
+      ngayMua?: string | null;
+      ngayDuaVaoSuDung?: string | null;
+      giaTriMua?: number | null;
       hanBaoHanh?: string | null;
       ghiChuKyThuat?: string | null;
       cauHinh?: Record<string, unknown>;
@@ -893,9 +961,11 @@ export class MayTinhService {
     if (doiKhoaPhong) {
       const destDept = await this.prisma.khoaPhong.findUnique({
         where: { id: input.khoaPhongId },
-        select: { id: true, coSoId: true },
+        select: { id: true, coSoId: true, ngayLuuTru: true },
       });
-      if (!destDept) throw new NotFoundException('Không tìm thấy khoa phòng đích.');
+      if (!destDept || Boolean(destDept.ngayLuuTru)) {
+        throw new NotFoundException('Không tìm thấy khoa phòng đích.');
+      }
       kiemTraQuyenTruyCapKhoaPhong(actor, destDept.id, destDept.coSoId);
     }
 
@@ -910,6 +980,18 @@ export class MayTinhService {
       }
     }
 
+    const maMayTinhMoi =
+      input.maMayTinh !== undefined ? chuanHoaMaTaiSan(input.maMayTinh) : undefined;
+    if (maMayTinhMoi && maMayTinhMoi !== existing.maMayTinh) {
+      const trungMaMt = await this.prisma.mayTinh.findUnique({
+        where: { maMayTinh: maMayTinhMoi },
+        select: { id: true },
+      });
+      if (trungMaMt && trungMaMt.id !== id) {
+        throw new ConflictException(`Mã máy tính ${maMayTinhMoi} đã thuộc máy tính khác.`);
+      }
+    }
+
     const serialMoi =
       input.serialNumber !== undefined ? chuanHoaSerial(input.serialNumber) : undefined;
     if (serialMoi && serialMoi !== existing.taiSan.serialNumber) {
@@ -920,10 +1002,30 @@ export class MayTinhService {
       if (trung) throw new ConflictException(`Serial Number ${serialMoi} đã thuộc tài sản khác.`);
     }
 
+    const effectiveNgayMua =
+      input.ngayMua !== undefined
+        ? input.ngayMua
+        : existing.taiSan.ngayMua
+          ? existing.taiSan.ngayMua.toISOString()
+          : null;
+    const effectiveNgaySuDung =
+      input.ngayDuaVaoSuDung !== undefined
+        ? input.ngayDuaVaoSuDung
+        : existing.taiSan.ngayDuaVaoSuDung
+          ? existing.taiSan.ngayDuaVaoSuDung.toISOString()
+          : null;
+    const effectiveHanBaoHanh =
+      input.hanBaoHanh !== undefined
+        ? input.hanBaoHanh
+        : existing.taiSan.hanBaoHanh
+          ? existing.taiSan.hanBaoHanh.toISOString()
+          : null;
+
     this.kiemTraBatBienPhanCungVaNgay({
       oCung: input.oCung,
-      ngayMua: existing.taiSan.ngayMua ? existing.taiSan.ngayMua.toISOString() : null,
-      hanBaoHanh: input.hanBaoHanh,
+      ngayMua: effectiveNgayMua,
+      ngayDuaVaoSuDung: effectiveNgaySuDung,
+      hanBaoHanh: effectiveHanBaoHanh,
     });
 
     const cardMangNormalized = input.cardMang
@@ -954,6 +1056,17 @@ export class MayTinhService {
           ...(input.mucDoQuanTrong !== undefined
             ? { mucDoQuanTrong: input.mucDoQuanTrong as MucDoQuanTrong }
             : {}),
+          ...(input.ngayMua !== undefined
+            ? { ngayMua: input.ngayMua ? new Date(input.ngayMua) : null }
+            : {}),
+          ...(input.ngayDuaVaoSuDung !== undefined
+            ? {
+                ngayDuaVaoSuDung: input.ngayDuaVaoSuDung
+                  ? new Date(input.ngayDuaVaoSuDung)
+                  : null,
+              }
+            : {}),
+          ...(input.giaTriMua !== undefined ? { giaTriMua: input.giaTriMua } : {}),
           ...(input.hanBaoHanh !== undefined
             ? { hanBaoHanh: input.hanBaoHanh ? new Date(input.hanBaoHanh) : null }
             : {}),
@@ -974,11 +1087,16 @@ export class MayTinhService {
       await tx.mayTinh.update({
         where: { id },
         data: {
+          ...(maMayTinhMoi !== undefined ? { maMayTinh: maMayTinhMoi } : {}),
           ...(input.tenMay !== undefined ? { tenMay: input.tenMay.trim() } : {}),
           ...(input.hostname !== undefined ? { hostname: input.hostname.trim() } : {}),
           ...(input.loaiMay !== undefined ? { loaiMay: input.loaiMay as LoaiMayTinh } : {}),
         },
       });
+
+      if (doiKhoaPhong && tx.boTriMayTrenSoDo?.deleteMany) {
+        await tx.boTriMayTrenSoDo.deleteMany({ where: { mayTinhId: id } });
+      }
 
       if (input.cauHinh) {
         await tx.cauHinhMayTinh.upsert({
@@ -1113,13 +1231,24 @@ export class MayTinhService {
     if (input.khoaPhongId) {
       const destDept = await this.prisma.khoaPhong.findUnique({
         where: { id: input.khoaPhongId },
-        select: { id: true, coSoId: true },
+        select: { id: true, coSoId: true, ngayLuuTru: true },
       });
-      if (!destDept) throw new NotFoundException('Không tìm thấy khoa phòng đích.');
+      if (!destDept || Boolean(destDept.ngayLuuTru)) {
+        throw new NotFoundException('Không tìm thấy khoa phòng đích.');
+      }
       kiemTraQuyenTruyCapKhoaPhong(actor, destDept.id, destDept.coSoId);
     }
 
+    const movedMayTinhIds = input.khoaPhongId
+      ? list.filter((m) => m.taiSan.khoaPhongId !== input.khoaPhongId).map((m) => m.id)
+      : [];
+
     await this.prisma.$transaction(async (tx) => {
+      if (movedMayTinhIds.length > 0 && tx.boTriMayTrenSoDo?.deleteMany) {
+        await tx.boTriMayTrenSoDo.deleteMany({
+          where: { mayTinhId: { in: movedMayTinhIds } },
+        });
+      }
       for (const item of list) {
         await tx.taiSan.update({
           where: { id: item.taiSanId },
@@ -1188,8 +1317,12 @@ export class MayTinhService {
       existing.taiSan.khoaPhong.coSoId,
     );
 
+    const lyDoChuan = chuanHoaChuoiQuery(lyDo, 'lyDo', 500) ?? 'Xóa từ giao diện quản lý';
     const thoiDiemLuuTru = new Date();
     await this.prisma.$transaction(async (tx) => {
+      if (tx.boTriMayTrenSoDo?.deleteMany) {
+        await tx.boTriMayTrenSoDo.deleteMany({ where: { mayTinhId: existing.id } });
+      }
       await tx.taiSan.update({
         where: { id: existing.taiSanId },
         data: {
@@ -1215,7 +1348,7 @@ export class MayTinhService {
       },
       duLieuSau: {
         ngayLuuTru: thoiDiemLuuTru.toISOString(),
-        lyDo,
+        lyDo: lyDoChuan,
       },
     });
 
@@ -1270,13 +1403,20 @@ export class MayTinhService {
 
     const thoiDiemLuuTru = new Date();
     const taiSanIds = list.map((m) => m.taiSanId);
+    const mayTinhIds = list.map((m) => m.id);
 
     await this.prisma.$transaction(async (tx) => {
+      if (tx.boTriMayTrenSoDo?.deleteMany) {
+        await tx.boTriMayTrenSoDo.deleteMany({
+          where: { mayTinhId: { in: mayTinhIds } },
+        });
+      }
       await tx.taiSan.updateMany({
         where: { id: { in: taiSanIds }, ngayLuuTru: null },
         data: {
           ngayLuuTru: thoiDiemLuuTru,
           nguoiCapNhatId: actor.id,
+          phienBan: { increment: 1 },
         },
       });
     });

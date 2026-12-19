@@ -13,6 +13,7 @@ export type MatDoBang = 'chat' | 'vua' | 'thoang';
 export type MucHieuUngGiaoDien = 0 | 1 | 2;
 
 export const STORAGE_KEY_MUC_HIEU_UNG = 'qltsbv-ui-level-v1';
+export const STORAGE_KEY_BANG_TRUOT_PHAI = 'qltsbv-right-sheet-v1';
 
 export const NHAN_MUC_HIEU_UNG: Record<
   MucHieuUngGiaoDien,
@@ -26,6 +27,20 @@ export const NHAN_MUC_HIEU_UNG: Record<
 function apDungMucHieuUngLenDom(muc: MucHieuUngGiaoDien) {
   if (typeof document === 'undefined') return;
   document.documentElement.dataset.uiLevel = String(muc);
+}
+
+function apDungCheDoBangPhaiLenDom(bat: boolean) {
+  if (typeof document === 'undefined') return;
+  document.documentElement.dataset.uiPanelMode = bat ? 'right' : 'center';
+}
+
+function ghiCheDoBangPhai(bat: boolean) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY_BANG_TRUOT_PHAI, bat ? '1' : '0');
+  } catch {
+    // Bo qua neu trinh duyet chan localStorage
+  }
 }
 
 function docMucHieuUngMacDinhTheoHeThong(): MucHieuUngGiaoDien {
@@ -60,32 +75,7 @@ export interface BoLocDaLuu {
 
 const STORAGE_KEY_BO_LOC = 'qltsbv-bo-loc-da-luu-v1';
 
-const BO_LOC_MAC_DINH: BoLocDaLuu[] = [
-  {
-    id: 'preset-can-nang-cap',
-    ten: 'Máy cần nâng cấp RAM/HDD',
-    khoaPhongId: '',
-    trangThai: '',
-    nhomCpu: '',
-    ramMinGb: '',
-    heDieuHanh: '',
-    sapHetBaoHanh: false,
-    canNangCap: true,
-    chuaKiemKe: false,
-  },
-  {
-    id: 'preset-sap-het-bh',
-    ten: 'Máy sắp hết bảo hành',
-    khoaPhongId: '',
-    trangThai: '',
-    nhomCpu: '',
-    ramMinGb: '',
-    heDieuHanh: '',
-    sapHetBaoHanh: true,
-    canNangCap: false,
-    chuaKiemKe: false,
-  },
-];
+const BO_LOC_MAC_DINH: BoLocDaLuu[] = [];
 
 function ghiBoLocTuyChinh(danhSach: BoLocDaLuu[]) {
   if (typeof window === 'undefined') return;
@@ -102,6 +92,9 @@ interface GiaoDienState {
   matDoBang: MatDoBang;
   mucHieuUng: MucHieuUngGiaoDien;
   daNapMucHieuUng: boolean;
+  /** Chế độ thử nghiệm: mở các hộp thoại Thêm/Sửa/Xóa/Xem chi tiết dạng bảng trượt từ mép phải kiểu Telegram */
+  bangTruotPhai: boolean;
+  daNapBangTruotPhai: boolean;
   boLocDaLuu: BoLocDaLuu[];
   daNapBoLoc: boolean;
   toggleSidebar: () => void;
@@ -109,6 +102,9 @@ interface GiaoDienState {
   setMucHieuUng: (muc: MucHieuUngGiaoDien) => void;
   xoayVongMucHieuUng: () => void;
   napMucHieuUngTuBoNho: () => void;
+  setBangTruotPhai: (bat: boolean) => void;
+  toggleBangTruotPhai: () => void;
+  napBangTruotPhaiTuBoNho: () => void;
   napBoLocTuBoNho: () => void;
   luuBoLoc: (item: BoLocDaLuu) => void;
   xoaBoLoc: (id: string) => void;
@@ -119,6 +115,8 @@ export const useGiaoDienStore = create<GiaoDienState>((set, get) => ({
   matDoBang: 'chat',
   mucHieuUng: 2,
   daNapMucHieuUng: false,
+  bangTruotPhai: false,
+  daNapBangTruotPhai: false,
   boLocDaLuu: BO_LOC_MAC_DINH,
   daNapBoLoc: false,
   toggleSidebar: () => set((s) => ({ sidebarThuGon: !s.sidebarThuGon })),
@@ -148,6 +146,28 @@ export const useGiaoDienStore = create<GiaoDienState>((set, get) => ({
     const muc = mucKhoiTao ?? docMucHieuUngMacDinhTheoHeThong();
     apDungMucHieuUngLenDom(muc);
     set({ mucHieuUng: muc, daNapMucHieuUng: true });
+  },
+  setBangTruotPhai: (bat) => {
+    apDungCheDoBangPhaiLenDom(bat);
+    ghiCheDoBangPhai(bat);
+    set({ bangTruotPhai: bat, daNapBangTruotPhai: true });
+  },
+  toggleBangTruotPhai: () => {
+    const tiepTheo = !get().bangTruotPhai;
+    apDungCheDoBangPhaiLenDom(tiepTheo);
+    ghiCheDoBangPhai(tiepTheo);
+    set({ bangTruotPhai: tiepTheo, daNapBangTruotPhai: true });
+  },
+  napBangTruotPhaiTuBoNho: () => {
+    if (get().daNapBangTruotPhai || typeof window === 'undefined') return;
+    let bat = false;
+    try {
+      bat = window.localStorage.getItem(STORAGE_KEY_BANG_TRUOT_PHAI) === '1';
+    } catch {
+      // Bo qua neu trinh duyet chan localStorage
+    }
+    apDungCheDoBangPhaiLenDom(bat);
+    set({ bangTruotPhai: bat, daNapBangTruotPhai: true });
   },
   napBoLocTuBoNho: () => {
     if (get().daNapBoLoc || typeof window === 'undefined') return;

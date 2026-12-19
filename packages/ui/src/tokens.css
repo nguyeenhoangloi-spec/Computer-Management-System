@@ -71,8 +71,8 @@
   --bg-row-selected: var(--primary-soft);
   --bg-inset: #ffffff;
   --bg-inset-hover: #f5f5f5;
-  --bg-subtle: rgba(116, 116, 128, 0.08);
-  --bg-subtle-hover: rgba(116, 116, 128, 0.13);
+  --bg-subtle: rgba(0, 0, 0, 0.055);
+  --bg-subtle-hover: rgba(0, 0, 0, 0.095);
   --close-btn-size: 40px;
   --close-btn-icon-size: 26px;
   /* Nút biểu tượng tròn thống nhất toàn hệ thống (NavIconButton «/»/↑/↓, nút tròn phụ & nút đóng ×)
@@ -133,14 +133,9 @@
     0 1px 2px rgba(0, 0, 0, 0.038),
     0 3px 8px -2px rgba(0, 0, 0, 0.048);
   --shadow-sidebar-active: none;
-  --shadow-focus-field:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--ring-focus) 72%, transparent),
-    0 0 0 2.5px color-mix(in srgb, var(--ring-focus) 15%, transparent);
-  --shadow-focus-inset:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--ring-focus) 72%, transparent);
-  --shadow-error-field:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--error) 76%, transparent),
-    0 0 0 2.5px color-mix(in srgb, var(--error) 15%, transparent);
+  --shadow-focus-field: inset 0 0 0 2px var(--primary);
+  --shadow-focus-inset: inset 0 0 0 2px var(--primary);
+  --shadow-error-field: inset 0 0 0 2px var(--error);
   --shadow-selection-soft:
     inset 0 0 0 1px color-mix(in srgb, var(--primary) 26%, transparent),
     0 0 0 2px color-mix(in srgb, var(--primary-soft) 65%, transparent);
@@ -203,11 +198,34 @@
   --chart-5: var(--success);
   --chart-6: var(--apple-gray-1);
 
-  /* Tầng màu ngăn kéo nổi 3D (.mac-drawer-sheet) */
-  --bg-drawer-inset: var(--bg-surface);
-  --bg-drawer-inset-hover: var(--bg-surface-hover);
-  --bg-drawer-surface: var(--bg-canvas);
-  --bg-drawer-surface-hover: var(--bg-surface);
+  /* --------------------------------------------------------------------------
+   * Tầng Kính mờ đồng nhất toàn sân khấu 3D (Light Mode — trắng tinh trong suốt, thuần trung tính R=G=B)
+   * Dùng chung cho cả 5 nhóm bề mặt nổi trên mô hình 3D:
+   *   1) Thẻ nhanh PopoverThongTin3D (.mac-drawer-sheet)
+   *   2) Ngăn kéo phải ThanhQuanLyPhai3D (.mac-drawer-sheet)
+   *   3) Cụm HUD trên phải: Tổng thể/Tách tầng, Bản vẽ, Tùy chỉnh (.mac-hud-surface)
+   *   4) Cụm HUD dưới phải: 3D/2D, − 100% +, Căn giữa (.mac-hud-surface)
+   *   5) Nhãn tầng/phòng/máy chưa chọn trên sân khấu (.mac-pin-3d-glass)
+   * - --glass-3d           : rgba(255, 255, 255, 0.78) — trắng tinh trong suốt (không dùng xám 248 gây đục/chìm
+   *                          trên nền studio sáng #cfdeec → #dfe6ec), tương phản chữ #1D1D1F ≥ 12:1
+   * - --glass-3d-hover     : rgba(255, 255, 255, 0.94) — bật sáng sạch khi rê chuột lên nút HUD / nhãn tầng
+   * - --glass-drawer       : var(--glass-3d) — đồng bộ 100% độ trong suốt với HUD & nhãn ghim
+   * - --glass-drawer-solid : #FFFFFF — nền đặc dự phòng cho data-ui-level 0/1, reduced-transparency & in ấn
+   * - --glass-drawer-slide : rgba(255, 255, 255, 0.95) — lớp trượt nội bộ MacViewStack (280ms), chặn lộ chữ cũ
+   * - --bg-drawer-inset    : rgba(0, 0, 0, 0.042) — hộp lồng bên trong sáng sạch, không bị xám sậm trên nền kính trắng
+   * - --bg-drawer-surface  : rgba(255, 255, 255, 0.90) — nhãn/thẻ con nổi trên nền --bg-drawer-inset
+   * - --glass-hud-thumb    : rgba(0, 0, 0, 0.085) — viên thuốc đang chọn (Tổng thể / 3D) nổi rõ trên vỏ kính trắng
+   * -------------------------------------------------------------------------- */
+  --glass-3d: rgba(255, 255, 255, 0.78);
+  --glass-3d-hover: rgba(255, 255, 255, 0.94);
+  --glass-hud-thumb: rgba(0, 0, 0, 0.085);
+  --glass-drawer-solid: var(--bg-canvas);
+  --glass-drawer: var(--glass-3d);
+  --glass-drawer-slide: rgba(255, 255, 255, 0.95);
+  --bg-drawer-inset: rgba(0, 0, 0, 0.042);
+  --bg-drawer-inset-hover: rgba(0, 0, 0, 0.075);
+  --bg-drawer-surface: rgba(255, 255, 255, 0.9);
+  --bg-drawer-surface-hover: #ffffff;
 
   /* --------------------------------------------------------------------------
    * Vật liệu Kính lỏng & Trạng thái mục Sidebar (Light Mode)
@@ -223,18 +241,57 @@
   --glass-sidebar: color-mix(in srgb, var(--bg-shell) var(--glass-sidebar-tint), transparent);
   --glass-toolbar: rgba(255, 255, 255, 0.88);
   --glass-toolbar-docked: color-mix(in srgb, var(--bg-shell) var(--glass-toolbar-docked-tint), transparent);
-  --glass-hud: color-mix(in srgb, var(--bg-surface) 92%, transparent);
-  --glass-hud-hover: color-mix(in srgb, var(--bg-surface-hover) 96%, transparent);
+  --glass-hud: var(--glass-3d);
+  --glass-hud-hover: var(--glass-3d-hover);
   --sidebar-divider: transparent;
   --sidebar-item-hover: rgba(0, 0, 0, 0.05);
   --sidebar-item-active: rgba(0, 0, 0, 0.078);
   --glass-popover-solid: #ffffff;
   --glass-popover-tint: 88%;
   --glass-popover: color-mix(in srgb, var(--glass-popover-solid) var(--glass-popover-tint), transparent);
+  /* Thông báo Kính lỏng (Liquid Glass) chuẩn macOS 27 × Telegram — không viền cứng */
+  --glass-toast-bg: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.76) 0%,
+    rgba(243, 243, 246, 0.62) 100%
+  );
+  --glass-toast-filter: blur(28px) saturate(210%) brightness(1.03);
+  --glass-toast-caustic: 9.5%;
+  --toast-success-from: #30cf68;
+  --toast-success-mid: #1a9b47;
+  --toast-success-to: #0e6b45;
+  --toast-error-from: #ff5b54;
+  --toast-error-mid: #e61e2a;
+  --toast-error-to: #b80012;
+  --toast-warning-from: #ffc13b;
+  --toast-warning-mid: #f08200;
+  --toast-warning-to: #c45400;
+  --toast-info-from: #48b0ff;
+  --toast-info-mid: #0a84ff;
+  --toast-info-to: #0058c4;
   --glass-modal: #ffffff;
   --bg-tooltip: #ffffff;
-  --bg-overlay: rgba(0, 0, 0, 0.15);
-  --overlay-blur: 4px;
+  --bg-overlay: rgba(0, 0, 0, 0.16);
+  --bg-right-sheet-overlay: var(--bg-overlay);
+  --overlay-blur: 0px;
+  --right-sheet-overlay-blur: 0px;
+  /* Phối màu Khung trượt phải chuẩn macOS 27 × Telegram (Light): vỏ trắng-xám trong trung tính (R=G=B, không ám xanh) -> thẻ trắng nổi không viền */
+  --right-sheet-bg: rgba(242, 242, 242, 0.84);
+  --right-sheet-bg-solid: #f2f2f2;
+  --right-sheet-blur: 28px;
+  --right-sheet-card-bg: #ffffff;
+  --right-sheet-subcard-bg: #f4f4f4;
+  --right-sheet-card-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.025),
+    0 4px 14px -4px rgba(0, 0, 0, 0.045);
+  --right-sheet-bar-bg: rgba(255, 255, 255, 0.96);
+  --right-sheet-bar-bg-solid: #ffffff;
+  --right-sheet-bar-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.09);
+  --right-sheet-bar-bottom-shadow: 0 -6px 18px -8px rgba(0, 0, 0, 0.08);
+  --right-sheet-tab-active-bg: var(--primary-soft);
+  --right-sheet-tab-active-text: var(--primary);
+  --right-sheet-pill-bg: rgba(255, 255, 255, 0.9);
+  --right-sheet-pill-hover: #ffffff;
   --glass-light-strength: 100%;
   --glass-highlight: rgba(255, 255, 255, 0.82);
   --glass-reflection: rgba(255, 255, 255, 0.36);
@@ -242,7 +299,12 @@
   --glass-edge: transparent;
   --glass-border: transparent;
   --glass-blur: 32px;
-  --glass-blur-hud: 12px;
+  --glass-blur-3d: 20px;
+  --glass-filter-3d: blur(var(--glass-blur-3d)) saturate(150%) brightness(1.03);
+  --glass-blur-hud: var(--glass-blur-3d);
+  --glass-filter-hud: var(--glass-filter-3d);
+  --glass-blur-drawer: var(--glass-blur-3d);
+  --glass-filter-drawer: var(--glass-filter-3d);
   --glass-blur-popup: 20px;
   --glass-filter-popup: blur(var(--glass-blur-popup)) saturate(180%);
   --glass-blur-modal: 26px;
@@ -254,8 +316,8 @@
   --ease-apple-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-apple-store: cubic-bezier(0, 0, 0.5, 1);
   --transition-card:
-    box-shadow 0.3s var(--ease-apple-store),
-    transform 0.3s var(--ease-apple-store);
+    box-shadow 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
   --ease-spring: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-spring-soft: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-spring-soft: linear(
@@ -383,7 +445,7 @@
   --ease-glide: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-exit-mid: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-exit-mid: cubic-bezier(0.23, 1, 0.32, 1);
   --duration-press: 130ms;
   --duration-item: 140ms;
   --duration-fast: 150ms;
@@ -401,6 +463,16 @@
   --duration-floor-delay: 65ms;
   --duration-drill-fade: 160ms;
   --duration-drill-out: 220ms;
+  --duration-skeleton-delay: 160ms;
+  --duration-reveal: 190ms;
+  --duration-toast-in: 240ms;
+  --duration-toast-out: 175ms;
+  --duration-toast-icon: 240ms;
+  --duration-toast-stroke: 220ms;
+  --duration-toast-orbit: 650ms;
+  --duration-route-exit: 85ms;
+  --duration-route-nav: 280ms;
+  --duration-route-title: 230ms;
   --duration-popover: 260ms;
   --duration-popover-out: 185ms;
   --duration-popover-fade: 95ms;
@@ -411,11 +483,19 @@
   --duration-modal: 290ms;
   --duration-modal-out: 185ms;
   --duration-modal-fade: 110ms;
+  --duration-right-sheet-in: 300ms;
+  --duration-right-sheet-out: 220ms;
+  --duration-right-sheet-fade: 150ms;
+  --ease-right-sheet-in: var(--ease-telegram-sidebar);
+  --ease-right-sheet-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --right-sheet-inset: 8px;
+  --right-sheet-radius: 22px;
   --duration-overlay-in: 210ms;
   --duration-tooltip: 190ms;
   --duration-tooltip-out: 130ms;
   --duration-tooltip-fade: 85ms;
   --duration-drawer: 280ms;
+  --duration-drawer-out: 200ms;
   --duration-drawer-fade: 190ms;
   --duration-sidebar-open: 300ms;
   --duration-sidebar-close: 250ms;
@@ -424,6 +504,9 @@
   --duration-mobile-overlay-close: 220ms;
   --duration-field-error-open: 210ms;
   --duration-field-error-close: 165ms;
+  --duration-launch-enter: 240ms;
+  --duration-launch-backdrop: 260ms;
+  --duration-launch-handoff: 300ms;
   --duration-reduced: 120ms;
   --duration-reduced-in: 140ms;
 
@@ -445,14 +528,25 @@
   --motion-panel-dim: 0.45;
   --motion-tab-offset: 20px;
   --motion-drill-offset: 28px;
+  --motion-reveal-offset: 6px;
+  --motion-reveal-scale: 0.992;
+  --motion-route-exit-offset: 0px;
+  --motion-route-offset-y: 12px;
+  --motion-route-offset-x: 26px;
+  --motion-route-title-y: 6px;
+  --motion-route-title-x: 11px;
+  --motion-route-scale: 1;
+  --motion-route-stagger: 22ms;
+  --stagger-step: 24ms;
+  --stagger-max: 120ms;
 
   /* Telegram-style Ripple Tokens (Light — soft feathered glide) */
   --ease-ripple: cubic-bezier(0.215, 0.61, 0.355, 1);
   --ripple-color: color-mix(in srgb, currentColor 8.5%, transparent);
   --ripple-on-solid: rgba(255, 255, 255, 0.2);
-  --ripple-fade-duration: 440ms;
-  --ripple-expand-min: 480ms;
-  --ripple-expand-max: 720ms;
+  --ripple-fade-duration: 200ms;
+  --ripple-expand-min: 220ms;
+  --ripple-expand-max: 280ms;
 
   /* Concentric Radii & Spacing (outer = inner + padding) */
   --spacing-4: 4px;
@@ -462,6 +556,18 @@
   --spacing-20: 20px;
   --spacing-24: 24px;
   --spacing-32: 32px;
+
+  /* Chiều cao điều khiển thống nhất chuẩn macOS 27 × Telegram Web A:
+   * - --control-h-toolbar: 36px trên desktop (mọi thanh lọc, MacSearchInput, MacSelect sm, Button sm,
+   *                        MacSegmentedControl, Tabs, NavIconButton sm, nút icon tròn thanh lọc thẳng 1 trục 0px lệch)
+   * - --control-h-touch  : 44px trên cảm ứng / mobile (< md) đạt chuẩn Apple HIG & WCAG 2.2 AA
+   * - --control-h-field  : 44px cho ô nhập biểu mẫu / hộp thoại (`Input`, `MacSelect md`) */
+  --control-h-toolbar: 36px;
+  --control-h-touch: 44px;
+  --control-h-field: 44px;
+  /* Đệm dọc bù trừ quang học cho font Roboto (đưa tâm chữ hoa và dấu tiếng Việt về đúng giữa ô nhập/chọn) */
+  --field-pad-t: 11px;
+  --field-pad-b: 9px;
 
   /* Bo góc đồng tâm (Concentric Radii):
    * - --radius-control: 9999px (viên thuốc chuẩn Figma `Corner radius: 100` dùng riêng cho ô tìm kiếm
@@ -524,6 +630,27 @@
     0 22px 46px -12px rgba(0, 0, 0, 0.032),
     0 36px 72px -20px rgba(0, 0, 0, 0.034);
   --shadow-popover-glass: var(--shadow-glass-light), var(--shadow-popover);
+  /* Bóng kính mờ nổi trên sân khấu 3D (Light): viền sáng kính trắng trong + bóng tiếp xúc mảnh tách khối rõ khỏi nền studio sáng */
+  --shadow-hud-glass:
+    inset 0 1px 0 color-mix(in srgb, rgba(255, 255, 255, 0.94) var(--glass-light-strength), transparent),
+    inset 0 0 0 0.75px color-mix(in srgb, rgba(255, 255, 255, 0.56) var(--glass-light-strength), transparent),
+    0 0 0 0.5px rgba(0, 0, 0, 0.055),
+    0 2px 6px rgba(0, 0, 0, 0.055),
+    0 10px 24px -6px rgba(0, 0, 0, 0.075);
+  --shadow-drawer-glass:
+    inset 0 1px 0 color-mix(in srgb, rgba(255, 255, 255, 0.95) var(--glass-light-strength), transparent),
+    inset 0 0 0 0.75px color-mix(in srgb, rgba(255, 255, 255, 0.52) var(--glass-light-strength), transparent),
+    0 0 0 0.5px rgba(0, 0, 0, 0.055),
+    0 4px 12px -2px rgba(0, 0, 0, 0.06),
+    0 16px 36px -10px rgba(0, 0, 0, 0.085);
+  --shadow-toast-glass:
+    inset 0 13px 18px -14px rgba(255, 255, 255, 0.98),
+    inset 0 -10px 14px -13px rgba(255, 255, 255, 0.72),
+    0 0 1.5px rgba(0, 0, 0, 0.052),
+    0 2px 5px rgba(0, 0, 0, 0.045),
+    0 8px 22px -5px rgba(0, 0, 0, 0.072),
+    0 18px 42px -12px rgba(0, 0, 0, 0.082),
+    0 30px 64px -20px rgba(0, 0, 0, 0.055);
   --shadow-push-edge:
     -2px 0 8px -2px rgba(0, 0, 0, 0.026),
     -10px 0 24px -8px rgba(0, 0, 0, 0.036),
@@ -631,14 +758,9 @@
     0 1px 3px rgba(0, 0, 0, 0.12),
     0 3px 9px -2px rgba(0, 0, 0, 0.12);
   --shadow-sidebar-active: none;
-  --shadow-focus-field:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--ring-focus) 78%, transparent),
-    0 0 0 2.5px color-mix(in srgb, var(--ring-focus) 18%, transparent);
-  --shadow-focus-inset:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--ring-focus) 78%, transparent);
-  --shadow-error-field:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--error) 80%, transparent),
-    0 0 0 2.5px color-mix(in srgb, var(--error) 18%, transparent);
+  --shadow-focus-field: inset 0 0 0 2px var(--primary);
+  --shadow-focus-inset: inset 0 0 0 2px var(--primary);
+  --shadow-error-field: inset 0 0 0 2px var(--error);
   --shadow-checkbox:
     inset 0 0 0 1px rgba(255, 255, 255, 0.15),
     inset 0 1px 1.5px rgba(0, 0, 0, 0.26);
@@ -691,10 +813,29 @@
   --chart-5: var(--success);
   --chart-6: var(--apple-gray-1);
 
-  --bg-drawer-inset: var(--apple-gray-5);
-  --bg-drawer-inset-hover: var(--apple-gray-4);
-  --bg-drawer-surface: var(--apple-gray-4);
-  --bg-drawer-surface-hover: var(--apple-gray-3);
+  /* --------------------------------------------------------------------------
+   * Tầng Kính mờ đồng nhất toàn sân khấu 3D (Dark Mode — Graphite trung tính R=G=B, 1 độ trong suốt đồng bộ)
+   * Dùng chung cho cả 5 nhóm bề mặt nổi trên mô hình 3D (.mac-drawer-sheet, .mac-hud-surface, .mac-pin-3d-glass):
+   * - --glass-3d           : rgba(38, 38, 38, 0.78) — kính khói Graphite sạch, xuyên nhẹ ánh trời đêm
+   *                          trong khi giữ chữ #F5F5F7 sắc nét ≥ 10:1
+   * - --glass-3d-hover     : rgba(54, 54, 54, 0.90) — sáng nhẹ khi rê chuột
+   * - --glass-hud-thumb    : rgba(255, 255, 255, 0.16) — viên thuốc đang chọn (Tổng thể / 3D) nổi rõ trên vỏ kính khói
+   * - --glass-drawer       : var(--glass-3d) — đồng bộ 100% độ trong suốt với HUD & nhãn ghim
+   * - --glass-drawer-solid : #282828 (--apple-gray-6) — nền đặc dự phòng khi tắt kính mờ
+   * - --glass-drawer-slide : rgba(38, 38, 38, 0.96) — lớp trượt nội bộ MacViewStack chặn lộ chữ cũ
+   * - --bg-drawer-inset    : rgba(255, 255, 255, 0.068) — hộp lồng trong nhẹ hài hòa trên nền kính khói
+   * - --bg-drawer-surface  : rgba(255, 255, 255, 0.115) — nhãn/thẻ con nổi trên nền --bg-drawer-inset
+   * -------------------------------------------------------------------------- */
+  --glass-3d: rgba(38, 38, 38, 0.78);
+  --glass-3d-hover: rgba(54, 54, 54, 0.9);
+  --glass-hud-thumb: rgba(255, 255, 255, 0.16);
+  --glass-drawer-solid: var(--apple-gray-6);
+  --glass-drawer: var(--glass-3d);
+  --glass-drawer-slide: rgba(38, 38, 38, 0.96);
+  --bg-drawer-inset: rgba(255, 255, 255, 0.068);
+  --bg-drawer-inset-hover: rgba(255, 255, 255, 0.11);
+  --bg-drawer-surface: rgba(255, 255, 255, 0.115);
+  --bg-drawer-surface-hover: rgba(255, 255, 255, 0.165);
 
   /* Dark Glass chuẩn macOS 27 (Graphite trung tính, dẫn xuất từ --bg-shell qua color-mix()) */
   --glass-sidebar-tint: 94%;
@@ -702,18 +843,57 @@
   --glass-sidebar: color-mix(in srgb, var(--bg-shell) var(--glass-sidebar-tint), transparent);
   --glass-toolbar: rgba(40, 40, 40, 0.86);
   --glass-toolbar-docked: color-mix(in srgb, var(--bg-shell) var(--glass-toolbar-docked-tint), transparent);
-  --glass-hud: rgba(40, 40, 40, 0.92);
-  --glass-hud-hover: rgba(50, 50, 50, 0.96);
+  --glass-hud: var(--glass-3d);
+  --glass-hud-hover: var(--glass-3d-hover);
   --sidebar-divider: transparent;
   --sidebar-item-hover: rgba(255, 255, 255, 0.075);
   --sidebar-item-active: rgba(255, 255, 255, 0.14);
   --glass-popover-solid: #2a2a2c;
   --glass-popover-tint: 90%;
   --glass-popover: color-mix(in srgb, var(--glass-popover-solid) var(--glass-popover-tint), transparent);
+  /* Thông báo Kính lỏng khói Graphite chuẩn macOS 27 × Telegram (Dark Mode) — không viền cứng */
+  --glass-toast-bg: linear-gradient(
+    180deg,
+    rgba(50, 50, 54, 0.76) 0%,
+    rgba(30, 30, 34, 0.68) 100%
+  );
+  --glass-toast-filter: blur(28px) saturate(200%) brightness(1.06);
+  --glass-toast-caustic: 15%;
+  --toast-success-from: #4ae07d;
+  --toast-success-mid: #28bf5c;
+  --toast-success-to: #148549;
+  --toast-error-from: #ff6e66;
+  --toast-error-mid: #ff453a;
+  --toast-error-to: #cc2320;
+  --toast-warning-from: #ffd35c;
+  --toast-warning-mid: #ff9f0a;
+  --toast-warning-to: #d96b00;
+  --toast-info-from: #64beff;
+  --toast-info-mid: #0a84ff;
+  --toast-info-to: #005cd1;
   --glass-modal: #242426;
   --bg-tooltip: var(--apple-gray-5);
   --bg-overlay: rgba(0, 0, 0, 0.4);
-  --overlay-blur: 4px;
+  --bg-right-sheet-overlay: var(--bg-overlay);
+  --overlay-blur: 0px;
+  --right-sheet-overlay-blur: 0px;
+  /* Phối màu Khung trượt phải chuẩn macOS 27 × Telegram (Dark): vỏ kính trung tính trầm (R=G=B, không ám xanh) -> thẻ nổi không viền */
+  --right-sheet-bg: rgba(28, 28, 28, 0.86);
+  --right-sheet-bg-solid: #1c1c1c;
+  --right-sheet-blur: 28px;
+  --right-sheet-card-bg: #282828;
+  --right-sheet-subcard-bg: #202020;
+  --right-sheet-card-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.26),
+    0 6px 18px -6px rgba(0, 0, 0, 0.36);
+  --right-sheet-bar-bg: rgba(38, 38, 38, 0.96);
+  --right-sheet-bar-bg-solid: #262626;
+  --right-sheet-bar-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.48);
+  --right-sheet-bar-bottom-shadow: 0 -8px 20px -8px rgba(0, 0, 0, 0.42);
+  --right-sheet-tab-active-bg: var(--primary-soft);
+  --right-sheet-tab-active-text: var(--primary);
+  --right-sheet-pill-bg: rgba(255, 255, 255, 0.1);
+  --right-sheet-pill-hover: rgba(255, 255, 255, 0.16);
   --glass-light-strength: 100%;
   --glass-highlight: rgba(255, 255, 255, 0.09);
   --glass-reflection: rgba(255, 255, 255, 0.035);
@@ -721,7 +901,12 @@
   --glass-edge: transparent;
   --glass-border: transparent;
   --glass-blur: 32px;
-  --glass-blur-hud: 12px;
+  --glass-blur-3d: 20px;
+  --glass-filter-3d: blur(var(--glass-blur-3d)) saturate(160%) brightness(1.06);
+  --glass-blur-hud: var(--glass-blur-3d);
+  --glass-filter-hud: var(--glass-filter-3d);
+  --glass-blur-drawer: var(--glass-blur-3d);
+  --glass-filter-drawer: var(--glass-filter-3d);
   --glass-blur-popup: 20px;
   --glass-filter-popup: blur(var(--glass-blur-popup)) saturate(180%);
   --glass-blur-modal: 26px;
@@ -760,6 +945,23 @@
     0 26px 54px -14px rgba(0, 0, 0, 0.092),
     0 40px 80px -22px rgba(0, 0, 0, 0.098);
   --shadow-popover-glass: var(--shadow-glass-light), var(--shadow-popover);
+  /* Bóng kính khói nổi trên sân khấu 3D (Dark): ánh viền kính dịu + bóng sâu tách khối rõ trên nền trời đêm */
+  --shadow-hud-glass:
+    inset 0 1px 0 color-mix(in srgb, rgba(255, 255, 255, 0.15) var(--glass-light-strength), transparent),
+    inset 0 0 0 0.5px color-mix(in srgb, rgba(255, 255, 255, 0.08) var(--glass-light-strength), transparent),
+    0 2px 8px rgba(0, 0, 0, 0.26),
+    0 12px 28px -6px rgba(0, 0, 0, 0.34);
+  --shadow-drawer-glass:
+    inset 0 1px 0 color-mix(in srgb, rgba(255, 255, 255, 0.14) var(--glass-light-strength), transparent),
+    inset 0 0 0 0.5px color-mix(in srgb, rgba(255, 255, 255, 0.07) var(--glass-light-strength), transparent),
+    0 4px 14px -2px rgba(0, 0, 0, 0.28),
+    0 18px 42px -10px rgba(0, 0, 0, 0.38);
+  --shadow-toast-glass:
+    inset 0 12px 18px -14px rgba(255, 255, 255, 0.24),
+    inset 0 -10px 14px -13px rgba(255, 255, 255, 0.08),
+    0 2px 6px rgba(0, 0, 0, 0.22),
+    0 10px 26px -6px rgba(0, 0, 0, 0.34),
+    0 22px 50px -14px rgba(0, 0, 0, 0.4);
   --shadow-push-edge:
     -2px 0 8px -2px rgba(0, 0, 0, 0.09),
     -10px 0 28px -8px rgba(0, 0, 0, 0.115),
@@ -783,15 +985,39 @@
   --glass-sidebar: var(--bg-shell);
   --glass-toolbar: rgba(255, 255, 255, 0.98);
   --glass-toolbar-docked: var(--bg-shell);
+  --glass-3d: var(--bg-surface);
+  --glass-3d-hover: var(--bg-surface-hover);
   --glass-hud: var(--bg-surface);
   --glass-hud-hover: var(--bg-surface-hover);
+  --glass-hud-thumb: var(--bg-track-thumb);
+  --glass-drawer: var(--glass-drawer-solid);
+  --glass-drawer-slide: var(--glass-drawer-solid);
+  --bg-drawer-inset: var(--bg-surface);
+  --bg-drawer-inset-hover: var(--bg-surface-hover);
+  --bg-drawer-surface: var(--bg-canvas);
+  --bg-drawer-surface-hover: var(--bg-surface);
   --glass-popover-tint: 100%;
   --glass-popover: var(--glass-popover-solid);
+  --glass-toast-bg: linear-gradient(180deg, var(--glass-popover-solid) 0%, var(--glass-popover-solid) 100%);
+  --glass-toast-filter: none;
+  --glass-toast-caustic: 6%;
+  --shadow-toast-glass: var(--shadow-popover);
+  --shadow-hud-glass: var(--shadow-glass);
+  --shadow-drawer-glass: var(--shadow-popover);
   --glass-light-strength: 0%;
+  --glass-filter-3d: none;
+  --glass-filter-hud: none;
+  --glass-filter-drawer: none;
   --glass-filter-popup: none;
   --overlay-blur: 0px;
+  --right-sheet-overlay-blur: 0px;
+  --right-sheet-bg: var(--right-sheet-bg-solid);
+  --right-sheet-bar-bg: var(--right-sheet-bar-bg-solid);
+  --right-sheet-blur: 0px;
   --glass-blur: 0px;
+  --glass-blur-3d: 0px;
   --glass-blur-hud: 0px;
+  --glass-blur-drawer: 0px;
   --glass-blur-popup: 0px;
   --glass-blur-modal: 0px;
 }
@@ -801,15 +1027,39 @@
   --glass-sidebar: #181818;
   --glass-toolbar: rgba(40, 40, 40, 0.98);
   --glass-toolbar-docked: #181818;
+  --glass-3d: var(--bg-surface);
+  --glass-3d-hover: var(--bg-surface-hover);
   --glass-hud: var(--bg-surface);
   --glass-hud-hover: var(--bg-surface-hover);
+  --glass-hud-thumb: var(--bg-track-thumb);
+  --glass-drawer: var(--glass-drawer-solid);
+  --glass-drawer-slide: var(--glass-drawer-solid);
+  --bg-drawer-inset: var(--apple-gray-5);
+  --bg-drawer-inset-hover: var(--apple-gray-4);
+  --bg-drawer-surface: var(--apple-gray-4);
+  --bg-drawer-surface-hover: var(--apple-gray-3);
   --glass-popover-tint: 100%;
   --glass-popover: var(--glass-popover-solid);
+  --glass-toast-bg: linear-gradient(180deg, var(--glass-popover-solid) 0%, var(--glass-popover-solid) 100%);
+  --glass-toast-filter: none;
+  --glass-toast-caustic: 6%;
+  --shadow-toast-glass: var(--shadow-popover);
+  --shadow-hud-glass: var(--shadow-glass);
+  --shadow-drawer-glass: var(--shadow-popover);
   --glass-light-strength: 0%;
+  --glass-filter-3d: none;
+  --glass-filter-hud: none;
+  --glass-filter-drawer: none;
   --glass-filter-popup: none;
   --overlay-blur: 0px;
+  --right-sheet-overlay-blur: 0px;
+  --right-sheet-bg: var(--right-sheet-bg-solid);
+  --right-sheet-bar-bg: var(--right-sheet-bar-bg-solid);
+  --right-sheet-blur: 0px;
   --glass-blur: 0px;
+  --glass-blur-3d: 0px;
   --glass-blur-hud: 0px;
+  --glass-blur-drawer: 0px;
   --glass-blur-popup: 0px;
   --glass-blur-modal: 0px;
 }
@@ -817,10 +1067,36 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root,
   .dark {
+    --glass-3d: var(--bg-surface);
+    --glass-3d-hover: var(--bg-surface-hover);
+    --glass-hud: var(--bg-surface);
+    --glass-hud-hover: var(--bg-surface-hover);
+    --glass-hud-thumb: var(--bg-track-thumb);
+    --glass-drawer: var(--glass-drawer-solid);
+    --glass-drawer-slide: var(--glass-drawer-solid);
     --glass-popover-tint: 100%;
     --glass-popover: var(--glass-popover-solid);
+    --shadow-hud-glass: var(--shadow-glass);
+    --shadow-drawer-glass: var(--shadow-popover);
     --glass-light-strength: 0%;
+    --glass-filter-3d: none;
+    --glass-filter-hud: none;
+    --glass-filter-drawer: none;
     --glass-filter-popup: none;
+  }
+
+  :root {
+    --bg-drawer-inset: var(--bg-surface);
+    --bg-drawer-inset-hover: var(--bg-surface-hover);
+    --bg-drawer-surface: var(--bg-canvas);
+    --bg-drawer-surface-hover: var(--bg-surface);
+  }
+
+  .dark {
+    --bg-drawer-inset: var(--apple-gray-5);
+    --bg-drawer-inset-hover: var(--apple-gray-4);
+    --bg-drawer-surface: var(--apple-gray-4);
+    --bg-drawer-surface-hover: var(--apple-gray-3);
   }
 }
 
@@ -829,20 +1105,45 @@
     --glass-sidebar: var(--bg-shell);
     --glass-toolbar: rgba(255, 255, 255, 0.98);
     --glass-toolbar-docked: var(--bg-shell);
+    --glass-3d: var(--bg-surface);
+    --glass-3d-hover: var(--bg-surface-hover);
     --glass-hud: var(--bg-surface);
     --glass-hud-hover: var(--bg-surface-hover);
+    --glass-hud-thumb: var(--bg-track-thumb);
+    --glass-drawer: var(--glass-drawer-solid);
+    --glass-drawer-slide: var(--glass-drawer-solid);
+    --bg-drawer-inset: var(--bg-surface);
+    --bg-drawer-inset-hover: var(--bg-surface-hover);
+    --bg-drawer-surface: var(--bg-canvas);
+    --bg-drawer-surface-hover: var(--bg-surface);
     --glass-popover-tint: 100%;
     --glass-popover: rgba(255, 255, 255, 0.99);
+    --glass-toast-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.99) 0%, rgba(255, 255, 255, 0.99) 100%);
+    --glass-toast-filter: none;
+    --glass-toast-caustic: 5%;
+    --shadow-toast-glass: var(--shadow-popover);
+    --shadow-hud-glass: var(--shadow-glass);
+    --shadow-drawer-glass: var(--shadow-popover);
     --glass-light-strength: 0%;
+    --glass-filter-3d: none;
+    --glass-filter-hud: none;
+    --glass-filter-drawer: none;
     --glass-filter-popup: none;
     --glass-modal: #ffffff;
     --bg-tooltip: #ffffff;
     --bg-overlay: rgba(0, 0, 0, 0.22);
+    --bg-right-sheet-overlay: var(--bg-overlay);
     --overlay-blur: 0px;
+    --right-sheet-overlay-blur: 0px;
+    --right-sheet-bg: var(--right-sheet-bg-solid);
+    --right-sheet-bar-bg: var(--right-sheet-bar-bg-solid);
+    --right-sheet-blur: 0px;
     --bg-control-dialog: #f2f2f7;
     --bg-control-dialog-hover: #e5e5ea;
     --glass-blur: 0px;
+    --glass-blur-3d: 0px;
     --glass-blur-hud: 0px;
+    --glass-blur-drawer: 0px;
     --glass-blur-popup: 0px;
     --glass-blur-modal: 0px;
   }
@@ -851,20 +1152,45 @@
     --glass-sidebar: var(--bg-shell);
     --glass-toolbar: rgba(40, 40, 40, 0.98);
     --glass-toolbar-docked: var(--bg-shell);
+    --glass-3d: var(--bg-surface);
+    --glass-3d-hover: var(--bg-surface-hover);
     --glass-hud: var(--bg-surface);
     --glass-hud-hover: var(--bg-surface-hover);
+    --glass-hud-thumb: var(--bg-track-thumb);
+    --glass-drawer: var(--glass-drawer-solid);
+    --glass-drawer-slide: var(--glass-drawer-solid);
+    --bg-drawer-inset: var(--apple-gray-5);
+    --bg-drawer-inset-hover: var(--apple-gray-4);
+    --bg-drawer-surface: var(--apple-gray-4);
+    --bg-drawer-surface-hover: var(--apple-gray-3);
     --glass-popover-tint: 100%;
     --glass-popover: rgba(44, 44, 44, 0.99);
+    --glass-toast-bg: linear-gradient(180deg, rgba(44, 44, 44, 0.99) 0%, rgba(44, 44, 44, 0.99) 100%);
+    --glass-toast-filter: none;
+    --glass-toast-caustic: 8%;
+    --shadow-toast-glass: var(--shadow-popover);
+    --shadow-hud-glass: var(--shadow-glass);
+    --shadow-drawer-glass: var(--shadow-popover);
     --glass-light-strength: 0%;
+    --glass-filter-3d: none;
+    --glass-filter-hud: none;
+    --glass-filter-drawer: none;
     --glass-filter-popup: none;
     --glass-modal: #242424;
     --bg-tooltip: #323232;
     --bg-overlay: rgba(0, 0, 0, 0.52);
+    --bg-right-sheet-overlay: var(--bg-overlay);
     --overlay-blur: 0px;
+    --right-sheet-overlay-blur: 0px;
+    --right-sheet-bg: var(--right-sheet-bg-solid);
+    --right-sheet-bar-bg: var(--right-sheet-bar-bg-solid);
+    --right-sheet-blur: 0px;
     --bg-control-dialog: #323232;
     --bg-control-dialog-hover: #3d3d3d;
     --glass-blur: 0px;
+    --glass-blur-3d: 0px;
     --glass-blur-hud: 0px;
+    --glass-blur-drawer: 0px;
     --glass-blur-popup: 0px;
     --glass-blur-modal: 0px;
   }

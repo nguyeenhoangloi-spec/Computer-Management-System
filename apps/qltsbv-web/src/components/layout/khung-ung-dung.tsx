@@ -27,6 +27,7 @@ import {
   Building2,
   CategoryStack,
   ChevronRight,
+  Columns3,
   History,
   ItHardware,
   Keyboard,
@@ -63,6 +64,7 @@ import {
   taoThongTinTuChoiTuClient,
   timTrangMacDinhChoPhep,
 } from '@/lib/phan-quyen';
+import { prefetchDuLieuMenu } from '@/lib/prefetch-menu';
 import {
   coOverlayDangMo,
   dangNhapLieu,
@@ -165,6 +167,166 @@ const NHOM_MENU: Array<{ nhom: string; muc: MucMenu[] }> = [
   },
 ];
 
+const THU_TU_MENU_MAP: ReadonlyMap<string, number> = new Map(
+  NHOM_MENU.flatMap((g) => g.muc).map((m, idx) => [m.href, idx]),
+);
+
+type KieuChuyenRoute = 'menu-down' | 'menu-up' | 'drill-forward' | 'drill-back' | 'menu-fade';
+
+function layGocMenuChoPath(path: string): string | null {
+  for (const href of THU_TU_MENU_MAP.keys()) {
+    if (path === href || (href !== '/tong-quan' && path.startsWith(`${href}/`))) {
+      return href;
+    }
+  }
+  return null;
+}
+
+function duDoanHuongChuyenRoute(prevPath: string, nextPath: string): KieuChuyenRoute {
+  const huongDanhDau = docHuongDieuHuongRoute();
+  if (huongDanhDau === 'back') return 'drill-back';
+  if (huongDanhDau === 'forward') return 'drill-forward';
+
+  if (prevPath !== '/' && nextPath.startsWith(`${prevPath}/`)) return 'drill-forward';
+  if (nextPath !== '/' && prevPath.startsWith(`${nextPath}/`)) return 'drill-back';
+
+  const prevRoot = layGocMenuChoPath(prevPath);
+  const nextRoot = layGocMenuChoPath(nextPath);
+  const prevIdx = prevRoot ? THU_TU_MENU_MAP.get(prevRoot) : undefined;
+  const nextIdx = nextRoot ? THU_TU_MENU_MAP.get(nextRoot) : undefined;
+  if (prevIdx !== undefined && nextIdx !== undefined && prevIdx !== nextIdx) {
+    return nextIdx > prevIdx ? 'menu-down' : 'menu-up';
+  }
+  return 'menu-fade';
+}
+
+function xacDinhHuongChuyenRoute(prevPath: string, nextPath: string): KieuChuyenRoute {
+  const kieu = duDoanHuongChuyenRoute(prevPath, nextPath);
+  xoaHuongDieuHuongRoute();
+  return kieu;
+}
+
+function lopVaoTieuDe(kieu: KieuChuyenRoute | 'none'): string {
+  switch (kieu) {
+    case 'menu-down':
+      return 'mac-title-enter-down';
+    case 'menu-up':
+      return 'mac-title-enter-up';
+    case 'drill-forward':
+      return 'mac-title-enter-forward';
+    case 'drill-back':
+      return 'mac-title-enter-back';
+    case 'menu-fade':
+      return 'mac-title-enter-fade';
+    default:
+      return '';
+  }
+}
+
+function lopThoatTieuDe(kieu: KieuChuyenRoute): string {
+  switch (kieu) {
+    case 'menu-down':
+      return 'mac-title-exit-down';
+    case 'menu-up':
+      return 'mac-title-exit-up';
+    case 'drill-forward':
+      return 'mac-title-exit-forward';
+    case 'drill-back':
+      return 'mac-title-exit-back';
+    default:
+      return 'mac-title-exit-fade';
+  }
+}
+
+interface BreadcrumbSnapshot {
+  key: string;
+  tieuDe: string;
+  phuDe: string | null;
+}
+
+function docMsCss(styles: CSSStyleDeclaration, token: string, macDinh: number): number {
+  const raw = styles.getPropertyValue(token).trim();
+  const val = Number.parseFloat(raw);
+  if (!Number.isFinite(val) || val <= 0) return macDinh;
+  if (raw.endsWith('ms')) return val;
+  if (raw.endsWith('s')) return val * 1000;
+  return val;
+}
+
+function docSoCss(styles: CSSStyleDeclaration, token: string, macDinh: number): number {
+  const raw = styles.getPropertyValue(token).trim();
+  const val = Number.parseFloat(raw);
+  return Number.isFinite(val) ? val : macDinh;
+}
+
+function laPhanTuHienThiDongChay(el: Element): el is HTMLElement {
+  if (!(el instanceof HTMLElement)) return false;
+  if (el.hidden) return false;
+  const tag = el.tagName;
+  if (tag === 'STYLE' || tag === 'SCRIPT' || tag === 'TEMPLATE') return false;
+  const cs = window.getComputedStyle(el);
+  if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+  if (cs.position === 'fixed' || cs.position === 'absolute') return false;
+  if (el.offsetHeight === 0 && el.offsetWidth === 0) return false;
+  return true;
+}
+
+function laKhungSkeletonDonThuan(el: HTMLElement): boolean {
+  if (el.dataset.skeleton === 'true') return true;
+  if (
+    el.querySelector('[data-skeleton="true"]') &&
+    !el.querySelector('table, h1, h2, h3, p, button, input, canvas, svg')
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Tách các dải bố cục nhìn thấy được của trang (PageHeader → Toolbar/KPI → Bảng/Lưới thẻ)
+ * để tạo sóng phân tầng mượt kiểu Telegram mà không dùng scale() làm co mép bảng.
+ */
+function layCacTangXuatHien(rootEl: HTMLElement): HTMLElement[] {
+  let container: HTMLElement = rootEl;
+  for (let depth = 0; depth < 3; depth += 1) {
+    const visible = Array.from(container.children).filter(laPhanTuHienThiDongChay);
+    if (visible.length !== 1) break;
+    const only = visible[0]!;
+    const tag = only.tagName;
+    if (
+      tag === 'SECTION' ||
+      tag === 'TABLE' ||
+      tag === 'FORM' ||
+      only.classList.contains('mac-card') ||
+      only.classList.contains('mac-table-full') ||
+      only.classList.contains('bv3d-stage')
+    ) {
+      break;
+    }
+    container = only;
+  }
+  const bands = Array.from(container.children).filter(laPhanTuHienThiDongChay);
+  if (bands.length >= 2 && bands.length <= 6) {
+    const nonSkeletonBands = bands.filter((el) => !laKhungSkeletonDonThuan(el));
+    if (nonSkeletonBands.length > 0) return nonSkeletonBands;
+  }
+  return [rootEl];
+}
+
+const SELECTOR_REVEAL_TRUNG =
+  '.mac-content-reveal, .mac-empty-enter, .mac-stagger-item, .mac-row-reveal';
+
+function danhDauDaDanDungRoute(targets: HTMLElement[]) {
+  for (const target of targets) {
+    if (target.matches(SELECTOR_REVEAL_TRUNG)) {
+      target.dataset.routeRevealed = 'true';
+    }
+    target.querySelectorAll<HTMLElement>(SELECTOR_REVEAL_TRUNG).forEach((node) => {
+      node.dataset.routeRevealed = 'true';
+    });
+  }
+}
+
 const PHIM_GOI_Y_THEO_HREF: Record<string, string> = {
   '/tong-quan': 'G T',
   '/tai-san': 'G A',
@@ -233,17 +395,16 @@ export function KhungUngDung({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [prevPathname, setPrevPathname] = useState(pathname);
-  const [lopChuyenRoute, setLopChuyenRoute] = useState('mac-route-enter');
-  if (prevPathname !== pathname) {
-    setPrevPathname(pathname);
-    const huongRoute = docHuongDieuHuongRoute();
-    setLopChuyenRoute(huongRoute === 'back' ? 'mac-drill-back' : 'mac-route-enter');
-  }
-
-  useEffect(() => {
-    xoaHuongDieuHuongRoute();
-  }, [pathname]);
+  const prevPathnameRef = useRef<string | null>(null);
+  const routeContentRef = useRef<HTMLDivElement | null>(null);
+  const routeAnimsRef = useRef<Array<{ el: HTMLElement; anim: Animation }>>([]);
+  const pendingBandElsRef = useRef<HTMLElement[]>([]);
+  const outgoingAnimRef = useRef<Animation | null>(null);
+  const routeRafRef = useRef<number | null>(null);
+  const [pendingMenu, setPendingMenu] = useState<{ fromPath: string; targetHref: string } | null>(
+    null,
+  );
+  const pendingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const queryClient = useQueryClient();
   const { theme, resolvedTheme, setTheme } = useTheme();
   const mounted = useIsMounted();
@@ -254,7 +415,10 @@ export function KhungUngDung({
     mucHieuUng,
     setMucHieuUng,
     xoayVongMucHieuUng,
+    bangTruotPhai,
+    toggleBangTruotPhai,
   } = useGiaoDienStore();
+  const batBangTruotPhai = mounted && bangTruotPhai;
   const thongTinMucHieuUng = NHAN_MUC_HIEU_UNG[mucHieuUng];
 
   const [mobileDrawerMounted, setMobileDrawerMounted] = useState(false);
@@ -298,6 +462,8 @@ export function KhungUngDung({
 
   const navDesktopRef = useRef<HTMLElement | null>(null);
   const pillDesktopRef = useRef<HTMLSpanElement | null>(null);
+  const pillVisibleRef = useRef(false);
+  const activeHrefRef = useRef('');
   const linkDesktopRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
   const asideDesktopRef = useRef<HTMLElement | null>(null);
   const mainCanvasRef = useRef<HTMLElement | null>(null);
@@ -390,29 +556,125 @@ export function KhungUngDung({
       });
   }, [sidebarThuGon]);
 
+  const donSachChuyenTrang = useCallback(() => {
+    if (routeRafRef.current !== null) {
+      cancelAnimationFrame(routeRafRef.current);
+      routeRafRef.current = null;
+    }
+    outgoingAnimRef.current?.cancel();
+    outgoingAnimRef.current = null;
+    for (const item of routeAnimsRef.current) {
+      item.anim.cancel();
+      item.el.style.opacity = '';
+      item.el.style.transform = '';
+    }
+    routeAnimsRef.current = [];
+    for (const el of pendingBandElsRef.current) {
+      el.style.opacity = '';
+      el.style.transform = '';
+    }
+    pendingBandElsRef.current = [];
+    const contentEl = routeContentRef.current;
+    if (contentEl) {
+      contentEl.style.opacity = '';
+      contentEl.style.transform = '';
+    }
+  }, []);
+
   useEffect(() => {
     return () => {
       mainSlideAnimRef.current?.cancel();
       mainSlideAnimRef.current = null;
+      if (pendingTimerRef.current) {
+        clearTimeout(pendingTimerRef.current);
+        pendingTimerRef.current = null;
+      }
+      donSachChuyenTrang();
     };
-  }, []);
+  }, [donSachChuyenTrang]);
 
-  const xuLyToggleSidebar = useCallback(() => {
-    const dangAn = useGiaoDienStore.getState().sidebarThuGon;
-    const seAn = !dangAn;
-    if (seAn) {
-      setMoMenuTaiKhoanDesktop(false);
-      const focusTrongSidebar =
-        typeof document !== 'undefined' &&
-        asideDesktopRef.current?.contains(document.activeElement);
-      if (focusTrongSidebar) {
+  const coQuyen = useCallback(
+    (q?: string) => (!q ? true : nguoiDung.quyen.includes(q)),
+    [nguoiDung.quyen],
+  );
+
+  // Làm ấm đồng thời mã route Next.js và dữ liệu TanStack Query theo quyền trước khi người dùng bấm
+  const lamAmMenu = useCallback(
+    (href: string) => {
+      if (!href || href === pathname) return;
+      router.prefetch(href);
+      prefetchDuLieuMenu(queryClient, href, coQuyen);
+    },
+    [coQuyen, pathname, queryClient, router],
+  );
+
+  // Phản hồi tức thì 0ms kiểu Telegram khi bấm menu: làm ấm dữ liệu + viên thuốc Sidebar trượt ngay + trang cũ dịu nhẹ nhường chỗ
+  const batDauChuyenMenu = useCallback(
+    (targetHref: string) => {
+      xoaHuongDieuHuongRoute();
+      if (!targetHref || targetHref === pathname) return;
+
+      prefetchDuLieuMenu(queryClient, targetHref, coQuyen);
+      setPendingMenu({ fromPath: pathname, targetHref });
+      if (pendingTimerRef.current) clearTimeout(pendingTimerRef.current);
+      pendingTimerRef.current = setTimeout(() => {
+        pendingTimerRef.current = null;
+        setPendingMenu(null);
+        outgoingAnimRef.current?.cancel();
+        outgoingAnimRef.current = null;
+      }, 1800);
+
+      const contentEl = routeContentRef.current;
+      if (!contentEl || typeof contentEl.animate !== 'function') return;
+      const isReduced =
+        document.documentElement.getAttribute('data-ui-level') === '0' ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (isReduced || routeRafRef.current !== null) return;
+
+      const styles = window.getComputedStyle(document.documentElement);
+      const exitDuration = docMsCss(styles, '--duration-route-exit', 85);
+      const easeOut =
+        styles.getPropertyValue('--ease-out').trim() || 'cubic-bezier(0.23, 1, 0.32, 1)';
+
+      // Giữ nguyên tọa độ trang cũ (0 dịch chuyển lệch vị trí), chỉ dịu nhẹ opacity khi chờ route đổi
+      outgoingAnimRef.current?.cancel();
+      const exitAnim = contentEl.animate([{ opacity: 1 }, { opacity: 0.88 }], {
+        duration: exitDuration,
+        easing: easeOut,
+        fill: 'forwards',
+      });
+      outgoingAnimRef.current = exitAnim;
+    },
+    [coQuyen, pathname, queryClient],
+  );
+
+  const xuLyToggleSidebar = useCallback(
+    (tuPhimTat = false) => {
+      const dangAn = useGiaoDienStore.getState().sidebarThuGon;
+      const seAn = !dangAn;
+      if (tuPhimTat && typeof document !== 'undefined') {
+        document.documentElement.dataset.sidebarInstant = 'true';
         requestAnimationFrame(() => {
-          btnToggleSidebarRef.current?.focus({ preventScroll: true });
+          requestAnimationFrame(() => {
+            delete document.documentElement.dataset.sidebarInstant;
+          });
         });
       }
-    }
-    toggleSidebar();
-  }, [toggleSidebar]);
+      if (seAn) {
+        setMoMenuTaiKhoanDesktop(false);
+        const focusTrongSidebar =
+          typeof document !== 'undefined' &&
+          asideDesktopRef.current?.contains(document.activeElement);
+        if (focusTrongSidebar) {
+          requestAnimationFrame(() => {
+            btnToggleSidebarRef.current?.focus({ preventScroll: true });
+          });
+        }
+      }
+      toggleSidebar();
+    },
+    [toggleSidebar],
+  );
 
   function moMobileDrawer() {
     if (closeDrawerTimer.current) clearTimeout(closeDrawerTimer.current);
@@ -455,10 +717,6 @@ export function KhungUngDung({
     return () => window.removeEventListener('keydown', onEsc);
   }, [mobileDrawerMounted, dongMobileDrawer]);
 
-  const coQuyen = useCallback(
-    (q?: string) => (!q ? true : nguoiDung.quyen.includes(q)),
-    [nguoiDung.quyen],
-  );
   const laCheDoHienKhoa =
     nguoiDung.cheDoHienThiKhongCoQuyen === CHE_DO_HIEN_THI_KHONG_CO_QUYEN.HIEN_KHOA;
   const trangMacDinh = timTrangMacDinhChoPhep(nguoiDung);
@@ -490,6 +748,74 @@ export function KhungUngDung({
     breadcrumbs.length === 1 && tieuDeTrang === 'Phòng CNTT'
       ? null
       : ['Phòng CNTT', ...breadcrumbs.slice(0, -1)].join(' / ');
+  const breadcrumbKey = `${tieuDeTrang}|${phuDeTrang ?? ''}`;
+
+  const [titleNav, setTitleNav] = useState<{
+    lastPathname: string;
+    current: BreadcrumbSnapshot;
+    dir: KieuChuyenRoute | 'none';
+    exiting: { id: number; snapshot: BreadcrumbSnapshot; dir: KieuChuyenRoute } | null;
+    seq: number;
+  }>(() => ({
+    lastPathname: pathname,
+    current: { key: breadcrumbKey, tieuDe: tieuDeTrang, phuDe: phuDeTrang },
+    dir: 'none',
+    exiting: null,
+    seq: 0,
+  }));
+
+  if (pathname !== titleNav.lastPathname || breadcrumbKey !== titleNav.current.key) {
+    const titleChanged = breadcrumbKey !== titleNav.current.key;
+    const nextSnapshot: BreadcrumbSnapshot = {
+      key: breadcrumbKey,
+      tieuDe: tieuDeTrang,
+      phuDe: phuDeTrang,
+    };
+    if (titleChanged) {
+      const nextDir = duDoanHuongChuyenRoute(titleNav.lastPathname, pathname);
+      const nextSeq = titleNav.seq + 1;
+      setTitleNav({
+        lastPathname: pathname,
+        current: nextSnapshot,
+        dir: nextDir,
+        exiting: {
+          id: nextSeq,
+          snapshot: titleNav.current,
+          dir: nextDir,
+        },
+        seq: nextSeq,
+      });
+    } else {
+      setTitleNav({
+        ...titleNav,
+        lastPathname: pathname,
+      });
+    }
+  }
+
+  const exitingTitleId = titleNav.exiting?.id ?? null;
+  useEffect(() => {
+    if (exitingTitleId === null) return;
+    const isLevel0 = document.documentElement.dataset.uiLevel === '0';
+    const timer = window.setTimeout(() => {
+      setTitleNav((prev) =>
+        prev.exiting?.id === exitingTitleId ? { ...prev, exiting: null } : prev,
+      );
+    }, isLevel0 ? 0 : 220);
+    return () => window.clearTimeout(timer);
+  }, [exitingTitleId]);
+
+  const activeTitleSeq = titleNav.dir !== 'none' ? titleNav.seq : null;
+  useEffect(() => {
+    if (activeTitleSeq === null) return;
+    const isLevel0 = document.documentElement.dataset.uiLevel === '0';
+    const timer = window.setTimeout(() => {
+      setTitleNav((prev) =>
+        prev.seq === activeTitleSeq && prev.dir !== 'none' ? { ...prev, dir: 'none' } : prev,
+      );
+    }, isLevel0 ? 0 : 280);
+    return () => window.clearTimeout(timer);
+  }, [activeTitleSeq]);
 
   useEffect(() => {
     const BANG_CHUYEN_NHANH: Record<string, { href: string; quyen?: string }> = {
@@ -534,7 +860,7 @@ export function KhungUngDung({
         e.preventDefault();
         e.stopPropagation();
         huyChoPhimG();
-        xuLyToggleSidebar();
+        xuLyToggleSidebar(true);
         return;
       }
 
@@ -590,6 +916,7 @@ export function KhungUngDung({
         if (dich) {
           if (coQuyen(dich.quyen)) {
             e.preventDefault();
+            batDauChuyenMenu(dich.href);
             router.push(dich.href);
           } else if (laCheDoHienKhoa && dich.quyen) {
             e.preventDefault();
@@ -620,6 +947,7 @@ export function KhungUngDung({
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [
     batChoPhimG,
+    batDauChuyenMenu,
     coQuyen,
     huyChoPhimG,
     laCheDoHienKhoa,
@@ -726,6 +1054,7 @@ export function KhungUngDung({
                 moThongBaoKhoa(m.quyen, `Truy cập trang ${m.nhan}`, m.href);
                 return;
               }
+              batDauChuyenMenu(m.href);
               router.push(m.href);
             },
           };
@@ -801,46 +1130,183 @@ export function KhungUngDung({
     }
   }, [commandMo, chiSoLenhHopLe]);
 
-  const activeHref =
+  const realActiveHref =
     tatCaMucChoPhep.find(
       (muc) =>
         pathname === muc.href ||
         (muc.href !== '/tong-quan' && pathname.startsWith(`${muc.href}/`)),
     )?.href ?? '';
+  const activePendingHref =
+    pendingMenu && pendingMenu.fromPath === pathname ? pendingMenu.targetHref : null;
+  const activeHref = activePendingHref ?? realActiveHref;
 
+  // Chuyển cảnh phân tầng đa dải 100% GPU WAAPI (khóa rAF sau vẽ, chống trùng nhịp reveal, 0 phá sticky)
   useLayoutEffect(() => {
+    const prevPath = prevPathnameRef.current;
+    prevPathnameRef.current = pathname;
+
+    if (pendingTimerRef.current) {
+      clearTimeout(pendingTimerRef.current);
+      pendingTimerRef.current = null;
+    }
+
+    if (prevPath === null) {
+      xoaHuongDieuHuongRoute();
+      return;
+    }
+    if (prevPath === pathname) return;
+
+    const kieu = xacDinhHuongChuyenRoute(prevPath, pathname);
+
+    if (mainCanvasRef.current && mainCanvasRef.current.scrollTop !== 0) {
+      mainCanvasRef.current.scrollTop = 0;
+    }
+    if (typeof window !== 'undefined' && window.scrollY !== 0) {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+
+    donSachChuyenTrang();
+
+    const contentEl = routeContentRef.current;
+    if (!contentEl || typeof contentEl.animate !== 'function') return;
+
+    const isReduced =
+      document.documentElement.getAttribute('data-ui-level') === '0' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const styles = window.getComputedStyle(document.documentElement);
+    const durationRoute = docMsCss(styles, '--duration-route-nav', 280);
+    const durationReduced = docMsCss(styles, '--duration-reduced-in', 140);
+    const offsetY = docSoCss(styles, '--motion-route-offset-y', 12);
+    const offsetX = docSoCss(styles, '--motion-route-offset-x', 26);
+    const staggerMs = docMsCss(styles, '--motion-route-stagger', 22);
+    const easeTelegram =
+      styles.getPropertyValue('--ease-telegram-tab').trim() || 'cubic-bezier(0.22, 1, 0.36, 1)';
+    const easeOut =
+      styles.getPropertyValue('--ease-out').trim() || 'cubic-bezier(0.23, 1, 0.32, 1)';
+
+    const laChuyenDoc = kieu === 'menu-down' || kieu === 'menu-up' || kieu === 'menu-fade';
+    const targets = !isReduced && laChuyenDoc ? layCacTangXuatHien(contentEl) : [contentEl];
+
+    // Sóng phân tầng đa dải mướt kiểu Telegram với scale(1) tuyệt đối (0px co mép bảng, 0 tràn cuộn <main>, 0 nhịp lặp)
+    contentEl.dataset.routeMotion = kieu;
+    contentEl.dataset.routeBands = String(targets.length);
+    danhDauDaDanDungRoute(targets);
+
+    const taoStartTransform = (bandIndex: number, tongBand: number) => {
+      if (kieu === 'drill-forward') return `translate3d(${offsetX}px, 0, 0)`;
+      if (kieu === 'drill-back') return `translate3d(-${offsetX}px, 0, 0)`;
+      const dau = kieu === 'menu-up' ? -1 : 1;
+      const tyLeOffset =
+        kieu === 'menu-fade'
+          ? 0.65
+          : tongBand > 1
+            ? bandIndex === 0
+              ? 0.67
+              : bandIndex === 1
+                ? 0.84
+                : 1
+            : 1;
+      const dy = Math.round(offsetY * tyLeOffset) * dau;
+      return `translate3d(0, ${dy}px, 0)`;
+    };
+
+    // Khóa các dải ở điểm bắt đầu đúng 1 nhịp rAF để trình duyệt vẽ xong bảng/canvas nặng trước khi chạy đồng hồ WAAPI
+    pendingBandElsRef.current = targets;
+    targets.forEach((el, idx) => {
+      el.style.opacity = '0';
+      el.style.transform = isReduced ? '' : taoStartTransform(idx, targets.length);
+    });
+
+    routeRafRef.current = requestAnimationFrame(() => {
+      routeRafRef.current = null;
+      const activeList: Array<{ el: HTMLElement; anim: Animation }> = [];
+
+      targets.forEach((el, idx) => {
+        el.style.opacity = '';
+        el.style.transform = '';
+        const bandDelay = !isReduced && targets.length > 1 ? Math.min(idx, 3) * staggerMs : 0;
+        const startTr = taoStartTransform(idx, targets.length);
+        const anim = el.animate(
+          isReduced
+            ? [{ opacity: 0 }, { opacity: 1 }]
+            : [
+                { opacity: 0, transform: startTr, offset: 0 },
+                { opacity: 1, offset: 0.48 },
+                { opacity: 1, transform: 'translate3d(0, 0, 0)', offset: 1 },
+              ],
+          {
+            duration: isReduced ? durationReduced : durationRoute,
+            delay: bandDelay,
+            easing: isReduced ? easeOut : easeTelegram,
+            fill: bandDelay > 0 ? 'backwards' : 'none',
+          },
+        );
+        activeList.push({ el, anim });
+        void anim.finished
+          .then(() => {
+            routeAnimsRef.current = routeAnimsRef.current.filter((item) => item.anim !== anim);
+          })
+          .catch(() => {
+            // Đã bị ngắt bởi lượt chuyển menu tiếp theo
+          });
+      });
+
+      routeAnimsRef.current = activeList;
+      pendingBandElsRef.current = [];
+    });
+  }, [pathname, donSachChuyenTrang]);
+
+  // Trượt viên thuốc Sidebar Desktop mượt đúng 270ms (không bị ResizeObserver giết transition ở frame 1)
+  useLayoutEffect(() => {
+    activeHrefRef.current = activeHref;
     if (sidebarThuGon) return;
     const nav = navDesktopRef.current;
     const pill = pillDesktopRef.current;
     const activeLink = activeHref ? linkDesktopRefs.current[activeHref] : null;
     if (!nav || !pill || !activeLink) {
       if (pill) pill.style.opacity = '0';
+      pillVisibleRef.current = false;
       return;
     }
 
-    const capNhatPill = (tucThoi: boolean) => {
-      const target = linkDesktopRefs.current[activeHref];
-      if (!target) return;
-      if (tucThoi) {
-        pill.style.transition = 'none';
-      }
-      pill.style.transform = `translate3d(0, ${target.offsetTop}px, 0)`;
-      pill.style.opacity = '1';
-      if (tucThoi) {
-        void pill.offsetHeight;
-        pill.style.transition = '';
-      }
-      nav.dataset.sliding = 'true';
-    };
-
-    capNhatPill(nav.dataset.sliding !== 'true');
-
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => capNhatPill(true));
-    ro.observe(nav);
-    ro.observe(activeLink);
-    return () => ro.disconnect();
+    const tucThoi = nav.dataset.sliding !== 'true' || !pillVisibleRef.current;
+    if (tucThoi) {
+      pill.style.transition = 'none';
+      pill.style.transform = `translate3d(0, ${activeLink.offsetTop}px, 0)`;
+      void pill.offsetHeight;
+      pill.style.transition = '';
+    } else {
+      pill.style.transform = `translate3d(0, ${activeLink.offsetTop}px, 0)`;
+    }
+    pill.style.opacity = '1';
+    pillVisibleRef.current = true;
+    nav.dataset.sliding = 'true';
   }, [activeHref, sidebarThuGon]);
+
+  // Chỉ cập nhật lại tọa độ viên thuốc khi khung nav thực sự đổi kích thước (bỏ qua callback khởi tạo)
+  useEffect(() => {
+    const nav = navDesktopRef.current;
+    if (!nav || typeof ResizeObserver === 'undefined') return;
+    let lastW = nav.clientWidth;
+    let lastH = nav.clientHeight;
+    const ro = new ResizeObserver(() => {
+      const nextW = nav.clientWidth;
+      const nextH = nav.clientHeight;
+      if (nextW === lastW && nextH === lastH) return;
+      lastW = nextW;
+      lastH = nextH;
+      const pill = pillDesktopRef.current;
+      const href = activeHrefRef.current;
+      const target = href ? linkDesktopRefs.current[href] : null;
+      if (!pill || !target || !pillVisibleRef.current) return;
+      pill.style.transition = 'none';
+      pill.style.transform = `translate3d(0, ${target.offsetTop}px, 0)`;
+      void pill.offsetHeight;
+      pill.style.transition = '';
+    });
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, []);
 
   const noiDungSidebar = (laDesktop: boolean) => (
     <div className="flex h-full flex-col">
@@ -882,7 +1348,7 @@ export function KhungUngDung({
             ref={pillDesktopRef}
             aria-hidden="true"
             style={{ opacity: 0 }}
-            className="mac-sliding-thumb pointer-events-none absolute left-2.5 right-2.5 top-0 h-9 rounded-full bg-[var(--sidebar-item-active)] shadow-[var(--shadow-sidebar-active)] transition-[transform,opacity] duration-[var(--duration-drawer)] ease-[var(--ease-spring-popover)] motion-reduce:transition-none"
+            className="mac-sliding-thumb pointer-events-none absolute left-2.5 right-2.5 top-0 h-9 rounded-full bg-[var(--sidebar-item-active)] shadow-[var(--shadow-sidebar-active)] transition-[transform,opacity] duration-[var(--duration-route-nav)] ease-[var(--ease-spring-popover)] motion-reduce:transition-none"
           />
         ) : null}
         {nhomHienThi.map((nhom) => (
@@ -932,7 +1398,10 @@ export function KhungUngDung({
                           : undefined
                       }
                       href={muc.href}
+                      onMouseEnter={laDesktop ? () => lamAmMenu(muc.href) : undefined}
+                      onFocus={laDesktop ? () => lamAmMenu(muc.href) : undefined}
                       onClick={() => {
+                        batDauChuyenMenu(muc.href);
                         if (!laDesktop) dongMobileDrawer();
                       }}
                       aria-current={active ? 'page' : undefined}
@@ -1009,7 +1478,7 @@ export function KhungUngDung({
             className={cn(
               'z-[60]',
               !laDesktop && xemGiaoDienMobile
-                ? 'w-[264px] max-w-[calc(100vw-24px)]'
+                ? 'w-[288px] max-w-[calc(100vw-24px)]'
                 : 'w-[240px] max-w-[calc(100vw-24px)]',
             )}
             onCloseAutoFocus={(e) => {
@@ -1065,6 +1534,26 @@ export function KhungUngDung({
                   </span>
                   <MacUiLevelVisual level={mucHieuUng} onSelectLevel={setMucHieuUng} />
                 </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={(e) => {
+                    e.preventDefault();
+                    toggleBangTruotPhai();
+                  }}
+                  aria-label={`Khung trượt phải: ${batBangTruotPhai ? 'Đang bật' : 'Đang tắt'}`}
+                  title="Mở hộp thêm, sửa và xem chi tiết từ mép phải kiểu Telegram"
+                  className="min-h-[44px] justify-between gap-3 py-2"
+                >
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <Columns3 className="h-4 w-4 shrink-0 text-[var(--text-primary)]" />
+                    <span className="min-w-0">
+                      <span className="block truncate leading-snug">Khung trượt phải</span>
+                      <span className="block truncate text-xs font-normal leading-snug text-[var(--text-primary)] opacity-70">
+                        Mở form & chi tiết bên phải
+                      </span>
+                    </span>
+                  </span>
+                  <MacSwitchVisual checked={batBangTruotPhai} />
+                </DropdownMenuItem>
               </>
             ) : (
               <>
@@ -1088,8 +1577,11 @@ export function KhungUngDung({
                   </div>
                 </div>
                 <DropdownMenuItem
+                  onMouseEnter={() => lamAmMenu('/ho-so')}
+                  onFocus={() => lamAmMenu('/ho-so')}
                   onSelect={() => {
                     if (!laDesktop) dongMobileDrawer();
+                    batDauChuyenMenu('/ho-so');
                     router.push('/ho-so');
                   }}
                 >
@@ -1097,8 +1589,11 @@ export function KhungUngDung({
                   Hồ sơ
                 </DropdownMenuItem>
                 <DropdownMenuItem
+                  onMouseEnter={() => lamAmMenu('/ho-so')}
+                  onFocus={() => lamAmMenu('/ho-so')}
                   onSelect={() => {
                     if (!laDesktop) dongMobileDrawer();
+                    batDauChuyenMenu('/ho-so');
                     router.push('/ho-so?tab=quyen');
                   }}
                 >
@@ -1139,7 +1634,7 @@ export function KhungUngDung({
                     <DropdownMenuSubContent
                       sideOffset={10}
                       alignOffset={-8}
-                      className="z-[70] w-[264px] max-w-[calc(100vw-24px)]"
+                      className="z-[70] w-[288px] max-w-[calc(100vw-24px)]"
                     >
                       <DropdownMenuItem
                         onSelect={(e) => {
@@ -1174,6 +1669,26 @@ export function KhungUngDung({
                           </span>
                         </span>
                         <MacUiLevelVisual level={mucHieuUng} onSelectLevel={setMucHieuUng} />
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={(e) => {
+                          e.preventDefault();
+                          toggleBangTruotPhai();
+                        }}
+                        aria-label={`Khung trượt phải: ${batBangTruotPhai ? 'Đang bật' : 'Đang tắt'}`}
+                        title="Mở hộp thêm, sửa và xem chi tiết từ mép phải kiểu Telegram"
+                        className="min-h-[44px] justify-between gap-3 py-2"
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <Columns3 className="h-4 w-4 shrink-0 text-[var(--text-primary)]" />
+                          <span className="min-w-0">
+                            <span className="block truncate leading-snug">Khung trượt phải</span>
+                            <span className="block truncate text-xs font-normal leading-snug text-[var(--text-primary)] opacity-70">
+                              Mở form & chi tiết bên phải
+                            </span>
+                          </span>
+                        </span>
+                        <MacSwitchVisual checked={batBangTruotPhai} />
                       </DropdownMenuItem>
                     </DropdownMenuSubContent>
                   </DropdownMenuSub>
@@ -1218,7 +1733,7 @@ export function KhungUngDung({
     <div className="mac-shell-frame flex min-h-svh w-full max-w-full flex-col text-[var(--text-primary)] lg:h-dvh lg:overflow-hidden">
       {/* Unified Full-Width Top Bar — cố định tuyệt đối phía trên cả Sidebar lẫn Khung nội dung */}
       <header className="mac-docked-toolbar sticky top-0 z-40 shrink-0 pt-[env(safe-area-inset-top)] khong-in">
-        <div className="relative flex h-12 items-center justify-between gap-2 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] sm:px-3.5">
+        <div className="relative flex h-12 items-center justify-between gap-2 overflow-x-clip pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] sm:px-3.5">
           {/* Cụm trái cố định tọa độ: [Menu mobile] [Logo] [Toggle Sidebar] [←] [→] [🔍] */}
           <div className="relative z-10 flex shrink-0 items-center gap-1">
             <button
@@ -1233,11 +1748,12 @@ export function KhungUngDung({
 
             <Link
               href={trangMacDinh}
+              onClick={() => batDauChuyenMenu(trangMacDinh)}
               aria-label="Phòng CNTT — Trang chủ"
               title="Phòng CNTT"
               className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-opacity duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-85 focus-visible:outline-2"
             >
-              <LogoQltsbv size="sm" />
+              <LogoQltsbv size="sm" data-logo-anchor="topbar" />
             </Link>
 
             {/* Nút đóng/mở Sidebar khóa cố định vị trí trên Top Bar — tô đặc cột trái khi mở, rỗng khi thu */}
@@ -1245,7 +1761,7 @@ export function KhungUngDung({
               ref={btnToggleSidebarRef}
               type="button"
               aria-pressed={!sidebarThuGon}
-              onClick={xuLyToggleSidebar}
+              onClick={() => xuLyToggleSidebar(false)}
               aria-label={sidebarThuGon ? 'Hiện thanh điều hướng' : 'Ẩn thanh điều hướng'}
               title={`${sidebarThuGon ? 'Hiện' : 'Ẩn'} thanh điều hướng (${laMacOs ? '⌘B' : 'Ctrl+B'})`}
               className="mac-btn-glass-press hidden lg:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-primary)] transition-colors duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--sidebar-item-hover)] cursor-pointer"
@@ -1298,7 +1814,10 @@ export function KhungUngDung({
 
             <button
               type="button"
-              onClick={() => router.forward()}
+              onClick={() => {
+                danhDauHuongDieuHuong('forward');
+                router.forward();
+              }}
               aria-label="Đi tới trang sau"
               title="Đi tới"
               className="mac-btn-glass-press hidden lg:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-primary)] transition-colors duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--sidebar-item-hover)] cursor-pointer"
@@ -1320,26 +1839,76 @@ export function KhungUngDung({
             </button>
           </div>
 
-          {/* Tiêu đề 2 dòng căn giữa đúng tâm khung nội dung theo chuẩn iPadOS / macOS 27 */}
+          {/* Tiêu đề 2 dòng căn giữa đúng tâm khung nội dung theo chuẩn iPadOS / macOS 27 — dải cố định nguyên px, giao thoa 2 lớp 1 nhịp mượt */}
           <nav
             aria-label="Breadcrumb"
             data-sidebar-open={!sidebarThuGon ? 'true' : 'false'}
-            className="mac-breadcrumb-glide absolute left-1/2 top-1/2 z-0 flex max-w-[calc(100%-176px)] flex-col items-center justify-center gap-[1px] text-center sm:max-w-[calc(100%-272px)] lg:max-w-[calc(100%-412px)]"
+            className="mac-breadcrumb-glide pointer-events-none absolute inset-y-0 left-[88px] right-[88px] z-0 flex items-center justify-center text-center sm:left-[136px] sm:right-[136px] lg:left-[206px] lg:right-[206px]"
           >
-            <span
-              title={tieuDeTrang}
-              className="block max-w-full truncate text-[14px] sm:text-[15px] font-semibold leading-[1.25] tracking-[-0.015em] text-[var(--text-primary)]"
-            >
-              {tieuDeTrang}
-            </span>
-            {phuDeTrang ? (
-              <span
-                title={phuDeTrang}
-                className="block max-w-full truncate text-[12px] font-normal leading-[1.25] text-[var(--text-primary)]"
+            <div className="relative flex h-full w-full items-center justify-center">
+              {titleNav.exiting ? (
+                <div
+                  key={`exit-${titleNav.exiting.id}`}
+                  data-title-layer="exiting"
+                  aria-hidden="true"
+                  onAnimationEnd={(e) => {
+                    if (e.target === e.currentTarget) {
+                      const doneId = titleNav.exiting?.id;
+                      setTitleNav((prev) =>
+                        prev.exiting?.id === doneId ? { ...prev, exiting: null } : prev,
+                      );
+                    }
+                  }}
+                  className={cn(
+                    'pointer-events-none absolute inset-0 flex flex-col items-center justify-center',
+                    lopThoatTieuDe(titleNav.exiting.dir),
+                  )}
+                >
+                  <span className="block max-w-full truncate text-[14px] sm:text-[15px] font-semibold leading-[18px] sm:leading-[20px] tracking-[-0.015em] text-[var(--text-primary)]">
+                    {titleNav.exiting.snapshot.tieuDe}
+                  </span>
+                  {titleNav.exiting.snapshot.phuDe ? (
+                    <span className="hidden sm:block max-w-full truncate text-[12px] font-normal leading-[16px] text-[var(--text-primary)]">
+                      {titleNav.exiting.snapshot.phuDe}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <div
+                key={`cur-${titleNav.seq}`}
+                data-title-layer="current"
+                onAnimationEnd={(e) => {
+                  if (e.target === e.currentTarget) {
+                    const doneSeq = titleNav.seq;
+                    setTitleNav((prev) =>
+                      prev.seq === doneSeq && prev.dir !== 'none'
+                        ? { ...prev, dir: 'none' }
+                        : prev,
+                    );
+                  }
+                }}
+                className={cn(
+                  'pointer-events-auto relative flex max-w-full flex-col items-center justify-center',
+                  lopVaoTieuDe(titleNav.dir),
+                )}
               >
-                {phuDeTrang}
-              </span>
-            ) : null}
+                <span
+                  title={titleNav.current.tieuDe}
+                  className="block max-w-full truncate text-[14px] sm:text-[15px] font-semibold leading-[18px] sm:leading-[20px] tracking-[-0.015em] text-[var(--text-primary)]"
+                >
+                  {titleNav.current.tieuDe}
+                </span>
+                {titleNav.current.phuDe ? (
+                  <span
+                    title={titleNav.current.phuDe}
+                    className="hidden sm:block max-w-full truncate text-[12px] font-normal leading-[16px] text-[var(--text-primary)]"
+                  >
+                    {titleNav.current.phuDe}
+                  </span>
+                ) : null}
+              </div>
+            </div>
           </nav>
 
           {/* Cụm phải: chuyển đổi Sáng / Tối gọn kiểu macOS (nút Thêm nằm đúng ngữ cảnh từng trang và Ctrl+K) */}
@@ -1391,6 +1960,7 @@ export function KhungUngDung({
         {mobileDrawerMounted ? (
           <div
             data-drawer-open={mobileDrawerState === 'open' ? 'true' : 'false'}
+            data-state={mobileDrawerState === 'open' ? 'open' : 'closed'}
             role="dialog"
             aria-modal="true"
             aria-label="Menu điều hướng"
@@ -1419,7 +1989,7 @@ export function KhungUngDung({
               id="khung-noi-dung-chinh"
               className="mac-main-canvas mac-scroll-clean min-w-0 flex-1 overflow-x-clip bg-[var(--bg-canvas)] pl-[max(0.875rem,env(safe-area-inset-left))] pr-[max(0.875rem,env(safe-area-inset-right))] pb-[max(2rem,env(safe-area-inset-bottom))] pt-2.5 sm:px-4 sm:pt-3.5 lg:h-full lg:overflow-y-auto lg:[scrollbar-gutter:stable] lg:px-6 lg:pb-3 lg:pt-4"
             >
-              <div key={pathname} className={cn('min-w-0', lopChuyenRoute)}>
+              <div ref={routeContentRef} data-route-stage="true" className="min-w-0">
                 {children}
               </div>
             </main>
@@ -1440,6 +2010,7 @@ export function KhungUngDung({
       >
         <DialogContent
           anNutDong
+          khongTruotPhai
           className="khong-in mac-cmd-surface flex max-w-[492px] flex-col overflow-hidden rounded-[var(--radius-cmd)] p-0"
         >
           <DialogTitle className="sr-only">Tìm kiếm nhanh</DialogTitle>
@@ -1471,7 +2042,7 @@ export function KhungUngDung({
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
-                placeholder="Nhập lệnh, tên trang hoặc mã máy..."
+                placeholder="Tìm trang, lệnh, mã máy..."
                 aria-label="Tìm kiếm nhanh máy tính hoặc chuyển trang"
                 value={tuKhoaLenh}
                 onChange={(e) => {
@@ -1561,11 +2132,14 @@ export function KhungUngDung({
                         type="button"
                         role="option"
                         aria-selected={dangChon}
-                        onMouseEnter={() => setChiSoLenhChon(idx)}
+                        onMouseEnter={() => {
+                          setChiSoLenhChon(idx);
+                          if (muc.id.startsWith('/')) lamAmMenu(muc.id);
+                        }}
                         onClick={muc.onSelect}
                         className={cn(
-                          'flex h-10 w-full items-center justify-between gap-3 rounded-[var(--radius-8)] px-3.5 text-left text-[13.5px] text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)] active:scale-[0.99] cursor-pointer',
-                          dangChon && 'bg-[var(--cmd-surface-fill)] font-medium',
+                          'flex h-10 w-full items-center justify-between gap-3 rounded-[var(--radius-8)] px-3.5 text-left text-[13.5px] font-medium text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)] active:scale-[0.99] cursor-pointer',
+                          dangChon && 'bg-[var(--cmd-surface-fill)]',
                         )}
                       >
                         <span className="flex min-w-0 items-center gap-2.5">
@@ -1598,10 +2172,9 @@ export function KhungUngDung({
 
       <BangPhimTatDialog open={moBangPhimTat} onOpenChange={setMoBangPhimTat} />
 
-      {/* Gợi ý chuỗi phím tắt G + <phím> nổi ngắn ở mép dưới */}
+      {/* Gợi ý chuỗi phím tắt G + <phím> nổi tức thì ở mép dưới */}
       {choPhimG ? (
         <FloatingPopup
-          animated
           side="top"
           role="status"
           aria-live="polite"

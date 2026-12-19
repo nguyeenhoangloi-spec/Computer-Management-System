@@ -78,6 +78,7 @@ export {
   Filter,
   Lock,
   LogOut,
+  Maximize2,
   Menu,
   Minus,
   Moon,

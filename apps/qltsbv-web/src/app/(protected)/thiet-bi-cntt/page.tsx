@@ -19,7 +19,6 @@ import {
   Download,
   Edit,
   FileSpreadsheet,
-  Filter,
   ItHardware,
   Lock,
   MoreHorizontal,
@@ -70,21 +69,20 @@ import { FormActions, FormField, FormSection } from '@/components/ui/form-sectio
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { PageHeader } from '@/components/ui/page-header';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { TableActionIconButton } from '@/components/ui/table-action-button';
+import {
+  TableClearFilterButton,
+  TableFilterButton,
+  TableFilterField,
+  TableToolbar,
+  type TableFilterChip,
+} from '@/components/ui/table-toolbar';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { ApiClientError, goiApi, taiXuongFile } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const THIET_BI_CNTT_QUERY_KEY = ['thiet-bi-cntt'] as const;
-
-const TINH_TRANG_OPTIONS = [
-  { value: '', label: 'Tất cả tình trạng' },
-  { value: 'hong', label: 'Có thiết bị hỏng' },
-  { value: 'chenh_lech', label: 'Lệch SL / chưa kiểm kê' },
-  { value: 'binh_thuong', label: 'Đủ & hoạt động tốt' },
-];
 
 const TAN_SUAT_FILTER_OPTIONS = [
   { value: '', label: 'Tất cả tần suất' },
@@ -167,7 +165,7 @@ function TrangThietBiCnttNoiDung() {
   const [moLocMobile, setMoLocMobile] = useState(false);
   const [trang, setTrang] = useState(1);
   const [dangChuanBiIn, setDangChuanBiIn] = useState(false);
-  const KICH_THUOC_TRANG = 50;
+  const KICH_THUOC_TRANG = 25;
 
   // Dialog states
   const [moFormDialog, setMoFormDialog] = useState(false);
@@ -187,6 +185,7 @@ function TrangThietBiCnttNoiDung() {
   const [tepNhap, setTepNhap] = useState<File | null>(null);
   const [ghiDeTrungTen, setGhiDeTrungTen] = useState(false);
   const [ketQuaNhap, setKetQuaNhap] = useState<KetQuaNhapThietBiCntt | null>(null);
+  const [dangTaiMauNhap, setDangTaiMauNhap] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const namOptions = useMemo(() => taoDanhSachNam(), []);
@@ -291,7 +290,7 @@ function TrangThietBiCnttNoiDung() {
       setKetQuaNhap(res);
       void queryClient.invalidateQueries({ queryKey: THIET_BI_CNTT_QUERY_KEY });
       toast.success(
-        `Đã xử lý ${res.tongDong} dòng: thêm ${res.daTaoMoi}, cập nhật ${res.daCapNhat}, bỏ qua ${res.boQua}.`,
+        `Đã xử lý ${dinhDangSo(res.tongDong)} dòng: thêm ${dinhDangSo(res.daTaoMoi)}, cập nhật ${dinhDangSo(res.daCapNhat)}, bỏ qua ${dinhDangSo(res.boQua)}.`,
       );
     },
     onError: (err) => {
@@ -303,22 +302,20 @@ function TrangThietBiCnttNoiDung() {
     },
   });
 
-  const nhomOptions = useMemo(() => {
-    const demTheoNhom = new Map(
-      (data?.thongKe.theoNhom ?? []).map((n) => [n.nhom, n.soMuc]),
-    );
-    return [
+  const nhomOptions = useMemo(
+    () => [
       { value: '', label: 'Tất cả nhóm' },
       ...Object.values(NHOM_THIET_BI_CNTT).map((val) => ({
         value: val,
         label: NHAN_NHOM_THIET_BI_CNTT[val],
-        meta: demTheoNhom.has(val) ? String(demTheoNhom.get(val)) : undefined,
       })),
-    ];
-  }, [data?.thongKe.theoNhom]);
+    ],
+    [],
+  );
 
-  const soBoLocMobile = [nhomThietBi, tanSuatSuDung, tinhTrang].filter(Boolean).length;
-  const dangCoBoLoc = Boolean(timKiemInput || nhomThietBi || tanSuatSuDung || tinhTrang);
+  const soBoLocThanhCongCu = [nhomThietBi, tanSuatSuDung].filter(Boolean).length;
+  const soBoLocDangBat = soBoLocThanhCongCu + (tinhTrang ? 1 : 0);
+  const dangCoBoLoc = Boolean(timKiemInput || soBoLocDangBat > 0);
   const danhSach = data?.danhSach ?? [];
   const tongTrang = Math.max(1, Math.ceil(danhSach.length / KICH_THUOC_TRANG));
   const trangHienTai = Math.min(trang, tongTrang);
@@ -326,17 +323,68 @@ function TrangThietBiCnttNoiDung() {
     (trangHienTai - 1) * KICH_THUOC_TRANG,
     trangHienTai * KICH_THUOC_TRANG,
   );
-  const hienThiMauIn = dangChuanBiIn || moDialogXuat || danhSach.length <= 150;
+  const hienThiMauIn = dangChuanBiIn;
   const thongKe = data?.thongKe;
   const thangStr = thangBaoCao.padStart(2, '0');
 
-  function datLaiBoLoc() {
-    setTimKiemInput('');
-    setTimKiem('');
+  function datLaiChiBoLoc() {
     setNhomThietBi('');
     setTanSuatSuDung('');
     setTinhTrang('');
     setTrang(1);
+  }
+
+  function datLaiBoLoc() {
+    setTimKiemInput('');
+    setTimKiem('');
+    datLaiChiBoLoc();
+  }
+
+  const chipBoLoc: TableFilterChip[] = [];
+  if (nhomThietBi) {
+    const labelNhom = nhomOptions.find((o) => o.value === nhomThietBi)?.label ?? nhomThietBi;
+    chipBoLoc.push({
+      id: 'nhom',
+      nhan: 'Nhóm',
+      giaTri: labelNhom,
+      mobileOnly: true,
+      onRemove: () => {
+        setNhomThietBi('');
+        setTrang(1);
+      },
+    });
+  }
+  if (tanSuatSuDung) {
+    const labelTanSuat =
+      TAN_SUAT_FILTER_OPTIONS.find((o) => o.value === tanSuatSuDung)?.label ?? tanSuatSuDung;
+    chipBoLoc.push({
+      id: 'tan-suat',
+      nhan: 'Tần suất',
+      giaTri: labelTanSuat,
+      mobileOnly: true,
+      onRemove: () => {
+        setTanSuatSuDung('');
+        setTrang(1);
+      },
+    });
+  }
+  if (tinhTrang) {
+    const labelTinhTrang =
+      tinhTrang === 'binh_thuong'
+        ? 'Hoạt động tốt'
+        : tinhTrang === 'hong'
+          ? 'Có hư hỏng'
+          : 'Lệch SL / chưa KK';
+    chipBoLoc.push({
+      id: 'tinh-trang',
+      nhan: 'Tình trạng',
+      giaTri: labelTinhTrang,
+      mobileOnly: true,
+      onRemove: () => {
+        setTinhTrang('');
+        setTrang(1);
+      },
+    });
   }
 
   function moThemMoi() {
@@ -355,20 +403,20 @@ function TrangThietBiCnttNoiDung() {
     () => (
       <>
         {/* Bảng hiển thị trên Desktop & Tablet */}
-        <DataTableCard className="khong-in hidden min-h-0 md:flex md:flex-1 md:flex-col lg:-mt-3.5">
+        <DataTableCard className="khong-in hidden min-h-0 md:flex md:flex-1 md:flex-col">
           <DataTableScroll className="max-h-[calc(100dvh-285px)] min-h-0 flex-1 lg:max-h-none">
             <DataTable>
               <DataTableHead>
                 <tr>
                   <DataTableTh className="w-12 text-center">STT</DataTableTh>
-                  <DataTableTh className="min-w-[200px]">Tên thiết bị</DataTableTh>
-                  <DataTableTh className="min-w-[136px]">Model / Hãng</DataTableTh>
-                  <DataTableTh className="w-[74px] px-2.5 text-center">Bàn giao</DataTableTh>
-                  <DataTableTh className="w-[88px] px-2.5 text-center">Thực tế</DataTableTh>
-                  <DataTableTh className="w-[64px] px-2.5 text-center">Hỏng</DataTableTh>
-                  <DataTableTh className="w-[128px] px-3">Tần suất</DataTableTh>
-                  <DataTableTh className="min-w-[124px] max-w-[168px] px-3">Phụ trách</DataTableTh>
-                  <DataTableTh className="min-w-[140px]">Ghi chú</DataTableTh>
+                  <DataTableTh className="min-w-[184px]">Tên thiết bị</DataTableTh>
+                  <DataTableTh className="min-w-[132px]">Model / Hãng</DataTableTh>
+                  <DataTableTh className="w-[78px] px-2.5 text-center">Bàn giao</DataTableTh>
+                  <DataTableTh className="w-[78px] px-2.5 text-center">Thực tế</DataTableTh>
+                  <DataTableTh className="w-[68px] px-2.5 text-center">Hỏng</DataTableTh>
+                  <DataTableTh className="w-[126px] px-3">Tần suất</DataTableTh>
+                  <DataTableTh className="min-w-[152px] max-w-[196px] px-3">Phụ trách</DataTableTh>
+                  <DataTableTh className="min-w-[132px]">Ghi chú</DataTableTh>
                   {coQuyenQuanLy ? (
                     <DataTableTh className="md:sticky md:right-0 md:z-20 w-[88px] md:bg-[var(--bg-table-head)] text-right">
                       Thao tác
@@ -443,8 +491,14 @@ function TrangThietBiCnttNoiDung() {
                           {ts.label}
                         </span>
                       </DataTableTd>
-                      <DataTableTd className="min-w-[124px] max-w-[168px] px-3 text-xs leading-snug text-[var(--text-primary)] break-words">
-                        {item.nguoiPhuTrach ?? <span className="text-[var(--text-primary)]">—</span>}
+                      <DataTableTd className="min-w-[152px] max-w-[196px] px-3 text-xs leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                        {item.nguoiPhuTrach ? (
+                          <span className="line-clamp-2" title={item.nguoiPhuTrach}>
+                            {item.nguoiPhuTrach}
+                          </span>
+                        ) : (
+                          <span className="text-[var(--text-primary)]">—</span>
+                        )}
                       </DataTableTd>
                       <DataTableTd className="max-w-[220px] text-xs leading-relaxed text-[var(--text-primary)] [overflow-wrap:anywhere]">
                         {item.ghiChu ? (
@@ -490,97 +544,62 @@ function TrangThietBiCnttNoiDung() {
           ) : null}
         </DataTableCard>
 
-        {/* Thẻ hiển thị trên Mobile (< 768px) */}
-        <div className="khong-in space-y-3 md:hidden">
+        {/* Thẻ gọn trên Mobile (< 768px) — ưu tiên tên, số lượng thực tế/bàn giao, cảnh báo hỏng & thao tác */}
+        <div className="khong-in space-y-2.5 md:hidden">
           {danhSachHienThi.map((item) => {
-            const specs = tomTatThongSo(item);
             const lech = coChenhLech(item);
             const hong = item.soLuongHong > 0;
-            const ts = nhanVaMauTanSuat(item.tanSuatSuDung);
             const tenNgan = item.tenThietBi.split('\n')[0] ?? item.tenThietBi;
+            const tenModel = [item.hangSanXuat, item.model].filter(Boolean).join(' · ');
 
             return (
-              <article key={item.id} className="mac-card p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--text-primary)] tabular-nums">
-                    #{dinhDangSo(item.thuTu)}
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {hong ? (
-                      <span className="inline-flex items-center rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--error)] tabular-nums">
-                        Hỏng {dinhDangSo(item.soLuongHong)}
-                      </span>
-                    ) : null}
-                    {lech ? (
-                      <span className="inline-flex items-center rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--warning)]">
-                        {item.soLuongThucTe === null ? 'Chưa kiểm kê' : 'Lệch SL'}
-                      </span>
+              <article key={item.id} className="mac-card space-y-2 p-3.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <h2
+                      title={item.tenThietBi}
+                      className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                    >
+                      {tenNgan}
+                    </h2>
+                    {tenModel ? (
+                      <p
+                        title={tenModel}
+                        className="mt-0.5 truncate text-xs text-[var(--text-primary)] opacity-75"
+                      >
+                        {tenModel}
+                      </p>
                     ) : null}
                   </div>
-                </div>
-
-                <div>
-                  <h2 className="whitespace-pre-line text-sm font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                    {item.tenThietBi}
-                  </h2>
-                  {specs.length > 0 ? (
-                    <p className="mt-1 text-xs leading-relaxed text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                      {specs.join(' | ')}
-                    </p>
+                  {(hong || lech) ? (
+                    <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                      {hong ? (
+                        <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--error)] tabular-nums">
+                          Hỏng {dinhDangSo(item.soLuongHong)}
+                        </span>
+                      ) : null}
+                      {lech ? (
+                        <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--warning)]">
+                          {item.soLuongThucTe === null ? 'Chưa KK' : 'Lệch SL'}
+                        </span>
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 rounded-[var(--radius-6)] bg-[var(--bg-subtle)] p-2.5 text-center">
-                  <div className="min-w-0">
-                    <p className="text-xs text-[var(--text-primary)]">Bàn giao</p>
-                    <p className="mt-0.5 text-sm font-semibold text-[var(--text-primary)] tabular-nums [overflow-wrap:anywhere]">
-                      {dinhDangSo(item.soLuongBanGiao)}
-                    </p>
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs text-[var(--text-primary)]">Thực tế</p>
-                    <p
-                      className={cn(
-                        'mt-0.5 text-sm font-semibold tabular-nums [overflow-wrap:anywhere]',
-                        lech ? 'text-[var(--warning)]' : 'text-[var(--text-primary)]',
-                      )}
-                    >
-                      {item.soLuongThucTe === null ? '—' : dinhDangSo(item.soLuongThucTe)}
-                    </p>
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs text-[var(--text-primary)]">Hỏng</p>
-                    <p
-                      className={cn(
-                        'mt-0.5 text-sm font-semibold tabular-nums [overflow-wrap:anywhere]',
-                        hong ? 'text-[var(--error)]' : 'text-[var(--text-primary)]',
-                      )}
-                    >
-                      {dinhDangSo(item.soLuongHong)}
-                    </p>
-                  </div>
-                </div>
-
-                {item.ghiChu ? (
-                  <p className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] px-3 py-2 text-xs leading-relaxed text-[var(--text-primary)] whitespace-pre-line [overflow-wrap:anywhere]">
-                    {item.ghiChu}
-                  </p>
-                ) : null}
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                  <div className="flex flex-wrap items-center gap-2 min-w-0">
-                    <span
-                      className={cn(
-                        'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium',
-                        ts.className,
-                      )}
-                    >
-                      {ts.label}
+                <div className="flex items-center justify-between gap-2 pt-0.5">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs tabular-nums text-[var(--text-primary)]">
+                    <span className="whitespace-nowrap font-medium">
+                      SL:{' '}
+                      <strong className={cn('font-semibold', lech && 'text-[var(--warning)]')}>
+                        {item.soLuongThucTe === null ? '—' : dinhDangSo(item.soLuongThucTe)}
+                      </strong>
+                      /{dinhDangSo(item.soLuongBanGiao)}
                     </span>
                     {item.nguoiPhuTrach ? (
                       <span
                         title={item.nguoiPhuTrach}
-                        className="truncate text-xs text-[var(--text-primary)]"
+                        className="min-w-0 max-w-[160px] truncate opacity-80"
                       >
                         {item.nguoiPhuTrach}
                       </span>
@@ -588,7 +607,7 @@ function TrangThietBiCnttNoiDung() {
                   </div>
 
                   {coQuyenQuanLy ? (
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex shrink-0 items-center gap-1">
                       <button
                         type="button"
                         onClick={() => moChinhSua(item)}
@@ -601,7 +620,7 @@ function TrangThietBiCnttNoiDung() {
                         type="button"
                         onClick={() => setItemCanXoa(item)}
                         aria-label={`Xóa ${tenNgan}`}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--error-soft)] text-[var(--error)] cursor-pointer"
+                        className="mac-btn-glass-press inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--error-soft)] text-[var(--error)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)]"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -624,6 +643,24 @@ function TrangThietBiCnttNoiDung() {
     ),
     [coQuyenQuanLy, danhSachHienThi, moChinhSua, tongTrang, trangHienTai],
   );
+
+  async function xuLyTaiMauNhapCntt() {
+    if (dangTaiMauNhap) return;
+    setDangTaiMauNhap(true);
+    try {
+      const tenFile = await taiXuongFile(
+        '/thiet-bi-cntt/mau-nhap',
+        'mau-nhap-thiet-bi-cntt-qltsbv.xlsx',
+      );
+      toast.success(`Đã tải xuống ${tenFile}.`);
+    } catch (err) {
+      toast.error(
+        err instanceof ApiClientError ? err.message : 'Không thể tải tệp mẫu Thiết bị CNTT.',
+      );
+    } finally {
+      setDangTaiMauNhap(false);
+    }
+  }
 
   async function xuLyXuatPhieu(dinhDang: 'xlsx' | 'csv') {
     setDangXuat(dinhDang);
@@ -652,7 +689,7 @@ function TrangThietBiCnttNoiDung() {
   }
 
   return (
-    <div className="vung-in-ngang flex flex-col gap-3.5 lg:h-[calc(100dvh-84px)] lg:min-h-[540px]">
+    <div className="vung-in-ngang flex flex-col gap-4 lg:h-[calc(100dvh-84px)] lg:min-h-[540px]">
       {/* Header màn hình — 1 hàng gọn trên mobile, đầy đủ trên desktop */}
       <PageHeader
         title="Thiết bị CNTT"
@@ -667,7 +704,7 @@ function TrangThietBiCnttNoiDung() {
                   variant="outline"
                   size="sm"
                   aria-label="Thao tác"
-                  className="w-10 rounded-full px-0 sm:w-auto sm:px-3.5"
+                  className="w-11 rounded-full px-0 sm:w-auto sm:px-3.5"
                 >
                   <MoreHorizontal className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">Thao tác</span>
@@ -749,17 +786,60 @@ function TrangThietBiCnttNoiDung() {
         }
       />
 
-      {/* 4 KPI Cards — nhấn để lọc nhanh */}
-      <div className="khong-in grid shrink-0 grid-cols-2 gap-3 lg:grid-cols-4">
+      {/* Mobile (< md): 1 dòng tóm tắt gọn thay cho 4 thẻ KPI lớn chiếm màn hình */}
+      <div className="khong-in flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-[var(--text-primary)] md:hidden">
+        <span>
+          <strong className="font-semibold">
+            {thongKe ? dinhDangSo(thongKe.tongDanhMuc) : '—'}
+          </strong>{' '}
+          danh mục
+        </span>
+        <span aria-hidden="true" className="opacity-35">
+          ·
+        </span>
+        <span>
+          SL:{' '}
+          <strong className="font-semibold">
+            {thongKe ? dinhDangSo(thongKe.tongSoLuongThucTe) : '—'}
+          </strong>
+          {thongKe ? `/${dinhDangSo(thongKe.tongSoLuongBanGiao)}` : ''}
+        </span>
+        {(thongKe?.soMucHong ?? 0) > 0 ? (
+          <>
+            <span aria-hidden="true" className="opacity-35">
+              ·
+            </span>
+            <span className="font-semibold text-[var(--error)]">
+              {dinhDangSo(thongKe!.soMucHong)} hỏng
+            </span>
+          </>
+        ) : null}
+        {(thongKe?.soMucChenhLech ?? 0) > 0 ? (
+          <>
+            <span aria-hidden="true" className="opacity-35">
+              ·
+            </span>
+            <span className="font-semibold text-[var(--warning)]">
+              {dinhDangSo(thongKe!.soMucChenhLech)} lệch SL
+            </span>
+          </>
+        ) : null}
+      </div>
+
+      {/* 4 KPI Cards — hiển thị trên Tablet & Desktop, nhấn để lọc nhanh */}
+      <div className="khong-in hidden shrink-0 grid-cols-2 gap-3 md:grid lg:grid-cols-4">
         <button
           type="button"
-          onClick={() => setTinhTrang('')}
+          onClick={() => {
+            setTinhTrang('');
+            setTrang(1);
+          }}
           aria-pressed={tinhTrang === ''}
           aria-label="Hiển thị tất cả danh mục thiết bị"
-          className="apple-store-card flex flex-col justify-between px-4 py-3.5 text-left cursor-pointer"
+          className="apple-store-card flex min-h-[88px] min-w-0 flex-col justify-between overflow-hidden px-4 py-3.5 text-left cursor-pointer"
         >
-          <span className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--text-primary)]">
-            <span>Danh mục</span>
+          <span className="flex min-w-0 items-center justify-between gap-2 text-xs font-medium text-[var(--text-primary)]">
+            <span className="min-w-0 truncate">Danh mục</span>
             {tinhTrang === '' ? (
               <span
                 aria-hidden="true"
@@ -767,20 +847,23 @@ function TrangThietBiCnttNoiDung() {
               />
             ) : null}
           </span>
-          <p className="mt-1.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums">
+          <p className="mt-1.5 truncate text-2xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums">
             {thongKe ? dinhDangSo(thongKe.tongDanhMuc) : '—'}
           </p>
         </button>
 
         <button
           type="button"
-          onClick={() => setTinhTrang(tinhTrang === 'binh_thuong' ? '' : 'binh_thuong')}
+          onClick={() => {
+            setTinhTrang(tinhTrang === 'binh_thuong' ? '' : 'binh_thuong');
+            setTrang(1);
+          }}
           aria-pressed={tinhTrang === 'binh_thuong'}
           aria-label="Lọc mục đủ số lượng và hoạt động tốt"
-          className="apple-store-card flex flex-col justify-between px-4 py-3.5 text-left cursor-pointer"
+          className="apple-store-card flex min-h-[88px] min-w-0 flex-col justify-between overflow-hidden px-4 py-3.5 text-left cursor-pointer"
         >
-          <span className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--text-primary)]">
-            <span>Thực tế / Bàn giao</span>
+          <span className="flex min-w-0 items-center justify-between gap-2 text-xs font-medium text-[var(--text-primary)]">
+            <span className="min-w-0 truncate">Thực tế / Bàn giao</span>
             {tinhTrang === 'binh_thuong' ? (
               <span
                 aria-hidden="true"
@@ -788,10 +871,10 @@ function TrangThietBiCnttNoiDung() {
               />
             ) : null}
           </span>
-          <p className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums">
-            <span>{thongKe ? dinhDangSo(thongKe.tongSoLuongThucTe) : '—'}</span>
+          <p className="mt-1.5 flex min-w-0 items-baseline gap-x-1.5 text-2xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums">
+            <span className="shrink-0">{thongKe ? dinhDangSo(thongKe.tongSoLuongThucTe) : '—'}</span>
             {thongKe ? (
-              <span className="whitespace-nowrap text-sm font-medium text-[var(--text-primary)]">
+              <span className="min-w-0 truncate whitespace-nowrap text-sm font-medium text-[var(--text-primary)]">
                 / {dinhDangSo(thongKe.tongSoLuongBanGiao)}
               </span>
             ) : null}
@@ -800,13 +883,16 @@ function TrangThietBiCnttNoiDung() {
 
         <button
           type="button"
-          onClick={() => setTinhTrang(tinhTrang === 'hong' ? '' : 'hong')}
+          onClick={() => {
+            setTinhTrang(tinhTrang === 'hong' ? '' : 'hong');
+            setTrang(1);
+          }}
           aria-pressed={tinhTrang === 'hong'}
           aria-label="Lọc mục có thiết bị hư hỏng"
-          className="apple-store-card flex flex-col justify-between px-4 py-3.5 text-left cursor-pointer"
+          className="apple-store-card flex min-h-[88px] min-w-0 flex-col justify-between overflow-hidden px-4 py-3.5 text-left cursor-pointer"
         >
-          <span className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--text-primary)]">
-            <span>Hư hỏng</span>
+          <span className="flex min-w-0 items-center justify-between gap-2 text-xs font-medium text-[var(--text-primary)]">
+            <span className="min-w-0 truncate">Hư hỏng</span>
             {tinhTrang === 'hong' ? (
               <span
                 aria-hidden="true"
@@ -814,10 +900,10 @@ function TrangThietBiCnttNoiDung() {
               />
             ) : null}
           </span>
-          <div className="mt-1.5 flex items-baseline gap-2">
+          <div className="mt-1.5 flex min-w-0 items-baseline gap-x-1.5">
             <p
               className={cn(
-                'text-2xl font-semibold tracking-tight tabular-nums',
+                'shrink-0 text-2xl font-semibold tracking-tight tabular-nums',
                 (thongKe?.soMucHong ?? 0) > 0
                   ? 'text-[var(--error)]'
                   : 'text-[var(--text-primary)]',
@@ -826,7 +912,7 @@ function TrangThietBiCnttNoiDung() {
               {thongKe ? dinhDangSo(thongKe.soMucHong) : '—'}
             </p>
             {thongKe && thongKe.tongSoLuongHong !== thongKe.soMucHong ? (
-              <span className="text-xs text-[var(--text-primary)] tabular-nums">
+              <span className="min-w-0 truncate text-xs text-[var(--text-primary)] tabular-nums">
                 ({dinhDangSo(thongKe.tongSoLuongHong)} cái)
               </span>
             ) : null}
@@ -835,13 +921,16 @@ function TrangThietBiCnttNoiDung() {
 
         <button
           type="button"
-          onClick={() => setTinhTrang(tinhTrang === 'chenh_lech' ? '' : 'chenh_lech')}
+          onClick={() => {
+            setTinhTrang(tinhTrang === 'chenh_lech' ? '' : 'chenh_lech');
+            setTrang(1);
+          }}
           aria-pressed={tinhTrang === 'chenh_lech'}
           aria-label="Lọc mục lệch số lượng hoặc chưa kiểm kê"
-          className="apple-store-card flex flex-col justify-between px-4 py-3.5 text-left cursor-pointer"
+          className="apple-store-card flex min-h-[88px] min-w-0 flex-col justify-between overflow-hidden px-4 py-3.5 text-left cursor-pointer"
         >
-          <span className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--text-primary)]">
-            <span>Lệch SL / chưa KK</span>
+          <span className="flex min-w-0 items-center justify-between gap-2 text-xs font-medium text-[var(--text-primary)]">
+            <span className="min-w-0 truncate">Lệch SL / chưa KK</span>
             {tinhTrang === 'chenh_lech' ? (
               <span
                 aria-hidden="true"
@@ -851,7 +940,7 @@ function TrangThietBiCnttNoiDung() {
           </span>
           <p
             className={cn(
-              'mt-1.5 text-2xl font-semibold tracking-tight tabular-nums',
+              'mt-1.5 truncate text-2xl font-semibold tracking-tight tabular-nums',
               (thongKe?.soMucChenhLech ?? 0) > 0
                 ? 'text-[var(--warning)]'
                 : 'text-[var(--text-primary)]',
@@ -862,9 +951,9 @@ function TrangThietBiCnttNoiDung() {
         </button>
       </div>
 
-      {/* Thanh tìm kiếm & bộ lọc — 1 hàng gọn trên mobile */}
-      <div className="khong-in mac-table-toolbar shrink-0">
-        <div className="flex items-center gap-2 sm:flex-wrap sm:justify-between">
+      {/* Thanh công cụ tìm kiếm & 2 bộ lọc thực tế (tình trạng đã bấm trực tiếp trên 4 thẻ KPI) */}
+      <TableToolbar
+        search={
           <MacSearchInput
             value={timKiemInput}
             onValueChange={setTimKiemInput}
@@ -876,46 +965,68 @@ function TrangThietBiCnttNoiDung() {
             placeholder="Tìm thiết bị, model, hãng..."
             aria-label="Tìm kiếm thiết bị Phòng CNTT"
           />
-
-          {/* Mobile: gom 3 bộ lọc vào 1 nút Popover gọn */}
-          <div className="shrink-0 sm:hidden">
-            <Popover open={moLocMobile} onOpenChange={setMoLocMobile}>
-              <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  variant={moLocMobile || soBoLocMobile > 0 ? 'secondary' : 'outline'}
-                  size="sm"
-                  aria-label={soBoLocMobile > 0 ? `Bộ lọc (${soBoLocMobile} đang bật)` : 'Bộ lọc'}
-                  className={cn(soBoLocMobile > 0 ? 'px-3' : 'w-10 px-0')}
-                >
-                  <Filter filled={moLocMobile || soBoLocMobile > 0} className="h-4 w-4" aria-hidden="true" />
-                  {soBoLocMobile > 0 ? (
-                    <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--primary)] px-1 font-mono text-xs font-semibold leading-none text-[var(--text-on-primary)] tabular-nums">
-                      {soBoLocMobile}
-                    </span>
-                  ) : null}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent
+        }
+        filter={
+          <>
+            <div className="hidden sm:contents">
+              <MacSelect
+                size="sm"
                 align="end"
-                collisionPadding={16}
-                className="z-[75] w-[min(340px,calc(100vw-24px))] space-y-3 p-4"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[13.5px] font-semibold text-[var(--text-primary)]">
-                    Bộ lọc
-                  </span>
-                  {dangCoBoLoc ? (
-                    <button
-                      type="button"
-                      onClick={datLaiBoLoc}
-                      className="text-xs font-medium text-[var(--primary)] cursor-pointer"
-                    >
-                      Đặt lại
-                    </button>
-                  ) : null}
-                </div>
-                <div className="space-y-2.5">
+                active={Boolean(nhomThietBi)}
+                value={nhomThietBi}
+                onChange={(val) => {
+                  setNhomThietBi(val);
+                  setTrang(1);
+                }}
+                options={nhomOptions}
+                ariaLabel="Lọc theo nhóm thiết bị"
+                className="sm:w-auto sm:max-w-[210px]"
+              />
+              <MacSelect
+                size="sm"
+                align="end"
+                active={Boolean(tanSuatSuDung)}
+                value={tanSuatSuDung}
+                onChange={(val) => {
+                  setTanSuatSuDung(val);
+                  setTrang(1);
+                }}
+                options={TAN_SUAT_FILTER_OPTIONS}
+                ariaLabel="Lọc theo tần suất sử dụng"
+                className="sm:w-auto"
+              />
+              {soBoLocDangBat > 0 ? (
+                <TableClearFilterButton onClick={datLaiChiBoLoc} />
+              ) : null}
+            </div>
+            <TableFilterButton
+              triggerClassName="sm:hidden"
+              open={moLocMobile}
+              onOpenChange={setMoLocMobile}
+              activeCount={soBoLocDangBat}
+              onReset={datLaiChiBoLoc}
+            >
+              <div className="space-y-3">
+                <TableFilterField label="Tình trạng">
+                  <MacSelect
+                    size="md"
+                    searchable={false}
+                    value={tinhTrang}
+                    onChange={(val) => {
+                      setTinhTrang(val as '' | 'binh_thuong' | 'hong' | 'chenh_lech');
+                      setTrang(1);
+                    }}
+                    options={[
+                      { value: '', label: 'Tất cả tình trạng' },
+                      { value: 'binh_thuong', label: 'Hoạt động tốt' },
+                      { value: 'hong', label: 'Có hư hỏng' },
+                      { value: 'chenh_lech', label: 'Lệch SL / chưa KK' },
+                    ]}
+                    ariaLabel="Lọc theo tình trạng"
+                    className="w-full"
+                  />
+                </TableFilterField>
+                <TableFilterField label="Nhóm thiết bị">
                   <MacSelect
                     size="md"
                     value={nhomThietBi}
@@ -927,6 +1038,8 @@ function TrangThietBiCnttNoiDung() {
                     ariaLabel="Lọc theo nhóm thiết bị"
                     className="w-full"
                   />
+                </TableFilterField>
+                <TableFilterField label="Tần suất sử dụng">
                   <MacSelect
                     size="md"
                     value={tanSuatSuDung}
@@ -938,70 +1051,14 @@ function TrangThietBiCnttNoiDung() {
                     ariaLabel="Lọc theo tần suất sử dụng"
                     className="w-full"
                   />
-                  <MacSelect
-                    size="md"
-                    value={tinhTrang}
-                    onChange={(val) => {
-                      setTinhTrang(val);
-                      setTrang(1);
-                    }}
-                    options={TINH_TRANG_OPTIONS}
-                    ariaLabel="Lọc theo tình trạng thiết bị"
-                    className="w-full"
-                  />
-                </div>
-              </PopoverContent>
-            </Popover>
-          </div>
-
-          <div className="hidden sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
-            <MacSelect
-              size="sm"
-              value={nhomThietBi}
-              onChange={(val) => {
-                setNhomThietBi(val);
-                setTrang(1);
-              }}
-              options={nhomOptions}
-              ariaLabel="Lọc theo nhóm thiết bị"
-              className="w-full sm:w-auto sm:max-w-[220px]"
-            />
-            <MacSelect
-              size="sm"
-              value={tanSuatSuDung}
-              onChange={(val) => {
-                setTanSuatSuDung(val);
-                setTrang(1);
-              }}
-              options={TAN_SUAT_FILTER_OPTIONS}
-              ariaLabel="Lọc theo tần suất sử dụng"
-              className="w-full sm:w-auto"
-            />
-            <MacSelect
-              size="sm"
-              value={tinhTrang}
-              onChange={(val) => {
-                setTinhTrang(val);
-                setTrang(1);
-              }}
-              options={TINH_TRANG_OPTIONS}
-              ariaLabel="Lọc theo tình trạng thiết bị"
-              className="w-full sm:w-auto"
-            />
-            {dangCoBoLoc ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={datLaiBoLoc}
-                className="rounded-full text-[var(--text-primary)]"
-              >
-                Đặt lại
-              </Button>
-            ) : null}
-          </div>
-        </div>
-      </div>
+                </TableFilterField>
+              </div>
+            </TableFilterButton>
+          </>
+        }
+        chips={chipBoLoc}
+        onResetFilters={datLaiChiBoLoc}
+      />
 
       {/* Trạng thái tải / lỗi / trống */}
       {isLoading ? (
@@ -1052,9 +1109,7 @@ function TrangThietBiCnttNoiDung() {
           }
           hanhDong={
             dangCoBoLoc ? (
-              <Button type="button" variant="outline" size="sm" onClick={datLaiBoLoc}>
-                Đặt lại bộ lọc
-              </Button>
+              <TableClearFilterButton onClick={datLaiBoLoc} />
             ) : coQuyenQuanLy ? (
               <Button type="button" size="sm" onClick={moThemMoi}>
                 <Plus className="h-3.5 w-3.5" />
@@ -1114,16 +1169,18 @@ function TrangThietBiCnttNoiDung() {
                 <tbody>
                   {danhSach.map((item, idx) => (
                     <tr key={item.id}>
-                      <td style={{ textAlign: 'center' }}>{idx + 1}</td>
+                      <td style={{ textAlign: 'center' }}>{dinhDangSo(idx + 1)}</td>
                       <td style={{ whiteSpace: 'pre-line' }}>{item.tenThietBi}</td>
                       <td>{item.model ?? ''}</td>
                       <td>{item.serialNumber ?? ''}</td>
                       <td>{item.hangSanXuat ?? ''}</td>
                       <td>{item.xuatXu ?? ''}</td>
                       <td style={{ textAlign: 'center' }}>{item.namSanXuat ?? ''}</td>
-                      <td style={{ textAlign: 'center' }}>{item.soLuongBanGiao}</td>
-                      <td style={{ textAlign: 'center' }}>{item.soLuongThucTe ?? ''}</td>
-                      <td style={{ textAlign: 'center' }}>{item.soLuongHong}</td>
+                      <td style={{ textAlign: 'center' }}>{dinhDangSo(item.soLuongBanGiao)}</td>
+                      <td style={{ textAlign: 'center' }}>
+                        {item.soLuongThucTe !== null ? dinhDangSo(item.soLuongThucTe) : ''}
+                      </td>
+                      <td style={{ textAlign: 'center' }}>{dinhDangSo(item.soLuongHong)}</td>
                       <td>
                         {item.tanSuatSuDung ? NHAN_TAN_SUAT_SU_DUNG[item.tanSuatSuDung] : ''}
                       </td>
@@ -1175,7 +1232,7 @@ function TrangThietBiCnttNoiDung() {
 
       {/* Dialog Xuất phiếu báo cáo định kỳ */}
       <Dialog open={moDialogXuat} onOpenChange={setMoDialogXuat}>
-        <DialogContent className="relative flex max-w-[420px] flex-col overflow-hidden p-0">
+        <DialogContent khongTruotPhai className="relative flex max-w-[420px] flex-col overflow-hidden p-0">
           <DialogScrollEdge viTri="top" />
           <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
             <DialogTitle>Xuất phiếu báo cáo</DialogTitle>
@@ -1258,7 +1315,7 @@ function TrangThietBiCnttNoiDung() {
           setMoDialogNhap(nextOpen);
         }}
       >
-        <DialogContent className="relative flex max-w-[480px] flex-col overflow-hidden p-0">
+        <DialogContent khongTruotPhai className="relative flex max-w-[480px] flex-col overflow-hidden p-0">
           <DialogScrollEdge viTri="top" />
           <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
             <DialogTitle>Nhập thiết bị CNTT</DialogTitle>
@@ -1272,6 +1329,7 @@ function TrangThietBiCnttNoiDung() {
               <input
                 ref={fileInputRef}
                 type="file"
+                tabIndex={-1}
                 accept=".xlsx,.csv"
                 aria-label="Chọn tệp Excel hoặc CSV để nhập"
                 className="sr-only"
@@ -1293,30 +1351,47 @@ function TrangThietBiCnttNoiDung() {
                       {tepNhap.name}
                     </p>
                     <p className="text-xs text-[var(--text-primary)] tabular-nums">
-                      {(tepNhap.size / 1024).toFixed(1)} KB
+                      {new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(
+                        tepNhap.size / 1024,
+                      )}{' '}
+                      KB
                     </p>
                   </>
                 ) : (
                   <p className="text-sm font-medium text-[var(--text-primary)]">
-                    Chọn tệp .xlsx hoặc .csv
+                    Chọn tệp .xlsx hoặc .csv (≤ 5MB)
                   </p>
                 )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="mt-1 rounded-full font-semibold"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  {tepNhap ? 'Đổi tệp khác' : 'Chọn tệp từ máy'}
-                </Button>
+                <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="rounded-full font-semibold"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    {tepNhap ? 'Đổi tệp khác' : 'Chọn tệp từ máy'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    dangTai={dangTaiMauNhap}
+                    className="rounded-full font-semibold"
+                    onClick={() => {
+                      void xuLyTaiMauNhapCntt();
+                    }}
+                  >
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                    Tải file mẫu (.xlsx)
+                  </Button>
+                </div>
               </div>
 
-              <label className="flex items-start gap-2.5 text-xs text-[var(--text-primary)] cursor-pointer select-none">
+              <label className="flex min-h-11 items-center gap-2.5 text-xs text-[var(--text-primary)] cursor-pointer select-none">
                 <Checkbox
                   checked={ghiDeTrungTen}
                   onCheckedChange={(checked) => setGhiDeTrungTen(checked === true)}
-                  className="mt-0.5"
                 />
                 <span>Ghi đè nếu trùng tên thiết bị</span>
               </label>

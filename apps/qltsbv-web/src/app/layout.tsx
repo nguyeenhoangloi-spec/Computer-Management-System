@@ -27,12 +27,17 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'Phòng CNTT — Quản lý Tài sản Bệnh viện',
+  title: 'Quản lý Tài sản Bệnh viện',
   description:
     'Hệ thống Quản lý Tài sản và Hạ tầng CNTT Bệnh viện — Quản trị tập trung thiết bị, cấu hình và vòng đời tài sản.',
+  icons: {
+    icon: [{ url: '/brand/logo-bvdnc.png', type: 'image/png', sizes: '180x180' }],
+    shortcut: '/brand/logo-bvdnc.png',
+    apple: [{ url: '/brand/logo-bvdnc.png', type: 'image/png', sizes: '180x180' }],
+  },
 };
 
-const UI_LEVEL_INIT_SCRIPT = `(function(){try{var v=localStorage.getItem('qltsbv-ui-level-v1');if(v!=='0'&&v!=='1'&&v!=='2'){if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){v='0';}else if(window.matchMedia&&window.matchMedia('(prefers-reduced-transparency: reduce)').matches){v='1';}else{v='2';}}document.documentElement.dataset.uiLevel=v;}catch(e){}})();`;
+const UI_LEVEL_INIT_SCRIPT = `(function(){try{var v=localStorage.getItem('qltsbv-ui-level-v1');if(v!=='0'&&v!=='1'&&v!=='2'){if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){v='0';}else if(window.matchMedia&&window.matchMedia('(prefers-reduced-transparency: reduce)').matches){v='1';}else{v='2';}}document.documentElement.dataset.uiLevel=v;document.documentElement.dataset.uiPanelMode=localStorage.getItem('qltsbv-right-sheet-v1')==='1'?'right':'center';}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

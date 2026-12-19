@@ -5,23 +5,35 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 export function chuanHoaChuoiQuery(
   val: unknown,
   tenThamSo = 'query',
+  doDaiToiDa = 200,
 ): string | undefined {
   if (val === undefined || val === null) return undefined;
+
+  let rawStr: string | undefined;
   if (typeof val === 'string') {
-    const cleaned = (val.includes('\u0000') ? val.split('\u0000').join('') : val).trim();
-    return cleaned.length > 0 ? cleaned : undefined;
-  }
-  if (Array.isArray(val)) {
+    rawStr = val;
+  } else if (Array.isArray(val)) {
     const last = val[val.length - 1];
     if (typeof last === 'string') {
-      const cleaned = (last.includes('\u0000') ? last.split('\u0000').join('') : last).trim();
-      return cleaned.length > 0 ? cleaned : undefined;
+      rawStr = last;
     }
   }
-  throw new BadRequestException({
-    maLoi: 'DU_LIEU_KHONG_HOP_LE',
-    thongDiep: `Tham số "${tenThamSo}" không đúng kiểu chuỗi ký tự.`,
-  });
+
+  if (rawStr === undefined) {
+    throw new BadRequestException({
+      maLoi: 'DU_LIEU_KHONG_HOP_LE',
+      thongDiep: `Tham số "${tenThamSo}" không đúng kiểu chuỗi ký tự.`,
+    });
+  }
+
+  const cleaned = (rawStr.includes('\u0000') ? rawStr.split('\u0000').join('') : rawStr).trim();
+  if (cleaned.length > doDaiToiDa) {
+    throw new BadRequestException({
+      maLoi: 'DU_LIEU_KHONG_HOP_LE',
+      thongDiep: `Tham số "${tenThamSo}" vượt quá độ dài tối đa (${doDaiToiDa} ký tự).`,
+    });
+  }
+  return cleaned.length > 0 ? cleaned : undefined;
 }
 
 export function chuanHoaPhanTrang(

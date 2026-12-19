@@ -73,9 +73,7 @@ function useGpuErrorDisclosure({
   const prevOpenRef = React.useRef<boolean>(dangMo);
   const lastHeightRef = React.useRef<number>(0);
 
-  useIsomorphicLayoutEffect(() => {
-    registerSmoothCardAncestor(slotRef.current);
-  }, []);
+  useIsomorphicLayoutEffect(() => registerSmoothCardAncestor(slotRef.current), []);
 
   useIsomorphicLayoutEffect(() => {
     const slotEl = slotRef.current;
@@ -305,7 +303,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       <textarea
         ref={ref}
         className={cn(
-          'flex w-full resize-none rounded-[var(--radius-field)] border-[1.5px] border-transparent bg-[var(--bg-control)] px-4 py-3 text-[14.5px] leading-relaxed text-[var(--text-primary)] shadow-[var(--shadow-control)] placeholder:text-[var(--text-primary)] placeholder:opacity-65 transition-[box-shadow,background-color,border-color] duration-[var(--duration-normal)] ease-[var(--ease-apple)] hover:bg-[var(--bg-control-hover)] focus-visible:bg-[var(--bg-control-focus)] focus-visible:outline-2 focus-visible:outline-transparent focus-visible:shadow-[var(--shadow-focus-field)] disabled:cursor-not-allowed disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:hover:bg-[var(--bg-control-disabled)] disabled:opacity-70 read-only:cursor-default read-only:border-dashed read-only:border-[var(--border-control-disabled)] read-only:bg-[var(--bg-control-disabled)] read-only:hover:bg-[var(--bg-control-disabled)] read-only:opacity-80 aria-[invalid=true]:shadow-[var(--shadow-error-field)]',
+          'flex w-full resize-none rounded-[var(--radius-field)] border-2 border-transparent bg-[var(--bg-control)] px-4 py-3 text-[14.5px] leading-relaxed text-[var(--text-primary)] shadow-[var(--shadow-control)] placeholder:text-[var(--text-primary)] placeholder:opacity-65 transition-[background-color,border-color] duration-[var(--duration-normal)] ease-[var(--ease-apple)] hover:bg-[var(--bg-control-hover)] focus-visible:bg-[var(--bg-control-focus)] focus-visible:outline-none focus-visible:border-[var(--primary)] disabled:cursor-not-allowed disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:hover:bg-[var(--bg-control-disabled)] disabled:opacity-70 read-only:cursor-default read-only:border-dashed read-only:border-[var(--border-control-disabled)] read-only:bg-[var(--bg-control-disabled)] read-only:hover:bg-[var(--bg-control-disabled)] read-only:opacity-80 aria-[invalid=true]:border-[var(--error)] aria-[invalid=true]:focus-visible:border-[var(--error)]',
           className,
         )}
         {...props}

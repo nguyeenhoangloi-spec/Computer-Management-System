@@ -5,10 +5,23 @@ import {
   layThuTuTangChuan,
 } from '@/components/so-do/bo-cuc-khong-gian-3d';
 import type { MacSelectOption } from '@/components/ui/mac-select';
-import { boGhiChuNgoac, dinhDangSo } from '@/lib/format';
+import { boGhiChuNgoac } from '@/lib/format';
 
 export const TIEN_TO_NHOM_KHOA = 'nhom:';
 export const UUID_KHONG_KHOP = '00000000-0000-0000-0000-000000000000';
+
+/**
+ * Các đơn vị dùng chung một `khoaPhongId` nhưng có máy tính bố trí thực tế ở tầng khác
+ * ngoài tầng chính của đơn vị:
+ * - PCNTT: văn phòng Tầng 2 + hệ thống Kiosk & Mini PC ở Tầng 1.
+ * - QTM: khu chuyên môn Tầng 7 + Quầy tiếp nhận Thẩm mỹ ở Tầng 1.
+ * - PTCKT: văn phòng & quầy thu Tầng 2 + Quầy thu Trực đêm ở Tầng 1.
+ */
+export const TANG_PHU_DON_VI_LIEN_TANG: Readonly<Record<string, readonly number[]>> = {
+  PCNTT: [1],
+  QTM: [1],
+  PTCKT: [1],
+};
 
 export interface NhomKhoaNhieuTang {
   maNhom: string;
@@ -97,6 +110,45 @@ export function layThuTuTangDonVi(
   return layThuTuTangChuan(kp.maKhoaPhong, macDinh);
 }
 
+/** Danh sách đầy đủ các tầng (tầng chính + tầng phụ nếu là đơn vị liên tầng) có đặt máy của một đơn vị */
+export function layCacThuTuTangCuaDonVi(
+  kp: Pick<KhoaPhongNode, 'maKhoaPhong' | 'tenTang'>,
+): number[] {
+  const tangChinh = layThuTuTangDonVi(kp);
+  const tangPhu = TANG_PHU_DON_VI_LIEN_TANG[kp.maKhoaPhong];
+  if (!tangPhu || tangPhu.length === 0) return [tangChinh];
+  const tap = new Set<number>([tangChinh, ...tangPhu]);
+  return Array.from(tap).sort((a, b) => a - b);
+}
+
+/**
+ * Xác định tầng đặt máy thực tế của một máy tính (dùng chung cho hiển thị nhãn `| T1`
+ * và lọc chính xác theo tầng đối với các đơn vị liên tầng trong cùng một `khoaPhongId`).
+ */
+export function layThuTuTangThucTeMay(
+  item: { tenMay: string; tenPhong?: string | null; hostname: string },
+  kp: Pick<KhoaPhongNode, 'maKhoaPhong' | 'tenTang'> | undefined,
+): number | null {
+  if (!kp) return null;
+  const info = `${item.tenMay} ${item.tenPhong ?? ''} ${item.hostname}`.toLowerCase();
+  if (kp.maKhoaPhong === 'PTCKT' && (info.includes('trực đêm') || info.includes('dem'))) {
+    return 1;
+  }
+  if (
+    kp.maKhoaPhong === 'PCNTT' &&
+    (info.includes('bốc số') ||
+      info.includes('thông tin') ||
+      info.includes('kiosk') ||
+      info.includes('mini'))
+  ) {
+    return 1;
+  }
+  if (kp.maKhoaPhong === 'QTM' && (info.includes('tầng 1') || info.includes('tiếp nhận'))) {
+    return 1;
+  }
+  return layThuTuTangDonVi(kp);
+}
+
 export function dinhDangNhanTangNgan(thuTu: number): string {
   if (thuTu === THU_TU_KHU_NGOAI) return 'Ngoài';
   if (thuTu === 0) return 'Hầm';
@@ -130,16 +182,9 @@ export function taoTuyChonLocKhoa(
       maDaGopTrongNhom.add(ma);
     }
 
-    const tangSet = Array.from(new Set(thanhPhan.map((k) => layThuTuTangDonVi(k)))).sort(
-      (a, b) => a - b,
-    );
-    const nhanTang = tangSet.map(dinhDangNhanTangNgan).join(', ');
-    const tongMay = thanhPhan.reduce((acc, k) => acc + k.tongMayTinh, 0);
-
     options.push({
       value: taoGiaTriNhomKhoa(nhom.maNhom),
       label: nhom.tenKhoa,
-      meta: `${nhanTang} | ${dinhDangSo(tongMay)}`,
       dividerBefore: !coNhomNhieuTang,
     });
     coNhomNhieuTang = true;
@@ -148,17 +193,9 @@ export function taoTuyChonLocKhoa(
   let daThemVachDonViLe = false;
   for (const k of khoaPhongList) {
     if (maDaGopTrongNhom.has(k.maKhoaPhong)) continue;
-    const thuTu = layThuTuTangDonVi(k);
-    const nhanTang =
-      k.maKhoaPhong === 'PCNTT'
-        ? 'T1, T2'
-        : k.maKhoaPhong === 'QTM'
-          ? 'T1, T7'
-          : dinhDangNhanTangNgan(thuTu);
     options.push({
       value: k.id,
       label: boGhiChuNgoac(k.tenKhoaPhong),
-      meta: `${nhanTang} | ${dinhDangSo(k.tongMayTinh)}`,
       dividerBefore: !daThemVachDonViLe,
     });
     daThemVachDonViLe = true;
@@ -168,18 +205,16 @@ export function taoTuyChonLocKhoa(
 }
 
 export function taoTuyChonLocTang(khoaPhongList: KhoaPhongNode[]): MacSelectOption[] {
-  const map = new Map<number, number>();
+  const tangSet = new Set<number>();
   for (const k of khoaPhongList) {
-    const thuTu = layThuTuTangDonVi(k);
-    map.set(thuTu, (map.get(thuTu) ?? 0) + k.tongMayTinh);
+    tangSet.add(layThuTuTangDonVi(k));
   }
-  const sorted = Array.from(map.entries()).sort(([a], [b]) => a - b);
+  const sorted = Array.from(tangSet).sort((a, b) => a - b);
   return [
     { value: '', label: 'Tất cả tầng' },
-    ...sorted.map(([thuTu, tongMay]) => ({
+    ...sorted.map((thuTu) => ({
       value: String(thuTu),
       label: dinhDangTenTangDayDu(thuTu),
-      meta: dinhDangSo(tongMay),
     })),
   ];
 }
@@ -200,6 +235,10 @@ export interface KetQuaLocKhoaVaTang {
   cacTangCuaKhoa: PhanBoTangTheoKhoa[];
   tenKhoaHienThi: string | null;
   tenTangHienThi: string | null;
+  /** Thứ tự tầng đang lọc (null nếu chọn "Tất cả tầng") */
+  tangThuTu: number | null;
+  /** true khi kết quả chứa đơn vị liên tầng cùng `khoaPhongId`, cần lọc tiếp theo tầng thực tế của từng máy */
+  canLocTangTheoMay: boolean;
 }
 
 export function giaiMaLocKhoaVaTang(
@@ -227,13 +266,14 @@ export function giaiMaLocKhoaVaTang(
     }
   }
 
-  // Gom nhóm tầng của khoa đang chọn (trước khi cắt theo bộ lọc tầng) để hiển thị chip chuyển nhanh
+  // Gom nhóm tất cả các tầng (kể cả tầng phụ của đơn vị liên tầng) để dựng dải chọn nhanh tầng
   const tangMap = new Map<number, KhoaPhongNode[]>();
   for (const dv of donViThuocKhoa) {
-    const t = layThuTuTangDonVi(dv);
-    const list = tangMap.get(t) ?? [];
-    list.push(dv);
-    tangMap.set(t, list);
+    for (const t of layCacThuTuTangCuaDonVi(dv)) {
+      const list = tangMap.get(t) ?? [];
+      if (!list.includes(dv)) list.push(dv);
+      tangMap.set(t, list);
+    }
   }
   const cacTangCuaKhoa: PhanBoTangTheoKhoa[] = Array.from(tangMap.entries())
     .sort(([a], [b]) => a - b)
@@ -253,6 +293,8 @@ export function giaiMaLocKhoaVaTang(
       cacTangCuaKhoa,
       tenKhoaHienThi,
       tenTangHienThi,
+      tangThuTu: null,
+      canLocTangTheoMay: false,
     };
   }
 
@@ -265,13 +307,19 @@ export function giaiMaLocKhoaVaTang(
       cacTangCuaKhoa,
       tenKhoaHienThi,
       tenTangHienThi,
+      tangThuTu: tangNum,
+      canLocTangTheoMay: false,
     };
   }
 
   let tapKetQua = chonKhoa ? donViThuocKhoa : khoaPhongList;
   if (tangNum !== null) {
-    tapKetQua = tapKetQua.filter((k) => layThuTuTangDonVi(k) === tangNum);
+    tapKetQua = tapKetQua.filter((k) => layCacThuTuTangCuaDonVi(k).includes(tangNum));
   }
+
+  const canLocTangTheoMay =
+    tangNum !== null &&
+    tapKetQua.some((k) => Boolean(TANG_PHU_DON_VI_LIEN_TANG[k.maKhoaPhong]?.length));
 
   return {
     khoaPhongIds: tapKetQua.map((k) => k.id),
@@ -280,5 +328,7 @@ export function giaiMaLocKhoaVaTang(
     cacTangCuaKhoa,
     tenKhoaHienThi,
     tenTangHienThi,
+    tangThuTu: tangNum,
+    canLocTangTheoMay,
   };
 }

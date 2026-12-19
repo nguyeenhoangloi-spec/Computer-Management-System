@@ -7,7 +7,7 @@ import {
   type CauHinhHeThongItem,
 } from '@qltsbv/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState, type ComponentType } from 'react';
+import { useRef, useState, type ComponentType, type CSSProperties } from 'react';
 import { toast } from 'sonner';
 import {
   Bell,
@@ -193,7 +193,17 @@ function CauHinhHeThongNoiDung() {
       <PageHeader title="Cấu hình" />
 
       {query.isLoading ? (
-        <Skeleton className="h-64 w-full" />
+        <div className="space-y-3">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div key={idx} className="mac-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1.5">
+                <Skeleton className="h-4 w-44" />
+                <Skeleton className="h-3.5 w-64 max-w-full" />
+              </div>
+              <Skeleton className="h-11 w-full rounded-[var(--radius-field)] sm:w-44 md:h-9" />
+            </div>
+          ))}
+        </div>
       ) : query.isError ? (
         <ErrorState
           thongDiep="Không thể tải cấu hình hệ thống."
@@ -207,7 +217,7 @@ function CauHinhHeThongNoiDung() {
         />
       ) : (
         <div className="space-y-3">
-          {danhSach.map((item) => {
+          {danhSach.map((item, idx) => {
             const val = nhapGiaTri[item.khoaCauHinh] ?? item.giaTri;
             const daThayDoi = val.trim() !== item.giaTri.trim();
             const laMatKhau =
@@ -263,7 +273,8 @@ function CauHinhHeThongNoiDung() {
             return (
               <div
                 key={item.id}
-                className="mac-card relative overflow-hidden flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
+                style={{ '--stagger-i': idx } as CSSProperties}
+                className="mac-card mac-stagger-item relative overflow-hidden flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
               >
                 <IconChimNen
                   tone={laChoCapNhat ? 'amber' : 'emerald'}
@@ -309,13 +320,13 @@ function CauHinhHeThongNoiDung() {
                             setNhapGiaTri((prev) => ({ ...prev, [item.khoaCauHinh]: e.target.value }));
                           }}
                           onBlur={kiemTraKhiRoi}
-                          placeholder="Nhập ít nhất 6 ký tự"
+                          placeholder="Từ 6 ký tự"
                         />
                         <button
                           type="button"
                           onClick={() => setHienMatKhauMacDinh((v) => !v)}
                           aria-label={hienMatKhauMacDinh ? 'Ẩn mật khẩu mặc định' : 'Hiện mật khẩu mặc định'}
-                          className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-primary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
+                          className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-primary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
                         >
                           {hienMatKhauMacDinh ? (
                             <EyeOff className="h-4 w-4" />
@@ -372,7 +383,7 @@ function CauHinhHeThongNoiDung() {
                         aria-describedby={loiTruong ? loiId : undefined}
                         kieuNhap={laSoNguyenDuong ? 'so-nguyen-duong' : undefined}
                         maxLength={cauHinhSo?.maxLength}
-                        placeholder={laSoNguyenDuong ? 'Từ 1 trở lên' : undefined}
+                        placeholder={laSoNguyenDuong ? 'Số ≥ 1' : undefined}
                         className="w-full sm:w-36 font-mono placeholder:font-sans"
                         value={val}
                         onChange={(e) => {

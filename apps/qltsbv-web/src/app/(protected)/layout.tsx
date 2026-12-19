@@ -29,6 +29,7 @@ function TheoDoiLichSuDieuHuong() {
 
 export default function ProtectedLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname() ?? '';
   const { nguoiDung, isLoading, isError, error, refetch } = useNguoiDungHienTai();
 
   const isUnauthorized = error instanceof ApiClientError && error.status === 401;
@@ -40,6 +41,14 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
   }, [isUnauthorized, router]);
 
   if (isLoading || isUnauthorized) {
+    const laTrangKpi =
+      pathname === '/' || pathname.startsWith('/tong-quan') || pathname.startsWith('/thiet-bi-cntt');
+    const laTrangCaiDat =
+      pathname.startsWith('/ho-so') ||
+      pathname.startsWith('/quan-tri/cau-hinh') ||
+      pathname.startsWith('/quan-tri/vai-tro') ||
+      pathname.startsWith('/nhom-tai-san');
+
     return (
       <div className="mac-shell-frame flex min-h-svh w-full max-w-full flex-col lg:h-dvh lg:overflow-hidden">
         {/* Khớp kích thước Top Bar full-width (h-12) */}
@@ -49,15 +58,13 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
         >
           <div className="mac-skeleton-delayed flex items-center">
             <div className="flex items-center gap-1.5 lg:w-[230px]">
+              <Skeleton className="h-8 w-8 rounded-full" />
               <Skeleton className="h-7 w-7 rounded-full" />
-              <Skeleton className="hidden h-7 w-7 rounded-full lg:block" />
             </div>
-            <Skeleton className="ml-2 h-4 w-36 rounded-full lg:ml-0" />
+            <Skeleton className="ml-2 h-4 w-32 rounded-full lg:ml-0" />
           </div>
-          <div className="mac-skeleton-delayed flex items-center gap-1.5">
-            <Skeleton className="hidden h-7 w-16 rounded-full md:block" />
-            <Skeleton className="h-7 w-7 rounded-full" />
-            <Skeleton className="h-7 w-7 rounded-full" />
+          <div className="mac-skeleton-delayed flex items-center gap-1">
+            <Skeleton className="h-8 w-8 rounded-full" />
           </div>
         </div>
         <div className="flex min-h-0 min-w-0 flex-1">
@@ -70,16 +77,47 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
             </div>
           </aside>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:pb-2 lg:pr-2">
-            <main className="min-w-0 flex-1 bg-[var(--bg-canvas)] px-3.5 pb-8 pt-3 sm:px-4 sm:pt-3.5 lg:h-full lg:overflow-hidden lg:[scrollbar-gutter:stable] lg:rounded-[var(--radius-8)] lg:px-6 lg:pb-3 lg:pt-4">
+            <main className="min-w-0 flex-1 bg-[var(--bg-canvas)] pl-[max(0.875rem,env(safe-area-inset-left))] pr-[max(0.875rem,env(safe-area-inset-right))] pb-[max(2rem,env(safe-area-inset-bottom))] pt-2.5 sm:px-4 sm:pt-3.5 lg:h-full lg:overflow-hidden lg:[scrollbar-gutter:stable] lg:rounded-[var(--radius-8)] lg:px-6 lg:pb-3 lg:pt-4">
               <div className="mac-skeleton-delayed space-y-4">
-                <Skeleton className="h-8 w-52 rounded-[var(--radius-6)]" />
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                  <Skeleton className="h-24 rounded-[var(--radius-12)]" />
-                  <Skeleton className="h-24 rounded-[var(--radius-12)]" />
-                  <Skeleton className="h-24 rounded-[var(--radius-12)]" />
-                  <Skeleton className="h-24 rounded-[var(--radius-12)]" />
+                <div className="flex min-h-9 items-center justify-between gap-2">
+                  <Skeleton className="h-7 w-40 rounded-[var(--radius-6)]" />
+                  <Skeleton className="h-9 w-24 rounded-full" />
                 </div>
-                <Skeleton className="h-[460px] w-full rounded-[var(--radius-12)]" />
+                {laTrangKpi ? (
+                  <>
+                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                      <Skeleton className="h-24 rounded-[var(--radius-12)]" />
+                      <Skeleton className="h-24 rounded-[var(--radius-12)]" />
+                      <Skeleton className="h-24 rounded-[var(--radius-12)]" />
+                      <Skeleton className="h-24 rounded-[var(--radius-12)]" />
+                    </div>
+                    <Skeleton className="h-[420px] w-full rounded-[var(--radius-12)]" />
+                  </>
+                ) : laTrangCaiDat ? (
+                  <div className="space-y-3">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Skeleton key={i} className="h-20 w-full rounded-[var(--radius-12)]" />
+                    ))}
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <Skeleton className="h-11 flex-1 rounded-full sm:max-w-[280px] md:h-9" />
+                      <Skeleton className="h-11 w-11 shrink-0 rounded-full sm:w-32 md:h-9" />
+                    </div>
+                    <div className="hidden space-y-2 md:block">
+                      <Skeleton className="h-10 w-full rounded-[var(--radius-6)]" />
+                      {Array.from({ length: 8 }).map((_, i) => (
+                        <Skeleton key={i} className="h-11 w-full rounded-[var(--radius-6)]" />
+                      ))}
+                    </div>
+                    <div className="space-y-2.5 md:hidden">
+                      {Array.from({ length: 4 }).map((_, i) => (
+                        <Skeleton key={i} className="h-28 w-full rounded-[var(--radius-12)]" />
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
             </main>
           </div>

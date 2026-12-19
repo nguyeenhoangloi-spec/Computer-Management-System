@@ -86,11 +86,10 @@ export function PopoverThongTin3D({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       className={cn(
-        'mac-popover-3d absolute left-3 z-25 hidden w-[264px] sm:left-4 sm:block',
+        'mac-popover-3d mac-drawer-sheet select-text absolute left-3 z-25 hidden w-[264px] rounded-[var(--radius-popover)] p-3 text-[var(--text-primary)] shadow-[var(--shadow-drawer-glass)] sm:left-4 sm:block',
         viTriTren === 'duoi-tab' ? 'top-14 sm:top-14' : 'top-3 sm:top-4',
       )}
     >
-      <div className="mac-drawer-sheet rounded-[var(--radius-popover)] p-3 text-[var(--text-primary)] shadow-[var(--shadow-popover)]">
         {duLieu.loai === 'tang' ? (
           <>
             <div className="flex items-center justify-between gap-2">
@@ -195,7 +194,7 @@ export function PopoverThongTin3D({
                       : (duLieu.khoaGocId ?? duLieu.khoaId);
                   })(),
                 )}`}
-                className="inline-flex min-h-[32px] items-center rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                className="inline-flex min-h-[32px] items-center rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] hover:bg-[var(--bg-subtle)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
               >
                 Danh sách máy
               </Link>
@@ -270,7 +269,7 @@ export function PopoverThongTin3D({
                   <button
                     type="button"
                     onClick={() => onChonMay?.(mt.id)}
-                    className="inline-flex min-h-[32px] items-center rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                    className="inline-flex min-h-[32px] items-center rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] hover:bg-[var(--bg-subtle)] active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                   >
                     Chọn máy
                   </button>
@@ -279,7 +278,6 @@ export function PopoverThongTin3D({
             );
           })()
         )}
-      </div>
     </div>
   );
 }

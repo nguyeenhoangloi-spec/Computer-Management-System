@@ -35,10 +35,12 @@ interface MacSelectProps {
   className?: string;
   contentClassName?: string;
   disabled?: boolean;
+  /** Làm nổi bật nút chọn trên thanh lọc khi đang áp dụng tiêu chí khác mặc định */
+  active?: boolean;
 }
 
 /** Tách thân danh sách bên trong Popover.Content để vừa giữ gắn trực tiếp Popover.Content dưới Popover.Portal (Radix Presence chạy đủ hiệu ứng mở & thu gọn) vừa chỉ dựng JSX các mục khi thực sự mở */
-function MacSelectDropdownBody({
+export function MacSelectDropdownBody({
   open,
   value,
   options,
@@ -49,6 +51,7 @@ function MacSelectDropdownBody({
   searchInputRef,
   keyDownHandlerRef,
   onSelect,
+  listClassName,
 }: {
   open: boolean;
   value: string;
@@ -60,27 +63,38 @@ function MacSelectDropdownBody({
   searchInputRef: RefObject<HTMLInputElement | null>;
   keyDownHandlerRef: MutableRefObject<((e: KeyboardEvent) => void) | null>;
   onSelect: (val: string) => void;
+  listClassName?: string;
 }) {
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(() => {
     const idx = options.findIndex((o) => o.value === value);
     return idx >= 0 ? idx : 0;
   });
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open && !prevOpen) {
+    setPrevOpen(true);
+    setQuery('');
+    const idx = options.findIndex((o) => o.value === value);
+    setActiveIdx(idx >= 0 ? idx : 0);
+  } else if (!open && prevOpen) {
+    setPrevOpen(false);
+  }
   const listboxRef = useRef<HTMLDivElement | null>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const filteredOptions = useMemo(() => {
     const q = boDauTiengViet(query.trim());
     if (!q) return options;
-    return options.filter(
-      (opt) =>
-        boDauTiengViet(opt.label).includes(q) ||
-        (opt.meta ? boDauTiengViet(opt.meta).includes(q) : false),
-    );
+    return options.filter((opt) => boDauTiengViet(opt.label).includes(q));
   }, [options, query]);
 
   const safeActiveIdx =
     filteredOptions.length === 0 ? 0 : Math.min(activeIdx, filteredOptions.length - 1);
+  const safeActiveIdxRef = useRef(safeActiveIdx);
+
+  useEffect(() => {
+    safeActiveIdxRef.current = safeActiveIdx;
+  }, [safeActiveIdx]);
 
   useEffect(() => {
     if (!open) return;
@@ -101,26 +115,33 @@ function MacSelectDropdownBody({
       if (filteredOptions.length === 0) return;
       if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setActiveIdx((prev) => (prev + 1) % filteredOptions.length);
+        const next = (safeActiveIdxRef.current + 1) % filteredOptions.length;
+        safeActiveIdxRef.current = next;
+        setActiveIdx(next);
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        setActiveIdx((prev) => (prev - 1 + filteredOptions.length) % filteredOptions.length);
+        const next = (safeActiveIdxRef.current - 1 + filteredOptions.length) % filteredOptions.length;
+        safeActiveIdxRef.current = next;
+        setActiveIdx(next);
       } else if (e.key === 'Home') {
         e.preventDefault();
+        safeActiveIdxRef.current = 0;
         setActiveIdx(0);
       } else if (e.key === 'End') {
         e.preventDefault();
-        setActiveIdx(filteredOptions.length - 1);
+        const next = filteredOptions.length - 1;
+        safeActiveIdxRef.current = next;
+        setActiveIdx(next);
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        const target = filteredOptions[safeActiveIdx];
+        const target = filteredOptions[safeActiveIdxRef.current];
         if (target) onSelect(target.value);
       }
     };
     return () => {
       keyDownHandlerRef.current = null;
     };
-  }, [filteredOptions, keyDownHandlerRef, onSelect, safeActiveIdx]);
+  }, [filteredOptions, keyDownHandlerRef, onSelect]);
 
   return (
     <>
@@ -146,7 +167,7 @@ function MacSelectDropdownBody({
             }}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
-            className="h-[40px] w-full rounded-[var(--radius-field)] bg-[var(--bg-control)] pl-9 pr-3 text-[13.5px] text-[var(--text-primary)] placeholder:text-[var(--text-primary)] placeholder:opacity-65 outline-none transition-[background-color,box-shadow] duration-150 hover:bg-[var(--bg-control-hover)] focus-visible:bg-[var(--bg-control-focus)] focus-visible:shadow-[var(--shadow-focus-inset)]"
+            className="h-[44px] md:h-[40px] w-full rounded-[var(--radius-field)] bg-[var(--bg-control)] pl-9 pr-3 text-[13.5px] text-[var(--text-primary)] placeholder:text-[var(--text-primary)] placeholder:opacity-65 outline-none transition-[background-color,box-shadow] duration-150 hover:bg-[var(--bg-control-hover)] focus-visible:bg-[var(--bg-control-focus)] focus-visible:shadow-[var(--shadow-focus-inset)]"
           />
         </div>
       ) : null}
@@ -156,7 +177,10 @@ function MacSelectDropdownBody({
         id={listboxId}
         role="listbox"
         aria-label={ariaLabel}
-        className="mac-scroll-clean max-h-[288px] overflow-y-auto overscroll-contain space-y-0.5"
+        className={cn(
+          'mac-scroll-clean max-h-[288px] overflow-y-auto overscroll-contain space-y-0.5',
+          listClassName,
+        )}
       >
         {filteredOptions.length === 0 ? (
           <p className="px-3 py-5 text-center text-xs text-[var(--text-primary)]">
@@ -189,9 +213,10 @@ function MacSelectDropdownBody({
                   role="option"
                   aria-selected={isSelected}
                   onMouseEnter={() => setActiveIdx(idx)}
+                  onFocus={() => setActiveIdx(idx)}
                   onClick={() => onSelect(opt.value)}
                   className={cn(
-                    'flex min-h-[42px] md:min-h-[38px] w-full items-center justify-between gap-2.5 rounded-[var(--radius-field)] px-3 py-2 text-left text-[13.5px] text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)] active:scale-[0.975] cursor-pointer',
+                    'flex min-h-[44px] md:min-h-[38px] w-full items-center justify-between gap-2.5 rounded-[var(--radius-field)] px-3 py-2 text-left text-[13.5px] leading-snug text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)] active:scale-[0.975] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                     isSelected
                       ? 'bg-[var(--primary-soft)] font-semibold'
                       : isHighlighted
@@ -202,18 +227,9 @@ function MacSelectDropdownBody({
                   <span title={opt.label} className="min-w-0 flex-1 truncate">
                     {opt.label}
                   </span>
-                  <span className="flex shrink-0 items-center gap-1.5">
-                    {opt.meta ? (
-                      <span className="font-mono text-xs text-[var(--text-primary)] tabular-nums">
-                        {opt.meta}
-                      </span>
-                    ) : null}
-                    {isSelected ? (
-                      <Check className="h-3.5 w-3.5 text-[var(--primary)]" strokeWidth={2.4} />
-                    ) : (
-                      <span className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                  </span>
+                  {isSelected ? (
+                    <Check className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" strokeWidth={2.4} />
+                  ) : null}
                 </button>
               </div>
             );
@@ -237,6 +253,7 @@ export const MacSelect = memo(function MacSelect({
   className,
   contentClassName,
   disabled = false,
+  active = false,
 }: MacSelectProps) {
   const listboxId = useId();
   const [open, setOpen] = useState(false);
@@ -269,11 +286,14 @@ export const MacSelect = memo(function MacSelect({
             if (open) keyDownHandlerRef.current?.(e);
           }}
           className={cn(
-            'mac-btn-glass-press inline-flex min-w-0 max-w-full items-center justify-between gap-2 border-[1.5px] border-transparent bg-[var(--bg-control)] text-left text-[var(--text-primary)] shadow-[var(--shadow-control)] hover:bg-[var(--bg-control-hover)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-field)] disabled:cursor-not-allowed disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:hover:bg-[var(--bg-control-disabled)] disabled:opacity-70 disabled:active:scale-100 cursor-pointer',
-            open && 'bg-[var(--bg-control-hover)]',
+            'mac-btn-glass-press inline-flex min-w-0 max-w-full items-center justify-between gap-2 border-2 border-transparent bg-[var(--bg-control)] text-left text-[var(--text-primary)] shadow-[var(--shadow-control)] hover:bg-[var(--bg-control-hover)] focus-visible:outline-none focus-visible:border-[var(--primary)] disabled:cursor-not-allowed disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:hover:bg-[var(--bg-control-disabled)] disabled:opacity-70 disabled:active:scale-100 cursor-pointer',
+            open && !active && 'bg-[var(--bg-control-hover)]',
+            active &&
+              size === 'sm' &&
+              'bg-[var(--primary-soft)] text-[var(--primary)] hover:bg-[color-mix(in_srgb,var(--primary)_18%,transparent)]',
             size === 'sm'
-              ? 'min-h-[42px] md:min-h-[34px] rounded-full px-3.5 text-xs font-medium'
-              : 'min-h-[46px] md:min-h-[44px] rounded-[var(--radius-field)] px-4 py-2.5 text-[14.5px] leading-snug',
+              ? 'min-h-[var(--control-h-touch)] md:h-[var(--control-h-toolbar)] md:min-h-[var(--control-h-toolbar)] rounded-full px-3.5 text-[13px] font-medium'
+              : 'min-h-[46px] md:min-h-[var(--control-h-field)] rounded-[var(--radius-field)] px-4 pt-[var(--field-pad-t)] pb-[var(--field-pad-b)] text-[14.5px] leading-snug',
             className,
           )}
         >
@@ -294,7 +314,7 @@ export const MacSelect = memo(function MacSelect({
             strokeLinejoin="round"
             aria-hidden="true"
             className={cn(
-              'h-3.5 w-3.5 shrink-0 text-[var(--text-primary)] transition-transform duration-[var(--duration-fade-normal)] ease-[var(--ease-out)] motion-reduce:transition-none',
+              'h-3.5 w-3.5 shrink-0 text-current transition-transform duration-[var(--duration-fade-normal)] ease-[var(--ease-out)] motion-reduce:transition-none',
               open && 'rotate-180',
             )}
           >
@@ -310,7 +330,9 @@ export const MacSelect = memo(function MacSelect({
         onKeyDown={(e) => keyDownHandlerRef.current?.(e)}
         onOpenAutoFocus={(e) => {
           e.preventDefault();
-          if (showSearch) {
+          const isTouch =
+            typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+          if (showSearch && !isTouch) {
             searchInputRef.current?.focus({ preventScroll: true });
           }
         }}

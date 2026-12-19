@@ -13,6 +13,7 @@ import {
 } from '../../common/guards/khoa-phong-scope.helper';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import {
+  chuanHoaChuoiQuery,
   chuanHoaPhanTrang,
   kiemTraEnumTuyChon,
   kiemTraUuidTuyChon,
@@ -42,7 +43,7 @@ export class TaiSanService {
       25,
       100,
     );
-    const timKiem = query.timKiem?.trim();
+    const timKiem = chuanHoaChuoiQuery(query.timKiem, 'timKiem', 200);
     const trangThai = kiemTraEnumTuyChon(
       query.trangThai,
       Object.values(TrangThaiTaiSan),
@@ -206,6 +207,7 @@ export class TaiSanService {
       data: {
         ngayLuuTru: new Date(),
         nguoiCapNhatId: actor.id,
+        phienBan: { increment: 1 },
         ghiChuKyThuat: lyDo
           ? `${taiSan.ghiChuKyThuat ? `${taiSan.ghiChuKyThuat}\n` : ''}[Lưu trữ] ${lyDo}`
           : taiSan.ghiChuKyThuat,

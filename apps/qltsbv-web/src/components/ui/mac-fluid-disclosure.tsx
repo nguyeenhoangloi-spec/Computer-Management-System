@@ -293,12 +293,13 @@ export function useFlipAccordion<K extends string | number>(
         typeof document !== 'undefined' &&
         document.documentElement.getAttribute('data-ui-level') === '0';
       if (!isStaticLevel0) {
+        const reducedEase = docTokenCss('--ease-out', FALLBACK_FADE_EASE);
         for (const key of newlyOpened) {
           const bodyEl = bodyElsRef.current.get(key);
           if (bodyEl && typeof bodyEl.animate === 'function') {
             const fade = bodyEl.animate([{ opacity: 0 }, { opacity: 1 }], {
               duration: reducedDuration,
-              easing: 'ease-out',
+              easing: reducedEase,
             });
             runningAnimsRef.current.push(fade);
           }
@@ -401,7 +402,6 @@ export function useFlipAccordion<K extends string | number>(
 
     // 9. Closing card out-of-flow (`popLayout`) clip-out + fade-out đồng bộ liền mạch với nền thẻ cha
     for (const key of newlyClosed) {
-      const rowEl = rowElsRef.current.get(key);
       const bodyEl = bodyElsRef.current.get(key);
       const info = closedLiveInfo.get(key);
       if (!bodyEl || !info || info.visibleH <= 0 || typeof bodyEl.animate !== 'function') {
@@ -427,19 +427,6 @@ export function useFlipAccordion<K extends string | number>(
       const startBottomClip = Math.max(0, fullH - (info.visibleH + exitingPaddingBottomPx));
       const exitFadeDuration = Math.round(duration * 0.8);
 
-      // Giữ nền rowEl đồng nhịp tan ra cùng thân thẻ đang thu để không lộ lằn gãy ngang giữa header và body
-      let rowBgAnim: Animation | null = null;
-      if (rowEl && typeof rowEl.animate === 'function') {
-        rowBgAnim = rowEl.animate(
-          [{ backgroundColor: exitingBg }, { backgroundColor: 'transparent' }],
-          {
-            duration: exitFadeDuration,
-            easing: outEase,
-          },
-        );
-        createdAnims.push(rowBgAnim);
-      }
-
       const exitClipAnim = bodyEl.animate(
         [
           {
@@ -462,7 +449,6 @@ export function useFlipAccordion<K extends string | number>(
 
       cleanupFnsRef.current.push(() => {
         try {
-          rowBgAnim?.cancel();
           exitClipAnim.cancel();
           exitFadeAnim.cancel();
         } catch {
@@ -528,7 +514,10 @@ interface PendingErrorEntry {
 
 const activeElementAnimMap = new WeakMap<HTMLElement, Animation>();
 const smoothCardMetaMap = new WeakMap<HTMLElement, SmoothCardMeta>();
-const observedSmoothCards = new WeakSet<HTMLElement>();
+const smoothCardObserverMap = new WeakMap<
+  HTMLElement,
+  { count: number; disconnect: () => void }
+>();
 
 const pendingErrorBatch: PendingErrorEntry[] = [];
 let errorBatchScheduled = false;
@@ -548,10 +537,10 @@ function cancelActiveAnim(el: HTMLElement) {
  * Ghi nhận kích thước & vị trí tĩnh ban đầu của thẻ `[data-smooth-card="true"]` (nếu có)
  * để ngay lần bật lỗi đầu tiên cũng biết chính xác vị trí trước đó của thẻ (kể cả khi căn giữa `items-center`).
  */
-export function registerSmoothCardAncestor(slotEl: HTMLElement | null): void {
-  if (!slotEl || typeof window === 'undefined') return;
+export function registerSmoothCardAncestor(slotEl: HTMLElement | null): () => void {
+  if (!slotEl || typeof window === 'undefined') return () => {};
   const card = slotEl.closest<HTMLElement>('[data-smooth-card="true"]');
-  if (!card) return;
+  if (!card) return () => {};
 
   const measureIdle = () => {
     if (activeElementAnimMap.has(card)) return;
@@ -567,14 +556,34 @@ export function registerSmoothCardAncestor(slotEl: HTMLElement | null): void {
     measureIdle();
   }
 
-  if (!observedSmoothCards.has(card)) {
-    observedSmoothCards.add(card);
-    if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(measureIdle);
-      ro.observe(card);
-    }
+  let entry = smoothCardObserverMap.get(card);
+  if (!entry) {
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measureIdle) : null;
+    ro?.observe(card);
     window.addEventListener('resize', measureIdle, { passive: true });
+    entry = {
+      count: 0,
+      disconnect: () => {
+        ro?.disconnect();
+        window.removeEventListener('resize', measureIdle);
+        smoothCardObserverMap.delete(card);
+      },
+    };
+    smoothCardObserverMap.set(card, entry);
   }
+  entry.count += 1;
+
+  let cleaned = false;
+  return () => {
+    if (cleaned) return;
+    cleaned = true;
+    const current = smoothCardObserverMap.get(card);
+    if (!current) return;
+    current.count -= 1;
+    if (current.count <= 0) {
+      current.disconnect();
+    }
+  };
 }
 
 function collectFollowingSiblings(slotEl: HTMLElement): HTMLElement[] {
@@ -649,9 +658,10 @@ function flushFieldErrorBatch(): void {
       }
       if (entry.isOpen && entry.contentEl && !isStaticLevel0 && typeof entry.contentEl.animate === 'function') {
         cancelActiveAnim(entry.contentEl);
+        const reducedEase = docTokenCss('--ease-out', FALLBACK_FADE_EASE);
         const anim = entry.contentEl.animate([{ opacity: 0 }, { opacity: 1 }], {
           duration: reducedMs,
-          easing: 'ease-out',
+          easing: reducedEase,
         });
         activeElementAnimMap.set(entry.contentEl, anim);
         void anim.finished.catch(() => undefined).finally(() => {
