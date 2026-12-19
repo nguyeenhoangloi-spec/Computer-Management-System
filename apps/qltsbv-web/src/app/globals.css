@@ -944,14 +944,16 @@ samp {
   );
 }
 
-/* Popover / Select / Dropdown nổi sạch chuẩn Telegram × macOS 27 — tránh backdrop-filter trực tiếp trên phần tử đang scale để loại bỏ hoàn toàn lằn kẻ 1px ở mép trên trên Chromium */
-.mac-glass-popup {
-  position: relative;
-  isolation: isolate;
-  background-color: var(--glass-popover-solid);
-  border-radius: var(--radius-popover);
-  box-shadow: var(--shadow-popover);
-  backface-visibility: hidden;
+/* Popover / Select / Dropdown nổi sạch chuẩn Telegram × macOS 27 — tránh backdrop-filter trực tiếp trên phần tử đang scale để loại bỏ hoàn toàn lằn kẻ 1px ở mép trên trên Chromium. Đặt trong @layer components để các utility định vị (absolute/fixed) của Tailwind v4 không bị ghi đè. */
+@layer components {
+  .mac-glass-popup {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--glass-popover-solid);
+    border-radius: var(--radius-popover);
+    box-shadow: var(--shadow-popover);
+    backface-visibility: hidden;
+  }
 }
 
 /* Giữ đường cong border-radius chuẩn đồng tâm (không dùng corner-shape: squircle vì Skia trên Chromium 1× DPR bị khuyết điểm nối góc dưới trái) */
