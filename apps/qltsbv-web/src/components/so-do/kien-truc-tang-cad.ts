@@ -611,7 +611,7 @@ function taoTangThapChuVDoiXung(
           { nhan: 'P. Bệnh 2–5G', x: 30.5, y: 15.0 },
           { nhan: 'P. Huấn luyện', x: 44.8, y: 15.0 },
           { nhan: 'Quầy ĐD trực', x: 44.6, y: 22.8 },
-          { nhan: 'Hành chánh | TK', x: 55.6, y: 26.8 },
+          { nhan: 'Hành chính | TK', x: 55.6, y: 26.8 },
         ],
       },
       [khoaPhai.ma]: {
@@ -639,7 +639,7 @@ function taoTangThapChuVDoiXung(
         phongCon: [
           { nhan: 'P. Bệnh 2–5G', x: 84.5, y: 15.0 },
           { nhan: 'Quầy ĐD trực', x: 71.8, y: 22.8 },
-          { nhan: 'Hành chánh | TK', x: 61.2, y: 26.8 },
+          { nhan: 'Hành chính | TK', x: 61.2, y: 26.8 },
         ],
       },
     },
@@ -890,7 +890,7 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         nhomMau: 'can-lam-sang',
         phongCon: [
           { nhan: 'P. MRI | Đọc phim', x: 30.8, y: 7.4 },
-          { nhan: 'P. TK | Hành chánh CĐHA', x: 52.8, y: 7.4 },
+          { nhan: 'P. TK | Hành chính CĐHA', x: 52.8, y: 7.4 },
           { nhan: 'P. CT | Tán sỏi | X-Quang 1–3', x: 41.2, y: 18.2 },
         ],
         noiThat: [
@@ -959,7 +959,7 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           tenHienThi: 'Khu Siêu âm 1–2 (CĐHA)',
           nhanNgan: 'Siêu âm 1–2',
           viTriMoTa: 'Khu Đông – Tầng 1',
-          tomTatPhong: 'Quầy tiếp nhận siêu âm | P. Siêu âm 1 & 2',
+          tomTatPhong: 'Quầy Siêu âm (2 máy) | P. Siêu âm 1 & 2',
         },
         daGiac: [
           [67.85, 20.65],
@@ -974,7 +974,7 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           { nhan: 'P. Siêu âm 2', x: 71.5, y: 25.9 },
         ],
         noiThat: [
-          { loai: 'quay-le-tan', x: 68.05, y: 21.1, w: 1.15, h: 2.8 },
+          { loai: 'quay-le-tan', x: 68.05, y: 21.1, w: 1.15, h: 4.4 },
           { loai: 'giuong-benh', x: 70.1, y: 21.6, w: 2.8, h: 1.45 },
           { loai: 'giuong-benh', x: 70.1, y: 25.1, w: 2.8, h: 1.45 },
         ],
@@ -1030,6 +1030,7 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         noiThat: [
           { loai: 'giuong-benh', x: 75.6, y: 8.6, w: 3.2, h: 1.6 },
           { loai: 'giuong-benh', x: 75.6, y: 14.8, w: 3.2, h: 1.6 },
+          { loai: 'quay-le-tan', x: 80.15, y: 16.45, w: 1.85, h: 1.1 },
           { loai: 'giuong-benh', x: 83.6, y: 15.2, w: 3.2, h: 1.6 },
           { loai: 'giuong-benh', x: 79.55, y: 25.2, w: 2.6, h: 1.45 },
           { loai: 'giuong-benh', x: 83.25, y: 21.65, w: 2.6, h: 1.45 },
@@ -1798,7 +1799,7 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           { nhan: 'Phòng mổ 4–9', x: 9.2, y: 34.6 },
           { nhan: 'P. Chuẩn bị mổ | HL', x: 39.2, y: 15.0 },
           { nhan: 'P. Hồi tỉnh', x: 29.8, y: 24.1 },
-          { nhan: 'Hành chánh GMHS', x: 44.5, y: 33.4 },
+          { nhan: 'Hành chính GMHS', x: 44.5, y: 33.4 },
         ],
         noiThat: [
           // Đủ 9 Phòng mổ áp lực dương (PM 1..9) khớp 100% DWG
@@ -2156,7 +2157,7 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         tamNhan: [74.2, 26.8],
         nhomMau: 'lam-sang',
         phongCon: [
-          { nhan: 'P. Hành chánh | Quầy trực', x: 67.6, y: 24.4 },
+          { nhan: 'P. Hành chính | Quầy trực', x: 67.6, y: 24.4 },
           { nhan: 'Khu điều trị YHCT | PHCN', x: 72.6, y: 29.2 },
         ],
         noiThat: [

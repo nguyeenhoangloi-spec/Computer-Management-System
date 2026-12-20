@@ -15,7 +15,7 @@ const RIPPLE_TARGET_SELECTOR = [
 ].join(', ');
 
 const EXCLUDED_TARGET_SELECTOR =
-  'input, textarea, select, [contenteditable="true"], [role="checkbox"], [role="radio"], [role="switch"]';
+  'input, textarea, select, [contenteditable="true"], [role="checkbox"]:not([data-ripple="true"]), [role="radio"]:not([data-ripple="true"]), [role="switch"]:not([data-ripple="true"])';
 
 const EXPLICIT_SURFACE_SELECTOR =
   '[data-ripple], .mac-btn-glass-press, .mac-nav-icon, .mac-interactive-card, .apple-store-card, [role="tab"], [role="menuitem"], [role="option"]';
@@ -24,11 +24,9 @@ const DISABLED_SELECTOR =
   ':disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])';
 
 const MAX_WAVES_PER_TARGET = 6;
-const DEFAULT_FADE_DURATION_MS = 200;
-const DEFAULT_EXPAND_MIN_MS = 220;
-const DEFAULT_EXPAND_MAX_MS = 280;
-const REDUCED_FADE_DURATION_MS = 140;
-const MAX_HOLD_SAFETY_MS = 12_000;
+const DEFAULT_DURATION_MIN_MS = 520;
+const DEFAULT_DURATION_MAX_MS = 700;
+const REDUCED_FADE_DURATION_MS = 150;
 const TOUCH_SCROLL_CANCEL_PX = 8;
 
 function readDurationTokenMs(tokenName: string, fallbackMs: number): number {
@@ -126,20 +124,20 @@ function resolveRippleTarget(event: PointerEvent): ResolvedTarget | null {
 }
 
 /**
- * Telegram Web A–style pointer ripple delegate mounted once in Providers.
+ * Fluid pointer ripple delegate mounted once in Providers.
  * - Pointer-only (mouse primary / touch / pen); never triggers on keyboard shortcuts.
- * - GPU-only (transform scale + opacity), clipped via a self-cleaning overlay layer so
- *   focus rings and expanded ::after touch targets remain untouched.
- * - Supports rapid multi-click overlapping waves, hold-to-release fade, and reduced motion.
+ * - Fluid 520–700ms continuous wave (scale 0 → 2, full opacity
+ *   through 50% sweep then seamless melt to 0), clipped inside a self-cleaning overlay layer
+ *   so focus rings and expanded ::after touch targets remain untouched.
+ * - Supports rapid multi-click overlapping waves, touch-scroll cancellation, and reduced motion.
  */
 export function GlobalRipple() {
   useEffect(() => {
     const activeCleanups = new Set<() => void>();
     const waveCleanupMap = new WeakMap<Element, () => void>();
     const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const cachedExpandMin = readDurationTokenMs('--ripple-expand-min', DEFAULT_EXPAND_MIN_MS);
-    const cachedExpandMax = readDurationTokenMs('--ripple-expand-max', DEFAULT_EXPAND_MAX_MS);
-    const cachedFadeMs = readDurationTokenMs('--ripple-fade-duration', DEFAULT_FADE_DURATION_MS);
+    const cachedDurationMin = readDurationTokenMs('--ripple-duration-min', DEFAULT_DURATION_MIN_MS);
+    const cachedDurationMax = readDurationTokenMs('--ripple-duration-max', DEFAULT_DURATION_MAX_MS);
 
     const spawnRipple = (event: PointerEvent) => {
       if (document.documentElement.dataset.uiLevel === '0') return;
@@ -149,7 +147,7 @@ export function GlobalRipple() {
 
       const { host, rect, computed } = resolved;
       const pointerId = event.pointerId;
-      const isMouse = event.pointerType === 'mouse';
+      const isTouch = event.pointerType === 'touch';
       const prefersReducedMotion = reducedMotionQuery.matches;
 
       if (computed.position === 'static') {
@@ -177,79 +175,30 @@ export function GlobalRipple() {
       }
 
       const wave = document.createElement('span');
-      const startedAt = performance.now();
-      let minVisibleMs: number;
-      let fadeMs: number;
-
-      if (prefersReducedMotion) {
-        wave.className = 'mac-ripple-wave mac-ripple-wave--reduced';
-        minVisibleMs = 120;
-        fadeMs = REDUCED_FADE_DURATION_MS;
-      } else {
-        const x = Math.min(Math.max(event.clientX - rect.left, 0), rect.width);
-        const y = Math.min(Math.max(event.clientY - rect.top, 0), rect.height);
-        const maxX = Math.max(x, rect.width - x);
-        const maxY = Math.max(y, rect.height - y);
-        const radius = Math.hypot(maxX, maxY);
-        const diameter = Math.max(Math.ceil(radius * 2.35), 44);
-        const expandMs = Math.round(
-          Math.min(cachedExpandMax, Math.max(cachedExpandMin, cachedExpandMin + radius * 0.25)),
-        );
-
-        wave.className = 'mac-ripple-wave';
-        wave.style.width = `${diameter}px`;
-        wave.style.height = `${diameter}px`;
-        wave.style.left = `${x - diameter / 2}px`;
-        wave.style.top = `${y - diameter / 2}px`;
-        wave.style.setProperty('--ripple-expand-ms', `${expandMs}ms`);
-
-        minVisibleMs = Math.min(90, Math.round(expandMs * 0.35));
-        fadeMs = cachedFadeMs;
-      }
-
-      layer.appendChild(wave);
-
-      let removed = false;
-      let releaseScheduled = false;
-      let releasing = false;
-      let releaseDelayTimer: ReturnType<typeof setTimeout> | null = null;
-      let fadeFallbackTimer: ReturnType<typeof setTimeout> | null = null;
-      let maxHoldTimer: ReturnType<typeof setTimeout> | null = null;
-
       const startClientX = event.clientX;
       const startClientY = event.clientY;
-      const isTouch = event.pointerType === 'touch';
-
-      const detachReleaseListeners = () => {
-        window.removeEventListener('pointerup', onPointerEnd, true);
-        window.removeEventListener('pointercancel', onPointerCancel, true);
-        window.removeEventListener('blur', onWindowBlur);
-        if (isTouch) {
-          window.removeEventListener('pointermove', onTouchMove, true);
-        }
-        if (isMouse) {
-          host.removeEventListener('pointerleave', onHostPointerLeave);
-        }
-      };
+      let removed = false;
+      let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+      let releaseDelayTimer: ReturnType<typeof setTimeout> | null = null;
 
       const cleanup = () => {
         if (removed) return;
         removed = true;
 
+        if (fallbackTimer !== null) {
+          clearTimeout(fallbackTimer);
+          fallbackTimer = null;
+        }
         if (releaseDelayTimer !== null) {
           clearTimeout(releaseDelayTimer);
           releaseDelayTimer = null;
         }
-        if (fadeFallbackTimer !== null) {
-          clearTimeout(fadeFallbackTimer);
-          fadeFallbackTimer = null;
-        }
-        if (maxHoldTimer !== null) {
-          clearTimeout(maxHoldTimer);
-          maxHoldTimer = null;
-        }
 
-        detachReleaseListeners();
+        window.removeEventListener('pointermove', onTouchMove, true);
+        window.removeEventListener('pointerup', onReducedEnd, true);
+        window.removeEventListener('pointercancel', onPointerCancel, true);
+        window.removeEventListener('blur', onWindowBlur);
+        wave.removeEventListener('animationend', onAnimationEnd);
         wave.removeEventListener('transitionend', onTransitionEnd);
         activeCleanups.delete(cleanup);
         waveCleanupMap.delete(wave);
@@ -264,48 +213,30 @@ export function GlobalRipple() {
         }
       };
 
-      const onTransitionEnd = (ev: TransitionEvent) => {
-        if (ev.target === wave && ev.propertyName === 'opacity' && releasing) {
+      const onAnimationEnd = (ev: AnimationEvent) => {
+        if (ev.target === wave) {
           cleanup();
         }
       };
 
-      const beginFadeOut = () => {
-        if (removed || releasing) return;
-        releasing = true;
-        if (maxHoldTimer !== null) {
-          clearTimeout(maxHoldTimer);
-          maxHoldTimer = null;
+      const onTransitionEnd = (ev: TransitionEvent) => {
+        if (ev.target === wave && ev.propertyName === 'opacity') {
+          cleanup();
+        }
+      };
+
+      const cancelWaveSmoothly = () => {
+        if (removed) return;
+        window.removeEventListener('pointermove', onTouchMove, true);
+        window.removeEventListener('pointercancel', onPointerCancel, true);
+        if (prefersReducedMotion) {
+          wave.dataset.phase = 'releasing';
+        } else {
+          wave.dataset.cancelled = 'true';
         }
         wave.addEventListener('transitionend', onTransitionEnd);
-        wave.dataset.phase = 'releasing';
-        fadeFallbackTimer = setTimeout(cleanup, fadeMs + 160);
-      };
-
-      const scheduleRelease = (immediate: boolean) => {
-        if (removed || releaseScheduled) return;
-        releaseScheduled = true;
-        detachReleaseListeners();
-
-        const elapsed = performance.now() - startedAt;
-        const waitMs = immediate ? 0 : Math.max(0, minVisibleMs - elapsed);
-        if (waitMs <= 4) {
-          beginFadeOut();
-        } else {
-          releaseDelayTimer = setTimeout(beginFadeOut, waitMs);
-        }
-      };
-
-      const onPointerEnd = (ev: PointerEvent) => {
-        if (ev.pointerId === pointerId) {
-          scheduleRelease(false);
-        }
-      };
-
-      const onPointerCancel = (ev: PointerEvent) => {
-        if (ev.pointerId === pointerId) {
-          scheduleRelease(true);
-        }
+        if (fallbackTimer !== null) clearTimeout(fallbackTimer);
+        fallbackTimer = setTimeout(cleanup, 180);
       };
 
       const onTouchMove = (ev: PointerEvent) => {
@@ -314,34 +245,78 @@ export function GlobalRipple() {
           Math.abs(ev.clientX - startClientX) > TOUCH_SCROLL_CANCEL_PX ||
           Math.abs(ev.clientY - startClientY) > TOUCH_SCROLL_CANCEL_PX
         ) {
-          scheduleRelease(true);
+          cancelWaveSmoothly();
         }
       };
 
-      const onHostPointerLeave = (ev: PointerEvent) => {
+      const onPointerCancel = (ev: PointerEvent) => {
         if (ev.pointerId === pointerId) {
-          scheduleRelease(false);
+          cancelWaveSmoothly();
         }
       };
 
       const onWindowBlur = () => {
-        scheduleRelease(true);
+        cancelWaveSmoothly();
       };
+
+      const onReducedEnd = (ev: PointerEvent) => {
+        if (ev.pointerId !== pointerId) return;
+        window.removeEventListener('pointerup', onReducedEnd, true);
+        const elapsed = performance.now() - startedAt;
+        const waitMs = Math.max(0, 110 - elapsed);
+        const startFade = () => {
+          if (removed) return;
+          wave.addEventListener('transitionend', onTransitionEnd);
+          wave.dataset.phase = 'releasing';
+          if (fallbackTimer !== null) clearTimeout(fallbackTimer);
+          fallbackTimer = setTimeout(cleanup, REDUCED_FADE_DURATION_MS + 120);
+        };
+        if (waitMs <= 4) {
+          startFade();
+        } else {
+          releaseDelayTimer = setTimeout(startFade, waitMs);
+        }
+      };
+
+      const startedAt = performance.now();
+
+      if (prefersReducedMotion) {
+        wave.className = 'mac-ripple-wave mac-ripple-wave--reduced';
+        layer.appendChild(wave);
+        window.addEventListener('pointerup', onReducedEnd, { passive: true, capture: true });
+        window.addEventListener('pointercancel', onPointerCancel, { passive: true, capture: true });
+        window.addEventListener('blur', onWindowBlur, { passive: true });
+        fallbackTimer = setTimeout(cleanup, 1500);
+      } else {
+        const x = Math.min(Math.max(event.clientX - rect.left, 0), rect.width);
+        const y = Math.min(Math.max(event.clientY - rect.top, 0), rect.height);
+        const maxX = Math.max(x, rect.width - x);
+        const maxY = Math.max(y, rect.height - y);
+        const radius = Math.hypot(maxX, maxY);
+        // Kích thước gốc bằng ~1.12× bán kính xa nhất; khi scale(0 → 2) phủ trọn tới góc xa nhất
+        const baseSize = Math.max(Math.ceil(radius * 1.12), 28);
+        const durationMs = Math.round(
+          Math.min(cachedDurationMax, Math.max(cachedDurationMin, 480 + radius * 0.72)),
+        );
+
+        wave.className = 'mac-ripple-wave';
+        wave.style.width = `${baseSize}px`;
+        wave.style.height = `${baseSize}px`;
+        wave.style.left = `${x - baseSize / 2}px`;
+        wave.style.top = `${y - baseSize / 2}px`;
+        wave.style.setProperty('--ripple-duration-ms', `${durationMs}ms`);
+
+        layer.appendChild(wave);
+        wave.addEventListener('animationend', onAnimationEnd);
+        if (isTouch) {
+          window.addEventListener('pointermove', onTouchMove, { passive: true, capture: true });
+          window.addEventListener('pointercancel', onPointerCancel, { passive: true, capture: true });
+        }
+        fallbackTimer = setTimeout(cleanup, durationMs + 140);
+      }
 
       activeCleanups.add(cleanup);
       waveCleanupMap.set(wave, cleanup);
-
-      window.addEventListener('pointerup', onPointerEnd, { passive: true, capture: true });
-      window.addEventListener('pointercancel', onPointerCancel, { passive: true, capture: true });
-      window.addEventListener('blur', onWindowBlur, { passive: true });
-      if (isTouch) {
-        window.addEventListener('pointermove', onTouchMove, { passive: true, capture: true });
-      }
-      if (isMouse) {
-        host.addEventListener('pointerleave', onHostPointerLeave, { passive: true });
-      }
-
-      maxHoldTimer = setTimeout(() => scheduleRelease(true), MAX_HOLD_SAFETY_MS);
     };
 
     document.addEventListener('pointerdown', spawnRipple, { passive: true, capture: true });

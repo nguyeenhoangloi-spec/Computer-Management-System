@@ -144,6 +144,69 @@ export class XacThucRepository {
     });
   }
 
+  layHanKhongHoatDongPhien(nguoiDungId: string) {
+    return this.prisma.nguoiDung.findUnique({
+      where: { id: nguoiDungId },
+      select: { hanKhongHoatDongPhienNgay: true },
+    });
+  }
+
+  capNhatHanKhongHoatDongPhien(nguoiDungId: string, hanNgay: number) {
+    return this.prisma.nguoiDung.update({
+      where: { id: nguoiDungId },
+      data: {
+        hanKhongHoatDongPhienNgay: hanNgay,
+        nguoiCapNhatId: nguoiDungId,
+      },
+      select: { hanKhongHoatDongPhienNgay: true },
+    });
+  }
+
+  thuHoiPhienKhongHoatDongQuaHan(
+    nguoiDungId: string,
+    mocQuaHan: Date,
+    phienGiuLaiId?: string,
+  ) {
+    return this.prisma.phienDangNhap.updateMany({
+      where: {
+        nguoiDungId,
+        daThuHoiLuc: null,
+        lanDungCuoi: { lte: mocQuaHan },
+        ...(phienGiuLaiId ? { id: { not: phienGiuLaiId } } : {}),
+      },
+      data: {
+        daThuHoiLuc: new Date(),
+        lyDoThuHoi: 'TU_DONG_THU_HOI_KHONG_HOAT_DONG',
+      },
+    });
+  }
+
+  async dongBoHetHanPhienGhiNho(nguoiDungId: string, hanNgay: number) {
+    const hanMs = hanNgay * 24 * 60 * 60_000;
+    const now = new Date();
+    const phienGhiNho = await this.prisma.phienDangNhap.findMany({
+      where: {
+        nguoiDungId,
+        ghiNho: true,
+        daThuHoiLuc: null,
+        hetHanLuc: { gt: now },
+      },
+      select: { id: true, lanDungCuoi: true },
+    });
+    if (phienGhiNho.length === 0) return;
+
+    await this.prisma.$transaction(
+      phienGhiNho.map((p) => {
+        const hetHanMoi = new Date(p.lanDungCuoi.getTime() + hanMs);
+        const hetHanHopLe = hetHanMoi > now ? hetHanMoi : new Date(now.getTime() + 60_000);
+        return this.prisma.phienDangNhap.update({
+          where: { id: p.id },
+          data: { hetHanLuc: hetHanHopLe },
+        });
+      }),
+    );
+  }
+
   danhSachPhienHoatDong(nguoiDungId: string) {
     return this.prisma.phienDangNhap.findMany({
       where: {
@@ -175,6 +238,46 @@ export class XacThucRepository {
     return this.prisma.nguoiDung.update({
       where: { id },
       data: { mfaDaBat, mfaBiMatMaHoa },
+    });
+  }
+
+  capNhatHoSoCaNhan(
+    id: string,
+    data: {
+      hoTen: string;
+      chucDanh?: string | null;
+      soDienThoai?: string | null;
+      anhDaiDien?: string | null;
+    },
+  ) {
+    return this.prisma.nguoiDung.update({
+      where: { id },
+      data: {
+        hoTen: data.hoTen,
+        ...(data.chucDanh !== undefined ? { chucDanh: data.chucDanh } : {}),
+        ...(data.soDienThoai !== undefined ? { soDienThoai: data.soDienThoai } : {}),
+        ...(data.anhDaiDien !== undefined ? { anhDaiDien: data.anhDaiDien } : {}),
+        nguoiCapNhatId: id,
+      },
+      include: {
+        vaiTro: {
+          include: {
+            vaiTro: {
+              include: { quyen: { include: { quyen: true } } },
+            },
+          },
+        },
+        quyenRieng: {
+          include: { quyen: true },
+          orderBy: { ngayCapNhat: 'desc' },
+        },
+        phamViKhoaPhong: {
+          include: {
+            khoaPhong: { select: { id: true, maKhoaPhong: true, tenKhoaPhong: true } },
+            coSo: { select: { id: true, maCoSo: true, tenCoSo: true } },
+          },
+        },
+      },
     });
   }
 }

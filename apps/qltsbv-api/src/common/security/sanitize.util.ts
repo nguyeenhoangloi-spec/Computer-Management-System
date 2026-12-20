@@ -21,6 +21,17 @@ const KHOA_NHAY_CAM = new Set([
   'secret',
   'cookie',
   'authorization',
+  'apppassword',
+  'matkhauungdung',
+  'smtppassword',
+  'smtpapppassword',
+  'smtpapppasswordenc',
+  'bimat',
+  'apitoken',
+  'zabbixapitoken',
+  'zabbixtoken',
+  'zabbixpassword',
+  'zabbixsecretenc',
 ]);
 
 const DO_SAU_TOI_DA = 12;

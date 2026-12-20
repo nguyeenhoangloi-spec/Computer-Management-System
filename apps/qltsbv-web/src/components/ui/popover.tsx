@@ -16,7 +16,7 @@ export const PopoverAnchor = PopoverPrimitive.Anchor;
 export const PopoverClose = PopoverPrimitive.Close;
 
 /**
- * Popover kính lỏng chuẩn macOS 27 × Telegram Web A:
+ * Popover kính lỏng chuẩn macOS 27:
  * luôn gắn trực tiếp PopoverPrimitive.Content làm con của Portal để Radix Presence
  * chạy trọn vẹn hiệu ứng xổ ra (260ms) và thu gọn (185ms) ở mọi nơi sử dụng.
  */

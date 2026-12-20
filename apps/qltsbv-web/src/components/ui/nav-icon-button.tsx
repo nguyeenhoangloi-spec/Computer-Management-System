@@ -53,7 +53,7 @@ const SIZE_CLASSES: Record<NavIconSize, { button: string; icon: string }> = {
 };
 
 /**
- * Nút điều hướng tròn chuẩn macOS 27 × Telegram (« / » / ↑ / ↓) dùng chung 1 hệ token màu & hover
+ * Nút điều hướng tròn chuẩn macOS 27 (« / » / ↑ / ↓) dùng chung 1 hệ token màu & hover
  * (`--nav-icon-bg`, `--nav-icon-bg-hover`, `--nav-icon-bg-active`) thống nhất trên mọi nền Sáng/Tối.
  */
 export function NavIconButton({
@@ -82,7 +82,6 @@ export function NavIconButton({
   const iconNode = (
     <Icon
       className={cn('mac-nav-icon-glyph', glyphClass, sizeSpec.icon)}
-      strokeWidth={2.1}
       aria-hidden="true"
     />
   );

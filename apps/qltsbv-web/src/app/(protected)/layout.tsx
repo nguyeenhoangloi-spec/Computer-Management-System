@@ -102,7 +102,7 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
                 ) : (
                   <>
                     <div className="flex items-center justify-between gap-2">
-                      <Skeleton className="h-11 flex-1 rounded-full sm:max-w-[280px] md:h-9" />
+                      <Skeleton className="h-11 flex-1 rounded-full sm:max-w-[320px] md:h-9" />
                       <Skeleton className="h-11 w-11 shrink-0 rounded-full sm:w-32 md:h-9" />
                     </div>
                     <div className="hidden space-y-2 md:block">
@@ -128,17 +128,19 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
 
   if (isError || !nguoiDung) {
     return (
-      <div className="mac-backdrop-login flex min-h-svh items-center justify-center p-4 sm:p-6">
-        <GlassPanel radius="window" className="w-full max-w-md space-y-4 p-6">
+      <div className="mac-backdrop-login mac-login-page-bg flex min-h-svh items-center justify-center p-4 sm:p-6">
+        <GlassPanel radius="sheet" className="w-full max-w-md space-y-4 p-6 sm:p-7">
           <ErrorState
             tieuDe="Mất kết nối máy chủ"
             thongDiep={
-              error instanceof Error ? error.message : 'Không thể kết nối API QLTSBV.'
+              error instanceof Error
+                ? error.message
+                : 'Không thể kết nối tới máy chủ hệ thống. Vui lòng kiểm tra mạng nội bộ và thử lại.'
             }
             onThuLai={() => void refetch()}
           />
           <div className="flex justify-end">
-            <Button asChild variant="primary" className="rounded-[var(--radius-6)]">
+            <Button asChild variant="primary" className="rounded-[var(--radius-control)]">
               <Link href="/dang-nhap">Đăng nhập</Link>
             </Button>
           </div>

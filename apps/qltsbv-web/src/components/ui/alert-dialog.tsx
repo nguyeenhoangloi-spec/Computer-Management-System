@@ -72,7 +72,7 @@ export function ConfirmDestructiveDialog({
                 size="lg"
                 autoFocus
                 disabled={dangXuLy}
-                className="w-full min-w-0 font-semibold"
+                className="w-full min-w-0 px-4 font-semibold"
               >
                 Hủy
               </Button>
@@ -82,7 +82,7 @@ export function ConfirmDestructiveDialog({
               variant={noiDungHienThi.bienThe}
               size="lg"
               dangTai={dangXuLy}
-              className="w-full min-w-0 font-semibold"
+              className="w-full min-w-0 px-4 font-semibold"
               onClick={() => {
                 if (dangXuLy) return;
                 onConfirm();

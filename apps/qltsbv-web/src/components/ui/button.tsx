@@ -16,6 +16,8 @@ const buttonVariants = cva(
         secondary:
           'bg-[var(--primary-soft)] text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_srgb,var(--primary)_18%,transparent)]',
         outline:
+          'bg-transparent text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] active:bg-[color-mix(in_srgb,var(--primary)_18%,transparent)] disabled:text-[var(--text-primary)]',
+        control:
           'bg-[var(--bg-control)] text-[var(--text-primary)] shadow-[var(--shadow-control)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]',
         ghost:
           'text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
@@ -26,8 +28,8 @@ const buttonVariants = cva(
       },
       size: {
         default: 'min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-toolbar)] px-4 py-2',
-        sm: 'min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-toolbar)] px-3.5 text-[13px]',
-        lg: 'min-h-[var(--control-h-touch)] px-5 text-sm',
+        sm: 'min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-toolbar)] px-4 text-[13.5px]',
+        lg: 'min-h-[var(--control-h-field)] px-5 text-[15px]',
         icon: 'min-h-[var(--control-h-touch)] min-w-[var(--control-h-touch)] md:min-h-[var(--control-h-toolbar)] md:min-w-[var(--control-h-toolbar)] p-2',
       },
     },

@@ -14,7 +14,7 @@ export interface MacSearchInputProps
   phimTatTimKiem?: boolean;
   /** Nhãn cho nút xóa nhanh (mặc định: "Xóa từ khóa tìm kiếm") */
   clearAriaLabel?: string;
-  /** Class tùy chỉnh cho thẻ bọc ngoài (mặc định đồng bộ 280px trên desktop, full-width trên mobile) */
+  /** Class tùy chỉnh cho thẻ bọc ngoài (mặc định đồng bộ 350px qua `--control-w-search` trên desktop, full-width trên mobile) */
   className?: string;
   /** Class tùy chỉnh riêng cho phần tử input */
   inputClassName?: string;
@@ -76,14 +76,14 @@ export const MacSearchInput = React.forwardRef<HTMLInputElement, MacSearchInputP
     };
 
     return (
-      <div className={cn('relative w-full min-w-0 sm:w-[280px] sm:shrink-0', className)}>
+      <div className={cn('relative w-full min-w-0 sm:w-[var(--control-w-search)] sm:max-w-full sm:shrink-0', className)}>
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-3.5 md:left-3 top-1/2 inline-flex -translate-y-1/2 items-center justify-center"
+          className="pointer-events-none absolute left-3.5 top-1/2 inline-flex -translate-y-1/2 items-center justify-center"
         >
           <Search
             filled={dangHoatDong}
-            className="h-[17px] w-[17px] md:h-[15px] md:w-[15px] text-[var(--text-primary)] transition-colors duration-150"
+            className="h-[17px] w-[17px] md:h-4 md:w-4 text-[var(--text-primary)] transition-colors duration-[var(--duration-fast)]"
             aria-hidden="true"
           />
         </span>
@@ -112,8 +112,8 @@ export const MacSearchInput = React.forwardRef<HTMLInputElement, MacSearchInputP
             onBlur?.(e);
           }}
           className={cn(
-            'flex h-[var(--control-h-touch)] min-h-[var(--control-h-touch)] md:h-[var(--control-h-toolbar)] md:min-h-[var(--control-h-toolbar)] w-full rounded-[var(--radius-control)] border-2 border-transparent bg-[var(--bg-control)] py-2 md:py-1.5 pl-10 md:pl-9 text-[15px] leading-[22px] md:text-[13.5px] md:leading-5 text-[var(--text-primary)] shadow-[var(--shadow-control)] placeholder:text-[var(--text-primary)] placeholder:opacity-65 transition-[background-color,border-color] duration-[var(--duration-normal)] ease-[var(--ease-apple)] hover:bg-[var(--bg-control-hover)] focus-visible:bg-[var(--bg-control-focus)] focus-visible:outline-none focus-visible:border-[var(--primary)] disabled:cursor-not-allowed disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:hover:bg-[var(--bg-control-disabled)] disabled:opacity-70 read-only:cursor-default read-only:border-dashed read-only:border-[var(--border-control-disabled)] read-only:bg-[var(--bg-control-disabled)] read-only:hover:bg-[var(--bg-control-disabled)] read-only:opacity-80',
-            value ? 'pr-10 md:pr-8' : 'pr-4 md:pr-3.5',
+            'flex h-[var(--control-h-touch)] min-h-[var(--control-h-touch)] md:h-[var(--control-h-toolbar)] md:min-h-[var(--control-h-toolbar)] w-full overflow-hidden rounded-[var(--radius-control)] border-0 bg-[var(--bg-search)] py-2 pl-10 text-[15px] leading-[22px] md:text-[14px] md:leading-5 text-ellipsis text-[var(--text-primary)] shadow-[var(--shadow-search-rest)] placeholder:text-ellipsis placeholder:text-[var(--text-primary)] placeholder:opacity-65 transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-visible:bg-[var(--bg-search)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-search-focus)] disabled:cursor-not-allowed disabled:border-[1.5px] disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:shadow-none disabled:hover:bg-[var(--bg-control-disabled)] disabled:opacity-70 read-only:cursor-default read-only:border-[1.5px] read-only:border-dashed read-only:border-[var(--border-control-disabled)] read-only:bg-[var(--bg-control-disabled)] read-only:shadow-none read-only:hover:bg-[var(--bg-control-disabled)] read-only:opacity-80',
+            value ? 'pr-10' : 'pr-4',
             inputClassName,
           )}
           {...props}

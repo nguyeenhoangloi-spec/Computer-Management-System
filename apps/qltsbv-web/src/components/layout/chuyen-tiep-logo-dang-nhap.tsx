@@ -18,13 +18,24 @@ import {
   type ToaDoLogoXuatPhat,
 } from '@/lib/chuyen-tiep-dang-nhap';
 
-const LOGO_STAGE_SIZE = 48;
-const MIN_CENTER_DWELL_MS = 160;
-const MIN_REDUCED_DWELL_MS = 80;
-const QUIET_SETTLE_MS = 50;
+/** Khớp 1:1 kích thước gốc LogoQltsbv size="lg" (64px) — chỉ thu xuống (≤ 1.0), tuyệt đối không phóng mờ */
+const LOGO_STAGE_SIZE = 64;
+/** Kích thước hiển thị khi chờ ở giữa màn hình: 64 × 0.875 = 56px (56 × 1.25 = 70px chẵn ở Windows 125%) */
+const LOGO_CENTER_SCALE = 56 / LOGO_STAGE_SIZE;
+/** Vòng xoay tĩnh độc lập 72×72px (bội số của 8 → tâm xoay chẵn tuyệt đối ở 100%/125%/150%/200% DPI) */
+const RING_ANCHOR_SIZE = 72;
+const LOGO_CENTER_OFFSET_Y = 28;
+const MIN_CENTER_DWELL_MS = 520;
+const MIN_REDUCED_DWELL_MS = 240;
 const MAX_WAIT_DATA_MS = 2200;
 const MAX_WAIT_ANCHOR_MS = 3500;
-const EASE_GLIDE_FALLBACK = 'cubic-bezier(0.23, 1, 0.32, 1)';
+/** Chờ tối đa 3 khung hình sạch liên tiếp (dt <= 40ms) để bố cục & canvas bên dưới hoàn tất rasterize trước khi cất cánh */
+const CLEAN_FRAMES_REQUIRED = 3;
+const CLEAN_FRAME_BUDGET_MS = 40;
+const MAX_CLEAN_WAIT_MS = 750;
+/** Độ mờ nền khi chờ: đặc hoàn toàn (1) để tuyệt đối không lọt bóng mờ giao diện phía sau */
+const BACKDROP_DWELL_OPACITY = 1;
+const EASE_GLIDE_FALLBACK = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const EASE_OUT_FALLBACK = 'cubic-bezier(0.23, 1, 0.32, 1)';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
@@ -54,38 +65,76 @@ function docEasingCss(tenBien: string, macDinh: string): string {
   return raw || macDinh;
 }
 
-function tinhTamManHinh(): { x: number; y: number } {
+function lamTronLuoiVatLy(giaTri: number): number {
+  const dpr = window.devicePixelRatio || 1;
+  return Math.round(giaTri * dpr) / dpr;
+}
+
+/**
+ * Tính tọa độ tâm khung nhìn theo `clientWidth / clientHeight` (trùng tuyệt đối với `left: 50%` và flex center),
+ * khớp lưới pixel vật lý theo `devicePixelRatio` để logo và vòng xoay không lệch ở mọi DPI (100%/125%/200%).
+ */
+function tinhTamKhungNhin(): { cx: number; cy: number } {
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = document.documentElement.clientHeight || window.innerHeight;
   return {
-    x: window.innerWidth / 2 - LOGO_STAGE_SIZE / 2,
-    y: window.innerHeight / 2 - LOGO_STAGE_SIZE / 2,
+    cx: lamTronLuoiVatLy(vw / 2),
+    cy: lamTronLuoiVatLy(vh / 2 - LOGO_CENTER_OFFSET_Y),
   };
+}
+
+function taoTransformLogoTam(): {
+  logoTransform: string;
+  ringTransform: string;
+} {
+  const { cx, cy } = tinhTamKhungNhin();
+  return {
+    logoTransform: `translate3d(${cx - LOGO_STAGE_SIZE / 2}px, ${cy - LOGO_STAGE_SIZE / 2}px, 0) scale(${LOGO_CENTER_SCALE})`,
+    ringTransform: `translate3d(${cx - RING_ANCHOR_SIZE / 2}px, ${cy - RING_ANCHOR_SIZE / 2}px, 0)`,
+  };
+}
+
+function huyDanhSachAnim(list: Animation[]) {
+  for (const anim of list) {
+    try {
+      anim.cancel();
+    } catch {
+      // Bỏ qua nếu animation đã bị dọn
+    }
+  }
+  list.length = 0;
 }
 
 function PhienChuyenTiepLogo({
   phienId,
   originRect,
   loiChaoMung,
+  tieuDe,
+  moTa,
 }: {
   phienId: number;
   originRect: ToaDoLogoXuatPhat | null;
   loiChaoMung: string | null;
+  tieuDe: string;
+  moTa: string;
 }) {
   const pathname = usePathname();
   const queryClient = useQueryClient();
 
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const ringAnchorRef = useRef<HTMLDivElement | null>(null);
   const ringRef = useRef<HTMLSpanElement | null>(null);
+  const copyRef = useRef<HTMLDivElement | null>(null);
   const logoNodeRef = useRef<HTMLDivElement | null>(null);
 
   const startTimeRef = useRef<number>(0);
   const daBayRef = useRef(false);
   const daBanToastRef = useRef(false);
-  const enterAnimRef = useRef<Animation | null>(null);
-  const flightAnimRef = useRef<Animation | null>(null);
-  const settleTimerRef = useRef<number | null>(null);
-  const enterRafRef = useRef<number | null>(null);
-  const launchRafRef = useRef<number | null>(null);
+  const enterAnimsRef = useRef<Animation[]>([]);
+  const flightAnimsRef = useRef<Animation[]>([]);
+  const cleanGateRafRef = useRef<number | null>(null);
+  const finishRafRef = useRef<number | null>(null);
   const unmountedRef = useRef(false);
 
   const phatToastChaoMung = useCallback(() => {
@@ -94,173 +143,281 @@ function PhienChuyenTiepLogo({
     toast.success(loiChaoMung);
   }, [loiChaoMung]);
 
-  // Pha 1: Khởi đặt logo tại tọa độ gốc ngay trước frame đầu, sau đó lướt mượt về chính giữa màn hình
+  const huyCongKhungHinhSach = useCallback(() => {
+    if (cleanGateRafRef.current !== null) {
+      cancelAnimationFrame(cleanGateRafRef.current);
+      cleanGateRafRef.current = null;
+    }
+  }, []);
+
+  // Pha 1: Khởi chạy tức thì 100% WAAPI ngay tại commit (0 khung hình đông cứng, 0 độ lệch ngang, vòng xoay tĩnh độc lập)
   useIsomorphicLayoutEffect(() => {
     unmountedRef.current = false;
     startTimeRef.current = performance.now();
     document.documentElement.dataset.logoHandoff = 'active';
 
     const el = logoNodeRef.current;
+    const backdrop = backdropRef.current;
+    const ringAnchor = ringAnchorRef.current;
+    const ring = ringRef.current;
+    const copy = copyRef.current;
     if (!el) return;
 
-    const { x: centerX, y: centerY } = tinhTamManHinh();
-    const centerTransform = `translate3d(${centerX}px, ${centerY}px, 0) scale(1)`;
+    const { logoTransform: centerTransform, ringTransform } = taoTransformLogoTam();
     const giamChuyenDong = nenGiamChuyenDong();
+    const easeGlide = docEasingCss('--ease-panel', EASE_GLIDE_FALLBACK);
+    const easeOut = docEasingCss('--ease-out', EASE_OUT_FALLBACK);
+    const enterDuration = docThoiLuongCss('--duration-launch-enter', 320);
+    const fadeDuration = docThoiLuongCss('--duration-reduced-in', 140);
+
+    if (ringAnchor) {
+      ringAnchor.style.transform = ringTransform;
+    }
+
+    const anims: Animation[] = [];
+
+    if (backdrop) {
+      backdrop.style.opacity = '0';
+      anims.push(
+        backdrop.animate([{ opacity: 0 }, { opacity: BACKDROP_DWELL_OPACITY }], {
+          duration: giamChuyenDong ? fadeDuration : 210,
+          easing: easeOut,
+          fill: 'forwards',
+        }),
+      );
+    }
 
     if (!giamChuyenDong && originRect && originRect.width > 0) {
       const originScale = originRect.width / LOGO_STAGE_SIZE;
-      const originX = originRect.left + originRect.width / 2 - LOGO_STAGE_SIZE / 2;
-      const originY = originRect.top + originRect.height / 2 - LOGO_STAGE_SIZE / 2;
+      const originX = lamTronLuoiVatLy(originRect.left + originRect.width / 2 - LOGO_STAGE_SIZE / 2);
+      const originY = lamTronLuoiVatLy(originRect.top + originRect.height / 2 - LOGO_STAGE_SIZE / 2);
       const originTransform = `translate3d(${originX}px, ${originY}px, 0) scale(${originScale})`;
 
       el.style.transform = originTransform;
-      const enterDuration = docThoiLuongCss('--duration-launch-enter', 240);
-      const easeGlide = docEasingCss('--ease-exit-mid', EASE_GLIDE_FALLBACK);
+      // Giữ fill: 'forwards' suốt pha chờ — không hủy giữa chừng để tránh snap re-rasterization
+      anims.push(
+        el.animate([{ transform: originTransform }, { transform: centerTransform }], {
+          duration: enterDuration,
+          easing: easeGlide,
+          fill: 'forwards',
+        }),
+      );
 
-      // Chờ đúng 1 nhịp rAF để đồng bộ khung hình GPU sau commit khởi tạo, tránh rơi frame đầu
-      enterRafRef.current = requestAnimationFrame(() => {
-        enterRafRef.current = null;
-        if (unmountedRef.current || daBayRef.current || !logoNodeRef.current) return;
-        const anim = logoNodeRef.current.animate(
-          [{ transform: originTransform }, { transform: centerTransform }],
-          {
-            duration: enterDuration,
-            easing: easeGlide,
-            fill: 'forwards',
-          },
+      // Vòng xoay tĩnh hiện êm khi logo vừa cập bến tâm màn hình (tuyệt đối không bám theo logo đang trượt)
+      if (ring) {
+        anims.push(
+          ring.animate(
+            [
+              { opacity: 0, transform: 'scale(0.94)' },
+              { opacity: 1, transform: 'scale(1)' },
+            ],
+            {
+              duration: 240,
+              delay: Math.round(enterDuration * 0.52),
+              easing: easeOut,
+              fill: 'forwards',
+            },
+          ),
         );
-        enterAnimRef.current = anim;
-        if (ringRef.current) {
-          ringRef.current.dataset.visible = 'true';
-        }
-        void anim.finished
-          .then(() => {
-            if (unmountedRef.current || daBayRef.current || !logoNodeRef.current) return;
-            logoNodeRef.current.style.transform = centerTransform;
-            anim.cancel();
-            enterAnimRef.current = null;
-          })
-          .catch(() => {
-            // Bị hủy khi chuyển pha sớm hoặc unmount — an toàn bỏ qua
-          });
-      });
+      }
+
+      if (copy) {
+        anims.push(
+          copy.animate(
+            [
+              { opacity: 0, transform: 'translate3d(-50%, 6px, 0)' },
+              { opacity: 1, transform: 'translate3d(-50%, 0, 0)' },
+            ],
+            {
+              duration: 240,
+              delay: Math.round(enterDuration * 0.35),
+              easing: easeOut,
+              fill: 'forwards',
+            },
+          ),
+        );
+      }
     } else {
       el.style.transform = centerTransform;
-      const fadeDuration = docThoiLuongCss('--duration-reduced-in', 140);
-      const easeOut = docEasingCss('--ease-out', EASE_OUT_FALLBACK);
-      const anim = el.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: fadeDuration,
-        easing: easeOut,
-      });
-      enterAnimRef.current = anim;
-      enterRafRef.current = requestAnimationFrame(() => {
-        enterRafRef.current = null;
-        if (ringRef.current && !unmountedRef.current && !daBayRef.current) {
-          ringRef.current.dataset.visible = 'true';
-        }
-      });
+      el.style.opacity = '0';
+      anims.push(
+        el.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: fadeDuration,
+          easing: easeOut,
+          fill: 'forwards',
+        }),
+      );
+      if (copy) {
+        copy.style.transform = 'translate3d(-50%, 0, 0)';
+        anims.push(
+          copy.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: fadeDuration,
+            easing: easeOut,
+            fill: 'forwards',
+          }),
+        );
+      }
     }
+
+    enterAnimsRef.current = anims;
 
     const onResizeLoading = () => {
       if (daBayRef.current || !logoNodeRef.current) return;
-      enterAnimRef.current?.cancel();
-      enterAnimRef.current = null;
-      const { x, y } = tinhTamManHinh();
-      logoNodeRef.current.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1)`;
+      const { logoTransform, ringTransform: nextRingTransform } = taoTransformLogoTam();
+      huyDanhSachAnim(enterAnimsRef.current);
+      if (backdropRef.current) backdropRef.current.style.opacity = String(BACKDROP_DWELL_OPACITY);
+      if (ringAnchorRef.current) ringAnchorRef.current.style.transform = nextRingTransform;
+      if (ringRef.current && !nenGiamChuyenDong()) {
+        ringRef.current.style.opacity = '1';
+        ringRef.current.style.transform = 'scale(1)';
+      }
+      if (copyRef.current) {
+        copyRef.current.style.opacity = '1';
+        copyRef.current.style.transform = 'translate3d(-50%, 0, 0)';
+      }
+      logoNodeRef.current.style.opacity = '1';
+      logoNodeRef.current.style.transform = logoTransform;
     };
     window.addEventListener('resize', onResizeLoading, { passive: true });
 
     return () => {
       unmountedRef.current = true;
-      if (enterRafRef.current !== null) {
-        cancelAnimationFrame(enterRafRef.current);
-        enterRafRef.current = null;
-      }
-      if (launchRafRef.current !== null) {
-        cancelAnimationFrame(launchRafRef.current);
-        launchRafRef.current = null;
+      huyCongKhungHinhSach();
+      if (finishRafRef.current !== null) {
+        cancelAnimationFrame(finishRafRef.current);
+        finishRafRef.current = null;
       }
       window.removeEventListener('resize', onResizeLoading);
-      if (settleTimerRef.current !== null) {
-        window.clearTimeout(settleTimerRef.current);
-        settleTimerRef.current = null;
-      }
-      enterAnimRef.current?.cancel();
-      flightAnimRef.current?.cancel();
+      huyDanhSachAnim(enterAnimsRef.current);
+      huyDanhSachAnim(flightAnimsRef.current);
       delete document.documentElement.dataset.logoHandoff;
     };
-  }, [originRect]);
+  }, [originRect, huyCongKhungHinhSach]);
 
-  // Pha 2: Khởi chạy đường bay 100% GPU compositor (0 React re-render, 0 toast giữa đường bay)
+  // Pha 2: Cất cánh đồng bộ 1 nhịp duy nhất (logo + nền mờ + vòng xoay + chữ cùng xuất phát trên 1 tick compositor)
   const khoiChayDuongBay = useCallback(() => {
     if (daBayRef.current || unmountedRef.current) return;
     daBayRef.current = true;
-
-    if (settleTimerRef.current !== null) {
-      window.clearTimeout(settleTimerRef.current);
-      settleTimerRef.current = null;
-    }
-    if (enterRafRef.current !== null) {
-      cancelAnimationFrame(enterRafRef.current);
-      enterRafRef.current = null;
-    }
+    huyCongKhungHinhSach();
 
     const el = logoNodeRef.current;
+    const backdrop = backdropRef.current;
+    const ring = ringRef.current;
+    const copy = copyRef.current;
     const anchor = document.querySelector<HTMLElement>('[data-logo-anchor="topbar"]');
-    // Đọc toàn bộ layout geometry TRƯỚC khi ghi bất kỳ thuộc tính DOM nào (0 layout thrashing)
+
+    // Đọc toàn bộ geometry + trạng thái hiện tại TRƯỚC khi ghi bất kỳ style nào (0 layout thrashing)
     const targetRect = anchor?.getBoundingClientRect() ?? null;
     const coNeoHopLe = Boolean(targetRect && targetRect.width > 0 && targetRect.height > 0);
     const giamChuyenDong = nenGiamChuyenDong();
-    const handoffDuration = docThoiLuongCss('--duration-launch-handoff', 300);
+    const handoffDuration = docThoiLuongCss('--duration-launch-handoff', 420);
+    const backdropDuration = docThoiLuongCss('--duration-launch-backdrop', 340);
     const fadeDuration = docThoiLuongCss('--duration-reduced-in', 140);
-    const easeGlide = docEasingCss('--ease-exit-mid', EASE_GLIDE_FALLBACK);
+    const easeGlide = docEasingCss('--ease-panel', EASE_GLIDE_FALLBACK);
     const easeOut = docEasingCss('--ease-out', EASE_OUT_FALLBACK);
 
-    let startTransform = el?.style.transform ?? '';
-    if (el && enterAnimRef.current) {
-      const computed = getComputedStyle(el).transform;
-      if (computed && computed !== 'none') {
-        startTransform = computed;
-      }
-      enterAnimRef.current.cancel();
-      enterAnimRef.current = null;
-    }
-    if (!startTransform) {
-      const { x, y } = tinhTamManHinh();
-      startTransform = `translate3d(${x}px, ${y}px, 0) scale(1)`;
-    }
+    const computedLogoTransform = el ? getComputedStyle(el).transform : '';
+    const computedBgOpacity = backdrop ? Number.parseFloat(getComputedStyle(backdrop).opacity) : 1;
+    const computedRingOpacity = ring ? Number.parseFloat(getComputedStyle(ring).opacity) : 0;
+    const computedCopyOpacity = copy ? Number.parseFloat(getComputedStyle(copy).opacity) : 0;
+
+    const { logoTransform: fallbackCenterTransform } = taoTransformLogoTam();
+    const startTransform =
+      computedLogoTransform && computedLogoTransform !== 'none'
+        ? computedLogoTransform
+        : el?.style.transform || fallbackCenterTransform;
+
+    // Dọn toàn bộ animation pha 1 và chốt trạng thái khởi điểm ngay trước khi khởi tạo đường bay pha 2
+    huyDanhSachAnim(enterAnimsRef.current);
+
     if (el) {
+      el.style.opacity = '1';
       el.style.transform = startTransform;
     }
-
-    const hoanTat = () => {
-      if (unmountedRef.current) return;
-      flightAnimRef.current?.cancel();
-      flightAnimRef.current = null;
-      ketThucChuyenTiepDangNhap(phienId);
-      // Bắn thông báo chào mừng ngay sau khi hạ cánh để đường bay không bao giờ bị khựng vì blur toast
-      phatToastChaoMung();
-    };
-
-    // Chuyển pha trực tiếp trên DOM ref (0 React re-render ngay thời điểm cất cánh)
-    if (ringRef.current) {
-      ringRef.current.dataset.visible = 'false';
+    if (backdrop) {
+      backdrop.style.opacity = String(Number.isFinite(computedBgOpacity) ? computedBgOpacity : 1);
+      backdrop.dataset.phase = 'flying';
     }
     if (stageRef.current) {
       stageRef.current.dataset.phase = 'flying';
       stageRef.current.setAttribute('aria-hidden', 'true');
       stageRef.current.removeAttribute('role');
       stageRef.current.removeAttribute('aria-live');
-      stageRef.current.removeAttribute('aria-label');
-    }
-    if (backdropRef.current) {
-      backdropRef.current.dataset.phase = 'flying';
+      stageRef.current.removeAttribute('aria-atomic');
     }
 
-    if (!el || giamChuyenDong || !coNeoHopLe || !targetRect) {
+    const anims: Animation[] = [];
+
+    // Vòng xoay tĩnh và dòng trạng thái tan êm ngay tại tâm (không kéo lê theo logo)
+    if (ring && computedRingOpacity > 0.01) {
+      anims.push(
+        ring.animate(
+          [
+            { opacity: computedRingOpacity, transform: 'scale(1)' },
+            { opacity: 0, transform: 'scale(0.92)' },
+          ],
+          {
+            duration: 160,
+            easing: easeOut,
+            fill: 'forwards',
+          },
+        ),
+      );
+    } else if (ring) {
+      ring.style.opacity = '0';
+    }
+
+    if (copy && computedCopyOpacity > 0.01) {
+      anims.push(
+        copy.animate(
+          giamChuyenDong
+            ? [{ opacity: computedCopyOpacity }, { opacity: 0 }]
+            : [
+                { opacity: computedCopyOpacity, transform: 'translate3d(-50%, 0, 0)' },
+                { opacity: 0, transform: 'translate3d(-50%, -6px, 0)' },
+              ],
+          {
+            duration: giamChuyenDong ? fadeDuration : 160,
+            easing: easeOut,
+            fill: 'forwards',
+          },
+        ),
+      );
+    } else if (copy) {
+      copy.style.opacity = '0';
+    }
+
+    const hoanTatKhongSnap = (finalTransform?: string) => {
+      if (unmountedRef.current) return;
+      // 1. Chốt vị trí hạ cánh trước khi lộ logo thật trên Top Bar (tuyệt đối không hủy flightAnim trước khi ghi transform)
+      if (el && finalTransform) {
+        el.style.transform = finalTransform;
+      }
+      // 2. Lộ logo thật Top Bar ngay bên dưới cùng 1 tọa độ pixel 0.00px
       delete document.documentElement.dataset.logoHandoff;
+      // 3. Nhường đúng 1 nhịp rAF để logo thật được composite xong rồi mới gỡ lớp chuyển tiếp & hiện toast
+      finishRafRef.current = requestAnimationFrame(() => {
+        finishRafRef.current = null;
+        if (unmountedRef.current) return;
+        huyDanhSachAnim(flightAnimsRef.current);
+        ketThucChuyenTiepDangNhap(phienId);
+        phatToastChaoMung();
+      });
+    };
+
+    if (!el || giamChuyenDong || !coNeoHopLe || !targetRect) {
+      if (backdrop) {
+        anims.push(
+          backdrop.animate([{ opacity: computedBgOpacity }, { opacity: 0 }], {
+            duration: fadeDuration,
+            easing: easeOut,
+            fill: 'forwards',
+          }),
+        );
+      }
       if (!el) {
-        hoanTat();
+        flightAnimsRef.current = anims;
+        hoanTatKhongSnap();
         return;
       }
       const fadeAnim = el.animate([{ opacity: 1 }, { opacity: 0 }], {
@@ -268,8 +425,9 @@ function PhienChuyenTiepLogo({
         easing: easeOut,
         fill: 'forwards',
       });
-      flightAnimRef.current = fadeAnim;
-      void fadeAnim.finished.then(hoanTat).catch(hoanTat);
+      anims.push(fadeAnim);
+      flightAnimsRef.current = anims;
+      void fadeAnim.finished.then(() => hoanTatKhongSnap()).catch(() => hoanTatKhongSnap());
       return;
     }
 
@@ -280,62 +438,86 @@ function PhienChuyenTiepLogo({
 
     const onResizeFlight = () => {
       window.removeEventListener('resize', onResizeFlight);
-      hoanTat();
+      hoanTatKhongSnap();
     };
     window.addEventListener('resize', onResizeFlight, { passive: true });
 
-    // Đồng bộ khóa vsync 1 frame rAF để nền mờ tan và logo bay khởi động cùng 1 nhịp compositor
-    launchRafRef.current = requestAnimationFrame(() => {
-      launchRafRef.current = null;
-      if (unmountedRef.current || !logoNodeRef.current) {
-        window.removeEventListener('resize', onResizeFlight);
-        return;
-      }
-      const flightAnim = logoNodeRef.current.animate(
-        [{ transform: startTransform }, { transform: endTransform }],
-        {
-          duration: handoffDuration,
+    // Khởi chạy nền tan + đường bay logo đồng bộ trên CÙNG 1 tick (0 độ trễ giữa nền và logo)
+    if (backdrop) {
+      anims.push(
+        backdrop.animate([{ opacity: computedBgOpacity }, { opacity: 0 }], {
+          duration: backdropDuration,
           easing: easeGlide,
           fill: 'forwards',
-        },
+        }),
       );
-      flightAnimRef.current = flightAnim;
+    }
 
-      void flightAnim.finished
-        .then(() => {
-          window.removeEventListener('resize', onResizeFlight);
-          hoanTat();
-        })
-        .catch(() => {
-          window.removeEventListener('resize', onResizeFlight);
-        });
+    const flightAnim = el.animate([{ transform: startTransform }, { transform: endTransform }], {
+      duration: handoffDuration,
+      easing: easeGlide,
+      fill: 'forwards',
     });
-  }, [phatToastChaoMung, phienId]);
+    anims.push(flightAnim);
+    flightAnimsRef.current = anims;
 
-  // Theo dõi sẵn sàng dữ liệu + neo Top Bar (không chặn request, chờ canvas 3D ổn định trước khi bay)
+    void flightAnim.finished
+      .then(() => {
+        window.removeEventListener('resize', onResizeFlight);
+        hoanTatKhongSnap(endTransform);
+      })
+      .catch(() => {
+        window.removeEventListener('resize', onResizeFlight);
+      });
+  }, [huyCongKhungHinhSach, phatToastChaoMung, phienId]);
+
+  // Theo dõi dữ liệu + neo Top Bar + cổng 3 khung hình sạch liên tiếp để tránh đóng băng giữa đường bay
   useEffect(() => {
     if (daBayRef.current) return;
 
     const giamChuyenDong = nenGiamChuyenDong();
     const minDwell = giamChuyenDong ? MIN_REDUCED_DWELL_MS : MIN_CENTER_DWELL_MS;
 
-    const lenLichBaySauKhiVe = () => {
+    const batDauCongKhungHinhSach = () => {
       if (daBayRef.current || unmountedRef.current) return;
-      if (settleTimerRef.current !== null) return;
-      settleTimerRef.current = window.setTimeout(() => {
-        settleTimerRef.current = null;
+      if (cleanGateRafRef.current !== null) return;
+
+      const gateStart = performance.now();
+      let lastFrame = gateStart;
+      let cleanStreak = 0;
+
+      const buocKiemTra = (now: number) => {
+        cleanGateRafRef.current = null;
         if (daBayRef.current || unmountedRef.current) return;
-        const elapsed = performance.now() - startTimeRef.current;
-        if (queryClient.isFetching() > 0 && elapsed < MAX_WAIT_DATA_MS) {
+
+        const elapsedTotal = now - startTimeRef.current;
+        if (queryClient.isFetching() > 0 && elapsedTotal < MAX_WAIT_DATA_MS) {
           return;
         }
-        // Chờ 2 khung hình sạch sau khi dữ liệu & canvas 3D đã render xong hẳn
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            khoiChayDuongBay();
-          });
-        });
-      }, QUIET_SETTLE_MS);
+
+        const dt = now - lastFrame;
+        lastFrame = now;
+
+        if (dt <= CLEAN_FRAME_BUDGET_MS) {
+          cleanStreak += 1;
+        } else {
+          cleanStreak = 0;
+        }
+
+        const daDuKhungSach = giamChuyenDong
+          ? cleanStreak >= 2
+          : cleanStreak >= CLEAN_FRAMES_REQUIRED;
+        const daHetHanChoSach = now - gateStart >= MAX_CLEAN_WAIT_MS;
+
+        if (daDuKhungSach || daHetHanChoSach) {
+          khoiChayDuongBay();
+          return;
+        }
+
+        cleanGateRafRef.current = requestAnimationFrame(buocKiemTra);
+      };
+
+      cleanGateRafRef.current = requestAnimationFrame(buocKiemTra);
     };
 
     const kiemTraSanSang = () => {
@@ -359,10 +541,9 @@ function PhienChuyenTiepLogo({
       if (elapsed < minDwell) return;
 
       if (queryClient.isFetching() === 0 || elapsed >= MAX_WAIT_DATA_MS) {
-        lenLichBaySauKhiVe();
-      } else if (settleTimerRef.current !== null) {
-        window.clearTimeout(settleTimerRef.current);
-        settleTimerRef.current = null;
+        batDauCongKhungHinhSach();
+      } else {
+        huyCongKhungHinhSach();
       }
     };
 
@@ -379,12 +560,13 @@ function PhienChuyenTiepLogo({
 
     return () => {
       unsubscribeCache();
+      huyCongKhungHinhSach();
       window.clearInterval(pollInterval);
       window.clearTimeout(minDwellTimer);
       window.clearTimeout(maxDataTimer);
       window.clearTimeout(maxAnchorTimer);
     };
-  }, [pathname, queryClient, khoiChayDuongBay]);
+  }, [pathname, queryClient, khoiChayDuongBay, huyCongKhungHinhSach]);
 
   return (
     <>
@@ -399,52 +581,61 @@ function PhienChuyenTiepLogo({
         ref={stageRef}
         role="status"
         aria-live="polite"
-        aria-label="Đang tải dữ liệu hệ thống"
+        aria-atomic="true"
         data-launch-stage="true"
         data-phase="loading"
         className="mac-launch-logo-layer"
       >
-        <div ref={logoNodeRef} data-launch-logo="true" className="mac-launch-logo-node">
-          <span
-            ref={ringRef}
-            aria-hidden="true"
-            data-visible="false"
-            className="mac-launch-ring"
-          >
-            <svg viewBox="0 0 60 60" fill="none" className="mac-launch-ring-svg">
+        <div ref={ringAnchorRef} aria-hidden="true" className="mac-launch-ring-anchor">
+          <span ref={ringRef} className="mac-launch-ring">
+            <svg
+              viewBox="0 0 72 72"
+              width={72}
+              height={72}
+              fill="none"
+              shapeRendering="geometricPrecision"
+              className="mac-launch-ring-svg"
+            >
               <circle
-                cx="30"
-                cy="30"
-                r="28.5"
+                cx="36"
+                cy="36"
+                r="34"
                 stroke="currentColor"
-                strokeWidth="1.25"
-                className="text-[var(--text-primary)] opacity-[0.07]"
+                strokeWidth="1.5"
+                className="text-[var(--text-primary)] opacity-[0.08]"
               />
               <circle
-                cx="30"
-                cy="30"
-                r="28.5"
+                cx="36"
+                cy="36"
+                r="34"
                 stroke="var(--primary)"
-                strokeWidth="1.5"
+                strokeWidth="1.75"
                 strokeLinecap="round"
-                strokeDasharray="42 140"
-                className="opacity-55"
+                strokeDasharray="54 160"
+                className="opacity-65"
               />
             </svg>
           </span>
+        </div>
 
-          <span className="relative inline-flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full shadow-[var(--shadow-subtle)]">
-            {/* Dùng <img> đồng bộ với /brand/logo-bvdnc.png đã nạp sẵn từ màn Đăng nhập để hiển thị tức thì 0ms */}
+        <div ref={logoNodeRef} data-launch-logo="true" className="mac-launch-logo-node">
+          <span className="relative inline-flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full shadow-[var(--shadow-subtle)]">
+            {/* Dùng <img> 64×64 đồng bộ 1:1 với LogoQltsbv size="lg" để nạp tức thì 0ms và không bị phóng mờ */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/brand/logo-bvdnc.png"
               alt=""
-              width={48}
-              height={48}
+              width={64}
+              height={64}
               decoding="sync"
               className="h-full w-full object-contain"
             />
           </span>
+        </div>
+
+        <div ref={copyRef} data-launch-copy="true" className="mac-launch-copy">
+          <p className="mac-launch-copy-title">{tieuDe}</p>
+          {moTa ? <p className="mac-launch-copy-desc">{moTa}</p> : null}
         </div>
       </div>
     </>
@@ -470,6 +661,8 @@ export function ChuyenTiepLogoDangNhap() {
       phienId={trangThai.id}
       originRect={trangThai.originRect}
       loiChaoMung={trangThai.loiChaoMung}
+      tieuDe={trangThai.tieuDe}
+      moTa={trangThai.moTa}
     />
   );
 }

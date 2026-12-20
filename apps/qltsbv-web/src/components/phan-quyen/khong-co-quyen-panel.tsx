@@ -92,22 +92,15 @@ export function KhongCoQuyenPanel({
       <div className="relative z-10 space-y-4">
         <div className="space-y-2 pr-6">
           <h2 className="text-base font-semibold leading-snug text-[var(--text-primary)]">
-            Thông báo
+            {laPhamVi ? 'Ngoài phạm vi dữ liệu được phân quyền' : 'Không có quyền truy cập'}
           </h2>
           <p className="text-sm leading-relaxed text-[var(--text-primary)] text-pretty select-text [overflow-wrap:anywhere]">
-            Bạn không có quyền{' '}
-            <strong className="font-semibold text-[var(--text-primary)]">{tomTat.diemChan}</strong>
-            {' - Loại quyền '}
-            <strong
-              className={cn(
-                'font-mono text-[13px] font-semibold',
-                laPhamVi ? 'text-[var(--warning)]' : 'text-[var(--error)]',
-              )}
-            >
-              {tomTat.loaiQuyen}
-            </strong>
-            {' - Chức năng '}
-            <strong className="font-semibold text-[var(--text-primary)]">{tomTat.chucNang}</strong>
+            {tomTat.cauDayDu}
+          </p>
+          <p className="text-xs leading-relaxed text-[var(--text-primary)] opacity-80 text-pretty">
+            {laPhamVi
+              ? 'Vui lòng liên hệ Phòng CNTT hoặc sao chép thông tin bên dưới gửi Quản trị viên nếu cần mở rộng phạm vi dữ liệu.'
+              : 'Vui lòng liên hệ Phòng CNTT hoặc sao chép thông tin bên dưới gửi Quản trị viên để được cấp quyền.'}
           </p>
         </div>
 
@@ -119,20 +112,24 @@ export function KhongCoQuyenPanel({
                 variant="outline"
                 size="icon"
                 className="rounded-full"
-                aria-label={daSaoChep ? 'Đã sao chép gửi Admin' : 'Sao chép thông báo gửi Admin'}
+                aria-label={
+                  daSaoChep
+                    ? 'Đã sao chép gửi Quản trị viên'
+                    : 'Sao chép thông báo gửi Quản trị viên'
+                }
                 onClick={() => void xuLySaoChep()}
               >
                 <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
                   <Copy
                     className={cn(
-                      'h-4 w-4 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
+                      'h-4 w-4 transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
                       daSaoChep ? 'scale-95 opacity-0' : 'scale-100 opacity-100',
                     )}
                     aria-hidden="true"
                   />
                   <Check
                     className={cn(
-                      'h-4 w-4 text-[var(--text-primary)] transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
+                      'h-4 w-4 text-[var(--text-primary)] transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
                       daSaoChep ? 'scale-100 opacity-100' : 'scale-95 opacity-0',
                     )}
                     aria-hidden="true"
@@ -141,10 +138,10 @@ export function KhongCoQuyenPanel({
               </Button>
             </TooltipTrigger>
             <TooltipContent side="top">
-              {daSaoChep ? 'Đã sao chép' : 'Sao chép gửi Admin'}
+              {daSaoChep ? 'Đã sao chép' : 'Sao chép gửi Quản trị viên'}
             </TooltipContent>
           </Tooltip>
-          <Button type="button" variant="primary" size="sm" onClick={xuLyDongY}>
+          <Button type="button" variant="outline" size="sm" onClick={xuLyDongY}>
             {cheDo === 'hop-thoai' ? 'Đóng' : 'Quay lại'}
           </Button>
         </div>

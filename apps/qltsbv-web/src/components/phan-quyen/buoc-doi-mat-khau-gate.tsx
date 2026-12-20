@@ -13,10 +13,8 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  IconChimNen,
   KeyRound,
   LogOut,
-  ShieldAlert,
 } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
 import { AnimatedErrorBanner, FormField } from '@/components/ui/form-section';
@@ -86,7 +84,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
         }),
       });
       thanhCong = true;
-      toast.success('Đã đổi mật khẩu mới thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.');
+      toast.success('Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.');
       queryClient.clear();
       router.replace('/dang-nhap');
     } catch (err) {
@@ -118,29 +116,25 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
   }
 
   return (
-    <div className="mac-backdrop-login flex min-h-svh items-center justify-center px-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))]">
+    <div className="mac-backdrop-login mac-login-page-bg flex min-h-svh items-center justify-center px-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-[max(1.5rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))]">
       <main className="w-full max-w-md">
         <div
           data-smooth-card="true"
-          className="relative isolate rounded-[var(--radius-sheet)]"
+          className="relative isolate rounded-[var(--radius-sheet)] p-6 sm:p-8"
         >
           <div
             data-smooth-card-bg="true"
             aria-hidden="true"
-            className="mac-glass-surface pointer-events-none absolute inset-0 -z-10 rounded-[inherit]"
+            className="mac-login-card-surface pointer-events-none absolute inset-0 -z-10 rounded-[inherit]"
           />
-          <div className="relative overflow-hidden rounded-[inherit] p-6 sm:p-7">
-            <IconChimNen tone="amber" className="-bottom-6 -right-4">
-              <ShieldAlert className="h-44 w-44" strokeWidth={1.15} />
-            </IconChimNen>
-          <div className="relative z-10 space-y-5">
+          <div className="space-y-5">
             <div className="min-w-0 space-y-1.5">
               <h1 className="text-lg font-semibold leading-snug text-[var(--text-primary)] text-balance">
                 Đổi mật khẩu trước khi bắt đầu
               </h1>
               <p className="text-xs leading-relaxed text-[var(--text-primary)] text-pretty">
                 Tài khoản <strong className="font-mono text-[var(--text-primary)]">{nguoiDung.tenDangNhap}</strong>{' '}
-                đang dùng mật khẩu mặc định hoặc mật khẩu tạm do Quản trị viên cấp. Vui lòng đặt mật
+                đang dùng mật khẩu mặc định hoặc mật khẩu tạm do Phòng CNTT cấp. Vui lòng đặt mật
                 khẩu cá nhân mạnh để kích hoạt đầy đủ quyền truy cập.
               </p>
             </div>
@@ -153,7 +147,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
             noValidate
           >
             <FormField
-              nhan="Mật khẩu mặc định / tạm hiện tại"
+              nhan="Mật khẩu hiện tại"
               htmlFor="force-mk-cu"
               batBuoc
               loi={form.formState.errors.matKhauHienTai?.message}
@@ -185,20 +179,20 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                 <button
                   type="button"
                   onClick={() => setHienCu((v) => !v)}
-                  aria-label={hienCu ? 'Ẩn mật khẩu hiện tại' : 'Hiện mật khẩu hiện tại'}
-                  className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-primary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
+                  aria-label={hienCu ? 'Ẩn mật khẩu hiện tại' : 'Hiển thị mật khẩu hiện tại'}
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-primary)] transition-[background-color,color,scale] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
                 >
                   <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
                     <Eye
                       className={cn(
-                        'h-4 w-4 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
+                        'h-4 w-4 transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
                         hienCu ? 'scale-90 opacity-0' : 'scale-100 opacity-100',
                       )}
                       aria-hidden="true"
                     />
                     <EyeOff
                       className={cn(
-                        'h-4 w-4 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
+                        'h-4 w-4 transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
                         hienCu ? 'scale-100 opacity-100' : 'scale-90 opacity-0',
                       )}
                       aria-hidden="true"
@@ -241,20 +235,20 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                 <button
                   type="button"
                   onClick={() => setHienMoi((v) => !v)}
-                  aria-label={hienMoi ? 'Ẩn mật khẩu mới' : 'Hiện mật khẩu mới'}
-                  className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-primary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
+                  aria-label={hienMoi ? 'Ẩn mật khẩu mới' : 'Hiển thị mật khẩu mới'}
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-primary)] transition-[background-color,color,scale] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
                 >
                   <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
                     <Eye
                       className={cn(
-                        'h-4 w-4 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
+                        'h-4 w-4 transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
                         hienMoi ? 'scale-90 opacity-0' : 'scale-100 opacity-100',
                       )}
                       aria-hidden="true"
                     />
                     <EyeOff
                       className={cn(
-                        'h-4 w-4 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
+                        'h-4 w-4 transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
                         hienMoi ? 'scale-100 opacity-100' : 'scale-90 opacity-0',
                       )}
                       aria-hidden="true"
@@ -269,7 +263,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                 <li
                   key={tc.nhan}
                   className={cn(
-                    'flex items-center gap-1.5 font-medium transition-colors duration-150',
+                    'flex items-center gap-1.5 font-medium transition-colors duration-[var(--duration-fast)]',
                     tc.dat ? 'text-[var(--success)]' : 'text-[var(--text-primary)] opacity-65',
                   )}
                 >
@@ -292,7 +286,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                   type={hienXacNhan ? 'text' : 'password'}
                   autoComplete="new-password"
                   enterKeyHint="done"
-                  placeholder="Gõ lại để xác nhận"
+                  placeholder="Nhập lại mật khẩu mới"
                   className="pr-11"
                   aria-invalid={Boolean(form.formState.errors.xacNhanMatKhauMoi) || undefined}
                   aria-describedby={
@@ -314,20 +308,20 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                 <button
                   type="button"
                   onClick={() => setHienXacNhan((v) => !v)}
-                  aria-label={hienXacNhan ? 'Ẩn xác nhận mật khẩu' : 'Hiện xác nhận mật khẩu'}
-                  className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-primary)] transition-[background-color,color,scale] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
+                  aria-label={hienXacNhan ? 'Ẩn xác nhận mật khẩu' : 'Hiển thị xác nhận mật khẩu'}
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-primary)] transition-[background-color,color,scale] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
                 >
                   <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
                     <Eye
                       className={cn(
-                        'h-4 w-4 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
+                        'h-4 w-4 transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
                         hienXacNhan ? 'scale-90 opacity-0' : 'scale-100 opacity-100',
                       )}
                       aria-hidden="true"
                     />
                     <EyeOff
                       className={cn(
-                        'h-4 w-4 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
+                        'h-4 w-4 transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
                         hienXacNhan ? 'scale-100 opacity-100' : 'scale-90 opacity-0',
                       )}
                       aria-hidden="true"
@@ -351,13 +345,12 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                 onClick={() => void xuLyDangXuat()}
               >
                 <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                Đăng xuất tài khoản này
+                Đăng xuất
               </Button>
             </div>
 
             <AnimatedErrorBanner loi={loiChung} wrapperClassName="pt-3.5" />
           </form>
-          </div>
           </div>
         </div>
       </main>

@@ -30,6 +30,7 @@ import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
+import { TEN_TRANG, chuanHoaTenVaiTro } from '@/lib/thuat-ngu';
 
 interface VaiTroRow {
   id: string;
@@ -70,14 +71,15 @@ function QuanTriVaiTroNoiDung() {
         body: JSON.stringify({ maVaiTro, tenVaiTro, moTa: moTa || null, quyenIds: [] }),
       }),
     onSuccess: () => {
-      toast.success('Đã tạo vai trò tùy chỉnh.');
+      toast.success('Đã tạo vai trò mới.');
       setMoTao(false);
       setMaVaiTro('');
       setTenVaiTro('');
       setMoTa('');
       void queryClient.invalidateQueries({ queryKey: ['vai-tro'] });
     },
-    onError: (err) => toast.error(err instanceof Error ? err.message : 'Lỗi tạo vai trò'),
+    onError: (err) =>
+      toast.error(err instanceof Error ? err.message : 'Không thể tạo vai trò. Vui lòng thử lại.'),
   });
 
   const xoaMutation = useMutation({
@@ -89,20 +91,20 @@ function QuanTriVaiTroNoiDung() {
     },
     onError: (err) => {
       setVaiTroCanXoa(null);
-      toast.error(err instanceof Error ? err.message : 'Không thể xóa vai trò');
+      toast.error(err instanceof Error ? err.message : 'Không thể xóa vai trò. Vui lòng thử lại.');
     },
   });
 
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Vai trò"
+        title={TEN_TRANG.VAI_TRO}
         className="gap-3"
         actionsClassName="w-auto"
         actions={
           <>
             <Button asChild variant="outline" size="sm">
-              <Link href="/quan-tri/phan-quyen">Phân quyền</Link>
+              <Link href="/quan-tri/phan-quyen">Thiết lập phân quyền</Link>
             </Button>
             <Button type="button" size="sm" onClick={() => setMoTao(true)}>
               <Plus className="h-3.5 w-3.5" /> Tạo vai trò
@@ -130,9 +132,9 @@ function QuanTriVaiTroNoiDung() {
         <EmptyState
           bieuTuong={ShieldCheck}
           tieuDe="Chưa có vai trò nào"
-          moTa="Tạo vai trò tùy chỉnh để phân nhóm quyền truy cập cho cán bộ bệnh viện."
+          moTa="Tạo vai trò để gán tập quyền truy cập phù hợp cho các tài khoản trong bệnh viện."
           hanhDong={
-            <Button type="button" size="sm" onClick={() => setMoTao(true)}>
+            <Button type="button" variant="outline" size="sm" onClick={() => setMoTao(true)}>
               <Plus className="h-3.5 w-3.5" /> Tạo vai trò
             </Button>
           }
@@ -156,13 +158,17 @@ function QuanTriVaiTroNoiDung() {
                 <div className="relative z-10 min-w-0">
                   <div className="flex items-start justify-between gap-2">
                     <p className="min-w-0 text-sm font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                      {vt.tenVaiTro}
+                      {chuanHoaTenVaiTro(vt.tenVaiTro, vt.maVaiTro)}
                     </p>
-                    {!vt.laHeThong ? (
+                    {vt.laHeThong ? (
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-primary)] opacity-80">
+                        Hệ thống
+                      </span>
+                    ) : (
                       <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--info-soft)] px-2 py-0.5 text-xs font-medium text-[var(--info)]">
                         Tùy chỉnh
                       </span>
-                    ) : null}
+                    )}
                   </div>
                   {vt.moTa ? (
                     <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-primary)] [overflow-wrap:anywhere]">
@@ -172,13 +178,19 @@ function QuanTriVaiTroNoiDung() {
                 </div>
                 <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pt-2 text-xs">
                   <span className="min-w-0 tabular-nums text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                    {dinhDangSo(vt.quyen.length)} quyền | {dinhDangSo(vt.soNguoiDung)} người dùng
+                    {dinhDangSo(vt.quyen.length)} quyền · {dinhDangSo(vt.soNguoiDung)} tài khoản
                   </span>
                   {!vt.laHeThong ? (
                     <button
                       type="button"
+                      disabled={vt.soNguoiDung > 0}
+                      title={
+                        vt.soNguoiDung > 0
+                          ? `Đang gán cho ${dinhDangSo(vt.soNguoiDung)} tài khoản — gỡ khỏi các tài khoản trước khi xóa`
+                          : `Xóa vai trò ${chuanHoaTenVaiTro(vt.tenVaiTro, vt.maVaiTro)}`
+                      }
                       onClick={() => setVaiTroCanXoa(vt)}
-                      className="shrink-0 inline-flex min-h-[44px] md:min-h-0 items-center gap-1 rounded-full px-3 md:px-2 py-1 text-[var(--error)] transition-[background-color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)]"
+                      className="shrink-0 inline-flex min-h-[44px] md:min-h-0 items-center gap-1 rounded-full px-3 md:px-2 py-1 text-[var(--error)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] active:scale-[0.97] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)]"
                     >
                       <Trash2 className="h-3.5 w-3.5" /> Xóa
                     </button>
@@ -199,7 +211,7 @@ function QuanTriVaiTroNoiDung() {
         <DialogContent className="relative flex max-w-[420px] flex-col overflow-hidden p-0">
           <DialogScrollEdge viTri="top" />
           <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
-            <DialogTitle>Tạo vai trò tùy chỉnh</DialogTitle>
+            <DialogTitle>Tạo vai trò</DialogTitle>
             <DialogDescription className="sr-only">
               Nhập mã vai trò, tên vai trò và mô tả để tạo vai trò mới.
             </DialogDescription>
@@ -222,7 +234,7 @@ function QuanTriVaiTroNoiDung() {
                     maxLength={64}
                     value={maVaiTro}
                     onChange={(e) => setMaVaiTro(e.target.value)}
-                    placeholder="Chữ thường, gạch dưới"
+                    placeholder="Ví dụ: ky_thuat_vien"
                     className="font-mono placeholder:font-sans"
                   />
                 </FormField>
@@ -233,7 +245,7 @@ function QuanTriVaiTroNoiDung() {
                     maxLength={120}
                     value={tenVaiTro}
                     onChange={(e) => setTenVaiTro(e.target.value)}
-                    placeholder="Tên gọi hiển thị"
+                    placeholder="Ví dụ: Kỹ thuật viên CNTT"
                   />
                 </FormField>
                 <FormField nhan="Mô tả" htmlFor="vt-mota">
@@ -242,7 +254,7 @@ function QuanTriVaiTroNoiDung() {
                     maxLength={500}
                     value={moTa}
                     onChange={(e) => setMoTa(e.target.value)}
-                    placeholder="Phạm vi áp dụng"
+                    placeholder="Mô tả chức năng, nhiệm vụ của vai trò"
                   />
                 </FormField>
               </FormSection>
@@ -264,7 +276,7 @@ function QuanTriVaiTroNoiDung() {
                   dangTai={taoMutation.isPending}
                   className="min-w-[112px] font-semibold"
                 >
-                  Lưu vai trò
+                  Tạo vai trò
                 </Button>
               </FormActions>
             </div>
@@ -274,8 +286,12 @@ function QuanTriVaiTroNoiDung() {
       <ConfirmDestructiveDialog
         open={Boolean(vaiTroCanXoa)}
         onOpenChange={(open) => !open && setVaiTroCanXoa(null)}
-        tieuDe={`Xóa vai trò "${vaiTroCanXoa?.tenVaiTro ?? ''}"?`}
-        moTa={`Vai trò có ${dinhDangSo(vaiTroCanXoa?.quyen.length ?? 0)} quyền, ${dinhDangSo(vaiTroCanXoa?.soNguoiDung ?? 0)} người dùng. Thao tác này không thể hoàn tác.`}
+        tieuDe={`Xóa vai trò "${chuanHoaTenVaiTro(vaiTroCanXoa?.tenVaiTro, vaiTroCanXoa?.maVaiTro)}"?`}
+        moTa={
+          (vaiTroCanXoa?.soNguoiDung ?? 0) > 0
+            ? `Vai trò này đang được gán cho ${dinhDangSo(vaiTroCanXoa?.soNguoiDung ?? 0)} tài khoản nên không thể xóa. Vui lòng gỡ vai trò khỏi các tài khoản trước.`
+            : `Vai trò có ${dinhDangSo(vaiTroCanXoa?.quyen.length ?? 0)} quyền và chưa gán cho tài khoản nào. Thao tác này không thể hoàn tác.`
+        }
         nhanXacNhan="Xóa vai trò"
         dangXuLy={xoaMutation.isPending}
         onConfirm={() => {
@@ -288,7 +304,7 @@ function QuanTriVaiTroNoiDung() {
 
 export default function QuanTriVaiTroPage() {
   return (
-    <BaoVeTrang quyenYeuCau={MA_QUYEN.VAI_TRO_QUAN_LY} tenChucNang="Quản lý vai trò hệ thống">
+    <BaoVeTrang quyenYeuCau={MA_QUYEN.VAI_TRO_QUAN_LY} tenChucNang="Quản lý vai trò">
       <QuanTriVaiTroNoiDung />
     </BaoVeTrang>
   );

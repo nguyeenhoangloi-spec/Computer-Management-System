@@ -68,7 +68,7 @@ export function HopThoaiTuChoiToanCuc() {
         <DialogHeader className="sr-only">
           <DialogTitle>Thông báo giới hạn phân quyền</DialogTitle>
           <DialogDescription>
-            Chi tiết mã quyền thiếu và đường dẫn hỗ trợ Quản trị viên mở phân quyền đúng điểm.
+            Chi tiết quyền truy cập còn thiếu và thông tin hỗ trợ Quản trị viên cấp quyền.
           </DialogDescription>
         </DialogHeader>
         {thongTinHienThi ? (

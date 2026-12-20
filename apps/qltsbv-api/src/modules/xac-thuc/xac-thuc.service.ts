@@ -10,9 +10,11 @@ import { KetQuaNhatKy } from '@prisma/client';
 import {
   KHOA_CAU_HINH_PHAN_QUYEN,
   PHAM_VI_DU_LIEU,
+  chuanHoaHanKhongHoatDongPhienNgay,
   laNguoiDungRoot,
   type CheDoHienThiKhongCoQuyen,
   type CheDoQuyenRieng,
+  type HanKhongHoatDongPhienNgay,
   type NguoiDungHienTai,
   type PhamViDuLieu,
 } from '@qltsbv/types';
@@ -32,10 +34,10 @@ export interface KetQuaCapPhatToken {
   refreshToken: string;
   csrfToken: string;
   ghiNho: boolean;
+  hanPhienNgay?: number;
   nguoiDung: NguoiDungHienTai;
 }
 
-const THOI_HAN_GHI_NHO_NGAY = 30;
 const THOI_HAN_PHIEN_NGAN_NGAY = 1;
 const THOI_GIAN_AN_HAN_XOAY_VONG_TOKEN_MS = 5_000;
 const THOI_GIAN_CHONG_PHAT_LAI_TOTP_MS = 60_000;
@@ -179,6 +181,11 @@ export class XacThucService {
       hoTen: user.hoTen,
       email: user.email,
       chucDanh: user.chucDanh,
+      soDienThoai: user.soDienThoai ?? null,
+      anhDaiDien: user.anhDaiDien ?? null,
+      hanKhongHoatDongPhienNgay: chuanHoaHanKhongHoatDongPhienNgay(
+        user.hanKhongHoatDongPhienNgay,
+      ),
       mfaDaBat: user.mfaDaBat,
       buocDoiMatKhau: Boolean(user.buocDoiMatKhau),
       cheDoHienThiKhongCoQuyen,
@@ -297,7 +304,10 @@ export class XacThucService {
 
     const ghiNho = Boolean(input.ghiNho);
     const phienId = randomUUID();
-    const soNgayHetHan = ghiNho ? THOI_HAN_GHI_NHO_NGAY : THOI_HAN_PHIEN_NGAN_NGAY;
+    const hanKhongHoatDongNgay = chuanHoaHanKhongHoatDongPhienNgay(
+      user.hanKhongHoatDongPhienNgay,
+    );
+    const soNgayHetHan = ghiNho ? hanKhongHoatDongNgay : THOI_HAN_PHIEN_NGAN_NGAY;
     const ngayHetHan = new Date(Date.now() + soNgayHetHan * 24 * 60 * 60_000);
 
     const [accessToken, refreshToken] = await Promise.all([
@@ -307,7 +317,10 @@ export class XacThucService {
       ),
       this.jwtService.signAsync(
         { sub: user.id, sid: phienId, typ: 'refresh', jti: randomUUID() },
-        { secret: this.layRefreshSecret(), expiresIn: ghiNho ? '30d' : '1d' },
+        {
+          secret: this.layRefreshSecret(),
+          expiresIn: ghiNho ? `${hanKhongHoatDongNgay}d` : '1d',
+        },
       ),
     ]);
 
@@ -320,6 +333,10 @@ export class XacThucService {
       ghiNho,
       hetHanLuc: ngayHetHan,
     });
+    if (typeof this.repo.thuHoiPhienKhongHoatDongQuaHan === 'function') {
+      const mocQuaHan = new Date(Date.now() - hanKhongHoatDongNgay * 24 * 60 * 60_000);
+      await this.repo.thuHoiPhienKhongHoatDongQuaHan(user.id, mocQuaHan, phienId);
+    }
     await this.repo.capNhatDangNhapThanhCong(user.id, context.ip);
 
     await this.auditLog.ghi({
@@ -340,6 +357,7 @@ export class XacThucService {
       refreshToken,
       csrfToken: this.passwordService.taoChuoiNgauNhien(24),
       ghiNho,
+      hanPhienNgay: soNgayHetHan,
       nguoiDung: this.mapNguoiDung(user, cheDoHienThi),
     };
   }
@@ -450,7 +468,22 @@ export class XacThucService {
       }
     }
 
-    const soNgayHetHan = phien.ghiNho ? THOI_HAN_GHI_NHO_NGAY : THOI_HAN_PHIEN_NGAN_NGAY;
+    const hanKhongHoatDongNgay = chuanHoaHanKhongHoatDongPhienNgay(
+      user.hanKhongHoatDongPhienNgay,
+    );
+    const hanKhongHoatDongMs = hanKhongHoatDongNgay * 24 * 60 * 60_000;
+    if (
+      phien.lanDungCuoi instanceof Date &&
+      nowMs - phien.lanDungCuoi.getTime() >= hanKhongHoatDongMs
+    ) {
+      this.anHanXoayVongMap.delete(phien.id);
+      await this.repo.thuHoiPhien(phien.id, 'TU_DONG_THU_HOI_KHONG_HOAT_DONG');
+      throw new UnauthorizedException(
+        'Phiên đăng nhập đã tự động đăng xuất do không hoạt động quá thời hạn cho phép.',
+      );
+    }
+
+    const soNgayHetHan = phien.ghiNho ? hanKhongHoatDongNgay : THOI_HAN_PHIEN_NGAN_NGAY;
     const ngayHetHanMoi = new Date(Date.now() + soNgayHetHan * 24 * 60 * 60_000);
     const [newAccessToken, newRefreshToken] = await Promise.all([
       this.jwtService.signAsync(
@@ -459,7 +492,10 @@ export class XacThucService {
       ),
       this.jwtService.signAsync(
         { sub: user.id, sid: phien.id, typ: 'refresh', jti: randomUUID() },
-        { secret: this.layRefreshSecret(), expiresIn: phien.ghiNho ? '30d' : '1d' },
+        {
+          secret: this.layRefreshSecret(),
+          expiresIn: phien.ghiNho ? `${hanKhongHoatDongNgay}d` : '1d',
+        },
       ),
     ]);
 
@@ -475,6 +511,7 @@ export class XacThucService {
       refreshToken: newRefreshToken,
       csrfToken,
       ghiNho: phien.ghiNho,
+      hanPhienNgay: soNgayHetHan,
     };
     if (
       !this.anHanXoayVongMap.has(phien.id) &&
@@ -632,11 +669,172 @@ export class XacThucService {
   }
 
   async danhSachPhien(nguoiDungId: string, phienHienTaiId: string) {
+    if (
+      typeof this.repo.layHanKhongHoatDongPhien === 'function' &&
+      typeof this.repo.thuHoiPhienKhongHoatDongQuaHan === 'function'
+    ) {
+      const cfg = await this.repo.layHanKhongHoatDongPhien(nguoiDungId);
+      const hanNgay = chuanHoaHanKhongHoatDongPhienNgay(cfg?.hanKhongHoatDongPhienNgay);
+      const mocQuaHan = new Date(Date.now() - hanNgay * 24 * 60 * 60_000);
+      await this.repo.thuHoiPhienKhongHoatDongQuaHan(nguoiDungId, mocQuaHan, phienHienTaiId);
+    }
     const list = await this.repo.danhSachPhienHoatDong(nguoiDungId);
     return list.map((p) => ({
       ...p,
       laPhienHienTai: p.id === phienHienTaiId,
     }));
+  }
+
+  async capNhatHanKhongHoatDongPhien(
+    nguoiDungId: string,
+    tenDangNhap: string,
+    phienHienTaiId: string,
+    hanMoiInput: HanKhongHoatDongPhienNgay,
+    context: { ip: string | null; requestId: string | null },
+  ): Promise<{ hanKhongHoatDongPhienNgay: HanKhongHoatDongPhienNgay; soPhienCuDaThuHoi: number }> {
+    const hanMoi = chuanHoaHanKhongHoatDongPhienNgay(hanMoiInput);
+    const cuCfg =
+      typeof this.repo.layHanKhongHoatDongPhien === 'function'
+        ? await this.repo.layHanKhongHoatDongPhien(nguoiDungId)
+        : null;
+    const hanCu = chuanHoaHanKhongHoatDongPhienNgay(cuCfg?.hanKhongHoatDongPhienNgay);
+
+    await this.repo.capNhatHanKhongHoatDongPhien(nguoiDungId, hanMoi);
+
+    let soPhienCuDaThuHoi = 0;
+    if (typeof this.repo.thuHoiPhienKhongHoatDongQuaHan === 'function') {
+      const mocQuaHan = new Date(Date.now() - hanMoi * 24 * 60 * 60_000);
+      const res = await this.repo.thuHoiPhienKhongHoatDongQuaHan(
+        nguoiDungId,
+        mocQuaHan,
+        phienHienTaiId,
+      );
+      soPhienCuDaThuHoi = res?.count ?? 0;
+    }
+
+    if (typeof this.repo.dongBoHetHanPhienGhiNho === 'function') {
+      await this.repo.dongBoHetHanPhienGhiNho(nguoiDungId, hanMoi);
+    }
+
+    await this.auditLog.ghi({
+      nguoiThucHienId: nguoiDungId,
+      tenNguoiThucHien: tenDangNhap,
+      hanhDong: 'CAP_NHAT_HAN_KHONG_HOAT_DONG_PHIEN',
+      doiTuong: 'NGUOI_DUNG',
+      doiTuongId: nguoiDungId,
+      diaChiIp: context.ip,
+      requestId: context.requestId,
+      duLieuTruoc: { hanKhongHoatDongPhienNgay: hanCu },
+      duLieuSau: {
+        hanKhongHoatDongPhienNgay: hanMoi,
+        soPhienCuDaThuHoi,
+      },
+    });
+
+    return {
+      hanKhongHoatDongPhienNgay: hanMoi,
+      soPhienCuDaThuHoi,
+    };
+  }
+
+  private kiemTraDuLieuAnhDaiDien(dataUrl: string): void {
+    const match = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+    if (!match) {
+      throw new BadRequestException('Ảnh đại diện phải là định dạng PNG, JPEG hoặc WebP hợp lệ.');
+    }
+    const loai = match[1];
+    const buf = Buffer.from(match[2] ?? '', 'base64');
+    if (buf.length === 0 || buf.length > 65_536) {
+      throw new BadRequestException('Dung lượng ảnh đại diện không hợp lệ (tối đa 64 KB sau nén).');
+    }
+    const hopLePng =
+      loai === 'png' &&
+      buf.length >= 8 &&
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47 &&
+      buf[4] === 0x0d &&
+      buf[5] === 0x0a &&
+      buf[6] === 0x1a &&
+      buf[7] === 0x0a;
+    const hopLeJpeg =
+      loai === 'jpeg' && buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    const hopLeWebp =
+      loai === 'webp' &&
+      buf.length >= 12 &&
+      buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buf.subarray(8, 12).toString('ascii') === 'WEBP';
+    if (!hopLePng && !hopLeJpeg && !hopLeWebp) {
+      throw new BadRequestException('Nội dung tệp ảnh không khớp định dạng PNG, JPEG hoặc WebP.');
+    }
+  }
+
+  async capNhatHoSoCaNhan(
+    nguoiDungId: string,
+    tenDangNhap: string,
+    input: {
+      hoTen: string;
+      chucDanh?: string | null;
+      soDienThoai?: string | null;
+      anhDaiDien?: string | null;
+    },
+    context: { ip: string | null; requestId: string | null },
+  ): Promise<NguoiDungHienTai> {
+    const existing = await this.repo.timNguoiDungTheoId(nguoiDungId);
+    if (!existing || !existing.dangHoatDong || existing.ngayLuuTru !== null) {
+      throw new UnauthorizedException('Tài khoản hiện không khả dụng.');
+    }
+
+    const hoTenMoi = input.hoTen.trim();
+    const chucDanhMoi =
+      input.chucDanh !== undefined ? input.chucDanh?.trim() || null : undefined;
+    const soDienThoaiMoi =
+      input.soDienThoai !== undefined ? input.soDienThoai?.trim() || null : undefined;
+
+    let anhDaiDienMoi: string | null | undefined = undefined;
+    if (input.anhDaiDien !== undefined) {
+      if (input.anhDaiDien === null) {
+        anhDaiDienMoi = null;
+      } else {
+        this.kiemTraDuLieuAnhDaiDien(input.anhDaiDien);
+        anhDaiDienMoi = input.anhDaiDien;
+      }
+    }
+
+    const [updated, cheDoHienThi] = await Promise.all([
+      this.repo.capNhatHoSoCaNhan(nguoiDungId, {
+        hoTen: hoTenMoi,
+        chucDanh: chucDanhMoi,
+        soDienThoai: soDienThoaiMoi,
+        anhDaiDien: anhDaiDienMoi,
+      }),
+      this.layCheDoHienThiKhongCoQuyen(),
+    ]);
+
+    await this.auditLog.ghi({
+      nguoiThucHienId: nguoiDungId,
+      tenNguoiThucHien: tenDangNhap,
+      hanhDong: 'CAP_NHAT_HO_SO_CA_NHAN',
+      doiTuong: 'NGUOI_DUNG',
+      doiTuongId: nguoiDungId,
+      diaChiIp: context.ip,
+      requestId: context.requestId,
+      duLieuTruoc: {
+        hoTen: existing.hoTen,
+        chucDanh: existing.chucDanh,
+        soDienThoai: existing.soDienThoai,
+        coAnhDaiDien: Boolean(existing.anhDaiDien),
+      },
+      duLieuSau: {
+        hoTen: updated.hoTen,
+        chucDanh: updated.chucDanh,
+        soDienThoai: updated.soDienThoai,
+        coAnhDaiDien: Boolean(updated.anhDaiDien),
+      },
+    });
+
+    return this.mapNguoiDung(updated, cheDoHienThi);
   }
 
   async thuHoiPhienTuXa(

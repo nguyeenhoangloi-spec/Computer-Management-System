@@ -9,15 +9,16 @@ import {
 } from '@qltsbv/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { memo, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  Building2,
+  ArrowLeft,
   ChevronRight,
   Cpu,
   Cube3D,
   Edit,
   HardDrive,
   History,
+  Hospital,
   MapPin,
   Maximize2,
   Monitor,
@@ -26,6 +27,7 @@ import {
   QrCode,
   ShieldCheck,
   UserCheck,
+  X,
 } from '@/components/icons/qltsbv-icons';
 import { InTemQrDialog } from '@/components/may-tinh/in-tem-qr-dialog';
 import { MayTinhFormDialog, type ViTriLuaChon } from '@/components/may-tinh/may-tinh-form-dialog';
@@ -56,6 +58,11 @@ import {
   dinhDangTienVnd,
 } from '@/lib/format';
 import { taoThongTinTuChoiTuApiError } from '@/lib/phan-quyen';
+import {
+  chuanHoaTenNguoiDung,
+  layNhanHanhDongNhatKy,
+  tinhTrangThaiBaoHanh,
+} from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 
 function lamSachTenNhaCungCap(ten: string | null | undefined): string {
@@ -96,10 +103,62 @@ function DongThongTinChiTiet({
   );
 }
 
-function MayTinhChiTietBody({
+function NhomTheChiTiet({
+  icon,
+  tieuDe,
+  coMuc,
+  noiDungRong,
+  children,
+}: {
+  icon: ReactNode;
+  tieuDe: string;
+  coMuc: boolean;
+  noiDungRong?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="space-y-[3px]">
+      <div
+        className={cn(
+          'bg-[var(--right-sheet-card-bg)] px-4 shadow-[var(--right-sheet-card-shadow)]',
+          coMuc ? 'rounded-t-[18px] rounded-b-[4px] py-3' : 'rounded-[18px] py-3.5',
+        )}
+      >
+        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+          {icon}
+          <span>{tieuDe}</span>
+        </div>
+        {!coMuc && noiDungRong ? (
+          <p className="mt-1.5 text-sm text-[var(--text-primary)] opacity-70">{noiDungRong}</p>
+        ) : null}
+      </div>
+      {coMuc ? children : null}
+    </section>
+  );
+}
+
+function theChiTietClass(laCuoi: boolean, className?: string): string {
+  return cn(
+    'bg-[var(--right-sheet-card-bg)] px-4 py-3 shadow-[var(--right-sheet-card-shadow)]',
+    laCuoi ? 'rounded-t-[4px] rounded-b-[18px]' : 'rounded-[4px]',
+    className,
+  );
+}
+
+function uuTienGiamChuyenDong(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    document.documentElement.dataset.uiLevel === '0' ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+const MayTinhChiTietBody = memo(function MayTinhChiTietBody({
   mayTinhId,
   khoaPhongList,
   viTriList,
+  onGhimTabChange,
+  dangKyQuayVeDau,
   onDong,
   onSua,
   onSaved,
@@ -107,6 +166,8 @@ function MayTinhChiTietBody({
   mayTinhId: string;
   khoaPhongList?: KhoaPhongNode[];
   viTriList?: ViTriLuaChon[];
+  onGhimTabChange: (daGhim: boolean) => void;
+  dangKyQuayVeDau: (fn: (() => void) | null) => void;
   onDong: () => void;
   onSua?: (may: MayTinhChiTiet) => void;
   onSaved?: () => void;
@@ -116,6 +177,134 @@ function MayTinhChiTietBody({
   const [tabHienTai, setTabHienTai] = useState('tong-quan');
   const [moQr, setMoQr] = useState(false);
   const [moSuaNoiBo, setMoSuaNoiBo] = useState(false);
+  const vungCuonRef = useRef<HTMLDivElement | null>(null);
+  const khoiTomTatRef = useRef<HTMLDivElement | null>(null);
+  const vungTabRef = useRef<HTMLDivElement | null>(null);
+  const daGhimRef = useRef(false);
+  const cuonTuDongRef = useRef<{ rafId: number } | null>(null);
+
+  const huyCuonTuDong = useCallback(() => {
+    if (cuonTuDongRef.current) {
+      cancelAnimationFrame(cuonTuDongRef.current.rafId);
+      cuonTuDongRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => huyCuonTuDong, [huyCuonTuDong]);
+
+  const datTrangThaiGhim = useCallback(
+    (next: boolean) => {
+      if (daGhimRef.current !== next) {
+        daGhimRef.current = next;
+        onGhimTabChange(next);
+      }
+    },
+    [onGhimTabChange],
+  );
+
+  const layDichGhim = useCallback(() => {
+    const scroller = vungCuonRef.current;
+    const vungTab = vungTabRef.current;
+    if (!scroller || !vungTab) return 0;
+    const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+    return Math.max(0, Math.min(vungTab.offsetTop, maxScroll));
+  }, []);
+
+  const dongBoMoKhoiTomTat = useCallback(
+    (scrollTop: number, dichGhim: number) => {
+      const khoiTomTat = khoiTomTatRef.current;
+      if (!khoiTomTat || dichGhim <= 0) return;
+      const tienDo = Math.max(0, Math.min(1, scrollTop / dichGhim));
+      khoiTomTat.style.opacity = String(1 - tienDo * 0.92);
+    },
+    [],
+  );
+
+  const cuonDenViTriMuot = useCallback(
+    (dich: number, mucTieuGhim: boolean) => {
+      const scroller = vungCuonRef.current;
+      if (!scroller) return;
+      huyCuonTuDong();
+      datTrangThaiGhim(mucTieuGhim);
+
+      const dichGhim = layDichGhim();
+      const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+      const dichHopLe = Math.max(0, Math.min(dich, maxScroll));
+      const batDau = scroller.scrollTop;
+      const quangDuong = dichHopLe - batDau;
+
+      if (Math.abs(quangDuong) <= 1.5 || uuTienGiamChuyenDong()) {
+        scroller.scrollTop = dichHopLe;
+        dongBoMoKhoiTomTat(dichHopLe, dichGhim);
+        return;
+      }
+
+      const thoiLuong = 280;
+      const mocBatDau = performance.now();
+      const buoc = (now: number) => {
+        const tienDo = Math.min(1, (now - mocBatDau) / thoiLuong);
+        const heSo = 1 - Math.pow(1 - tienDo, 3.5);
+        const viTri = batDau + quangDuong * heSo;
+        scroller.scrollTop = viTri;
+        dongBoMoKhoiTomTat(viTri, dichGhim);
+        if (tienDo < 1) {
+          cuonTuDongRef.current = { rafId: requestAnimationFrame(buoc) };
+        } else {
+          scroller.scrollTop = dichHopLe;
+          dongBoMoKhoiTomTat(dichHopLe, dichGhim);
+          cuonTuDongRef.current = null;
+        }
+      };
+      cuonTuDongRef.current = { rafId: requestAnimationFrame(buoc) };
+    },
+    [datTrangThaiGhim, dongBoMoKhoiTomTat, huyCuonTuDong, layDichGhim],
+  );
+
+  const capNhatTrangThaiGhim = useCallback(() => {
+    const scroller = vungCuonRef.current;
+    if (!scroller) return;
+    const dichGhim = layDichGhim();
+    if (dichGhim <= 0) return;
+    dongBoMoKhoiTomTat(scroller.scrollTop, dichGhim);
+    // Khóa cập nhật nút [×] ↔ [←] theo scrollTop trong lúc đang chạy nhịp cuộn tự động
+    if (cuonTuDongRef.current) return;
+    // Dùng vùng trễ (hysteresis) 40px khi người dùng tự cuộn gần ngưỡng để không bị nháy liên tục
+    if (!daGhimRef.current && scroller.scrollTop >= Math.max(48, dichGhim - 24)) {
+      datTrangThaiGhim(true);
+    } else if (daGhimRef.current && scroller.scrollTop <= Math.max(0, dichGhim - 64)) {
+      datTrangThaiGhim(false);
+    }
+  }, [datTrangThaiGhim, dongBoMoKhoiTomTat, layDichGhim]);
+
+  const cuonGhimThanhTab = useCallback(() => {
+    const scroller = vungCuonRef.current;
+    if (!scroller) return;
+    const dichGhim = layDichGhim();
+    if (dichGhim <= 0) return;
+    // Nếu thanh tab đã ghim đúng đỉnh thì không gọi cuộn lại để tránh tranh chấp với chuyển động nội dung tab
+    if (daGhimRef.current && Math.abs(scroller.scrollTop - dichGhim) <= 2) {
+      return;
+    }
+    cuonDenViTriMuot(dichGhim, true);
+  }, [cuonDenViTriMuot, layDichGhim]);
+
+  const quayVeDauTrang = useCallback(() => {
+    cuonDenViTriMuot(0, false);
+  }, [cuonDenViTriMuot]);
+
+  const ganRefVungCuon = useCallback(
+    (node: HTMLDivElement | null) => {
+      vungCuonRef.current = node;
+      dangKyQuayVeDau(node ? quayVeDauTrang : null);
+    },
+    [dangKyQuayVeDau, quayVeDauTrang],
+  );
+
+  const xuLyBamTab = useCallback(() => {
+    // Luôn chạy đồng nhất trên onClick (sau khi nhả chuột) cho cả 7 tab, kể cả bấm Tổng quan lần đầu,
+    // giúp thanh tab không nhảy khỏi con trỏ ngay lúc mousedown và không bao giờ gọi trùng 2 lần.
+    cuonGhimThanhTab();
+  }, [cuonGhimThanhTab]);
 
   const coQuyenSua = coQuyen(MA_QUYEN.MAY_TINH_CAP_NHAT);
   const coQuyenXemKhoa = coQuyen(MA_QUYEN.KHOA_PHONG_XEM);
@@ -199,12 +388,27 @@ function MayTinhChiTietBody({
     ? `${dinhDangSo(m.cauHinh.ramGb)} GB${m.cauHinh.loaiRam ? ` ${m.cauHinh.loaiRam}` : ''}`
     : '—';
   const hangVaModel = [m.hangSanXuat, m.model].filter(Boolean).join(' ') || '—';
+  const hanBaoHanhInfo = tinhTrangThaiBaoHanh(m.hanBaoHanh);
+  const cpuThongSo = (() => {
+    if (!m.cauHinh?.cpu) return '—';
+    const chiTiet: string[] = [];
+    if (m.cauHinh.soNhan != null) chiTiet.push(`${dinhDangSo(m.cauHinh.soNhan)} nhân`);
+    if (m.cauHinh.soLuong != null) chiTiet.push(`${dinhDangSo(m.cauHinh.soLuong)} luồng`);
+    return chiTiet.length > 0 ? `${m.cauHinh.cpu} · ${chiTiet.join(', ')}` : m.cauHinh.cpu;
+  })();
 
   return (
     <>
-      <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pb-[78px] pt-[52px] [scroll-padding-bottom:84px] [scroll-padding-top:58px]">
-        {/* Thẻ hồ sơ đầu bảng trắng nổi trên nền kính mờ kiểu Telegram */}
-        <section className="rounded-[var(--radius-12)] bg-[var(--right-sheet-card-bg)] p-4 shadow-[var(--right-sheet-card-shadow)]">
+      <div
+        ref={ganRefVungCuon}
+        onScroll={capNhatTrangThaiGhim}
+        onWheel={huyCuonTuDong}
+        onTouchStart={huyCuonTuDong}
+        className="mac-scroll-clean relative mt-[60px] min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[78px] !pt-1 !scroll-pt-0 [mask-image:none] [-webkit-mask-image:none] [scroll-padding-bottom:84px]"
+      >
+        <div ref={khoiTomTatRef} className="space-y-3 pb-3 will-change-[opacity]">
+          {/* Thẻ hồ sơ đầu bảng trắng nổi trên nền kính mờ */}
+          <section className="rounded-[var(--radius-12)] bg-[var(--right-sheet-card-bg)] p-4 shadow-[var(--right-sheet-card-shadow)]">
           <div className="flex items-start justify-between gap-2.5">
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
@@ -212,14 +416,17 @@ function MayTinhChiTietBody({
                   {m.maTaiSan}
                 </span>
                 <span className="text-xs tabular-nums text-[var(--text-primary)] opacity-60">
-                  Cập nhật {dinhDangNgayGio(m.ngayCapNhat)}
+                  Cập nhật: {dinhDangNgayGio(m.ngayCapNhat)}
                 </span>
               </div>
               <h3 className="text-base font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
                 {tenMayHienThi}
               </h3>
               {m.hostname ? (
-                <p className="truncate font-mono text-xs text-[var(--text-primary)] opacity-70">
+                <p
+                  title={`Tên mạng (Hostname): ${m.hostname}`}
+                  className="truncate font-mono text-xs text-[var(--text-primary)] opacity-70"
+                >
                   {m.hostname}
                 </p>
               ) : null}
@@ -231,7 +438,7 @@ function MayTinhChiTietBody({
 
           <div className="mt-3 space-y-1.5 text-[13px] text-[var(--text-primary)]">
             <div className="flex items-start gap-2">
-              <Building2 className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
+              <Hospital className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
               <span className="min-w-0 leading-snug [overflow-wrap:anywhere]">{tenKhoaHienThi}</span>
             </div>
             {tangHienThi || phongHienThi ? (
@@ -278,7 +485,7 @@ function MayTinhChiTietBody({
             </p>
           </div>
           <div className="min-w-0 rounded-[var(--radius-12)] bg-[var(--right-sheet-card-bg)] px-3 py-2.5 shadow-[var(--right-sheet-card-shadow)]">
-            <p className="text-xs text-[var(--text-primary)] opacity-70">Lưu trữ</p>
+            <p className="text-xs text-[var(--text-primary)] opacity-70">Ổ cứng</p>
             <p
               title={m.tomTatOCung ?? undefined}
               className="mt-0.5 truncate text-[13px] font-medium tabular-nums text-[var(--text-primary)]"
@@ -298,17 +505,17 @@ function MayTinhChiTietBody({
           <div className="min-w-0 rounded-[var(--radius-12)] bg-[var(--right-sheet-card-bg)] px-3 py-2.5 shadow-[var(--right-sheet-card-shadow)]">
             <p className="text-xs text-[var(--text-primary)] opacity-70">Địa chỉ IP</p>
             <p
-              title={m.ipChinh ?? 'Tự động'}
+              title={m.ipChinh ?? 'Tự động (DHCP)'}
               className={cn(
                 'mt-0.5 truncate text-[13px] font-medium text-[var(--text-primary)]',
                 m.ipChinh && 'font-mono',
               )}
             >
-              {m.ipChinh ?? 'Tự động'}
+              {m.ipChinh ?? 'Tự động (DHCP)'}
             </p>
           </div>
           <div className="min-w-0 rounded-[var(--radius-12)] bg-[var(--right-sheet-card-bg)] px-3 py-2.5 shadow-[var(--right-sheet-card-shadow)]">
-            <p className="text-xs text-[var(--text-primary)] opacity-70">Đánh giá</p>
+            <p className="text-xs text-[var(--text-primary)] opacity-70">Đánh giá cấu hình</p>
             <p
               className={cn(
                 'mt-0.5 truncate text-[13px] font-semibold',
@@ -319,366 +526,439 @@ function MayTinhChiTietBody({
             </p>
           </div>
         </section>
+        </div>
 
-        {/* 7 tab chi tiết chuyển mượt kiểu Telegram */}
-        <Tabs value={tabHienTai} onValueChange={setTabHienTai}>
-          <TabsList className="w-full [&_[role=tab]]:px-2.5 [&_[role=tab]]:text-[12.5px]">
-            <TabsTrigger value="tong-quan">Tổng quan</TabsTrigger>
-            <TabsTrigger value="phan-cung">Phần cứng</TabsTrigger>
-            <TabsTrigger value="phan-mem">HĐH</TabsTrigger>
-            <TabsTrigger value="mang">Mạng</TabsTrigger>
-            <TabsTrigger value="ngoai-vi">Ngoại vi</TabsTrigger>
-            <TabsTrigger value="bao-hanh">Bảo hành</TabsTrigger>
-            <TabsTrigger value="lich-su">Lịch sử</TabsTrigger>
-          </TabsList>
+        {/* 7 tab chi tiết bám đỉnh ngay dưới thanh tiêu đề khi bấm/cuộn */}
+        <div ref={vungTabRef} className="min-h-full">
+          <Tabs value={tabHienTai} onValueChange={setTabHienTai} className="-mx-3 px-3">
+            <div className="sticky top-0 z-10 pb-2.5 pt-1.5">
+              <TabsList className="w-full">
+                <TabsTrigger value="tong-quan" onClick={xuLyBamTab}>
+                  Tổng quan
+                </TabsTrigger>
+                <TabsTrigger value="phan-cung" onClick={xuLyBamTab}>
+                  Phần cứng
+                </TabsTrigger>
+                <TabsTrigger value="phan-mem" onClick={xuLyBamTab}>
+                  Hệ điều hành
+                </TabsTrigger>
+                <TabsTrigger value="mang" onClick={xuLyBamTab}>
+                  Mạng
+                </TabsTrigger>
+                <TabsTrigger value="ngoai-vi" onClick={xuLyBamTab}>
+                  Ngoại vi
+                </TabsTrigger>
+                <TabsTrigger value="bao-hanh" onClick={xuLyBamTab}>
+                  Bảo hành
+                </TabsTrigger>
+                <TabsTrigger value="lich-su" onClick={xuLyBamTab}>
+                  Lịch sử
+                </TabsTrigger>
+              </TabsList>
+            </div>
 
           <TabsContent value="tong-quan" className="space-y-3">
-            <div className="rounded-[var(--radius-12)] bg-[var(--right-sheet-card-bg)] p-4 shadow-[var(--right-sheet-card-shadow)]">
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                <Monitor className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
-                <span>Thông tin định danh & quản lý</span>
-              </div>
-              <dl className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
-                <DongThongTinChiTiet nhan="Mã tài sản" giaTri={m.maTaiSan} mono />
-                <DongThongTinChiTiet nhan="Mã máy tính" giaTri={m.maMayTinh} mono />
-                <DongThongTinChiTiet nhan="Tên máy (Hostname)" giaTri={m.hostname} mono />
-                <DongThongTinChiTiet nhan="Loại máy" giaTri={NHAN_LOAI_MAY_TINH[m.loaiMay]} />
-                <DongThongTinChiTiet
-                  nhan="Số sê-ri (Serial)"
-                  giaTri={m.serialNumber ?? '—'}
-                  mono
-                />
-                <DongThongTinChiTiet nhan="Hãng & dòng máy" giaTri={hangVaModel} />
-                <DongThongTinChiTiet nhan="Ngày mua" giaTri={dinhDangNgay(m.ngayMua)} />
-                <DongThongTinChiTiet nhan="Giá trị mua" giaTri={dinhDangTienVnd(m.giaTriMua)} />
-                <DongThongTinChiTiet nhan="Hạn bảo hành" giaTri={dinhDangNgay(m.hanBaoHanh)} />
-                <DongThongTinChiTiet
-                  nhan="Nhà cung cấp"
-                  giaTri={lamSachTenNhaCungCap(m.tenNhaCungCap)}
-                />
-              </dl>
-            </div>
-
-            <div className="rounded-[var(--radius-12)] bg-[var(--right-sheet-card-bg)] p-4 shadow-[var(--right-sheet-card-shadow)]">
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                <History className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
-                <span>Lịch sử trạng thái</span>
-              </div>
-              {m.lichSuTrangThai.length === 0 ? (
-                <p className="text-sm text-[var(--text-primary)] opacity-75">
-                  Chưa có biến động trạng thái.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {m.lichSuTrangThai.map((ls) => (
-                    <div
-                      key={ls.id}
-                      className="rounded-[var(--radius-8)] bg-[var(--right-sheet-subcard-bg)] p-3"
-                    >
-                      <p className="text-xs font-medium tabular-nums text-[var(--text-primary)] opacity-70">
-                        {dinhDangNgayGio(ls.thoiGian)}
-                      </p>
-                      <p className="mt-0.5 text-[13.5px] font-semibold text-[var(--text-primary)]">
-                        {ls.trangThaiTruoc
-                          ? `${NHAN_TRANG_THAI_TAI_SAN[ls.trangThaiTruoc]} → ${NHAN_TRANG_THAI_TAI_SAN[ls.trangThaiSau]}`
-                          : NHAN_TRANG_THAI_TAI_SAN[ls.trangThaiSau]}
-                      </p>
-                      {ls.lyDo ? (
-                        <p className="mt-0.5 text-xs text-[var(--text-primary)] opacity-80 [overflow-wrap:anywhere]">
-                          {ls.lyDo}
-                        </p>
-                      ) : null}
-                    </div>
-                  ))}
+            <NhomTheChiTiet
+              icon={<Monitor className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />}
+              tieuDe="Thông tin định danh & quản lý"
+              coMuc
+            >
+              <dl className="space-y-[3px]">
+                <div className={theChiTietClass(false, 'grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2')}>
+                  <DongThongTinChiTiet nhan="Mã tài sản" giaTri={m.maTaiSan} mono />
+                  <DongThongTinChiTiet nhan="Mã máy tính" giaTri={m.maMayTinh} mono />
                 </div>
-              )}
-            </div>
+                <div className={theChiTietClass(false, 'grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2')}>
+                  <DongThongTinChiTiet nhan="Tên mạng (Hostname)" giaTri={m.hostname} mono />
+                  <DongThongTinChiTiet nhan="Loại máy" giaTri={NHAN_LOAI_MAY_TINH[m.loaiMay]} />
+                </div>
+                <div className={theChiTietClass(false, 'grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2')}>
+                  <DongThongTinChiTiet
+                    nhan="Số sê-ri"
+                    giaTri={m.serialNumber ?? '—'}
+                    mono
+                  />
+                  <DongThongTinChiTiet nhan="Hãng & dòng máy (Model)" giaTri={hangVaModel} />
+                </div>
+                <div className={theChiTietClass(false, 'grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2')}>
+                  <DongThongTinChiTiet nhan="Ngày mua" giaTri={dinhDangNgay(m.ngayMua)} />
+                  <DongThongTinChiTiet nhan="Giá trị mua" giaTri={dinhDangTienVnd(m.giaTriMua)} />
+                </div>
+                <div className={theChiTietClass(true, 'grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2')}>
+                  <DongThongTinChiTiet
+                    nhan="Hạn bảo hành"
+                    giaTri={
+                      hanBaoHanhInfo ? (
+                        <span className="inline-flex flex-wrap items-center gap-1.5">
+                          <span>{hanBaoHanhInfo.ngayText}</span>
+                          <span
+                            className={cn(
+                              'rounded-full px-2 py-0.5 text-xs font-medium',
+                              hanBaoHanhInfo.tone === 'danger'
+                                ? 'bg-[var(--error-soft)] text-[var(--error)]'
+                                : hanBaoHanhInfo.tone === 'warning'
+                                  ? 'bg-[var(--warning-soft)] text-[var(--warning)]'
+                                  : 'bg-[var(--success-soft)] text-[var(--success)]',
+                            )}
+                          >
+                            {hanBaoHanhInfo.nhan}
+                          </span>
+                        </span>
+                      ) : (
+                        '—'
+                      )
+                    }
+                  />
+                  <DongThongTinChiTiet
+                    nhan="Nhà cung cấp"
+                    giaTri={lamSachTenNhaCungCap(m.tenNhaCungCap)}
+                  />
+                </div>
+              </dl>
+            </NhomTheChiTiet>
+
+            <NhomTheChiTiet
+              icon={<History className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />}
+              tieuDe="Lịch sử trạng thái"
+              coMuc={m.lichSuTrangThai.length > 0}
+              noiDungRong="Chưa có biến động trạng thái."
+            >
+              {m.lichSuTrangThai.map((ls, idx) => (
+                <div
+                  key={ls.id}
+                  className={theChiTietClass(idx === m.lichSuTrangThai.length - 1)}
+                >
+                  <p className="text-xs font-medium tabular-nums text-[var(--text-primary)] opacity-70">
+                    {dinhDangNgayGio(ls.thoiGian)}
+                  </p>
+                  <p className="mt-0.5 text-[13.5px] font-semibold text-[var(--text-primary)]">
+                    {ls.trangThaiTruoc
+                      ? `${NHAN_TRANG_THAI_TAI_SAN[ls.trangThaiTruoc]} → ${NHAN_TRANG_THAI_TAI_SAN[ls.trangThaiSau]}`
+                      : NHAN_TRANG_THAI_TAI_SAN[ls.trangThaiSau]}
+                  </p>
+                  {ls.lyDo ? (
+                    <p className="mt-0.5 text-xs text-[var(--text-primary)] opacity-80 [overflow-wrap:anywhere]">
+                      {ls.lyDo}
+                    </p>
+                  ) : null}
+                </div>
+              ))}
+            </NhomTheChiTiet>
           </TabsContent>
 
           <TabsContent value="phan-cung" className="space-y-3">
-            <div className="rounded-[var(--radius-12)] bg-[var(--right-sheet-card-bg)] p-4 shadow-[var(--right-sheet-card-shadow)]">
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                <Cpu className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
-                <span>Bộ xử lý & bo mạch</span>
-              </div>
-              <dl className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
-                <DongThongTinChiTiet
-                  nhan="Bộ xử lý (CPU)"
-                  giaTri={
-                    m.cauHinh?.cpu
-                      ? `${m.cauHinh.cpu}${
-                          m.cauHinh.soNhan || m.cauHinh.soLuong
-                            ? ` (${m.cauHinh.soNhan ?? '—'} nhân / ${m.cauHinh.soLuong ?? '—'} luồng)`
-                            : ''
-                        }`
-                      : '—'
-                  }
-                  className="sm:col-span-2"
-                />
-                <DongThongTinChiTiet
-                  nhan="Bo mạch chủ"
-                  giaTri={m.cauHinh?.mainboard ?? '—'}
-                  className="sm:col-span-2"
-                />
-                <DongThongTinChiTiet
-                  nhan="Card đồ họa (GPU)"
-                  giaTri={m.cauHinh?.gpu ?? '—'}
-                  className="sm:col-span-2"
-                />
-                <DongThongTinChiTiet
-                  nhan="Bộ nhớ RAM"
-                  giaTri={
-                    m.cauHinh?.ramGb
-                      ? `${dinhDangSo(m.cauHinh.ramGb)} GB${m.cauHinh.loaiRam ? ` ${m.cauHinh.loaiRam}` : ''}${
-                          m.cauHinh.soKheRam ? ` | ${dinhDangSo(m.cauHinh.soKheRam)} khe` : ''
-                        }`
-                      : '—'
-                  }
-                />
-                <DongThongTinChiTiet nhan="BIOS / UEFI" giaTri={m.cauHinh?.biosUefi ?? '—'} />
-                <DongThongTinChiTiet nhan="TPM" giaTri={m.cauHinh?.tpmPhienBan ?? '—'} />
-                <DongThongTinChiTiet
-                  nhan="Secure Boot"
-                  giaTri={m.cauHinh?.secureBoot ? 'Đang bật' : 'Đang tắt'}
-                />
-              </dl>
-            </div>
-
-            <div className="rounded-[var(--radius-12)] bg-[var(--right-sheet-card-bg)] p-4 shadow-[var(--right-sheet-card-shadow)]">
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                <HardDrive className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
-                <span>Danh sách ổ cứng</span>
-              </div>
-              {m.oCung.length === 0 ? (
-                <p className="text-sm text-[var(--text-primary)] opacity-75">
-                  Chưa ghi nhận ổ cứng.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {m.oCung.map((o, i) => (
-                    <div
-                      key={o.id ?? i}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-8)] bg-[var(--right-sheet-subcard-bg)] px-3 py-2.5"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[13.5px] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                          {o.tenOCung}
-                        </p>
-                        <p className="text-xs text-[var(--text-primary)] opacity-70">
-                          {o.loaiOCung}
-                        </p>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <p className="text-[13.5px] font-semibold tabular-nums text-[var(--text-primary)]">
-                          {dinhDangSo(o.dungLuongGb)} GB
-                        </p>
-                        <p className="text-xs text-[var(--text-primary)] opacity-70">
-                          {o.sucKhoeSmart ?? 'Tốt'}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
+            <NhomTheChiTiet
+              icon={<Cpu className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />}
+              tieuDe="Bộ xử lý & bo mạch"
+              coMuc
+            >
+              <dl className="space-y-[3px]">
+                <div className={theChiTietClass(false)}>
+                  <DongThongTinChiTiet nhan="Bộ xử lý (CPU)" giaTri={cpuThongSo} />
                 </div>
-              )}
-            </div>
+                <div className={theChiTietClass(false)}>
+                  <DongThongTinChiTiet
+                    nhan="Bo mạch chủ (Mainboard)"
+                    giaTri={m.cauHinh?.mainboard ?? '—'}
+                  />
+                </div>
+                <div className={theChiTietClass(false)}>
+                  <DongThongTinChiTiet
+                    nhan="Card đồ họa (GPU)"
+                    giaTri={m.cauHinh?.gpu ?? '—'}
+                  />
+                </div>
+                <div className={theChiTietClass(false, 'grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2')}>
+                  <DongThongTinChiTiet
+                    nhan="Bộ nhớ RAM"
+                    giaTri={
+                      m.cauHinh?.ramGb
+                        ? `${dinhDangSo(m.cauHinh.ramGb)} GB${m.cauHinh.loaiRam ? ` ${m.cauHinh.loaiRam}` : ''}${
+                            m.cauHinh.soKheRam ? ` · ${dinhDangSo(m.cauHinh.soKheRam)} khe` : ''
+                          }`
+                        : '—'
+                    }
+                  />
+                  <DongThongTinChiTiet nhan="BIOS / UEFI" giaTri={m.cauHinh?.biosUefi ?? '—'} />
+                </div>
+                <div className={theChiTietClass(true, 'grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2')}>
+                  <DongThongTinChiTiet nhan="TPM" giaTri={m.cauHinh?.tpmPhienBan ?? '—'} />
+                  <DongThongTinChiTiet
+                    nhan="Khởi động an toàn (Secure Boot)"
+                    giaTri={
+                      m.cauHinh?.secureBoot == null
+                        ? '—'
+                        : m.cauHinh.secureBoot
+                          ? 'Đang bật'
+                          : 'Đang tắt'
+                    }
+                  />
+                </div>
+              </dl>
+            </NhomTheChiTiet>
+
+            <NhomTheChiTiet
+              icon={<HardDrive className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />}
+              tieuDe="Danh sách ổ cứng"
+              coMuc={m.oCung.length > 0}
+              noiDungRong="Chưa ghi nhận ổ cứng."
+            >
+              {m.oCung.map((o, i) => (
+                <div
+                  key={o.id ?? i}
+                  className={theChiTietClass(
+                    i === m.oCung.length - 1,
+                    'flex flex-wrap items-center justify-between gap-2',
+                  )}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13.5px] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                      {o.tenOCung}
+                    </p>
+                    <p className="text-xs text-[var(--text-primary)] opacity-70">
+                      {o.loaiOCung}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-[13.5px] font-semibold tabular-nums text-[var(--text-primary)]">
+                      {dinhDangSo(o.dungLuongGb)} GB
+                    </p>
+                    <p className="text-xs text-[var(--text-primary)] opacity-70">
+                      Tình trạng: {o.sucKhoeSmart ?? 'Chưa kiểm tra'}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </NhomTheChiTiet>
           </TabsContent>
 
           <TabsContent value="phan-mem">
-            <div className="rounded-[var(--radius-12)] bg-[var(--right-sheet-card-bg)] p-4 shadow-[var(--right-sheet-card-shadow)]">
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                <ShieldCheck className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
-                <span>Hệ điều hành & bảo mật</span>
-              </div>
-              <dl className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
-                <DongThongTinChiTiet
-                  nhan="Hệ điều hành"
-                  giaTri={m.cauHinh?.heDieuHanh ?? '—'}
-                />
-                <DongThongTinChiTiet
-                  nhan="Trạng thái bản quyền"
-                  giaTri={m.cauHinh?.trangThaiKichHoatOs ?? '—'}
-                />
-                <DongThongTinChiTiet
-                  nhan="Miền / Nhóm làm việc"
-                  giaTri={m.cauHinh?.domainWorkgroup ?? '—'}
-                />
-                <DongThongTinChiTiet
-                  nhan="Phần mềm diệt virus"
-                  giaTri={
-                    m.cauHinh?.antivirus
-                      ? `${m.cauHinh.antivirus}${
-                          m.cauHinh.phienBanAntivirus ? ` (${m.cauHinh.phienBanAntivirus})` : ''
-                        }`
-                      : '—'
-                  }
-                />
-                <DongThongTinChiTiet
-                  nhan="Mã hóa ổ đĩa"
-                  giaTri={m.cauHinh?.maHoaODia ? 'Đã mã hóa' : 'Chưa bật'}
-                />
-                <DongThongTinChiTiet
-                  nhan="Đánh giá bảo mật"
-                  giaTri={m.cauHinh?.trangThaiBaoMat ?? '—'}
-                />
+            <NhomTheChiTiet
+              icon={<ShieldCheck className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />}
+              tieuDe="Hệ điều hành & bảo mật"
+              coMuc
+            >
+              <dl className="space-y-[3px]">
+                <div className={theChiTietClass(false, 'grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2')}>
+                  <DongThongTinChiTiet
+                    nhan="Hệ điều hành"
+                    giaTri={m.cauHinh?.heDieuHanh ?? '—'}
+                  />
+                  <DongThongTinChiTiet
+                    nhan="Trạng thái bản quyền"
+                    giaTri={m.cauHinh?.trangThaiKichHoatOs ?? '—'}
+                  />
+                </div>
+                <div className={theChiTietClass(false, 'grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2')}>
+                  <DongThongTinChiTiet
+                    nhan="Miền / Nhóm làm việc"
+                    giaTri={m.cauHinh?.domainWorkgroup ?? '—'}
+                  />
+                  <DongThongTinChiTiet
+                    nhan="Phần mềm diệt virus"
+                    giaTri={
+                      m.cauHinh?.antivirus
+                        ? `${m.cauHinh.antivirus}${
+                            m.cauHinh.phienBanAntivirus ? ` · Phiên bản ${m.cauHinh.phienBanAntivirus}` : ''
+                          }`
+                        : '—'
+                    }
+                  />
+                </div>
+                <div className={theChiTietClass(true, 'grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2')}>
+                  <DongThongTinChiTiet
+                    nhan="Mã hóa ổ đĩa"
+                    giaTri={
+                      m.cauHinh?.maHoaODia == null
+                        ? '—'
+                        : m.cauHinh.maHoaODia
+                          ? 'Đã bật'
+                          : 'Chưa bật'
+                    }
+                  />
+                  <DongThongTinChiTiet
+                    nhan="Đánh giá bảo mật"
+                    giaTri={m.cauHinh?.trangThaiBaoMat ?? '—'}
+                  />
+                </div>
               </dl>
-            </div>
+            </NhomTheChiTiet>
           </TabsContent>
 
           <TabsContent value="mang">
-            <div className="rounded-[var(--radius-12)] bg-[var(--right-sheet-card-bg)] p-4 shadow-[var(--right-sheet-card-shadow)]">
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                <Network className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
-                <span>Card mạng & địa chỉ IP</span>
-              </div>
-              {m.cardMang.length === 0 ? (
-                <p className="text-sm text-[var(--text-primary)] opacity-75">
-                  Chưa có thông tin card mạng.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {m.cardMang.map((c, i) => (
-                    <div
-                      key={c.id ?? i}
-                      className="grid grid-cols-1 gap-2.5 rounded-[var(--radius-8)] bg-[var(--right-sheet-subcard-bg)] p-3 sm:grid-cols-2"
-                    >
-                      <div className="min-w-0 sm:col-span-2">
-                        <p className="text-xs text-[var(--text-primary)] opacity-70">Card mạng</p>
-                        <p className="mt-0.5 text-[13.5px] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                          {c.tenAdapter}
-                          {c.laCardChinh ? (
-                            <span className="ml-1.5 rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-medium text-[var(--primary)]">
-                              Chính
-                            </span>
-                          ) : null}
-                        </p>
-                      </div>
-                      <DongThongTinChiTiet
-                        nhan="Địa chỉ IP"
-                        giaTri={c.diaChiIp ?? 'Tự động (DHCP)'}
-                        mono={Boolean(c.diaChiIp)}
-                      />
-                      <DongThongTinChiTiet
-                        nhan="Địa chỉ MAC"
-                        giaTri={c.diaChiMac ?? '—'}
-                        mono
-                      />
-                      <DongThongTinChiTiet
-                        nhan="Dải mạng / Gateway"
-                        giaTri={`${c.vlan ? c.vlan.replace(/\s*\u00B7\s*/g, ' | ') : '—'}${c.gateway ? ` | GW ${c.gateway}` : ''}`}
-                        className="sm:col-span-2"
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <NhomTheChiTiet
+              icon={<Network className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />}
+              tieuDe="Card mạng & địa chỉ IP"
+              coMuc={m.cardMang.length > 0}
+              noiDungRong="Chưa có thông tin card mạng."
+            >
+              {m.cardMang.map((c, i) => (
+                <dl
+                  key={c.id ?? i}
+                  className={theChiTietClass(
+                    i === m.cardMang.length - 1,
+                    'grid grid-cols-1 gap-2.5 sm:grid-cols-2',
+                  )}
+                >
+                  <div className="min-w-0 sm:col-span-2">
+                    <dt className="text-xs text-[var(--text-primary)] opacity-70">Card mạng</dt>
+                    <dd className="mt-0.5 text-[13.5px] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                      {c.tenAdapter}
+                      {c.laCardChinh ? (
+                        <span className="ml-1.5 rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-medium text-[var(--primary)]">
+                          Card chính
+                        </span>
+                      ) : null}
+                    </dd>
+                  </div>
+                  <DongThongTinChiTiet
+                    nhan="Địa chỉ IP"
+                    giaTri={c.diaChiIp ?? 'Tự động (DHCP)'}
+                    mono={Boolean(c.diaChiIp)}
+                  />
+                  <DongThongTinChiTiet
+                    nhan="Địa chỉ MAC"
+                    giaTri={c.diaChiMac ?? '—'}
+                    mono
+                  />
+                  <DongThongTinChiTiet
+                    nhan="VLAN / Cổng mạng (Gateway)"
+                    giaTri={
+                      [
+                        c.vlan ? c.vlan.replace(/\s*\|\s*/g, ' · ') : null,
+                        c.gateway ? `Gateway: ${c.gateway}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || '—'
+                    }
+                    className="sm:col-span-2"
+                  />
+                </dl>
+              ))}
+            </NhomTheChiTiet>
           </TabsContent>
 
           <TabsContent value="ngoai-vi">
-            <div className="rounded-[var(--radius-12)] bg-[var(--right-sheet-card-bg)] p-4 shadow-[var(--right-sheet-card-shadow)]">
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                <Peripherals className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
-                <span>Thiết bị ngoại vi</span>
-              </div>
-              {m.thietBiNgoaiVi.length === 0 ? (
-                <p className="text-sm text-[var(--text-primary)] opacity-75">
-                  Chưa ghi nhận thiết bị ngoại vi đính kèm.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {m.thietBiNgoaiVi.map((tb, i) => (
-                    <div
-                      key={tb.id ?? i}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-8)] bg-[var(--right-sheet-subcard-bg)] px-3 py-2.5"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[13.5px] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                          {tb.tenThietBi}
-                        </p>
-                        <p className="text-xs text-[var(--text-primary)] opacity-70 [overflow-wrap:anywhere]">
-                          {tb.loaiThietBi}
-                          {tb.hangSanXuat ? ` | ${tb.hangSanXuat}` : ''}
-                        </p>
-                      </div>
-                      <span className="shrink-0 rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]">
-                        {tb.tinhTrang ?? 'Tốt'}
-                      </span>
-                    </div>
-                  ))}
+            <NhomTheChiTiet
+              icon={<Peripherals className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />}
+              tieuDe="Thiết bị ngoại vi"
+              coMuc={m.thietBiNgoaiVi.length > 0}
+              noiDungRong="Chưa ghi nhận thiết bị ngoại vi đính kèm."
+            >
+              {m.thietBiNgoaiVi.map((tb, i) => (
+                <div
+                  key={tb.id ?? i}
+                  className={theChiTietClass(
+                    i === m.thietBiNgoaiVi.length - 1,
+                    'flex flex-wrap items-center justify-between gap-2',
+                  )}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13.5px] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                      {tb.tenThietBi}
+                    </p>
+                    <p className="text-xs text-[var(--text-primary)] opacity-70 [overflow-wrap:anywhere]">
+                      {tb.loaiThietBi}
+                      {tb.hangSanXuat ? ` · ${tb.hangSanXuat}` : ''}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]">
+                    {tb.tinhTrang ?? 'Chưa cập nhật'}
+                  </span>
                 </div>
-              )}
-            </div>
+              ))}
+            </NhomTheChiTiet>
           </TabsContent>
 
           <TabsContent value="bao-hanh">
-            <div className="rounded-[var(--radius-12)] bg-[var(--right-sheet-card-bg)] p-4 shadow-[var(--right-sheet-card-shadow)]">
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                <ShieldCheck className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
-                <span>Hợp đồng bảo hành</span>
-              </div>
-              {m.baoHanh.length === 0 ? (
-                <p className="text-sm text-[var(--text-primary)] opacity-75">
-                  Chưa có thông tin hợp đồng bảo hành.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {m.baoHanh.map((bh) => (
-                    <div
-                      key={bh.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-8)] bg-[var(--right-sheet-subcard-bg)] px-3 py-2.5"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[13.5px] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                          Hợp đồng:{' '}
-                          <span className="font-mono text-[13px] font-semibold">
-                            {bh.soHopDong ?? '—'}
-                          </span>
-                        </p>
-                        <p className="text-xs text-[var(--text-primary)] opacity-70 [overflow-wrap:anywhere]">
-                          {lamSachTenNhaCungCap(bh.nhaCungCap)}
-                        </p>
-                      </div>
-                      <span className="shrink-0 text-xs font-medium tabular-nums text-[var(--text-primary)]">
-                        {dinhDangNgay(bh.ngayBatDau)} → {dinhDangNgay(bh.ngayKetThuc)}
-                      </span>
+            <NhomTheChiTiet
+              icon={<ShieldCheck className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />}
+              tieuDe="Hợp đồng bảo hành"
+              coMuc={m.baoHanh.length > 0}
+              noiDungRong="Chưa có thông tin hợp đồng bảo hành."
+            >
+              {m.baoHanh.map((bh, idx) => {
+                const trangThaiBh = tinhTrangThaiBaoHanh(bh.ngayKetThuc);
+                const khoangNgay =
+                  bh.ngayBatDau || bh.ngayKetThuc
+                    ? `${dinhDangNgay(bh.ngayBatDau)} → ${dinhDangNgay(bh.ngayKetThuc)}`
+                    : '—';
+                return (
+                  <div
+                    key={bh.id}
+                    className={theChiTietClass(
+                      idx === m.baoHanh.length - 1,
+                      'flex flex-wrap items-center justify-between gap-2',
+                    )}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13.5px] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                        Hợp đồng:{' '}
+                        <span className="font-mono text-[13px] font-semibold">
+                          {bh.soHopDong ?? '—'}
+                        </span>
+                      </p>
+                      <p className="text-xs text-[var(--text-primary)] opacity-70 [overflow-wrap:anywhere]">
+                        {lamSachTenNhaCungCap(bh.nhaCungCap)}
+                      </p>
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-medium tabular-nums text-[var(--text-primary)]">
+                        {khoangNgay}
+                      </span>
+                      {trangThaiBh ? (
+                        <span
+                          className={cn(
+                            'rounded-full px-2 py-0.5 text-xs font-medium',
+                            trangThaiBh.tone === 'danger'
+                              ? 'bg-[var(--error-soft)] text-[var(--error)]'
+                              : trangThaiBh.tone === 'warning'
+                                ? 'bg-[var(--warning-soft)] text-[var(--warning)]'
+                                : 'bg-[var(--success-soft)] text-[var(--success)]',
+                          )}
+                        >
+                          {trangThaiBh.nhan}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </NhomTheChiTiet>
           </TabsContent>
 
           <TabsContent value="lich-su">
-            <div className="rounded-[var(--radius-12)] bg-[var(--right-sheet-card-bg)] p-4 shadow-[var(--right-sheet-card-shadow)]">
-              <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                <History className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
-                <span>Nhật ký thao tác gần đây</span>
-              </div>
-              {m.nhatKyGanDay.length === 0 ? (
-                <p className="text-sm text-[var(--text-primary)] opacity-75">
-                  Chưa có nhật ký thao tác gần đây.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {m.nhatKyGanDay.map((nk) => (
-                    <div
-                      key={nk.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-8)] bg-[var(--right-sheet-subcard-bg)] px-3 py-2.5"
-                    >
-                      <span className="min-w-0 text-[13.5px] text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                        <strong className="font-semibold">{nk.hanhDong}</strong> bởi{' '}
-                        {nk.tenNguoiThucHien}
-                      </span>
-                      <span className="shrink-0 text-xs tabular-nums text-[var(--text-primary)] opacity-70">
-                        {dinhDangNgayGio(nk.ngayTao)}
-                      </span>
-                    </div>
-                  ))}
+            <NhomTheChiTiet
+              icon={<History className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />}
+              tieuDe="Nhật ký thao tác gần đây"
+              coMuc={m.nhatKyGanDay.length > 0}
+              noiDungRong="Chưa có nhật ký thao tác gần đây."
+            >
+              {m.nhatKyGanDay.map((nk, idx) => (
+                <div
+                  key={nk.id}
+                  className={theChiTietClass(
+                    idx === m.nhatKyGanDay.length - 1,
+                    'flex flex-wrap items-center justify-between gap-2',
+                  )}
+                >
+                  <span className="min-w-0 text-[13.5px] text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                    <strong className="font-semibold">
+                      {layNhanHanhDongNhatKy(nk.hanhDong)}
+                    </strong>
+                    {nk.tenNguoiThucHien
+                      ? ` · Thực hiện bởi ${chuanHoaTenNguoiDung(nk.tenNguoiThucHien)}`
+                      : ''}
+                  </span>
+                  <span className="shrink-0 text-xs tabular-nums text-[var(--text-primary)] opacity-70">
+                    {dinhDangNgayGio(nk.ngayTao)}
+                  </span>
                 </div>
-              )}
-            </div>
+              ))}
+            </NhomTheChiTiet>
           </TabsContent>
-        </Tabs>
+          </Tabs>
+        </div>
       </div>
 
       {/* Thanh hành động ghim chân bảng */}
@@ -689,16 +969,17 @@ function MayTinhChiTietBody({
             <ChucNangTheoQuyen
               quyen={[MA_QUYEN.TONG_QUAN_XEM, MA_QUYEN.KHOA_PHONG_XEM]}
               tenChucNang="Xem vị trí máy tính trên mô hình 3D"
-              nhanKhiKhoa="3D"
+              nhanKhiKhoa="Xem vị trí 3D"
             >
               <Button asChild variant="outline" size="sm" className="shrink-0 px-2.5 sm:px-3.5">
                 <Link
                   href={`/tong-quan?cheDo=mo-hinh-3d&khoa=${m.khoaPhongId}${m.phongLamViecId ? `&phong=${m.phongLamViecId}` : ''}&may=${m.id}`}
                   onClick={onDong}
+                  aria-label="Xem vị trí trên mô hình 3D"
                 >
                   <Cube3D className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span className="sm:hidden">3D</span>
-                  <span className="hidden sm:inline">Vị trí 3D</span>
+                  <span className="hidden sm:inline">Xem vị trí 3D</span>
                 </Link>
               </Button>
             </ChucNangTheoQuyen>
@@ -706,18 +987,19 @@ function MayTinhChiTietBody({
             <ChucNangTheoQuyen
               quyen={MA_QUYEN.TAI_SAN_XUAT_DU_LIEU}
               tenChucNang="In tem mã QR máy tính"
-              nhanKhiKhoa="Tem QR"
+              nhanKhiKhoa="In tem QR"
             >
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                aria-label="In tem QR"
                 className="shrink-0 px-2.5 sm:px-3.5"
                 onClick={() => setMoQr(true)}
               >
                 <QrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="sm:hidden">QR</span>
-                <span className="hidden sm:inline">Tem QR</span>
+                <span className="sm:hidden">In QR</span>
+                <span className="hidden sm:inline">In tem QR</span>
               </Button>
             </ChucNangTheoQuyen>
           </div>
@@ -760,6 +1042,94 @@ function MayTinhChiTietBody({
       ) : null}
     </>
   );
+});
+
+function MayTinhChiTietDialogShell({
+  idHienThi,
+  khoaPhongList,
+  viTriList,
+  onDong,
+  onSua,
+  onSaved,
+}: {
+  idHienThi: string;
+  khoaPhongList?: KhoaPhongNode[];
+  viTriList?: ViTriLuaChon[];
+  onDong: () => void;
+  onSua?: (may: MayTinhChiTiet) => void;
+  onSaved?: () => void;
+}) {
+  const [daGhimTab, setDaGhimTab] = useState(false);
+  const quayVeDauRef = useRef<(() => void) | null>(null);
+
+  const dangKyQuayVeDau = useCallback((fn: (() => void) | null) => {
+    quayVeDauRef.current = fn;
+  }, []);
+
+  const xuLyNutTrai = useCallback(() => {
+    if (daGhimTab && quayVeDauRef.current) {
+      quayVeDauRef.current();
+      return;
+    }
+    onDong();
+  }, [daGhimTab, onDong]);
+
+  return (
+    <>
+      <DialogScrollEdge viTri="top" className="!opacity-0" />
+      <button
+        type="button"
+        onClick={xuLyNutTrai}
+        aria-label={daGhimTab ? 'Quay lại đầu hồ sơ máy tính' : 'Đóng hộp thoại'}
+        className="khong-in mac-close-btn absolute right-2 top-2 z-30"
+      >
+        <X
+          aria-hidden="true"
+          className={cn(
+            'transition-[transform,opacity] duration-[var(--duration-normal)] ease-[var(--ease-out)] motion-reduce:transition-none',
+            daGhimTab ? 'pointer-events-none rotate-45 scale-75 opacity-0' : 'rotate-0 scale-100 opacity-100',
+          )}
+        />
+        <ArrowLeft
+          aria-hidden="true"
+          className={cn(
+            'absolute transition-[transform,opacity] duration-[var(--duration-normal)] ease-[var(--ease-out)] motion-reduce:transition-none',
+            daGhimTab ? 'rotate-0 scale-100 opacity-100' : 'pointer-events-none -rotate-45 scale-75 opacity-0',
+          )}
+        />
+      </button>
+      <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-[104px] sm:px-4 sm:pt-3.5 sm:pr-[104px] [[data-ui-panel-mode=right]_&]:pr-14">
+        <DialogTitle className="truncate">Hồ sơ máy tính</DialogTitle>
+        <DialogDescription className="sr-only">
+          Xem nhanh cấu hình phần cứng, phần mềm, mạng, bảo hành và lịch sử máy tính.
+        </DialogDescription>
+      </DialogHeader>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Link
+            href={`/may-tinh/${idHienThi}`}
+            aria-label="Mở trang hồ sơ chi tiết"
+            onClick={onDong}
+            className="khong-in absolute right-[56px] [[data-ui-panel-mode=right]_&]:right-[10px] top-[10px] z-30 inline-flex h-[var(--close-btn-size)] w-[var(--close-btn-size)] items-center justify-center rounded-full bg-transparent text-[var(--text-primary)] transition-[transform,background-color,color,opacity] duration-[var(--duration-fast)] ease-[var(--ease-apple)] active:scale-[0.94] active:bg-[var(--close-btn-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--close-btn-hover)] focus-visible:bg-[var(--close-btn-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] after:pointer-events-auto after:absolute after:-inset-0.5 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden"
+          >
+            <Maximize2 className="h-[18px] w-[18px]" aria-hidden="true" />
+          </Link>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">Mở trang hồ sơ chi tiết</TooltipContent>
+      </Tooltip>
+
+      <MayTinhChiTietBody
+        mayTinhId={idHienThi}
+        khoaPhongList={khoaPhongList}
+        viTriList={viTriList}
+        onGhimTabChange={setDaGhimTab}
+        dangKyQuayVeDau={dangKyQuayVeDau}
+        onDong={onDong}
+        onSua={onSua}
+        onSaved={onSaved}
+      />
+    </>
+  );
 }
 
 export const MayTinhChiTietDialog = memo(function MayTinhChiTietDialog({
@@ -781,40 +1151,21 @@ export const MayTinhChiTietDialog = memo(function MayTinhChiTietDialog({
 }) {
   const idHienThi = useDialogValue(mayTinhId, open);
   const sessionKey = useDialogSessionKey(open, mayTinhId);
+  const dongHopThoai = useCallback(() => onOpenChange(false), [onOpenChange]);
 
   return (
     <Dialog open={open && Boolean(idHienThi)} onOpenChange={onOpenChange}>
-      <DialogContent className="relative flex max-w-[560px] flex-col overflow-hidden p-0">
-        <DialogScrollEdge viTri="top" />
-        <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-[104px] sm:px-4 sm:pt-3.5 sm:pr-[104px] [[data-ui-panel-mode=right]_&]:pr-14">
-          <DialogTitle className="truncate">Hồ sơ máy tính</DialogTitle>
-          <DialogDescription className="sr-only">
-            Xem nhanh cấu hình phần cứng, phần mềm, mạng, bảo hành và lịch sử máy tính.
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent
+        anNutDong
+        className="relative flex max-w-[560px] flex-col overflow-hidden p-0"
+      >
         {idHienThi ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Link
-                href={`/may-tinh/${idHienThi}`}
-                aria-label="Mở toàn trang"
-                onClick={() => onOpenChange(false)}
-                className="khong-in absolute right-[56px] [[data-ui-panel-mode=right]_&]:right-[10px] top-[10px] z-30 inline-flex h-[var(--close-btn-size)] w-[var(--close-btn-size)] items-center justify-center rounded-full bg-transparent text-[var(--text-primary)] transition-[transform,background-color,color,opacity] duration-[var(--duration-fast)] ease-[var(--ease-apple)] active:scale-[0.94] active:bg-[var(--close-btn-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--close-btn-hover)] focus-visible:bg-[var(--close-btn-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] after:pointer-events-auto after:absolute after:-inset-0.5 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden"
-              >
-                <Maximize2 className="h-[18px] w-[18px]" aria-hidden="true" />
-              </Link>
-            </TooltipTrigger>
-            <TooltipContent side="bottom">Mở toàn trang</TooltipContent>
-          </Tooltip>
-        ) : null}
-
-        {idHienThi ? (
-          <MayTinhChiTietBody
+          <MayTinhChiTietDialogShell
             key={sessionKey}
-            mayTinhId={idHienThi}
+            idHienThi={idHienThi}
             khoaPhongList={khoaPhongList}
             viTriList={viTriList}
-            onDong={() => onOpenChange(false)}
+            onDong={dongHopThoai}
             onSua={onSua}
             onSaved={onSaved}
           />

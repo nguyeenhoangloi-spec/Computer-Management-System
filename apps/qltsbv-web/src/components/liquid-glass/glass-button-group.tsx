@@ -145,13 +145,13 @@ const TOUCH_HOLD = 1200
 const STACKED = { shadowOffset: 0.35, shadowSoftness: 0.35 }
 
 // Tinted glass with no `bg-*` class of your own is white, in light and dark.
-const WHITE = 'bg-white text-neutral-900'
+const WHITE = 'bg-white text-[var(--text-primary)]'
 
 // The look before the glass draws (first paint, and the permanent look without WebGL2).
 const fallback: Record<GlassMaterial, string> = {
   // Text follows the glass's own tone once it draws, so it reads on any backdrop.
   clear:
-    'border border-black/10 bg-white/60 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
+    'border border-black/10 bg-white/60 text-[var(--text-primary)] shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-white/10 data-[glass-tone=dark]:text-[var(--text-on-primary)] data-[glass-tone=light]:text-[var(--text-primary)]',
   tinted: '',
 }
 

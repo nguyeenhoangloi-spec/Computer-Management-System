@@ -19,6 +19,7 @@ import {
   TAT_CA_MA_QUYEN,
   TRANG_THAI_TAI_SAN,
 } from '@qltsbv/types';
+import { capNhatHanKhongHoatDongPhienSchema } from '@qltsbv/validation';
 import { describe, expect, it, vi } from 'vitest';
 import {
   ALLOW_AUTHENTICATED_ONLY_KEY,
@@ -328,6 +329,91 @@ describe('QLTSBV Security & Domain Unit/Integration Suite', () => {
     expect(byName['qltsbv_at']?.['maxAge']).toBe(15 * 60 * 1000);
     expect(byName['qltsbv_rt']?.['maxAge']).toBe(30 * 24 * 60 * 60 * 1000);
     expect(byName['qltsbv_csrf']?.['maxAge']).toBe(30 * 24 * 60 * 60 * 1000);
+  });
+
+  it('XacThucService cap nhat han khong hoat dong phien (7/30/90/180 ngay), tu thu hoi phien cu va chan lamMoiPhien qua han', async () => {
+    expect(capNhatHanKhongHoatDongPhienSchema.safeParse({ hanKhongHoatDongPhienNgay: 7 }).success).toBe(true);
+    expect(capNhatHanKhongHoatDongPhienSchema.safeParse({ hanKhongHoatDongPhienNgay: 180 }).success).toBe(true);
+    expect(capNhatHanKhongHoatDongPhienSchema.safeParse({ hanKhongHoatDongPhienNgay: 14 }).success).toBe(false);
+
+    const pw = new PasswordService();
+    const cfg = new ConfigService({
+      JWT_ACCESS_SECRET: 'A'.repeat(40),
+      JWT_REFRESH_SECRET: 'B'.repeat(40),
+      APP_ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+    });
+    const jwt = new JwtService();
+    const refreshToken = await jwt.signAsync(
+      { sub: 'u-9', sid: 'sid-old', typ: 'refresh', jti: 'jti-1' },
+      { secret: 'B'.repeat(40), expiresIn: '30d' },
+    );
+    const thuHoiQuaHanMock = vi.fn().mockResolvedValue({ count: 2 });
+    const dongBoHetHanMock = vi.fn().mockResolvedValue(undefined);
+    const capNhatHanMock = vi.fn().mockResolvedValue({ hanKhongHoatDongPhienNgay: 7 });
+    const thuHoiPhienMock = vi.fn().mockResolvedValue({ count: 1 });
+    const mockRepo = {
+      layHanKhongHoatDongPhien: vi.fn().mockResolvedValue({ hanKhongHoatDongPhienNgay: 30 }),
+      capNhatHanKhongHoatDongPhien: capNhatHanMock,
+      thuHoiPhienKhongHoatDongQuaHan: thuHoiQuaHanMock,
+      dongBoHetHanPhienGhiNho: dongBoHetHanMock,
+      danhSachPhienHoatDong: vi.fn().mockResolvedValue([]),
+      timPhienTheoId: vi.fn().mockResolvedValue({
+        id: 'sid-old',
+        nguoiDungId: 'u-9',
+        refreshTokenHash: pw.bamTokenSha256(refreshToken),
+        ghiNho: true,
+        daThuHoiLuc: null,
+        hetHanLuc: new Date(Date.now() + 20 * 24 * 60 * 60_000),
+        lanDungCuoi: new Date(Date.now() - 10 * 24 * 60 * 60_000),
+      }),
+      timNguoiDungTheoId: vi.fn().mockResolvedValue({
+        id: 'u-9',
+        tenDangNhap: 'nhanvien.test',
+        hoTen: 'Nhân viên kiểm thử',
+        email: 'nv@bv.local',
+        chucDanh: null,
+        hanKhongHoatDongPhienNgay: 7,
+        dangHoatDong: true,
+        daKhoa: false,
+        khoaDenLuc: null,
+        mfaDaBat: false,
+        ngayLuuTru: null,
+        phamViDuLieu: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN,
+        vaiTro: [],
+        phamViKhoaPhong: [],
+      }),
+      thuHoiPhien: thuHoiPhienMock,
+    };
+    const mockAudit = { ghi: vi.fn().mockResolvedValue(undefined) };
+    const svc = new XacThucService(
+      mockRepo as never,
+      pw,
+      new EncryptionService(cfg),
+      jwt,
+      cfg,
+      mockAudit as never,
+    );
+
+    const updated = await svc.capNhatHanKhongHoatDongPhien('u-9', 'nhanvien.test', 'sid-cur', 7, {
+      ip: '127.0.0.1',
+      requestId: 'req-han',
+    });
+    expect(updated).toEqual({ hanKhongHoatDongPhienNgay: 7, soPhienCuDaThuHoi: 2 });
+    expect(capNhatHanMock).toHaveBeenCalledWith('u-9', 7);
+    expect(thuHoiQuaHanMock).toHaveBeenCalledWith('u-9', expect.any(Date), 'sid-cur');
+    expect(dongBoHetHanMock).toHaveBeenCalledWith('u-9', 7);
+    expect(mockAudit.ghi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        hanhDong: 'CAP_NHAT_HAN_KHONG_HOAT_DONG_PHIEN',
+        duLieuTruoc: { hanKhongHoatDongPhienNgay: 30 },
+        duLieuSau: { hanKhongHoatDongPhienNgay: 7, soPhienCuDaThuHoi: 2 },
+      }),
+    );
+
+    await expect(
+      svc.lamMoiPhien(refreshToken, { ip: '127.0.0.1', requestId: 'req-refresh-old' }),
+    ).rejects.toThrow(/không hoạt động/i);
+    expect(thuHoiPhienMock).toHaveBeenCalledWith('sid-old', 'TU_DONG_THU_HOI_KHONG_HOAT_DONG');
   });
 
   it('MayTinhService tu choi trung ma tai san va phat hien xung dot phien ban dong thoi (409)', async () => {

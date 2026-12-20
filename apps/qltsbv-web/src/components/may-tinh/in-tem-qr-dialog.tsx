@@ -18,7 +18,7 @@ import {
   lopChuyenTab,
   useHuongChuyenTab,
 } from '@/components/ui/segmented-control';
-import { boGhiChuNgoac } from '@/lib/format';
+import { boGhiChuNgoac, dinhDangSo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 interface TemQrData {
@@ -84,10 +84,10 @@ export function InTemQrDialog({
       <DialogContent khongTruotPhai className="khung-in-tem-qr relative flex max-w-[700px] flex-col overflow-hidden p-0 print:static print:translate-x-0 print:translate-y-0">
         <DialogScrollEdge viTri="top" />
         <DialogHeader className="khong-in pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
-          <DialogTitle>In tem QR</DialogTitle>
+          <DialogTitle>In tem QR ({dinhDangSo(danhSachMay.length)} máy tính)</DialogTitle>
           <DialogDescription className="sr-only">
-            Mã QR chỉ chứa mã tài sản định danh QLTSBV — không chứa địa chỉ IP nội bộ hoặc dữ liệu
-            nhạy cảm.
+            Mã QR chỉ chứa mã tài sản định danh — không chứa địa chỉ IP nội bộ hoặc dữ liệu nhạy
+            cảm.
           </DialogDescription>
         </DialogHeader>
 
@@ -103,7 +103,7 @@ export function InTemQrDialog({
             {temList.map((t) => (
               <div
                 key={t.maTaiSan}
-                className="the-tem-qr flex min-w-0 w-full items-center gap-2.5 overflow-hidden rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-2.5 text-[var(--text-primary)] print:bg-white print:text-[#1D1D1F]"
+                className="the-tem-qr flex min-w-0 w-full items-center gap-2.5 overflow-hidden rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-2.5 text-[var(--text-primary)] print:bg-white"
               >
                 <span className="shrink-0 overflow-hidden rounded-[6px] bg-white p-1 print:p-0">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -116,8 +116,8 @@ export function InTemQrDialog({
                   />
                 </span>
                 <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className="truncate text-xs font-bold uppercase tracking-wider text-[var(--text-primary)] print:text-[#1D1D1F]">
-                    BỆNH VIỆN | QLTSBV
+                  <p className="truncate text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                    Bệnh viện ĐH Nam Cần Thơ
                   </p>
                   <p title={t.maTaiSan} className="truncate font-mono text-xs font-bold">
                     {t.maTaiSan}
@@ -125,7 +125,7 @@ export function InTemQrDialog({
                   <p title={t.tenMay} className="truncate text-xs font-medium">
                     {t.tenMay}
                   </p>
-                  <p title={t.tenKhoaPhong} className="truncate text-xs text-[var(--text-primary)] print:text-[#1D1D1F]">
+                  <p title={t.tenKhoaPhong} className="truncate text-xs text-[var(--text-primary)]">
                     {t.tenKhoaPhong}
                   </p>
                 </div>
@@ -158,7 +158,7 @@ export function InTemQrDialog({
               className="w-full font-semibold sm:w-auto sm:min-h-[32px] sm:min-w-[124px] sm:py-1.5 sm:text-[13px]"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-              In tem ngay
+              In tem QR
             </Button>
           </div>
         </div>

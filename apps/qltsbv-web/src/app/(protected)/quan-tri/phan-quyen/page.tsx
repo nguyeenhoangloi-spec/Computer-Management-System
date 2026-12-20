@@ -2,7 +2,6 @@
 
 import {
   MA_QUYEN,
-  NHAN_NHOM_QUYEN,
   laMaVaiTroRoot,
 } from '@qltsbv/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -33,6 +32,12 @@ import { TableToolbar } from '@/components/ui/table-toolbar';
 import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
+import {
+  TEN_TRANG,
+  chuanHoaTenQuyen,
+  chuanHoaTenVaiTro,
+  layNhanNhomQuyen,
+} from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 
 interface QuyenItem {
@@ -103,8 +108,9 @@ function MaTranPhanQuyenNoiDung() {
           thanhCongIds.push(role.id);
         } catch (err) {
           thatBai.push({
-            tenVaiTro: role.tenVaiTro,
-            thongDiep: err instanceof Error ? err.message : 'Lỗi cập nhật phân quyền',
+            tenVaiTro: chuanHoaTenVaiTro(role.tenVaiTro, role.maVaiTro),
+            thongDiep:
+              err instanceof Error ? err.message : 'Không thể cập nhật phân quyền. Vui lòng thử lại.',
           });
         }
       }
@@ -135,17 +141,19 @@ function MaTranPhanQuyenNoiDung() {
         toast.error(
           thatBai.length === 1 && loiDau
             ? loiDau.thongDiep
-            : `Không thể lưu phân quyền (${dinhDangSo(thatBai.length)} vai trò gặp lỗi).`,
+            : `Không thể lưu phân quyền cho ${dinhDangSo(thatBai.length)} vai trò. Vui lòng thử lại.`,
         );
       } else {
         toast.warning(
-          `Đã lưu ${dinhDangSo(thanhCongIds.length)} vai trò; ${dinhDangSo(thatBai.length)} vai trò lỗi (${thatBai.map((x) => x.tenVaiTro).join(', ')}).`,
+          `Đã lưu ${dinhDangSo(thanhCongIds.length)} vai trò; không thể lưu ${dinhDangSo(thatBai.length)} vai trò: ${thatBai.map((x) => x.tenVaiTro).join(', ')}.`,
         );
       }
     },
     onError: (err) => {
       setMoXacNhanLuu(false);
-      toast.error(err instanceof Error ? err.message : 'Lỗi cập nhật phân quyền');
+      toast.error(
+        err instanceof Error ? err.message : 'Không thể cập nhật phân quyền. Vui lòng thử lại.',
+      );
     },
   });
 
@@ -165,7 +173,7 @@ function MaTranPhanQuyenNoiDung() {
     const q = timKiem.trim().toLowerCase();
     return perms.filter((p) => {
       if (q) {
-        const hay = `${p.maQuyen} ${p.tenQuyen} ${NHAN_NHOM_QUYEN[p.nhomQuyen] ?? p.nhomQuyen}`.toLowerCase();
+        const hay = `${p.maQuyen} ${chuanHoaTenQuyen(p.tenQuyen, p.maQuyen)} ${layNhanNhomQuyen(p.nhomQuyen)}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -222,7 +230,9 @@ function MaTranPhanQuyenNoiDung() {
   function toggleQuyen(role: VaiTroFull, perm: QuyenItem, checked: boolean) {
     if (luuMutation.isPending) return;
     if (laMaVaiTroRoot(role.maVaiTro)) {
-      toast.warning('Vai trò Root luôn có toàn bộ quyền hệ thống và không thể gỡ bỏ.');
+      toast.warning(
+        'Vai trò Quản trị hệ thống luôn có toàn bộ quyền hệ thống và không thể điều chỉnh.',
+      );
       return;
     }
     setThayDoi((prev) => {
@@ -253,16 +263,16 @@ function MaTranPhanQuyenNoiDung() {
 
   return (
     <div className="flex flex-col gap-4 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]">
-      <PageHeader title="Phân quyền" />
+      <PageHeader title={TEN_TRANG.PHAN_QUYEN} />
 
       <TableToolbar
         search={
           <MacSearchInput
             value={timKiem}
             onValueChange={setTimKiem}
-            className="min-w-0 flex-1 sm:flex-none sm:w-[280px]"
-            placeholder="Tìm quyền, nhóm quyền..."
-            aria-label="Tìm kiếm quyền hệ thống"
+            className="min-w-0 flex-1 sm:flex-none"
+            placeholder="Tìm theo tên quyền hoặc phân hệ..."
+            aria-label="Tìm kiếm theo tên quyền hoặc phân hệ"
           />
         }
       />
@@ -277,13 +287,23 @@ function MaTranPhanQuyenNoiDung() {
             <KeyRound className="h-24 w-24" strokeWidth={1.15} />
           </IconChimNen>
           <div className="relative z-10 min-w-0 space-y-0.5">
-            <p className="font-semibold text-[var(--primary)]">Đang định vị quyền cần mở</p>
+            <p className="font-semibold text-[var(--primary)]">Đang định vị quyền cần cấp</p>
             <p className="text-[var(--text-primary)] [overflow-wrap:anywhere]">
-              <strong>{quyenDinhViObj?.tenQuyen ?? quyenDinhVi}</strong>
+              Quyền:{' '}
+              <strong>
+                {quyenDinhViObj
+                  ? chuanHoaTenQuyen(quyenDinhViObj.tenQuyen, quyenDinhViObj.maQuyen)
+                  : quyenDinhVi}
+              </strong>
               {vaiTroDinhVi ? (
                 <>
                   {' '}
-                  | <strong>{vaiTroDinhViObj?.tenVaiTro ?? vaiTroDinhVi}</strong>
+                  · Vai trò:{' '}
+                  <strong>
+                    {vaiTroDinhViObj
+                      ? chuanHoaTenVaiTro(vaiTroDinhViObj.tenVaiTro, vaiTroDinhViObj.maVaiTro)
+                      : vaiTroDinhVi}
+                  </strong>
                 </>
               ) : null}
             </p>
@@ -295,7 +315,7 @@ function MaTranPhanQuyenNoiDung() {
             className="relative z-10"
             onClick={() => router.replace(pathname, { scroll: false })}
           >
-            <X className="h-3.5 w-3.5" /> Tắt định vị
+            <X className="h-3.5 w-3.5" /> Đóng định vị
           </Button>
         </div>
       ) : null}
@@ -311,7 +331,7 @@ function MaTranPhanQuyenNoiDung() {
         </DataTableCard>
       ) : rolesQuery.isError || permsQuery.isError ? (
         <ErrorState
-          thongDiep="Không thể tải ma trận phân quyền."
+          thongDiep="Không thể tải bảng phân quyền."
           onThuLai={() => {
             void rolesQuery.refetch();
             void permsQuery.refetch();
@@ -327,8 +347,8 @@ function MaTranPhanQuyenNoiDung() {
           }
           moTa={
             roles.length === 0
-              ? 'Tạo vai trò trước khi thiết lập ma trận phân quyền.'
-              : 'Thử xóa từ khóa hoặc tìm theo tên nhóm quyền.'
+              ? 'Tạo vai trò trước khi thiết lập phân quyền.'
+              : 'Thử xóa từ khóa hoặc tìm bằng tên quyền khác.'
           }
           hanhDong={
             timKiem ? (
@@ -354,12 +374,13 @@ function MaTranPhanQuyenNoiDung() {
                     Quyền
                   </DataTableTh>
                   {roles.map((r) => {
+                    const tenVaiTro = chuanHoaTenVaiTro(r.tenVaiTro, r.maVaiTro);
                     const coSua = tapVaiTroCoThayDoi.has(r.id);
                     const laCotDinhVi = Boolean(vaiTroDinhVi && r.maVaiTro === vaiTroDinhVi);
                     return (
                       <DataTableTh
                         key={r.id}
-                        title={r.tenVaiTro}
+                        title={tenVaiTro}
                         className={cn(
                           'w-[220px] min-w-[152px] text-center',
                           laCotDinhVi && 'bg-[var(--primary-soft)]/70',
@@ -367,7 +388,7 @@ function MaTranPhanQuyenNoiDung() {
                         )}
                       >
                         <span className="relative inline-flex min-w-0 max-w-[220px] items-center justify-center leading-normal align-middle">
-                          <span className="min-w-0 truncate">{r.tenVaiTro}</span>
+                          <span className="min-w-0 truncate">{tenVaiTro}</span>
                           {coSua ? (
                             <>
                               <span
@@ -394,31 +415,28 @@ function MaTranPhanQuyenNoiDung() {
                     }}
                     className={cn(laDongDinhVi && '!bg-[var(--bg-row-selected)]')}
                   >
-                    <DataTableTd
-                      className={cn(
-                        'md:sticky md:left-0 md:z-[1] transition-colors duration-150',
-                        laDongDinhVi
-                          ? 'md:bg-[var(--bg-row-selected)]'
-                          : 'md:bg-[var(--bg-row)] group-even:md:bg-[var(--bg-row-alt)] [@media(hover:hover)_and_(pointer:fine)]:md:group-hover:bg-[var(--bg-row-hover)]',
-                      )}
-                    >
+                    <DataTableTd className="mac-table-sticky-cell md:sticky md:left-0 md:z-[1]">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <p className="text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                          {p.tenQuyen}
+                          {chuanHoaTenQuyen(p.tenQuyen, p.maQuyen)}
                         </p>
                         {laDongDinhVi ? (
                           <span className="rounded-full bg-[var(--primary-solid)] px-2 py-0.5 text-xs font-semibold text-[var(--text-on-primary)] whitespace-nowrap">
-                            Cần mở
+                            Cần cấp
                           </span>
                         ) : null}
                         {QUYEN_PHAN_HE_DANG_PHAT_TRIEN.has(p.maQuyen) ? (
-                          <span className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--warning)] whitespace-nowrap">
+                          <span
+                            title="Phân hệ này đang phát triển; quyền đã cấp sẽ tự động có hiệu lực khi tính năng ra mắt."
+                            className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--warning)] whitespace-nowrap"
+                          >
                             Đang phát triển
                           </span>
                         ) : null}
                       </div>
                     </DataTableTd>
                     {roles.map((r) => {
+                      const tenVaiTro = chuanHoaTenVaiTro(r.tenVaiTro, r.maVaiTro);
                       const laQuyenBaoVe = laMaVaiTroRoot(r.maVaiTro);
                       const checked = laQuyenBaoVe ? true : layTapQuyen(r).has(p.id);
                       const laODinhVi =
@@ -433,13 +451,13 @@ function MaTranPhanQuyenNoiDung() {
                         >
                           <div className="flex items-center justify-center gap-1">
                             <Checkbox
-                              aria-label={`${r.tenVaiTro} - ${p.tenQuyen}`}
+                              aria-label={`${tenVaiTro} — ${chuanHoaTenQuyen(p.tenQuyen, p.maQuyen)}`}
                               checked={checked}
                               disabled={laQuyenBaoVe || luuMutation.isPending}
                               onCheckedChange={(v) => toggleQuyen(r, p, Boolean(v))}
                             />
                             {laQuyenBaoVe ? (
-                              <span title="Vai trò Root luôn giữ toàn bộ quyền hệ thống">
+                              <span title="Vai trò Quản trị hệ thống luôn có toàn bộ quyền hệ thống.">
                                 <Lock
                                   className="h-3 w-3 text-[var(--text-primary)]"
                                   aria-hidden="true"
@@ -470,13 +488,18 @@ function MaTranPhanQuyenNoiDung() {
                 />
                 <span
                   className="truncate tabular-nums text-[var(--text-primary)]"
-                  title={vaiTroCoThayDoi.map((r) => r.tenVaiTro).join(', ')}
+                  title={vaiTroCoThayDoi
+                    .map((r) => chuanHoaTenVaiTro(r.tenVaiTro, r.maVaiTro))
+                    .join(', ')}
                 >
                   {vaiTroCoThayDoi.length === 1 ? (
                     <>
                       Chưa lưu:{' '}
                       <strong className="font-semibold">
-                        {vaiTroCoThayDoi[0]?.tenVaiTro}
+                        {chuanHoaTenVaiTro(
+                          vaiTroCoThayDoi[0]?.tenVaiTro,
+                          vaiTroCoThayDoi[0]?.maVaiTro,
+                        )}
                       </strong>{' '}
                       ({dinhDangSo(tongSoThayDoi)}&nbsp;thay đổi)
                     </>
@@ -502,25 +525,25 @@ function MaTranPhanQuyenNoiDung() {
               aria-hidden={!coThayDoi || undefined}
               tabIndex={coThayDoi ? 0 : -1}
               className={cn(
-                'min-h-[44px] md:min-h-[36px] shrink-0 transition-opacity duration-150',
+                'min-h-[44px] md:min-h-[36px] shrink-0 transition-opacity duration-[var(--duration-fast)]',
                 !coThayDoi && 'invisible pointer-events-none',
               )}
               onClick={boTatCaThayDoi}
             >
-              Hoàn tác
+              Hủy thay đổi
             </Button>
             <Button
               ref={nutLuuRef}
               type="button"
               size="sm"
-              variant={coThayDoi ? 'primary' : 'secondary'}
+              variant={coThayDoi ? 'primary' : 'outline'}
               disabled={!coThayDoi}
               dangTai={luuMutation.isPending}
               className="min-h-[44px] md:min-h-[36px] shrink-0"
               onClick={() => setMoXacNhanLuu(true)}
             >
               <Save className="h-3.5 w-3.5" aria-hidden="true" />
-              Lưu thay đổi
+              Lưu phân quyền
             </Button>
           </div>
         </DataTableFooter>
@@ -545,15 +568,19 @@ function MaTranPhanQuyenNoiDung() {
               value={vaiTroDangXem.id}
               onChange={setVaiTroMobileId}
               className="w-full"
-              options={roles.map((r) => ({
-                value: r.id,
-                label: tapVaiTroCoThayDoi.has(r.id) ? `${r.tenVaiTro} •` : r.tenVaiTro,
-              }))}
+              options={roles.map((r) => {
+                const tenVaiTro = chuanHoaTenVaiTro(r.tenVaiTro, r.maVaiTro);
+                return {
+                  value: r.id,
+                  label: tapVaiTroCoThayDoi.has(r.id) ? `${tenVaiTro} (chưa lưu)` : tenVaiTro,
+                };
+              })}
             />
 
             {laRootMobile ? (
               <p className="rounded-[var(--radius-8)] bg-[var(--primary-soft)] px-3.5 py-2.5 text-xs text-[var(--primary)]">
-                Vai trò Root luôn giữ toàn bộ quyền hệ thống. Chọn vai trò khác để điều chỉnh.
+                Vai trò Quản trị hệ thống luôn có toàn bộ quyền hệ thống. Hãy chọn vai trò khác để
+                điều chỉnh.
               </p>
             ) : null}
 
@@ -572,17 +599,20 @@ function MaTranPhanQuyenNoiDung() {
                   >
                     <div className="min-w-0 flex-1">
                       <span className="block text-[13px] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                        {p.tenQuyen}
+                        {chuanHoaTenQuyen(p.tenQuyen, p.maQuyen)}
                       </span>
                       {laDongDinhVi || QUYEN_PHAN_HE_DANG_PHAT_TRIEN.has(p.maQuyen) ? (
                         <div className="mt-1 flex flex-wrap gap-1">
                           {laDongDinhVi ? (
                             <span className="rounded-full bg-[var(--primary-solid)] px-2 py-0.5 text-xs font-semibold text-[var(--text-on-primary)] whitespace-nowrap">
-                              Cần mở
+                              Cần cấp
                             </span>
                           ) : null}
                           {QUYEN_PHAN_HE_DANG_PHAT_TRIEN.has(p.maQuyen) ? (
-                            <span className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--warning)] whitespace-nowrap">
+                            <span
+                              title="Phân hệ này đang phát triển; quyền đã cấp sẽ tự động có hiệu lực khi tính năng ra mắt."
+                              className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--warning)] whitespace-nowrap"
+                            >
                               Đang phát triển
                             </span>
                           ) : null}
@@ -594,7 +624,7 @@ function MaTranPhanQuyenNoiDung() {
                         <Lock className="h-3.5 w-3.5 text-[var(--text-primary)] opacity-60" aria-hidden="true" />
                       ) : null}
                       <Checkbox
-                        aria-label={`${vaiTroDangXem.tenVaiTro} - ${p.tenQuyen}`}
+                        aria-label={`${chuanHoaTenVaiTro(vaiTroDangXem.tenVaiTro, vaiTroDangXem.maVaiTro)} — ${chuanHoaTenQuyen(p.tenQuyen, p.maQuyen)}`}
                         checked={checked}
                         disabled={laRootMobile || luuMutation.isPending}
                         onCheckedChange={(v) => toggleQuyen(vaiTroDangXem, p, Boolean(v))}
@@ -616,7 +646,7 @@ function MaTranPhanQuyenNoiDung() {
                     Chưa lưu: <strong>{dinhDangSo(tongSoThayDoi)}</strong> thay đổi
                   </span>
                 ) : (
-                  <span className="opacity-70">Đã đồng bộ</span>
+                  <span className="opacity-70">Chưa có thay đổi</span>
                 )}
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
@@ -628,17 +658,17 @@ function MaTranPhanQuyenNoiDung() {
                   aria-hidden={!coThayDoi || undefined}
                   tabIndex={coThayDoi ? 0 : -1}
                   className={cn(
-                    'shrink-0 transition-opacity duration-150',
+                    'shrink-0 transition-opacity duration-[var(--duration-fast)]',
                     !coThayDoi && 'invisible pointer-events-none',
                   )}
                   onClick={boTatCaThayDoi}
                 >
-                  Hoàn tác
+                  Hủy thay đổi
                 </Button>
                 <Button
                   type="button"
                   size="sm"
-                  variant={coThayDoi ? 'primary' : 'secondary'}
+                  variant={coThayDoi ? 'primary' : 'outline'}
                   disabled={!coThayDoi}
                   dangTai={luuMutation.isPending}
                   className="shrink-0"
@@ -665,14 +695,14 @@ function MaTranPhanQuyenNoiDung() {
         }}
         tieuDe={
           vaiTroCoThayDoi.length === 1
-            ? `Lưu phân quyền "${vaiTroCoThayDoi[0]?.tenVaiTro ?? ''}"?`
+            ? `Lưu phân quyền cho vai trò "${chuanHoaTenVaiTro(vaiTroCoThayDoi[0]?.tenVaiTro, vaiTroCoThayDoi[0]?.maVaiTro)}"?`
             : `Lưu phân quyền cho ${dinhDangSo(vaiTroCoThayDoi.length)} vai trò?`
         }
         moTa={
           vaiTroCoThayDoi.length === 1 && vaiTroCoThayDoi[0]
-            ? `Áp dụng ${dinhDangSo(layTapQuyen(vaiTroCoThayDoi[0]).size)} quyền (${dinhDangSo(vaiTroCoThayDoi[0].soNguoiDung)} tài khoản). Thay đổi có hiệu lực ngay.`
+            ? `Áp dụng ${dinhDangSo(tongSoThayDoi)} thay đổi (tổng ${dinhDangSo(layTapQuyen(vaiTroCoThayDoi[0]).size)} quyền) cho ${dinhDangSo(vaiTroCoThayDoi[0].soNguoiDung)} tài khoản thuộc vai trò này. Thay đổi có hiệu lực ngay.`
             : vaiTroCoThayDoi.length > 1
-              ? `Áp dụng ${dinhDangSo(tongSoThayDoi)} thay đổi cho: ${vaiTroCoThayDoi.map((r) => r.tenVaiTro).join(', ')}. Thay đổi có hiệu lực ngay.`
+              ? `Áp dụng ${dinhDangSo(tongSoThayDoi)} thay đổi cho: ${vaiTroCoThayDoi.map((r) => chuanHoaTenVaiTro(r.tenVaiTro, r.maVaiTro)).join(', ')}. Thay đổi có hiệu lực ngay.`
               : ''
         }
         nhanXacNhan="Lưu phân quyền"
@@ -694,7 +724,7 @@ function MaTranPhanQuyenNoiDung() {
 
 export default function MaTranPhanQuyenPage() {
   return (
-    <BaoVeTrang quyenYeuCau={MA_QUYEN.VAI_TRO_QUAN_LY} tenChucNang="Quản lý ma trận phân quyền">
+    <BaoVeTrang quyenYeuCau={MA_QUYEN.VAI_TRO_QUAN_LY} tenChucNang="Quản lý phân quyền">
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <MaTranPhanQuyenNoiDung />
       </Suspense>

@@ -2,7 +2,6 @@
 
 import {
   CHE_DO_QUYEN_RIENG,
-  NHAN_NHOM_QUYEN,
   QUYEN_QUAN_TRI_COT_LOI,
   laNguoiDungRoot,
   type CheDoQuyenRieng,
@@ -29,6 +28,13 @@ import { Input } from '@/components/ui/input';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { NGUOI_DUNG_QUERY_KEY, useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
+import { dinhDangSo } from '@/lib/format';
+import {
+  chuanHoaTenNguoiDung,
+  chuanHoaTenQuyen,
+  chuanHoaTenVaiTro,
+  layNhanNhomQuyen,
+} from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 
 export interface QuyenThamChieu {
@@ -136,7 +142,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
     const q = timKiem.trim().toLowerCase();
     return tatCaQuyen.filter((p) => {
       if (!q) return true;
-      return `${p.maQuyen} ${p.tenQuyen} ${NHAN_NHOM_QUYEN[p.nhomQuyen] ?? p.nhomQuyen}`
+      return `${p.maQuyen} ${chuanHoaTenQuyen(p.tenQuyen, p.maQuyen)} ${layNhanNhomQuyen(p.nhomQuyen)}`
         .toLowerCase()
         .includes(q);
     });
@@ -162,19 +168,27 @@ function QuyenRiengTaiKhoanDialogNoiDung({
     },
     onSuccess: (res) => {
       toast.success(
-        `Đã lưu phân quyền riêng (+${res.soQuyenCapThem} cấp thêm, −${res.soQuyenThuHoi} thu hồi). Hiệu lực ngay lập tức.`,
+        `Đã lưu quyền riêng (+${dinhDangSo(res.soQuyenCapThem)} cấp thêm, −${dinhDangSo(res.soQuyenThuHoi)} thu hồi)${res.soPhienDaThuHoi > 0 ? ` và thu hồi ${dinhDangSo(res.soPhienDaThuHoi)} phiên đăng nhập` : ''}. Thay đổi có hiệu lực ngay.`,
       );
       void queryClient.invalidateQueries({ queryKey: ['nguoi-dung'] });
       void queryClient.invalidateQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
       onDong();
     },
     onError: (err) => {
-      toast.error(err instanceof Error ? err.message : 'Lỗi cập nhật quyền riêng');
+      toast.error(
+        err instanceof Error ? err.message : 'Không thể cập nhật quyền riêng. Vui lòng thử lại.',
+      );
     },
   });
 
   const laChinhMinh = nguoiDung?.id === taiKhoan.id;
   const taiKhoanLaRoot = laNguoiDungRoot(taiKhoan.vaiTro);
+  const quyenDinhViObj = quyenDinhVi
+    ? tatCaQuyen.find((q) => q.maQuyen === quyenDinhVi)
+    : undefined;
+  const vaiTroHienThiStr =
+    taiKhoan.vaiTro.map((v) => chuanHoaTenVaiTro(v.tenVaiTro, v.maVaiTro)).join(', ') ||
+    'Chưa gán vai trò';
   const soCapThem = Object.values(overrideMap).filter(
     (v) => v === CHE_DO_QUYEN_RIENG.CAP_THEM,
   ).length;
@@ -184,7 +198,9 @@ function QuyenRiengTaiKhoanDialogNoiDung({
 
   function datTrangThai(perm: QuyenThamChieu, next: TrangThaiChon) {
     if (taiKhoanLaRoot) {
-      toast.warning('Tài khoản Root luôn giữ toàn bộ quyền hệ thống, không thể điều chỉnh quyền riêng.');
+      toast.warning(
+        'Tài khoản có vai trò Quản trị hệ thống luôn có toàn bộ quyền hệ thống và không thể điều chỉnh quyền riêng.',
+      );
       return;
     }
     if (
@@ -192,7 +208,9 @@ function QuyenRiengTaiKhoanDialogNoiDung({
       next === CHE_DO_QUYEN_RIENG.THU_HOI &&
       TAP_QUYEN_COT_LOI.has(perm.maQuyen)
     ) {
-      toast.warning(`Không thể tự thu hồi quyền quản trị cốt lõi (${perm.maQuyen}) của chính mình.`);
+      toast.warning(
+        `Không thể tự thu hồi quyền quản trị cốt lõi "${chuanHoaTenQuyen(perm.tenQuyen, perm.maQuyen)}" của chính mình.`,
+      );
       return;
     }
     setOverrideMap((prev) => {
@@ -224,29 +242,34 @@ function QuyenRiengTaiKhoanDialogNoiDung({
 
         <DialogScrollEdge viTri="top" className="h-[96px] sm:h-[82px]" />
         <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2.5 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
-          <DialogTitle title={`Cấp thêm & Thu hồi quyền riêng — ${taiKhoan.hoTen}`} className="truncate">
-            Quyền riêng — {taiKhoan.hoTen}
+          <DialogTitle title={`Quyền riêng — ${chuanHoaTenNguoiDung(taiKhoan.hoTen)}`} className="truncate">
+            Quyền riêng — {chuanHoaTenNguoiDung(taiKhoan.hoTen)}
           </DialogTitle>
           <DialogDescription
-            title={`${taiKhoan.tenDangNhap} (${taiKhoan.vaiTro.map((v) => v.tenVaiTro).join(', ') || 'Chưa gán vai trò'})`}
+            title={`${taiKhoan.tenDangNhap} · ${vaiTroHienThiStr}`}
             className="truncate"
           >
-            <span className="font-mono font-semibold">{taiKhoan.tenDangNhap}</span> (
-            {taiKhoan.vaiTro.map((v) => v.tenVaiTro).join(', ') || 'Chưa gán vai trò'})
+            <span className="font-mono font-semibold">{taiKhoan.tenDangNhap}</span> ·{' '}
+            {vaiTroHienThiStr}
           </DialogDescription>
         </DialogHeader>
 
         <div className="mac-scroll-clean relative z-10 min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-3.5 pb-[76px] pt-[84px] [scroll-padding-bottom:84px] [scroll-padding-top:88px] sm:px-4 sm:pt-[72px]">
           {taiKhoanLaRoot ? (
             <div className="rounded-[var(--radius-8)] bg-[var(--primary-soft)] px-3.5 py-2.5 text-xs text-[var(--primary)]">
-              Tài khoản mang vai trò <strong>Root</strong> luôn sở hữu toàn bộ quyền hệ thống và không thể bị thu hồi quyền.
+              Tài khoản có vai trò <strong>Quản trị hệ thống</strong> luôn có toàn bộ quyền hệ thống
+              và không thể điều chỉnh quyền riêng.
             </div>
           ) : null}
 
           {quyenDinhVi ? (
             <div className="rounded-[var(--radius-8)] bg-[var(--primary-soft)] px-3.5 py-2.5 text-xs text-[var(--primary)]">
               Đang định vị quyền:{' '}
-              <strong className="font-mono">{quyenDinhVi}</strong>
+              <strong className={cn(!quyenDinhViObj && 'font-mono')}>
+                {quyenDinhViObj
+                  ? chuanHoaTenQuyen(quyenDinhViObj.tenQuyen, quyenDinhViObj.maQuyen)
+                  : quyenDinhVi}
+              </strong>
             </div>
           ) : null}
 
@@ -254,23 +277,28 @@ function QuyenRiengTaiKhoanDialogNoiDung({
             <MacSearchInput
               className="min-w-[200px] flex-1 sm:w-auto"
               phimTatTimKiem={false}
-              placeholder="Tìm quyền, chức năng..."
-              aria-label="Tìm kiếm quyền hoặc chức năng"
+              placeholder="Tìm theo tên quyền hoặc phân hệ..."
+              aria-label="Tìm kiếm theo tên quyền hoặc phân hệ"
               value={timKiem}
               onValueChange={setTimKiem}
               onClear={() => setTimKiem('')}
             />
             <div className="flex items-center gap-2 text-xs tabular-nums">
               <span className="rounded-full bg-[var(--success-soft)] px-2.5 py-1 font-medium text-[var(--success)]">
-                +{soCapThem} cấp thêm
+                +{dinhDangSo(soCapThem)} cấp thêm
               </span>
               <span className="rounded-full bg-[var(--error-soft)] px-2.5 py-1 font-medium text-[var(--error)]">
-                −{soThuHoi} thu hồi
+                −{dinhDangSo(soThuHoi)} thu hồi
               </span>
             </div>
           </div>
 
           <div className="space-y-2">
+            {danhSachLoc.length === 0 ? (
+              <p className="rounded-[var(--radius-8)] bg-[var(--bg-inset)] px-3.5 py-6 text-center text-xs text-[var(--text-primary)] opacity-75">
+                Không tìm thấy quyền phù hợp với từ khóa.
+              </p>
+            ) : null}
             {danhSachLoc.map((p) => {
               const coTuVaiTro = rolePermSet.has(p.maQuyen);
               const override = overrideMap[p.id];
@@ -301,7 +329,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                        {p.tenQuyen}
+                        {chuanHoaTenQuyen(p.tenQuyen, p.maQuyen)}
                       </span>
                       <span
                         className={cn(
@@ -311,7 +339,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                             : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]',
                         )}
                       >
-                        {hieuLuc ? 'Đang bật' : 'Đang ẩn/chặn'}
+                        {hieuLuc ? 'Có quyền' : 'Không có quyền'}
                       </span>
                     </div>
                   </div>
@@ -322,7 +350,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                       disabled={taiKhoanLaRoot}
                       onClick={() => datTrangThai(p, 'MAC_DINH')}
                       className={cn(
-                        'min-h-[40px] sm:min-h-0 rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100',
+                        'min-h-[40px] sm:min-h-0 rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100',
                         trangThai === 'MAC_DINH'
                           ? 'bg-[var(--bg-canvas)] text-[var(--text-primary)] shadow-[var(--shadow-track-thumb)] dark:bg-[var(--apple-gray-4)]'
                           : 'text-[var(--text-primary)]',
@@ -335,7 +363,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                       disabled={taiKhoanLaRoot}
                       onClick={() => datTrangThai(p, CHE_DO_QUYEN_RIENG.CAP_THEM)}
                       className={cn(
-                        'min-h-[40px] sm:min-h-0 rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100',
+                        'min-h-[40px] sm:min-h-0 rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100',
                         trangThai === CHE_DO_QUYEN_RIENG.CAP_THEM
                           ? 'bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)]'
                           : 'text-[var(--text-primary)]',
@@ -346,12 +374,19 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                     <button
                       type="button"
                       disabled={baoVeTuThuHoi}
+                      title={
+                        taiKhoanLaRoot
+                          ? 'Tài khoản Quản trị hệ thống luôn có toàn bộ quyền hệ thống.'
+                          : baoVeTuThuHoi
+                            ? 'Không thể tự thu hồi quyền quản trị cốt lõi của chính mình.'
+                            : undefined
+                      }
                       onClick={() => datTrangThai(p, CHE_DO_QUYEN_RIENG.THU_HOI)}
                       className={cn(
-                        'inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100',
+                        'inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100',
                         trangThai === CHE_DO_QUYEN_RIENG.THU_HOI
                           ? 'bg-[var(--error-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)]'
-                          : 'text-[var(--text-primary)] hover:text-[var(--error)]',
+                          : 'text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--error)]',
                       )}
                     >
                       {baoVeTuThuHoi ? <Lock className="h-3 w-3 shrink-0" aria-hidden="true" /> : null}− Thu hồi
@@ -365,7 +400,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
           <FormSection className="grid grid-cols-1 gap-3 space-y-0 sm:grid-cols-2 sm:items-center">
             <Input
               aria-label="Lý do điều chỉnh quyền riêng"
-              placeholder="Lý do điều chỉnh quyền"
+              placeholder="Lý do điều chỉnh quyền riêng (tùy chọn)"
               value={lyDoChung}
               onChange={(e) => setLyDoChung(e.target.value)}
             />
@@ -374,7 +409,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                 checked={thuHoiPhien}
                 onCheckedChange={(v) => setThuHoiPhien(Boolean(v))}
               />
-              <span>Đăng xuất toàn bộ phiên hiện tại của tài khoản sau khi lưu</span>
+              <span>Thu hồi toàn bộ phiên đăng nhập đang hoạt động sau khi lưu</span>
             </label>
           </FormSection>
         </div>
@@ -398,8 +433,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
               onClick={() => luuMutation.mutate()}
               className="min-w-[116px] font-semibold"
             >
-              <span className="sm:hidden">Lưu thay đổi</span>
-              <span className="hidden sm:inline">Lưu phân quyền riêng</span>
+              Lưu quyền riêng
             </Button>
           </FormActions>
         </div>

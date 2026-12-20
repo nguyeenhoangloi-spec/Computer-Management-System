@@ -1,17 +1,15 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  CHE_DO_QUYEN_RIENG,
-  layThongTinQuyen,
-} from '@qltsbv/types';
+import { CHE_DO_QUYEN_RIENG } from '@qltsbv/types';
 import { doiMatKhauSchema, xacNhanMfaSchema } from '@qltsbv/validation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  AppWindow,
   Boxes,
-  Building2,
   Check,
   FileSpreadsheet,
+  Hospital,
   IconChimNen,
   ItHardware,
   KeyRound,
@@ -19,7 +17,6 @@ import {
   Monitor,
   MonitorSmartphone,
   QrCode,
-  RefreshCw,
   ShieldCheck,
   Trash2,
   UserCheck,
@@ -27,13 +24,15 @@ import {
   type MacIconProps,
 } from '@/components/icons/qltsbv-icons';
 import { useRouter, useSearchParams } from 'next/navigation';
-import QRCode from 'qrcode';
 import { Suspense, useMemo, useRef, useState, type ComponentType } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
+import { KhoiThietLapMfaQr, taoAnhQrMfa } from '@/components/layout/khoi-thiet-lap-mfa-qr';
+import { TheTuDongDangXuatPhienCu } from '@/components/layout/the-tu-dong-dang-xuat-phien-cu';
 import { Button } from '@/components/ui/button';
+import { RefreshSpinIcon } from '@/components/ui/refresh-spin-icon';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
@@ -45,6 +44,7 @@ import { goiApi } from '@/lib/api-client';
 import { dinhDangNgayGio } from '@/lib/format';
 import { thayTheUrlAnToan } from '@/lib/lich-su-dieu-huong';
 import { moTaPhamVi } from '@/lib/phan-quyen';
+import { TEN_TRANG, chuanHoaTenVaiTro, layThongTinQuyenHienThi } from '@/lib/thuat-ngu';
 
 interface PhienItem {
   id: string;
@@ -61,6 +61,7 @@ const TAB_HO_SO_HOP_LE = new Set(['thong-tin', 'quyen', 'mat-khau', 'mfa', 'phie
 
 const THU_TU_NHOM_QUYEN = [
   'tong_quan',
+  'dich_vu_cntt',
   'tai_san',
   'may_tinh',
   'thiet_bi_cntt',
@@ -73,10 +74,11 @@ const THU_TU_NHOM_QUYEN = [
 
 const ICON_NHOM_QUYEN: Record<string, ComponentType<MacIconProps>> = {
   tong_quan: LayoutDashboard,
+  dich_vu_cntt: AppWindow,
   tai_san: Boxes,
   may_tinh: Monitor,
   thiet_bi_cntt: ItHardware,
-  khoa_phong: Building2,
+  khoa_phong: Hospital,
   van_hanh: Wrench,
   kiem_ke: QrCode,
   bao_cao: FileSpreadsheet,
@@ -132,15 +134,22 @@ function HoSoNoiDung() {
   });
 
   const thuHoiMutation = useMutation({
-    mutationFn: (id: string) => goiApi(`/xac-thuc/phien-dang-nhap/${id}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      toast.success('Đã đăng xuất từ xa khỏi phiên được chọn.');
+    mutationFn: (phien: { id: string; laPhienHienTai: boolean }) =>
+      goiApi(`/xac-thuc/phien-dang-nhap/${phien.id}`, { method: 'DELETE' }),
+    onSuccess: (_data, phien) => {
+      toast.success(
+        phien.laPhienHienTai
+          ? 'Đã đăng xuất khỏi phiên hiện tại.'
+          : 'Đã đăng xuất từ xa khỏi phiên được chọn.',
+      );
       setPhienCanThuHoi(null);
       void phienQuery.refetch();
     },
     onError: (err) => {
       setPhienCanThuHoi(null);
-      toast.error(err instanceof Error ? err.message : 'Lỗi thu hồi phiên');
+      toast.error(
+        err instanceof Error ? err.message : 'Không thể đăng xuất phiên này. Vui lòng thử lại.',
+      );
     },
   });
 
@@ -166,7 +175,9 @@ function HoSoNoiDung() {
       router.replace('/dang-nhap');
     } catch (err) {
       setDuLieuDoiMkCanXacNhan(null);
-      toast.error(err instanceof Error ? err.message : 'Đổi mật khẩu thất bại');
+      toast.error(
+        err instanceof Error ? err.message : 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại và thử lại.',
+      );
     } finally {
       if (!thanhCong) {
         dangDoiMkRef.current = false;
@@ -184,10 +195,14 @@ function HoSoNoiDung() {
         '/xac-thuc/mfa/thiet-lap',
         { method: 'POST' },
       );
-      const qrDataUrl = await QRCode.toDataURL(res.otpauthUrl, { width: 180, margin: 1 });
+      const qrDataUrl = await taoAnhQrMfa(res.otpauthUrl);
       setMfaSetup({ secretThuCong: res.secretThuCong, qrDataUrl });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể khởi tạo MFA');
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : 'Không thể thiết lập xác thực hai lớp (MFA). Vui lòng thử lại.',
+      );
     } finally {
       dangThietLapMfaRef.current = false;
       setDangThietLapMfa(false);
@@ -208,12 +223,16 @@ function HoSoNoiDung() {
         method: 'POST',
         body: JSON.stringify(values),
       });
-      toast.success('Đã kích hoạt MFA/TOTP.');
+      toast.success('Đã bật xác thực hai lớp (MFA).');
       setMfaSetup(null);
       mfaForm.reset();
       await queryClient.invalidateQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Mã TOTP không hợp lệ');
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : 'Mã xác thực 6 chữ số không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.',
+      );
     } finally {
       dangXacNhanMfaRef.current = false;
       setDangXacNhanMfa(false);
@@ -229,13 +248,17 @@ function HoSoNoiDung() {
         method: 'POST',
         body: JSON.stringify({ maTotp: maTotpCanTatMfa }),
       });
-      toast.success('Đã tắt xác thực MFA.');
+      toast.success('Đã tắt xác thực hai lớp (MFA).');
       setMaTotpCanTatMfa(null);
       mfaForm.reset();
       await queryClient.invalidateQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
     } catch (err) {
       setMaTotpCanTatMfa(null);
-      toast.error(err instanceof Error ? err.message : 'Mã TOTP không hợp lệ');
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : 'Mã xác thực 6 chữ số không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.',
+      );
     } finally {
       dangTatMfaRef.current = false;
       setDangTatMfa(false);
@@ -248,7 +271,7 @@ function HoSoNoiDung() {
       { nhomKey: string; tenNhom: string; items: Array<{ maQuyen: string; tenQuyen: string }> }
     >();
     for (const ma of nguoiDung?.quyen ?? []) {
-      const meta = layThongTinQuyen(ma);
+      const meta = layThongTinQuyenHienThi(ma);
       const existing = map.get(meta.nhomQuyen);
       if (existing) {
         existing.items.push({ maQuyen: ma, tenQuyen: meta.tenQuyen });
@@ -278,7 +301,7 @@ function HoSoNoiDung() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <PageHeader title="Hồ sơ" />
+      <PageHeader title={TEN_TRANG.HO_SO} />
 
       <Tabs
         value={tabHienTai}
@@ -289,10 +312,10 @@ function HoSoNoiDung() {
       >
         <TabsList>
           <TabsTrigger value="thong-tin">Thông tin</TabsTrigger>
-          <TabsTrigger value="quyen">Phân quyền</TabsTrigger>
+          <TabsTrigger value="quyen">Quyền của tôi</TabsTrigger>
           <TabsTrigger value="mat-khau">Mật khẩu</TabsTrigger>
-          <TabsTrigger value="mfa">MFA</TabsTrigger>
-          <TabsTrigger value="phien">Phiên</TabsTrigger>
+          <TabsTrigger value="mfa">Xác thực 2 lớp</TabsTrigger>
+          <TabsTrigger value="phien">Phiên đăng nhập</TabsTrigger>
         </TabsList>
 
         <TabsContent value="thong-tin">
@@ -332,7 +355,7 @@ function HoSoNoiDung() {
                       key={v.id}
                       className="max-w-full rounded-full bg-[var(--primary-soft)] px-3 py-1 text-xs font-semibold text-[var(--primary)] [overflow-wrap:anywhere]"
                     >
-                      {v.tenVaiTro}
+                      {chuanHoaTenVaiTro(v.tenVaiTro, v.maVaiTro)}
                     </span>
                   ))}
                 </div>
@@ -356,7 +379,7 @@ function HoSoNoiDung() {
                     Phân quyền tài khoản
                   </h2>
                   <p className="text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                    Phạm vi:{' '}
+                    Phạm vi dữ liệu:{' '}
                     <strong className="font-medium text-[var(--text-primary)]">
                       {moTaPhamVi(
                         nguoiDung.phamViDuLieu,
@@ -370,7 +393,8 @@ function HoSoNoiDung() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  dangTai={dangDongBoQuyen}
+                  disabled={dangDongBoQuyen}
+                  aria-busy={dangDongBoQuyen || undefined}
                   onClick={async () => {
                     setDangDongBoQuyen(true);
                     try {
@@ -381,7 +405,7 @@ function HoSoNoiDung() {
                     }
                   }}
                 >
-                  <RefreshCw className="h-3.5 w-3.5" /> Đồng bộ quyền
+                  <RefreshSpinIcon dangTai={dangDongBoQuyen} className="h-3.5 w-3.5" /> Đồng bộ quyền
                 </Button>
               </div>
             </div>
@@ -395,7 +419,7 @@ function HoSoNoiDung() {
                   <ShieldCheck className="h-24 w-24" strokeWidth={1.15} />
                 </IconChimNen>
                 <h3 className="relative z-10 text-sm font-semibold text-[var(--text-primary)]">
-                  Điều chỉnh riêng
+                  Quyền điều chỉnh riêng
                 </h3>
                 <div className="relative z-10 space-y-1.5">
                   {nguoiDung.quyenRieng.map((qr) => (
@@ -416,7 +440,7 @@ function HoSoNoiDung() {
                             : 'shrink-0 rounded-full bg-[var(--error-soft)] px-2.5 py-0.5 font-medium text-[var(--error)]'
                         }
                       >
-                        {qr.cheDo === CHE_DO_QUYEN_RIENG.CAP_THEM ? '+ Cấp thêm' : '− Đã thu hồi'}
+                        {qr.cheDo === CHE_DO_QUYEN_RIENG.CAP_THEM ? '+ Cấp thêm' : '− Thu hồi'}
                       </span>
                     </div>
                   ))}
@@ -508,7 +532,7 @@ function HoSoNoiDung() {
                   id="mk-cu"
                   type="password"
                   autoComplete="current-password"
-                  placeholder="Mật khẩu đang dùng"
+                  placeholder="Nhập mật khẩu hiện tại"
                   aria-invalid={Boolean(doiMkForm.formState.errors.matKhauHienTai) || undefined}
                   aria-describedby={
                     doiMkForm.formState.errors.matKhauHienTai ? 'mk-cu-error' : undefined
@@ -560,13 +584,13 @@ function HoSoNoiDung() {
                   id="mk-moi-hint"
                   className="text-xs leading-4 text-[var(--text-primary)] opacity-65 text-pretty"
                 >
-                  Gồm chữ hoa, chữ thường, số và ký tự đặc biệt.
+                  Gồm chữ in hoa, chữ thường, chữ số và ký tự đặc biệt.
                 </p>
               </FormField>
             </FormSection>
             <FormActions className="relative z-10">
-              <Button type="submit" dangTai={dangDoiMatKhau} className="min-h-[42px] px-5 font-semibold">
-                Cập nhật mật khẩu
+              <Button type="submit" size="lg" dangTai={dangDoiMatKhau} className="px-6 font-semibold">
+                Đổi mật khẩu
               </Button>
             </FormActions>
           </form>
@@ -583,72 +607,64 @@ function HoSoNoiDung() {
             <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-[var(--text-primary)]">
-                  Trạng thái MFA/TOTP: {nguoiDung.mfaDaBat ? 'Đang bật' : 'Chưa bật'}
+                  Xác thực hai lớp (MFA): {nguoiDung.mfaDaBat ? 'Đang bật' : 'Chưa bật'}
                 </p>
               </div>
               {!nguoiDung.mfaDaBat && !mfaSetup ? (
                 <Button type="button" dangTai={dangThietLapMfa} onClick={batDauThietLapMfa}>
-                  Thiết lập MFA
+                  Thiết lập xác thực hai lớp
                 </Button>
               ) : null}
             </div>
 
             {mfaSetup ? (
-              <div className="relative z-10 flex flex-col gap-4 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-4 sm:flex-row sm:items-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={mfaSetup.qrDataUrl}
-                  alt="Mã QR thiết lập MFA"
-                  width={180}
-                  height={180}
-                  className="shrink-0 rounded-[var(--radius-8)] bg-white p-2 shadow-[var(--shadow-subtle)]"
-                />
-                <div className="min-w-0 space-y-3">
-                  <p className="text-xs text-[var(--text-primary)]">
-                    Quét mã QR hoặc nhập khóa bí mật thủ công:
-                  </p>
-                  <p className="[overflow-wrap:anywhere] rounded bg-[var(--bg-subtle)] px-3 py-1.5 font-mono text-xs select-all">
-                    {mfaSetup.secretThuCong}
-                  </p>
-                  <form
-                    onSubmit={(e) => {
-                      void mfaForm.handleSubmit(xacNhanMfa)(e);
-                    }}
-                    className="flex flex-wrap gap-2"
-                  >
-                    <Input
-                      kieuNhap="chu-so"
-                      maxLength={6}
-                      placeholder="Mã 6 số"
-                      className="w-36 max-w-full font-mono placeholder:font-sans"
-                      {...mfaForm.register('maTotp')}
-                    />
-                    <Button type="submit" dangTai={dangXacNhanMfa}>
-                      Xác nhận bật
-                    </Button>
-                  </form>
-                </div>
-              </div>
-            ) : null}
-
-            {nguoiDung.mfaDaBat ? (
-              <form
+              <KhoiThietLapMfaQr
+                qrDataUrl={mfaSetup.qrDataUrl}
+                secretThuCong={mfaSetup.secretThuCong}
+                otpInputProps={mfaForm.register('maTotp')}
+                otpError={mfaForm.formState.errors.maTotp?.message}
+                dangXacNhan={dangXacNhanMfa}
+                kieuKhung="trang"
                 onSubmit={(e) => {
                   void mfaForm.handleSubmit(xacNhanMfa)(e);
                 }}
-                className="relative z-10 flex flex-wrap items-center gap-2 pt-2"
-              >
-                <Input
-                  kieuNhap="chu-so"
-                  maxLength={6}
-                  placeholder="Mã xác thực 6 số"
-                  className="w-56 max-w-full font-mono placeholder:font-sans"
-                  {...mfaForm.register('maTotp')}
-                />
-                <Button type="submit" variant="destructive" dangTai={dangTatMfa}>
-                  Tắt MFA
-                </Button>
-              </form>
+                onHuy={() => {
+                  setMfaSetup(null);
+                  mfaForm.reset();
+                }}
+              />
+            ) : null}
+
+            {nguoiDung.mfaDaBat ? (
+              <div className="relative z-10 space-y-2 pt-2">
+                <p className="text-xs text-[var(--text-primary)] opacity-80">
+                  Nhập mã 6 chữ số từ ứng dụng xác thực để tắt xác thực hai lớp.
+                </p>
+                <form
+                  onSubmit={(e) => {
+                    void mfaForm.handleSubmit(xacNhanMfa)(e);
+                  }}
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <Input
+                    kieuNhap="chu-so"
+                    maxLength={6}
+                    aria-label="Mã xác thực 6 chữ số"
+                    placeholder="Nhập mã 6 chữ số"
+                    className="w-56 max-w-full font-mono placeholder:font-sans"
+                    {...mfaForm.register('maTotp')}
+                  />
+                  <Button
+                    type="submit"
+                    variant="destructive"
+                    size="lg"
+                    dangTai={dangTatMfa}
+                    className="font-semibold"
+                  >
+                    Tắt xác thực hai lớp
+                  </Button>
+                </form>
+              </div>
             ) : null}
           </div>
         </TabsContent>
@@ -666,7 +682,7 @@ function HoSoNoiDung() {
               <EmptyState
                 bieuTuong={MonitorSmartphone}
                 tieuDe="Chưa có phiên đăng nhập hoạt động"
-                moTa="Các phiên đăng nhập còn hiệu lực của tài khoản sẽ hiển thị tại đây để bạn theo dõi và thu hồi từ xa."
+                moTa="Các phiên đăng nhập còn hiệu lực của tài khoản sẽ hiển thị tại đây để bạn theo dõi và đăng xuất từ xa."
               />
             ) : (
               (phienQuery.data ?? []).map((p) => (
@@ -683,7 +699,7 @@ function HoSoNoiDung() {
                   <div className="relative z-10 min-w-0 space-y-1 text-xs">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <p className="min-w-0 font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                        {p.laPhienHienTai ? 'Phiên hiện tại' : 'Phiên khác'} | IP:{' '}
+                        {p.laPhienHienTai ? 'Phiên hiện tại' : 'Thiết bị khác'} · IP:{' '}
                         <span className="font-mono [overflow-wrap:anywhere]">{p.diaChiIp ?? '—'}</span>
                       </p>
                       <span
@@ -693,7 +709,7 @@ function HoSoNoiDung() {
                             : 'shrink-0 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-primary)]'
                         }
                       >
-                        {p.ghiNho ? 'Ghi nhớ' : 'Phiên tạm'}
+                        {p.ghiNho ? 'Phiên ghi nhớ' : 'Phiên tạm'}
                       </span>
                     </div>
                     <p className="tabular-nums text-[var(--text-primary)]">
@@ -709,11 +725,18 @@ function HoSoNoiDung() {
                     onClick={() => setPhienCanThuHoi(p)}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Thu hồi phiên
+                    Đăng xuất phiên
                   </Button>
                 </div>
               ))
             )}
+            <div className="pt-2">
+              <TheTuDongDangXuatPhienCu
+                hanHienTai={nguoiDung.hanKhongHoatDongPhienNgay}
+                kieuKhung="trang"
+                onDaThuHoiPhienCu={() => void phienQuery.refetch()}
+              />
+            </div>
           </div>
         </TabsContent>
       </Tabs>
@@ -723,19 +746,22 @@ function HoSoNoiDung() {
         onOpenChange={(open) => !open && setPhienCanThuHoi(null)}
         tieuDe={
           phienCanThuHoi?.laPhienHienTai
-            ? 'Thu hồi phiên đăng nhập hiện tại?'
-            : `Thu hồi phiên đăng nhập (IP: ${phienCanThuHoi?.diaChiIp ?? '—'})?`
+            ? 'Đăng xuất khỏi phiên hiện tại?'
+            : `Đăng xuất phiên từ xa (IP: ${phienCanThuHoi?.diaChiIp ?? '—'})?`
         }
         moTa={
           phienCanThuHoi?.laPhienHienTai
             ? 'Thiết bị hiện tại sẽ bị đăng xuất khỏi hệ thống và cần đăng nhập lại.'
             : 'Thiết bị gắn với phiên này sẽ bị đăng xuất từ xa ngay lập tức.'
         }
-        nhanXacNhan="Thu hồi phiên"
+        nhanXacNhan="Đăng xuất phiên"
         dangXuLy={thuHoiMutation.isPending}
         onConfirm={() => {
           if (phienCanThuHoi && !thuHoiMutation.isPending) {
-            thuHoiMutation.mutate(phienCanThuHoi.id);
+            thuHoiMutation.mutate({
+              id: phienCanThuHoi.id,
+              laPhienHienTai: phienCanThuHoi.laPhienHienTai,
+            });
           }
         }}
       />
@@ -743,9 +769,9 @@ function HoSoNoiDung() {
       <ConfirmDestructiveDialog
         open={Boolean(maTotpCanTatMfa)}
         onOpenChange={(open) => !open && setMaTotpCanTatMfa(null)}
-        tieuDe="Tắt xác thực hai lớp (MFA/TOTP)?"
+        tieuDe="Tắt xác thực hai lớp (MFA)?"
         moTa="Tài khoản sẽ giảm mức độ bảo vệ và chỉ yêu cầu mật khẩu khi đăng nhập."
-        nhanXacNhan="Tắt MFA"
+        nhanXacNhan="Tắt xác thực hai lớp"
         dangXuLy={dangTatMfa}
         onConfirm={() => void thucHienTatMfa()}
       />

@@ -52,7 +52,7 @@ export function BreakUiDevToggle() {
           type="button"
           onClick={() => setCollapsedOverride(false)}
           aria-label="Mở công cụ chuyển dữ liệu kiểm thử Break UI"
-          className="rounded-full bg-neutral-200/90 px-2.5 py-1 text-xs font-medium text-neutral-700 shadow-sm ring-1 ring-black/10 dark:bg-neutral-800/90 dark:text-neutral-200 dark:ring-white/15 cursor-pointer"
+          className="rounded-full bg-[var(--bg-control)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-subtle)] ring-1 ring-[var(--border-strong)] cursor-pointer"
         >
           Break UI: {BREAK_UI_MODES.find((m) => m.value === mode)?.label ?? 'Real'}
         </button>
@@ -83,8 +83,8 @@ export function BreakUiDevToggle() {
               onClick={() => handleSelect(item.value)}
               className={
                 active
-                  ? 'shrink-0 whitespace-nowrap rounded-full bg-white px-2.5 py-1 font-medium text-neutral-900 shadow-xs dark:bg-neutral-100 dark:text-neutral-950 cursor-pointer'
-                  : 'shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 font-medium text-neutral-700 dark:text-neutral-300 cursor-pointer'
+                  ? 'shrink-0 whitespace-nowrap rounded-full bg-[var(--primary-solid)] px-2.5 py-1 font-medium text-[var(--text-on-primary)] shadow-xs cursor-pointer'
+                  : 'shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 font-medium text-[var(--text-primary)] opacity-75 cursor-pointer'
               }
             >
               {item.label}
@@ -96,7 +96,7 @@ export function BreakUiDevToggle() {
         type="button"
         onClick={() => setCollapsedOverride(true)}
         aria-label="Thu gọn thanh chuyển dữ liệu kiểm thử"
-        className="ml-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-neutral-600 dark:text-neutral-300 cursor-pointer"
+        className="ml-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--text-primary)] opacity-75 cursor-pointer"
       >
         ×
       </button>

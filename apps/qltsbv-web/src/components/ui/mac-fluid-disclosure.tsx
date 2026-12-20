@@ -308,8 +308,8 @@ export function useFlipAccordion<K extends string | number>(
       return;
     }
 
-    const springEase = docTokenCss('--ease-telegram-sidebar', FALLBACK_SPRING_EASE);
-    const outEase = docTokenCss('--ease-telegram-out', FALLBACK_FADE_EASE);
+    const springEase = docTokenCss('--ease-panel', FALLBACK_SPRING_EASE);
+    const outEase = docTokenCss('--ease-panel-out', FALLBACK_FADE_EASE);
     const baseAccordionDuration = docTokenMs('--duration-accordion', 260);
     const minDuration = Math.max(220, baseAccordionDuration - 25);
     const maxDuration = docTokenMs('--duration-accordion-max', 285);

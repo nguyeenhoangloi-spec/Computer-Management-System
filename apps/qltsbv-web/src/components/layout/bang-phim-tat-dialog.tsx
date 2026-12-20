@@ -38,7 +38,7 @@ export function BangPhimTatDialog({
         <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
           <DialogTitle className="flex items-center gap-2">
             <Keyboard className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-            Phím tắt bàn phím
+            Phím tắt
           </DialogTitle>
           <DialogDescription className="sr-only">
             Thao tác nhanh trên toàn hệ thống QLTSBV. Các phím tắt đơn tự động tạm dừng khi bạn đang
@@ -78,7 +78,10 @@ export function BangPhimTatDialog({
                       >
                         <span className="inline-flex min-w-0 items-center gap-1.5 text-[var(--text-primary)] [overflow-wrap:anywhere]">
                           {biKhoa ? <Lock className="h-3 w-3 shrink-0 text-[var(--text-primary)]" aria-hidden="true" /> : null}
-                          <span>{item.moTa}</span>
+                          <span>
+                            {item.moTa}
+                            {biKhoa ? <span className="sr-only"> (Chưa được cấp quyền)</span> : null}
+                          </span>
                         </span>
                         <span className="inline-flex shrink-0 items-center gap-1 pt-0.5">
                           {item.phim.map((k, idx) => (

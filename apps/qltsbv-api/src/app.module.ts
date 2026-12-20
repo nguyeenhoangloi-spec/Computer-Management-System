@@ -12,6 +12,8 @@ import { CsrfMiddleware } from './common/middleware/csrf.middleware';
 import { RequestContextMiddleware } from './common/middleware/request-context.middleware';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { CauHinhModule } from './modules/cau-hinh/cau-hinh.module';
+import { DichVuCnttModule } from './modules/dich-vu-cntt/dich-vu-cntt.module';
+import { GiamSatModule } from './modules/giam-sat/giam-sat.module';
 import { HealthModule } from './modules/health/health.module';
 import { KhoaPhongModule } from './modules/khoa-phong/khoa-phong.module';
 import { MayTinhModule } from './modules/may-tinh/may-tinh.module';
@@ -44,6 +46,17 @@ import { XacThucModule } from './modules/xac-thuc/xac-thuc.module';
             '*.accessToken',
             '*.refreshToken',
             '*.licenseKey',
+            '*.password',
+            '*.zabbixPassword',
+            '*.apiToken',
+            '*.zabbixApiToken',
+            '*.zabbixToken',
+            '*.biMat',
+            '*.secret',
+            '*.appPassword',
+            '*.matKhauUngDung',
+            '*.smtpPassword',
+            '*.smtpAppPassword',
           ],
           censor: '[AN_BI_MAT]',
         },
@@ -60,7 +73,9 @@ import { XacThucModule } from './modules/xac-thuc/xac-thuc.module';
     TaiSanModule,
     MayTinhModule,
     ThietBiCnttModule,
+    DichVuCnttModule,
     TongQuanModule,
+    GiamSatModule,
     NhatKyModule,
     CauHinhModule,
   ],

@@ -32,6 +32,25 @@ const BANG_PREFETCH_THEO_ROUTE: Record<string, MucPrefetch[]> = {
       quyen: MA_QUYEN.TONG_QUAN_XEM,
     },
   ],
+  '/giam-sat': [
+    {
+      queryKey: ['giam-sat', 'zabbix', 'tong-quan'],
+      endpoint: '/giam-sat/zabbix/tong-quan',
+      quyen: MA_QUYEN.TONG_QUAN_XEM,
+    },
+  ],
+  '/dich-vu-cntt': [
+    {
+      queryKey: ['dich-vu-cntt', 'tong-hop'],
+      endpoint: '/dich-vu-cntt/tong-hop',
+      quyen: MA_QUYEN.DICH_VU_CNTT_XEM,
+    },
+    {
+      queryKey: ['khoa-phong', 'list'],
+      endpoint: '/khoa-phong',
+      quyen: MA_QUYEN.KHOA_PHONG_XEM,
+    },
+  ],
   '/tai-san': [
     {
       queryKey: ['tai-san', 'list', 'trang=1&kichThuocTrang=25'],
@@ -91,7 +110,7 @@ const BANG_PREFETCH_THEO_ROUTE: Record<string, MucPrefetch[]> = {
   ],
   '/quan-tri/nguoi-dung': [
     {
-      queryKey: ['nguoi-dung', 'list', '', 1],
+      queryKey: ['nguoi-dung', 'list', '', 1, 25],
       endpoint: '/nguoi-dung?timKiem=&trang=1&kichThuocTrang=25',
       quyen: MA_QUYEN.NGUOI_DUNG_QUAN_LY,
     },

@@ -8,7 +8,7 @@ const FLOATING_RADIUS_CLASSES = {
 } as const;
 
 export interface FloatingPopupProps extends React.HTMLAttributes<HTMLDivElement> {
-  /** Bật nhịp bung lò xo chuẩn Telegram Web A (--duration-popover, --motion-popover-scale-in) */
+  /** Bật nhịp bung lò xo chuẩn hệ thống (--duration-popover, --motion-popover-scale-in) */
   animated?: boolean;
   side?: 'top' | 'bottom' | 'left' | 'right';
   radius?: keyof typeof FLOATING_RADIUS_CLASSES;
@@ -54,14 +54,15 @@ export interface GlassPanelProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * Khung thẻ nổi chuẩn macOS 27 dùng cho màn hình độc lập (khôi phục mật khẩu, đổi mật khẩu bắt buộc, mất kết nối)
- * — đồng bộ token nền (--glass-modal), bóng đổ (--shadow-sheet) và bo góc (--radius-sheet / --radius-window).
+ * Khung thẻ chuẩn đồng bộ theo trang gốc /dang-nhap cho các màn hình độc lập
+ * (khôi phục mật khẩu, đổi mật khẩu bắt buộc, mất kết nối máy chủ) — dùng bề mặt
+ * `.mac-login-card-surface` gọn sạch, không lộ quầng bóng `--shadow-sheet`.
  */
 export const GlassPanel = React.forwardRef<HTMLDivElement, GlassPanelProps>(
   ({ className, radius = 'sheet', ...props }, ref) => (
     <div
       ref={ref}
-      className={cn('mac-glass-surface', GLASS_PANEL_RADIUS_CLASSES[radius], className)}
+      className={cn('mac-login-card-surface', GLASS_PANEL_RADIUS_CLASSES[radius], className)}
       {...props}
     />
   ),

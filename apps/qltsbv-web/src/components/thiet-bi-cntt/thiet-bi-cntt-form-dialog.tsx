@@ -2,7 +2,6 @@
 
 import {
   NHAN_NHOM_THIET_BI_CNTT,
-  NHAN_TAN_SUAT_SU_DUNG,
   NHOM_THIET_BI_CNTT,
   TAN_SUAT_SU_DUNG,
   type NhomThietBiCntt,
@@ -30,6 +29,7 @@ import {
 } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
+import { NHAN_TAN_SUAT_SU_DUNG_HIEN_THI } from '@/lib/thuat-ngu';
 
 export interface ThietBiCnttFormPayload {
   thuTu?: number;
@@ -82,7 +82,7 @@ const TAN_SUAT_OPTIONS = [
   { value: '', label: 'Chưa cập nhật' },
   ...Object.values(TAN_SUAT_SU_DUNG).map((val) => ({
     value: val,
-    label: NHAN_TAN_SUAT_SU_DUNG[val],
+    label: NHAN_TAN_SUAT_SU_DUNG_HIEN_THI[val],
   })),
 ];
 
@@ -138,7 +138,7 @@ function kiemTraTruong(key: FieldErrorKey, values: FormValues): string | undefin
     if (!raw) return undefined;
     const n = Number(raw);
     if (!Number.isInteger(n) || n < 1 || n > 9999) {
-      return 'STT phải là số nguyên từ 1 đến 9999.';
+      return 'Số thứ tự phải là số nguyên từ 1 đến 9.999.';
     }
     return undefined;
   }
@@ -158,7 +158,7 @@ function kiemTraTruong(key: FieldErrorKey, values: FormValues): string | undefin
     if (!raw) return 'Vui lòng nhập số lượng bàn giao.';
     const n = Number(raw);
     if (!Number.isInteger(n) || n < 0 || n > 100000) {
-      return 'Số lượng bàn giao phải là số nguyên không âm.';
+      return 'Số lượng bàn giao phải là số nguyên từ 0 đến 100.000.';
     }
     return undefined;
   }
@@ -168,17 +168,17 @@ function kiemTraTruong(key: FieldErrorKey, values: FormValues): string | undefin
     if (!raw) return undefined;
     const n = Number(raw);
     if (!Number.isInteger(n) || n < 0 || n > 100000) {
-      return 'Số lượng thực tế phải là số nguyên không âm.';
+      return 'Số lượng thực tế phải là số nguyên từ 0 đến 100.000.';
     }
     return undefined;
   }
 
   if (key === 'soLuongHong') {
     const raw = values.soLuongHong.trim();
-    if (!raw) return 'Vui lòng nhập số lượng hỏng (nhập 0 nếu không hỏng).';
+    if (!raw) return 'Vui lòng nhập số lượng hỏng (nhập 0 nếu không có thiết bị hỏng).';
     const n = Number(raw);
     if (!Number.isInteger(n) || n < 0 || n > 100000) {
-      return 'Số lượng hỏng phải là số nguyên không âm.';
+      return 'Số lượng hỏng phải là số nguyên từ 0 đến 100.000.';
     }
     return undefined;
   }
@@ -301,7 +301,7 @@ function ThietBiCnttFormBody({
         <AnimatedErrorBanner loi={loiMayChu} />
 
         {/* Phần 1: Phòng QTTB - VTYT bàn giao */}
-        <FormSection tieuDe="Thông tin bàn giao (QTTB – VTYT)">
+        <FormSection tieuDe="Thông tin bàn giao (Phòng QTTB – VTYT)">
           <FormField
             nhan="Tên thiết bị"
             htmlFor={`${uid}-ten`}
@@ -355,24 +355,24 @@ function ThietBiCnttFormBody({
                 onBlur={() => kiemTraKhiRoiTruong('thuTu')}
                 aria-invalid={Boolean(errors.thuTu)}
                 aria-describedby={errors.thuTu ? `${uid}-stt-err` : undefined}
-                placeholder="Tự động"
+                placeholder="Để trống để tự đánh số"
                 className="tabular-nums"
               />
             </FormField>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField nhan="Chủng loại (Model)" htmlFor={`${uid}-model`}>
+            <FormField nhan="Dòng máy (Model)" htmlFor={`${uid}-model`}>
               <Input
                 id={`${uid}-model`}
                 maxLength={160}
                 value={values.model}
                 onChange={(e) => capNhatField('model', e.target.value)}
-                placeholder="Mã dòng thiết bị"
+                placeholder="Ví dụ: Cisco Catalyst 2960"
               />
             </FormField>
 
-            <FormField nhan="Số Serial" htmlFor={`${uid}-serial`}>
+            <FormField nhan="Số sê-ri" htmlFor={`${uid}-serial`}>
               <Input
                 id={`${uid}-serial`}
                 kieuNhap="ma-dinh-danh"
@@ -391,7 +391,7 @@ function ThietBiCnttFormBody({
                 maxLength={120}
                 value={values.hangSanXuat}
                 onChange={(e) => capNhatField('hangSanXuat', e.target.value)}
-                placeholder="Dell, HP..."
+                placeholder="Ví dụ: Dell, HP, Cisco..."
               />
             </FormField>
 
@@ -401,7 +401,7 @@ function ThietBiCnttFormBody({
                 maxLength={120}
                 value={values.xuatXu}
                 onChange={(e) => capNhatField('xuatXu', e.target.value)}
-                placeholder="Quốc gia"
+                placeholder="Ví dụ: Việt Nam, Nhật Bản..."
               />
             </FormField>
 
@@ -423,7 +423,7 @@ function ThietBiCnttFormBody({
                 onBlur={() => kiemTraKhiRoiTruong('namSanXuat')}
                 aria-invalid={Boolean(errors.namSanXuat)}
                 aria-describedby={errors.namSanXuat ? `${uid}-namsx-err` : undefined}
-                placeholder="YYYY"
+                placeholder="Ví dụ: 2024"
                 className="tabular-nums"
               />
             </FormField>
@@ -434,7 +434,7 @@ function ThietBiCnttFormBody({
         <FormSection tieuDe="Kiểm kê & sử dụng (Phòng CNTT)">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <FormField
-              nhan="SL bàn giao"
+              nhan="Số lượng bàn giao"
               htmlFor={`${uid}-slbg`}
               batBuoc
               loi={errors.soLuongBanGiao}
@@ -452,13 +452,13 @@ function ThietBiCnttFormBody({
                 onBlur={() => kiemTraKhiRoiTruong('soLuongBanGiao')}
                 aria-invalid={Boolean(errors.soLuongBanGiao)}
                 aria-describedby={errors.soLuongBanGiao ? `${uid}-slbg-err` : undefined}
-                placeholder="Số lượng"
+                placeholder="Nhập số lượng"
                 className="tabular-nums"
               />
             </FormField>
 
             <FormField
-              nhan="SL thực tế"
+              nhan="Số lượng thực tế"
               htmlFor={`${uid}-sltt`}
               loi={errors.soLuongThucTe}
               loiId={`${uid}-sltt-err`}
@@ -475,13 +475,13 @@ function ThietBiCnttFormBody({
                 onBlur={() => kiemTraKhiRoiTruong('soLuongThucTe')}
                 aria-invalid={Boolean(errors.soLuongThucTe)}
                 aria-describedby={errors.soLuongThucTe ? `${uid}-sltt-err` : undefined}
-                placeholder="Chưa kiểm kê"
+                placeholder="Để trống nếu chưa kiểm kê"
                 className="tabular-nums"
               />
             </FormField>
 
             <FormField
-              nhan="SL hỏng"
+              nhan="Số lượng hỏng"
               htmlFor={`${uid}-slhong`}
               batBuoc
               loi={errors.soLuongHong}
@@ -499,7 +499,7 @@ function ThietBiCnttFormBody({
                 onBlur={() => kiemTraKhiRoiTruong('soLuongHong')}
                 aria-invalid={Boolean(errors.soLuongHong)}
                 aria-describedby={errors.soLuongHong ? `${uid}-slhong-err` : undefined}
-                placeholder="Số lượng"
+                placeholder="Nhập số lượng"
                 className="tabular-nums"
               />
             </FormField>
@@ -584,10 +584,10 @@ export function ThietBiCnttFormDialog({
 }) {
   const itemHienThi = useDialogValue(itemDangSua, open);
   const sessionKey = useDialogSessionKey(open, itemDangSua?.id ?? 'new');
-  const tieuDe = itemHienThi ? 'Cập nhật thiết bị' : 'Thêm thiết bị';
+  const tieuDe = itemHienThi ? 'Chỉnh sửa thiết bị' : 'Thêm thiết bị';
   const moTa = itemHienThi
-    ? 'Cập nhật thông tin bàn giao và kiểm kê thiết bị Phòng CNTT.'
-    : 'Thêm thiết bị mới vào danh mục Phòng CNTT.';
+    ? 'Cập nhật thông tin bàn giao và kiểm kê thiết bị CNTT.'
+    : 'Thêm thiết bị mới vào danh mục thiết bị CNTT.';
 
   return (
     <Dialog

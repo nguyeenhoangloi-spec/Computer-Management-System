@@ -1,9 +1,19 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { cn } from '@/lib/utils';
+import { danhDauDaDanDungTab } from '@/components/ui/tab-transition-stage';
 
 export type HuongChuyenView = 'none' | 'forward' | 'back' | 'up' | 'down' | 'fade';
+
+export type KieuChuyenViewStack = 'push' | 'glide';
 
 export function lopVaoViewStack(huong: HuongChuyenView): string {
   switch (huong) {
@@ -47,7 +57,7 @@ interface ExitingViewSnapshot<T> {
 }
 
 export interface MacViewStackProps<T> {
-  /** Khóa định danh màn hình hiện tại; mỗi khi đổi khóa sẽ kích hoạt chuyển cảnh 2 lớp chuẩn Telegram */
+  /** Khóa định danh màn hình hiện tại; mỗi khi đổi khóa sẽ kích hoạt chuyển cảnh 2 lớp mượt */
   activeKey: string | null;
   /** Hướng chuyển cảnh khi đổi khóa */
   direction: HuongChuyenView;
@@ -57,11 +67,23 @@ export interface MacViewStackProps<T> {
   snapshotSignature?: string;
   /** Trạng thái mở của vỏ chứa (khi false sẽ giữ nguyên màn cuối cùng suốt nhịp trượt đóng) */
   open?: boolean;
+  /**
+   * Kiểu chuyển cảnh:
+   * - `push` (mặc định): Trượt đẩy/lùi 100% chuẩn Telegram/iOS bằng WAAPI ngắt tiếp đà
+   *   (tiến: màn mới trượt 100% → 0 đè lên kèm bóng mép `--shadow-push-edge`, màn cũ lùi parallax `-24%`/`-14%` & dịu xuống `0.45`; lùi trượt ngược).
+   * - `glide`: Lướt nhẹ 2 lớp bằng WAAPI cho đổi ngang/dọc cùng cấp (ví dụ chuyển tầng ↑/↓ trong Cấp 2).
+   */
+  variant?: KieuChuyenViewStack;
+  /**
+   * Bật rèm cắt `clip-path` khóa khít `0px` theo mép trái lớp trên cho `variant="push"` trên vỏ kính mờ (như `.mac-drawer-sheet`):
+   * không cần nền đặc che màn cũ → giữ nguyên 100% độ trong suốt kính mờ ở mọi frame, 0 lóe sáng và 0 chồng chữ.
+   */
+  glassCurtain?: boolean;
   /** Dùng độ lùi parallax trang rộng (--motion-page-parallax) thay vì ngăn kéo nhỏ (--motion-panel-parallax) */
   pageParallax?: boolean;
-  /** Lớp nền lớp trượt đè của MacViewStack (mặc định mac-drawer-sheet-slide tránh lặp blur trong ngăn kéo kính; trang rộng dùng bg-[var(--bg-canvas)]) */
+  /** Lớp nền lớp trượt đè của MacViewStack (chỉ dùng cho variant="push" khi không bật glassCurtain; mặc định mac-drawer-sheet-slide) */
   surfaceClassName?: string;
-  /** Bóng tách lớp cho chuyển cảnh đẩy/lùi ngang */
+  /** Bóng tách lớp cho chuyển cảnh đẩy/lùi ngang (chỉ dùng cho variant="push") */
   topSheetShadowClassName?: string;
   /** Class cho khung bọc ngoài */
   className?: string;
@@ -77,13 +99,203 @@ export interface MacViewStackProps<T> {
   renderView: (snapshot: T, meta: { isExiting: boolean }) => ReactNode;
 }
 
+const DEFAULT_EASE_IN = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const DEFAULT_EASE_OUT = 'cubic-bezier(0.32, 0, 0.24, 1)';
+const DEFAULT_PUSH_MS = 260;
+const DEFAULT_GLIDE_IN_MS = 245;
+const DEFAULT_GLIDE_IN_OPACITY_MS = 205;
+const DEFAULT_GLIDE_IN_DELAY_MS = 28;
+const DEFAULT_GLIDE_OUT_MS = 140;
+const DEFAULT_FLOOR_IN_MS = 200;
+const DEFAULT_FLOOR_OUT_MS = 95;
+const DEFAULT_REDUCED_IN_MS = 140;
+const DEFAULT_REDUCED_OUT_MS = 120;
+const DEFAULT_PANEL_PARALLAX_PCT = -24;
+const DEFAULT_PAGE_PARALLAX_PCT = -14;
+const DEFAULT_PANEL_DIM = 0.45;
+const MAX_CONCURRENT_EXITING = 2;
+
+function layCheDoChuyenDongView(): 'full' | 'reduced' | 'none' {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return 'none';
+  if (document.documentElement.dataset.uiLevel === '0') return 'none';
+  if (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    return 'reduced';
+  }
+  return 'full';
+}
+
+function docCssVar(tenBien: string): string {
+  if (typeof window === 'undefined') return '';
+  return window.getComputedStyle(document.documentElement).getPropertyValue(tenBien).trim();
+}
+
+function docCssEasing(tenBien: string, macDinh: string): string {
+  return docCssVar(tenBien) || macDinh;
+}
+
+function docCssMs(tenBien: string, macDinh: number): number {
+  const raw = docCssVar(tenBien);
+  if (!raw) return macDinh;
+  if (raw.endsWith('ms')) {
+    const val = Number.parseFloat(raw);
+    return Number.isFinite(val) ? val : macDinh;
+  }
+  if (raw.endsWith('s')) {
+    const val = Number.parseFloat(raw);
+    return Number.isFinite(val) ? Math.round(val * 1000) : macDinh;
+  }
+  const val = Number.parseFloat(raw);
+  return Number.isFinite(val) ? val : macDinh;
+}
+
+function docCssNumber(tenBien: string, macDinh: number): number {
+  const raw = docCssVar(tenBien);
+  if (!raw) return macDinh;
+  const val = Number.parseFloat(raw);
+  return Number.isFinite(val) ? val : macDinh;
+}
+
+function layVectorHuong(huong: HuongChuyenView): {
+  enterX: number;
+  enterY: number;
+  exitX: number;
+  exitY: number;
+  isVertical: boolean;
+} {
+  switch (huong) {
+    case 'forward':
+      return { enterX: 24, enterY: 0, exitX: -20, exitY: 0, isVertical: false };
+    case 'back':
+      return { enterX: -20, enterY: 0, exitX: 22, exitY: 0, isVertical: false };
+    case 'up':
+      return { enterX: 0, enterY: -18, exitX: 0, exitY: 16, isVertical: true };
+    case 'down':
+      return { enterX: 0, enterY: 18, exitX: 0, exitY: -16, isVertical: true };
+    case 'fade':
+    default:
+      return { enterX: 0, enterY: 0, exitX: 0, exitY: 0, isVertical: false };
+  }
+}
+
+function layDuongDanCon(root: HTMLElement, target: HTMLElement): string | null {
+  if (target === root) return '';
+  const parts: number[] = [];
+  let node: HTMLElement | null = target;
+  while (node && node !== root) {
+    const parent: HTMLElement | null = node.parentElement;
+    if (!parent) return null;
+    const idx = Array.prototype.indexOf.call(parent.children, node);
+    if (idx < 0) return null;
+    parts.push(idx);
+    node = parent;
+  }
+  if (node !== root) return null;
+  parts.reverse();
+  return parts.join('.');
+}
+
+function timTheoDuongDanCon(root: HTMLElement, path: string): HTMLElement | null {
+  if (path === '') return root;
+  const parts = path.split('.');
+  let node: HTMLElement | null = root;
+  for (let i = 0; i < parts.length; i += 1) {
+    if (!node) return null;
+    const idx = Number.parseInt(parts[i], 10);
+    const next = node.children.item(idx);
+    if (!(next instanceof HTMLElement)) return null;
+    node = next;
+  }
+  return node;
+}
+
+interface ViewAnimRecord {
+  animations: Animation[];
+  timer: number | null;
+  /** Lưu thông số pha vào của glide để nối đà mượt khi bị ngắt giữa nhịp */
+  glideMeta?: {
+    transformAnim: Animation | null;
+    opacityAnim: Animation | null;
+    enterX: number;
+    enterY: number;
+  };
+  /** Lưu thông số pha vào của push (forward/back) để đảo chiều mượt tiếp đà ở đúng tọa độ % sống */
+  pushMeta?: {
+    anim: Animation;
+    dir: 'forward' | 'back';
+    startPct: number;
+    endPct: number;
+  };
+}
+
+function docProgressSong(anim: Animation | null | undefined): number | null {
+  if (!anim) return null;
+  if (anim.playState !== 'running' && !anim.pending) return null;
+  const timing = anim.effect?.getComputedTiming();
+  const p = timing?.progress;
+  if (typeof p !== 'number' || !Number.isFinite(p)) return null;
+  return Math.max(0, Math.min(1, p));
+}
+
+function docPoseGlide(
+  rec: ViewAnimRecord | undefined,
+): { x: number; y: number; opacity: number } | null {
+  const meta = rec?.glideMeta;
+  if (!meta) return null;
+  const tp = docProgressSong(meta.transformAnim);
+  const op = docProgressSong(meta.opacityAnim);
+  if (tp === null && op === null) return null;
+  const tProgress = tp ?? 1;
+  const oProgress = op ?? 1;
+  return {
+    x: meta.enterX * (1 - tProgress),
+    y: meta.enterY * (1 - tProgress),
+    opacity: oProgress,
+  };
+}
+
+function docPosePush(
+  rec: ViewAnimRecord | undefined,
+): { dir: 'forward' | 'back'; livePct: number; progress: number } | null {
+  const meta = rec?.pushMeta;
+  if (!meta) return null;
+  const p = docProgressSong(meta.anim);
+  if (p === null) return null;
+  return {
+    dir: meta.dir,
+    livePct: meta.startPct + (meta.endPct - meta.startPct) * p,
+    progress: p,
+  };
+}
+
+function huyAnimRecord(map: Map<string, ViewAnimRecord>, key: string): void {
+  const rec = map.get(key);
+  if (!rec) return;
+  map.delete(key);
+  if (rec.timer !== null) {
+    window.clearTimeout(rec.timer);
+  }
+  for (const a of rec.animations) {
+    try {
+      a.cancel();
+    } catch {
+      // Bỏ qua nếu animation đã kết thúc hoặc nút DOM đã tháo
+    }
+  }
+}
+
 /**
- * Ngăn xếp chuyển cảnh 2 lớp chuẩn Telegram Web A × macOS 27 dùng chung toàn hệ thống:
- * - Tiến (forward): lớp mới nền đặc trượt từ phải đè lên (100% → 0), lớp cũ lùi parallax (-24% / -14%) và dịu độ sáng.
- * - Lùi (back): lớp con nền đặc trượt thoát sang phải (0 → 100%), lớp cha trồi lên từ parallax phía dưới.
- * - Đổi dọc (up/down): nền đặc không đổ bóng viền để không lộ lằn ngang ở đáy khung.
- * - Chốt snapshot (latch) khi vỏ chứa đang trượt đóng để không bị chớp nội dung.
- * - Tự động ngắt gọn khi bấm liên tiếp nhanh, ẩn lớp thoát ở data-ui-level="0" và giảm chuyển động chuẩn WCAG.
+ * Ngăn xếp chuyển cảnh 2 lớp chuẩn macOS 27 × Telegram dùng chung toàn hệ thống:
+ * - `variant="push"` (mặc định): Trượt đẩy/lùi 100% bằng WAAPI 100% GPU compositor (`transform` + `opacity` + `clip-path` tùy chọn):
+ *   + Tiến (`forward`): màn mới trượt `100% → 0` kèm `--shadow-push-edge`, màn cũ lùi parallax (`-24%` / `-14%`) & dịu xuống `0.45`.
+ *   + Lùi (`back`): màn trên rút `0 → 100%`, màn dưới tiến `-24% → 0` & sáng `0.45 → 1`.
+ *   + Khi bật `glassCurtain`: khóa rèm `clip-path` khít `0px` theo đúng mép trái màn trên giúp giữ nguyên độ mờ nền kính `.mac-drawer-sheet` (0 lóe nền, 0 chồng chữ).
+ *   + Bảo toàn `scrollTop` lớp thoát và đảo chiều tiếp đà tức thì khi người dùng bấm nhanh giữa nhịp.
+ * - `variant="glide"`: Lướt nhẹ 2 lớp bằng WAAPI cho chuyển đổi cùng cấp (ví dụ chuyển tầng `↑`/`↓` trong Cấp 2).
+ * - Đọc toàn bộ thông số thời lượng, đường cong, parallax & độ mờ từ `tokens.css`.
+ * - Tôn trọng `data-ui-level="0"` và `prefers-reduced-motion: reduce`.
  */
 export function MacViewStack<T>({
   activeKey,
@@ -91,6 +303,8 @@ export function MacViewStack<T>({
   snapshot,
   snapshotSignature,
   open = true,
+  variant = 'push',
+  glassCurtain = false,
   pageParallax = false,
   surfaceClassName = 'mac-drawer-sheet-slide',
   topSheetShadowClassName = 'shadow-[var(--shadow-push-edge)]',
@@ -98,10 +312,17 @@ export function MacViewStack<T>({
   layerClassName,
   currentLayerClassName,
   exitingLayerClassName,
-  safetyTimeoutMs = 310,
+  safetyTimeoutMs = 340,
   renderView,
 }: MacViewStackProps<T>) {
   const effectiveSig = snapshotSignature ?? activeKey ?? '';
+  const isGlide = variant === 'glide';
+
+  const currentLayerRef = useRef<HTMLDivElement | null>(null);
+  const exitingLayerRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+  const animsRef = useRef<Map<string, ViewAnimRecord>>(new Map());
+  const scrollByPathRef = useRef<Map<string, number>>(new Map());
+  const lastAnimatedSeqRef = useRef<number>(0);
 
   const [navState, setNavState] = useState<{
     wasOpen: boolean;
@@ -109,7 +330,7 @@ export function MacViewStack<T>({
     activeDir: HuongChuyenView;
     latchedSnapshot: T;
     latchedSig: string;
-    exiting: ExitingViewSnapshot<T> | null;
+    exitingList: ExitingViewSnapshot<T>[];
     seq: number;
   }>(() => ({
     wasOpen: open,
@@ -117,7 +338,7 @@ export function MacViewStack<T>({
     activeDir: 'none',
     latchedSnapshot: snapshot,
     latchedSig: effectiveSig,
-    exiting: null,
+    exitingList: [],
     seq: 0,
   }));
 
@@ -129,24 +350,36 @@ export function MacViewStack<T>({
         activeDir: 'none',
         latchedSnapshot: snapshot,
         latchedSig: effectiveSig,
-        exiting: null,
+        exitingList: [],
         seq: navState.seq + 1,
       });
     } else if (activeKey && navState.activeKey && activeKey !== navState.activeKey) {
       const nextDir: HuongChuyenView = direction === 'none' ? 'fade' : direction;
+      const cheDo = layCheDoChuyenDongView();
+      const nextSeq = navState.seq + 1;
+
+      const nextExitEntry: ExitingViewSnapshot<T> = {
+        id: nextSeq,
+        key: navState.activeKey,
+        dir: nextDir,
+        snapshot: navState.latchedSnapshot,
+      };
+
+      const nextExitingList =
+        cheDo === 'none'
+          ? []
+          : isGlide
+            ? [...navState.exitingList, nextExitEntry].slice(-MAX_CONCURRENT_EXITING)
+            : [nextExitEntry];
+
       setNavState({
         wasOpen: true,
         activeKey,
-        activeDir: nextDir,
+        activeDir: cheDo === 'none' ? 'none' : nextDir,
         latchedSnapshot: snapshot,
         latchedSig: effectiveSig,
-        exiting: {
-          id: navState.seq + 1,
-          key: navState.activeKey,
-          dir: nextDir,
-          snapshot: navState.latchedSnapshot,
-        },
-        seq: navState.seq + 1,
+        exitingList: nextExitingList,
+        seq: nextSeq,
       });
     } else if (
       navState.latchedSig !== effectiveSig ||
@@ -164,74 +397,536 @@ export function MacViewStack<T>({
       ...navState,
       wasOpen: false,
       activeDir: 'none',
-      exiting: null,
+      exitingList: [],
     });
   }
 
-  const exitingId = navState.exiting?.id ?? null;
+  const xoaLopThoat = useCallback((id: number) => {
+    setNavState((prev) => {
+      if (!prev.exitingList.some((e) => e.id === id)) return prev;
+      return {
+        ...prev,
+        exitingList: prev.exitingList.filter((e) => e.id !== id),
+      };
+    });
+  }, []);
+
+  // Động cơ WAAPI thống nhất cho cả `push` (Telegram 100% + parallax + rèm kính) lẫn `glide`
+  useLayoutEffect(() => {
+    const animMap = animsRef.current;
+
+    if (!open || navState.activeDir === 'none') {
+      huyAnimRecord(animMap, 'cur');
+      for (const key of Array.from(animMap.keys())) {
+        if (key.startsWith('exit-')) {
+          huyAnimRecord(animMap, key);
+        }
+      }
+      if (currentLayerRef.current) {
+        currentLayerRef.current.style.willChange = '';
+      }
+      scrollByPathRef.current.clear();
+      lastAnimatedSeqRef.current = navState.seq;
+      return;
+    }
+
+    if (navState.seq === 0 || navState.seq === lastAnimatedSeqRef.current) return;
+    lastAnimatedSeqRef.current = navState.seq;
+
+    const cheDo = layCheDoChuyenDongView();
+    const curEl = currentLayerRef.current;
+    danhDauDaDanDungTab(curEl);
+    const latestExit = navState.exitingList.find((e) => e.id === navState.seq) ?? null;
+    const exitEl = latestExit ? (exitingLayerRefs.current.get(latestExit.id) ?? null) : null;
+
+    // Đọc tọa độ sống trước khi hủy animation cũ để nối đà tức thì khi ngắt giữa nhịp
+    const prevRec = animMap.get('cur');
+    const liveGlidePose = docPoseGlide(prevRec);
+    const livePushPose = docPosePush(prevRec);
+    huyAnimRecord(animMap, 'cur');
+    if (!isGlide) {
+      // Ở chế độ push chỉ giữ tối đa 1 cặp lớp (màn trên + màn dưới), hủy mọi lớp thoát cũ còn sót
+      for (const key of Array.from(animMap.keys())) {
+        if (key.startsWith('exit-')) {
+          huyAnimRecord(animMap, key);
+        }
+      }
+    }
+
+    // Khôi phục đúng vị trí cuộn của lớp thoát trước khi trình duyệt paint khung hình đầu tiên
+    const savedScrolls = scrollByPathRef.current;
+    if (exitEl && savedScrolls.size > 0) {
+      for (const [path, top] of savedScrolls.entries()) {
+        if (top <= 0) continue;
+        const targetEl = timTheoDuongDanCon(exitEl, path);
+        if (targetEl) {
+          targetEl.scrollTop = top;
+        }
+      }
+    }
+    savedScrolls.clear();
+
+    if (cheDo === 'none' || !curEl || typeof curEl.animate !== 'function') {
+      if (latestExit) {
+        const exitKey = `exit-${latestExit.id}`;
+        huyAnimRecord(animMap, exitKey);
+        const exitId = latestExit.id;
+        const timer = window.setTimeout(() => {
+          animMap.delete(exitKey);
+          xoaLopThoat(exitId);
+        }, 0);
+        animMap.set(exitKey, { animations: [], timer });
+      }
+      return;
+    }
+
+    const isReduced = cheDo === 'reduced';
+    const easeTab = docCssEasing('--ease-tab', DEFAULT_EASE_IN);
+    const easeOut = docCssEasing('--ease-panel-out', DEFAULT_EASE_OUT);
+    const reducedInMs = docCssMs('--duration-reduced-in', DEFAULT_REDUCED_IN_MS);
+    const reducedOutMs = docCssMs('--duration-reduced', DEFAULT_REDUCED_OUT_MS);
+
+    const laPushNgang =
+      !isGlide && (navState.activeDir === 'forward' || navState.activeDir === 'back');
+
+    // =========================================================================
+    // NHÁNH 1: TELEGRAM / iOS PUSH-POP 100% NGANG (forward / back)
+    // =========================================================================
+    if (laPushNgang) {
+      const dir = navState.activeDir as 'forward' | 'back';
+      const pushMs = docCssMs('--duration-tab', DEFAULT_PUSH_MS);
+      const parallaxPct = pageParallax
+        ? docCssNumber('--motion-page-parallax', DEFAULT_PAGE_PARALLAX_PCT)
+        : docCssNumber('--motion-panel-parallax', DEFAULT_PANEL_PARALLAX_PCT);
+      const panelDim = docCssNumber('--motion-panel-dim', DEFAULT_PANEL_DIM);
+      // Rèm cắt mép phải khóa khít 0px với mép trái lớp trên ở mọi frame:
+      // Với lớp dưới dịch `parallaxPct * p` và mép trái lớp trên ở `100% * (1 - p)`,
+      // phần lộ cục bộ của lớp dưới là `100% - (100 + parallaxPct)% * p` → inset phải = `(100 + parallaxPct)% * p`.
+      const maxClipRightPct = Math.max(0, Math.min(100, 100 + parallaxPct));
+
+      if (isReduced) {
+        if (latestExit && exitEl && typeof exitEl.animate === 'function') {
+          const exitKey = `exit-${latestExit.id}`;
+          exitEl.style.willChange = 'opacity';
+          const exitAnim = exitEl.animate([{ opacity: 1 }, { opacity: 0 }], {
+            duration: reducedOutMs,
+            easing: easeOut,
+            fill: 'forwards',
+          });
+          let doneExit = false;
+          const finishExit = () => {
+            if (doneExit) return;
+            doneExit = true;
+            const rec = animMap.get(exitKey);
+            if (rec?.timer !== null && rec?.timer !== undefined) window.clearTimeout(rec.timer);
+            animMap.delete(exitKey);
+            exitEl.style.willChange = '';
+            xoaLopThoat(latestExit.id);
+          };
+          const exitTimer = window.setTimeout(finishExit, reducedOutMs + 85);
+          animMap.set(exitKey, { animations: [exitAnim], timer: exitTimer });
+          void exitAnim.finished.then(finishExit).catch(() => undefined);
+        }
+
+        curEl.style.willChange = 'opacity';
+        const inAnim = curEl.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: reducedInMs,
+          easing: easeTab,
+          fill: 'backwards',
+        });
+        let doneIn = false;
+        const finishIn = () => {
+          if (doneIn) return;
+          doneIn = true;
+          const rec = animMap.get('cur');
+          if (rec && rec.animations[0] === inAnim) {
+            animMap.delete('cur');
+            if (rec.timer !== null) window.clearTimeout(rec.timer);
+            try {
+              inAnim.cancel();
+            } catch {
+              // Bỏ qua
+            }
+            curEl.style.willChange = '';
+          }
+        };
+        const inTimer = window.setTimeout(finishIn, reducedInMs + 85);
+        animMap.set('cur', { animations: [inAnim], timer: inTimer });
+        void inAnim.finished.then(finishIn).catch(() => undefined);
+        return;
+      }
+
+      // Tính điểm xuất phát thực tế khi đảo chiều giữa nhịp (forward ↔ back) để 0px giật
+      let topStartPct = dir === 'forward' ? 100 : 0;
+      const topEndPct = dir === 'forward' ? 0 : 100;
+      let lowerStartFrac = dir === 'forward' ? 0 : 1; // 0 = đang đứng yên (0%, opacity 1), 1 = đang lùi sâu (parallaxPct, dim)
+      const lowerEndFrac = dir === 'forward' ? 1 : 0;
+      let duration = pushMs;
+
+      if (livePushPose) {
+        if (dir === 'back' && livePushPose.dir === 'forward') {
+          // Đang trượt vào (100% → 0%) tại livePct → đảo rút ngay từ livePct → 100%
+          const clampedTop = Math.max(0, Math.min(100, livePushPose.livePct));
+          topStartPct = clampedTop;
+          lowerStartFrac = Math.max(0, Math.min(1, 1 - clampedTop / 100));
+          const remainFrac = Math.max(0.35, (100 - clampedTop) / 100);
+          duration = Math.max(115, Math.round(pushMs * remainFrac));
+        } else if (dir === 'forward' && livePushPose.dir === 'back') {
+          // Đang lùi về (-24% → 0%) tại livePct → đảo tiến ngay từ đúng mép đang chạy
+          const absP = Math.max(1, Math.abs(parallaxPct));
+          const curFrac = Math.max(0, Math.min(1, Math.abs(livePushPose.livePct) / absP));
+          lowerStartFrac = curFrac;
+          topStartPct = Math.max(0, Math.min(100, (1 - curFrac) * 100));
+          const remainFrac = Math.max(0.35, topStartPct / 100);
+          duration = Math.max(115, Math.round(pushMs * remainFrac));
+        }
+      }
+
+      const lowerStartX = parallaxPct * lowerStartFrac;
+      const lowerEndX = parallaxPct * lowerEndFrac;
+      const lowerStartOpacity = 1 - (1 - panelDim) * lowerStartFrac;
+      const lowerEndOpacity = 1 - (1 - panelDim) * lowerEndFrac;
+      const lowerStartClip = maxClipRightPct * lowerStartFrac;
+      const lowerEndClip = maxClipRightPct * lowerEndFrac;
+
+      const buildLowerFrame = (xPct: number, op: number, clipPct: number): Keyframe =>
+        glassCurtain
+          ? {
+              transform: `translate3d(${xPct.toFixed(3)}%, 0, 0)`,
+              opacity: op,
+              clipPath: `inset(0 ${clipPct.toFixed(3)}% 0 0)`,
+            }
+          : {
+              transform: `translate3d(${xPct.toFixed(3)}%, 0, 0)`,
+              opacity: op,
+            };
+
+      const topFrames: Keyframe[] = [
+        { transform: `translate3d(${topStartPct.toFixed(3)}%, 0, 0)` },
+        { transform: `translate3d(${topEndPct.toFixed(3)}%, 0, 0)` },
+      ];
+      const lowerFrames: Keyframe[] = [
+        buildLowerFrame(lowerStartX, lowerStartOpacity, lowerStartClip),
+        buildLowerFrame(lowerEndX, lowerEndOpacity, lowerEndClip),
+      ];
+
+      const curFrames = dir === 'forward' ? topFrames : lowerFrames;
+      const exitFrames = dir === 'forward' ? lowerFrames : topFrames;
+
+      // 1. Pha thoát cho lớp cũ
+      if (latestExit && exitEl && typeof exitEl.animate === 'function') {
+        const exitKey = `exit-${latestExit.id}`;
+        exitEl.style.willChange =
+          dir === 'forward'
+            ? glassCurtain
+              ? 'transform, opacity, clip-path'
+              : 'transform, opacity'
+            : 'transform';
+
+        const exitAnim = exitEl.animate(exitFrames, {
+          duration,
+          easing: easeTab,
+          fill: 'forwards',
+        });
+
+        let doneExit = false;
+        const finishExit = () => {
+          if (doneExit) return;
+          doneExit = true;
+          const rec = animMap.get(exitKey);
+          if (rec?.timer !== null && rec?.timer !== undefined) {
+            window.clearTimeout(rec.timer);
+          }
+          animMap.delete(exitKey);
+          exitEl.style.willChange = '';
+          xoaLopThoat(latestExit.id);
+        };
+
+        const exitTimer = window.setTimeout(
+          finishExit,
+          Math.max(duration + 90, safetyTimeoutMs),
+        );
+        animMap.set(exitKey, { animations: [exitAnim], timer: exitTimer });
+        void exitAnim.finished.then(finishExit).catch(() => undefined);
+      }
+
+      // 2. Pha vào cho lớp mới
+      curEl.style.willChange =
+        dir === 'forward'
+          ? 'transform'
+          : glassCurtain
+            ? 'transform, opacity, clip-path'
+            : 'transform, opacity';
+
+      const curAnim = curEl.animate(curFrames, {
+        duration,
+        easing: easeTab,
+        fill: 'backwards',
+      });
+
+      let doneIn = false;
+      const finishIn = () => {
+        if (doneIn) return;
+        doneIn = true;
+        const rec = animMap.get('cur');
+        if (rec && rec.animations[0] === curAnim) {
+          animMap.delete('cur');
+          if (rec.timer !== null) {
+            window.clearTimeout(rec.timer);
+          }
+          try {
+            curAnim.cancel();
+          } catch {
+            // Bỏ qua
+          }
+          curEl.style.willChange = '';
+        }
+      };
+
+      const inTimer = window.setTimeout(finishIn, duration + 90);
+      animMap.set('cur', {
+        animations: [curAnim],
+        timer: inTimer,
+        pushMeta: {
+          anim: curAnim,
+          dir,
+          startPct: dir === 'forward' ? topStartPct : lowerStartX,
+          endPct: dir === 'forward' ? topEndPct : lowerEndX,
+        },
+      });
+      void curAnim.finished.then(finishIn).catch(() => undefined);
+      return;
+    }
+
+    // =========================================================================
+    // NHÁNH 2: GLIDE 2 LỚP (chuyển tầng dọc up/down, fade, hoặc variant="glide")
+    // =========================================================================
+    const vec = layVectorHuong(navState.activeDir);
+    const glideInMs = docCssMs('--duration-tab-in', DEFAULT_GLIDE_IN_MS);
+    const glideInOpacityMs = docCssMs('--duration-tab-in-opacity', DEFAULT_GLIDE_IN_OPACITY_MS);
+    const glideInDelayMs = docCssMs('--duration-tab-in-delay', DEFAULT_GLIDE_IN_DELAY_MS);
+    const glideOutMs = docCssMs('--duration-tab-out', DEFAULT_GLIDE_OUT_MS);
+    const floorInMs = docCssMs('--duration-floor-in', DEFAULT_FLOOR_IN_MS);
+    const floorOutMs = docCssMs('--duration-floor-out', DEFAULT_FLOOR_OUT_MS);
+
+    if (latestExit && exitEl && typeof exitEl.animate === 'function') {
+      const exitKey = `exit-${latestExit.id}`;
+      huyAnimRecord(animMap, exitKey);
+
+      const startX = isReduced ? 0 : (liveGlidePose?.x ?? 0);
+      const startY = isReduced ? 0 : (liveGlidePose?.y ?? 0);
+      const startOpacity = liveGlidePose ? liveGlidePose.opacity : 1;
+      const baseOutMs = isReduced
+        ? reducedOutMs
+        : vec.isVertical
+          ? floorOutMs
+          : glideOutMs;
+      const outMs = Math.max(55, Math.round(baseOutMs * Math.max(0.45, startOpacity)));
+
+      exitEl.style.willChange = isReduced ? 'opacity' : 'transform, opacity';
+
+      const exitFrames: Keyframe[] = isReduced
+        ? [{ opacity: startOpacity }, { opacity: 0 }]
+        : [
+            {
+              transform: `translate3d(${startX.toFixed(2)}px, ${startY.toFixed(2)}px, 0)`,
+              opacity: startOpacity,
+            },
+            {
+              transform: `translate3d(${vec.exitX}px, ${vec.exitY}px, 0)`,
+              opacity: 0,
+            },
+          ];
+
+      const exitAnim = exitEl.animate(exitFrames, {
+        duration: outMs,
+        easing: easeOut,
+        fill: 'forwards',
+      });
+
+      let doneExit = false;
+      const finishExit = () => {
+        if (doneExit) return;
+        doneExit = true;
+        const rec = animMap.get(exitKey);
+        if (rec?.timer !== null && rec?.timer !== undefined) {
+          window.clearTimeout(rec.timer);
+        }
+        animMap.delete(exitKey);
+        exitEl.style.willChange = '';
+        xoaLopThoat(latestExit.id);
+      };
+
+      const exitTimer = window.setTimeout(finishExit, outMs + 85);
+      animMap.set(exitKey, { animations: [exitAnim], timer: exitTimer });
+      void exitAnim.finished.then(finishExit).catch(() => undefined);
+    }
+
+    const inMs = isReduced
+      ? reducedInMs
+      : vec.isVertical
+        ? floorInMs
+        : glideInMs;
+    const inOpacityMs = isReduced
+      ? reducedInMs
+      : vec.isVertical
+        ? Math.min(175, floorInMs)
+        : glideInOpacityMs;
+    const inDelay = liveGlidePose ? 0 : isReduced ? 16 : glideInDelayMs;
+
+    curEl.style.willChange = isReduced ? 'opacity' : 'transform, opacity';
+
+    const curAnims: Animation[] = [];
+    let transformAnim: Animation | null = null;
+    if (!isReduced && (vec.enterX !== 0 || vec.enterY !== 0)) {
+      transformAnim = curEl.animate(
+        [
+          { transform: `translate3d(${vec.enterX}px, ${vec.enterY}px, 0)` },
+          { transform: 'translate3d(0, 0, 0)' },
+        ],
+        {
+          duration: inMs,
+          delay: inDelay,
+          easing: easeTab,
+          fill: 'backwards',
+        },
+      );
+      curAnims.push(transformAnim);
+    }
+    const opacityAnim = curEl.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: inOpacityMs,
+      delay: inDelay,
+      easing: easeTab,
+      fill: 'backwards',
+    });
+    curAnims.push(opacityAnim);
+
+    let doneIn = false;
+    const finishIn = () => {
+      if (doneIn) return;
+      doneIn = true;
+      const rec = animMap.get('cur');
+      if (rec && rec.animations === curAnims) {
+        animMap.delete('cur');
+        if (rec.timer !== null) {
+          window.clearTimeout(rec.timer);
+        }
+        for (const a of curAnims) {
+          try {
+            a.cancel();
+          } catch {
+            // Bỏ qua nếu đã hủy
+          }
+        }
+        curEl.style.willChange = '';
+      }
+    };
+
+    const maxInMs = Math.max(inMs, inOpacityMs) + inDelay;
+    const inTimer = window.setTimeout(finishIn, maxInMs + 90);
+    animMap.set('cur', {
+      animations: curAnims,
+      timer: inTimer,
+      glideMeta: {
+        transformAnim,
+        opacityAnim,
+        enterX: isReduced ? 0 : vec.enterX,
+        enterY: isReduced ? 0 : vec.enterY,
+      },
+    });
+    void Promise.all(curAnims.map((a) => a.finished.catch(() => undefined))).then(finishIn);
+  }, [
+    glassCurtain,
+    isGlide,
+    navState.activeDir,
+    navState.exitingList,
+    navState.seq,
+    open,
+    pageParallax,
+    safetyTimeoutMs,
+    xoaLopThoat,
+  ]);
+
+  // Dọn toàn bộ WAAPI khi unmount
   useEffect(() => {
-    if (exitingId === null) return;
-    const timer = window.setTimeout(() => {
-      setNavState((prev) => (prev.exiting?.id === exitingId ? { ...prev, exiting: null } : prev));
-    }, safetyTimeoutMs);
-    return () => window.clearTimeout(timer);
-  }, [exitingId, safetyTimeoutMs]);
+    const animMap = animsRef.current;
+    return () => {
+      for (const key of Array.from(animMap.keys())) {
+        huyAnimRecord(animMap, key);
+      }
+    };
+  }, []);
 
   const displaySnapshot = open ? snapshot : navState.latchedSnapshot;
   const displayKey = open
     ? (activeKey ?? navState.activeKey ?? 'empty')
     : (navState.activeKey ?? 'empty');
-  const enterClass = open ? lopVaoViewStack(navState.activeDir) : '';
-  const exiting = navState.exiting;
 
-  const laPushForward = exiting?.dir === 'forward';
-  const laPopBack = exiting?.dir === 'back';
-  const laDoiDoc = exiting?.dir === 'up' || exiting?.dir === 'down';
+  const pushExiting = !isGlide ? (navState.exitingList[0] ?? null) : null;
+  const laPushForward = !isGlide && pushExiting?.dir === 'forward';
+  const laPopBack = !isGlide && pushExiting?.dir === 'back';
+  const effectiveSurface = glassCurtain ? '' : surfaceClassName;
 
   return (
     <div
+      data-view-stack-variant={variant}
+      data-view-stack-curtain={glassCurtain ? 'true' : undefined}
       className={cn(
         'relative flex min-h-0 min-w-0 flex-1 overflow-hidden',
         pageParallax && 'mac-page-push-stage',
         className,
       )}
     >
-      {exiting ? (
+      {navState.exitingList.map((exiting) => (
         <div
           key={`exit-${exiting.key}-${exiting.id}`}
+          ref={(el) => {
+            if (el) exitingLayerRefs.current.set(exiting.id, el);
+            else exitingLayerRefs.current.delete(exiting.id);
+          }}
+          data-view-exiting="true"
+          data-view-dir={exiting.dir}
           aria-hidden="true"
           inert
-          onAnimationEnd={(e) => {
-            if (e.target === e.currentTarget) {
-              setNavState((prev) =>
-                prev.exiting?.id === exiting.id ? { ...prev, exiting: null } : prev,
-              );
-            }
-          }}
           className={cn(
             'pointer-events-none absolute inset-0 flex min-h-0 min-w-0 flex-col overflow-hidden',
             layerClassName,
             exitingLayerClassName,
-            laPopBack ? cn(surfaceClassName, 'z-20', topSheetShadowClassName) : 'z-0',
-            lopThoatViewStack(exiting.dir),
+            laPopBack
+              ? cn(effectiveSurface, 'z-20', topSheetShadowClassName)
+              : 'z-0',
           )}
         >
           {renderView(exiting.snapshot, { isExiting: true })}
         </div>
-      ) : null}
+      ))}
 
       <div
         key={`cur-${displayKey}`}
+        ref={currentLayerRef}
+        data-view-current="true"
+        onScrollCapture={(e) => {
+          const root = currentLayerRef.current;
+          const target = e.target;
+          if (!root || !(target instanceof HTMLElement)) return;
+          const path = layDuongDanCon(root, target);
+          if (path !== null) {
+            if (target.scrollTop > 0) {
+              scrollByPathRef.current.set(path, target.scrollTop);
+            } else {
+              scrollByPathRef.current.delete(path);
+            }
+          }
+        }}
         className={cn(
           'relative flex min-h-0 min-w-0 flex-1 flex-col',
           layerClassName,
           currentLayerClassName,
           laPushForward
-            ? cn(surfaceClassName, 'z-20', topSheetShadowClassName)
-            : laDoiDoc
-              ? cn(surfaceClassName, 'z-20')
+            ? cn(effectiveSurface, 'z-20', topSheetShadowClassName)
+            : laPopBack
+              ? 'z-0'
               : 'z-10',
-          enterClass,
         )}
       >
         {renderView(displaySnapshot, { isExiting: false })}

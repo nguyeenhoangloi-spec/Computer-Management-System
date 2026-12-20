@@ -2,12 +2,12 @@ import type { ComponentType, ReactNode } from 'react';
 import {
   AlertTriangle,
   IconChimNen,
-  RefreshCw,
   type MacIconProps,
 } from '@/components/icons/qltsbv-icons';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
 import { EmptyStateDoodle, type LoaiDoodleEmptyState } from './empty-state-doodles';
+import { RefreshSpinIcon } from './refresh-spin-icon';
 
 export type EmptyStateTone = 'emerald' | 'blue' | 'amber' | 'red' | 'neutral';
 
@@ -93,11 +93,17 @@ export function EmptyState({
   className?: string;
 }) {
   const loaiDoodle = chonLoaiDoodle(tieuDe, moTa);
+  // Bỏ .mac-card khi người gọi dùng nền trong suốt / nền trắng --bg-canvas để tránh
+  // override --bg-control: var(--bg-control-surface) (#FFFFFF) làm nút outline bị trắng trên nền trắng.
+  const laNenTrongSuot = Boolean(
+    className && /(?:^|\s)!?bg-(?:transparent|\[var\(--bg-canvas\)\])!?(?:\s|$)/.test(className),
+  );
 
   return (
     <div
       className={cn(
-        'mac-card mac-empty-enter relative flex min-h-[340px] flex-1 flex-col items-center justify-center overflow-hidden px-6 py-12 text-center sm:min-h-[380px]',
+        !laNenTrongSuot && 'mac-card',
+        'mac-empty-enter relative flex min-h-[340px] flex-1 flex-col items-center justify-center overflow-hidden px-6 py-12 text-center sm:min-h-[380px]',
         className,
       )}
     >
@@ -121,7 +127,7 @@ export function EmptyState({
 }
 
 export function ErrorState({
-  tieuDe = 'Lỗi tải dữ liệu',
+  tieuDe = 'Không thể tải dữ liệu',
   thongDiep,
   onThuLai,
 }: {
@@ -149,7 +155,7 @@ export function ErrorState({
           className="relative z-10 shrink-0"
           onClick={onThuLai}
         >
-          <RefreshCw className="h-3.5 w-3.5" />
+          <RefreshSpinIcon className="h-3.5 w-3.5" />
           Thử lại
         </Button>
       ) : null}

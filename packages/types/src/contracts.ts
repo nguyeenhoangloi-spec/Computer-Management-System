@@ -1,14 +1,24 @@
 import type {
+  CheDoGuiGmail,
   CheDoHienThiKhongCoQuyen,
   CheDoMatKhauKhoiTao,
   CheDoQuyenRieng,
+  HanKhongHoatDongPhienNgay,
   KetQuaNhatKy,
+  KieuTruongDichVuCntt,
   LoaiMayTinh,
   LoaiOCung,
   MucDoQuanTrong,
+  NguonNhacHanGmail,
   NhomThietBiCntt,
+  PhamViDichVuCntt,
   PhamViDuLieu,
   TanSuatSuDung,
+  TinhTrangThuHoiDv,
+  ToneCanhBaoHan,
+  TrangThaiGuiGmail,
+  TrangThaiHopDongCntt,
+  TrangThaiLamViecNv,
   TrangThaiTaiSan,
 } from './enums';
 
@@ -105,6 +115,9 @@ export interface NguoiDungHienTai {
   hoTen: string;
   email: string;
   chucDanh: string | null;
+  soDienThoai?: string | null;
+  anhDaiDien?: string | null;
+  hanKhongHoatDongPhienNgay?: HanKhongHoatDongPhienNgay;
   mfaDaBat: boolean;
   buocDoiMatKhau: boolean;
   cheDoHienThiKhongCoQuyen: CheDoHienThiKhongCoQuyen;
@@ -433,4 +446,533 @@ export interface CapNhatBoTriMaySoDoPayload {
   kieuBan?: KieuBanSoDo;
   anKhoiSoDo: boolean;
   moTaViTri?: string | null;
+}
+
+export type TrangThaiKetNoiZabbix =
+  | 'KET_NOI'
+  | 'TAM_DUNG'
+  | 'MAT_KET_NOI'
+  | 'LOI_XAC_THUC'
+  | 'CHUA_CAU_HINH';
+
+export type ZabbixAuthMode = 'API_TOKEN' | 'USER_PASSWORD';
+
+export type ZabbixTimeRange = '1h' | '6h' | '24h' | '7d';
+
+export type ZabbixNguonCauHinh = 'DATABASE' | 'ENV' | 'CHUA_CAU_HINH';
+
+export type TrangThaiHostZabbix =
+  | 'HOAT_DONG'
+  | 'MAT_KET_NOI'
+  | 'CHUA_XAC_DINH'
+  | 'TAM_TAT';
+
+export interface ZabbixDiskItem {
+  maODia: string;
+  nhan: string;
+  phanTramDaDung: number;
+  daDungBytes: number | null;
+  tongBytes: number | null;
+}
+
+export interface ZabbixTagItem {
+  tag: string;
+  value: string;
+}
+
+export interface ZabbixHostItem {
+  id: string;
+  ten: string;
+  maHost: string;
+  ip: string | null;
+  nhom: string[];
+  heDieuHanh: string | null;
+  trangThai: TrangThaiHostZabbix;
+  loiKetNoi: string | null;
+  uptimeGiay: number | null;
+  cpuPhanTram: number | null;
+  ramPhanTram: number | null;
+  ramDaDungBytes: number | null;
+  ramTongBytes: number | null;
+  mangVaoBps: number | null;
+  mangRaBps: number | null;
+  oDia: ZabbixDiskItem[];
+  lichSuCpu: number[];
+  lichSuRam: number[];
+  soSuCo: number;
+}
+
+export interface ZabbixSuCoItem {
+  id: string;
+  triggerId: string | null;
+  ten: string;
+  mucDo: 0 | 1 | 2 | 3 | 4 | 5;
+  tenHost: string | null;
+  hostId: string | null;
+  thoiDiem: string;
+  daXacNhan: boolean;
+  tags: ZabbixTagItem[];
+}
+
+export interface ZabbixHostGroupStat {
+  id: string;
+  ten: string;
+  tongHost: number;
+  hostHoatDong: number;
+  hostMatKetNoi: number;
+  hostKhongRo: number;
+  tongSuCo: number;
+  cpuTrungBinh: number | null;
+  ramTrungBinh: number | null;
+}
+
+export interface ChiSoZabbixTongQuan {
+  tongHost: number;
+  hostHoatDong: number;
+  hostMatKetNoi: number;
+  hostMixed: number;
+  hostKhongRo: number;
+  tongSuCo: number;
+  suCoTheoMucDo: Record<'0' | '1' | '2' | '3' | '4' | '5', number>;
+}
+
+export interface GiamSatZabbixTongQuanResponse {
+  trangThai: TrangThaiKetNoiZabbix;
+  choPhepKetNoi: boolean;
+  nguonCauHinh: ZabbixNguonCauHinh;
+  thongBao: string | null;
+  zabbixBaseUrl: string | null;
+  macDinhDashboardId: string;
+  zabbixDashboardUrl: string | null;
+  phienBan: string | null;
+  tenDashboard: string | null;
+  capNhatLuc: string;
+  chiSo: ChiSoZabbixTongQuan | null;
+  danhSachNhom: string[];
+  danhSachNhomChiTiet: ZabbixHostGroupStat[];
+  danhSachHost: ZabbixHostItem[];
+  danhSachSuCo: ZabbixSuCoItem[];
+}
+
+export interface CauHinhZabbixTrangThai {
+  choPhepKetNoi: boolean;
+  zabbixUrl: string | null;
+  dashboardId: string;
+  cheDoXacThuc: ZabbixAuthMode;
+  tenDangNhap: string | null;
+  daCoBiMat: boolean;
+  nguonCauHinh: ZabbixNguonCauHinh;
+  capNhatLuc: string | null;
+}
+
+export interface ZabbixHistoryPoint {
+  thoiDiem: string;
+  giaTri: number;
+}
+
+export interface ZabbixNetworkPoint {
+  thoiDiem: string;
+  vaoMbps: number | null;
+  raMbps: number | null;
+}
+
+export interface ZabbixHostItemLatest {
+  id: string;
+  ten: string;
+  khoa: string;
+  giaTri: string;
+  donVi: string;
+  capNhatLuc: string | null;
+}
+
+export interface ZabbixHostDetailResponse {
+  host: ZabbixHostItem;
+  khoangThoiGian: ZabbixTimeRange;
+  capNhatLuc: string;
+  lichSuCpu: ZabbixHistoryPoint[];
+  lichSuRam: ZabbixHistoryPoint[];
+  lichSuPingMs: ZabbixHistoryPoint[];
+  lichSuMang: ZabbixNetworkPoint[];
+  suCo: ZabbixSuCoItem[];
+  duLieuMoiNhat: ZabbixHostItemLatest[];
+}
+
+export interface ZabbixTestConnectionResponse {
+  thanhCong: boolean;
+  thongBao: string;
+  phienBan: string | null;
+  soHostDocDuoc: number | null;
+  soSuCoDangMo: number | null;
+  tenDashboard: string | null;
+}
+
+// ============================================================================
+// QUAN LY DICH VU CNTT BENH VIEN (SHARED CONTRACTS)
+// ============================================================================
+
+export type GioiTinhNhanVien = 'Nam' | 'Nữ' | 'Khác';
+
+export type NguonCauHinhSmtp = 'DATABASE' | 'ENV' | 'CHUA_CAU_HINH';
+
+export interface DinhNghiaTruongDichVuDto {
+  id: string;
+  maTruong: string;
+  nhan: string;
+  loai: KieuTruongDichVuCntt;
+  placeholder?: string;
+  batBuoc?: boolean;
+  tuyChon?: string[];
+  hienThiTomTat?: boolean;
+}
+
+export interface DinhNghiaDichVuDto {
+  id: string;
+  maKhoa: string;
+  maDichVu: string;
+  tenDichVu: string;
+  moTaQuanLy: string;
+  nhanThongTinChinh: string;
+  placeholderThongTinChinh: string;
+  phamVi: PhamViDichVuCntt;
+  macDinhCoThoiHan: boolean;
+  macDinhHienThiNhanVien: boolean;
+  dangSuDung: boolean;
+  thuTu: number;
+  truongThongTin: DinhNghiaTruongDichVuDto[];
+  nguoiPhuTrachMacDinh: string | null;
+  emailThongBaoMacDinh: string[];
+  ngayTao: string;
+  ngayCapNhat: string;
+}
+
+export interface TaoDanhMucDichVuDto {
+  maKhoa?: string;
+  maDichVu?: string;
+  tenDichVu: string;
+  moTaQuanLy?: string;
+  nhanThongTinChinh?: string;
+  placeholderThongTinChinh?: string;
+  phamVi: PhamViDichVuCntt;
+  macDinhCoThoiHan?: boolean;
+  macDinhHienThiNhanVien?: boolean;
+  thuTu?: number;
+  truongThongTin?: DinhNghiaTruongDichVuDto[];
+  nguoiPhuTrachMacDinh?: string | null;
+  emailThongBaoMacDinh?: string[];
+}
+
+export interface CapNhatDanhMucDichVuDto extends Partial<TaoDanhMucDichVuDto> {
+  dangSuDung?: boolean;
+}
+
+export interface DoiTrangThaiDanhMucDto {
+  dangSuDung: boolean;
+}
+
+export interface HopDongDichVuDto {
+  id: string;
+  maHopDong: string;
+  tenHopDong: string;
+  nhaCungCap: string;
+  nhaCungCapId: string | null;
+  giaTriVnd: number;
+  ngayKy: string;
+  ngayBatDau: string;
+  ngayHetHan: string;
+  nguoiPhuTrach: string;
+  emailLienHe: string | null;
+  trangThai: TrangThaiHopDongCntt;
+  dichVuLienQuanIds: string[];
+  ghiChu: string | null;
+  ngayTao: string;
+  ngayCapNhat: string;
+}
+
+export interface TaoHopDongDichVuDto {
+  maHopDong: string;
+  tenHopDong: string;
+  nhaCungCap: string;
+  nhaCungCapId?: string | null;
+  giaTriVnd: number;
+  ngayKy: string;
+  ngayBatDau: string;
+  ngayHetHan: string;
+  nguoiPhuTrach?: string;
+  emailLienHe?: string | null;
+  trangThai?: TrangThaiHopDongCntt;
+  dichVuLienQuanIds?: string[];
+  ghiChu?: string | null;
+}
+
+export type CapNhatHopDongDichVuDto = Partial<TaoHopDongDichVuDto>;
+
+export interface LichSuGiaHanDichVuDto {
+  id: string;
+  ngayGiaHan: string;
+  hanCu: string | null;
+  hanMoi: string;
+  nguoiThucHien: string;
+  nguoiThucHienId: string | null;
+  ghiChu: string | null;
+  ngayTao: string;
+}
+
+export interface DichVuNhanVienDto {
+  id: string;
+  nhanVienId: string;
+  danhMucDichVuId: string;
+  loai: string;
+  daCap: boolean;
+  daKichHoat: boolean;
+  thongTinQuanLy: string;
+  chiTietPhu: string | null;
+  ngayCap: string | null;
+  ngayHetHan: string | null;
+  tinhTrangThuHoi: TinhTrangThuHoiDv;
+  ngayThuHoi: string | null;
+  ghiChuThuHoi: string | null;
+  hopDongId: string | null;
+  nguoiPhuTrach: string | null;
+  emailThongBao: string[];
+  giaTriTruong: Record<string, string>;
+  ghiChu: string | null;
+  lichSuGiaHan: LichSuGiaHanDichVuDto[];
+  ngayTao: string;
+  ngayCapNhat: string;
+}
+
+export interface NhanVienDichVuDto {
+  id: string;
+  maNhanVien: string;
+  hoTen: string;
+  soCccd: string;
+  ngaySinh: string | null;
+  gioiTinh: GioiTinhNhanVien | null;
+  khoaPhongId: string | null;
+  khoaPhong: string;
+  chucDanh: string;
+  soDienThoai: string | null;
+  emailCaNhan: string | null;
+  trangThaiLamViec: TrangThaiLamViecNv;
+  ngayNghiViec: string | null;
+  lyDoNghiViec: string | null;
+  daHoanTatThuHoi: boolean;
+  ngayHoanTatThuHoi: string | null;
+  nguoiXacNhanThuHoi: string | null;
+  dichVu: Record<string, DichVuNhanVienDto>;
+  ngayTao: string;
+  ngayCapNhat: string;
+}
+
+export interface TaoNhanVienDichVuDto {
+  maNhanVien?: string;
+  hoTen: string;
+  soCccd: string;
+  ngaySinh?: string | null;
+  gioiTinh?: GioiTinhNhanVien | null;
+  khoaPhongId?: string | null;
+  tenKhoaPhong: string;
+  chucDanh?: string;
+  soDienThoai?: string | null;
+  emailCaNhan?: string | null;
+}
+
+export type CapNhatNhanVienDichVuDto = Partial<TaoNhanVienDichVuDto>;
+
+export interface LuuDichVuNhanVienDto {
+  daCap: boolean;
+  daKichHoat: boolean;
+  thongTinQuanLy?: string;
+  chiTietPhu?: string | null;
+  ngayCap?: string | null;
+  ngayHetHan?: string | null;
+  tinhTrangThuHoi?: TinhTrangThuHoiDv;
+  ngayThuHoi?: string | null;
+  ghiChuThuHoi?: string | null;
+  hopDongId?: string | null;
+  nguoiPhuTrach?: string | null;
+  emailThongBao?: string[];
+  giaTriTruong?: Record<string, string>;
+  ghiChu?: string | null;
+  lyDoGiaHan?: string | null;
+}
+
+export interface GiaHanDichVuDto {
+  soNam?: number;
+  hanMoi?: string;
+  ghiChu?: string | null;
+}
+
+export interface CapNhatThuHoiDichVuDto {
+  tinhTrangThuHoi: TinhTrangThuHoiDv;
+  ngayThuHoi?: string | null;
+  ghiChuThuHoi?: string | null;
+}
+
+export interface DanhDauNghiViecDto {
+  ngayNghiViec: string;
+  lyDoNghiViec?: string | null;
+}
+
+export interface DichVuHeThongDto {
+  id: string;
+  dichVuId: string;
+  danhMucDichVuId: string;
+  khoaPhongId: string | null;
+  donViSuDung: string;
+  tenDoiTuong: string;
+  thongTinQuanLy: string;
+  chiTietPhu: string | null;
+  daKichHoat: boolean;
+  ngayBatDau: string | null;
+  ngayHetHan: string | null;
+  hopDongId: string | null;
+  nguoiPhuTrach: string;
+  emailThongBao: string[];
+  giaTriTruong: Record<string, string>;
+  lichSuGiaHan: LichSuGiaHanDichVuDto[];
+  ghiChu: string | null;
+  ngayTao: string;
+  ngayCapNhat: string;
+}
+
+export interface TaoDichVuHeThongDto {
+  danhMucDichVuId: string;
+  khoaPhongId?: string | null;
+  donViSuDung: string;
+  tenDoiTuong: string;
+  thongTinQuanLy: string;
+  chiTietPhu?: string | null;
+  daKichHoat?: boolean;
+  ngayBatDau?: string | null;
+  ngayHetHan?: string | null;
+  hopDongId?: string | null;
+  nguoiPhuTrach?: string;
+  emailThongBao?: string[];
+  giaTriTruong?: Record<string, string>;
+  ghiChu?: string | null;
+}
+
+export interface CapNhatDichVuHeThongDto extends Partial<TaoDichVuHeThongDto> {
+  lyDoGiaHan?: string | null;
+}
+
+export interface MocCanhBaoHanDto {
+  id: string;
+  soNgayToiDa: number;
+  nhan: string;
+  tone: ToneCanhBaoHan;
+  guiGmail: boolean;
+  canhBaoHeThong?: boolean;
+}
+
+export interface CauHinhNhacHanDto {
+  batNhacGmailTuDong: boolean;
+  emailNhanMacDinh: string[];
+  gioGuiHangNgay: string;
+  mocCanhBao: MocCanhBaoHanDto[];
+}
+
+export interface TrangThaiSmtpDto {
+  smtpHost: string;
+  smtpPort: number;
+  smtpSecure: boolean;
+  smtpUser: string | null;
+  fromName: string;
+  daCoMatKhau: boolean;
+  sanSangGui: boolean;
+  nguonCauHinh: NguonCauHinhSmtp;
+  capNhatLuc: string | null;
+}
+
+export interface CapNhatCauHinhNhacHanDto {
+  batNhacGmailTuDong: boolean;
+  emailNhanMacDinh: string[];
+  gioGuiHangNgay: string;
+  mocCanhBao: MocCanhBaoHanDto[];
+  smtpHost?: string;
+  smtpPort?: number;
+  smtpSecure?: boolean;
+  smtpUser?: string;
+  fromName?: string;
+  appPassword?: string;
+}
+
+export interface CapNhatSmtpDto {
+  smtpHost: string;
+  smtpPort: number;
+  smtpSecure: boolean;
+  smtpUser: string;
+  fromName?: string;
+  appPassword?: string;
+}
+
+export interface KiemTraSmtpDto {
+  emailNhanThu: string;
+  smtpHost?: string;
+  smtpPort?: number;
+  smtpSecure?: boolean;
+  smtpUser?: string;
+  fromName?: string;
+  appPassword?: string;
+}
+
+export interface KetQuaKiemTraSmtpDto {
+  thanhCong: boolean;
+  thongDiep: string;
+  maLoi?: string;
+  messageId?: string | null;
+  emailNhanThu: string;
+  thoiGianGui: string;
+}
+
+export interface MucGuiNhacGmailDto {
+  nguon: NguonNhacHanGmail;
+  dichVuNhanVienId?: string;
+  dichVuHeThongId?: string;
+  emailNhanTuyChon?: string[];
+}
+
+export interface GuiNhacGmailDto {
+  danhSach: MucGuiNhacGmailDto[];
+}
+
+export interface BanGhiGuiGmailDto {
+  id: string;
+  thoiGianGuiIso: string;
+  nguon: NguonNhacHanGmail;
+  dichVuNhanVienId: string | null;
+  dichVuHeThongId: string | null;
+  dichVuId: string | null;
+  tenDichVu: string;
+  doiTuong: string;
+  mocId: string;
+  mocNhan: string;
+  soNgayConLai: number;
+  ngayQuet: string;
+  cheDoGui: CheDoGuiGmail;
+  emailNhan: string[];
+  tieuDe: string;
+  trangThaiGui: TrangThaiGuiGmail;
+  smtpMessageId: string | null;
+  thongBaoLoi: string | null;
+}
+
+export interface KetQuaGuiNhacGmailDto {
+  tongYeuCau: number;
+  soThanhCong: number;
+  soThatBai: number;
+  soBoQua: number;
+  chiTiet: BanGhiGuiGmailDto[];
+}
+
+export interface DichVuCnttTongHopDto {
+  ngayMayChuIso: string;
+  danhMucDichVu: DinhNghiaDichVuDto[];
+  hopDong: HopDongDichVuDto[];
+  nhanVien: NhanVienDichVuDto[];
+  dichVuHeThong: DichVuHeThongDto[];
+  cauHinhNhacHan: CauHinhNhacHanDto;
+  trangThaiSmtp: TrangThaiSmtpDto;
+  lichSuGuiGmail: BanGhiGuiGmailDto[];
 }

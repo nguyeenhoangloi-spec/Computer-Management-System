@@ -87,8 +87,7 @@ import { FormActions, FormField, FormSection } from '@/components/ui/form-sectio
 import { Input } from '@/components/ui/input';
 import {
   MacSegmentedControl,
-  lopChuyenTab,
-  useHuongChuyenTab,
+  MacTabStage,
 } from '@/components/ui/segmented-control';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { TableActionIconButton } from '@/components/ui/table-action-button';
@@ -112,12 +111,14 @@ import { taoUrlTuQuery, thayTheUrlAnToan } from '@/lib/lich-su-dieu-huong';
 import {
   UUID_KHONG_KHOP,
   dinhDangNhanTangNgan,
+  dinhDangTenTangDayDu,
   giaiMaLocKhoaVaTang,
   laGiaTriNhomKhoa,
   layThuTuTangThucTeMay,
   taoTuyChonLocKhoa,
   taoTuyChonLocTang,
 } from '@/lib/nhom-khoa-nhieu-tang';
+import { TEN_TRANG } from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 import { useGiaoDienStore, type MatDoBang } from '@/stores/giao-dien.store';
 
@@ -130,7 +131,7 @@ const TRANG_THAI_NGHIEM_TRONG = new Set<string>([
 
 const NHAN_COT_MAY_TINH: Record<string, string> = {
   maTaiSan: 'Mã tài sản',
-  tenMay: 'Tên máy',
+  tenMay: 'Tên máy tính',
   cpu: 'CPU',
   ramGb: 'RAM',
   tomTatOCung: 'Ổ cứng',
@@ -138,8 +139,8 @@ const NHAN_COT_MAY_TINH: Record<string, string> = {
   ipChinh: 'IP',
   tenKhoaPhong: 'Khoa phòng',
   nguoiSuDung: 'Người sử dụng',
-  trangThai: 'Tình trạng',
-  ngayCapNhat: 'Cập nhật',
+  trangThai: 'Trạng thái',
+  ngayCapNhat: 'Cập nhật lần cuối',
 };
 
 const COT_AN_MAC_DINH_MAY_TINH: VisibilityState = {
@@ -162,7 +163,7 @@ function laCauHinhCotKhacMacDinh(vis: VisibilityState): boolean {
 }
 
 const TUY_CHON_HE_DIEU_HANH = [
-  { value: '', label: 'Tất cả HĐH' },
+  { value: '', label: 'Tất cả hệ điều hành' },
   { value: 'Windows 11 Home', label: 'Windows 11 Home' },
   { value: 'Windows 11 Pro', label: 'Windows 11 Pro' },
   { value: 'Windows 10 Pro', label: 'Windows 10 Pro' },
@@ -179,12 +180,16 @@ const DENSITY_PADDING: Record<MatDoBang, string> = {
   thoang: 'py-4 px-3.5',
 };
 
-function layNhanTangMay(
+function layThongTinTangMay(
   item: Pick<MayTinhListItem, 'tenMay' | 'tenPhong' | 'hostname'>,
   kp: KhoaPhongNode | undefined,
-): string | null {
+): { ngan: string; dayDu: string } | null {
   const thuTu = layThuTuTangThucTeMay(item, kp);
-  return thuTu === null ? null : dinhDangNhanTangNgan(thuTu);
+  if (thuTu === null) return null;
+  return {
+    ngan: dinhDangNhanTangNgan(thuTu),
+    dayDu: dinhDangTenTangDayDu(thuTu),
+  };
 }
 
 function DanhSachMayTinhNoiDung() {
@@ -213,7 +218,6 @@ function DanhSachMayTinhNoiDung() {
   const [cheDoXem, setCheDoXem] = useState<'bang' | 'luoi'>(
     searchParams.get('cheDo') === 'luoi' ? 'luoi' : 'bang',
   );
-  const huongCheDo = useHuongChuyenTab(cheDoXem, THU_TU_CHE_DO_MAY_TINH);
   const [trang, setTrang] = useState(() => {
     const n = Number(searchParams.get('trang'));
     return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
@@ -250,7 +254,7 @@ function DanhSachMayTinhNoiDung() {
   useEffect(() => {
     if (yeuCauTaoTuUrl && !coQuyenThemMay && !daBaoChanTaoUrlRef.current) {
       daBaoChanTaoUrlRef.current = true;
-      baoCaoThieuQuyen(MA_QUYEN.TAI_SAN_THEM, 'Thêm mới máy tính từ đường dẫn /may-tinh?taoMoi=1');
+      baoCaoThieuQuyen(MA_QUYEN.TAI_SAN_THEM, 'Thêm mới máy tính');
       router.replace('/may-tinh', { scroll: false });
     }
   }, [baoCaoThieuQuyen, coQuyenThemMay, router, yeuCauTaoTuUrl]);
@@ -421,7 +425,7 @@ function DanhSachMayTinhNoiDung() {
       if (dangXuatRef.current) return;
       dangXuatRef.current = true;
       const toastId = toast.loading(
-        dinhDang === 'xlsx' ? 'Đang xuất tệp Excel (.xlsx)...' : 'Đang xuất tệp CSV (UTF-8)...',
+        dinhDang === 'xlsx' ? 'Đang xuất tệp Excel (.xlsx)...' : 'Đang xuất tệp CSV (.csv)...',
       );
       try {
         const tenFile = await taiXuongFile(
@@ -518,7 +522,11 @@ function DanhSachMayTinhNoiDung() {
     },
     onError: (err) => {
       setMoXacNhanHangLoat(false);
-      toast.error(err instanceof Error ? err.message : 'Cập nhật hàng loạt thất bại');
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : 'Không thể cập nhật hàng loạt máy tính. Vui lòng thử lại.',
+      );
     },
   });
 
@@ -544,7 +552,11 @@ function DanhSachMayTinhNoiDung() {
       setMaySuaChiTiet(detail);
       setMoFormThem(true);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể tải thông tin máy tính');
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : 'Không thể tải thông tin máy tính. Vui lòng thử lại.',
+      );
     } finally {
       dangTaiSuaRef.current = false;
     }
@@ -594,7 +606,7 @@ function DanhSachMayTinhNoiDung() {
       },
       {
         accessorKey: 'tenMay',
-        header: 'Tên máy',
+        header: 'Tên máy tính',
         size: 176,
         cell: ({ row }) => {
           const tenMayHienThi = boGhiChuNgoac(row.original.tenMay);
@@ -611,8 +623,8 @@ function DanhSachMayTinhNoiDung() {
                 {tenMayHienThi}
               </Link>
               <p
-                title={row.original.hostname}
-                className="truncate font-mono text-xs text-[var(--text-primary)]"
+                title={`Tên mạng (Hostname): ${row.original.hostname}`}
+                className="truncate font-mono text-xs text-[var(--text-primary)] opacity-70"
               >
                 {row.original.hostname}
               </p>
@@ -682,7 +694,9 @@ function DanhSachMayTinhNoiDung() {
               {row.original.ipChinh}
             </span>
           ) : (
-            <span className="khong-ngat-dong-khi-in text-xs text-[var(--text-primary)]">Tự động</span>
+            <span className="khong-ngat-dong-khi-in text-xs text-[var(--text-primary)]">
+              Tự động (DHCP)
+            </span>
           ),
       },
       {
@@ -691,7 +705,7 @@ function DanhSachMayTinhNoiDung() {
         size: 180,
         cell: ({ row }) => {
           const kp = khoaPhongById.get(row.original.khoaPhongId);
-          const nhanTang = layNhanTangMay(row.original, kp);
+          const thongTinTang = layThongTinTangMay(row.original, kp);
           const tenKhoaHienThi = boGhiChuNgoac(row.original.tenKhoaPhong);
           return (
             <div className="flex min-w-0 max-w-[186px] items-center gap-1.5">
@@ -701,9 +715,12 @@ function DanhSachMayTinhNoiDung() {
               >
                 {tenKhoaHienThi}
               </span>
-              {nhanTang ? (
-                <span className="shrink-0 whitespace-nowrap font-mono text-xs text-[var(--text-primary)] tabular-nums">
-                  | {nhanTang}
+              {thongTinTang ? (
+                <span
+                  title={thongTinTang.dayDu}
+                  className="shrink-0 whitespace-nowrap font-mono text-xs text-[var(--text-primary)] opacity-80 tabular-nums"
+                >
+                  · {thongTinTang.ngan}
                 </span>
               ) : null}
             </div>
@@ -730,13 +747,13 @@ function DanhSachMayTinhNoiDung() {
       },
       {
         accessorKey: 'trangThai',
-        header: 'Tình trạng',
+        header: 'Trạng thái',
         size: 120,
         cell: ({ row }) => <StatusBadge trangThai={row.original.trangThai} />,
       },
       {
         accessorKey: 'ngayCapNhat',
-        header: 'Cập nhật',
+        header: 'Cập nhật lần cuối',
         size: 145,
         cell: ({ row }) => (
           <span className="text-xs tabular-nums text-[var(--text-primary)]">
@@ -781,7 +798,7 @@ function DanhSachMayTinhNoiDung() {
                       `Chỉnh sửa máy tính ${row.original.maTaiSan}`,
                     )
                   }
-                  nhan={`Chỉnh sửa ${row.original.maTaiSan} (Chưa được cấp quyền)`}
+                  nhan={`Chỉnh sửa ${tenMayHienThi} (Chưa được cấp quyền)`}
                   tooltip="Chưa được cấp quyền chỉnh sửa"
                   tone="muted"
                   icon={<Lock className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -825,21 +842,14 @@ function DanhSachMayTinhNoiDung() {
   // Tách render bảng 14 cột + thẻ mobile/lưới khỏi các state mở hộp thoại/popover để mở modal mượt < 16ms
   const noiDungDanhSachJsx = useMemo(
     () => (
-      <div
-        className={cn(
-          'min-w-0',
-          cheDoXem === 'bang' && 'flex min-h-0 flex-1 flex-col',
-        )}
-      >
-        <div
-          key={cheDoXem}
-          className={cn(
-            'min-w-0',
-            cheDoXem === 'bang' && 'flex min-h-0 flex-1 flex-col',
-            lopChuyenTab(huongCheDo, { boFadeBanDau: true }),
-          )}
-        >
-          {cheDoXem === 'bang' ? (
+      <MacTabStage<'bang' | 'luoi'>
+        activeKey={cheDoXem}
+        order={THU_TU_CHE_DO_MAY_TINH}
+        className={cn(cheDoXem === 'bang' && 'flex min-h-0 flex-1 flex-col')}
+        panelClassName={(k) => (k === 'bang' ? 'flex min-h-0 flex-1 flex-col' : undefined)}
+        renderPanel={(panelCheDo) => (
+          <>
+          {panelCheDo === 'bang' ? (
             <>
               <DataTableCard className="hidden min-h-0 md:flex md:flex-1 md:flex-col print:block">
                 <DataTableScroll className="khung-bang-in max-h-[calc(100dvh-250px)] min-h-0 flex-1 lg:max-h-none">
@@ -897,12 +907,7 @@ function DanhSachMayTinhNoiDung() {
                                   'whitespace-nowrap text-[13px]',
                                   DENSITY_PADDING[matDoBang],
                                   ghimPhai &&
-                                    cn(
-                                      'md:sticky md:right-0 md:z-[1] text-right transition-colors duration-150',
-                                      row.getIsSelected()
-                                        ? 'md:bg-[var(--bg-row-selected)]'
-                                        : 'md:bg-[var(--bg-row)] group-even:md:bg-[var(--bg-row-alt)] [@media(hover:hover)_and_(pointer:fine)]:md:group-hover:bg-[var(--bg-row-hover)]',
-                                    ),
+                                    'mac-table-sticky-cell md:sticky md:right-0 md:z-[1] text-right',
                                   anKhiIn && 'khong-in',
                                   giuMotDongKhiIn && 'khong-ngat-dong-khi-in',
                                 )}
@@ -938,15 +943,15 @@ function DanhSachMayTinhNoiDung() {
                   const tenMayHienThi = boGhiChuNgoac(item.tenMay);
                   const tenKhoaHienThi = boGhiChuNgoac(item.tenKhoaPhong);
                   const kp = khoaPhongById.get(item.khoaPhongId);
-                  const nhanTang = layNhanTangMay(item, kp);
+                  const thongTinTang = layThongTinTangMay(item, kp);
                   const daChon = Boolean(rowSelection[item.id]);
                   const thongSoTomTat = [
                     item.cpu,
                     item.ramGb ? `${dinhDangSo(item.ramGb)} GB` : null,
-                    item.ipChinh ?? 'IP tự động',
+                    item.ipChinh ?? 'IP tự động (DHCP)',
                   ]
                     .filter(Boolean)
-                    .join(' | ');
+                    .join(' · ');
 
                   return (
                     <article
@@ -998,11 +1003,15 @@ function DanhSachMayTinhNoiDung() {
                           {tenMayHienThi}
                         </p>
                         <p
-                          title={tenKhoaHienThi}
+                          title={
+                            thongTinTang
+                              ? `${tenKhoaHienThi} · ${thongTinTang.dayDu}`
+                              : tenKhoaHienThi
+                          }
                           className="truncate text-xs text-[var(--text-primary)]"
                         >
                           {tenKhoaHienThi}
-                          {nhanTang ? ` | ${nhanTang}` : ''}
+                          {thongTinTang ? ` · ${thongTinTang.ngan}` : ''}
                         </p>
                       </Link>
 
@@ -1100,28 +1109,37 @@ function DanhSachMayTinhNoiDung() {
                       >
                         {boGhiChuNgoac(item.tenMay)}
                       </p>
-                      <p
-                        title={boGhiChuNgoac(item.tenKhoaPhong)}
-                        className="mt-1 truncate text-xs text-[var(--text-primary)]"
-                      >
-                        {boGhiChuNgoac(item.tenKhoaPhong)}
-                        {(() => {
-                          const kp = khoaPhongById.get(item.khoaPhongId);
-                          const nhanTang = layNhanTangMay(item, kp);
-                          return nhanTang ? ` | ${nhanTang}` : '';
-                        })()}
-                      </p>
+                      {(() => {
+                        const kp = khoaPhongById.get(item.khoaPhongId);
+                        const thongTinTang = layThongTinTangMay(item, kp);
+                        const tenKhoa = boGhiChuNgoac(item.tenKhoaPhong);
+                        return (
+                          <p
+                            title={
+                              thongTinTang ? `${tenKhoa} · ${thongTinTang.dayDu}` : tenKhoa
+                            }
+                            className="mt-1 truncate text-xs text-[var(--text-primary)]"
+                          >
+                            {tenKhoa}
+                            {thongTinTang ? ` · ${thongTinTang.ngan}` : ''}
+                          </p>
+                        );
+                      })()}
                     </div>
                     <div className="relative z-10 mt-3 space-y-0.5 pt-1 pr-8 text-xs tabular-nums text-[var(--text-primary)]">
                       <p title={item.cpu ?? undefined} className="truncate">
                         CPU: {item.cpu ?? '—'}
                       </p>
                       <p
-                        title={`RAM: ${item.ramGb ? `${dinhDangSo(item.ramGb)} GB` : '—'} | IP: ${item.ipChinh ?? 'Tự động'}`}
+                        title={`RAM: ${item.ramGb ? `${dinhDangSo(item.ramGb)} GB` : '—'} · IP: ${item.ipChinh ?? 'Tự động (DHCP)'}`}
                         className="truncate"
                       >
-                        RAM: {item.ramGb ? `${dinhDangSo(item.ramGb)} GB` : '—'} | IP:{' '}
-                        {item.ipChinh ? <span className="font-mono">{item.ipChinh}</span> : 'Tự động'}
+                        RAM: {item.ramGb ? `${dinhDangSo(item.ramGb)} GB` : '—'} · IP:{' '}
+                        {item.ipChinh ? (
+                          <span className="font-mono">{item.ipChinh}</span>
+                        ) : (
+                          'Tự động (DHCP)'
+                        )}
                       </p>
                     </div>
                     <span
@@ -1135,7 +1153,7 @@ function DanhSachMayTinhNoiDung() {
               })}
             </div>
           )}
-          {cheDoXem === 'luoi' && tongTrangHienTai > 1 ? (
+          {panelCheDo === 'luoi' && tongTrangHienTai > 1 ? (
             <DataTablePagination
               trang={trangHienThiData}
               tongTrang={tongTrangHienTai}
@@ -1150,8 +1168,9 @@ function DanhSachMayTinhNoiDung() {
               className="mt-4"
             />
           ) : null}
-        </div>
-      </div>
+          </>
+        )}
+      />
     ),
     // TanStack Table giữ nguyên tham chiếu `table` qua các lần render nên liệt kê đủ state/columns gây thay đổi hiển thị
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1165,7 +1184,6 @@ function DanhSachMayTinhNoiDung() {
       columnVisibility,
       columns,
       danhSach,
-      huongCheDo,
       khoaPhongById,
       kichThuocTrang,
       matDoBang,
@@ -1267,7 +1285,7 @@ function DanhSachMayTinhNoiDung() {
       khoaPhongId;
     chipBoLoc.push({
       id: 'khoa',
-      nhan: 'Khoa',
+      nhan: 'Khoa phòng',
       giaTri: nhanKhoa,
       mobileOnly: true,
       onRemove: () => {
@@ -1292,7 +1310,7 @@ function DanhSachMayTinhNoiDung() {
   if (heDieuHanh.trim()) {
     chipBoLoc.push({
       id: 'hdh',
-      nhan: 'HĐH',
+      nhan: 'Hệ điều hành',
       giaTri: heDieuHanh.trim(),
       mobileOnly: true,
       onRemove: () => {
@@ -1304,7 +1322,7 @@ function DanhSachMayTinhNoiDung() {
   if (trangThai) {
     chipBoLoc.push({
       id: 'trang-thai',
-      nhan: 'Tình trạng',
+      nhan: 'Trạng thái',
       giaTri: NHAN_TRANG_THAI_TAI_SAN[trangThai as TrangThaiTaiSan] ?? trangThai,
       onRemove: () => {
         setTrangThai('');
@@ -1337,7 +1355,7 @@ function DanhSachMayTinhNoiDung() {
   if (sapHetBaoHanh) {
     chipBoLoc.push({
       id: 'bao-hanh',
-      giaTri: 'Hết BH ≤ 60 ngày',
+      giaTri: 'Sắp hết bảo hành (≤ 60 ngày)',
       onRemove: () => {
         setSapHetBaoHanh(false);
         setTrang(1);
@@ -1409,14 +1427,14 @@ function DanhSachMayTinhNoiDung() {
   const boLocTomTatIn = [
     khoaTangResolved.tenKhoaHienThi ? `Khoa phòng: ${khoaTangResolved.tenKhoaHienThi}` : null,
     khoaTangResolved.tenTangHienThi ? `Tầng: ${khoaTangResolved.tenTangHienThi}` : null,
-    heDieuHanh.trim() ? `HĐH: ${heDieuHanh.trim()}` : null,
+    heDieuHanh.trim() ? `Hệ điều hành: ${heDieuHanh.trim()}` : null,
     trangThai
-      ? `Tình trạng: ${NHAN_TRANG_THAI_TAI_SAN[trangThai as TrangThaiTaiSan] ?? trangThai}`
+      ? `Trạng thái: ${NHAN_TRANG_THAI_TAI_SAN[trangThai as TrangThaiTaiSan] ?? trangThai}`
       : null,
     timKiemDebounce.trim() ? `Từ khóa: "${timKiemDebounce.trim()}"` : null,
     nhomCpu.trim() ? `CPU: ${nhomCpu.trim()}` : null,
     ramMinGb ? `RAM ≥ ${ramMinGb} GB` : null,
-    sapHetBaoHanh ? 'Hết BH ≤ 60 ngày' : null,
+    sapHetBaoHanh ? 'Sắp hết bảo hành (≤ 60 ngày)' : null,
     canNangCap ? 'Cần nâng cấp' : null,
   ].filter(Boolean);
 
@@ -1432,23 +1450,23 @@ function DanhSachMayTinhNoiDung() {
       <div className="chi-hien-khi-in tieu-de-in">
         <div className="flex items-baseline justify-between gap-4">
           <h1 className="text-base font-bold uppercase tracking-tight text-[var(--text-primary)]">
-            Danh sách máy tính — QLTSBV
+            Danh sách máy tính — Bệnh viện Đại học Nam Cần Thơ
           </h1>
           <span className="text-xs font-medium tabular-nums text-[var(--text-primary)]">
-            Trang {dinhDangSo(listQuery.data?.trang ?? trang)}/{dinhDangSo(listQuery.data?.tongTrang ?? 1)} | Hiển thị{' '}
-            {dinhDangSo(danhSach.length)} / {dinhDangSo(listQuery.data?.tongSo ?? 0)} máy tính
+            Trang {dinhDangSo(listQuery.data?.trang ?? trang)}/{dinhDangSo(listQuery.data?.tongTrang ?? 1)} · Hiển thị{' '}
+            {dinhDangSo(danhSach.length)}/{dinhDangSo(listQuery.data?.tongSo ?? 0)} máy tính
           </span>
         </div>
         {boLocTomTatIn.length > 0 ? (
           <p className="mt-1 text-xs text-[var(--text-primary)]">
-            Bộ lọc: {boLocTomTatIn.join(' | ')}
+            Bộ lọc: {boLocTomTatIn.join(' · ')}
           </p>
         ) : null}
       </div>
 
       {/* Header tieu de & hanh dong nghiep vu — 1 hàng gọn trên mobile, đầy đủ trên desktop */}
       <PageHeader
-        title="Máy tính"
+        title={TEN_TRANG.MAY_TINH}
         className="khong-in"
         actionsClassName="w-auto shrink-0"
         actions={
@@ -1470,21 +1488,21 @@ function DanhSachMayTinhNoiDung() {
                 {coQuyenNhapExcel ? (
                   <DropdownMenuItem onSelect={() => router.push('/may-tinh/nhap-excel')}>
                     <Upload className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                    Nhập Excel
+                    Nhập từ Excel / CSV
                   </DropdownMenuItem>
                 ) : laCheDoHienKhoa ? (
                   <DropdownMenuItem
                     onSelect={() =>
                       baoCaoThieuQuyen(
                         MA_QUYEN.TAI_SAN_NHAP_DU_LIEU,
-                        'Nhập dữ liệu máy tính từ Excel',
+                        'Nhập dữ liệu máy tính từ Excel / CSV',
                         '/may-tinh/nhap-excel',
                       )
                     }
                     className="text-[var(--text-primary)]"
                   >
                     <Lock className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                    Nhập Excel (Khóa)
+                    Nhập từ Excel / CSV (chưa có quyền)
                   </DropdownMenuItem>
                 ) : null}
                 {coQuyenXuatDuLieu ? (
@@ -1503,18 +1521,21 @@ function DanhSachMayTinhNoiDung() {
                       }}
                     >
                       <Download className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                      Xuất CSV (UTF-8)
+                      Xuất CSV (.csv)
                     </DropdownMenuItem>
                   </>
                 ) : laCheDoHienKhoa ? (
                   <DropdownMenuItem
                     onSelect={() =>
-                      baoCaoThieuQuyen(MA_QUYEN.TAI_SAN_XUAT_DU_LIEU, 'Xuất danh sách máy tính Excel/CSV')
+                      baoCaoThieuQuyen(
+                        MA_QUYEN.TAI_SAN_XUAT_DU_LIEU,
+                        'Xuất danh sách máy tính ra Excel / CSV',
+                      )
                     }
                     className="text-[var(--text-primary)]"
                   >
                     <Lock className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                    Xuất dữ liệu (Khóa)
+                    Xuất dữ liệu (chưa có quyền)
                   </DropdownMenuItem>
                 ) : null}
                 <DropdownMenuItem onSelect={() => window.print()}>
@@ -1537,7 +1558,7 @@ function DanhSachMayTinhNoiDung() {
                     className="text-[var(--text-primary)]"
                   >
                     <Lock className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                    In tem QR (Khóa)
+                    In tem QR (chưa có quyền)
                   </DropdownMenuItem>
                 ) : null}
               </DropdownMenuContent>
@@ -1546,11 +1567,12 @@ function DanhSachMayTinhNoiDung() {
             <ChucNangTheoQuyen
               quyen={MA_QUYEN.TAI_SAN_THEM}
               tenChucNang="Thêm máy tính mới"
-              nhanKhiKhoa="Thêm máy"
+              nhanKhiKhoa="Thêm máy tính"
               classNameNutKhoa="shrink-0"
             >
               <Button
                 type="button"
+                variant={selectedItems.length > 0 ? 'outline' : 'primary'}
                 size="sm"
                 className="shrink-0"
                 onClick={() => {
@@ -1560,7 +1582,7 @@ function DanhSachMayTinhNoiDung() {
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="sm:hidden">Thêm</span>
-                <span className="hidden sm:inline">Thêm máy</span>
+                <span className="hidden sm:inline">Thêm máy tính</span>
               </Button>
             </ChucNangTheoQuyen>
           </>
@@ -1578,8 +1600,8 @@ function DanhSachMayTinhNoiDung() {
               setTimKiemDebounce('');
               setTrang(1);
             }}
-            className="min-w-0 flex-1 sm:flex-none sm:w-[248px]"
-            placeholder="Tìm mã, tên máy, IP..."
+            className="min-w-0 flex-1 sm:flex-none"
+            placeholder="Tìm mã tài sản, tên máy, IP..."
             aria-label="Tìm kiếm nhanh máy tính"
           />
         }
@@ -1590,10 +1612,10 @@ function DanhSachMayTinhNoiDung() {
                 size="sm"
                 align="end"
                 active={Boolean(khoaPhongId)}
-                ariaLabel="Lọc theo khoa hoặc đơn vị"
+                ariaLabel="Lọc theo khoa phòng"
                 value={khoaPhongId}
                 onChange={xuLyChonKhoa}
-                searchPlaceholder="Tìm khoa, đơn vị..."
+                searchPlaceholder="Tìm khoa phòng..."
                 className="sm:w-auto sm:max-w-[195px]"
                 options={tuyChonKhoa}
               />
@@ -1645,12 +1667,12 @@ function DanhSachMayTinhNoiDung() {
                 className="sm:w-auto"
                 options={TUY_CHON_HE_DIEU_HANH}
               />
-              {soBoLocCoBan > 0 && soBoLocNangCao === 0 ? (
+              {soBoLocDangBat > 0 ? (
                 <TableClearFilterButton onClick={datLaiBoLoc} />
               ) : null}
             </div>
             <TableFilterButton
-              label="Nâng cao"
+              label="Lọc nâng cao"
               title="Bộ lọc nâng cao"
               mobileTitle="Bộ lọc"
               open={moLocNangCao}
@@ -1673,13 +1695,13 @@ function DanhSachMayTinhNoiDung() {
               <div className="space-y-4">
                 {/* Nhóm 1 (chỉ mobile): Khoa, Tầng & Hệ điều hành — trên desktop đã xổ trực tiếp ra thanh công cụ */}
                 <div className="space-y-2.5 sm:hidden">
-                  <TableFilterField label="Khoa / Đơn vị">
+                  <TableFilterField label="Khoa phòng">
                     <MacSelect
                       size="md"
-                      ariaLabel="Lọc theo khoa hoặc đơn vị"
+                      ariaLabel="Lọc theo khoa phòng"
                       value={khoaPhongId}
                       onChange={xuLyChonKhoa}
-                      searchPlaceholder="Tìm khoa, đơn vị..."
+                      searchPlaceholder="Tìm khoa phòng..."
                       className="w-full"
                       options={tuyChonKhoa}
                     />
@@ -1726,12 +1748,12 @@ function DanhSachMayTinhNoiDung() {
                   </div>
                 </div>
 
-                {/* Nhóm 2: Tình trạng & cấu hình nâng cao */}
+                {/* Nhóm 2: Trạng thái & cấu hình nâng cao */}
                 <div className="space-y-2.5">
-                  <TableFilterField label="Tình trạng">
+                  <TableFilterField label="Trạng thái">
                     <MacSelect
                       size="md"
-                      ariaLabel="Lọc tình trạng máy tính"
+                      ariaLabel="Lọc trạng thái máy tính"
                       value={trangThai}
                       onChange={(val) => {
                         setTrangThai(val);
@@ -1746,7 +1768,7 @@ function DanhSachMayTinhNoiDung() {
                     <TableFilterField label="Bộ xử lý (CPU)" htmlFor="loc-may-cpu">
                       <Input
                         id="loc-may-cpu"
-                        placeholder="i3, i5, Ryzen..."
+                        placeholder="Ví dụ: i5, Ryzen 5"
                         value={nhomCpu}
                         onChange={(e) => {
                           setNhomCpu(e.target.value);
@@ -1759,7 +1781,7 @@ function DanhSachMayTinhNoiDung() {
                         id="loc-may-ram"
                         kieuNhap="so-nguyen-duong"
                         maxLength={4}
-                        placeholder="8, 16, 32..."
+                        placeholder="Ví dụ: 8, 16"
                         value={ramMinGb}
                         onChange={(e) => {
                           setRamMinGb(e.target.value);
@@ -1769,7 +1791,7 @@ function DanhSachMayTinhNoiDung() {
                     </TableFilterField>
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <label className="flex min-h-[44px] items-center gap-2.5 rounded-[var(--radius-field)] bg-[var(--bg-control)] px-3.5 py-2 text-[13px] transition-colors hover:bg-[var(--bg-control-hover)] cursor-pointer">
+                    <label className="flex min-h-[44px] items-center gap-2.5 rounded-[var(--radius-field)] bg-[var(--bg-control)] px-3.5 py-2 text-[13px] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] cursor-pointer">
                       <Checkbox
                         checked={sapHetBaoHanh}
                         onCheckedChange={(v) => {
@@ -1777,9 +1799,9 @@ function DanhSachMayTinhNoiDung() {
                           setTrang(1);
                         }}
                       />
-                      <span>Hết BH ≤ 60 ngày</span>
+                      <span>Sắp hết bảo hành (≤ 60 ngày)</span>
                     </label>
-                    <label className="flex min-h-[44px] items-center gap-2.5 rounded-[var(--radius-field)] bg-[var(--bg-control)] px-3.5 py-2 text-[13px] transition-colors hover:bg-[var(--bg-control-hover)] cursor-pointer">
+                    <label className="flex min-h-[44px] items-center gap-2.5 rounded-[var(--radius-field)] bg-[var(--bg-control)] px-3.5 py-2 text-[13px] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] cursor-pointer">
                       <Checkbox
                         checked={canNangCap}
                         onCheckedChange={(v) => {
@@ -1809,7 +1831,7 @@ function DanhSachMayTinhNoiDung() {
                       className="inline-flex items-center gap-1 rounded-sm text-xs font-medium text-[var(--primary)] transition-opacity [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-80 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
                     >
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                      Lưu hiện tại
+                      Lưu bộ lọc này
                     </button>
                   </div>
                   {boLocDaLuu.length === 0 ? (
@@ -1860,7 +1882,7 @@ function DanhSachMayTinhNoiDung() {
             <PopoverTrigger asChild>
               <Button
                 type="button"
-                variant="outline"
+                variant="control"
                 size="sm"
                 aria-label="Tùy chỉnh hiển thị bảng, mật độ và cột"
                 className="hidden md:inline-flex"
@@ -1922,7 +1944,7 @@ function DanhSachMayTinhNoiDung() {
                         onClick={() => setColumnVisibility({ ...COT_AN_MAC_DINH_MAY_TINH })}
                         className="text-xs font-medium text-[var(--text-primary)] transition-colors cursor-pointer"
                       >
-                        Mặc định
+                        Khôi phục mặc định
                       </button>
                     ) : null}
                   </div>
@@ -1933,7 +1955,7 @@ function DanhSachMayTinhNoiDung() {
                       .map((col) => (
                         <label
                           key={col.id}
-                          className="flex items-center gap-2 rounded-[var(--radius-6)] px-2 py-1.5 text-xs text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] cursor-pointer"
+                          className="flex items-center gap-2 rounded-[var(--radius-6)] px-2 py-1.5 text-xs text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] cursor-pointer"
                         >
                           <Checkbox
                             checked={col.getIsVisible()}
@@ -2031,8 +2053,8 @@ function DanhSachMayTinhNoiDung() {
           tieuDe={dangCoBoLoc ? 'Không tìm thấy máy tính phù hợp' : 'Chưa có máy tính'}
           moTa={
             dangCoBoLoc
-              ? 'Thử thay đổi từ khóa hoặc đặt lại bộ lọc hiện tại.'
-              : 'Thêm máy tính mới hoặc nhập danh sách từ tệp Excel.'
+              ? 'Thử thay đổi từ khóa hoặc nhấn "Xóa bộ lọc" để xem toàn bộ danh sách.'
+              : 'Thêm máy tính mới hoặc nhập danh sách từ tệp Excel / CSV.'
           }
           hanhDong={
             dangCoBoLoc ? (
@@ -2092,7 +2114,7 @@ function DanhSachMayTinhNoiDung() {
                     autoFocus
                     required
                     maxLength={60}
-                    placeholder="Đặt tên dễ nhớ"
+                    placeholder="Ví dụ: Máy RAM 8 GB khoa Khám bệnh"
                     value={tenBoLocMoi}
                     onChange={(e) => setTenBoLocMoi(e.target.value)}
                   />
@@ -2140,9 +2162,11 @@ function DanhSachMayTinhNoiDung() {
         <DialogContent khongTruotPhai className="relative flex max-w-[420px] flex-col overflow-hidden p-0">
           <DialogScrollEdge viTri="top" />
           <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
-            <DialogTitle>Cập nhật hàng loạt</DialogTitle>
+            <DialogTitle>
+              Cập nhật hàng loạt ({dinhDangSo(selectedItems.length)} máy tính)
+            </DialogTitle>
             <DialogDescription className="sr-only">
-              Thay đổi được ghi nhận vào nhật ký trạng thái và nhật ký kiểm toán.
+              Thay đổi được ghi nhận vào nhật ký trạng thái và nhật ký hoạt động.
             </DialogDescription>
           </DialogHeader>
           <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[48px] [scroll-padding-bottom:80px] [scroll-padding-top:56px] sm:px-4">
@@ -2168,26 +2192,29 @@ function DanhSachMayTinhNoiDung() {
                   ariaLabel="Chọn khoa phòng đích"
                   value={bulkKhoaPhongId}
                   onChange={setBulkKhoaPhongId}
-                  searchPlaceholder="Tìm khoa, phòng, quầy..."
+                  searchPlaceholder="Tìm khoa phòng..."
                   className="w-full"
                   options={[
                     { value: '', label: 'Giữ nguyên khoa phòng' },
                     ...(khoaPhongQuery.data ?? []).map((k) => ({
                       value: k.id,
-                      label: k.tenKhoaPhong,
+                      label: boGhiChuNgoac(k.tenKhoaPhong),
                     })),
                   ]}
                 />
               </FormField>
-              <FormField nhan="Lý do cập nhật" htmlFor="may-tinh-bulk-ly-do" batBuoc>
+              <FormField nhan="Lý do thay đổi" htmlFor="may-tinh-bulk-ly-do" batBuoc>
                 <Input
                   id="may-tinh-bulk-ly-do"
                   value={bulkLyDo}
                   onChange={(e) => setBulkLyDo(e.target.value)}
-                  placeholder="Ghi ngắn gọn lý do"
+                  placeholder="Ví dụ: Điều chuyển phục vụ khám bệnh"
                 />
               </FormField>
             </FormSection>
+            <p className="px-1 text-xs text-[var(--text-primary)] opacity-70">
+              Chọn ít nhất một thông tin cần thay đổi và nhập lý do (tối thiểu 2 ký tự).
+            </p>
           </div>
           <DialogScrollEdge viTri="bottom" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
@@ -2211,7 +2238,7 @@ function DanhSachMayTinhNoiDung() {
                 onClick={() => setMoXacNhanHangLoat(true)}
                 className="min-w-[104px] font-semibold"
               >
-                Tiếp tục
+                Xem lại & xác nhận
               </Button>
             </FormActions>
           </div>
@@ -2226,16 +2253,21 @@ function DanhSachMayTinhNoiDung() {
           const muc: string[] = [];
           if (bulkTrangThai) {
             const nhan = NHAN_TRANG_THAI_TAI_SAN[bulkTrangThai as TrangThaiTaiSan] ?? bulkTrangThai;
-            muc.push(`Chuyển trạng thái sang "${nhan}"`);
+            muc.push(`Chuyển trạng thái sang "${nhan}".`);
           }
           if (bulkKhoaPhongId) {
             const khoa = khoaPhongQuery.data?.find((k) => k.id === bulkKhoaPhongId)?.tenKhoaPhong;
-            if (khoa) muc.push(`Điều chuyển sang "${khoa}"`);
+            if (khoa) muc.push(`Điều chuyển sang "${boGhiChuNgoac(khoa)}".`);
           }
           if (bulkLyDo.trim()) {
-            muc.push(`Lý do: "${bulkLyDo.trim()}"`);
+            muc.push(`Lý do: "${bulkLyDo.trim()}".`);
           }
-          return `${muc.join(' | ')}.`;
+          if (TRANG_THAI_NGHIEM_TRONG.has(bulkTrangThai)) {
+            muc.push(
+              `Lưu ý: Thao tác này ảnh hưởng trực tiếp tới trạng thái vận hành của ${dinhDangSo(selectedItems.length)} máy tính đã chọn.`,
+            );
+          }
+          return muc.join(' ');
         })()}
         nhanXacNhan="Xác nhận cập nhật"
         bienThe={TRANG_THAI_NGHIEM_TRONG.has(bulkTrangThai) ? 'destructive' : 'primary'}

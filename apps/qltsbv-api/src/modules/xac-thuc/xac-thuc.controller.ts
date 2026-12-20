@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Req,
   Res,
@@ -16,6 +17,8 @@ import { ConfigService } from '@nestjs/config';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
+  capNhatHanKhongHoatDongPhienSchema,
+  capNhatHoSoCaNhanSchema,
   dangNhapSchema,
   doiMatKhauSchema,
   xacNhanMfaSchema,
@@ -49,7 +52,7 @@ export class XacThucController {
 
   private ganCookies(res: Response, tokens: KetQuaCapPhatToken): void {
     const { secure, sameSite } = this.layCauHinhCookie();
-    const persistentRefreshMaxAge = 30 * 24 * 60 * 60 * 1000;
+    const persistentRefreshMaxAge = (tokens.hanPhienNgay ?? 30) * 24 * 60 * 60 * 1000;
 
     // Khi khong chon "Ghi nho", tat ca cookie la session cookie (tu huy khi dong trinh duyet)
     res.cookie('qltsbv_at', tokens.accessToken, {
@@ -147,6 +150,9 @@ export class XacThucController {
       hoTen: user.hoTen,
       email: user.email,
       chucDanh: user.chucDanh,
+      soDienThoai: user.soDienThoai ?? null,
+      anhDaiDien: user.anhDaiDien ?? null,
+      hanKhongHoatDongPhienNgay: user.hanKhongHoatDongPhienNgay,
       mfaDaBat: user.mfaDaBat,
       buocDoiMatKhau: user.buocDoiMatKhau,
       cheDoHienThiKhongCoQuyen: user.cheDoHienThiKhongCoQuyen,
@@ -158,6 +164,20 @@ export class XacThucController {
       khoaPhongPhamVi: user.khoaPhongPhamVi,
       coSoPhamVi: user.coSoPhamVi,
     };
+  }
+
+  @AllowAuthenticatedOnly()
+  @Patch('toi')
+  async capNhatHoSoToi(
+    @CurrentUser() user: NguoiDungXacThuc,
+    @Body(new ZodValidationPipe(capNhatHoSoCaNhanSchema))
+    body: z.infer<typeof capNhatHoSoCaNhanSchema>,
+    @Req() req: Request & { requestId?: string },
+  ) {
+    return this.service.capNhatHoSoCaNhan(user.id, user.tenDangNhap, body, {
+      ip: req.ip ?? null,
+      requestId: req.requestId ?? null,
+    });
   }
 
   @AllowAuthenticatedOnly()
@@ -216,6 +236,26 @@ export class XacThucController {
   @Get('phien-dang-nhap')
   danhSachPhien(@CurrentUser() user: NguoiDungXacThuc) {
     return this.service.danhSachPhien(user.id, user.phienId);
+  }
+
+  @AllowAuthenticatedOnly()
+  @Patch('phien-dang-nhap/han-khong-hoat-dong')
+  capNhatHanKhongHoatDongPhien(
+    @CurrentUser() user: NguoiDungXacThuc,
+    @Body(new ZodValidationPipe(capNhatHanKhongHoatDongPhienSchema))
+    body: z.infer<typeof capNhatHanKhongHoatDongPhienSchema>,
+    @Req() req: Request & { requestId?: string },
+  ) {
+    return this.service.capNhatHanKhongHoatDongPhien(
+      user.id,
+      user.tenDangNhap,
+      user.phienId,
+      body.hanKhongHoatDongPhienNgay,
+      {
+        ip: req.ip ?? null,
+        requestId: req.requestId ?? null,
+      },
+    );
   }
 
   @AllowAuthenticatedOnly()

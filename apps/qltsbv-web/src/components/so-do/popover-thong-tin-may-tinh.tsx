@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { FloatingPopup } from '@/components/ui/surface';
-import { boGhiChuNgoac } from '@/lib/format';
+import { boGhiChuNgoac, dinhDangSo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export interface NeoPopoverRect {
@@ -30,6 +30,7 @@ export function PopoverThongTinMayTinh({
   onMouseLeave,
   onSua,
   onXoa,
+  onMoChiTiet,
 }: {
   mayTinh: MayTinhListItem | null;
   anchorRect: NeoPopoverRect | null;
@@ -40,6 +41,7 @@ export function PopoverThongTinMayTinh({
   onMouseLeave: () => void;
   onSua: (mayTinh: MayTinhListItem) => void;
   onXoa: (mayTinh: MayTinhListItem) => void;
+  onMoChiTiet?: () => void;
 }) {
   const shellRef = useRef<HTMLDivElement | null>(null);
   const springRef = useRef({
@@ -171,9 +173,13 @@ export function PopoverThongTinMayTinh({
 
   const oCungHienThi =
     mayTinh.tomTatOCung ??
-    (mayTinh.tongDungLuongLuuTruGb ? `${mayTinh.tongDungLuongLuuTruGb} GB` : null);
+    (mayTinh.tongDungLuongLuuTruGb
+      ? `${dinhDangSo(mayTinh.tongDungLuongLuuTruGb)} GB`
+      : null);
   const ramVaOCung =
-    [mayTinh.ramGb ? `${mayTinh.ramGb} GB` : null, oCungHienThi].filter(Boolean).join(' | ') || '—';
+    [mayTinh.ramGb ? `${dinhDangSo(mayTinh.ramGb)} GB` : null, oCungHienThi]
+      .filter(Boolean)
+      .join(' · ') || '—';
 
   return createPortal(
     <div
@@ -181,7 +187,7 @@ export function PopoverThongTinMayTinh({
       role="dialog"
       data-hover-popover="true"
       data-state={dangMo ? 'open' : 'closed'}
-      aria-label={`Thông tin chi tiết ${mayTinh.tenMay}`}
+      aria-label={`Thông tin chi tiết ${boGhiChuNgoac(mayTinh.tenMay)}`}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       className="mac-hover-popup-shell"
@@ -197,10 +203,10 @@ export function PopoverThongTinMayTinh({
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <span className="block font-mono text-xs font-semibold text-[var(--text-primary)]">
+            <span className="block font-mono text-xs font-semibold text-[var(--text-primary)] opacity-75">
               {mayTinh.maTaiSan}
             </span>
-            <h3 className="mt-0.5 truncate text-[15px] font-semibold leading-snug">
+            <h3 className="mt-0.5 truncate text-[15px] font-semibold leading-snug text-[var(--text-primary)]">
               {boGhiChuNgoac(mayTinh.tenMay)}
             </h3>
           </div>
@@ -209,30 +215,30 @@ export function PopoverThongTinMayTinh({
 
         <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-[var(--radius-4)] bg-[var(--bg-inset)] px-3.5 py-3">
           <div className="min-w-0">
-            <span className="block text-xs text-[var(--text-primary)]">Hệ điều hành</span>
+            <span className="block text-xs text-[var(--text-primary)] opacity-70">Hệ điều hành</span>
             <span className="mt-0.5 block truncate text-[13px] font-medium text-[var(--text-primary)]">
               {mayTinh.heDieuHanh ?? '—'}
             </span>
           </div>
           <div className="min-w-0">
-            <span className="block text-xs text-[var(--text-primary)]">Địa chỉ IP</span>
+            <span className="block text-xs text-[var(--text-primary)] opacity-70">Địa chỉ IP</span>
             <span
               className={cn(
                 'mt-0.5 block truncate text-[13px] font-semibold text-[var(--text-primary)]',
                 mayTinh.ipChinh && 'font-mono',
               )}
             >
-              {mayTinh.ipChinh ?? 'Tự động'}
+              {mayTinh.ipChinh ?? 'Tự động (DHCP)'}
             </span>
           </div>
           <div className="min-w-0">
-            <span className="block text-xs text-[var(--text-primary)]">CPU</span>
+            <span className="block text-xs text-[var(--text-primary)] opacity-70">CPU</span>
             <span className="mt-0.5 block truncate text-[13px] font-medium text-[var(--text-primary)]">
               {mayTinh.cpu ?? '—'}
             </span>
           </div>
           <div className="min-w-0">
-            <span className="block text-xs text-[var(--text-primary)]">RAM | Ổ cứng</span>
+            <span className="block text-xs text-[var(--text-primary)] opacity-70">RAM · Ổ cứng</span>
             <span className="mt-0.5 block truncate text-[13px] font-medium tabular-nums text-[var(--text-primary)]">
               {ramVaOCung}
             </span>
@@ -249,7 +255,7 @@ export function PopoverThongTinMayTinh({
                 onClick={() => onSua(mayTinh)}
                 className="rounded-full"
               >
-                <Edit className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Sửa
+                <Edit className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Chỉnh sửa
               </Button>
             ) : null}
             {coTheXoa ? (
@@ -265,15 +271,16 @@ export function PopoverThongTinMayTinh({
             ) : null}
           </div>
 
-          <NavIconButton
-            huong="tien"
-            href={`/may-tinh/${mayTinh.id}`}
-            nhan="Hồ sơ máy tính"
-            variant="subtle"
-            size="sm"
-            tooltipSide="left"
-            className="ml-auto"
-          />
+          <div className="ml-auto" onClick={() => onMoChiTiet?.()}>
+            <NavIconButton
+              huong="tien"
+              href={`/may-tinh/${mayTinh.id}`}
+              nhan="Mở hồ sơ máy tính"
+              variant="subtle"
+              size="sm"
+              tooltipSide="left"
+            />
+          </div>
         </div>
       </FloatingPopup>
     </div>,

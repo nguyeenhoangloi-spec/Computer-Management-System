@@ -4,6 +4,7 @@ import { Roboto } from 'next/font/google';
 import type { ReactNode } from 'react';
 import messages from '../../messages/vi.json';
 import { Providers } from '../components/providers';
+import { TEN_HE_THONG_NGAN } from '../lib/thuat-ngu';
 import '@qltsbv/ui/tokens.css';
 import './globals.css';
 
@@ -27,7 +28,10 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'Quản lý Tài sản Bệnh viện',
+  title: {
+    default: TEN_HE_THONG_NGAN,
+    template: `%s | ${TEN_HE_THONG_NGAN}`,
+  },
   description:
     'Hệ thống Quản lý Tài sản và Hạ tầng CNTT Bệnh viện — Quản trị tập trung thiết bị, cấu hình và vòng đời tài sản.',
   icons: {

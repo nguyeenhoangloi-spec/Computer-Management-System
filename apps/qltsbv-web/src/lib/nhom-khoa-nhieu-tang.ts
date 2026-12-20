@@ -150,20 +150,20 @@ export function layThuTuTangThucTeMay(
 }
 
 export function dinhDangNhanTangNgan(thuTu: number): string {
-  if (thuTu === THU_TU_KHU_NGOAI) return 'Ngoài';
-  if (thuTu === 0) return 'Hầm';
+  if (thuTu === THU_TU_KHU_NGOAI) return 'Ngoài trời';
+  if (thuTu === 0) return 'Tầng hầm';
   return `T${thuTu}`;
 }
 
 export function dinhDangTenTangDayDu(thuTu: number): string {
   if (thuTu === THU_TU_KHU_NGOAI) return 'Khu ngoài trời';
-  if (thuTu === 0) return 'Tầng Hầm';
+  if (thuTu === 0) return 'Tầng hầm';
   return MO_TA_TANG_3D[thuTu]?.tenTangChuan ?? `Tầng ${thuTu}`;
 }
 
 export function taoTuyChonLocKhoa(
   khoaPhongList: KhoaPhongNode[],
-  nhanTatCa = 'Tất cả khoa / đơn vị',
+  nhanTatCa = 'Tất cả khoa phòng',
 ): MacSelectOption[] {
   const options: MacSelectOption[] = [{ value: '', label: nhanTatCa }];
   if (khoaPhongList.length === 0) return options;

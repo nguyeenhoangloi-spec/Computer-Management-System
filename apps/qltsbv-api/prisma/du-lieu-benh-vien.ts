@@ -170,7 +170,8 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
         maSuffix: 'SA',
         tenPhong: 'Khu Siêu âm (Quầy tiếp nhận & Siêu âm 1, 2, 5)',
         may: [
-          { viTri: 'Quầy tiếp nhận siêu âm', hostname: 'KCDHA-QTN', os: 'WIN11_HOME', mainboard: MB_H510_E },
+          { viTri: 'Quầy tiếp nhận siêu âm 1', hostname: 'KCDHA-QTN1', os: 'WIN11_HOME', mainboard: MB_H510_E },
+          { viTri: 'Quầy tiếp nhận siêu âm 2', hostname: 'KCDHA-QTN2', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Phòng Siêu âm 1', hostname: 'KCDHA-SA01', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Phòng Siêu âm 2', hostname: 'KCDHA-SA02', os: 'WIN11_HOME', mainboard: MB_H510_B },
           { viTri: 'Phòng Siêu âm 5', hostname: 'KCDHA-SA05', os: 'WIN11_HOME', mainboard: MB_H510_E },
@@ -204,10 +205,9 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
       },
       {
         maSuffix: 'NS',
-        tenPhong: 'Khu Nội soi (Quầy, Hành chính & 2 Phòng Nội soi)',
+        tenPhong: 'Khu Nội soi (Quầy tiếp nhận & 2 Phòng Nội soi)',
         may: [
           { viTri: 'Quầy tiếp nhận Nội soi', hostname: 'KTDCN-NB', os: 'WIN11_HOME', mainboard: MB_H510_E },
-          { viTri: 'Hành chính Nội soi', hostname: 'KTDCN-HC', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Phòng Nội soi 1', hostname: 'KTDCN-PNS1', os: 'WIN11_HOME', mainboard: MB_B660_B },
           {
             viTri: 'Phòng Nội soi 2',

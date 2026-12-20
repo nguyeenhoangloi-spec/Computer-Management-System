@@ -38,7 +38,8 @@ import {
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { ApiClientError, goiApi } from '@/lib/api-client';
 import { TUY_CHON_LOC_TRANG_THAI_TAI_SAN } from '@/lib/bo-loc-tai-san';
-import { boGhiChuNgoac, dinhDangNgay } from '@/lib/format';
+import { boGhiChuNgoac } from '@/lib/format';
+import { TEN_TRANG, tinhTrangThaiBaoHanh } from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 import { useGiaoDienStore } from '@/stores/giao-dien.store';
 
@@ -60,6 +61,7 @@ function TatCaTaiSanNoiDung() {
   const coQuyenXemKhoa = coQuyen(MA_QUYEN.KHOA_PHONG_XEM);
   const bangTruotPhai = useGiaoDienStore((s) => s.bangTruotPhai);
   const [trang, setTrang] = useState(1);
+  const [kichThuocTrang, setKichThuocTrang] = useState(25);
   const [timKiem, setTimKiem] = useState('');
   const [khoaPhongId, setKhoaPhongId] = useState('');
   const [trangThai, setTrangThai] = useState('');
@@ -92,7 +94,10 @@ function TatCaTaiSanNoiDung() {
     [bangTruotPhai],
   );
 
-  const params = new URLSearchParams({ trang: String(trang), kichThuocTrang: '25' });
+  const params = new URLSearchParams({
+    trang: String(trang),
+    kichThuocTrang: String(kichThuocTrang),
+  });
   if (timKiem.trim()) params.set('timKiem', timKiem.trim());
   if (khoaPhongId) params.set('khoaPhongId', khoaPhongId);
   if (trangThai) params.set('trangThai', trangThai);
@@ -109,7 +114,7 @@ function TatCaTaiSanNoiDung() {
     const tenKhoa = tuyChonKhoa.find((o) => o.value === khoaPhongId)?.label ?? khoaPhongId;
     chipBoLoc.push({
       id: 'khoa-phong',
-      nhan: 'Khoa',
+      nhan: 'Khoa phòng',
       giaTri: tenKhoa,
       mobileOnly: true,
       onRemove: () => {
@@ -123,7 +128,7 @@ function TatCaTaiSanNoiDung() {
       TUY_CHON_LOC_TRANG_THAI_TAI_SAN.find((o) => o.value === trangThai)?.label ?? trangThai;
     chipBoLoc.push({
       id: 'trang-thai',
-      nhan: 'Tình trạng',
+      nhan: 'Trạng thái',
       giaTri: tenTrangThai,
       mobileOnly: true,
       onRemove: () => {
@@ -141,7 +146,7 @@ function TatCaTaiSanNoiDung() {
 
   return (
     <div className="flex flex-col gap-4 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]">
-      <PageHeader title="Tài sản" />
+      <PageHeader title={TEN_TRANG.TAI_SAN} />
 
       <TableToolbar
         search={
@@ -155,8 +160,8 @@ function TatCaTaiSanNoiDung() {
               setTimKiem('');
               setTrang(1);
             }}
-            className="min-w-0 flex-1 sm:flex-none sm:w-[280px]"
-            placeholder="Tìm mã, tên, số sê-ri..."
+            className="min-w-0 flex-1 sm:flex-none"
+            placeholder="Tìm mã tài sản, tên tài sản, số sê-ri..."
             aria-label="Tìm kiếm tài sản"
           />
         }
@@ -184,7 +189,7 @@ function TatCaTaiSanNoiDung() {
                 size="sm"
                 align="end"
                 active={Boolean(trangThai)}
-                ariaLabel="Lọc tình trạng tài sản"
+                ariaLabel="Lọc trạng thái tài sản"
                 value={trangThai}
                 onChange={(val) => {
                   setTrangThai(val);
@@ -221,10 +226,10 @@ function TatCaTaiSanNoiDung() {
                     />
                   </TableFilterField>
                 ) : null}
-                <TableFilterField label="Tình trạng">
+                <TableFilterField label="Trạng thái">
                   <MacSelect
                     size="md"
-                    ariaLabel="Lọc tình trạng tài sản"
+                    ariaLabel="Lọc trạng thái tài sản"
                     value={trangThai}
                     onChange={(val) => {
                       setTrangThai(val);
@@ -285,8 +290,8 @@ function TatCaTaiSanNoiDung() {
           }
           moTa={
             timKiem.trim() || dangLoc
-              ? 'Thử đổi từ khóa hoặc xóa bộ lọc đang chọn.'
-              : 'Danh sách tài sản sẽ hiển thị tại đây.'
+              ? 'Thử thay đổi từ khóa hoặc xóa bộ lọc đang áp dụng.'
+              : 'Chưa có tài sản nào được ghi nhận. Bạn có thể thêm mới tại phân hệ Máy tính hoặc Thiết bị CNTT.'
           }
           hanhDong={
             timKiem.trim() || dangLoc ? (
@@ -310,17 +315,17 @@ function TatCaTaiSanNoiDung() {
                 <tr>
                   <DataTableTh className="w-[11%] min-w-[116px]">Mã tài sản</DataTableTh>
                   <DataTableTh className="w-[19%] min-w-[170px]">Tên tài sản</DataTableTh>
-                  <DataTableTh className="w-[10%] min-w-[104px]">Nhóm</DataTableTh>
+                  <DataTableTh className="w-[10%] min-w-[104px]">Nhóm tài sản</DataTableTh>
                   <DataTableTh className="w-[18%] min-w-[160px]">Khoa phòng</DataTableTh>
                   <DataTableTh className="w-[16%] min-w-[150px]">Người sử dụng</DataTableTh>
                   <DataTableTh className="w-[10%] min-w-[112px]">Hạn bảo hành</DataTableTh>
-                  <DataTableTh className="w-[10%] min-w-[126px]">Tình trạng</DataTableTh>
-                  <DataTableTh className="w-[6%] min-w-[76px] text-right">Hồ sơ</DataTableTh>
+                  <DataTableTh className="w-[10%] min-w-[126px]">Trạng thái</DataTableTh>
+                  <DataTableTh className="w-[6%] min-w-[76px] text-right">Thao tác</DataTableTh>
                 </tr>
               </DataTableHead>
               <DataTableBody
                 className={
-                  query.isPlaceholderData ? 'opacity-65 transition-opacity duration-150' : undefined
+                  query.isPlaceholderData ? 'opacity-65 transition-opacity duration-[var(--duration-fast)]' : undefined
                 }
               >
                 {query.data?.danhSach.map((ts) => {
@@ -356,8 +361,25 @@ function TatCaTaiSanNoiDung() {
                           {nguoiSuDungHienThi}
                         </span>
                       </DataTableTd>
-                    <DataTableTd className="font-mono text-xs tabular-nums whitespace-nowrap">
-                      {dinhDangNgay(ts.hanBaoHanh)}
+                    <DataTableTd className="text-xs tabular-nums whitespace-nowrap">
+                      {(() => {
+                        const bh = tinhTrangThaiBaoHanh(ts.hanBaoHanh);
+                        if (!bh) return <span className="font-mono">—</span>;
+                        return (
+                          <div className="space-y-0.5">
+                            <span className="block font-mono">{bh.ngayText}</span>
+                            {bh.tone === 'danger' ? (
+                              <span className="block text-[11px] font-medium text-[var(--error)]">
+                                {bh.nhan}
+                              </span>
+                            ) : bh.tone === 'warning' ? (
+                              <span className="block text-[11px] font-medium text-[var(--warning)]">
+                                {bh.nhan}
+                              </span>
+                            ) : null}
+                          </div>
+                        );
+                      })()}
                     </DataTableTd>
                     <DataTableTd className="whitespace-nowrap">
                       <StatusBadge trangThai={ts.trangThai} />
@@ -370,7 +392,7 @@ function TatCaTaiSanNoiDung() {
                             renderKhiKhoa={(mo) => (
                               <TableActionIconButton
                                 onClick={mo}
-                                nhan={`Xem hồ sơ ${ts.maTaiSan} (Chưa được cấp quyền)`}
+                                nhan={`Xem hồ sơ ${tenTaiSanHienThi} (Chưa được cấp quyền)`}
                                 tooltip="Chưa được cấp quyền xem hồ sơ"
                                 tone="muted"
                                 icon={<Lock className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -389,7 +411,12 @@ function TatCaTaiSanNoiDung() {
                             />
                           </ChucNangTheoQuyen>
                         ) : (
-                          <span className="text-[var(--text-primary)]">—</span>
+                          <span
+                            title="Chưa hỗ trợ xem hồ sơ chi tiết cho nhóm tài sản này"
+                            className="text-[var(--text-primary)] opacity-60"
+                          >
+                            —
+                          </span>
                         )}
                       </DataTableTd>
                   </DataTableRow>
@@ -402,13 +429,18 @@ function TatCaTaiSanNoiDung() {
             trang={query.data?.trang ?? trang}
             tongTrang={query.data?.tongTrang ?? 1}
             onChuyenTrang={setTrang}
+            kichThuocTrang={kichThuocTrang}
+            onDoiKichThuocTrang={(size) => {
+              setKichThuocTrang(size);
+              setTrang(1);
+            }}
           />
         </DataTableCard>
 
           {/* Danh sách thẻ gọn trên Mobile (< 768px) */}
           <div
             className={cn(
-              'space-y-2.5 md:hidden transition-opacity duration-150',
+              'space-y-2.5 md:hidden transition-opacity duration-[var(--duration-fast)]',
               query.isPlaceholderData && 'opacity-65',
             )}
           >
@@ -438,13 +470,23 @@ function TatCaTaiSanNoiDung() {
                     </p>
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-0.5">
-                    <span
-                      title={`${ts.nhomTaiSan.tenNhom}${ts.hanBaoHanh ? ` | BH ${dinhDangNgay(ts.hanBaoHanh)}` : ''}`}
-                      className="min-w-0 truncate text-xs tabular-nums text-[var(--text-primary)] opacity-80"
-                    >
-                      {ts.nhomTaiSan.tenNhom}
-                      {ts.hanBaoHanh ? ` | BH ${dinhDangNgay(ts.hanBaoHanh)}` : ''}
-                    </span>
+                    {(() => {
+                      const bh = tinhTrangThaiBaoHanh(ts.hanBaoHanh);
+                      const bhText = bh
+                        ? bh.tone === 'danger'
+                          ? `Hết bảo hành ${bh.ngayText}`
+                          : `Bảo hành đến ${bh.ngayText}`
+                        : '';
+                      const fullMeta = `${ts.nhomTaiSan.tenNhom}${bhText ? ` · ${bhText}` : ''}`;
+                      return (
+                        <span
+                          title={fullMeta}
+                          className="min-w-0 truncate text-xs tabular-nums text-[var(--text-primary)] opacity-80"
+                        >
+                          {fullMeta}
+                        </span>
+                      );
+                    })()}
                     {ts.mayTinh ? (
                       <ChucNangTheoQuyen
                         quyen={MA_QUYEN.MAY_TINH_XEM}
@@ -452,7 +494,7 @@ function TatCaTaiSanNoiDung() {
                         renderKhiKhoa={(mo) => (
                           <TableActionIconButton
                             onClick={mo}
-                            nhan={`Xem hồ sơ ${ts.maTaiSan} (Chưa được cấp quyền)`}
+                            nhan={`Xem hồ sơ ${tenTaiSanHienThi} (Chưa được cấp quyền)`}
                             tooltip="Chưa được cấp quyền xem hồ sơ"
                             tone="muted"
                             icon={<Lock className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -479,6 +521,11 @@ function TatCaTaiSanNoiDung() {
               trang={query.data?.trang ?? trang}
               tongTrang={query.data?.tongTrang ?? 1}
               onChuyenTrang={setTrang}
+              kichThuocTrang={kichThuocTrang}
+              onDoiKichThuocTrang={(size) => {
+                setKichThuocTrang(size);
+                setTrang(1);
+              }}
               flush
             />
           </div>
@@ -498,7 +545,7 @@ function TatCaTaiSanNoiDung() {
 
 export default function TatCaTaiSanPage() {
   return (
-    <BaoVeTrang quyenYeuCau={MA_QUYEN.TAI_SAN_XEM} tenChucNang="Xem danh sách tất cả tài sản">
+    <BaoVeTrang quyenYeuCau={MA_QUYEN.TAI_SAN_XEM} tenChucNang="Xem danh sách tài sản">
       <TatCaTaiSanNoiDung />
     </BaoVeTrang>
   );

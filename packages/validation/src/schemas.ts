@@ -2,12 +2,18 @@ import { z } from 'zod';
 import {
   CHE_DO_MAT_KHAU_KHOI_TAO,
   CHE_DO_QUYEN_RIENG,
+  KIEU_TRUONG_DICH_VU_CNTT,
   LOAI_MAY_TINH,
   LOAI_O_CUNG,
   MUC_DO_QUAN_TRONG,
+  NGUON_NHAC_HAN_GMAIL,
   NHOM_THIET_BI_CNTT,
+  PHAM_VI_DICH_VU_CNTT,
   PHAM_VI_DU_LIEU,
   TAN_SUAT_SU_DUNG,
+  TINH_TRANG_THU_HOI_DV,
+  TONE_CANH_BAO_HAN,
+  TRANG_THAI_HOP_DONG_CNTT,
   TRANG_THAI_TAI_SAN,
 } from '@qltsbv/types';
 import { kiemTraIpHopLe, kiemTraMacHopLe } from './normalizers';
@@ -57,12 +63,62 @@ export const doiMatKhauSchema = z.object({
   matKhauMoi: matKhauManhSchema,
 });
 
+const ANH_DAI_DIEN_DATA_URL_REGEX = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+
+export const capNhatHoSoCaNhanSchema = z.object({
+  hoTen: z
+    .string()
+    .trim()
+    .min(2, 'Họ và tên tối thiểu 2 ký tự')
+    .max(120, 'Họ và tên tối đa 120 ký tự'),
+  chucDanh: z
+    .string()
+    .trim()
+    .max(120, 'Chức danh tối đa 120 ký tự')
+    .nullable()
+    .optional(),
+  soDienThoai: z
+    .string()
+    .trim()
+    .max(32, 'Số điện thoại tối đa 32 ký tự')
+    .regex(/^[0-9+\-().\s]*$/, 'Số điện thoại chỉ gồm chữ số và ký tự + - ( )')
+    .nullable()
+    .optional(),
+  anhDaiDien: z
+    .union([
+      z
+        .string()
+        .max(90_000, 'Ảnh đại diện quá lớn, vui lòng chọn ảnh nhỏ hơn')
+        .regex(
+          ANH_DAI_DIEN_DATA_URL_REGEX,
+          'Ảnh đại diện phải là định dạng PNG, JPEG hoặc WebP hợp lệ',
+        ),
+      z.null(),
+    ])
+    .optional(),
+});
+export type CapNhatHoSoCaNhanInput = z.infer<typeof capNhatHoSoCaNhanSchema>;
+
 export const xacNhanMfaSchema = z.object({
   maTotp: z
     .string()
     .trim()
     .regex(/^\d{6}$/, 'Mã xác thực gồm đúng 6 chữ số'),
 });
+
+export const capNhatHanKhongHoatDongPhienSchema = z.object({
+  hanKhongHoatDongPhienNgay: z.union(
+    [z.literal(7), z.literal(30), z.literal(90), z.literal(180)],
+    {
+      errorMap: () => ({
+        message: 'Thời hạn không hoạt động chỉ nhận 1 tuần, 1 tháng, 3 tháng hoặc 6 tháng',
+      }),
+    },
+  ),
+});
+export type CapNhatHanKhongHoatDongPhienInput = z.infer<
+  typeof capNhatHanKhongHoatDongPhienSchema
+>;
 
 export const oCungInputSchema = z
   .object({
@@ -476,3 +532,614 @@ export const capNhatBoTriMaySoDoSchema = z
     (d) => d.anKhoiSoDo || (typeof d.toaDoX === 'number' && typeof d.toaDoY === 'number'),
     { message: 'Cần có tọa độ (x, y) hợp lệ khi đặt máy lên sơ đồ phòng.' },
   );
+
+// ============================================================================
+// GIAM SAT HA TANG ZABBIX (READ-ONLY)
+// ============================================================================
+
+const CONG_NOI_BO_CAM_ZABBIX = new Set([
+  '21',
+  '22',
+  '23',
+  '25',
+  '110',
+  '143',
+  '465',
+  '587',
+  '1433',
+  '1521',
+  '3306',
+  '3389',
+  '5432',
+  '6379',
+  '11211',
+  '27017',
+]);
+
+export function kiemTraHostSsrfBiChan(hostnameRaw: string): boolean {
+  const host = hostnameRaw.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!host) return true;
+  if (
+    host === '0.0.0.0' ||
+    host === '::' ||
+    /^0(?::0){1,7}$/.test(host) ||
+    host === '::ffff:0.0.0.0' ||
+    host.startsWith('169.254.') ||
+    host.startsWith('::ffff:169.254.') ||
+    host.startsWith('fe80:') ||
+    host === '100.100.100.200' ||
+    host === 'metadata.google.internal' ||
+    host.endsWith('.metadata.google.internal') ||
+    host === 'metadata.goog'
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function kiemTraZabbixUrlAnToan(val: string): boolean {
+  try {
+    const u = new URL(val);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+    if (u.username !== '' || u.password !== '') return false;
+    if (kiemTraHostSsrfBiChan(u.hostname)) return false;
+    if (u.port && CONG_NOI_BO_CAM_ZABBIX.has(u.port)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const zabbixUrlSchema = z
+  .string()
+  .trim()
+  .min(1, 'Vui lòng nhập đường dẫn máy chủ Zabbix')
+  .max(300, 'Đường dẫn Zabbix quá dài')
+  .refine(
+    kiemTraZabbixUrlAnToan,
+    'Đường dẫn Zabbix không hợp lệ hoặc trỏ tới địa chỉ/cổng nội bộ bị chặn',
+  );
+
+export const cauHinhZabbixSchema = z
+  .object({
+    zabbixUrl: zabbixUrlSchema,
+    dashboardId: z
+      .string()
+      .trim()
+      .regex(/^\d+$/, 'Dashboard ID phải là chữ số')
+      .max(12)
+      .default('1'),
+    cheDoXacThuc: z.enum(['API_TOKEN', 'USER_PASSWORD']).default('API_TOKEN'),
+    tenDangNhap: z.string().trim().max(120).optional().default(''),
+    biMat: z.string().trim().max(512).optional().default(''),
+    choPhepKetNoi: z.boolean().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.cheDoXacThuc === 'USER_PASSWORD' && !data.tenDangNhap) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['tenDangNhap'],
+        message: 'Vui lòng nhập tên tài khoản Zabbix chỉ đọc',
+      });
+    }
+  });
+
+export type CauHinhZabbixInput = z.infer<typeof cauHinhZabbixSchema>;
+
+export const trangThaiZabbixSchema = z.object({
+  choPhepKetNoi: z.boolean(),
+});
+
+export type TrangThaiZabbixInput = z.infer<typeof trangThaiZabbixSchema>;
+
+export const kiemTraZabbixSchema = cauHinhZabbixSchema;
+export type KiemTraZabbixInput = CauHinhZabbixInput;
+
+// ============================================================================
+// QUAN LY DICH VU CNTT BENH VIEN (ZOD VALIDATION SCHEMAS)
+// ============================================================================
+
+const phamViDichVuCnttValues = Object.values(PHAM_VI_DICH_VU_CNTT) as [string, ...string[]];
+const kieuTruongDichVuCnttValues = Object.values(KIEU_TRUONG_DICH_VU_CNTT) as [string, ...string[]];
+const trangThaiHopDongCnttValues = Object.values(TRANG_THAI_HOP_DONG_CNTT) as [string, ...string[]];
+const tinhTrangThuHoiDvValues = Object.values(TINH_TRANG_THU_HOI_DV) as [string, ...string[]];
+const toneCanhBaoHanValues = Object.values(TONE_CANH_BAO_HAN) as [string, ...string[]];
+const nguonNhacHanGmailValues = Object.values(NGUON_NHAC_HAN_GMAIL) as [string, ...string[]];
+
+function kiemTraNgayIsoHopLe(val: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(val);
+  if (!m) return false;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (y < 1900 || y > 2200 || mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
+
+export const ngayIsoSchema = z
+  .string()
+  .trim()
+  .refine(kiemTraNgayIsoHopLe, 'Ngày không hợp lệ (định dạng YYYY-MM-DD)');
+
+const ngayIsoTuyChonSchema = z
+  .union([z.literal(''), ngayIsoSchema])
+  .transform((v) => (v === '' ? null : v))
+  .nullable()
+  .optional();
+
+const uuidTuyChonSchema = (msg = 'Mã định danh không hợp lệ') =>
+  z
+    .union([z.literal(''), z.string().trim().uuid(msg)])
+    .transform((v) => (v === '' ? null : v))
+    .nullable()
+    .optional();
+
+export const emailChuanSchema = z
+  .string()
+  .trim()
+  .email('Địa chỉ email không hợp lệ')
+  .max(160, 'Địa chỉ email quá dài');
+
+const emailTuyChonSchema = z
+  .union([z.literal(''), emailChuanSchema])
+  .transform((v) => (v === '' ? null : v))
+  .nullable()
+  .optional();
+
+export const danhSachEmailSchema = z
+  .array(emailChuanSchema)
+  .max(20, 'Tối đa 20 địa chỉ email nhận thông báo')
+  .transform((arr) => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const item of arr) {
+      const key = item.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        out.push(item);
+      }
+    }
+    return out;
+  });
+
+const giaTriTruongSchema = z.record(
+  z.string().trim().min(1).max(64),
+  z.string().max(1000),
+);
+
+export const smtpHostSchema = z
+  .string()
+  .trim()
+  .min(3, 'Máy chủ SMTP tối thiểu 3 ký tự')
+  .max(255, 'Máy chủ SMTP quá dài')
+  .regex(/^[a-zA-Z0-9.-]+$/, 'Địa chỉ máy chủ SMTP không hợp lệ')
+  .refine(
+    (host) => !kiemTraHostSsrfBiChan(host),
+    'Địa chỉ máy chủ SMTP nằm trong dải metadata hoặc địa chỉ không hợp lệ',
+  );
+
+export const gioGuiHhmmSchema = z
+  .string()
+  .trim()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Giờ quét hàng ngày phải đúng định dạng HH:mm (00:00–23:59)');
+
+// --- 1. Danh muc dich vu dong ---
+
+export const dinhNghiaTruongDichVuSchema = z
+  .object({
+    id: z.string().trim().min(1, 'Thiếu mã định danh trường').max(80),
+    maTruong: z
+      .string()
+      .trim()
+      .min(1, 'Mã trường không được để trống')
+      .max(64, 'Mã trường tối đa 64 ký tự')
+      .regex(
+        /^[a-zA-Z][a-zA-Z0-9_]*$/,
+        'Mã trường chỉ gồm chữ không dấu, số, dấu _ và bắt đầu bằng chữ cái',
+      ),
+    nhan: z.string().trim().min(1, 'Tên hiển thị trường không được để trống').max(120),
+    loai: z.enum(kieuTruongDichVuCnttValues),
+    placeholder: z.string().trim().max(200).optional(),
+    batBuoc: z.boolean().optional().default(false),
+    tuyChon: z
+      .array(z.string().trim().min(1, 'Lựa chọn không được để trống').max(160))
+      .max(50, 'Tối đa 50 lựa chọn')
+      .optional(),
+    hienThiTomTat: z.boolean().optional().default(true),
+  })
+  .superRefine((data, ctx) => {
+    if (data.loai === 'select' && (!data.tuyChon || data.tuyChon.length === 0)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['tuyChon'],
+        message: 'Trường dạng danh sách chọn phải có ít nhất 1 lựa chọn',
+      });
+    }
+  });
+
+function kiemTraTrungMaTruong(
+  truongThongTin: Array<{ maTruong: string }> | undefined,
+  ctx: z.RefinementCtx,
+): void {
+  if (!truongThongTin || truongThongTin.length === 0) return;
+  const seen = new Set<string>();
+  truongThongTin.forEach((tr, idx) => {
+    const key = tr.maTruong.toLowerCase();
+    if (seen.has(key)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['truongThongTin', idx, 'maTruong'],
+        message: `Mã trường "${tr.maTruong}" bị trùng lặp trong cùng dịch vụ`,
+      });
+    }
+    seen.add(key);
+  });
+}
+
+const danhMucDichVuBaseSchema = z.object({
+  maKhoa: z
+    .string()
+    .trim()
+    .min(2, 'Mã khóa dịch vụ tối thiểu 2 ký tự')
+    .max(80, 'Mã khóa dịch vụ tối đa 80 ký tự')
+    .regex(/^[A-Z0-9_]+$/, 'Mã khóa dịch vụ chỉ gồm chữ hoa không dấu, số và dấu _')
+    .optional(),
+  maDichVu: z.string().trim().min(1).max(20).optional(),
+  tenDichVu: z
+    .string()
+    .trim()
+    .min(2, 'Tên dịch vụ tối thiểu 2 ký tự')
+    .max(160, 'Tên dịch vụ tối đa 160 ký tự'),
+  moTaQuanLy: z.string().trim().max(400).optional().default(''),
+  nhanThongTinChinh: z.string().trim().min(1).max(160).optional().default('Thông tin quản lý'),
+  placeholderThongTinChinh: z.string().trim().max(240).optional().default(''),
+  phamVi: z.enum(phamViDichVuCnttValues).default(PHAM_VI_DICH_VU_CNTT.CA_NHAN),
+  macDinhCoThoiHan: z.boolean().optional().default(true),
+  macDinhHienThiNhanVien: z.boolean().optional().default(false),
+  thuTu: z.number().int().min(1).max(9999).optional(),
+  truongThongTin: z
+    .array(dinhNghiaTruongDichVuSchema)
+    .max(30, 'Tối đa 30 trường thông tin tùy chỉnh')
+    .optional()
+    .default([]),
+  nguoiPhuTrachMacDinh: z.string().trim().max(160).nullable().optional(),
+  emailThongBaoMacDinh: danhSachEmailSchema.optional().default([]),
+});
+
+export const taoDanhMucDichVuSchema = danhMucDichVuBaseSchema.superRefine((data, ctx) => {
+  kiemTraTrungMaTruong(data.truongThongTin, ctx);
+});
+export type TaoDanhMucDichVuInput = z.infer<typeof taoDanhMucDichVuSchema>;
+
+export const capNhatDanhMucDichVuSchema = danhMucDichVuBaseSchema
+  .partial()
+  .extend({
+    dangSuDung: z.boolean().optional(),
+  })
+  .superRefine((data, ctx) => {
+    kiemTraTrungMaTruong(data.truongThongTin, ctx);
+  });
+export type CapNhatDanhMucDichVuInput = z.infer<typeof capNhatDanhMucDichVuSchema>;
+
+export const doiTrangThaiDanhMucSchema = z.object({
+  dangSuDung: z.boolean(),
+});
+export type DoiTrangThaiDanhMucInput = z.infer<typeof doiTrangThaiDanhMucSchema>;
+
+// --- 2. Hop dong dich vu ---
+
+const hopDongDichVuBaseSchema = z.object({
+  maHopDong: z
+    .string()
+    .trim()
+    .min(2, 'Mã hợp đồng tối thiểu 2 ký tự')
+    .max(80, 'Mã hợp đồng tối đa 80 ký tự'),
+  tenHopDong: z
+    .string()
+    .trim()
+    .min(2, 'Tên hợp đồng tối thiểu 2 ký tự')
+    .max(300, 'Tên hợp đồng tối đa 300 ký tự'),
+  nhaCungCap: z
+    .string()
+    .trim()
+    .min(2, 'Tên nhà cung cấp tối thiểu 2 ký tự')
+    .max(240, 'Tên nhà cung cấp tối đa 240 ký tự'),
+  nhaCungCapId: uuidTuyChonSchema('Nhà cung cấp không hợp lệ'),
+  giaTriVnd: z
+    .number()
+    .finite()
+    .min(0, 'Giá trị hợp đồng không được âm')
+    .max(999_999_999_999_999, 'Giá trị hợp đồng vượt giới hạn')
+    .default(0),
+  ngayKy: ngayIsoSchema,
+  ngayBatDau: ngayIsoSchema,
+  ngayHetHan: ngayIsoSchema,
+  nguoiPhuTrach: z.string().trim().max(160).optional().default(''),
+  emailLienHe: emailTuyChonSchema,
+  trangThai: z.enum(trangThaiHopDongCnttValues).optional(),
+  dichVuLienQuanIds: z
+    .array(z.string().uuid('Mã danh mục dịch vụ không hợp lệ'))
+    .max(100)
+    .optional()
+    .default([]),
+  ghiChu: z.string().trim().max(2000).nullable().optional(),
+});
+
+function kiemTraNgayHopDong(
+  data: { ngayBatDau?: string | null; ngayHetHan?: string | null },
+  ctx: z.RefinementCtx,
+): void {
+  if (data.ngayBatDau && data.ngayHetHan && data.ngayHetHan < data.ngayBatDau) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['ngayHetHan'],
+      message: 'Ngày hết hạn hợp đồng phải sau hoặc bằng ngày bắt đầu',
+    });
+  }
+}
+
+export const taoHopDongDichVuSchema = hopDongDichVuBaseSchema.superRefine(kiemTraNgayHopDong);
+export type TaoHopDongDichVuInput = z.infer<typeof taoHopDongDichVuSchema>;
+
+export const capNhatHopDongDichVuSchema = hopDongDichVuBaseSchema
+  .partial()
+  .superRefine(kiemTraNgayHopDong);
+export type CapNhatHopDongDichVuInput = z.infer<typeof capNhatHopDongDichVuSchema>;
+
+// --- 3. Nhan vien benh vien & Dich vu nhan vien ---
+
+const nhanVienDichVuBaseSchema = z.object({
+  maNhanVien: z
+    .string()
+    .trim()
+    .min(2, 'Mã nhân viên tối thiểu 2 ký tự')
+    .max(40, 'Mã nhân viên tối đa 40 ký tự')
+    .optional(),
+  hoTen: z
+    .string()
+    .trim()
+    .min(2, 'Họ và tên tối thiểu 2 ký tự')
+    .max(160, 'Họ và tên tối đa 160 ký tự'),
+  soCccd: z
+    .string()
+    .trim()
+    .regex(/^\d{12}$/, 'Số CCCD phải gồm đúng 12 chữ số'),
+  ngaySinh: ngayIsoTuyChonSchema,
+  gioiTinh: z
+    .union([z.literal(''), z.enum(['Nam', 'Nữ', 'Khác'])])
+    .transform((v) => (v === '' ? null : v))
+    .nullable()
+    .optional(),
+  khoaPhongId: uuidTuyChonSchema('Khoa phòng không hợp lệ'),
+  tenKhoaPhong: z
+    .string()
+    .trim()
+    .min(2, 'Vui lòng chọn hoặc nhập tên khoa phòng')
+    .max(200, 'Tên khoa phòng tối đa 200 ký tự'),
+  chucDanh: z.string().trim().max(160).optional().default(''),
+  soDienThoai: z.string().trim().max(32).nullable().optional(),
+  emailCaNhan: emailTuyChonSchema,
+});
+
+export const taoNhanVienDichVuSchema = nhanVienDichVuBaseSchema;
+export type TaoNhanVienDichVuInput = z.infer<typeof taoNhanVienDichVuSchema>;
+
+export const capNhatNhanVienDichVuSchema = nhanVienDichVuBaseSchema.partial();
+export type CapNhatNhanVienDichVuInput = z.infer<typeof capNhatNhanVienDichVuSchema>;
+
+export const luuDichVuNhanVienSchema = z
+  .object({
+    daCap: z.boolean(),
+    daKichHoat: z.boolean(),
+    thongTinQuanLy: z.string().trim().max(400).optional().default(''),
+    chiTietPhu: z.string().trim().max(400).nullable().optional(),
+    ngayCap: ngayIsoTuyChonSchema,
+    ngayHetHan: ngayIsoTuyChonSchema,
+    tinhTrangThuHoi: z.enum(tinhTrangThuHoiDvValues).optional(),
+    ngayThuHoi: ngayIsoTuyChonSchema,
+    ghiChuThuHoi: z.string().trim().max(500).nullable().optional(),
+    hopDongId: uuidTuyChonSchema('Hợp đồng không hợp lệ'),
+    nguoiPhuTrach: z.string().trim().max(160).nullable().optional(),
+    emailThongBao: danhSachEmailSchema.optional().default([]),
+    giaTriTruong: giaTriTruongSchema.optional().default({}),
+    ghiChu: z.string().trim().max(2000).nullable().optional(),
+    lyDoGiaHan: z.string().trim().max(500).nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.daCap && !data.thongTinQuanLy) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['thongTinQuanLy'],
+        message: 'Vui lòng nhập thông tin quản lý khi dịch vụ đã được cấp',
+      });
+    }
+    if (data.daCap && data.ngayCap && data.ngayHetHan && data.ngayHetHan < data.ngayCap) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['ngayHetHan'],
+        message: 'Ngày hết hạn phải sau hoặc bằng ngày bắt đầu',
+      });
+    }
+  });
+export type LuuDichVuNhanVienInput = z.infer<typeof luuDichVuNhanVienSchema>;
+
+export const giaHanDichVuSchema = z.object({
+  soNam: z.number().int().min(1, 'Số năm gia hạn tối thiểu là 1').max(20, 'Số năm gia hạn tối đa là 20').optional(),
+  hanMoi: ngayIsoTuyChonSchema,
+  ghiChu: z.string().trim().max(500).nullable().optional(),
+});
+export type GiaHanDichVuInput = z.infer<typeof giaHanDichVuSchema>;
+
+export const capNhatThuHoiDichVuSchema = z.object({
+  tinhTrangThuHoi: z.enum(tinhTrangThuHoiDvValues),
+  ngayThuHoi: ngayIsoTuyChonSchema,
+  ghiChuThuHoi: z.string().trim().max(500).nullable().optional(),
+});
+export type CapNhatThuHoiDichVuInput = z.infer<typeof capNhatThuHoiDichVuSchema>;
+
+export const danhDauNghiViecSchema = z.object({
+  ngayNghiViec: ngayIsoSchema,
+  lyDoNghiViec: z.string().trim().max(500).nullable().optional(),
+});
+export type DanhDauNghiViecInput = z.infer<typeof danhDauNghiViecSchema>;
+
+// --- 4. Dich vu don vi / he thong ---
+
+const dichVuHeThongBaseSchema = z.object({
+  danhMucDichVuId: z.string().uuid('Danh mục dịch vụ không hợp lệ'),
+  khoaPhongId: uuidTuyChonSchema('Khoa phòng không hợp lệ'),
+  donViSuDung: z
+    .string()
+    .trim()
+    .min(2, 'Vui lòng chọn hoặc nhập đơn vị sử dụng')
+    .max(200),
+  tenDoiTuong: z
+    .string()
+    .trim()
+    .min(2, 'Vui lòng nhập tên hệ thống hoặc đối tượng áp dụng')
+    .max(240),
+  thongTinQuanLy: z
+    .string()
+    .trim()
+    .min(1, 'Vui lòng nhập thông tin quản lý')
+    .max(400),
+  chiTietPhu: z.string().trim().max(400).nullable().optional(),
+  daKichHoat: z.boolean().optional().default(true),
+  ngayBatDau: ngayIsoTuyChonSchema,
+  ngayHetHan: ngayIsoTuyChonSchema,
+  hopDongId: uuidTuyChonSchema('Hợp đồng không hợp lệ'),
+  nguoiPhuTrach: z.string().trim().max(160).optional().default(''),
+  emailThongBao: danhSachEmailSchema.optional().default([]),
+  giaTriTruong: giaTriTruongSchema.optional().default({}),
+  ghiChu: z.string().trim().max(2000).nullable().optional(),
+});
+
+function kiemTraNgayDichVuHeThong(
+  data: { ngayBatDau?: string | null; ngayHetHan?: string | null },
+  ctx: z.RefinementCtx,
+): void {
+  if (data.ngayBatDau && data.ngayHetHan && data.ngayHetHan < data.ngayBatDau) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['ngayHetHan'],
+      message: 'Ngày hết hạn phải sau hoặc bằng ngày bắt đầu',
+    });
+  }
+}
+
+export const taoDichVuHeThongSchema = dichVuHeThongBaseSchema.superRefine(
+  kiemTraNgayDichVuHeThong,
+);
+export type TaoDichVuHeThongInput = z.infer<typeof taoDichVuHeThongSchema>;
+
+export const capNhatDichVuHeThongSchema = dichVuHeThongBaseSchema
+  .partial()
+  .extend({
+    lyDoGiaHan: z.string().trim().max(500).nullable().optional(),
+  })
+  .superRefine(kiemTraNgayDichVuHeThong);
+export type CapNhatDichVuHeThongInput = z.infer<typeof capNhatDichVuHeThongSchema>;
+
+// --- 5. Cau hinh nhac han, SMTP Gmail that & Gui nhac ---
+
+export const mocCanhBaoHanSchema = z.object({
+  id: z.string().trim().min(1, 'Thiếu mã mốc cảnh báo').max(64),
+  soNgayToiDa: z
+    .number()
+    .int('Số ngày cảnh báo phải là số nguyên')
+    .min(0, 'Số ngày tối đa không được âm')
+    .max(3650, 'Số ngày tối đa không vượt quá 3650'),
+  nhan: z.string().trim().min(1, 'Tên mức cảnh báo không được để trống').max(120),
+  tone: z.enum(toneCanhBaoHanValues),
+  guiGmail: z.boolean(),
+  canhBaoHeThong: z.boolean().optional().default(false),
+});
+
+export const capNhatCauHinhNhacHanSchema = z
+  .object({
+    batNhacGmailTuDong: z.boolean(),
+    emailNhanMacDinh: danhSachEmailSchema.default([]),
+    gioGuiHangNgay: gioGuiHhmmSchema,
+    mocCanhBao: z
+      .array(mocCanhBaoHanSchema)
+      .min(1, 'Phải có ít nhất 1 mốc cảnh báo thời hạn')
+      .max(12, 'Tối đa 12 mốc cảnh báo thời hạn'),
+    smtpHost: smtpHostSchema.optional(),
+    smtpPort: z.number().int().min(1).max(65535).optional(),
+    smtpSecure: z.boolean().optional(),
+    smtpUser: z
+      .union([z.literal(''), emailChuanSchema])
+      .optional(),
+    fromName: z.string().trim().max(120).optional(),
+    appPassword: z.string().trim().max(256).optional(),
+  })
+  .superRefine((data, ctx) => {
+    const seenDays = new Set<number>();
+    data.mocCanhBao.forEach((moc, idx) => {
+      if (seenDays.has(moc.soNgayToiDa)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['mocCanhBao', idx, 'soNgayToiDa'],
+          message: `Mốc cảnh báo ${moc.soNgayToiDa} ngày bị trùng lặp`,
+        });
+      }
+      seenDays.add(moc.soNgayToiDa);
+    });
+  });
+export type CapNhatCauHinhNhacHanInput = z.infer<typeof capNhatCauHinhNhacHanSchema>;
+
+export const capNhatSmtpSchema = z.object({
+  smtpHost: smtpHostSchema.default('smtp.gmail.com'),
+  smtpPort: z.number().int().min(1, 'Cổng SMTP không hợp lệ').max(65535, 'Cổng SMTP không hợp lệ').default(465),
+  smtpSecure: z.boolean().default(true),
+  smtpUser: emailChuanSchema,
+  fromName: z.string().trim().max(120).optional().default('Phòng CNTT Bệnh viện'),
+  appPassword: z.string().trim().max(256).optional().default(''),
+});
+export type CapNhatSmtpInput = z.infer<typeof capNhatSmtpSchema>;
+
+export const kiemTraSmtpSchema = z.object({
+  emailNhanThu: emailChuanSchema,
+  smtpHost: smtpHostSchema.optional(),
+  smtpPort: z.number().int().min(1).max(65535).optional(),
+  smtpSecure: z.boolean().optional(),
+  smtpUser: z
+    .union([z.literal(''), emailChuanSchema])
+    .optional(),
+  fromName: z.string().trim().max(120).optional(),
+  appPassword: z.string().trim().max(256).optional(),
+});
+export type KiemTraSmtpInput = z.infer<typeof kiemTraSmtpSchema>;
+
+export const mucGuiNhacGmailSchema = z
+  .object({
+    nguon: z.enum(nguonNhacHanGmailValues),
+    dichVuNhanVienId: z.string().uuid('Mã dịch vụ nhân viên không hợp lệ').optional(),
+    dichVuHeThongId: z.string().uuid('Mã dịch vụ hệ thống không hợp lệ').optional(),
+    emailNhanTuyChon: danhSachEmailSchema.optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.nguon === NGUON_NHAC_HAN_GMAIL.NHAN_VIEN && !data.dichVuNhanVienId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['dichVuNhanVienId'],
+        message: 'Thiếu mã dịch vụ nhân viên cần gửi nhắc',
+      });
+    }
+    if (data.nguon === NGUON_NHAC_HAN_GMAIL.HE_THONG && !data.dichVuHeThongId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['dichVuHeThongId'],
+        message: 'Thiếu mã dịch vụ hệ thống cần gửi nhắc',
+      });
+    }
+  });
+
+export const guiNhacGmailSchema = z.object({
+  danhSach: z
+    .array(mucGuiNhacGmailSchema)
+    .min(1, 'Cần chọn ít nhất 1 dịch vụ để gửi nhắc Gmail')
+    .max(100, 'Chỉ hỗ trợ gửi tối đa 100 thư nhắc mỗi lượt'),
+});
+export type GuiNhacGmailInput = z.infer<typeof guiNhacGmailSchema>;

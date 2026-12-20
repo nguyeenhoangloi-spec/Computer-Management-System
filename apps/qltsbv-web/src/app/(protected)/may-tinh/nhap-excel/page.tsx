@@ -28,6 +28,7 @@ import { goiApi, taiXuongFile } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
 import { coOverlayDangMo, dangNhapLieu, laPhimTatBiChan } from '@/lib/keyboard-shortcuts';
 import { quayLaiHoacMacDinh } from '@/lib/lich-su-dieu-huong';
+import { TEN_TRANG } from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 
 function NhapExcelMayTinhNoiDung() {
@@ -42,9 +43,9 @@ function NhapExcelMayTinhNoiDung() {
   const [ghiDeTrungLap, setGhiDeTrungLap] = useState(false);
   const [ketQuaKiemTra, setKetQuaKiemTra] = useState<KetQuaKiemTraNhapExcel | null>(null);
   const [trangXemTruoc, setTrangXemTruoc] = useState(1);
+  const [kichThuocTrangXemTruoc, setKichThuocTrangXemTruoc] = useState(50);
   const [ketQuaNhap, setKetQuaNhap] = useState<KetQuaThucHienNhapExcel | null>(null);
   const [moXacNhanNhap, setMoXacNhanNhap] = useState(false);
-  const KICH_THUOC_TRANG_XEM_TRUOC = 50;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -65,7 +66,7 @@ function NhapExcelMayTinhNoiDung() {
     try {
       await taiXuongFile('/may-tinh/nhap-excel/mau', 'mau-nhap-may-tinh-qltsbv.xlsx');
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể tải tệp mẫu');
+      toast.error(err instanceof Error ? err.message : 'Không thể tải tệp mẫu. Vui lòng thử lại.');
     } finally {
       dangTaiMauRef.current = false;
       setDangTaiMau(false);
@@ -86,9 +87,13 @@ function NhapExcelMayTinhNoiDung() {
       setKetQuaNhap(null);
       setTrangXemTruoc(1);
       setKetQuaKiemTra(res);
-      toast.success(`Đã phân tích ${dinhDangSo(res.tongDong)} dòng dữ liệu.`);
+      toast.success(`Đã kiểm tra ${dinhDangSo(res.tongDong)} dòng dữ liệu.`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Lỗi phân tích tệp Excel');
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : 'Không thể đọc tệp dữ liệu. Vui lòng kiểm tra định dạng .xlsx hoặc .csv.',
+      );
     } finally {
       dangKiemTraRef.current = false;
       setDangKiemTra(false);
@@ -112,7 +117,7 @@ function NhapExcelMayTinhNoiDung() {
         `Đã nhập mới ${dinhDangSo(res.daTaoMoi)} và cập nhật ${dinhDangSo(res.daCapNhatGhiDe)} máy tính.`,
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Nhập dữ liệu thất bại');
+      toast.error(err instanceof Error ? err.message : 'Không thể nhập dữ liệu. Vui lòng thử lại.');
     } finally {
       dangNhapRef.current = false;
       setDangNhap(false);
@@ -126,7 +131,7 @@ function NhapExcelMayTinhNoiDung() {
     if (dongLoi.length === 0) return;
     const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
     const lines = [
-      ['Dòng tệp', 'Mã tài sản', 'Mã máy tính', 'Tên máy', 'Hostname', 'Mã khoa phòng', 'IP', 'MAC', 'Chi tiết lỗi cần sửa']
+      ['Dòng tệp', 'Mã tài sản', 'Mã máy tính', 'Tên máy tính', 'Tên mạng (Hostname)', 'Mã khoa phòng', 'Địa chỉ IP', 'Địa chỉ MAC', 'Chi tiết lỗi cần sửa']
         .map(esc)
         .join(','),
       ...dongLoi.map((r) =>
@@ -156,15 +161,31 @@ function NhapExcelMayTinhNoiDung() {
     URL.revokeObjectURL(url);
   }
 
+  const soDongThemMoi = ketQuaKiemTra
+    ? Math.max(0, ketQuaKiemTra.soDongHopLe - ketQuaKiemTra.soDongTrungDb)
+    : 0;
+  const soDongThucNhap = ketQuaKiemTra
+    ? ghiDeTrungLap
+      ? ketQuaKiemTra.soDongHopLe
+      : soDongThemMoi
+    : 0;
+
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <div className="space-y-3">
         <div>
-          <BackLink quayLaiThongMinh href="/may-tinh" nhan="Danh sách máy tính" />
+          <BackLink quayLaiThongMinh href="/may-tinh" nhan={TEN_TRANG.MAY_TINH} />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-semibold text-[var(--text-primary)]">Nhập dữ liệu máy tính</h1>
+          <div className="space-y-0.5">
+            <h1 className="text-2xl font-medium leading-snug tracking-tight text-[var(--text-primary)]">
+              {TEN_TRANG.MAY_TINH_NHAP_EXCEL}
+            </h1>
+            <p className="text-xs text-[var(--text-primary)] opacity-75">
+              Bước 1: Tải tệp mẫu → Bước 2: Chọn tệp để kiểm tra lỗi → Bước 3: Xác nhận nhập vào hệ thống.
+            </p>
+          </div>
 
           <Button
             type="button"
@@ -173,7 +194,7 @@ function NhapExcelMayTinhNoiDung() {
             onClick={() => void xuLyTaiMau()}
           >
             <Download className="h-4 w-4" aria-hidden="true" />
-            File mẫu (.xlsx)
+            Tải tệp mẫu (.xlsx)
           </Button>
         </div>
       </div>
@@ -195,7 +216,7 @@ function NhapExcelMayTinhNoiDung() {
             >
               {file
                 ? `${file.name} (${dinhDangSo(Math.max(1, Math.round(file.size / 1024)))} KB)`
-                : 'Chọn tệp .xlsx hoặc .csv (≤ 10MB, tối đa 2.000 dòng)'}
+                : 'Chọn tệp .xlsx hoặc .csv (≤ 10 MB, tối đa 2.000 dòng)'}
             </span>
             <input
               type="file"
@@ -211,23 +232,24 @@ function NhapExcelMayTinhNoiDung() {
           </label>
           <Button
             type="button"
+            variant={ketQuaKiemTra ? 'outline' : 'primary'}
             disabled={!file}
             dangTai={dangKiemTra}
             onClick={() => void xuLyKiemTra()}
           >
-            <Upload className="h-4 w-4" /> Phân tích & Xem trước
+            <Upload className="h-4 w-4" /> {ketQuaKiemTra ? 'Kiểm tra lại' : 'Kiểm tra & xem trước'}
           </Button>
         </div>
 
         {ketQuaKiemTra ? (() => {
           const tongTrangXemTruoc = Math.max(
             1,
-            Math.ceil(ketQuaKiemTra.danhSachXemTruoc.length / KICH_THUOC_TRANG_XEM_TRUOC),
+            Math.ceil(ketQuaKiemTra.danhSachXemTruoc.length / kichThuocTrangXemTruoc),
           );
           const trangHienTaiXemTruoc = Math.min(trangXemTruoc, tongTrangXemTruoc);
           const danhSachXemTruocTrang = ketQuaKiemTra.danhSachXemTruoc.slice(
-            (trangHienTaiXemTruoc - 1) * KICH_THUOC_TRANG_XEM_TRUOC,
-            trangHienTaiXemTruoc * KICH_THUOC_TRANG_XEM_TRUOC,
+            (trangHienTaiXemTruoc - 1) * kichThuocTrangXemTruoc,
+            trangHienTaiXemTruoc * kichThuocTrangXemTruoc,
           );
           return (
           <div className="relative z-10 space-y-4 pt-2">
@@ -237,9 +259,9 @@ function NhapExcelMayTinhNoiDung() {
                 <p className="font-mono text-lg font-bold tabular-nums [overflow-wrap:anywhere]">{dinhDangSo(ketQuaKiemTra.tongDong)}</p>
               </div>
               <div className="min-w-0 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
-                <p className="text-[var(--text-primary)]">Hợp lệ</p>
+                <p className="text-[var(--text-primary)]">Hợp lệ (thêm mới)</p>
                 <p className="font-mono text-lg font-bold tabular-nums text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                  {dinhDangSo(ketQuaKiemTra.soDongHopLe)}
+                  {dinhDangSo(soDongThemMoi)}
                 </p>
               </div>
               <div className="min-w-0 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
@@ -264,11 +286,11 @@ function NhapExcelMayTinhNoiDung() {
                     <tr>
                       <DataTableTh className="w-12 whitespace-nowrap">Dòng</DataTableTh>
                       <DataTableTh className="whitespace-nowrap">Mã tài sản</DataTableTh>
-                      <DataTableTh className="whitespace-nowrap">Mã máy</DataTableTh>
-                      <DataTableTh className="min-w-[140px]">Tên máy</DataTableTh>
-                      <DataTableTh className="whitespace-nowrap">Khoa</DataTableTh>
-                      <DataTableTh className="whitespace-nowrap">IP</DataTableTh>
-                      <DataTableTh className="min-w-[220px]">Trạng thái kiểm tra</DataTableTh>
+                      <DataTableTh className="whitespace-nowrap">Mã máy tính</DataTableTh>
+                      <DataTableTh className="min-w-[140px]">Tên máy tính</DataTableTh>
+                      <DataTableTh className="whitespace-nowrap">Mã khoa phòng</DataTableTh>
+                      <DataTableTh className="whitespace-nowrap">Địa chỉ IP</DataTableTh>
+                      <DataTableTh className="min-w-[220px]">Kết quả kiểm tra</DataTableTh>
                     </tr>
                   </DataTableHead>
                   <DataTableBody>
@@ -342,15 +364,15 @@ function NhapExcelMayTinhNoiDung() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="min-w-0 font-mono font-semibold text-[var(--text-primary)] tabular-nums [overflow-wrap:anywhere]">
-                      Dòng #{dinhDangSo(row.soDong)} · {row.maTaiSan || '—'}
+                      Dòng {dinhDangSo(row.soDong)} · {row.maTaiSan || '—'}
                     </span>
                     <span className="min-w-0 font-mono text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                      {row.khoaPhongMa || '—'}
+                      Khoa: {row.khoaPhongMa || '—'}
                     </span>
                   </div>
                   <p className="font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                     {row.tenMay || '—'}
-                    {row.maMayTinh ? ` (${row.maMayTinh})` : ''}
+                    {row.maMayTinh ? ` · ${row.maMayTinh}` : ''}
                     {row.ip ? ` · ${row.ip}` : ''}
                   </p>
                   {!row.hopLe ? (
@@ -375,23 +397,33 @@ function NhapExcelMayTinhNoiDung() {
               ))}
             </div>
 
-            {tongTrangXemTruoc > 1 ? (
+            {ketQuaKiemTra.danhSachXemTruoc.length > 0 ? (
               <DataTablePagination
                 trang={trangHienTaiXemTruoc}
                 tongTrang={tongTrangXemTruoc}
                 onChuyenTrang={setTrangXemTruoc}
+                kichThuocTrang={kichThuocTrangXemTruoc}
+                onDoiKichThuocTrang={(size) => {
+                  setKichThuocTrangXemTruoc(size);
+                  setTrangXemTruoc(1);
+                }}
                 flush
               />
             ) : null}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <label className="flex min-h-11 items-center gap-2 text-xs cursor-pointer">
-                <Checkbox
-                  checked={ghiDeTrungLap}
-                  onCheckedChange={(v) => setGhiDeTrungLap(Boolean(v))}
-                />
-                <span>Xác nhận ghi đè bản ghi trùng mã tài sản</span>
-              </label>
+              <div className="space-y-0.5">
+                <label className="flex min-h-11 items-center gap-2 text-xs cursor-pointer">
+                  <Checkbox
+                    checked={ghiDeTrungLap}
+                    onCheckedChange={(v) => setGhiDeTrungLap(Boolean(v))}
+                  />
+                  <span>Ghi đè thông tin các máy tính trùng mã tài sản đã có</span>
+                </label>
+                <p className="pl-6 text-xs text-[var(--text-primary)] opacity-70">
+                  Nếu không chọn, các dòng trùng mã hiện có sẽ được bỏ qua.
+                </p>
+              </div>
               <div className="flex flex-wrap items-center gap-2">
                 {ketQuaKiemTra.soDongLoi > 0 ? (
                   <Button
@@ -400,17 +432,17 @@ function NhapExcelMayTinhNoiDung() {
                     onClick={taiBaoCaoDongLoi}
                   >
                     <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    Tải dòng lỗi (.csv)
+                    Tải danh sách dòng lỗi (.csv)
                   </Button>
                 ) : null}
                 <Button
                   type="button"
-                  disabled={ketQuaKiemTra.soDongHopLe === 0}
+                  disabled={soDongThucNhap === 0}
                   dangTai={dangNhap}
                   className="max-w-full whitespace-normal text-center"
                   onClick={() => setMoXacNhanNhap(true)}
                 >
-                  Xác nhận Import ({dinhDangSo(ketQuaKiemTra.soDongHopLe)} dòng hợp lệ)
+                  Xác nhận nhập ({dinhDangSo(soDongThucNhap)} dòng)
                 </Button>
               </div>
             </div>
@@ -419,19 +451,25 @@ function NhapExcelMayTinhNoiDung() {
         })() : null}
 
         {ketQuaNhap ? (
-          <div className="relative z-10 rounded-[var(--radius-6)] bg-[var(--success-soft)] p-4 text-xs space-y-2">
-            <p className="font-semibold text-[var(--text-primary)]">Kết quả Import dữ liệu:</p>
+          <div
+            className={cn(
+              'relative z-10 rounded-[var(--radius-6)] p-4 text-xs space-y-2',
+              ketQuaNhap.thatBai > 0 ? 'bg-[var(--warning-soft)]' : 'bg-[var(--success-soft)]',
+            )}
+          >
+            <p className="font-semibold text-[var(--text-primary)]">Kết quả nhập dữ liệu</p>
             <p className="tabular-nums">
-              Tạo mới: <strong>{dinhDangSo(ketQuaNhap.daTaoMoi)}</strong> | Cập nhật ghi đè:{' '}
-              <strong>{dinhDangSo(ketQuaNhap.daCapNhatGhiDe)}</strong> | Bỏ qua trùng:{' '}
-              <strong>{dinhDangSo(ketQuaNhap.boQua)}</strong> | Thất bại:{' '}
+              Tạo mới: <strong>{dinhDangSo(ketQuaNhap.daTaoMoi)}</strong> · Cập nhật:{' '}
+              <strong>{dinhDangSo(ketQuaNhap.daCapNhatGhiDe)}</strong> · Bỏ qua:{' '}
+              <strong>{dinhDangSo(ketQuaNhap.boQua)}</strong> · Thất bại:{' '}
               <strong>{dinhDangSo(ketQuaNhap.thatBai)}</strong>
             </p>
             {ketQuaNhap.chiTietLoi.length > 0 ? (
               <div className="mac-scroll-clean max-h-32 overflow-y-auto rounded-[var(--radius-6)] bg-[var(--error-soft)] p-2.5 text-[var(--error)] space-y-1">
                 {ketQuaNhap.chiTietLoi.map((item) => (
                   <p key={`${item.soDong}-${item.maTaiSan}`} className="tabular-nums [overflow-wrap:anywhere]">
-                    Dòng {dinhDangSo(item.soDong)} ({item.maTaiSan || '—'}): {item.lyDo}
+                    Dòng {dinhDangSo(item.soDong)}
+                    {item.maTaiSan ? ` · ${item.maTaiSan}` : ''}: {item.lyDo}
                   </p>
                 ))}
               </div>
@@ -443,13 +481,13 @@ function NhapExcelMayTinhNoiDung() {
       <ConfirmDestructiveDialog
         open={moXacNhanNhap}
         onOpenChange={setMoXacNhanNhap}
-        tieuDe={`Nhập ${dinhDangSo(ketQuaKiemTra?.soDongHopLe ?? 0)} dòng từ tệp "${file?.name ?? ''}"?`}
+        tieuDe={`Nhập ${dinhDangSo(soDongThucNhap)} dòng từ tệp "${file?.name ?? ''}"?`}
         moTa={
           ghiDeTrungLap
-            ? `Chế độ ghi đè đang bật (${dinhDangSo(ketQuaKiemTra?.soDongTrungDb ?? 0)} dòng trùng mã trong CSDL sẽ bị ghi đè dữ liệu hiện tại).`
-            : 'Các dòng hợp lệ mới sẽ được thêm vào danh mục máy tính; các mã đã tồn tại sẽ được bỏ qua.'
+            ? `Thêm mới ${dinhDangSo(soDongThemMoi)} dòng và ghi đè thông tin của ${dinhDangSo(ketQuaKiemTra?.soDongTrungDb ?? 0)} máy tính trùng mã hiện có. Dữ liệu cũ sau khi ghi đè không thể hoàn tác.`
+            : `Thêm mới ${dinhDangSo(soDongThemMoi)} máy tính hợp lệ vào danh mục; các dòng trùng mã hiện có sẽ được bỏ qua.`
         }
-        nhanXacNhan="Tiến hành nhập"
+        nhanXacNhan={ghiDeTrungLap ? 'Ghi đè & nhập dữ liệu' : 'Xác nhận nhập'}
         bienThe={ghiDeTrungLap ? 'destructive' : 'primary'}
         dangXuLy={dangNhap}
         onConfirm={() => void xuLyThucHienNhap()}
@@ -462,7 +500,7 @@ export default function NhapExcelMayTinhPage() {
   return (
     <BaoVeTrang
       quyenYeuCau={MA_QUYEN.TAI_SAN_NHAP_DU_LIEU}
-      tenChucNang="Nhập dữ liệu máy tính từ Excel"
+      tenChucNang="Nhập dữ liệu máy tính từ Excel / CSV"
     >
       <NhapExcelMayTinhNoiDung />
     </BaoVeTrang>

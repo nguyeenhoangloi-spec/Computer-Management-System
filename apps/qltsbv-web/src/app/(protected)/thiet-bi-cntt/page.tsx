@@ -3,7 +3,6 @@
 import {
   MA_QUYEN,
   NHAN_NHOM_THIET_BI_CNTT,
-  NHAN_TAN_SUAT_SU_DUNG,
   NHOM_THIET_BI_CNTT,
   TAN_SUAT_SU_DUNG,
   type DanhSachThietBiCnttResponse,
@@ -80,6 +79,11 @@ import {
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { ApiClientError, goiApi, taiXuongFile } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
+import {
+  NHAN_TAN_SUAT_SU_DUNG_HIEN_THI,
+  TEN_TRANG,
+  layNhanTanSuatSuDung,
+} from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 
 const THIET_BI_CNTT_QUERY_KEY = ['thiet-bi-cntt'] as const;
@@ -88,7 +92,7 @@ const TAN_SUAT_FILTER_OPTIONS = [
   { value: '', label: 'Tất cả tần suất' },
   ...Object.values(TAN_SUAT_SU_DUNG).map((val) => ({
     value: val,
-    label: NHAN_TAN_SUAT_SU_DUNG[val],
+    label: NHAN_TAN_SUAT_SU_DUNG_HIEN_THI[val],
   })),
   { value: 'CHUA_CAP_NHAT', label: 'Chưa cập nhật' },
 ];
@@ -113,11 +117,11 @@ function coChenhLech(item: ThietBiPhongCnttItem): boolean {
 
 function tomTatThongSo(item: ThietBiPhongCnttItem): string[] {
   const parts: string[] = [];
-  if (item.model) parts.push(item.model);
   if (item.hangSanXuat) parts.push(item.hangSanXuat);
+  if (item.model) parts.push(item.model);
   if (item.xuatXu) parts.push(item.xuatXu);
   if (item.namSanXuat) parts.push(String(item.namSanXuat));
-  if (item.serialNumber) parts.push(`S/N: ${item.serialNumber}`);
+  if (item.serialNumber) parts.push(`Số sê-ri: ${item.serialNumber}`);
   return parts;
 }
 
@@ -127,19 +131,19 @@ function nhanVaMauTanSuat(tanSuat: TanSuatSuDung | null): {
 } {
   if (tanSuat === TAN_SUAT_SU_DUNG.THUONG_XUYEN) {
     return {
-      label: NHAN_TAN_SUAT_SU_DUNG.THUONG_XUYEN,
+      label: NHAN_TAN_SUAT_SU_DUNG_HIEN_THI.THUONG_XUYEN,
       className: 'bg-[var(--success-soft)] text-[var(--success)]',
     };
   }
   if (tanSuat === TAN_SUAT_SU_DUNG.IT_SU_DUNG) {
     return {
-      label: NHAN_TAN_SUAT_SU_DUNG.IT_SU_DUNG,
+      label: NHAN_TAN_SUAT_SU_DUNG_HIEN_THI.IT_SU_DUNG,
       className: 'bg-[var(--info-soft)] text-[var(--info)]',
     };
   }
   if (tanSuat === TAN_SUAT_SU_DUNG.KHONG_SU_DUNG) {
     return {
-      label: NHAN_TAN_SUAT_SU_DUNG.KHONG_SU_DUNG,
+      label: NHAN_TAN_SUAT_SU_DUNG_HIEN_THI.KHONG_SU_DUNG,
       className: 'bg-[var(--bg-subtle)] text-[var(--text-primary)]',
     };
   }
@@ -164,8 +168,8 @@ function TrangThietBiCnttNoiDung() {
   const [tinhTrang, setTinhTrang] = useState('');
   const [moLocMobile, setMoLocMobile] = useState(false);
   const [trang, setTrang] = useState(1);
+  const [kichThuocTrang, setKichThuocTrang] = useState(25);
   const [dangChuanBiIn, setDangChuanBiIn] = useState(false);
-  const KICH_THUOC_TRANG = 25;
 
   // Dialog states
   const [moFormDialog, setMoFormDialog] = useState(false);
@@ -182,6 +186,7 @@ function TrangThietBiCnttNoiDung() {
 
   // Import dialog
   const [moDialogNhap, setMoDialogNhap] = useState(false);
+  const [moXacNhanGhiDeNhap, setMoXacNhanGhiDeNhap] = useState(false);
   const [tepNhap, setTepNhap] = useState<File | null>(null);
   const [ghiDeTrungTen, setGhiDeTrungTen] = useState(false);
   const [ketQuaNhap, setKetQuaNhap] = useState<KetQuaNhapThietBiCntt | null>(null);
@@ -245,7 +250,7 @@ function TrangThietBiCnttNoiDung() {
       setItemDangSua(null);
       void queryClient.invalidateQueries({ queryKey: THIET_BI_CNTT_QUERY_KEY });
       toast.success(
-        itemDangSua ? 'Đã cập nhật thiết bị Phòng CNTT.' : 'Đã thêm thiết bị mới vào danh mục CNTT.',
+        itemDangSua ? 'Đã cập nhật thiết bị CNTT.' : 'Đã thêm thiết bị CNTT mới.',
       );
     },
     onError: (err) => {
@@ -267,7 +272,7 @@ function TrangThietBiCnttNoiDung() {
       const tenDaXoa = itemCanXoa?.tenThietBi.split('\n')[0] ?? 'thiết bị';
       setItemCanXoa(null);
       void queryClient.invalidateQueries({ queryKey: THIET_BI_CNTT_QUERY_KEY });
-      toast.success(`Đã xóa "${tenDaXoa}" khỏi danh mục Phòng CNTT.`);
+      toast.success(`Đã xóa "${tenDaXoa}" khỏi danh mục thiết bị CNTT.`);
     },
     onError: (err) => {
       toast.error(
@@ -317,11 +322,11 @@ function TrangThietBiCnttNoiDung() {
   const soBoLocDangBat = soBoLocThanhCongCu + (tinhTrang ? 1 : 0);
   const dangCoBoLoc = Boolean(timKiemInput || soBoLocDangBat > 0);
   const danhSach = data?.danhSach ?? [];
-  const tongTrang = Math.max(1, Math.ceil(danhSach.length / KICH_THUOC_TRANG));
+  const tongTrang = Math.max(1, Math.ceil(danhSach.length / kichThuocTrang));
   const trangHienTai = Math.min(trang, tongTrang);
   const danhSachHienThi = danhSach.slice(
-    (trangHienTai - 1) * KICH_THUOC_TRANG,
-    trangHienTai * KICH_THUOC_TRANG,
+    (trangHienTai - 1) * kichThuocTrang,
+    trangHienTai * kichThuocTrang,
   );
   const hienThiMauIn = dangChuanBiIn;
   const thongKe = data?.thongKe;
@@ -374,7 +379,7 @@ function TrangThietBiCnttNoiDung() {
         ? 'Hoạt động tốt'
         : tinhTrang === 'hong'
           ? 'Có hư hỏng'
-          : 'Lệch SL / chưa KK';
+          : 'Lệch số lượng / Chưa kiểm kê';
     chipBoLoc.push({
       id: 'tinh-trang',
       nhan: 'Tình trạng',
@@ -410,12 +415,12 @@ function TrangThietBiCnttNoiDung() {
                 <tr>
                   <DataTableTh className="w-12 text-center">STT</DataTableTh>
                   <DataTableTh className="min-w-[184px]">Tên thiết bị</DataTableTh>
-                  <DataTableTh className="min-w-[132px]">Model / Hãng</DataTableTh>
-                  <DataTableTh className="w-[78px] px-2.5 text-center">Bàn giao</DataTableTh>
-                  <DataTableTh className="w-[78px] px-2.5 text-center">Thực tế</DataTableTh>
-                  <DataTableTh className="w-[68px] px-2.5 text-center">Hỏng</DataTableTh>
-                  <DataTableTh className="w-[126px] px-3">Tần suất</DataTableTh>
-                  <DataTableTh className="min-w-[152px] max-w-[196px] px-3">Phụ trách</DataTableTh>
+                  <DataTableTh className="min-w-[148px]">Thông số & hãng sản xuất</DataTableTh>
+                  <DataTableTh className="w-[86px] px-2.5 text-center">SL bàn giao</DataTableTh>
+                  <DataTableTh className="w-[86px] px-2.5 text-center">SL thực tế</DataTableTh>
+                  <DataTableTh className="w-[74px] px-2.5 text-center">SL hỏng</DataTableTh>
+                  <DataTableTh className="w-[152px] px-3">Tần suất sử dụng</DataTableTh>
+                  <DataTableTh className="min-w-[152px] max-w-[196px] px-3">Người phụ trách</DataTableTh>
                   <DataTableTh className="min-w-[132px]">Ghi chú</DataTableTh>
                   {coQuyenQuanLy ? (
                     <DataTableTh className="md:sticky md:right-0 md:z-20 w-[88px] md:bg-[var(--bg-table-head)] text-right">
@@ -447,8 +452,8 @@ function TrangThietBiCnttNoiDung() {
                       </DataTableTd>
                       <DataTableTd className="max-w-[220px] text-xs leading-relaxed text-[var(--text-primary)] [overflow-wrap:anywhere]">
                         {specs.length > 0 ? (
-                          <span className="line-clamp-3" title={specs.join(' | ')}>
-                            {specs.join(' | ')}
+                          <span className="line-clamp-3" title={specs.join(' · ')}>
+                            {specs.join(' · ')}
                           </span>
                         ) : (
                           <span className="text-[var(--text-primary)]">—</span>
@@ -460,7 +465,7 @@ function TrangThietBiCnttNoiDung() {
                       <DataTableTd className="px-2.5 text-center tabular-nums whitespace-nowrap">
                         {item.soLuongThucTe === null ? (
                           <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--warning)] whitespace-nowrap">
-                            Chưa KK
+                            Chưa kiểm kê
                           </span>
                         ) : lech ? (
                           <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--warning)] tabular-nums whitespace-nowrap">
@@ -510,11 +515,11 @@ function TrangThietBiCnttNoiDung() {
                         )}
                       </DataTableTd>
                       {coQuyenQuanLy ? (
-                        <DataTableTd className="md:sticky md:right-0 md:z-[1] md:bg-[var(--bg-row)] group-even:md:bg-[var(--bg-row-alt)] text-right transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:md:group-hover:bg-[var(--bg-row-hover)]">
+                        <DataTableTd className="mac-table-sticky-cell md:sticky md:right-0 md:z-[1] text-right">
                           <div className="inline-flex items-center justify-end gap-1">
                             <TableActionIconButton
                               onClick={() => moChinhSua(item)}
-                              nhan={`Sửa ${tenNgan}`}
+                              nhan={`Chỉnh sửa ${tenNgan}`}
                               tooltip="Chỉnh sửa"
                               tone="neutral"
                               icon={<Edit className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -535,13 +540,16 @@ function TrangThietBiCnttNoiDung() {
               </DataTableBody>
             </DataTable>
           </DataTableScroll>
-          {tongTrang > 1 ? (
-            <DataTablePagination
-              trang={trangHienTai}
-              tongTrang={tongTrang}
-              onChuyenTrang={setTrang}
-            />
-          ) : null}
+          <DataTablePagination
+            trang={trangHienTai}
+            tongTrang={tongTrang}
+            onChuyenTrang={setTrang}
+            kichThuocTrang={kichThuocTrang}
+            onDoiKichThuocTrang={(size) => {
+              setKichThuocTrang(size);
+              setTrang(1);
+            }}
+          />
         </DataTableCard>
 
         {/* Thẻ gọn trên Mobile (< 768px) — ưu tiên tên, số lượng thực tế/bàn giao, cảnh báo hỏng & thao tác */}
@@ -580,7 +588,7 @@ function TrangThietBiCnttNoiDung() {
                       ) : null}
                       {lech ? (
                         <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--warning)]">
-                          {item.soLuongThucTe === null ? 'Chưa KK' : 'Lệch SL'}
+                          {item.soLuongThucTe === null ? 'Chưa kiểm kê' : 'Lệch số lượng'}
                         </span>
                       ) : null}
                     </div>
@@ -590,11 +598,12 @@ function TrangThietBiCnttNoiDung() {
                 <div className="flex items-center justify-between gap-2 pt-0.5">
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs tabular-nums text-[var(--text-primary)]">
                     <span className="whitespace-nowrap font-medium">
-                      SL:{' '}
+                      Thực tế:{' '}
                       <strong className={cn('font-semibold', lech && 'text-[var(--warning)]')}>
                         {item.soLuongThucTe === null ? '—' : dinhDangSo(item.soLuongThucTe)}
                       </strong>
-                      /{dinhDangSo(item.soLuongBanGiao)}
+                      {' / Bàn giao: '}
+                      {dinhDangSo(item.soLuongBanGiao)}
                     </span>
                     {item.nguoiPhuTrach ? (
                       <span
@@ -611,7 +620,7 @@ function TrangThietBiCnttNoiDung() {
                       <button
                         type="button"
                         onClick={() => moChinhSua(item)}
-                        aria-label={`Sửa ${tenNgan}`}
+                        aria-label={`Chỉnh sửa ${tenNgan}`}
                         className="mac-nav-icon inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer"
                       >
                         <Edit className="h-4 w-4" aria-hidden="true" />
@@ -630,18 +639,21 @@ function TrangThietBiCnttNoiDung() {
               </article>
             );
           })}
-          {tongTrang > 1 ? (
-            <DataTablePagination
-              trang={trangHienTai}
-              tongTrang={tongTrang}
-              onChuyenTrang={setTrang}
-              flush
-            />
-          ) : null}
+          <DataTablePagination
+            trang={trangHienTai}
+            tongTrang={tongTrang}
+            onChuyenTrang={setTrang}
+            kichThuocTrang={kichThuocTrang}
+            onDoiKichThuocTrang={(size) => {
+              setKichThuocTrang(size);
+              setTrang(1);
+            }}
+            flush
+          />
         </div>
       </>
     ),
-    [coQuyenQuanLy, danhSachHienThi, moChinhSua, tongTrang, trangHienTai],
+    [coQuyenQuanLy, danhSachHienThi, kichThuocTrang, moChinhSua, tongTrang, trangHienTai],
   );
 
   async function xuLyTaiMauNhapCntt() {
@@ -655,7 +667,9 @@ function TrangThietBiCnttNoiDung() {
       toast.success(`Đã tải xuống ${tenFile}.`);
     } catch (err) {
       toast.error(
-        err instanceof ApiClientError ? err.message : 'Không thể tải tệp mẫu Thiết bị CNTT.',
+        err instanceof ApiClientError
+          ? err.message
+          : 'Không thể tải tệp mẫu thiết bị CNTT. Vui lòng thử lại.',
       );
     } finally {
       setDangTaiMauNhap(false);
@@ -673,7 +687,9 @@ function TrangThietBiCnttNoiDung() {
       toast.success(`Đã tải xuống ${tenFile}.`);
     } catch (err) {
       toast.error(
-        err instanceof ApiClientError ? err.message : 'Không thể xuất phiếu báo cáo.',
+        err instanceof ApiClientError
+          ? err.message
+          : 'Không thể xuất phiếu báo cáo. Vui lòng thử lại.',
       );
     } finally {
       setDangXuat(null);
@@ -692,7 +708,7 @@ function TrangThietBiCnttNoiDung() {
     <div className="vung-in-ngang flex flex-col gap-4 lg:h-[calc(100dvh-84px)] lg:min-h-[540px]">
       {/* Header màn hình — 1 hàng gọn trên mobile, đầy đủ trên desktop */}
       <PageHeader
-        title="Thiết bị CNTT"
+        title={TEN_TRANG.THIET_BI_CNTT}
         className="khong-in"
         actionsClassName="w-auto shrink-0"
         actions={
@@ -722,7 +738,7 @@ function TrangThietBiCnttNoiDung() {
                       }}
                     >
                       <Upload className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                      Nhập Excel
+                      Nhập từ Excel / CSV
                     </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => setMoDialogXuat(true)}>
                       <Download className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
@@ -735,25 +751,25 @@ function TrangThietBiCnttNoiDung() {
                       onSelect={() =>
                         baoCaoThieuQuyen(
                           MA_QUYEN.THIET_BI_CNTT_QUAN_LY,
-                          'Nhập Excel danh mục Thiết bị CNTT',
+                          'Nhập danh mục thiết bị CNTT từ Excel / CSV',
                         )
                       }
                       className="text-[var(--text-primary)]"
                     >
                       <Lock className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                      Nhập Excel (Khóa)
+                      Nhập từ Excel / CSV (chưa có quyền)
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onSelect={() =>
                         baoCaoThieuQuyen(
                           MA_QUYEN.THIET_BI_CNTT_QUAN_LY,
-                          'Xuất phiếu báo cáo Thiết bị CNTT',
+                          'Xuất phiếu báo cáo thiết bị CNTT',
                         )
                       }
                       className="text-[var(--text-primary)]"
                     >
                       <Lock className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                      Xuất báo cáo (Khóa)
+                      Xuất báo cáo (chưa có quyền)
                     </DropdownMenuItem>
                   </>
                 ) : null}
@@ -766,7 +782,7 @@ function TrangThietBiCnttNoiDung() {
 
             <ChucNangTheoQuyen
               quyen={MA_QUYEN.THIET_BI_CNTT_QUAN_LY}
-              tenChucNang="Thêm thiết bị mới vào danh mục Phòng CNTT"
+              tenChucNang="Thêm thiết bị CNTT mới"
               nhanKhiKhoa="Thêm thiết bị"
               classNameNutKhoa="shrink-0 rounded-full"
             >
@@ -792,13 +808,13 @@ function TrangThietBiCnttNoiDung() {
           <strong className="font-semibold">
             {thongKe ? dinhDangSo(thongKe.tongDanhMuc) : '—'}
           </strong>{' '}
-          danh mục
+          mục thiết bị
         </span>
         <span aria-hidden="true" className="opacity-35">
           ·
         </span>
         <span>
-          SL:{' '}
+          Thực tế:{' '}
           <strong className="font-semibold">
             {thongKe ? dinhDangSo(thongKe.tongSoLuongThucTe) : '—'}
           </strong>
@@ -810,7 +826,7 @@ function TrangThietBiCnttNoiDung() {
               ·
             </span>
             <span className="font-semibold text-[var(--error)]">
-              {dinhDangSo(thongKe!.soMucHong)} hỏng
+              {dinhDangSo(thongKe!.soMucHong)} mục hư hỏng
             </span>
           </>
         ) : null}
@@ -820,7 +836,7 @@ function TrangThietBiCnttNoiDung() {
               ·
             </span>
             <span className="font-semibold text-[var(--warning)]">
-              {dinhDangSo(thongKe!.soMucChenhLech)} lệch SL
+              {dinhDangSo(thongKe!.soMucChenhLech)} mục lệch số lượng
             </span>
           </>
         ) : null}
@@ -835,11 +851,11 @@ function TrangThietBiCnttNoiDung() {
             setTrang(1);
           }}
           aria-pressed={tinhTrang === ''}
-          aria-label="Hiển thị tất cả danh mục thiết bị"
+          aria-label="Hiển thị tất cả mục thiết bị"
           className="apple-store-card flex min-h-[88px] min-w-0 flex-col justify-between overflow-hidden px-4 py-3.5 text-left cursor-pointer"
         >
           <span className="flex min-w-0 items-center justify-between gap-2 text-xs font-medium text-[var(--text-primary)]">
-            <span className="min-w-0 truncate">Danh mục</span>
+            <span className="min-w-0 truncate">Tổng mục thiết bị</span>
             {tinhTrang === '' ? (
               <span
                 aria-hidden="true"
@@ -863,7 +879,9 @@ function TrangThietBiCnttNoiDung() {
           className="apple-store-card flex min-h-[88px] min-w-0 flex-col justify-between overflow-hidden px-4 py-3.5 text-left cursor-pointer"
         >
           <span className="flex min-w-0 items-center justify-between gap-2 text-xs font-medium text-[var(--text-primary)]">
-            <span className="min-w-0 truncate">Thực tế / Bàn giao</span>
+            <span className="min-w-0 truncate" title="Đủ số lượng · Hoạt động tốt (Thực tế / Bàn giao)">
+              Đủ SL · Thực tế / Bàn giao
+            </span>
             {tinhTrang === 'binh_thuong' ? (
               <span
                 aria-hidden="true"
@@ -892,7 +910,7 @@ function TrangThietBiCnttNoiDung() {
           className="apple-store-card flex min-h-[88px] min-w-0 flex-col justify-between overflow-hidden px-4 py-3.5 text-left cursor-pointer"
         >
           <span className="flex min-w-0 items-center justify-between gap-2 text-xs font-medium text-[var(--text-primary)]">
-            <span className="min-w-0 truncate">Hư hỏng</span>
+            <span className="min-w-0 truncate">Mục có hư hỏng</span>
             {tinhTrang === 'hong' ? (
               <span
                 aria-hidden="true"
@@ -913,7 +931,7 @@ function TrangThietBiCnttNoiDung() {
             </p>
             {thongKe && thongKe.tongSoLuongHong !== thongKe.soMucHong ? (
               <span className="min-w-0 truncate text-xs text-[var(--text-primary)] tabular-nums">
-                ({dinhDangSo(thongKe.tongSoLuongHong)} cái)
+                ({dinhDangSo(thongKe.tongSoLuongHong)} thiết bị)
               </span>
             ) : null}
           </div>
@@ -930,7 +948,7 @@ function TrangThietBiCnttNoiDung() {
           className="apple-store-card flex min-h-[88px] min-w-0 flex-col justify-between overflow-hidden px-4 py-3.5 text-left cursor-pointer"
         >
           <span className="flex min-w-0 items-center justify-between gap-2 text-xs font-medium text-[var(--text-primary)]">
-            <span className="min-w-0 truncate">Lệch SL / chưa KK</span>
+            <span className="min-w-0 truncate">Lệch số lượng / Chưa kiểm kê</span>
             {tinhTrang === 'chenh_lech' ? (
               <span
                 aria-hidden="true"
@@ -961,9 +979,9 @@ function TrangThietBiCnttNoiDung() {
               setTimKiemInput('');
               setTimKiem('');
             }}
-            className="min-w-0 flex-1 sm:flex-none sm:w-[280px]"
-            placeholder="Tìm thiết bị, model, hãng..."
-            aria-label="Tìm kiếm thiết bị Phòng CNTT"
+            className="min-w-0 flex-1 sm:flex-none"
+            placeholder="Tìm tên thiết bị, dòng máy, hãng, số sê-ri..."
+            aria-label="Tìm kiếm thiết bị CNTT"
           />
         }
         filter={
@@ -1020,7 +1038,7 @@ function TrangThietBiCnttNoiDung() {
                       { value: '', label: 'Tất cả tình trạng' },
                       { value: 'binh_thuong', label: 'Hoạt động tốt' },
                       { value: 'hong', label: 'Có hư hỏng' },
-                      { value: 'chenh_lech', label: 'Lệch SL / chưa KK' },
+                      { value: 'chenh_lech', label: 'Lệch số lượng / Chưa kiểm kê' },
                     ]}
                     ariaLabel="Lọc theo tình trạng"
                     className="w-full"
@@ -1088,7 +1106,7 @@ function TrangThietBiCnttNoiDung() {
         </>
       ) : isError ? (
         <ErrorState
-          tieuDe="Không tải được danh mục thiết bị CNTT"
+          tieuDe="Không thể tải danh mục thiết bị CNTT"
           thongDiep={
             error instanceof ApiClientError
               ? error.message
@@ -1101,19 +1119,19 @@ function TrangThietBiCnttNoiDung() {
       ) : danhSach.length === 0 ? (
         <EmptyState
           bieuTuong={ItHardware}
-          tieuDe={dangCoBoLoc ? 'Không có thiết bị khớp bộ lọc' : 'Chưa có thiết bị nào'}
+          tieuDe={dangCoBoLoc ? 'Không tìm thấy thiết bị phù hợp' : 'Chưa có thiết bị nào'}
           moTa={
             dangCoBoLoc
-              ? 'Thử thay đổi từ khóa tìm kiếm hoặc đặt lại các điều kiện lọc hiện tại.'
+              ? 'Thử thay đổi từ khóa tìm kiếm hoặc nhấn "Xóa bộ lọc" để xem toàn bộ danh sách.'
               : 'Bắt đầu bằng cách thêm mới thiết bị hoặc nhập từ Phiếu báo cáo tình trạng tài sản (.xlsx / .csv).'
           }
           hanhDong={
             dangCoBoLoc ? (
               <TableClearFilterButton onClick={datLaiBoLoc} />
             ) : coQuyenQuanLy ? (
-              <Button type="button" size="sm" onClick={moThemMoi}>
+              <Button type="button" variant="outline" size="sm" onClick={moThemMoi}>
                 <Plus className="h-3.5 w-3.5" />
-                Thêm thiết bị đầu tiên
+                Thêm thiết bị
               </Button>
             ) : undefined
           }
@@ -1126,16 +1144,16 @@ function TrangThietBiCnttNoiDung() {
           {hienThiMauIn ? (
           <section className="chi-hien-khi-in" aria-label="Bản in Phiếu báo cáo tình trạng tài sản">
             <div className="mb-3">
-              <p className="text-xs font-bold uppercase">BỆNH VIỆN ĐẠI HỌC NAM CẦN THƠ</p>
+              <p className="text-xs font-bold uppercase">Bệnh viện Đại học Nam Cần Thơ</p>
               <p className="text-xs italic">
                 168, đường song hành QL 1A, KDC Hồng Loan, Phường Cái Răng, TP. Cần Thơ
               </p>
               <h2 className="mt-2 text-center text-base font-bold uppercase">
-                PHIẾU BÁO CÁO TÌNH TRẠNG TÀI SẢN THÁNG {thangStr}/{namBaoCao}
+                Phiếu báo cáo tình trạng tài sản tháng {thangStr}/{namBaoCao}
               </h2>
-              <p className="text-center text-xs italic">Số phiếu:...............................</p>
-              <p className="mt-2 text-xs font-bold">
-                ĐƠN VỊ BÁO CÁO: PHÒNG CÔNG NGHỆ THÔNG TIN
+              <p className="text-center text-xs italic">Số phiếu: ...............................</p>
+              <p className="mt-2 text-xs font-bold uppercase">
+                Đơn vị báo cáo: Phòng Công nghệ thông tin
               </p>
             </div>
 
@@ -1144,7 +1162,7 @@ function TrangThietBiCnttNoiDung() {
                 <thead>
                   <tr>
                     <th colSpan={8} style={{ textAlign: 'center' }}>
-                      Phòng QTTB - VTYT nhập
+                      Phòng QTTB – VTYT nhập
                     </th>
                     <th colSpan={5} style={{ textAlign: 'center' }}>
                       Đơn vị sử dụng nhập
@@ -1152,9 +1170,9 @@ function TrangThietBiCnttNoiDung() {
                   </tr>
                   <tr>
                     <th style={{ textAlign: 'center' }}>STT</th>
-                    <th>Tên thiết bị y tế</th>
-                    <th>Chủng loại (Model)</th>
-                    <th>Số Serial</th>
+                    <th>Tên thiết bị</th>
+                    <th>Dòng máy (Model)</th>
+                    <th>Số sê-ri</th>
                     <th>Hãng sản xuất</th>
                     <th>Xuất xứ</th>
                     <th style={{ textAlign: 'center' }}>Năm sản xuất</th>
@@ -1182,7 +1200,7 @@ function TrangThietBiCnttNoiDung() {
                       </td>
                       <td style={{ textAlign: 'center' }}>{dinhDangSo(item.soLuongHong)}</td>
                       <td>
-                        {item.tanSuatSuDung ? NHAN_TAN_SUAT_SU_DUNG[item.tanSuatSuDung] : ''}
+                        {item.tanSuatSuDung ? layNhanTanSuatSuDung(item.tanSuatSuDung) : ''}
                       </td>
                       <td>{item.nguoiPhuTrach ?? ''}</td>
                       <td style={{ whiteSpace: 'pre-line' }}>{item.ghiChu ?? ''}</td>
@@ -1198,7 +1216,7 @@ function TrangThietBiCnttNoiDung() {
               </div>
               <div className="mt-2 grid grid-cols-2 text-center text-xs font-bold">
                 <div>
-                  <p>Trưởng/ Phó đơn vị</p>
+                  <p>Trưởng / Phó đơn vị</p>
                   <p className="mt-14 font-normal italic">(Ký, ghi rõ họ tên)</p>
                 </div>
                 <div>
@@ -1300,7 +1318,7 @@ function TrangThietBiCnttNoiDung() {
                 onClick={xuLyInPhieu}
               >
                 <Printer className="h-4 w-4" aria-hidden="true" />
-                In khổ A4 ngang ({thangStr}/{namBaoCao})
+                In phiếu báo cáo A4 ngang ({thangStr}/{namBaoCao})
               </Button>
             </div>
           </div>
@@ -1359,7 +1377,7 @@ function TrangThietBiCnttNoiDung() {
                   </>
                 ) : (
                   <p className="text-sm font-medium text-[var(--text-primary)]">
-                    Chọn tệp .xlsx hoặc .csv (≤ 5MB)
+                    Chọn tệp .xlsx hoặc .csv (≤ 5 MB)
                   </p>
                 )}
                 <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
@@ -1383,27 +1401,42 @@ function TrangThietBiCnttNoiDung() {
                     }}
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    Tải file mẫu (.xlsx)
+                    Tải tệp mẫu (.xlsx)
                   </Button>
                 </div>
               </div>
 
-              <label className="flex min-h-11 items-center gap-2.5 text-xs text-[var(--text-primary)] cursor-pointer select-none">
-                <Checkbox
-                  checked={ghiDeTrungTen}
-                  onCheckedChange={(checked) => setGhiDeTrungTen(checked === true)}
-                />
-                <span>Ghi đè nếu trùng tên thiết bị</span>
-              </label>
+              <div className="space-y-0.5">
+                <label className="flex min-h-11 items-center gap-2.5 text-xs text-[var(--text-primary)] cursor-pointer select-none">
+                  <Checkbox
+                    checked={ghiDeTrungTen}
+                    onCheckedChange={(checked) => setGhiDeTrungTen(checked === true)}
+                  />
+                  <span>Ghi đè thông tin nếu trùng tên thiết bị hiện có</span>
+                </label>
+                <p className="pl-6 text-xs text-[var(--text-primary)] opacity-70">
+                  Nếu không chọn, các thiết bị trùng tên sẽ được bỏ qua.
+                </p>
+              </div>
             </FormSection>
 
             {ketQuaNhap ? (
-              <div className="rounded-[var(--radius-12)] bg-[var(--success-soft)] p-4 text-xs space-y-2.5">
-                <div className="flex items-center gap-2 font-semibold text-[var(--success)]">
+              <div
+                className={cn(
+                  'rounded-[var(--radius-12)] p-4 text-xs space-y-2.5',
+                  ketQuaNhap.loi.length > 0 ? 'bg-[var(--warning-soft)]' : 'bg-[var(--success-soft)]',
+                )}
+              >
+                <div
+                  className={cn(
+                    'flex items-center gap-2 font-semibold',
+                    ketQuaNhap.loi.length > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]',
+                  )}
+                >
                   <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>Hoàn tất xử lý {dinhDangSo(ketQuaNhap.tongDong)} dòng dữ liệu</span>
                 </div>
-                <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
+                <div className="grid grid-cols-2 gap-2 text-center tabular-nums sm:grid-cols-4">
                   <div className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] py-2">
                     <p className="text-[var(--text-primary)]">Tạo mới</p>
                     <p className="font-semibold text-[var(--text-primary)]">
@@ -1422,12 +1455,24 @@ function TrangThietBiCnttNoiDung() {
                       {dinhDangSo(ketQuaNhap.boQua)}
                     </p>
                   </div>
+                  <div className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] py-2">
+                    <p className="text-[var(--text-primary)]">Lỗi</p>
+                    <p
+                      className={cn(
+                        'font-semibold',
+                        ketQuaNhap.loi.length > 0 ? 'text-[var(--error)]' : 'text-[var(--text-primary)]',
+                      )}
+                    >
+                      {dinhDangSo(ketQuaNhap.loi.length)}
+                    </p>
+                  </div>
                 </div>
                 {ketQuaNhap.loi.length > 0 ? (
                   <div className="mac-scroll-clean max-h-28 overflow-y-auto overscroll-contain rounded-[var(--radius-6)] bg-[var(--error-soft)] p-2.5 text-[var(--error)] space-y-1">
                     {ketQuaNhap.loi.map((l) => (
-                      <p key={`${l.soDong}-${l.tenThietBi}`}>
-                        Dòng {l.soDong} ({l.tenThietBi}): {l.lyDo}
+                      <p key={`${l.soDong}-${l.tenThietBi}`} className="tabular-nums [overflow-wrap:anywhere]">
+                        Dòng {dinhDangSo(l.soDong)}
+                        {l.tenThietBi ? ` · ${l.tenThietBi}` : ''}: {l.lyDo}
                       </p>
                     ))}
                   </div>
@@ -1454,7 +1499,11 @@ function TrangThietBiCnttNoiDung() {
                 disabled={!tepNhap}
                 onClick={() => {
                   if (!tepNhap) return;
-                  void nhapFileMutation.mutateAsync({ file: tepNhap, ghiDe: ghiDeTrungTen });
+                  if (ghiDeTrungTen) {
+                    setMoXacNhanGhiDeNhap(true);
+                    return;
+                  }
+                  void nhapFileMutation.mutateAsync({ file: tepNhap, ghiDe: false });
                 }}
                 className="min-w-[116px] font-semibold"
               >
@@ -1465,6 +1514,21 @@ function TrangThietBiCnttNoiDung() {
         </DialogContent>
       </Dialog>
 
+      <ConfirmDestructiveDialog
+        open={moXacNhanGhiDeNhap}
+        onOpenChange={setMoXacNhanGhiDeNhap}
+        tieuDe={`Ghi đè & nhập từ tệp "${tepNhap?.name ?? ''}"?`}
+        moTa="Chế độ ghi đè đang bật: các thiết bị trùng tên hiện có sẽ bị cập nhật theo dữ liệu trong tệp. Dữ liệu cũ sau khi ghi đè không thể hoàn tác."
+        nhanXacNhan="Ghi đè & nhập dữ liệu"
+        bienThe="destructive"
+        dangXuLy={nhapFileMutation.isPending}
+        onConfirm={() => {
+          if (!tepNhap || nhapFileMutation.isPending) return;
+          setMoXacNhanGhiDeNhap(false);
+          void nhapFileMutation.mutateAsync({ file: tepNhap, ghiDe: true });
+        }}
+      />
+
       {/* Xác nhận xóa thiết bị */}
       <ConfirmDestructiveDialog
         open={Boolean(itemCanXoa)}
@@ -1472,7 +1536,7 @@ function TrangThietBiCnttNoiDung() {
           if (!nextOpen) setItemCanXoa(null);
         }}
         tieuDe={`Xóa thiết bị "${itemCanXoa?.tenThietBi.split('\n')[0] ?? ''}"?`}
-        moTa="Thiết bị sẽ bị ẩn khỏi danh mục và các phiếu báo cáo tiếp theo."
+        moTa="Thiết bị sẽ được gỡ khỏi danh mục hiện hành và không còn xuất hiện trong các phiếu báo cáo tiếp theo (dữ liệu vẫn được lưu vết trong nhật ký hệ thống)."
         nhanXacNhan="Xóa thiết bị"
         bienThe="destructive"
         dangXuLy={xoaMutation.isPending}
@@ -1489,7 +1553,7 @@ export default function TrangThietBiCntt() {
   return (
     <BaoVeTrang
       quyenYeuCau={MA_QUYEN.THIET_BI_CNTT_XEM}
-      tenChucNang="Xem danh mục Thiết bị riêng Phòng CNTT"
+      tenChucNang="Xem danh mục thiết bị CNTT"
     >
       <TrangThietBiCnttNoiDung />
     </BaoVeTrang>

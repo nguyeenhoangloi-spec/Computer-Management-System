@@ -1,0 +1,428 @@
+'use client';
+
+import { useMemo } from 'react';
+import { TonePillBadge } from '@/components/dich-vu-cntt/trang-thai-dich-vu-badge';
+import {
+  Building2,
+  ChevronRight,
+  Edit,
+  FileSpreadsheet,
+  Trash2,
+  UserCheck,
+} from '@/components/icons/qltsbv-icons';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogScrollEdge,
+  DialogTitle,
+  useDialogValue,
+} from '@/components/ui/dialog';
+import { FormActions } from '@/components/ui/form-section';
+import {
+  NHAN_TRANG_THAI_HOP_DONG,
+  dinhDangNgayIso,
+  dinhDangThoiGianConLai,
+  dinhDangTienVnd,
+  khopTimKiemHopDong,
+  tinhTrangThaiHopDongHieuLuc,
+  type DichVuHeThong,
+  type DinhNghiaDichVu,
+  type HopDongDichVu,
+  type NhanVienDichVu,
+} from '@/lib/dich-vu-cntt/types';
+import { dinhDangSo } from '@/lib/format';
+import { cn } from '@/lib/utils';
+
+/* ============================================================================
+ * 1. Danh sách gợi ý hợp đồng gắn trực tiếp vào slot children của MacSearchInput
+ *    Chỉ hiển thị khi người dùng đã nhập từ khóa >= 2 ký tự và có hợp đồng khớp
+ * ============================================================================ */
+
+export interface GoiYHopDongDropdownProps {
+  open: boolean;
+  tuKhoa: string;
+  ketQua: ReadonlyArray<HopDongDichVu>;
+  activeIdx: number;
+  listboxId: string;
+  onHoverIdx: (idx: number) => void;
+  onChonHopDong: (hd: HopDongDichVu) => void;
+}
+
+export function GoiYHopDongDropdown({
+  open,
+  tuKhoa,
+  ketQua,
+  activeIdx,
+  listboxId,
+  onHoverIdx,
+  onChonHopDong,
+}: GoiYHopDongDropdownProps) {
+  if (!open || tuKhoa.trim().length < 2 || ketQua.length === 0) return null;
+
+  const safeActiveIdx = Math.min(activeIdx, ketQua.length - 1);
+
+  return (
+    <div
+      id={listboxId}
+      role="listbox"
+      aria-label="Hợp đồng phù hợp từ khóa"
+      className="mac-glass-popup mac-scroll-clean absolute left-0 right-0 top-[calc(100%+6px)] z-[75] max-h-[260px] overflow-y-auto overscroll-contain p-1.5 sm:right-auto sm:w-[min(360px,calc(100vw-24px))]"
+    >
+      <div className="space-y-0.5">
+        {ketQua.map((hd, idx) => {
+          const isActive = idx === safeActiveIdx;
+
+          return (
+            <button
+              key={hd.id}
+              type="button"
+              role="option"
+              aria-selected={isActive}
+              onMouseEnter={() => onHoverIdx(idx)}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                onChonHopDong(hd);
+              }}
+              className={cn(
+                'flex w-full cursor-pointer flex-col gap-0.5 rounded-[10px] px-3 py-2 text-left transition-colors duration-[var(--duration-fast)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]',
+                isActive
+                  ? 'bg-[var(--bg-control-hover)]'
+                  : '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control)]',
+              )}
+            >
+              <span className="whitespace-nowrap font-mono text-xs font-semibold text-[var(--primary)] tabular-nums">
+                {hd.maHopDong}
+              </span>
+              <span className="truncate text-[13px] text-[var(--text-primary)]">
+                {hd.tenHopDong}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function locHopDongTheoTuKhoa(
+  hopDongList: ReadonlyArray<HopDongDichVu>,
+  tuKhoa: string,
+): HopDongDichVu[] {
+  const q = tuKhoa.trim();
+  if (q.length < 2) return [];
+  return hopDongList.filter((hd) => khopTimKiemHopDong(hd, q));
+}
+
+/* ============================================================================
+ * 2. Hộp thoại chi tiết hợp đồng & các dịch vụ liên quan
+ * ============================================================================ */
+
+export interface HopDongChiTietDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  hopDong: HopDongDichVu | null;
+  danhMucMap: ReadonlyMap<string, DinhNghiaDichVu>;
+  nhanVienList: ReadonlyArray<NhanVienDichVu>;
+  dichVuHeThongList: ReadonlyArray<DichVuHeThong>;
+  ngayHienTaiIso: string;
+  coQuyenQuanLy?: boolean;
+  onChonNhanVien: (nhanVienId: string) => void;
+  onChinhSua?: (hd: HopDongDichVu) => void;
+  onXoa?: (hd: HopDongDichVu) => void;
+}
+
+export function HopDongChiTietDialog({
+  open,
+  onOpenChange,
+  hopDong,
+  danhMucMap,
+  nhanVienList,
+  dichVuHeThongList,
+  ngayHienTaiIso,
+  coQuyenQuanLy = false,
+  onChonNhanVien,
+  onChinhSua,
+  onXoa,
+}: HopDongChiTietDialogProps) {
+  const hd = useDialogValue(hopDong, open);
+
+  const dichVuNhanVienLienQuan = useMemo(() => {
+    if (!hd) return [];
+    const list: Array<{
+      nhanVien: NhanVienDichVu;
+      dichVuId: string;
+      tenDichVu: string;
+      thongTinQuanLy: string;
+      ngayHetHan: string | null;
+    }> = [];
+    for (const nv of nhanVienList) {
+      for (const [dvKey, dv] of Object.entries(nv.dichVu)) {
+        if (!dv.daCap) continue;
+        if (dv.hopDongId === hd.id) {
+          const danhMucId = dv.danhMucDichVuId || dvKey;
+          list.push({
+            nhanVien: nv,
+            dichVuId: danhMucId,
+            tenDichVu: danhMucMap.get(danhMucId)?.tenDichVu ?? danhMucId,
+            thongTinQuanLy: dv.thongTinQuanLy,
+            ngayHetHan: dv.ngayHetHan,
+          });
+        }
+      }
+    }
+    return list;
+  }, [hd, nhanVienList, danhMucMap]);
+
+  const dichVuHeThongLienQuan = useMemo(() => {
+    if (!hd) return [];
+    return dichVuHeThongList.filter((ht) => ht.hopDongId === hd.id);
+  }, [hd, dichVuHeThongList]);
+
+  const trangThaiHieuLuc = hd ? tinhTrangThaiHopDongHieuLuc(hd, ngayHienTaiIso) : null;
+  const thoiHan =
+    hd && trangThaiHieuLuc !== 'THANH_LY'
+      ? dinhDangThoiGianConLai(hd.ngayHetHan, ngayHienTaiIso)
+      : null;
+  const tt = trangThaiHieuLuc ? NHAN_TRANG_THAI_HOP_DONG[trangThaiHieuLuc] : null;
+  const coTheXoa = Boolean(coQuyenQuanLy && onXoa);
+  const coTheSua = Boolean(coQuyenQuanLy && onChinhSua);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          (e.currentTarget as HTMLElement).focus();
+        }}
+        className="flex max-w-[600px] flex-col overflow-hidden p-0"
+      >
+        {hd && tt ? (
+          <>
+            <DialogScrollEdge viTri="top" />
+            <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
+              <div className="flex min-w-0 items-center gap-2 pr-12">
+                <DialogTitle className="truncate font-mono">{hd.maHopDong}</DialogTitle>
+                <TonePillBadge nhan={tt.nhan} tone={tt.tone} />
+              </div>
+              <DialogDescription className="sr-only">
+                Chi tiết hợp đồng và các dịch vụ liên quan
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[76px] pt-[56px] [scroll-padding-bottom:84px] [scroll-padding-top:64px] sm:px-4">
+              {/* Khối thông tin hợp đồng */}
+              <div className="mac-inset space-y-3 p-4">
+                <div>
+                  <h3 className="text-[15px] font-semibold leading-snug text-[var(--text-primary)] text-balance">
+                    {hd.tenHopDong}
+                  </h3>
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--text-primary)] opacity-70">
+                    <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{hd.nhaCungCap}</span>
+                  </p>
+                </div>
+
+                <dl className="grid grid-cols-1 gap-x-4 gap-y-2.5 border-t border-[var(--border)] pt-3 text-xs sm:grid-cols-2">
+                  <div>
+                    <dt className="text-[var(--text-primary)] opacity-60">Giá trị hợp đồng</dt>
+                    <dd className="mt-0.5 font-semibold text-[var(--text-primary)] tabular-nums">
+                      {dinhDangTienVnd(hd.giaTriVnd)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--text-primary)] opacity-60">Hiệu lực hợp đồng</dt>
+                    <dd className="mt-0.5 font-medium text-[var(--text-primary)] tabular-nums">
+                      {dinhDangNgayIso(hd.ngayBatDau)} – {dinhDangNgayIso(hd.ngayHetHan)}
+                      {thoiHan ? (
+                        <span
+                          className={cn(
+                            'ml-1.5 font-semibold',
+                            thoiHan.mucDo === 'danger' && 'text-[var(--error)]',
+                            thoiHan.mucDo === 'warning' && 'text-[var(--warning)]',
+                            thoiHan.mucDo === 'info' && 'text-[var(--svc-upcoming-text)]',
+                            thoiHan.mucDo === 'ok' && 'text-[var(--success)]',
+                          )}
+                        >
+                          ({thoiHan.nhan})
+                        </span>
+                      ) : null}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--text-primary)] opacity-60">Phụ trách nội bộ</dt>
+                    <dd className="mt-0.5 flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
+                      <UserCheck className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
+                      <span>{hd.nguoiPhuTrach || '—'}</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--text-primary)] opacity-60">Email liên hệ</dt>
+                    <dd className="mt-0.5 truncate font-mono text-[var(--text-primary)]">
+                      {hd.emailLienHe || '—'}
+                    </dd>
+                  </div>
+                </dl>
+
+                {hd.ghiChu ? (
+                  <p className="border-t border-[var(--border)] pt-2.5 text-xs leading-relaxed text-[var(--text-primary)] opacity-75">
+                    {hd.ghiChu}
+                  </p>
+                ) : null}
+              </div>
+
+              {/* Nhóm danh mục dịch vụ thuộc hợp đồng */}
+              {hd.dichVuLienQuanIds.length > 0 ? (
+                <div className="mac-inset space-y-2.5 p-4">
+                  <h4 className="text-xs font-semibold text-[var(--text-primary)]">
+                    Loại dịch vụ trong phạm vi hợp đồng
+                  </h4>
+                  <div className="flex flex-wrap gap-1.5">
+                    {hd.dichVuLienQuanIds.map((id) => {
+                      const dm = danhMucMap.get(id);
+                      return (
+                        <span
+                          key={id}
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-control)] px-3 py-1 text-xs font-medium text-[var(--text-primary)]"
+                        >
+                          <FileSpreadsheet className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
+                          <span>{dm ? dm.tenDichVu : id}</span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Dịch vụ đơn vị / toàn bệnh viện gắn hợp đồng */}
+              {dichVuHeThongLienQuan.length > 0 ? (
+                <div className="mac-inset space-y-2 p-4">
+                  <h4 className="text-xs font-semibold text-[var(--text-primary)]">
+                    Dịch vụ hệ thống / đơn vị ({dinhDangSo(dichVuHeThongLienQuan.length)})
+                  </h4>
+                  <div className="divide-y divide-[var(--border)]">
+                    {dichVuHeThongLienQuan.map((ht) => {
+                      const dmId = ht.danhMucDichVuId || ht.dichVuId;
+                      const dm = danhMucMap.get(dmId);
+                      return (
+                        <div key={ht.id} className="flex items-center justify-between gap-3 py-2">
+                          <div className="min-w-0">
+                            <p className="truncate text-[13px] font-medium text-[var(--text-primary)]">
+                              {dm?.tenDichVu ?? dmId} · {ht.tenDoiTuong}
+                            </p>
+                            <p className="truncate text-xs text-[var(--text-primary)] opacity-65">
+                              {ht.thongTinQuanLy} · {ht.donViSuDung}
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-xs font-medium text-[var(--text-primary)] opacity-75 tabular-nums">
+                            {ht.ngayHetHan ? `Hết hạn ${dinhDangNgayIso(ht.ngayHetHan)}` : 'Không hạn'}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Danh sách nhân viên đang sử dụng dịch vụ theo hợp đồng */}
+              <div className="mac-inset space-y-2 p-4">
+                <h4 className="text-xs font-semibold text-[var(--text-primary)]">
+                  Tài khoản / bản quyền đã cấp cho nhân viên (
+                  {dinhDangSo(dichVuNhanVienLienQuan.length)})
+                </h4>
+
+                {dichVuNhanVienLienQuan.length === 0 ? (
+                  <p className="py-2 text-xs text-[var(--text-primary)] opacity-65">
+                    Chưa có nhân viên nào gắn trực tiếp hợp đồng này.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-[var(--border)]">
+                    {dichVuNhanVienLienQuan.map((item) => (
+                      <button
+                        key={`${item.nhanVien.id}:${item.dichVuId}`}
+                        type="button"
+                        onClick={() => {
+                          onChonNhanVien(item.nhanVien.id);
+                          onOpenChange(false);
+                        }}
+                        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] px-1.5 py-2 text-left transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-[13px] font-medium text-[var(--text-primary)]">
+                            {item.nhanVien.hoTen}{' '}
+                            <span className="font-mono text-xs opacity-60">
+                              ({item.nhanVien.maNhanVien})
+                            </span>
+                          </p>
+                          <p className="truncate text-xs text-[var(--text-primary)] opacity-65">
+                            {item.tenDichVu} · {item.thongTinQuanLy}
+                          </p>
+                        </div>
+                        <ChevronRight
+                          className="h-4 w-4 shrink-0 text-[var(--text-primary)] opacity-50"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <DialogScrollEdge viTri="bottom" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
+              <FormActions
+                className={cn(
+                  'pointer-events-auto gap-2 pt-0',
+                  coTheXoa && 'justify-between',
+                )}
+              >
+                {coTheXoa && onXoa ? (
+                  <Button
+                    type="button"
+                    variant="destructive-ghost"
+                    onClick={() => {
+                      onOpenChange(false);
+                      onXoa(hd);
+                    }}
+                    className="font-semibold"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Xóa</span>
+                  </Button>
+                ) : null}
+
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => onOpenChange(false)}
+                    className="min-w-[84px] font-semibold"
+                  >
+                    Đóng
+                  </Button>
+                  {coTheSua && onChinhSua ? (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      onClick={() => {
+                        onOpenChange(false);
+                        onChinhSua(hd);
+                      }}
+                      className="font-semibold"
+                    >
+                      <Edit className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Chỉnh sửa</span>
+                    </Button>
+                  ) : null}
+                </div>
+              </FormActions>
+            </div>
+          </>
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+}

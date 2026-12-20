@@ -3,7 +3,7 @@
 import { useId } from 'react';
 
 /**
- * Bộ biểu tượng thông báo độc bản chuẩn macOS 27 Liquid Glass × Telegram:
+ * Bộ biểu tượng thông báo độc bản chuẩn macOS 27 Liquid Glass:
  * - Khối ngọc chuyển sắc 3 nấc lấy trực tiếp từ CSS tokens (tự động thích ứng Sáng/Tối).
  * - Phản quang đỉnh kính lỏng siêu dịu + nét trắng vẽ mượt bằng `pathLength="1"`.
  * - Dùng `useId()` riêng cho từng thể hiện để không bao giờ trùng ID gradient khi xếp chồng nhiều toast.

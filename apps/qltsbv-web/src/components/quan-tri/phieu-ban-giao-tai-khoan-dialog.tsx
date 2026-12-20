@@ -23,14 +23,17 @@ import {
 } from '@/components/ui/dialog';
 import { FormActions, FormSection } from '@/components/ui/form-section';
 import { moTaPhamVi } from '@/lib/phan-quyen';
+import { chuanHoaTenNguoiDung, chuanHoaTenVaiTro } from '@/lib/thuat-ngu';
 
 export function PhieuBanGiaoTaiKhoanDialog({
   phieu,
   tieuDe = 'Bàn giao thông tin tài khoản',
+  loaiPhieu = 'tao-moi',
   onDong,
 }: {
   phieu: PhieuBanGiaoTaiKhoan | null;
   tieuDe?: string;
+  loaiPhieu?: 'tao-moi' | 'dat-lai-mat-khau';
   onDong: () => void;
 }) {
   const [hienMatKhau, setHienMatKhau] = useState(true);
@@ -46,6 +49,9 @@ export function PhieuBanGiaoTaiKhoanDialog({
   const open = Boolean(phieu);
   const phieuHienThi = useDialogValue(phieu, open);
   const tieuDeHienThi = useDialogValue(tieuDe, open);
+  const loaiPhieuHienThi = useDialogValue(loaiPhieu, open);
+  const laDatLai = loaiPhieuHienThi === 'dat-lai-mat-khau';
+  const nhanMatKhau = laDatLai ? 'Mật khẩu mới' : 'Mật khẩu khởi tạo';
 
   const phamViStr = phieuHienThi
     ? moTaPhamVi(
@@ -55,29 +61,35 @@ export function PhieuBanGiaoTaiKhoanDialog({
       )
     : '';
   const vaiTroStr = phieuHienThi
-    ? phieuHienThi.vaiTro.map((v) => v.tenVaiTro).join(', ') || 'Chưa gán'
+    ? phieuHienThi.vaiTro
+        .map((v) => chuanHoaTenVaiTro(v.tenVaiTro, v.maVaiTro))
+        .join(', ') || 'Chưa gán vai trò'
     : '';
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
 
   async function saoChepThongTin() {
     if (!phieuHienThi) return;
     const text = [
-      '[QLTSBV — THÔNG TIN CẤP TÀI KHOẢN]',
+      laDatLai ? '[QLTSBV — THÔNG TIN ĐẶT LẠI MẬT KHẨU]' : '[QLTSBV — THÔNG TIN TẠO TÀI KHOẢN]',
       `• Đường dẫn đăng nhập: ${origin}/dang-nhap`,
-      `• Họ và tên: ${phieuHienThi.hoTen}`,
+      `• Họ và tên: ${chuanHoaTenNguoiDung(phieuHienThi.hoTen)}`,
       `• Tên đăng nhập: ${phieuHienThi.tenDangNhap}`,
-      `• Mật khẩu khởi tạo: ${phieuHienThi.matKhauKhoiTao}`,
+      `• ${nhanMatKhau}: ${phieuHienThi.matKhauKhoiTao}`,
       `• Vai trò: ${vaiTroStr}`,
       `• Phạm vi dữ liệu: ${phamViStr}`,
       phieuHienThi.buocDoiMatKhau
-        ? '• Lưu ý bảo mật: Hệ thống yêu cầu đổi sang mật khẩu cá nhân mạnh (tối thiểu 12 ký tự gồm chữ hoa, chữ thường, số và ký tự đặc biệt) ngay lần đăng nhập đầu tiên.'
-        : '• Lưu ý bảo mật: Vui lòng đổi mật khẩu và bật MFA/TOTP trong mục Hồ sơ & Bảo mật.',
+        ? `• Lưu ý bảo mật: Hệ thống yêu cầu đổi sang mật khẩu cá nhân mạnh (tối thiểu 12 ký tự gồm chữ hoa, chữ thường, số và ký tự đặc biệt) ở lần đăng nhập ${laDatLai ? 'tiếp theo' : 'đầu tiên'}.`
+        : '• Lưu ý bảo mật: Vui lòng đổi mật khẩu và bật xác thực hai lớp (MFA) trong mục Hồ sơ & bảo mật.',
     ].join('\n');
 
     try {
       await navigator.clipboard.writeText(text);
       setDaSaoChep(true);
-      toast.success('Đã sao chép phiếu bàn giao tài khoản.');
+      toast.success(
+        laDatLai
+          ? 'Đã sao chép thông tin đặt lại mật khẩu.'
+          : 'Đã sao chép phiếu bàn giao tài khoản.',
+      );
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = setTimeout(() => {
         setDaSaoChep(false);
@@ -108,7 +120,9 @@ export function PhieuBanGiaoTaiKhoanDialog({
                 {tieuDeHienThi}
               </DialogTitle>
               <DialogDescription className="line-clamp-2">
-                Mật khẩu khởi tạo chỉ hiển thị một lần tại đây để gửi cho người dùng.
+                {laDatLai
+                  ? 'Mật khẩu mới chỉ hiển thị một lần tại đây để gửi cho chủ tài khoản.'
+                  : 'Mật khẩu khởi tạo chỉ hiển thị một lần tại đây để gửi cho người dùng.'}
               </DialogDescription>
             </DialogHeader>
 
@@ -118,7 +132,7 @@ export function PhieuBanGiaoTaiKhoanDialog({
                   <div className="min-w-0">
                     <p className="text-[var(--text-primary)]">Họ và tên</p>
                     <p className="mt-0.5 text-sm font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                      {phieuHienThi.hoTen}
+                      {chuanHoaTenNguoiDung(phieuHienThi.hoTen)}
                     </p>
                   </div>
                   <div className="min-w-0">
@@ -132,7 +146,7 @@ export function PhieuBanGiaoTaiKhoanDialog({
                 <div className="rounded-[var(--radius-8)] bg-[var(--primary-soft)] p-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="min-w-0 font-medium text-[var(--primary)]">
-                      Mật khẩu khởi tạo
+                      {nhanMatKhau}
                     </span>
                     <button
                       type="button"
@@ -144,16 +158,16 @@ export function PhieuBanGiaoTaiKhoanDialog({
                         <Eye
                           className={
                             !hienMatKhau
-                              ? 'h-3.5 w-3.5 scale-100 opacity-100 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity'
-                              : 'h-3.5 w-3.5 scale-90 opacity-0 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity'
+                              ? 'h-3.5 w-3.5 scale-100 opacity-100 transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity'
+                              : 'h-3.5 w-3.5 scale-90 opacity-0 transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity'
                           }
                           aria-hidden="true"
                         />
                         <EyeOff
                           className={
                             hienMatKhau
-                              ? 'h-3.5 w-3.5 scale-100 opacity-100 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity'
-                              : 'h-3.5 w-3.5 scale-90 opacity-0 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity'
+                              ? 'h-3.5 w-3.5 scale-100 opacity-100 transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity'
+                              : 'h-3.5 w-3.5 scale-90 opacity-0 transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity'
                           }
                           aria-hidden="true"
                         />
@@ -165,7 +179,7 @@ export function PhieuBanGiaoTaiKhoanDialog({
                   </p>
                   {phieuHienThi.buocDoiMatKhau ? (
                     <p className="mt-1.5 text-[var(--text-primary)]">
-                      Bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên.
+                      Bắt buộc đổi mật khẩu ở lần đăng nhập {laDatLai ? 'tiếp theo' : 'đầu tiên'}.
                     </p>
                   ) : null}
                 </div>
@@ -208,8 +222,8 @@ export function PhieuBanGiaoTaiKhoanDialog({
                     <span
                       className={
                         daSaoChep
-                          ? 'inline-flex items-center gap-1.5 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] scale-100 opacity-100 motion-reduce:scale-100 motion-reduce:transition-opacity'
-                          : 'inline-flex items-center gap-1.5 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] scale-95 opacity-0 pointer-events-none motion-reduce:scale-100 motion-reduce:transition-opacity'
+                          ? 'inline-flex items-center gap-1.5 transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] scale-100 opacity-100 motion-reduce:scale-100 motion-reduce:transition-opacity'
+                          : 'inline-flex items-center gap-1.5 transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] scale-95 opacity-0 pointer-events-none motion-reduce:scale-100 motion-reduce:transition-opacity'
                       }
                       aria-hidden={!daSaoChep}
                     >
@@ -218,14 +232,16 @@ export function PhieuBanGiaoTaiKhoanDialog({
                     <span
                       className={
                         !daSaoChep
-                          ? 'inline-flex items-center gap-1.5 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] scale-100 opacity-100 motion-reduce:scale-100 motion-reduce:transition-opacity'
-                          : 'inline-flex items-center gap-1.5 transition-[opacity,transform] duration-150 ease-[var(--ease-out)] scale-95 opacity-0 pointer-events-none motion-reduce:scale-100 motion-reduce:transition-opacity'
+                          ? 'inline-flex items-center gap-1.5 transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] scale-100 opacity-100 motion-reduce:scale-100 motion-reduce:transition-opacity'
+                          : 'inline-flex items-center gap-1.5 transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] scale-95 opacity-0 pointer-events-none motion-reduce:scale-100 motion-reduce:transition-opacity'
                       }
                       aria-hidden={daSaoChep}
                     >
                       <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span className="sm:hidden">Sao chép phiếu</span>
-                      <span className="hidden sm:inline">Sao chép phiếu bàn giao</span>
+                      <span className="sm:hidden">Sao chép</span>
+                      <span className="hidden sm:inline">
+                        {laDatLai ? 'Sao chép thông tin' : 'Sao chép phiếu bàn giao'}
+                      </span>
                     </span>
                   </span>
                 </Button>

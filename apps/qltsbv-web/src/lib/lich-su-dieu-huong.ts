@@ -6,6 +6,8 @@
  * mà không tạo vòng lặp lùi (ping-pong) hay làm rác lịch sử khi lọc/tìm kiếm.
  */
 
+import { NHOM_DIEU_HUONG, TEN_TRANG } from './thuat-ngu';
+
 export interface MucLichSuDieuHuong {
   url: string;
   pathname: string;
@@ -254,20 +256,30 @@ export function layNhanTrangDieuHuong(entry: MucLichSuDieuHuong): string {
   const cheDo = params.get('cheDo');
 
   if (entry.pathname === '/tong-quan') {
-    if (cheDo === 'so-do') return 'Sơ đồ';
+    if (cheDo === 'so-do') return 'Sơ đồ tầng';
     if (cheDo === 'thong-ke') return 'Thống kê';
-    return 'Mô hình';
+    return TEN_TRANG.TONG_QUAN;
   }
+  if (entry.pathname === '/giam-sat') return TEN_TRANG.GIAM_SAT;
+  if (entry.pathname === '/dich-vu-cntt') return TEN_TRANG.DICH_VU;
   if (entry.pathname === '/khoa-phong') {
-    if (cheDo === 'cay') return 'Sơ đồ';
-    if (cheDo === 'bang') return 'Khoa phòng';
-    return 'Mô hình';
+    if (cheDo === 'cay') return 'Sơ đồ tầng';
+    if (cheDo === 'bang') return TEN_TRANG.KHOA_PHONG;
+    return TEN_TRANG.KHOA_PHONG;
   }
-  if (entry.pathname === '/vi-tri') return 'Vị trí';
-  if (entry.pathname === '/may-tinh') return 'Máy tính';
-  if (entry.pathname.startsWith('/may-tinh/')) return 'Hồ sơ máy tính';
-  if (entry.pathname === '/tai-san') return 'Tài sản';
-  if (entry.pathname === '/nhom-tai-san') return 'Nhóm tài sản';
-  if (entry.pathname.startsWith('/quan-tri')) return 'Quản trị';
+  if (entry.pathname === '/vi-tri') return TEN_TRANG.VI_TRI;
+  if (entry.pathname === '/may-tinh') return TEN_TRANG.MAY_TINH;
+  if (entry.pathname === '/may-tinh/nhap-excel') return TEN_TRANG.MAY_TINH_NHAP_EXCEL;
+  if (entry.pathname.startsWith('/may-tinh/')) return TEN_TRANG.MAY_TINH_CHI_TIET;
+  if (entry.pathname === '/thiet-bi-cntt') return TEN_TRANG.THIET_BI_CNTT;
+  if (entry.pathname === '/tai-san') return TEN_TRANG.TAI_SAN;
+  if (entry.pathname === '/nhom-tai-san') return TEN_TRANG.NHOM_TAI_SAN;
+  if (entry.pathname === '/quan-tri/nguoi-dung') return TEN_TRANG.NGUOI_DUNG;
+  if (entry.pathname === '/quan-tri/vai-tro') return TEN_TRANG.VAI_TRO;
+  if (entry.pathname === '/quan-tri/phan-quyen') return TEN_TRANG.PHAN_QUYEN;
+  if (entry.pathname === '/quan-tri/nhat-ky') return TEN_TRANG.NHAT_KY;
+  if (entry.pathname === '/quan-tri/cau-hinh') return TEN_TRANG.CAU_HINH;
+  if (entry.pathname.startsWith('/quan-tri')) return NHOM_DIEU_HUONG.QUAN_TRI;
+  if (entry.pathname === '/ho-so') return TEN_TRANG.HO_SO;
   return 'Quay lại';
 }

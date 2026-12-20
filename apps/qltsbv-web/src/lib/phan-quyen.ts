@@ -1,7 +1,6 @@
 import {
   MA_QUYEN,
   NHAN_PHAM_VI_DU_LIEU,
-  layThongTinQuyen,
   type ChiTietTuChoiQuyen,
   type MaQuyen,
   type NguoiDungHienTai,
@@ -9,6 +8,15 @@ import {
 } from '@qltsbv/types';
 import type { ApiClientError } from './api-client';
 import { dinhDangNgayGio } from './format';
+import {
+  NHOM_DIEU_HUONG,
+  TEN_TRANG,
+  chuanHoaTenNguoiDung,
+  chuanHoaTenQuyen,
+  chuanHoaTenVaiTro,
+  layNhanNhomQuyen,
+  layThongTinQuyenHienThi,
+} from './thuat-ngu';
 
 export interface DinhNghiaTrangQuyen {
   prefix: string;
@@ -17,44 +25,50 @@ export interface DinhNghiaTrangQuyen {
 }
 
 export const DANH_SACH_TRANG_CO_QUYEN: DinhNghiaTrangQuyen[] = [
-  { prefix: '/tong-quan', tenManHinh: 'Tổng quan', quyenYeuCau: [MA_QUYEN.TONG_QUAN_XEM] },
+  { prefix: '/tong-quan', tenManHinh: TEN_TRANG.TONG_QUAN, quyenYeuCau: [MA_QUYEN.TONG_QUAN_XEM] },
+  { prefix: '/giam-sat', tenManHinh: TEN_TRANG.GIAM_SAT, quyenYeuCau: [MA_QUYEN.TONG_QUAN_XEM] },
+  { prefix: '/dich-vu-cntt', tenManHinh: TEN_TRANG.DICH_VU, quyenYeuCau: [MA_QUYEN.DICH_VU_CNTT_XEM] },
   {
     prefix: '/may-tinh/nhap-excel',
-    tenManHinh: 'Máy tính › Nhập Excel',
+    tenManHinh: `${TEN_TRANG.MAY_TINH} › ${TEN_TRANG.MAY_TINH_NHAP_EXCEL}`,
     quyenYeuCau: [MA_QUYEN.TAI_SAN_NHAP_DU_LIEU],
   },
-  { prefix: '/may-tinh', tenManHinh: 'Máy tính', quyenYeuCau: [MA_QUYEN.MAY_TINH_XEM] },
-  { prefix: '/tai-san', tenManHinh: 'Tài sản', quyenYeuCau: [MA_QUYEN.TAI_SAN_XEM] },
-  { prefix: '/thiet-bi-cntt', tenManHinh: 'Thiết bị CNTT', quyenYeuCau: [MA_QUYEN.THIET_BI_CNTT_XEM] },
-  { prefix: '/nhom-tai-san', tenManHinh: 'Nhóm tài sản', quyenYeuCau: [MA_QUYEN.TAI_SAN_XEM] },
-  { prefix: '/khoa-phong', tenManHinh: 'Khoa phòng', quyenYeuCau: [MA_QUYEN.KHOA_PHONG_XEM] },
-  { prefix: '/vi-tri', tenManHinh: 'Vị trí', quyenYeuCau: [MA_QUYEN.KHOA_PHONG_XEM] },
+  { prefix: '/may-tinh', tenManHinh: TEN_TRANG.MAY_TINH, quyenYeuCau: [MA_QUYEN.MAY_TINH_XEM] },
+  { prefix: '/tai-san', tenManHinh: TEN_TRANG.TAI_SAN, quyenYeuCau: [MA_QUYEN.TAI_SAN_XEM] },
+  {
+    prefix: '/thiet-bi-cntt',
+    tenManHinh: TEN_TRANG.THIET_BI_CNTT,
+    quyenYeuCau: [MA_QUYEN.THIET_BI_CNTT_XEM],
+  },
+  { prefix: '/nhom-tai-san', tenManHinh: TEN_TRANG.NHOM_TAI_SAN, quyenYeuCau: [MA_QUYEN.TAI_SAN_XEM] },
+  { prefix: '/khoa-phong', tenManHinh: TEN_TRANG.KHOA_PHONG, quyenYeuCau: [MA_QUYEN.KHOA_PHONG_XEM] },
+  { prefix: '/vi-tri', tenManHinh: TEN_TRANG.VI_TRI, quyenYeuCau: [MA_QUYEN.KHOA_PHONG_XEM] },
   {
     prefix: '/quan-tri/nguoi-dung',
-    tenManHinh: 'Quản trị › Người dùng',
+    tenManHinh: `${NHOM_DIEU_HUONG.QUAN_TRI} › ${TEN_TRANG.NGUOI_DUNG}`,
     quyenYeuCau: [MA_QUYEN.NGUOI_DUNG_QUAN_LY],
   },
   {
     prefix: '/quan-tri/vai-tro',
-    tenManHinh: 'Quản trị › Vai trò',
+    tenManHinh: `${NHOM_DIEU_HUONG.QUAN_TRI} › ${TEN_TRANG.VAI_TRO}`,
     quyenYeuCau: [MA_QUYEN.VAI_TRO_QUAN_LY],
   },
   {
     prefix: '/quan-tri/phan-quyen',
-    tenManHinh: 'Quản trị › Phân quyền',
+    tenManHinh: `${NHOM_DIEU_HUONG.QUAN_TRI} › ${TEN_TRANG.PHAN_QUYEN}`,
     quyenYeuCau: [MA_QUYEN.VAI_TRO_QUAN_LY],
   },
   {
     prefix: '/quan-tri/nhat-ky',
-    tenManHinh: 'Quản trị › Nhật ký',
+    tenManHinh: `${NHOM_DIEU_HUONG.QUAN_TRI} › ${TEN_TRANG.NHAT_KY}`,
     quyenYeuCau: [MA_QUYEN.NHAT_KY_XEM],
   },
   {
     prefix: '/quan-tri/cau-hinh',
-    tenManHinh: 'Quản trị › Cấu hình',
+    tenManHinh: `${NHOM_DIEU_HUONG.QUAN_TRI} › ${TEN_TRANG.CAU_HINH}`,
     quyenYeuCau: [MA_QUYEN.CAU_HINH_QUAN_LY],
   },
-  { prefix: '/ho-so', tenManHinh: 'Hồ sơ & Bảo mật', quyenYeuCau: [] },
+  { prefix: '/ho-so', tenManHinh: TEN_TRANG.HO_SO, quyenYeuCau: [] },
 ];
 
 const THU_TU_TRANG_MAC_DINH: Array<{ href: string; quyen: MaQuyen }> = [
@@ -62,6 +76,7 @@ const THU_TU_TRANG_MAC_DINH: Array<{ href: string; quyen: MaQuyen }> = [
   { href: '/may-tinh', quyen: MA_QUYEN.MAY_TINH_XEM },
   { href: '/tai-san', quyen: MA_QUYEN.TAI_SAN_XEM },
   { href: '/thiet-bi-cntt', quyen: MA_QUYEN.THIET_BI_CNTT_XEM },
+  { href: '/dich-vu-cntt', quyen: MA_QUYEN.DICH_VU_CNTT_XEM },
   { href: '/khoa-phong', quyen: MA_QUYEN.KHOA_PHONG_XEM },
   { href: '/vi-tri', quyen: MA_QUYEN.KHOA_PHONG_XEM },
   { href: '/nhom-tai-san', quyen: MA_QUYEN.TAI_SAN_XEM },
@@ -85,7 +100,7 @@ export function timTenManHinhTheoDuongDan(pathname: string): string {
   );
   if (found) {
     if (found.prefix === '/may-tinh' && pathname !== '/may-tinh') {
-      return 'Máy tính › Hồ sơ chi tiết';
+      return `${TEN_TRANG.MAY_TINH} › ${TEN_TRANG.MAY_TINH_CHI_TIET}`;
     }
     return found.tenManHinh;
   }
@@ -142,7 +157,7 @@ export function taoThongTinTuChoiTuClient(params: {
   const effectiveCodes = missingCodes.length > 0 ? missingCodes : params.quyenYeuCau;
 
   const quyenThieu = effectiveCodes.map((ma) => {
-    const info = layThongTinQuyen(ma);
+    const info = layThongTinQuyenHienThi(ma);
     return {
       maQuyen: info.maQuyen,
       tenQuyen: info.tenQuyen,
@@ -176,7 +191,7 @@ export function taoThongTinTuChoiTuClient(params: {
     thongDiep:
       params.thongDiep ??
       (firstPerm
-        ? `Tài khoản hiện tại chưa được cấp quyền "${firstPerm.tenQuyen}" (${firstPerm.maQuyen}).`
+        ? `Tài khoản hiện tại chưa được cấp quyền "${firstPerm.tenQuyen}".`
         : 'Tài khoản hiện tại không có quyền thực hiện chức năng này.'),
     loaiTuChoi: 'THIEU_QUYEN',
     duongDanTrang,
@@ -214,10 +229,14 @@ export function taoThongTinTuChoiTuApiError(
 
   const quyenThieu =
     Array.isArray(ct.quyenThieu) && ct.quyenThieu.length > 0
-      ? ct.quyenThieu
+      ? ct.quyenThieu.map((q) => ({
+          ...q,
+          tenQuyen: chuanHoaTenQuyen(q.tenQuyen, q.maQuyen),
+          tenNhomQuyen: layNhanNhomQuyen(q.nhomQuyen),
+        }))
       : Array.isArray(ct.quyenYeuCau)
         ? ct.quyenYeuCau.map((ma) => {
-            const info = layThongTinQuyen(ma);
+            const info = layThongTinQuyenHienThi(ma);
             return {
               maQuyen: info.maQuyen,
               tenQuyen: info.tenQuyen,
@@ -272,11 +291,11 @@ export function moTaPhamVi(
   const nhan = NHAN_PHAM_VI_DU_LIEU[phamVi] ?? phamVi;
   if (phamVi === 'TOAN_BENH_VIEN') return nhan;
   if (phamVi === 'THEO_CO_SO') {
-    return coSo && coSo.length > 0 ? `${nhan} (${coSo.join(', ')})` : `${nhan} (Chưa gán cơ sở)`;
+    return coSo && coSo.length > 0 ? `${nhan}: ${coSo.join(', ')}` : `${nhan} — Chưa gán cơ sở`;
   }
   return khoaPhong && khoaPhong.length > 0
-    ? `${nhan} (${khoaPhong.join(', ')})`
-    : `${nhan} (Chưa gán khoa phòng)`;
+    ? `${nhan}: ${khoaPhong.join(', ')}`
+    : `${nhan} — Chưa gán khoa phòng`;
 }
 
 export interface ThanhPhanThongBaoNgan {
@@ -290,22 +309,24 @@ export function taoThanhPhanThongBaoNgan(info: ThongTinTuChoiHienThi): ThanhPhan
   const laPhamVi = info.loaiTuChoi === 'PHAM_VI_DU_LIEU';
   const diemChan =
     laPhamVi && info.doiTuongBiChan
-      ? `${info.tenManHinh} - ${info.doiTuongBiChan}`
+      ? `${info.tenManHinh} · ${info.doiTuongBiChan}`
       : info.tenManHinh;
 
   const loaiQuyen = laPhamVi
-    ? `Phạm vi dữ liệu (${info.maLoi})`
+    ? 'Phạm vi dữ liệu'
     : info.quyenThieu.length > 0
-      ? info.quyenThieu.map((q) => q.maQuyen).join(', ')
-      : info.maLoi;
+      ? info.quyenThieu.map((q) => q.tenNhomQuyen).join(', ')
+      : 'Phân quyền hệ thống';
 
   const chucNang = laPhamVi
-    ? `Truy cập dữ liệu ngoài phạm vi được gán`
+    ? 'Truy cập dữ liệu ngoài phạm vi được gán'
     : info.quyenThieu.length > 0
       ? info.quyenThieu.map((q) => q.tenQuyen).join(', ')
       : info.tenChucNang;
 
-  const cauDayDu = `Bạn không có quyền ${diemChan} - Loại quyền ${loaiQuyen} - Chức năng ${chucNang}`;
+  const cauDayDu = laPhamVi
+    ? `Tài khoản không thuộc phạm vi dữ liệu được phép truy cập tại ${diemChan}.`
+    : `Tài khoản chưa được cấp quyền thực hiện "${chucNang}" tại mục ${diemChan}.`;
   return { diemChan, loaiQuyen, chucNang, cauDayDu };
 }
 
@@ -320,8 +341,12 @@ export function taoNoiDungGuiAdmin(info: ThongTinTuChoiHienThi, origin?: string)
 
   if (info.taiKhoan) {
     const vaiTroStr =
-      info.taiKhoan.vaiTro.map((v) => `${v.tenVaiTro} (${v.maVaiTro})`).join(', ') || 'Chưa gán';
-    dong.push(`• Tài khoản: ${info.taiKhoan.hoTen} (${info.taiKhoan.tenDangNhap})`);
+      info.taiKhoan.vaiTro
+        .map((v) => `${chuanHoaTenVaiTro(v.tenVaiTro, v.maVaiTro)} (${v.maVaiTro})`)
+        .join(', ') || 'Chưa gán';
+    dong.push(
+      `• Tài khoản: ${chuanHoaTenNguoiDung(info.taiKhoan.hoTen)} (${info.taiKhoan.tenDangNhap})`,
+    );
     dong.push(`• Vai trò hiện tại: ${vaiTroStr}`);
   }
 
@@ -332,26 +357,26 @@ export function taoNoiDungGuiAdmin(info: ThongTinTuChoiHienThi, origin?: string)
   dong.push(`• Chức năng yêu cầu: ${info.tenChucNang}`);
 
   if (info.duongDanApi) {
-    dong.push(`• API bị từ chối: ${info.phuongThuc ?? 'GET'} ${info.duongDanApi}`);
+    dong.push(`• Yêu cầu bị từ chối: ${info.phuongThuc ?? 'GET'} ${info.duongDanApi}`);
   }
 
   if (info.quyenThieu.length > 0) {
     const listStr = info.quyenThieu
-      .map((q) => `${q.maQuyen} (${q.tenQuyen} — Nhóm: ${q.tenNhomQuyen})`)
+      .map((q) => `${q.tenQuyen} (${q.maQuyen} — Nhóm: ${q.tenNhomQuyen})`)
       .join('; ');
-    dong.push(`• Mã quyền cần mở: ${listStr}`);
+    dong.push(`• Quyền cần cấp: ${listStr}`);
   } else if (info.doiTuongBiChan) {
     dong.push(`• Đối tượng ngoài phạm vi: ${info.doiTuongBiChan}`);
   }
 
   if (info.duongDanQuanTriNguoiDung) {
-    dong.push(`• Đường dẫn Admin mở riêng cho tài khoản: ${base}${info.duongDanQuanTriNguoiDung}`);
+    dong.push(`• Liên kết cấp quyền riêng cho tài khoản: ${base}${info.duongDanQuanTriNguoiDung}`);
   }
   if (info.duongDanQuanTriVaiTro) {
-    dong.push(`• Đường dẫn Admin mở cho vai trò: ${base}${info.duongDanQuanTriVaiTro}`);
+    dong.push(`• Liên kết cấp quyền cho vai trò: ${base}${info.duongDanQuanTriVaiTro}`);
   }
   if (info.requestId) {
-    dong.push(`• Mã tra cứu (Request ID): ${info.requestId}`);
+    dong.push(`• Mã tra cứu: ${info.requestId}`);
   }
 
   return dong.join('\n');

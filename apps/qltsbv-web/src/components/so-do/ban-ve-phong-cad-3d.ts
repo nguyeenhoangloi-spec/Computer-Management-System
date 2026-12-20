@@ -605,7 +605,7 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
     return {
       rw: 20,
       rd: 13,
-      trucCadPhong: 'Trục 8–9 | E–D (Tầng Hầm | Bên trái P. Chiller | Ban QT Tòa nhà)',
+      trucCadPhong: 'Trục 8–9 | E–D (Tầng hầm | Bên trái Phòng điều hòa trung tâm | Ban Quản trị tòa nhà)',
       huongHanhLang: '1 phòng thông suốt duy nhất (không chia vách) | Màn hình Camera & BMS tường Bắc | Tủ Rack áp tường Đông',
       loaiSan: 'ky-thuat',
       vachNoiBo: [],
@@ -994,9 +994,10 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
           'Dãy Nam Hành lang Nội soi – Siêu âm – Điện tim (sau Quầy Đăng ký – Tiếp nhận – Thu) | Gồm Quầy tiếp nhận siêu âm, 2 phòng đầu Siêu âm 1–2 và Phòng Siêu âm 5 (xen kẽ P. 44, 45, 46 của Nội soi)',
         loaiSan: 'gach-y-te',
         vachNoiBo: [
-          // Quầy tiếp nhận siêu âm (X = 0.2..3.6, Y = 2.6..11.8)
+          // Quầy tiếp nhận siêu âm chữ L (X = 0.2..3.6, Y = 2.6..11.8): 2 vị trí máy quay mặt ra Khu chờ phía Tây
           { x1: 3.6, y1: 2.6, x2: 3.6, y2: 11.8, cao: 2.1, loai: 'vach' },
-          { x1: 0.7, y1: 3.2, x2: 3.1, y2: 3.2, cao: 1.12, loai: 'quay' },
+          { x1: 0.9, y1: 3.1, x2: 3.4, y2: 3.1, cao: 1.12, loai: 'quay' },
+          { x1: 0.9, y1: 3.1, x2: 0.9, y2: 10.35, cao: 1.12, loai: 'quay' },
           // Khối 1 (X = 3.6..12.2): 2 phòng đầu Siêu âm 1 (Bắc) & Siêu âm 2 (Nam) | kế tiếp P. 44 (Bắc) & P. 45 (Nam) thuộc Nội soi
           { x1: 3.6, y1: 2.6, x2: 12.2, y2: 2.6, cao: 2.1, loai: 'vach' },
           { x1: 3.6, y1: 7.2, x2: 12.2, y2: 7.2, cao: 2.1, loai: 'vach' },
@@ -1035,7 +1036,7 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
         nhanKhu: [],
         nhanBuongSan: [
           { nhan: 'Hành lang Siêu âm – Nội soi', x: 10.3, y: 0.9 },
-          { nhan: 'Quầy Tiếp nhận', x: 1.9, y: 8.9 },
+          { nhan: 'Quầy Siêu âm', x: 2.1, y: 11.1 },
           { nhan: 'P. Siêu âm 1', x: 5.9, y: 6.6 },
           { nhan: 'P. Siêu âm 2', x: 5.9, y: 11.2 },
           { nhan: 'P. 44 (Nội soi)', x: 10.2, y: 5.0, laPhongTrong: true },
@@ -1044,10 +1045,11 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
           { nhan: 'P. 46 (Nội soi)', x: 17.3, y: 9.6, laPhongTrong: true },
         ],
         viTriMay: [
-          { khopTen: ['tiếp nhận', 'quầy'], x: 1.9, y: 5.25, w: 1.85, d: 0.9, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T1.SW02.39', moTaGocCad: 'Quầy tiếp nhận siêu âm (đầu dãy Tây, sát Khu chờ)' },
-          { khopTen: ['siêu âm 1'], x: 5.1, y: 5.3, w: 1.48, d: 0.84, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T1.SW02.31', moTaGocCad: 'Phòng Siêu âm 1 | Phòng đầu tiên hàng Bắc (CĐHA)' },
-          { khopTen: ['siêu âm 2'], x: 5.1, y: 9.85, w: 1.48, d: 0.84, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T1.SW02.32', moTaGocCad: 'Phòng Siêu âm 2 | Phòng đầu tiên hàng Nam (CĐHA)' },
-          { khopTen: ['siêu âm 5'], x: 16.3, y: 5.3, w: 1.48, d: 0.84, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T1.SW02.33', moTaGocCad: 'Phòng Siêu âm 5 | Hàng Bắc sau lối đi giữa, trên P. 46 (CĐHA)' },
+          { khopTen: ['quầy tiếp nhận siêu âm 1', 'tiếp nhận siêu âm 1', 'quầy siêu âm 1'], nhanHienThi: 'Quầy Siêu âm 1', x: 2.1, y: 4.4, w: 1.72, d: 0.88, huongQuay: -90, kieuBan: 'quay', congLanCad: 'T1.SW03.32', moTaGocCad: 'Quầy tiếp nhận siêu âm 1 (đầu dãy Tây, sát Khu chờ)' },
+          { khopTen: ['quầy tiếp nhận siêu âm 2', 'tiếp nhận siêu âm 2', 'quầy siêu âm 2', 'tiếp nhận', 'quầy'], nhanHienThi: 'Quầy Siêu âm 2', x: 2.1, y: 8.95, w: 1.72, d: 0.88, huongQuay: -90, kieuBan: 'quay', congLanCad: 'T1.SW03.31', moTaGocCad: 'Quầy tiếp nhận siêu âm 2 (sát Phòng Siêu âm 2 & Khu chờ)' },
+          { khopTen: ['phòng siêu âm 1', 'siêu âm 1'], x: 5.6, y: 5.35, w: 1.48, d: 0.84, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T1.SW03.30', moTaGocCad: 'Phòng Siêu âm 1 | Phòng đầu tiên hàng Bắc (CĐHA)' },
+          { khopTen: ['phòng siêu âm 2', 'siêu âm 2'], x: 5.6, y: 9.9, w: 1.48, d: 0.84, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T1.SW03.29', moTaGocCad: 'Phòng Siêu âm 2 | Phòng đầu tiên hàng Nam (CĐHA)' },
+          { khopTen: ['phòng siêu âm 5', 'siêu âm 5'], x: 16.3, y: 5.3, w: 1.48, d: 0.84, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T1.SW03.34', moTaGocCad: 'Phòng Siêu âm 5 | Hàng Bắc sau lối đi giữa, trên P. 46 (CĐHA)' },
         ],
       };
     }
@@ -1176,10 +1178,10 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
       ],
       trucCadPhong: 'Trục 11–16 | D–G (Tầng 1 | Khoa Thăm dò chức năng & Nội soi — Khớp 1:1 mặt bằng Tầng 1)',
       huongHanhLang:
-        'Khớp 1:1 bản vẽ Tầng 1 | Đối diện Quầy Tiếp nhận & SA 1–2 là lõi Thang máy 6–8 & Cầu thang bộ 2 (P. MDF và Khoa Nội soi – TDCN nằm sau lõi thang sát tường Bắc) | Giữa: P. Nội soi 1, P. Xử lý DC, P. Nội soi 2 & Hồi tỉnh / Oxy / Khí nén | Đông giật cấp: P. Lưu xác, Vệ sinh, Cầu thang bộ 3 & Thang máy 9 | Dãy Nam: Khu chờ, Quầy Tiếp nhận, SA 1–2, P. 44–46, SA 5, Điện tim, P. 43, Điện não & Điện cơ',
+        'Khớp 1:1 bản vẽ Tầng 1 | Đối diện Quầy Siêu âm (CĐHA) & SA 1–2 là lõi Thang máy 6–8 & Cầu thang bộ 2 (P. MDF và Hành chính | Phòng họp nằm sau lõi thang, không đặt máy) | Giữa: P. Nội soi 1, P. Xử lý DC, P. Nội soi 2, Quầy tiếp nhận Nội soi (1 máy ngay trước cửa P. Nội soi 2) & Hồi tỉnh / Oxy / Khí nén | Đông giật cấp: P. Lưu xác, Vệ sinh, Cầu thang bộ 3 & Thang máy 9 | Dãy Nam: Khu chờ, Quầy Siêu âm (CĐHA), SA 1–2, P. 44–46, SA 5, Điện tim, P. 43, Điện não & Điện cơ',
       loaiSan: 'vo-trung',
       vachNoiBo: [
-        // 1. Khối Tây-Bắc (X = 0.2..12.0, Y = 0.2..13.0): Hàng Bắc P. MDF (0.2..4.8) & Khoa Nội soi – TDCN (4.8..12.0) phía sau lõi Thang bộ 2 + Thang máy 6–8
+        // 1. Khối Tây-Bắc (X = 0.2..12.0, Y = 0.2..13.0): Hàng Bắc P. MDF (0.2..4.8) & Hành chính / Phòng họp (4.8..12.0, không máy) phía sau lõi Thang bộ 2 + Thang máy 6–8
         { x1: 4.8, y1: 0.2, x2: 4.8, y2: 5.2, cao: 2.1, loai: 'vach' },
         { x1: 0.2, y1: 5.2, x2: 2.0, y2: 5.2, cao: 2.1, loai: 'vach' },
         { x1: 3.2, y1: 5.2, x2: 4.8, y2: 5.2, cao: 2.1, loai: 'vach' },
@@ -1195,22 +1197,26 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
         { x1: 5.4, y1: 13.0, x2: 6.4, y2: 13.0, cao: 2.0, loai: 'vach' },
         { x1: 9.6, y1: 13.0, x2: 12.0, y2: 13.0, cao: 2.0, loai: 'vach' },
 
-        // 2. Khối 3 phòng Nội soi giữa-Tây (X = 12.0..18.2, Y = 1.6..13.0, cửa mở sang hành lang dọc 18.2..21.0)
-        { x1: 12.0, y1: 1.6, x2: 18.2, y2: 1.6, cao: 2.0, loai: 'vach' },
-        { x1: 12.0, y1: 5.4, x2: 18.2, y2: 5.4, cao: 2.0, loai: 'vach' },
-        { x1: 12.0, y1: 8.8, x2: 18.2, y2: 8.8, cao: 2.0, loai: 'vach' },
-        { x1: 12.0, y1: 13.0, x2: 18.2, y2: 13.0, cao: 2.0, loai: 'vach' },
-        { x1: 18.2, y1: 1.6, x2: 18.2, y2: 3.0, cao: 2.0, loai: 'vach' },
-        { x1: 18.2, y1: 4.0, x2: 18.2, y2: 6.6, cao: 2.0, loai: 'vach' },
-        { x1: 18.2, y1: 7.6, x2: 18.2, y2: 10.4, cao: 2.0, loai: 'vach' },
-        { x1: 18.2, y1: 11.4, x2: 18.2, y2: 13.0, cao: 2.0, loai: 'vach' },
+        // 2. Khối 3 phòng Nội soi giữa-Tây (X = 12.0..17.6, Y = 1.6..13.0, cửa mở sang sảnh hành lang dọc 17.6..21.2)
+        { x1: 12.0, y1: 1.6, x2: 17.6, y2: 1.6, cao: 2.0, loai: 'vach' },
+        { x1: 12.0, y1: 5.4, x2: 17.6, y2: 5.4, cao: 2.0, loai: 'vach' },
+        { x1: 12.0, y1: 8.8, x2: 17.6, y2: 8.8, cao: 2.0, loai: 'vach' },
+        { x1: 12.0, y1: 13.0, x2: 17.6, y2: 13.0, cao: 2.0, loai: 'vach' },
+        { x1: 17.6, y1: 1.6, x2: 17.6, y2: 3.9, cao: 2.0, loai: 'vach' },
+        { x1: 17.6, y1: 4.9, x2: 17.6, y2: 6.6, cao: 2.0, loai: 'vach' },
+        { x1: 17.6, y1: 7.6, x2: 17.6, y2: 9.3, cao: 2.0, loai: 'vach' },
+        { x1: 17.6, y1: 10.3, x2: 17.6, y2: 13.0, cao: 2.0, loai: 'vach' },
 
-        // 3. Khối TT Oxy/CO2, Khí nén/Hút & Hồi tỉnh (X = 21.0..28.0, Y = 0.2..13.0)
-        { x1: 21.0, y1: 0.2, x2: 21.0, y2: 10.2, cao: 2.0, loai: 'vach' },
-        { x1: 21.0, y1: 11.8, x2: 21.0, y2: 13.0, cao: 2.0, loai: 'vach' },
-        { x1: 21.0, y1: 3.8, x2: 28.0, y2: 3.8, cao: 2.0, loai: 'vach' },
-        { x1: 21.0, y1: 8.6, x2: 28.0, y2: 8.6, cao: 2.0, loai: 'vach' },
-        { x1: 21.0, y1: 13.0, x2: 28.0, y2: 13.0, cao: 2.0, loai: 'vach' },
+        // Quầy tiếp nhận Nội soi (1 máy) ngay trước cửa Phòng Nội soi 2 — mặt quầy hướng Nam ra hành lang chính, chừa lối 1.25m bên Đông vào Hồi tỉnh & Nội soi 1
+        { x1: 17.95, y1: 12.92, x2: 19.95, y2: 12.92, cao: 1.12, loai: 'quay' },
+        { x1: 19.95, y1: 11.82, x2: 19.95, y2: 12.92, cao: 1.12, loai: 'quay' },
+
+        // 3. Khối TT Oxy/CO2, Khí nén/Hút & Hồi tỉnh (X = 21.2..28.0, Y = 0.2..13.0)
+        { x1: 21.2, y1: 0.2, x2: 21.2, y2: 10.2, cao: 2.0, loai: 'vach' },
+        { x1: 21.2, y1: 11.8, x2: 21.2, y2: 13.0, cao: 2.0, loai: 'vach' },
+        { x1: 21.2, y1: 3.8, x2: 28.0, y2: 3.8, cao: 2.0, loai: 'vach' },
+        { x1: 21.2, y1: 8.6, x2: 28.0, y2: 8.6, cao: 2.0, loai: 'vach' },
+        { x1: 21.2, y1: 13.0, x2: 28.0, y2: 13.0, cao: 2.0, loai: 'vach' },
 
         // 4. Khối giật cấp Đông (X = 28.0..34.6, Y = 6.6..13.0): P. Lưu xác (Bắc) & Vệ sinh (Nam) + tường bao Cầu thang bộ 3 (34.6..37.8)
         { x1: 28.0, y1: 6.6, x2: 28.0, y2: 13.0, cao: 2.0, loai: 'vach' },
@@ -1221,9 +1227,9 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
         { x1: 34.6, y1: 13.0, x2: 35.6, y2: 13.0, cao: 2.1, loai: 'vach' },
         { x1: 37.0, y1: 13.0, x2: 37.9, y2: 13.0, cao: 2.1, loai: 'vach' },
 
-        // 5. Dãy Nam (Y = 15.6..22.6): Khu chờ mở (0..5.2) | Quầy Tiếp nhận (5.2..7.6) | 3 cụm phòng đấu lưng nhau
-        // Quầy Tiếp nhận mở mặt Tây ra Khu chờ và mặt Bắc nhìn thẳng sang Thang máy 8 / Cầu thang bộ 2
-        { x1: 5.3, y1: 16.0, x2: 5.3, y2: 19.2, cao: 1.12, loai: 'quay' },
+        // 5. Dãy Nam (Y = 15.6..22.6): Khu chờ mở (0..5.2) | Quầy Siêu âm (CĐHA, 5.2..7.6) | 3 cụm phòng đấu lưng nhau
+        // Quầy Siêu âm (CĐHA) mở mặt Tây ra Khu chờ và mặt Bắc nhìn sang Thang máy 8 / Cầu thang bộ 2 (máy tính quản lý thuộc Khoa CĐHA)
+        { x1: 5.3, y1: 16.0, x2: 5.3, y2: 20.0, cao: 1.12, loai: 'quay' },
         { x1: 5.3, y1: 16.0, x2: 7.5, y2: 16.0, cao: 1.12, loai: 'quay' },
         // Cụm 1 (X = 7.7..15.5): SA 1–2 (CĐHA) bên Tây | P. 44–45 (Nội soi) bên Đông
         { x1: 7.7, y1: 15.6, x2: 7.7, y2: 22.6, cao: 1.75, loai: 'vach' },
@@ -1270,10 +1276,10 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
       cuaNoiBo: [
         { x1: 2.0, y1: 5.2, x2: 3.2, y2: 5.2, huongMo: 'bac', cao: 1.85 },
         { x1: 4.2, y1: 13.0, x2: 5.4, y2: 13.0, huongMo: 'bac', cao: 1.85 },
-        { x1: 18.2, y1: 3.0, x2: 18.2, y2: 4.0, huongMo: 'tay', cao: 1.85 },
-        { x1: 18.2, y1: 6.6, x2: 18.2, y2: 7.6, huongMo: 'tay', cao: 1.85 },
-        { x1: 18.2, y1: 10.4, x2: 18.2, y2: 11.4, huongMo: 'tay', cao: 1.85 },
-        { x1: 21.0, y1: 10.2, x2: 21.0, y2: 11.8, huongMo: 'dong', doiCanh: true, cao: 1.85 },
+        { x1: 17.6, y1: 3.9, x2: 17.6, y2: 4.9, huongMo: 'tay', cao: 1.85 },
+        { x1: 17.6, y1: 6.6, x2: 17.6, y2: 7.6, huongMo: 'tay', cao: 1.85 },
+        { x1: 17.6, y1: 9.3, x2: 17.6, y2: 10.3, huongMo: 'tay', cao: 1.85 },
+        { x1: 21.2, y1: 10.2, x2: 21.2, y2: 11.8, huongMo: 'dong', doiCanh: true, cao: 1.85 },
         { x1: 30.8, y1: 13.0, x2: 31.8, y2: 13.0, huongMo: 'bac', cao: 1.85 },
         { x1: 35.6, y1: 13.0, x2: 37.0, y2: 13.0, huongMo: 'bac', cao: 1.9 },
         // Cửa các phòng dãy Nam (P. 44–45, SA 5 / P. 46, Điện tim / P. 43, Điện não / Điện cơ)
@@ -1294,14 +1300,15 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
         { loai: 'thang-may', cx: 8.0, cy: 11.9, w: 2.85, d: 2.0, goc: 0 },
         { loai: 'cau-thang-bo', cx: 36.25, cy: 9.3, w: 2.95, d: 6.8 },
         { loai: 'thang-may', cx: 36.25, cy: 17.45, w: 2.85, d: 2.35, goc: 90 },
-        // Thiết bị chuyên môn Dãy Bắc
+        // Thiết bị chuyên môn Dãy Bắc (P. MDF, bàn họp Hành chính không máy, P. Nội soi 1–2, Xử lý DC, Hồi tỉnh)
         { loai: 'tu-server', cx: 2.4, cy: 2.1, w: 3.1, d: 1.15 },
-        { loai: 'giuong-benh', cx: 16.6, cy: 3.2, w: 1.85, d: 0.9 },
-        { loai: 'ban-lab', cx: 14.9, cy: 6.9, w: 3.4, d: 0.85 },
-        { loai: 'giuong-benh', cx: 16.6, cy: 10.6, w: 1.85, d: 0.9 },
-        { loai: 'giuong-benh', cx: 23.3, cy: 10.7, w: 1.8, d: 0.9 },
-        { loai: 'giuong-benh', cx: 25.9, cy: 10.7, w: 1.8, d: 0.9 },
-        // Ghế Khu chờ phía Tây (trước Quầy Tiếp nhận) & ghế chờ dọc hành lang
+        { loai: 'ban-hop', cx: 8.4, cy: 2.8, w: 3.8, d: 1.45 },
+        { loai: 'giuong-benh', cx: 16.05, cy: 2.75, w: 1.8, d: 0.88 },
+        { loai: 'ban-lab', cx: 14.6, cy: 6.9, w: 3.2, d: 0.85 },
+        { loai: 'giuong-benh', cx: 16.05, cy: 11.65, w: 1.8, d: 0.88 },
+        { loai: 'giuong-benh', cx: 23.6, cy: 10.7, w: 1.8, d: 0.9 },
+        { loai: 'giuong-benh', cx: 26.1, cy: 10.7, w: 1.8, d: 0.9 },
+        // Ghế Khu chờ phía Tây (trước Quầy Siêu âm) & ghế chờ dọc hành lang
         { loai: 'ghe-cho', cx: 2.4, cy: 18.0, w: 3.4, d: 0.85 },
         { loai: 'ghe-cho', cx: 2.4, cy: 20.6, w: 3.4, d: 0.85 },
         // Giường tham chiếu trong các buồng trống (SA 1–2, SA 5 của CĐHA & Điện não)
@@ -1314,26 +1321,27 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
       nhanBuongSan: [
         // Dãy Bắc
         { nhan: 'P. MDF', x: 2.5, y: 4.15, laPhongTrong: true },
-        { nhan: 'Khoa Nội soi & TDCN', x: 8.4, y: 5.1 },
+        { nhan: 'Hành chính | Phòng họp', x: 8.4, y: 5.1, laPhongTrong: true },
         { nhan: 'TM 6', x: 1.65, y: 7.45, laPhongTrong: true },
         { nhan: 'TM 7', x: 1.65, y: 9.85, laPhongTrong: true },
         { nhan: 'Cầu thang bộ 2', x: 7.7, y: 8.4, laPhongTrong: true },
         { nhan: 'P. Đệm', x: 4.9, y: 11.9, laPhongTrong: true },
         { nhan: 'Thang máy 8', x: 8.0, y: 11.9, laPhongTrong: true },
-        { nhan: 'P. Nội soi 1', x: 15.1, y: 4.75 },
-        { nhan: 'P. Xử lý DC', x: 15.1, y: 8.15, laPhongTrong: true },
-        { nhan: 'P. Nội soi 2', x: 15.1, y: 12.25 },
-        { nhan: 'TT Oxy | CO2', x: 24.5, y: 2.0, laPhongTrong: true },
-        { nhan: 'TT Khí nén | Hút', x: 24.5, y: 6.2, laPhongTrong: true },
-        { nhan: 'Hồi tỉnh', x: 24.5, y: 12.25, laPhongTrong: true },
+        { nhan: 'P. Nội soi 1', x: 14.8, y: 4.75 },
+        { nhan: 'P. Xử lý DC', x: 15.7, y: 7.45, laPhongTrong: true },
+        { nhan: 'P. Nội soi 2', x: 14.8, y: 12.3 },
+        { nhan: 'Quầy Nội soi', x: 18.95, y: 13.7 },
+        { nhan: 'TT Oxy | CO2', x: 24.6, y: 2.0, laPhongTrong: true },
+        { nhan: 'TT Khí nén | Hút', x: 24.6, y: 6.2, laPhongTrong: true },
+        { nhan: 'Hồi tỉnh', x: 24.6, y: 12.25, laPhongTrong: true },
         { nhan: 'P. Lưu xác', x: 31.3, y: 8.4, laPhongTrong: true },
         { nhan: 'Vệ sinh', x: 31.3, y: 11.6, laPhongTrong: true },
         { nhan: 'Thang 3', x: 36.25, y: 9.3, laPhongTrong: true },
         // Hành lang chính
-        { nhan: 'Hành lang Nội soi – Siêu âm – Điện tim', x: 19.6, y: 14.3 },
+        { nhan: 'Hành lang Nội soi – Siêu âm – Điện tim', x: 26.8, y: 14.35 },
         // Dãy Nam
         { nhan: 'Khu chờ', x: 2.4, y: 16.5, laPhongTrong: true },
-        { nhan: 'Quầy Tiếp nhận', x: 6.4, y: 20.6 },
+        { nhan: 'Quầy Siêu âm', x: 5.35, y: 20.7, laPhongTrong: true },
         { nhan: 'SA 1 (CĐHA)', x: 9.6, y: 18.45, laPhongTrong: true },
         { nhan: 'SA 2 (CĐHA)', x: 9.6, y: 21.95, laPhongTrong: true },
         { nhan: 'Phòng 44', x: 13.5, y: 18.5 },
@@ -1349,13 +1357,11 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
         { nhan: 'Đồ dơ', x: 32.7, y: 21.0, laPhongTrong: true },
       ],
       viTriMay: [
-        // Hàng Bắc sau lõi Thang bộ 2: Khoa Nội soi & TDCN (Hành chính Nội soi)
-        { khopTen: ['hành chính'], x: 8.4, y: 2.9, w: 1.9, d: 0.96, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T1.SW02.36', moTaGocCad: 'Khoa Nội soi & TDCN | Phía Bắc sau Cầu thang bộ 2' },
         // Cụm 2 Phòng Nội soi kẹp P. Xử lý DC
-        { khopTen: ['nội soi 1'], x: 14.0, y: 3.3, w: 1.65, d: 0.9, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T1.SW02.37', moTaGocCad: 'Phòng Nội soi 1 (phía Bắc P. Xử lý dụng cụ)' },
-        { khopTen: ['nội soi 2'], x: 14.0, y: 10.6, w: 1.65, d: 0.9, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T1.SW02.38', moTaGocCad: 'Phòng Nội soi 2 (phía Nam P. Xử lý dụng cụ)' },
-        // Quầy Tiếp nhận đối diện trực tiếp Thang máy 8 & Cầu thang bộ 2, quay mặt ra Khu chờ phía Tây
-        { khopTen: ['quầy', 'tiếp nhận'], x: 6.55, y: 17.6, w: 1.8, d: 0.95, huongQuay: -90, kieuBan: 'quay', congLanCad: 'T1.SW02.35', moTaGocCad: 'Quầy tiếp nhận Khu Nội soi (đối diện Thang máy 8 & Cầu thang bộ 2)' },
+        { khopTen: ['nội soi 1'], x: 13.7, y: 3.3, w: 1.6, d: 0.88, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T1.SW02.37', moTaGocCad: 'Phòng Nội soi 1 (phía Bắc P. Xử lý dụng cụ)' },
+        { khopTen: ['nội soi 2'], x: 13.7, y: 10.6, w: 1.6, d: 0.88, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T1.SW02.38', moTaGocCad: 'Phòng Nội soi 2 (phía Nam P. Xử lý dụng cụ)' },
+        // Quầy tiếp nhận Nội soi (1 máy) đặt ngay trước cửa Phòng Nội soi 2, quay mặt Nam ra hành lang chính
+        { khopTen: ['quầy', 'tiếp nhận'], nhanHienThi: 'Quầy Nội soi', x: 18.95, y: 12.15, w: 1.58, d: 0.86, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T1.SW03.33', moTaGocCad: 'Quầy tiếp nhận Nội soi (ngay trước cửa Phòng Nội soi 2)' },
         // Các phòng dãy Nam
         { khopTen: ['phòng 44', '44'], x: 13.5, y: 17.2, w: 1.5, d: 0.85, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T1.SW03.30', moTaGocCad: 'Phòng 44 | Kế bên Siêu âm 1 (Nội soi)' },
         { khopTen: ['phòng 45', '45'], x: 13.5, y: 20.7, w: 1.5, d: 0.85, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T1.SW03.31', moTaGocCad: 'Phòng 45 | Kế bên Siêu âm 2 (Nội soi)' },
@@ -1522,7 +1528,7 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
       maKhoaPhong === 'QDK'
         ? 'DÃY QUẦY ĐĂNG KÝ KHÁM BỆNH (1–4)'
         : maKhoaPhong === 'QTN'
-          ? 'DÃY QUẦY TIẾP NHẬP MỞ RỘNG'
+          ? 'DÃY QUẦY TIẾP NHẬN MỞ RỘNG'
           : 'DÃY QUẦY THU TIỀN | BHYT (1–4)';
     return {
       rw: 18,
@@ -1531,7 +1537,7 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
         maKhoaPhong === 'QDK'
           ? 'Trục 11.1–11.8 | D (Tầng 1 | Dãy Quầy Đăng ký)'
           : maKhoaPhong === 'QTN'
-            ? 'Trục 11.8–12.4 | D (Tầng 1 | Dãy Quầy Tiếp nhập)'
+            ? 'Trục 11.8–12.4 | D (Tầng 1 | Dãy Quầy Tiếp nhận)'
             : 'Trục 12.4–13.1 | D (Tầng 1 | Dãy Quầy Thu tiền)',
       huongHanhLang: 'Dãy quầy ngang mặt tiền Sảnh chính | Nhân viên ngồi phía Bắc quay về Nam',
       loaiSan: 'gach-y-te',

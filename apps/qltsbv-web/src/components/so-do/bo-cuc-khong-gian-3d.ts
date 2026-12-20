@@ -69,11 +69,11 @@ export interface BanMayTinh3D {
 }
 
 export const NHAN_KHU_VUC: Record<KhuVucTang, string> = {
-  'canh-trai': 'Cánh Trái',
-  'canh-phai': 'Cánh Phải',
-  'mat-tien': 'Mặt tiền | Sảnh chính',
-  'khu-sau': 'Khu sau | Dãy hành chính',
-  'trung-tam': 'Khu Trung tâm | Sảnh thang máy',
+  'canh-trai': 'Cánh trái',
+  'canh-phai': 'Cánh phải',
+  'mat-tien': 'Mặt tiền · Sảnh chính',
+  'khu-sau': 'Khu sau · Dãy hành chính',
+  'trung-tam': 'Khu trung tâm · Sảnh thang máy',
 };
 
 export interface MoTaTang3D {
@@ -179,7 +179,7 @@ export function layTenTangChuan(
       (thuTu === THU_TU_KHU_NGOAI
         ? 'Khu ngoài trời'
         : thuTu === 0
-          ? 'Tầng Hầm'
+          ? 'Tầng hầm'
           : `Tầng ${thuTu}`)
     );
   }
@@ -189,24 +189,24 @@ export function layTenTangChuan(
 export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
   [THU_TU_KHU_NGOAI]: {
     tenTangChuan: 'Khu ngoài trời',
-    nhanNgan: 'Ngoài',
+    nhanNgan: 'Ngoài trời',
     nhanCallout: 'Trung tâm Tiêm chủng',
-    moTaKhu: 'Khu nhà độc lập góc Tây-Nam gần cổng | Trung tâm Tiêm chủng',
+    moTaKhu: 'Khu nhà độc lập góc Tây-Nam gần cổng · Trung tâm Tiêm chủng',
     nhomChinh: 'lam-sang',
     hinhDang: 'khoi-de',
     khongGianThem: [],
     banVeCadUrl: null,
   },
   0: {
-    tenTangChuan: 'Tầng Hầm',
+    tenTangChuan: 'Tầng hầm',
     nhanNgan: 'Hầm',
-    nhanCallout: 'Quản trị tòa nhà | Bãi xe | Kỹ thuật',
-    moTaKhu: 'Tầng Hầm | Bãi để xe máy, Ban Quản trị tòa nhà & Cụm Kỹ thuật - Máy phát điện',
+    nhanCallout: 'Quản trị tòa nhà, Bãi xe, Kỹ thuật',
+    moTaKhu: 'Tầng hầm · Bãi để xe máy, Ban Quản trị tòa nhà & Cụm Kỹ thuật - Máy phát điện',
     nhomChinh: 'ky-thuat',
     hinhDang: 'khoi-de',
     khongGianThem: [
       { ten: 'Bãi giữ xe & lối xuống hầm', trucCad: 'Trục 5–15 | D–I', moTaViTri: 'Khu bãi xe tầng hầm' },
-      { ten: 'Phòng Chiller & Máy phát điện', trucCad: 'Trục 9–15 | E–D', moTaViTri: 'Cụm kỹ thuật cơ điện' },
+      { ten: 'Phòng điều hòa trung tâm (Chiller) & Máy phát điện', trucCad: 'Trục 9–15 | E–D', moTaViTri: 'Cụm kỹ thuật cơ điện' },
       { ten: 'Phòng Tập kết chất thải', trucCad: 'Trục 15–16 | E–D', moTaViTri: 'Khu tập kết chất thải' },
       { ten: 'Phòng Xử lý nước thải', trucCad: 'Trục 5–6 & 14–15 | H–I', moTaViTri: 'Khu kỹ thuật phía Bắc' },
     ],
@@ -215,12 +215,12 @@ export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
   1: {
     tenTangChuan: 'Tầng 1',
     nhanNgan: 'T1',
-    nhanCallout: 'Tiếp nhận | Kiosk | Khám 1 | Cấp cứu | CĐHA',
-    moTaKhu: 'Tầng 1 | Sảnh chính & Kiosk Bốc số, Tiếp nhận bệnh, Nhà thuốc, Khu Khám 1, Cấp cứu - HSTC, CĐHA & TDCN',
+    nhanCallout: 'Tiếp nhận, Kiosk, Khám 1, Cấp cứu, Chẩn đoán hình ảnh',
+    moTaKhu: 'Tầng 1 · Sảnh chính & Kiosk bốc số, Tiếp nhận bệnh, Nhà thuốc, Khu Khám 1, Cấp cứu - Hồi sức tích cực, Chẩn đoán hình ảnh & Thăm dò chức năng',
     nhomChinh: 'tiep-don',
     hinhDang: 'khoi-de',
     khongGianThem: [
-      { ten: 'Phòng MDF & Đào tạo', trucCad: 'Trục 11–12 | G–F', moTaViTri: 'Khu kỹ thuật & Đào tạo' },
+      { ten: 'Phòng tủ mạng trung tâm (MDF) & Đào tạo', trucCad: 'Trục 11–12 | G–F', moTaViTri: 'Khu kỹ thuật & Đào tạo' },
       { ten: 'Khu Phụ trợ', trucCad: 'Trục 13–15 | G–F', moTaViTri: 'Khu phụ trợ Đông-Bắc' },
       { ten: 'Quầy BHYT', trucCad: 'Trục 9–10 | A–B', moTaViTri: 'Sảnh chính' },
       { ten: 'Quầy tiện ích', trucCad: 'Trục 10.5–11.2 | D–C', moTaViTri: 'Sảnh chính' },
@@ -230,13 +230,13 @@ export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
   2: {
     tenTangChuan: 'Tầng 2',
     nhanNgan: 'T2',
-    nhanCallout: 'Khám 2–3 | Nha khoa | XN | VIP | HC | BGĐ',
-    moTaKhu: 'Tầng 2 | Khu Khám 2–3, Nha khoa, Xét nghiệm, Khu Khám VIP, Khối Hành chính & Ban Giám đốc',
+    nhanCallout: 'Khám 2–3, Nha khoa, Xét nghiệm, Hành chính, Ban Giám đốc',
+    moTaKhu: 'Tầng 2 · Khu Khám 2–3, Nha khoa, Xét nghiệm, Khu Khám VIP, Khối Hành chính & Ban Giám đốc',
     nhomChinh: 'hanh-chinh',
     hinhDang: 'khoi-de',
     khongGianThem: [
       { ten: 'Phòng Huấn luyện', trucCad: 'Trục 7–8.3 | G–F', moTaViTri: 'Dải Bắc' },
-      { ten: 'Phòng Trực lãnh đạo', trucCad: 'Trục 9.5–10 | G–F', moTaViTri: 'Dải Bắc giữa P. Điều dưỡng & CSKH' },
+      { ten: 'Phòng Trực lãnh đạo', trucCad: 'Trục 9.5–10 | G–F', moTaViTri: 'Dải Bắc giữa Phòng Điều dưỡng & Chăm sóc khách hàng' },
       { ten: 'Kho Hồ sơ bệnh án', trucCad: 'Trục 13.5–14 | F–E', moTaViTri: 'Dải Hành chính Đông' },
     ],
     banVeCadUrl: '/ban-ve-tang/tang-2.webp',
@@ -244,8 +244,8 @@ export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
   3: {
     tenTangChuan: 'Tầng 3',
     nhanNgan: 'T3',
-    nhanCallout: 'Phẫu thuật | KSNK | Sản | Dược',
-    moTaKhu: 'Tầng 3 | Khoa Phẫu thuật - GMHS, Khoa Kiểm soát nhiễm khuẩn, Khoa Sản phụ khoa & Khoa Dược',
+    nhanCallout: 'Phẫu thuật, Kiểm soát nhiễm khuẩn, Sản, Dược',
+    moTaKhu: 'Tầng 3 · Khoa Phẫu thuật - Gây mê hồi sức, Khoa Kiểm soát nhiễm khuẩn, Khoa Sản phụ khoa & Khoa Dược',
     nhomChinh: 'lam-sang',
     hinhDang: 'khoi-de',
     khongGianThem: [
@@ -256,8 +256,8 @@ export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
   4: {
     tenTangChuan: 'Tầng 4',
     nhanNgan: 'T4',
-    nhanCallout: 'Tim mạch | Nội tổng hợp | CV Tâm linh',
-    moTaKhu: 'Tầng 4 | Khoa Tim mạch & Can thiệp tim mạch, Khoa Nội tổng hợp & Công viên Tâm linh',
+    nhanCallout: 'Tim mạch, Nội tổng quát, Công viên Tâm linh',
+    moTaKhu: 'Tầng 4 · Khoa Tim mạch & Can thiệp tim mạch, Khoa Nội tổng quát & Công viên Tâm linh',
     nhomChinh: 'lam-sang',
     hinhDang: 'thap-chu-v',
     khongGianThem: [{ ten: 'Công viên Tâm linh', trucCad: 'Trục 1–4 | A–G (Sân thượng)', moTaViTri: 'Khu sân thượng' }],
@@ -266,8 +266,8 @@ export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
   5: {
     tenTangChuan: 'Tầng 5',
     nhanNgan: 'T5',
-    nhanCallout: 'Ung bướu | Ngoại tổng hợp',
-    moTaKhu: 'Tầng 5 | Cánh Trái Khoa Ung bướu | Cánh Phải Khoa Ngoại tổng hợp',
+    nhanCallout: 'Ung bướu, Ngoại tổng hợp',
+    moTaKhu: 'Tầng 5 · Cánh trái Khoa Ung bướu · Cánh phải Khoa Ngoại tổng hợp',
     nhomChinh: 'lam-sang',
     hinhDang: 'thap-chu-v',
     khongGianThem: [],
@@ -276,8 +276,8 @@ export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
   6: {
     tenTangChuan: 'Tầng 6',
     nhanNgan: 'T6',
-    nhanCallout: '3CK | Khoa Nhi',
-    moTaKhu: 'Tầng 6 | Cánh Trái Khoa 3CK | Cánh Phải Khoa Nhi',
+    nhanCallout: 'Liên chuyên khoa, Khoa Nhi',
+    moTaKhu: 'Tầng 6 · Cánh trái Khoa Liên chuyên khoa (Mắt - Tai mũi họng - Răng hàm mặt) · Cánh phải Khoa Nhi',
     nhomChinh: 'lam-sang',
     hinhDang: 'thap-chu-v',
     khongGianThem: [],
@@ -286,8 +286,8 @@ export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
   7: {
     tenTangChuan: 'Tầng 7',
     nhanNgan: 'T7',
-    nhanCallout: 'Thẩm mỹ La Ratio | Thận nhân tạo',
-    moTaKhu: 'Tầng 7 | Cánh Trái Trung tâm Thẩm mỹ DNC - La Ratio | Cánh Phải Đơn vị Thận nhân tạo',
+    nhanCallout: 'Thẩm mỹ La Ratio, Thận nhân tạo',
+    moTaKhu: 'Tầng 7 · Cánh trái Trung tâm Thẩm mỹ DNC - La Ratio · Cánh phải Đơn nguyên Thận nhân tạo',
     nhomChinh: 'can-lam-sang',
     hinhDang: 'thap-chu-v',
     khongGianThem: [],
@@ -296,21 +296,21 @@ export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
   8: {
     tenTangChuan: 'Tầng 8',
     nhanNgan: 'T8',
-    nhanCallout: 'YHCT | Chủ tịch HĐT | Ban Trợ lý HĐQT',
-    moTaKhu: 'Tầng 8 | Khoa Y học cổ truyền - PHCN, Phòng Chủ tịch HĐT & Ban Trợ lý - Phòng Họp HĐQT',
+    nhanCallout: 'Y học cổ truyền, Chủ tịch Hội đồng trường, Ban Trợ lý',
+    moTaKhu: 'Tầng 8 · Khoa Y học cổ truyền - Phục hồi chức năng, Phòng Chủ tịch Hội đồng trường & Ban Trợ lý cấp cao',
     nhomChinh: 'hanh-chinh',
     hinhDang: 'thap-chu-v',
     khongGianThem: [
       { ten: 'Phòng Truyền thống', trucCad: 'Trục 9–11 | E–C (Khối Trung tâm)', moTaViTri: 'Không gian trưng bày truyền thống' },
-      { ten: 'Khu Đào tạo | Họp', trucCad: 'Trục 5–7 | F–E (Dải Bắc Cánh Tây)', moTaViTri: 'Phòng đào tạo & họp' },
+      { ten: 'Khu Đào tạo & Họp', trucCad: 'Trục 5–7 | F–E (Dải Bắc Cánh Tây)', moTaViTri: 'Phòng đào tạo & họp' },
     ],
     banVeCadUrl: '/ban-ve-tang/tang-8.webp',
   },
   9: {
     tenTangChuan: 'Tầng 9',
     nhanNgan: 'T9',
-    nhanCallout: 'Hội trường | Căn tin | CV Hải Thượng Lãn Ông',
-    moTaKhu: 'Tầng 9 | Hội trường trung tâm, Căn tin - Bếp & Công viên Hải Thượng Lãn Ông',
+    nhanCallout: 'Hội trường, Căn tin, Công viên Hải Thượng Lãn Ông',
+    moTaKhu: 'Tầng 9 · Hội trường trung tâm, Căn tin - Bếp & Công viên Hải Thượng Lãn Ông',
     nhomChinh: 'hanh-chinh',
     hinhDang: 'thap-chu-v',
     khongGianThem: [
@@ -322,13 +322,13 @@ export const MO_TA_TANG_3D: Record<number, MoTaTang3D> = {
   10: {
     tenTangChuan: 'Tầng 10',
     nhanNgan: 'T10',
-    nhanCallout: 'Nhà giặt | Kỹ thuật thang máy | Sân thượng',
-    moTaKhu: 'Tầng 10 | P. Kỹ thuật thang máy, Khu Nhà giặt công nghiệp, P. Quản lý & Sân thượng',
+    nhanCallout: 'Nhà giặt, Kỹ thuật thang máy, Sân thượng',
+    moTaKhu: 'Tầng 10 · Phòng Kỹ thuật thang máy, Khu Nhà giặt công nghiệp, Phòng Quản lý & Sân thượng',
     nhomChinh: 'ky-thuat',
     hinhDang: 'thap-chu-v',
     khongGianThem: [
       { ten: 'Phòng Kỹ thuật thang máy', trucCad: 'Trục 9–11 | E–F', moTaViTri: 'Khu trung tâm' },
-      { ten: 'Khu Nhà giặt & Phòng Quản lý', trucCad: 'Trục 12–16 | E–F', moTaViTri: 'Cánh Phải' },
+      { ten: 'Khu Nhà giặt & Phòng Quản lý', trucCad: 'Trục 12–16 | E–F', moTaViTri: 'Cánh phải' },
       { ten: 'Sân thượng & Mái Hội trường', trucCad: 'Trục 9–15 | C–E', moTaViTri: 'Khu sân thượng' },
     ],
     banVeCadUrl: '/ban-ve-tang/tang-10.webp',
@@ -348,7 +348,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 11,
     h: 18,
     khuVuc: 'trung-tam',
-    nhanViTri: 'Ban Quản lý Tòa nhà (bên trái P. Chiller | Khóa H-15 | -3.150), Camera & BMS',
+    nhanViTri: 'Ban Quản trị tòa nhà (bên trái Phòng điều hòa trung tâm), hệ thống camera và quản lý tòa nhà (BMS)',
     trucCad: 'Trục 8–9 | E–D',
     nhomMau: 'ky-thuat',
     chieuCaoKhoi: 30,
@@ -361,7 +361,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 16,
     h: 62,
     khuVuc: 'canh-trai',
-    nhanViTri: 'Cánh Trái | P. Hồi sức tích cực (10G), P. Cấp cứu (15G), Sơ cứu & dãy P. Cách ly - BS - TK',
+    nhanViTri: 'Cánh trái · Phòng Hồi sức tích cực (10 giường), Phòng Cấp cứu (15 giường), Sơ cứu & dãy Phòng Cách ly - Bác sĩ - Trưởng khoa',
     trucCad: 'Trục 1–4 | G–C',
     nhomMau: 'lam-sang',
     chieuCaoKhoi: 32,
@@ -383,7 +383,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 36,
     h: 28,
     khuVuc: 'khu-sau',
-    nhanViTri: 'Dải Bắc giữa & Khu Siêu âm Đông | Khoa CĐHA (P. MRI, Đọc phim, P. CT, X-Quang 1–3, P. Siêu âm 1, 2, 5 & Hành chánh)',
+    nhanViTri: 'Dải Bắc giữa & Khu Siêu âm Đông · Khoa Chẩn đoán hình ảnh (MRI, Đọc phim, CT, X-Quang 1–3, Siêu âm 1, 2, 5 & Hành chính)',
     trucCad: 'Trục 5–13 | G–D',
     nhomMau: 'can-lam-sang',
     chieuCaoKhoi: 30,
@@ -438,7 +438,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 6,
     h: 6,
     khuVuc: 'mat-tien',
-    nhanViTri: 'Dãy Quầy Tiếp nhận - Thu tiền | Quầy Tiếp nhập mở rộng',
+    nhanViTri: 'Dãy Quầy Tiếp nhận - Thu tiền · Quầy Tiếp nhận mở rộng',
     trucCad: 'Trục 11.8–12.4 | D',
     nhomMau: 'tiep-don',
     chieuCaoKhoi: 24,
@@ -473,7 +473,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 33,
     h: 32,
     khuVuc: 'canh-trai',
-    nhanViTri: 'Cánh sau Trái | Khoa Xét nghiệm (Lab tự động, Sinh hóa - Huyết học, Vi sinh, Giải phẫu bệnh & Lấy mẫu)',
+    nhanViTri: 'Cánh sau trái · Khoa Xét nghiệm (Phòng xét nghiệm tự động, Sinh hóa - Huyết học, Vi sinh, Giải phẫu bệnh & Lấy mẫu)',
     trucCad: 'Trục 1–7 | G–E',
     nhomMau: 'can-lam-sang',
     chieuCaoKhoi: 32,
@@ -495,7 +495,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 31,
     h: 19,
     khuVuc: 'trung-tam',
-    nhanViTri: 'Khu giữa trái | Trung tâm Nha Khoa (Labo Răng giả, P. X-Quang, P. Vô trùng, P. Nha, 2 P. Tiểu phẫu & dãy P. RHM 1–2, VIP, Tư vấn)',
+    nhanViTri: 'Khu giữa trái · Trung tâm Nha khoa (Xưởng răng giả, X-Quang, Vô trùng, Phòng nha, 2 Phòng tiểu phẫu & dãy Phòng Răng hàm mặt 1–2, VIP, Tư vấn)',
     trucCad: 'Trục 5.5–9.5 | E–C',
     nhomMau: 'lam-sang',
     chieuCaoKhoi: 28,
@@ -517,7 +517,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 3,
     h: 8,
     khuVuc: 'khu-sau',
-    nhanViTri: 'Dải Hành chính Bắc (cạnh P. QLCL | T2-16) | Phòng Phát triển dịch vụ',
+    nhanViTri: 'Dải Hành chính Bắc (cạnh Phòng Quản lý chất lượng) · Phòng Phát triển dịch vụ',
     trucCad: 'Trục 11–11.4 | G–F',
     nhomMau: 'hanh-chinh',
     chieuCaoKhoi: 26,
@@ -528,7 +528,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 3,
     h: 8,
     khuVuc: 'khu-sau',
-    nhanViTri: 'Dải Hành chính Bắc (giữa P. QLCL & Tổ chức HC | T2-18) | Ban Thanh tra - Kiểm tra',
+    nhanViTri: 'Dải Hành chính Bắc (giữa Quản lý chất lượng & Tổ chức - Hành chính) · Ban Thanh tra - Kiểm tra',
     trucCad: 'Trục 11.7–12 | G–F',
     nhomMau: 'hanh-chinh',
     chieuCaoKhoi: 26,
@@ -539,7 +539,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 3,
     h: 8,
     khuVuc: 'khu-sau',
-    nhanViTri: 'Dải Hành chính Bắc (giữa PTDV & Thanh tra | T2-17) | Phòng Quản lý chất lượng',
+    nhanViTri: 'Dải Hành chính Bắc (giữa Phát triển dịch vụ & Thanh tra) · Phòng Quản lý chất lượng',
     trucCad: 'Trục 11.4–11.7 | G–F',
     nhomMau: 'hanh-chinh',
     chieuCaoKhoi: 26,
@@ -550,7 +550,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 3,
     h: 8,
     khuVuc: 'khu-sau',
-    nhanViTri: 'Dải Hành chính Bắc (kế Phòng Trực lãnh đạo | T2-14) | Phòng Chăm sóc khách hàng',
+    nhanViTri: 'Dải Hành chính Bắc (kế Phòng Trực lãnh đạo) · Phòng Chăm sóc khách hàng',
     trucCad: 'Trục 10–10.5 | G–F',
     nhomMau: 'tiep-don',
     chieuCaoKhoi: 26,
@@ -561,7 +561,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 5,
     h: 8,
     khuVuc: 'khu-sau',
-    nhanViTri: 'Hành chánh Bệnh viện (sát Thanh tra | T2-19/20) | Phòng Tổ chức - Hành chính',
+    nhanViTri: 'Hành chính Bệnh viện (sát Thanh tra) · Phòng Tổ chức - Hành chính',
     trucCad: 'Trục 12–12.7 | G–F',
     nhomMau: 'hanh-chinh',
     chieuCaoKhoi: 28,
@@ -572,7 +572,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 10,
     h: 6,
     khuVuc: 'khu-sau',
-    nhanViTri: 'Hành chánh Đông (nửa Bắc phòng đông Thang 2, trên Kế toán | T2-36/48) | Phòng Quản trị thiết bị - VTYT',
+    nhanViTri: 'Hành chính Đông (nửa Bắc gần Thang 2, trên Kế toán) · Phòng Quản trị thiết bị - Vật tư y tế',
     trucCad: 'Trục 12.2–13.5 | F–E',
     nhomMau: 'ky-thuat',
     chieuCaoKhoi: 26,
@@ -583,7 +583,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 10,
     h: 6,
     khuVuc: 'khu-sau',
-    nhanViTri: 'Hành chánh Đông (nửa Nam mặt hành lang chính + P. Thủ quỹ | T2-47/49) | Phòng Tài chính - Kế toán',
+    nhanViTri: 'Hành chính Đông (nửa Nam mặt hành lang chính + Phòng Thủ quỹ) · Phòng Tài chính - Kế toán',
     trucCad: 'Trục 12.2–13.5 | F–E',
     nhomMau: 'hanh-chinh',
     chieuCaoKhoi: 28,
@@ -594,7 +594,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 3,
     h: 8,
     khuVuc: 'khu-sau',
-    nhanViTri: 'Dải Hành chính Bắc (bên trái P. Trực lãnh đạo | T2-12) | Phòng Điều dưỡng',
+    nhanViTri: 'Dải Hành chính Bắc (bên trái Phòng Trực lãnh đạo) · Phòng Điều dưỡng',
     trucCad: 'Trục 9–9.5 | G–F',
     nhomMau: 'hanh-chinh',
     chieuCaoKhoi: 26,
@@ -605,7 +605,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 4,
     h: 12,
     khuVuc: 'trung-tam',
-    nhanViTri: 'Nam Sảnh thang (sát bên trái Phòng CNTT & Server | T2-67/68) | Phòng Truyền thông',
+    nhanViTri: 'Nam Sảnh thang (sát bên trái Phòng CNTT & Phòng máy chủ) · Phòng Truyền thông',
     trucCad: 'Trục 9.7–10.5 | E–D',
     nhomMau: 'hanh-chinh',
     chieuCaoKhoi: 28,
@@ -616,7 +616,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 4,
     h: 12,
     khuVuc: 'canh-phai',
-    nhanViTri: 'Kế Quầy Tiếp (nhìn ra từ P. Server | cạnh Ban Giám đốc | T2-74) | Phòng Kế hoạch tổng hợp',
+    nhanViTri: 'Kế Quầy tiếp đón (nhìn ra từ Phòng máy chủ, cạnh Ban Giám đốc) · Phòng Kế hoạch tổng hợp',
     trucCad: 'Trục 11.5–12 | E–D',
     nhomMau: 'hanh-chinh',
     chieuCaoKhoi: 26,
@@ -627,7 +627,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 4,
     h: 20,
     khuVuc: 'trung-tam',
-    nhanViTri: 'Khu trung tâm Tầng 2 | 1 Phòng Server sau vách kính & 1 Phòng CNTT gộp thông suốt',
+    nhanViTri: 'Khu trung tâm Tầng 2 · Phòng máy chủ sau vách kính & Phòng CNTT gộp thông suốt',
     trucCad: 'Trục 10.5–11.1 | E–C',
     nhomMau: 'ky-thuat',
     chieuCaoKhoi: 32,
@@ -638,7 +638,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 19,
     h: 12,
     khuVuc: 'canh-phai',
-    nhanViTri: 'Cánh Phải mặt Nam hành lang E (kế P. KHTH | T2-75..80) | Ban Giám đốc (P. Họp, P. Giám đốc & P. Phó GĐ)',
+    nhanViTri: 'Cánh phải mặt Nam hành lang E (kế Phòng Kế hoạch tổng hợp) · Ban Giám đốc (Phòng Họp, Giám đốc & Phó Giám đốc)',
     trucCad: 'Trục 12–14.8 | E–D',
     nhomMau: 'hanh-chinh',
     chieuCaoKhoi: 34,
@@ -651,7 +651,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 57,
     h: 64,
     khuVuc: 'canh-trai',
-    nhanViTri: 'Cánh Trái & Giữa | Khoa Phẫu thuật - GMHS (9 Phòng mổ, P. Chuẩn bị mổ, P. Hồi tỉnh & Hành chánh GMHS)',
+    nhanViTri: 'Cánh trái & Giữa · Khoa Phẫu thuật - Gây mê hồi sức (9 Phòng mổ, Chuẩn bị mổ, Hồi tỉnh & Hành chính)',
     trucCad: 'Trục 1–10 | G–B',
     nhomMau: 'can-lam-sang',
     chieuCaoKhoi: 32,
@@ -673,7 +673,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 28,
     h: 8,
     khuVuc: 'khu-sau',
-    nhanViTri: 'Dải sau Bắc (Khóa T3-20..24) | Khoa Dược (Kho chẵn, Kho lẻ, P. Hành chánh & Cấp phát thuốc)',
+    nhanViTri: 'Dải sau Bắc · Khoa Dược (Kho chẵn, Kho lẻ, Hành chính & Cấp phát thuốc)',
     trucCad: 'Trục 7–10.3 | G–F',
     nhomMau: 'can-lam-sang',
     chieuCaoKhoi: 30,
@@ -684,7 +684,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 38,
     h: 42,
     khuVuc: 'canh-phai',
-    nhanViTri: 'Trung tâm phải & Cánh Phải | Khoa Sản phụ khoa (Tắm bé, Chờ sanh 1–2/VIP, P. Sanh 1–3, Sơ sinh, Hậu sản)',
+    nhanViTri: 'Trung tâm phải & Cánh phải · Khoa Sản phụ khoa (Tắm bé, Chờ sinh 1–2/VIP, Phòng sinh 1–3, Sơ sinh, Hậu sản)',
     trucCad: 'Trục 10–15 | F–C',
     nhomMau: 'lam-sang',
     chieuCaoKhoi: 32,
@@ -745,7 +745,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 35,
     h: 46,
     khuVuc: 'canh-trai',
-    nhanViTri: 'Cánh Trái & Cánh chéo 45° Trái | Khoa 3CK (Mắt - Tai mũi họng - Răng hàm mặt)',
+    nhanViTri: 'Cánh trái & Cánh chéo 45° trái · Khoa Liên chuyên khoa (Mắt - Tai mũi họng - Răng hàm mặt)',
     trucCad: 'Trục 4–10 | C–F',
     nhomMau: 'lam-sang',
     chieuCaoKhoi: 32,
@@ -791,7 +791,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 36,
     h: 46,
     khuVuc: 'canh-phai',
-    nhanViTri: 'Cánh Phải & Cánh chéo 45° Phải | Đơn vị Thận nhân tạo',
+    nhanViTri: 'Cánh phải & Cánh chéo 45° phải · Đơn nguyên Thận nhân tạo',
     trucCad: 'Trục 10–16 | C–F',
     nhomMau: 'can-lam-sang',
     chieuCaoKhoi: 32,
@@ -804,7 +804,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 7,
     h: 12,
     khuVuc: 'canh-trai',
-    nhanViTri: 'Góc Tây Tầng 8 (Khóa T8-24) | Phòng Chủ tịch Hội đồng quản trị / Hội đồng trường',
+    nhanViTri: 'Góc Tây Tầng 8 · Phòng Chủ tịch Hội đồng quản trị / Hội đồng trường',
     trucCad: 'Trục 5–6 | E–D',
     nhomMau: 'hanh-chinh',
     chieuCaoKhoi: 34,
@@ -877,35 +877,35 @@ export function layViTriKhoaTrenSan3D(
 
 export function rutGonTenKhoa(tenKhoa: string): string {
   const mapped = tenKhoa
-    .replace(/^Công ty TNHH MTV Bệnh viện Đại học Nam Cần Thơ$/i, 'Chủ tịch HĐT')
-    .replace(/^Ban Trợ lý cấp cao$/i, 'Phòng họp HĐQT | Trợ lý')
-    .replace(/^Tổ Dinh dưỡng$/i, 'Căn tin | Tổ Dinh dưỡng')
-    .replace(/^Khoa Cấp cứu - Hồi sức tích cực, chống độc$/i, 'Khoa Cấp cứu | ICU')
-    .replace(/^Khoa Chẩn đoán hình ảnh$/i, 'Khoa CĐHA')
-    .replace(/^Khoa Thăm dò chức năng và Nội soi$/i, 'TDCN & Nội soi')
-    .replace(/^Khoa Khám bệnh$/i, 'Khu Khám 1')
-    .replace(/^Quầy Phát thuốc$/i, 'Nhà thuốc | Phát thuốc')
-    .replace(/^Khoa Nội tổng quát$/i, 'Khoa Nội tổng hợp')
+    .replace(/^Công ty TNHH MTV Bệnh viện Đại học Nam Cần Thơ$/i, 'Chủ tịch Hội đồng trường')
+    .replace(/^Ban Trợ lý cấp cao$/i, 'Ban Trợ lý & Phòng họp')
+    .replace(/^Tổ Dinh dưỡng$/i, 'Căn tin – Tổ Dinh dưỡng')
+    .replace(/^Khoa Cấp cứu - Hồi sức tích cực, chống độc$/i, 'Cấp cứu – Hồi sức tích cực')
+    .replace(/^Khoa Chẩn đoán hình ảnh$/i, 'Chẩn đoán hình ảnh')
+    .replace(/^Khoa Thăm dò chức năng và Nội soi$/i, 'Thăm dò chức năng & Nội soi')
+    .replace(/^Khoa Khám bệnh$/i, 'Khoa Khám bệnh')
+    .replace(/^Quầy Phát thuốc$/i, 'Nhà thuốc')
+    .replace(/^Khoa Nội tổng quát$/i, 'Khoa Nội tổng quát')
     .replace(/^Khoa Ngoại tổng hợp và Tạo hình thẩm mỹ$/i, 'Khoa Ngoại tổng hợp')
-    .replace(/^Khoa Y học cổ truyền và Phục hồi chức năng$/i, 'YHCT & PHCN')
-    .replace(/^Khoa Mắt - Tai mũi họng và Răng hàm mặt$/i, '3CK')
+    .replace(/^Khoa Y học cổ truyền và Phục hồi chức năng$/i, 'Y học cổ truyền & PHCN')
+    .replace(/^Khoa Mắt - Tai mũi họng và Răng hàm mặt$/i, 'Liên chuyên khoa')
     .replace(/^Khoa Tim mạch và Can thiệp tim mạch$/i, 'Tim mạch & Can thiệp')
-    .replace(/^Khoa Phẫu thuật - Gây mê hồi sức$/i, 'Phẫu thuật - GMHS')
-    .replace(/^Khoa Kiểm soát nhiễm khuẩn$/i, 'Kiểm soát NK')
-    .replace(/^Phòng Quản trị thiết bị - Vật tư y tế$/i, 'Quản trị Thiết bị')
+    .replace(/^Khoa Phẫu thuật - Gây mê hồi sức$/i, 'Phẫu thuật & Gây mê')
+    .replace(/^Khoa Kiểm soát nhiễm khuẩn$/i, 'Kiểm soát nhiễm khuẩn')
+    .replace(/^Phòng Quản trị thiết bị - Vật tư y tế$/i, 'Quản trị thiết bị')
     .replace(/^Phòng Công nghệ thông tin(?:\s*\(IT\))?$/i, 'Phòng CNTT')
-    .replace(/^Phòng Tổ chức - Hành chính$/i, 'Tổ chức - HC')
-    .replace(/^Phòng Tài chính - Kế toán$/i, 'Tài chính - KT')
-    .replace(/^Phòng Kế hoạch tổng hợp$/i, 'Kế hoạch TH')
-    .replace(/^Phòng Quản lý chất lượng$/i, 'Quản lý CL')
-    .replace(/^Phòng Chăm sóc khách hàng$/i, 'Chăm sóc KH')
-    .replace(/^Phòng Phát triển dịch vụ$/i, 'PT Dịch vụ')
-    .replace(/^Ban Thanh tra - Kiểm tra$/i, 'Thanh tra - KT')
-    .replace(/^Đơn nguyên Thận nhân tạo$/i, 'Đơn vị Thận nhân tạo')
-    .replace(/^Ban Quản trị tòa nhà$/i, 'Ban QT Tòa nhà')
-    .replace(/^Trung tâm Thẩm mỹ$/i, 'Thẩm mỹ DNC - La Ratio')
-    .replace(/^Trung tâm tiêm chủng$/i, 'TT Tiêm chủng')
-    .replace(/^Trung tâm Nha Khoa$/i, 'TT Nha Khoa');
+    .replace(/^Phòng Tổ chức - Hành chính$/i, 'Tổ chức – Hành chính')
+    .replace(/^Phòng Tài chính - Kế toán$/i, 'Tài chính – Kế toán')
+    .replace(/^Phòng Kế hoạch tổng hợp$/i, 'Kế hoạch tổng hợp')
+    .replace(/^Phòng Quản lý chất lượng$/i, 'Quản lý chất lượng')
+    .replace(/^Phòng Chăm sóc khách hàng$/i, 'Chăm sóc khách hàng')
+    .replace(/^Phòng Phát triển dịch vụ$/i, 'Phát triển dịch vụ')
+    .replace(/^Ban Thanh tra - Kiểm tra$/i, 'Thanh tra – Kiểm tra')
+    .replace(/^Đơn nguyên Thận nhân tạo$/i, 'Đơn nguyên Thận nhân tạo')
+    .replace(/^Ban Quản trị tòa nhà$/i, 'Ban Quản trị tòa nhà')
+    .replace(/^Trung tâm Thẩm mỹ$/i, 'Thẩm mỹ DNC – La Ratio')
+    .replace(/^Trung tâm tiêm chủng$/i, 'Trung tâm Tiêm chủng')
+    .replace(/^Trung tâm Nha Khoa$/i, 'Trung tâm Nha khoa');
   return boGhiChuNgoac(mapped);
 }
 

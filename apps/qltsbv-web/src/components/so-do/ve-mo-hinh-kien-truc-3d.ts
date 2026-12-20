@@ -329,6 +329,57 @@ const MAU_TOI: BangMauKienTruc = {
   },
 };
 
+interface MauChuToken3D {
+  textPrimary: string;
+  textOnPrimary: string;
+  primary: string;
+  warning: string;
+}
+
+let cacheMauChu3D: { key: string; val: MauChuToken3D } | null = null;
+
+/** Đọc đồng bộ màu chữ từ CSS token chuẩn (`tokens.css`) và cache theo theme để không giảm FPS Canvas 3D */
+function docMauChuToken3D(isDark: boolean): MauChuToken3D {
+  const fallback: MauChuToken3D = {
+    textPrimary: isDark ? '#f5f5f7' : '#1d1d1f',
+    textOnPrimary: '#ffffff',
+    primary: isDark ? '#30c27d' : '#0e6b45',
+    warning: isDark ? '#ff9f0a' : '#b25000',
+  };
+  if (typeof window === 'undefined' || typeof document === 'undefined') return fallback;
+  const root = document.documentElement;
+  const key = `${isDark ? '1' : '0'}:${root.className}:${root.dataset.theme ?? ''}`;
+  if (cacheMauChu3D && cacheMauChu3D.key === key) return cacheMauChu3D.val;
+  const styles = window.getComputedStyle(root);
+  const read = (name: string, fb: string) => styles.getPropertyValue(name).trim() || fb;
+  const val: MauChuToken3D = {
+    textPrimary: read('--text-primary', fallback.textPrimary),
+    textOnPrimary: read('--text-on-primary', fallback.textOnPrimary),
+    primary: read('--primary', fallback.primary),
+    warning: read('--warning', fallback.warning),
+  };
+  cacheMauChu3D = { key, val };
+  return val;
+}
+
+/** Chuyển mã màu hex chuẩn sang rgba() giữ đúng sắc độ token chữ khi cần độ mờ nhẹ trên Canvas 3D */
+function rgbaTuMauToken(color: string, alpha: number): string {
+  const hex = color.trim();
+  const m6 = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (m6) {
+    const n = parseInt(m6[1], 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+  }
+  const m3 = /^#([0-9a-f]{3})$/i.exec(hex);
+  if (m3) {
+    const r = parseInt(m3[1][0] + m3[1][0], 16);
+    const g = parseInt(m3[1][1] + m3[1][1], 16);
+    const b = parseInt(m3[1][2] + m3[1][2], 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+  return color;
+}
+
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
@@ -1282,7 +1333,7 @@ function veGhimViTriGoogleMaps(
     ctx.strokeStyle = isDark ? 'rgba(251, 113, 133, 0.65)' : 'rgba(225, 29, 72, 0.42)';
     ctx.lineWidth = 1.1;
     ctx.stroke();
-    ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
+    ctx.fillStyle = docMauChuToken3D(isDark).textPrimary;
     ctx.fillText(nhan, Math.round(tipX), Math.round(pillY + pillH * 0.5 + 0.5));
   }
   ctx.restore();
@@ -4386,7 +4437,7 @@ function _veToaNha10Tang3D(params: {
           ctx.strokeStyle = isDark ? 'rgba(52, 211, 153, 0.55)' : 'rgba(14, 107, 69, 0.35)';
           ctx.lineWidth = 1;
           ctx.stroke();
-          ctx.fillStyle = isDark ? '#34d399' : '#0e6b45';
+          ctx.fillStyle = docMauChuToken3D(isDark).primary;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(tagText, Math.round(bx + tw * 0.5), Math.round(by + 10.5));
@@ -4468,7 +4519,7 @@ function _veToaNha10Tang3D(params: {
           ctx.strokeStyle = isDark ? 'rgba(251, 113, 133, 0.68)' : 'rgba(225, 29, 72, 0.44)';
           ctx.lineWidth = 1.1;
           ctx.stroke();
-          ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
+          ctx.fillStyle = docMauChuToken3D(isDark).textPrimary;
           ctx.fillText(lb.nhan, Math.round(lb.cx), Math.round(pillY + pillH * 0.5 + 0.5));
         }
         ctx.restore();
@@ -7529,7 +7580,7 @@ function _veMatCatTang3D(params: {
     ctx.roundRect(Math.round(entLbl.x - entW * 0.5), Math.round(entLbl.y - 10), entW, 20, 10);
     ctx.fillStyle = isDark ? 'rgba(6, 78, 59, 0.90)' : 'rgba(14, 124, 82, 0.92)';
     ctx.fill();
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = docMauChuToken3D(isDark).textOnPrimary;
     ctx.fillText(entText, Math.round(entLbl.x), Math.round(entLbl.y + 0.4));
     ctx.restore();
   }
@@ -7987,14 +8038,15 @@ function _veMatCatTang3D(params: {
       ctx.lineWidth = 1;
       ctx.stroke();
       if (coNeo) {
+        const mauChu = docMauChuToken3D(isDark);
         ctx.beginPath();
         ctx.arc(bx + 9, Math.round(pt.y), 2.8, 0, Math.PI * 2);
-        ctx.fillStyle = isDark ? '#fbbf24' : '#d97706';
+        ctx.fillStyle = mauChu.warning;
         ctx.fill();
-        ctx.fillStyle = isDark ? '#fde68a' : '#92400e';
+        ctx.fillStyle = mauChu.warning;
         ctx.fillText(lb.nhan, Math.round(pt.x + 4), Math.round(pt.y + 0.5));
       } else {
-        ctx.fillStyle = isDark ? '#cbd5e1' : '#0f5132';
+        ctx.fillStyle = docMauChuToken3D(isDark).textPrimary;
         ctx.fillText(lb.nhan, Math.round(pt.x), Math.round(pt.y + 0.5));
       }
     }
@@ -8101,7 +8153,7 @@ function _veMatCatTang3D(params: {
         ctx.strokeStyle = isDark ? 'rgba(52, 211, 153, 0.45)' : 'rgba(14, 124, 82, 0.38)';
         ctx.lineWidth = 1;
         ctx.stroke();
-        ctx.fillStyle = isDark ? '#e2e8f0' : '#0f172a';
+        ctx.fillStyle = docMauChuToken3D(isDark).textPrimary;
         ctx.fillText(pc.nhan, Math.round(pt.x), Math.round(pt.y + 0.5));
       }
     }
@@ -10296,7 +10348,7 @@ function _veGocPhong3D(params: {
       ctx.lineJoin = 'round';
       ctx.lineWidth = 3.5;
       ctx.strokeStyle = isDark ? 'rgba(18, 22, 26, 0.84)' : 'rgba(248, 250, 249, 0.94)';
-      ctx.fillStyle = isDark ? 'rgba(245, 245, 247, 0.88)' : 'rgba(29, 29, 31, 0.86)';
+      ctx.fillStyle = rgbaTuMauToken(docMauChuToken3D(isDark).textPrimary, isDark ? 0.88 : 0.86);
       for (const lb of nhanPhongTrong) {
         const pt = chieuDiem3D(lb.x, lb.y, zFloor + 0.35, proj);
         ctx.strokeText(lb.nhan, pt.x, pt.y);
@@ -10316,7 +10368,7 @@ function _veGocPhong3D(params: {
     ctx.lineJoin = 'round';
     ctx.lineWidth = 3.2;
     ctx.strokeStyle = isDark ? 'rgba(14, 18, 24, 0.86)' : 'rgba(248, 250, 249, 0.94)';
-    ctx.fillStyle = isDark ? 'rgba(245, 245, 247, 0.92)' : 'rgba(29, 29, 31, 0.88)';
+    ctx.fillStyle = rgbaTuMauToken(docMauChuToken3D(isDark).textPrimary, isDark ? 0.92 : 0.88);
     for (const lb of banVePhong.nhanBuongSan) {
       const pt = chieuDiem3D(lb.x, lb.y, zFloor + 0.05, proj);
       ctx.strokeText(lb.nhan, pt.x, pt.y);
@@ -10386,7 +10438,7 @@ function _veGocPhong3D(params: {
         ctx.stroke();
 
         ctx.textAlign = 'center';
-        ctx.fillStyle = isDark ? 'rgba(226, 232, 240, 0.92)' : 'rgba(30, 41, 59, 0.88)';
+        ctx.fillStyle = rgbaTuMauToken(docMauChuToken3D(isDark).textPrimary, isDark ? 0.92 : 0.88);
         ctx.fillText(el.nhan, boxX + boxW * 0.5, boxY + pillH * 0.5 + 0.5);
       }
       ctx.restore();

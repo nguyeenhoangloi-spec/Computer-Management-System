@@ -2,6 +2,7 @@ import { createParamDecorator, ExecutionContext, SetMetadata } from '@nestjs/com
 import type {
   CheDoHienThiKhongCoQuyen,
   CoSoTomTat,
+  HanKhongHoatDongPhienNgay,
   MaQuyen,
   PhamViDuLieu,
   QuyenRiengItem,
@@ -19,6 +20,9 @@ export interface NguoiDungXacThuc {
   hoTen: string;
   email: string;
   chucDanh: string | null;
+  soDienThoai?: string | null;
+  anhDaiDien?: string | null;
+  hanKhongHoatDongPhienNgay?: HanKhongHoatDongPhienNgay;
   mfaDaBat: boolean;
   buocDoiMatKhau: boolean;
   cheDoHienThiKhongCoQuyen: CheDoHienThiKhongCoQuyen;

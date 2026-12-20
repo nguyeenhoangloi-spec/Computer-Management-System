@@ -1,8 +1,11 @@
 'use client';
 
 import * as React from 'react';
-import { MacSelect } from '@/components/ui/mac-select';
+import { Check, Rows3 } from '@/components/icons/qltsbv-icons';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { tableActionIconClass } from '@/components/ui/table-action-button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { dinhDangSo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -175,9 +178,134 @@ export function DataTableFooter({
 
 const TUY_CHON_KICH_THUOC_MAC_DINH = [25, 50, 100];
 
+function DataTablePageSizeButton({
+  kichThuocTrang,
+  tuyChonKichThuoc,
+  onDoiKichThuocTrang,
+}: {
+  kichThuocTrang: number;
+  tuyChonKichThuoc: readonly number[];
+  onDoiKichThuocTrang: (nextSize: number) => void;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const listboxId = React.useId();
+  const optionRefs = React.useRef<Array<HTMLButtonElement | null>>([]);
+  const nhanHienTai = `${dinhDangSo(kichThuocTrang)} dòng / trang`;
+
+  const xuLyPhimDanhSach = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') {
+      return;
+    }
+    e.preventDefault();
+    const total = tuyChonKichThuoc.length;
+    if (total === 0) return;
+    const activeIdx = optionRefs.current.findIndex((el) => el === document.activeElement);
+    let nextIdx = 0;
+    if (e.key === 'ArrowDown') {
+      nextIdx = activeIdx >= 0 ? (activeIdx + 1) % total : 0;
+    } else if (e.key === 'ArrowUp') {
+      nextIdx = activeIdx >= 0 ? (activeIdx - 1 + total) % total : total - 1;
+    } else if (e.key === 'End') {
+      nextIdx = total - 1;
+    }
+    optionRefs.current[nextIdx]?.focus();
+  };
+
+  return (
+    <Tooltip open={open ? false : undefined}>
+      <Popover open={open} onOpenChange={setOpen}>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={`Số dòng mỗi trang (đang hiển thị ${nhanHienTai})`}
+              aria-haspopup="listbox"
+              aria-expanded={open}
+              aria-controls={listboxId}
+              onKeyDown={(e) => {
+                if (!open) return;
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  optionRefs.current[0]?.focus();
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  optionRefs.current[tuyChonKichThuoc.length - 1]?.focus();
+                }
+              }}
+              className={tableActionIconClass(
+                'neutral',
+                false,
+                cn('md:h-9 md:w-9', open ? 'bg-[var(--nav-icon-bg-hover)]' : 'bg-transparent'),
+              )}
+            >
+              <Rows3 filled={open} className="h-[16px] w-[16px]" aria-hidden="true" />
+            </button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <PopoverContent
+          side="top"
+          align="start"
+          sideOffset={6}
+          collisionPadding={12}
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          className="min-w-[168px] p-2"
+        >
+          <p className="px-2.5 pb-1.5 pt-1 text-[12px] font-medium text-[var(--text-primary)] opacity-65">
+            Số dòng mỗi trang
+          </p>
+          <div
+            id={listboxId}
+            role="listbox"
+            aria-label="Số dòng mỗi trang"
+            onKeyDown={xuLyPhimDanhSach}
+            className="space-y-0.5"
+          >
+            {tuyChonKichThuoc.map((n, idx) => {
+              const isSelected = n === kichThuocTrang;
+              return (
+                <button
+                  key={n}
+                  ref={(el) => {
+                    optionRefs.current[idx] = el;
+                  }}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => {
+                    onDoiKichThuocTrang(n);
+                    setOpen(false);
+                  }}
+                  className={cn(
+                    'flex min-h-[44px] md:min-h-[38px] w-full items-center justify-between gap-2.5 rounded-[var(--radius-field)] px-2.5 py-1.5 text-left text-[13.5px] leading-snug text-[var(--text-primary)] tabular-nums transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)] active:scale-[0.975] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                    isSelected
+                      ? 'bg-[var(--primary-soft)] font-semibold'
+                      : 'bg-transparent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
+                  )}
+                >
+                  <span>{dinhDangSo(n)} / trang</span>
+                  {isSelected ? (
+                    <Check
+                      className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]"
+                      strokeWidth={2.4}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        </PopoverContent>
+      </Popover>
+      <TooltipContent side="top" sideOffset={6} size="sm">
+        <span className="tabular-nums">Hiển thị {nhanHienTai}</span>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 /**
  * Thanh phân trang thống nhất dùng chung cho mọi bảng dữ liệu (định dạng chuẩn `Trang X / Y`,
- * tùy chọn đổi số dòng mỗi trang và phím tắt `[` / `]`).
+ * nút icon chọn số dòng mỗi trang và phím tắt `[` / `]`).
  */
 export function DataTablePagination({
   trang,
@@ -211,23 +339,16 @@ export function DataTablePagination({
         className,
       )}
     >
-      <div className="flex items-center gap-2 text-[var(--text-primary)]">
+      <div className="flex items-center gap-1.5 text-[var(--text-primary)]">
         <span className="tabular-nums whitespace-nowrap">
           Trang <strong className="font-semibold text-[var(--text-primary)]">{dinhDangSo(trangAnToan)}</strong> /{' '}
           <strong className="font-semibold text-[var(--text-primary)]">{dinhDangSo(tongAnToan)}</strong>
         </span>
         {kichThuocTrang !== undefined && onDoiKichThuocTrang ? (
-          <MacSelect
-            size="sm"
-            ariaLabel="Số dòng mỗi trang"
-            value={String(kichThuocTrang)}
-            onChange={(val) => onDoiKichThuocTrang(Number(val))}
-            searchable={false}
-            className="shrink-0"
-            options={tuyChonKichThuoc.map((n) => ({
-              value: String(n),
-              label: `${dinhDangSo(n)} / trang`,
-            }))}
+          <DataTablePageSizeButton
+            kichThuocTrang={kichThuocTrang}
+            tuyChonKichThuoc={tuyChonKichThuoc}
+            onDoiKichThuocTrang={onDoiKichThuocTrang}
           />
         ) : null}
       </div>
@@ -237,7 +358,7 @@ export function DataTablePagination({
           nhan="Trang trước"
           phimTat={coPhimTat ? '[' : undefined}
           variant="subtle"
-          size="sm"
+          size="md"
           disabled={trangAnToan <= 1}
           onClick={() => onChuyenTrang(Math.max(1, trangAnToan - 1))}
         />
@@ -246,7 +367,7 @@ export function DataTablePagination({
           nhan="Trang sau"
           phimTat={coPhimTat ? ']' : undefined}
           variant="subtle"
-          size="sm"
+          size="md"
           disabled={trangAnToan >= tongAnToan}
           onClick={() => onChuyenTrang(Math.min(tongAnToan, trangAnToan + 1))}
         />

@@ -9,6 +9,11 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { goiApi } from '@/lib/api-client';
+import {
+  chuanHoaChucDanh,
+  chuanHoaTenNguoiDung,
+  chuanHoaTenVaiTro,
+} from '@/lib/thuat-ngu';
 
 export const NGUOI_DUNG_QUERY_KEY = ['xac-thuc', 'toi'] as const;
 
@@ -16,7 +21,18 @@ export function useNguoiDungHienTai() {
   const queryClient = useQueryClient();
   const query = useQuery<NguoiDungHienTai>({
     queryKey: NGUOI_DUNG_QUERY_KEY,
-    queryFn: () => goiApi<NguoiDungHienTai>('/xac-thuc/toi', { boQuaHopThoai403: true }),
+    queryFn: async () => {
+      const data = await goiApi<NguoiDungHienTai>('/xac-thuc/toi', { boQuaHopThoai403: true });
+      return {
+        ...data,
+        hoTen: chuanHoaTenNguoiDung(data.hoTen),
+        chucDanh: data.chucDanh ? chuanHoaChucDanh(data.chucDanh) : data.chucDanh,
+        vaiTro: data.vaiTro.map((v) => ({
+          ...v,
+          tenVaiTro: chuanHoaTenVaiTro(v.tenVaiTro, v.maVaiTro),
+        })),
+      };
+    },
     retry: false,
     staleTime: 15_000,
     refetchOnWindowFocus: true,

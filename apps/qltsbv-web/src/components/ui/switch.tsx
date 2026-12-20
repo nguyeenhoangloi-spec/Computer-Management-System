@@ -81,6 +81,7 @@ export function MacSwitchRow({
   return (
     <button
       type="button"
+      data-ripple="true"
       role="switch"
       aria-checked={checked}
       disabled={disabled}
@@ -100,7 +101,7 @@ export function MacSwitchRow({
 }
 
 /**
- * Thanh chỉ báo 3 nấc (0: Tối giản / 1: Cân bằng / 2: Đầy đủ) lấy cảm hứng từ Telegram Web A:
+ * Thanh chỉ báo 3 nấc (0: Tối giản / 1: Cân bằng / 2: Đầy đủ) cho mức hiệu ứng giao diện:
  * 100% dịch chuyển bằng GPU transform, hỗ trợ bấm trực tiếp vào từng nấc trên thanh.
  */
 export function MacUiLevelVisual({

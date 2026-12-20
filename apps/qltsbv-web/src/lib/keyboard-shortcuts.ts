@@ -2,6 +2,7 @@
 
 import { MA_QUYEN, type MaQuyen } from '@qltsbv/types';
 import { useSyncExternalStore } from 'react';
+import { TEN_TRANG } from './thuat-ngu';
 
 const BO_CHON_NHAP_LIEU = 'input, textarea, select, [contenteditable="true"], [contenteditable=""]';
 const BO_CHON_OVERLAY =
@@ -108,14 +109,14 @@ export function layDanhSachPhimTat(phimDieuKhien: string): NhomPhimTat[] {
       muc: [
         {
           phim: [phimDieuKhien, 'K'],
-          moTa: 'Mở tìm kiếm nhanh — ↑ ↓ Enter chọn',
+          moTa: 'Mở tìm kiếm nhanh (dùng ↑ ↓ và Enter để chọn)',
           kieuKetNoi: 'to-hop',
         },
         { phim: ['/'], moTa: 'Nhảy nhanh vào ô tìm kiếm của trang hiện tại' },
-        { phim: ['?'], moTa: 'Mở hoặc đóng bảng hướng dẫn phím tắt' },
+        { phim: ['?'], moTa: 'Mở hoặc đóng bảng phím tắt' },
         {
           phim: [phimDieuKhien, 'B'],
-          moTa: 'Ẩn hoặc hiện thanh điều hướng (Desktop)',
+          moTa: 'Ẩn hoặc hiện thanh điều hướng (màn hình máy tính)',
           kieuKetNoi: 'to-hop',
         },
         {
@@ -128,7 +129,7 @@ export function layDanhSachPhimTat(phimDieuKhien: string): NhomPhimTat[] {
     {
       tieuDe: 'Thoát & Đóng nhanh (Esc)',
       muc: [
-        { phim: ['Esc'], moTa: 'Đóng hộp thoại, menu, bộ lọc hoặc ngăn kéo đang mở' },
+        { phim: ['Esc'], moTa: 'Đóng hộp thoại, menu, bộ lọc hoặc bảng trượt đang mở' },
         { phim: ['Esc'], moTa: 'Xóa từ khóa (lần 1) và rời ô tìm kiếm (lần 2)' },
         { phim: ['Esc'], moTa: 'Bỏ chọn hàng loạt trên bảng Máy tính', quyen: MA_QUYEN.MAY_TINH_XEM },
         { phim: ['Esc'], moTa: 'Quay lại danh sách khi ở trang chi tiết / nhập Excel', quyen: MA_QUYEN.MAY_TINH_XEM },
@@ -138,17 +139,20 @@ export function layDanhSachPhimTat(phimDieuKhien: string): NhomPhimTat[] {
     {
       tieuDe: 'Chuyển nhanh trang (nhấn G rồi nhấn tiếp)',
       muc: [
-        { phim: ['G', 'T'], moTa: 'Đi tới Tổng quan', kieuKetNoi: 'chuoi', quyen: MA_QUYEN.TONG_QUAN_XEM },
-        { phim: ['G', 'M'], moTa: 'Đi tới Máy tính', kieuKetNoi: 'chuoi', quyen: MA_QUYEN.MAY_TINH_XEM },
-        { phim: ['G', 'A'], moTa: 'Đi tới Tất cả tài sản', kieuKetNoi: 'chuoi', quyen: MA_QUYEN.TAI_SAN_XEM },
-        { phim: ['G', 'K'], moTa: 'Đi tới Khoa phòng', kieuKetNoi: 'chuoi', quyen: MA_QUYEN.KHOA_PHONG_XEM },
-        { phim: ['G', 'V'], moTa: 'Đi tới Vị trí', kieuKetNoi: 'chuoi', quyen: MA_QUYEN.KHOA_PHONG_XEM },
-        { phim: ['G', 'N'], moTa: 'Đi tới Nhóm tài sản', kieuKetNoi: 'chuoi', quyen: MA_QUYEN.TAI_SAN_XEM },
-        { phim: ['G', 'H'], moTa: 'Đi tới Hồ sơ & Bảo mật', kieuKetNoi: 'chuoi' },
+        { phim: ['G', 'T'], moTa: `Đi tới ${TEN_TRANG.TONG_QUAN}`, kieuKetNoi: 'chuoi', quyen: MA_QUYEN.TONG_QUAN_XEM },
+        { phim: ['G', 'S'], moTa: `Đi tới ${TEN_TRANG.GIAM_SAT}`, kieuKetNoi: 'chuoi', quyen: MA_QUYEN.TONG_QUAN_XEM },
+        { phim: ['G', 'D'], moTa: `Đi tới ${TEN_TRANG.DICH_VU}`, kieuKetNoi: 'chuoi', quyen: MA_QUYEN.DICH_VU_CNTT_XEM },
+        { phim: ['G', 'M'], moTa: `Đi tới ${TEN_TRANG.MAY_TINH}`, kieuKetNoi: 'chuoi', quyen: MA_QUYEN.MAY_TINH_XEM },
+        { phim: ['G', 'C'], moTa: `Đi tới ${TEN_TRANG.THIET_BI_CNTT}`, kieuKetNoi: 'chuoi', quyen: MA_QUYEN.THIET_BI_CNTT_XEM },
+        { phim: ['G', 'A'], moTa: `Đi tới ${TEN_TRANG.TAI_SAN}`, kieuKetNoi: 'chuoi', quyen: MA_QUYEN.TAI_SAN_XEM },
+        { phim: ['G', 'K'], moTa: `Đi tới ${TEN_TRANG.KHOA_PHONG}`, kieuKetNoi: 'chuoi', quyen: MA_QUYEN.KHOA_PHONG_XEM },
+        { phim: ['G', 'V'], moTa: `Đi tới ${TEN_TRANG.VI_TRI}`, kieuKetNoi: 'chuoi', quyen: MA_QUYEN.KHOA_PHONG_XEM },
+        { phim: ['G', 'N'], moTa: `Đi tới ${TEN_TRANG.NHOM_TAI_SAN}`, kieuKetNoi: 'chuoi', quyen: MA_QUYEN.TAI_SAN_XEM },
+        { phim: ['G', 'H'], moTa: `Đi tới ${TEN_TRANG.HO_SO}`, kieuKetNoi: 'chuoi' },
       ],
     },
     {
-      tieuDe: 'Trang Danh sách Máy tính',
+      tieuDe: `Trang ${TEN_TRANG.MAY_TINH}`,
       muc: [
         { phim: ['N'], moTa: 'Thêm máy tính mới', quyen: MA_QUYEN.TAI_SAN_THEM },
         { phim: ['F'], moTa: 'Mở hoặc đóng Bộ lọc nâng cao', quyen: MA_QUYEN.MAY_TINH_XEM },
@@ -159,13 +163,13 @@ export function layDanhSachPhimTat(phimDieuKhien: string): NhomPhimTat[] {
       ],
     },
     {
-      tieuDe: 'Hồ sơ chi tiết, Chế độ xem & Mô hình 3D',
+      tieuDe: `${TEN_TRANG.MAY_TINH_CHI_TIET}, chế độ xem & mô hình 3D`,
       toanChieuRong: true,
       muc: [
-        { phim: ['1', '…', '7'], moTa: 'Chuyển nhanh 7 tab trong Hồ sơ máy tính', kieuKetNoi: 'lua-chon', quyen: MA_QUYEN.MAY_TINH_XEM },
+        { phim: ['1', '…', '7'], moTa: `Chuyển nhanh 7 mục trong ${TEN_TRANG.MAY_TINH_CHI_TIET}`, kieuKetNoi: 'lua-chon', quyen: MA_QUYEN.MAY_TINH_XEM },
         { phim: ['E'], moTa: 'Mở hộp thoại Chỉnh sửa máy tính', quyen: MA_QUYEN.MAY_TINH_CAP_NHAT },
-        { phim: ['1', '2', '3'], moTa: 'Chuyển chế độ xem trên Tổng quan & Khoa phòng', kieuKetNoi: 'lua-chon', quyen: MA_QUYEN.TONG_QUAN_XEM },
-        { phim: ['←', '↑', '↓', '→'], moTa: 'Xoay / nghiêng góc nhìn trên sân khấu 3D', kieuKetNoi: 'lua-chon', quyen: MA_QUYEN.TONG_QUAN_XEM },
+        { phim: ['1', '2', '3'], moTa: `Chuyển chế độ xem trên ${TEN_TRANG.TONG_QUAN} & ${TEN_TRANG.KHOA_PHONG}`, kieuKetNoi: 'lua-chon', quyen: MA_QUYEN.TONG_QUAN_XEM },
+        { phim: ['←', '↑', '↓', '→'], moTa: 'Xoay hoặc nghiêng góc nhìn mô hình 3D', kieuKetNoi: 'lua-chon', quyen: MA_QUYEN.TONG_QUAN_XEM },
         { phim: ['+', '-'], moTa: 'Phóng to / thu nhỏ mô hình 3D', kieuKetNoi: 'lua-chon', quyen: MA_QUYEN.TONG_QUAN_XEM },
         { phim: ['R'], moTa: 'Đặt lại góc nhìn chuẩn trên mô hình 3D', quyen: MA_QUYEN.TONG_QUAN_XEM },
       ],

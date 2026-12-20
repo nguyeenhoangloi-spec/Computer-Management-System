@@ -16,7 +16,14 @@ import {
   Wrench,
 } from '@/components/icons/qltsbv-icons';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+} from 'react';
 import {
   Bar,
   BarChart,
@@ -37,10 +44,10 @@ import {
 } from '@/components/so-do/so-do-cay-benh-vien';
 import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { MacSelect } from '@/components/ui/mac-select';
+import { PageHeader } from '@/components/ui/page-header';
 import {
   MacSegmentedControl,
-  lopChuyenTab,
-  useHuongChuyenTab,
+  MacTabStage,
 } from '@/components/ui/segmented-control';
 import { FloatingPopup } from '@/components/ui/surface';
 import {
@@ -60,6 +67,7 @@ import {
   laGiaTriNhomKhoa,
   taoTuyChonLocKhoa,
 } from '@/lib/nhom-khoa-nhieu-tang';
+import { TEN_TRANG } from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 
 const CHART_COLORS = [
@@ -184,15 +192,14 @@ function TongQuanNoiDung() {
   const cheDoXem: CheDoXemTongQuan =
     !coQuyenXemSoDo && cheDoLocal !== 'thong-ke' ? 'thong-ke' : cheDoLocal;
 
-  // Giữ ấm 2 chế độ nặng (3D Canvas & Sơ đồ tầng) sau lần mở đầu để chuyển tab mượt 60-120fps, không khựng dựng lại Canvas
-  const [daMo3D, setDaMo3D] = useState(cheDoXem === 'mo-hinh-3d');
+  // Giữ ấm Sơ đồ tầng sau lần mở đầu để đồng bộ cổng Portal Tầng 2 (3D & Sơ đồ do MacTabStage giữ sống)
   const [daMoSoDo, setDaMoSoDo] = useState(cheDoXem === 'so-do');
   const [moLocThongKeMobile, setMoLocThongKeMobile] = useState(false);
   const [moChiTietCauHinhMobile, setMoChiTietCauHinhMobile] = useState(false);
-  if (cheDoXem === 'mo-hinh-3d' && !daMo3D) setDaMo3D(true);
   if (cheDoXem === 'so-do' && !daMoSoDo) setDaMoSoDo(true);
 
-  // Cổng Portal Tầng 2 & đồng bộ 0ms trạng thái vào/lùi chi tiết đơn vị (trượt nguyên khối chuẩn Telegram, 0px nhảy dọc)
+  // Cổng Portal Tầng 2 & đồng bộ 0ms trạng thái vào/lùi chi tiết đơn vị (chuyển cảnh WAAPI 2 lớp đồng nhịp, 0px nhảy dọc)
+  const [stage1Host, setStage1Host] = useState<HTMLElement | null>(null);
   const [stage2Host, setStage2Host] = useState<HTMLElement | null>(null);
   const [trangThaiKhoa, setTrangThaiKhoa] = useState<TrangThaiChuyenKhoaSoDo>({
     dangXemKhoa: Boolean(khoaCayParam),
@@ -224,7 +231,6 @@ function TongQuanNoiDung() {
   const dangVaoChiTietKhoa = dangXemChiTietKhoa && trangThaiKhoa.cheDoChuyen === 'entering';
   const dangQuayLaiTuKhoa =
     cheDoXem === 'so-do' && !dangXemChiTietKhoa && trangThaiKhoa.cheDoChuyen === 'returning';
-  const huongCheDo = useHuongChuyenTab(cheDoXem, THU_TU_CHE_DO_TONG_QUAN);
 
   const chuyenCheDoXem = useCallback(
     (next: CheDoXemTongQuan) => {
@@ -296,7 +302,7 @@ function TongQuanNoiDung() {
 
   const khoaPhongList = useMemo(() => khoaPhongQuery.data ?? [], [khoaPhongQuery.data]);
   const tuyChonKhoaThongKe = useMemo(
-    () => taoTuyChonLocKhoa(khoaPhongList, 'Tất cả khoa / đơn vị'),
+    () => taoTuyChonLocKhoa(khoaPhongList, 'Tất cả khoa phòng'),
     [khoaPhongList],
   );
   const khoaThongKeResolved = useMemo(
@@ -351,19 +357,19 @@ function TongQuanNoiDung() {
   const kpiChinh = data
     ? [
         {
-          nhan: 'Tổng máy',
+          nhan: 'Tổng số máy tính',
           giaTri: dinhDangSo(data.chiSo.tongMayTinh),
           moTa:
             khoaThongKeResolved.cacTangCuaKhoa.length > 1
-              ? `${khoaThongKeResolved.cacTangCuaKhoa.map((t) => t.tenTang).join(', ')} | ${dinhDangSo(khoaThongKeResolved.donViThuocKhoa.length)} đơn vị`
-              : `${dinhDangSo(khoaPhongId ? khoaThongKeResolved.donViThuocKhoa.length || 1 : khoaPhongList.length)} đơn vị`,
+              ? `${khoaThongKeResolved.cacTangCuaKhoa.map((t) => t.tenTang).join(', ')} · ${dinhDangSo(khoaThongKeResolved.donViThuocKhoa.length)} khoa phòng`
+              : `${dinhDangSo(khoaPhongId ? khoaThongKeResolved.donViThuocKhoa.length || 1 : khoaPhongList.length)} khoa phòng`,
           href: taoLinkMayTinh(),
           tone: 'text-[var(--text-primary)]',
           icon: Monitor,
           iconTone: 'emerald' as const,
         },
         {
-          nhan: 'Đang dùng',
+          nhan: 'Đang sử dụng',
           giaTri: dinhDangSo(data.chiSo.dangSuDung),
           moTa: `${dinhDangSo(data.chiSo.duPhong)} dự phòng`,
           href: taoLinkMayTinh({ trangThai: TRANG_THAI_TAI_SAN.DANG_SU_DUNG }),
@@ -372,9 +378,9 @@ function TongQuanNoiDung() {
           iconTone: 'emerald' as const,
         },
         {
-          nhan: 'Bảo trì | Sửa chữa',
+          nhan: 'Sửa chữa & bảo trì',
           giaTri: dinhDangSo(data.chiSo.dangSuaChua + data.chiSo.dangBaoTri),
-          moTa: `${dinhDangSo(data.chiSo.dangSuaChua)} sửa | ${dinhDangSo(data.chiSo.dangBaoTri)} bảo trì`,
+          moTa: `${dinhDangSo(data.chiSo.dangSuaChua)} sửa chữa · ${dinhDangSo(data.chiSo.dangBaoTri)} bảo trì`,
           href: taoLinkMayTinh({ trangThai: TRANG_THAI_TAI_SAN.DANG_SUA_CHUA }),
           tone: 'text-[var(--warning)]',
           icon: Wrench,
@@ -383,7 +389,7 @@ function TongQuanNoiDung() {
         {
           nhan: 'Cần xử lý',
           giaTri: dinhDangSo(data.chiSo.sapHetBaoHanh + data.chiSo.canNangCap),
-          moTa: `${dinhDangSo(data.chiSo.sapHetBaoHanh)} hết BH | ${dinhDangSo(data.chiSo.canNangCap)} nâng cấp`,
+          moTa: `${dinhDangSo(data.chiSo.sapHetBaoHanh)} sắp hết bảo hành · ${dinhDangSo(data.chiSo.canNangCap)} cần nâng cấp`,
           href: taoLinkMayTinh({ sapHetBaoHanh: 'true' }),
           tone: 'text-[var(--error)]',
           icon: AlertTriangle,
@@ -399,8 +405,10 @@ function TongQuanNoiDung() {
         (dangVaoChiTietKhoa || dangQuayLaiTuKhoa) && 'overflow-x-clip',
       )}
     >
-      {/* TẦNG 1: Tiêu đề + Thanh tab + 3 chế độ chính — lùi parallax chuẩn Telegram khi đi sâu vào đơn vị, không giật nhảy dọc */}
+      {/* TẦNG 1: Tiêu đề + Thanh tab + 3 chế độ chính — WAAPI 2 lớp ngắt mượt khi đi sâu/lùi ra, 0px giật cuộn */}
       <div
+        ref={setStage1Host}
+        data-sodo-stage1="true"
         hidden={dangXemChiTietKhoa && !dangVaoChiTietKhoa}
         aria-hidden={dangXemChiTietKhoa || undefined}
         inert={dangXemChiTietKhoa || undefined}
@@ -412,18 +420,15 @@ function TongQuanNoiDung() {
         className={cn(
           'min-w-0 space-y-3.5 sm:space-y-4',
           dangVaoChiTietKhoa
-            ? 'pointer-events-none absolute inset-x-0 top-0 z-0 mac-panel-view-exit-forward'
-            : dangQuayLaiTuKhoa
-              ? 'relative z-0 mac-panel-view-back'
-              : 'relative z-0',
+            ? 'pointer-events-none absolute inset-x-0 top-0 z-0 select-none'
+            : 'relative z-0',
         )}
       >
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <h1 className="min-w-0 text-[clamp(20px,2vw,26px)] font-semibold tracking-[-0.028em] leading-[1.2] text-[var(--text-primary)]">
-            {cheDoXem === 'thong-ke' ? 'Thống kê' : 'Bệnh viện Đại học Nam Cần Thơ'}
-          </h1>
-
-          <div className="flex w-full min-w-0 items-center sm:w-auto sm:justify-end">
+        <PageHeader
+          title={TEN_TRANG.TONG_QUAN}
+          className="gap-3"
+          actionsClassName="w-full sm:w-auto max-w-full"
+          actions={
             <MacSegmentedControl
               vaiTro="tablist"
               nhanAria="Chế độ xem tổng quan"
@@ -436,11 +441,11 @@ function TongQuanNoiDung() {
                   ? [
                       {
                         giaTri: 'mo-hinh-3d' as CheDoXemTongQuan,
-                        nhan: coQuyenXemSoDo ? 'Mô hình' : 'Mô hình (Khóa)',
+                        nhan: coQuyenXemSoDo ? 'Mô hình 3D' : 'Mô hình 3D (khóa)',
                       },
                       {
                         giaTri: 'so-do' as CheDoXemTongQuan,
-                        nhan: coQuyenXemSoDo ? 'Sơ đồ' : 'Sơ đồ (Khóa)',
+                        nhan: coQuyenXemSoDo ? 'Sơ đồ tầng' : 'Sơ đồ tầng (khóa)',
                       },
                     ]
                   : []),
@@ -450,86 +455,73 @@ function TongQuanNoiDung() {
                 },
               ]}
             />
-          </div>
-        </div>
+          }
+        />
 
-      {daMo3D ? (
-        <div
-          hidden={cheDoXem !== 'mo-hinh-3d'}
-          aria-hidden={cheDoXem !== 'mo-hinh-3d' || undefined}
-          className={cn(
-            'min-w-0',
-            cheDoXem === 'mo-hinh-3d' && lopChuyenTab(huongCheDo, { boFadeBanDau: true }),
-          )}
-        >
-          <MoHinhToaNha3D
-            dangHienThi={cheDoXem === 'mo-hinh-3d'}
-            khoaMacDinhId={khoaParam}
-            phongMacDinhId={phongParam}
-            mayMacDinhId={mayParam}
-          />
-        </div>
-      ) : null}
-
-      {daMoSoDo ? (
-        <div
-          hidden={cheDoXem !== 'so-do'}
-          aria-hidden={cheDoXem !== 'so-do' || undefined}
-          className={cn(
-            'min-w-0',
-            cheDoXem === 'so-do' && lopChuyenTab(huongCheDo, { boFadeBanDau: true }),
-          )}
-        >
-          <SoDoCayBenhVien
-            dangHienThi={cheDoXem === 'so-do'}
-            stage2Host={stage2Host}
-            onTrangThaiChuyenKhoaChange={capNhatTrangThaiKhoa}
-            boHieuUngVaoBanDau
-          />
-        </div>
-      ) : null}
-
-      {cheDoXem === 'thong-ke' ? (
-        <div
-          className={cn(
-            'min-w-0 space-y-4 sm:space-y-5',
-            lopChuyenTab(huongCheDo, { boFadeBanDau: true }),
-          )}
-        >
-            <div className="flex items-center justify-between gap-2 sm:justify-end">
-              {/* Mobile (< sm): thu gọn bộ lọc vào 1 nút duy nhất, chỉ hiện tóm tắt khi đang lọc */}
-              <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar sm:hidden">
-                {khoaPhongId ? (
-                  <span className="inline-flex h-7 max-w-[180px] shrink-0 items-center truncate rounded-full bg-[var(--primary-soft)] px-2.5 text-xs font-medium text-[var(--primary)]">
-                    {tuyChonKhoaThongKe.find((o) => o.value === khoaPhongId)?.label ?? khoaPhongId}
-                  </span>
-                ) : null}
-                {khoangNgay !== 'tat-ca' ? (
-                  <span className="inline-flex h-7 shrink-0 items-center rounded-full bg-[var(--primary-soft)] px-2.5 text-xs font-medium text-[var(--primary)]">
-                    {khoangNgay === '30' ? '30 ngày' : '90 ngày'}
-                  </span>
-                ) : null}
-                {!khoaPhongId && khoangNgay === 'tat-ca' ? (
-                  <span className="text-xs text-[var(--text-primary)] opacity-70">
-                    Toàn viện · Toàn thời gian
-                  </span>
-                ) : null}
-              </div>
-              <TableFilterButton
-                triggerClassName="sm:hidden"
-                open={moLocThongKeMobile}
-                onOpenChange={setMoLocThongKeMobile}
+      <MacTabStage<CheDoXemTongQuan>
+        activeKey={cheDoXem}
+        order={THU_TU_CHE_DO_TONG_QUAN}
+        keepAliveKeys={['mo-hinh-3d', 'so-do']}
+        panelClassName={(k) => (k === 'thong-ke' ? 'space-y-4 sm:space-y-5' : undefined)}
+        renderPanel={(panelCheDo, { isExiting }) => {
+          if (panelCheDo === 'mo-hinh-3d') {
+            return (
+              <MoHinhToaNha3D
+                dangHienThi={cheDoXem === 'mo-hinh-3d'}
+                khoaMacDinhId={khoaParam}
+                phongMacDinhId={phongParam}
+                mayMacDinhId={mayParam}
+              />
+            );
+          }
+          if (panelCheDo === 'so-do') {
+            return (
+              <SoDoCayBenhVien
+                dangHienThi={cheDoXem === 'so-do'}
+                stage1El={stage1Host}
+                stage2Host={stage2Host}
+                onTrangThaiChuyenKhoaChange={capNhatTrangThaiKhoa}
+                boHieuUngVaoBanDau
+                anNutThemKhoa
+              />
+            );
+          }
+          return (
+            <>
+              <div className="flex items-center justify-between gap-2 sm:justify-end">
+                {/* Mobile (< sm): thu gọn bộ lọc vào 1 nút duy nhất, chỉ hiện tóm tắt khi đang lọc */}
+                <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar sm:hidden">
+                  {khoaPhongId ? (
+                    <span className="inline-flex h-7 max-w-[180px] shrink-0 items-center truncate rounded-full bg-[var(--primary-soft)] px-2.5 text-xs font-medium text-[var(--primary)]">
+                      {tuyChonKhoaThongKe.find((o) => o.value === khoaPhongId)?.label ?? khoaPhongId}
+                    </span>
+                  ) : null}
+                  {khoangNgay !== 'tat-ca' ? (
+                    <span className="inline-flex h-7 shrink-0 items-center rounded-full bg-[var(--primary-soft)] px-2.5 text-xs font-medium text-[var(--primary)]">
+                      {khoangNgay === '30' ? '30 ngày gần đây' : '90 ngày gần đây'}
+                    </span>
+                  ) : null}
+                  {!khoaPhongId && khoangNgay === 'tat-ca' ? (
+                    <span className="text-xs text-[var(--text-primary)] opacity-70">
+                      Toàn viện · Toàn thời gian
+                    </span>
+                  ) : null}
+                </div>
+                <TableFilterButton
+                  triggerClassName="sm:hidden"
+                  open={!isExiting && moLocThongKeMobile}
+                  onOpenChange={setMoLocThongKeMobile}
                 activeCount={[khoaPhongId, khoangNgay !== 'tat-ca' ? khoangNgay : ''].filter(Boolean).length}
                 onReset={() => capNhatBoLocThongKe('', 'tat-ca')}
               >
                 <div className="space-y-3">
-                  <TableFilterField label="Khoa / đơn vị">
+                  <TableFilterField label="Khoa phòng">
                     <MacSelect
                       size="md"
-                      ariaLabel="Lọc theo khoa hoặc đơn vị"
+                      ariaLabel="Lọc theo khoa phòng"
                       value={khoaPhongId}
                       onChange={(val) => capNhatBoLocThongKe(val, khoangNgay)}
-                      searchPlaceholder="Tìm khoa, đơn vị..."
+                      searchPlaceholder="Tìm khoa phòng..."
                       className="w-full"
                       options={tuyChonKhoaThongKe}
                     />
@@ -544,8 +536,8 @@ function TongQuanNoiDung() {
                       className="w-full"
                       options={[
                         { value: 'tat-ca', label: 'Toàn thời gian' },
-                        { value: '30', label: '30 ngày' },
-                        { value: '90', label: '90 ngày' },
+                        { value: '30', label: '30 ngày gần đây' },
+                        { value: '90', label: '90 ngày gần đây' },
                       ]}
                     />
                   </TableFilterField>
@@ -558,10 +550,10 @@ function TongQuanNoiDung() {
                   size="sm"
                   align="end"
                   active={Boolean(khoaPhongId)}
-                  ariaLabel="Lọc theo khoa hoặc đơn vị"
+                  ariaLabel="Lọc theo khoa phòng"
                   value={khoaPhongId}
                   onChange={(val) => capNhatBoLocThongKe(val, khoangNgay)}
-                  searchPlaceholder="Tìm khoa, đơn vị..."
+                  searchPlaceholder="Tìm khoa phòng..."
                   className="sm:w-auto sm:max-w-[260px]"
                   options={tuyChonKhoaThongKe}
                 />
@@ -577,8 +569,8 @@ function TongQuanNoiDung() {
                   className="sm:w-auto"
                   options={[
                     { value: 'tat-ca', label: 'Toàn thời gian' },
-                    { value: '30', label: '30 ngày' },
-                    { value: '90', label: '90 ngày' },
+                    { value: '30', label: '30 ngày gần đây' },
+                    { value: '90', label: '90 ngày gần đây' },
                   ]}
                 />
 
@@ -636,7 +628,11 @@ function TongQuanNoiDung() {
                     if (coQuyenXemMay) {
                       router.push(kpi.href);
                     } else if (laCheDoHienKhoa) {
-                      baoCaoThieuQuyen(MA_QUYEN.MAY_TINH_XEM, 'Xem danh sách máy tính từ chỉ số KPI', kpi.href);
+                      baoCaoThieuQuyen(
+                        MA_QUYEN.MAY_TINH_XEM,
+                        'Xem danh sách máy tính từ thẻ thống kê',
+                        kpi.href,
+                      );
                     }
                   }}
                   className={cn(
@@ -678,7 +674,7 @@ function TongQuanNoiDung() {
             <div className="grid grid-cols-1 gap-3.5 sm:gap-4 xl:grid-cols-3">
               <div className="mac-card min-w-0 overflow-hidden p-4 sm:p-5 xl:col-span-2">
                 <h2 className="mb-4 text-sm font-semibold text-[var(--text-primary)]">
-                  Theo khoa phòng
+                  Phân bổ máy tính theo khoa phòng
                 </h2>
                 {/* Mobile: danh sách thanh ngang gọn gàng, hiển thị trọn tên khoa phòng không chồng chữ */}
                 {data.phanBoKhoaPhong.length === 0 ? (
@@ -763,10 +759,12 @@ function TongQuanNoiDung() {
               </div>
 
               <div className="mac-card min-w-0 overflow-hidden p-4 sm:p-5">
-                <h2 className="mb-4 text-sm font-semibold text-[var(--text-primary)]">Tình trạng</h2>
+                <h2 className="mb-4 text-sm font-semibold text-[var(--text-primary)]">
+                  Trạng thái máy tính
+                </h2>
                 {data.phanBoTrangThai.length === 0 ? (
                   <p className="py-12 text-center text-xs text-[var(--text-primary)]">
-                    Chưa có dữ liệu tình trạng thiết bị.
+                    Chưa có dữ liệu trạng thái máy tính.
                   </p>
                 ) : (
                   <>
@@ -827,10 +825,10 @@ function TongQuanNoiDung() {
                 onClick={() => setMoChiTietCauHinhMobile((v) => !v)}
                 className="mac-card flex min-h-[44px] w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-xs font-semibold text-[var(--text-primary)] active:scale-[0.99] transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
               >
-                <span>Chi tiết cấu hình (CPU, RAM, HĐH)</span>
+                <span>Chi tiết cấu hình (CPU, RAM, Hệ điều hành)</span>
                 <ChevronRight
                   className={cn(
-                    'h-4 w-4 shrink-0 transition-transform duration-200 ease-[var(--ease-out)]',
+                    'h-4 w-4 shrink-0 transition-transform duration-[var(--duration-normal)] ease-[var(--ease-out)]',
                     moChiTietCauHinhMobile && 'rotate-90',
                   )}
                   aria-hidden="true"
@@ -866,10 +864,12 @@ function TongQuanNoiDung() {
 
               <div className="mac-card min-w-0 p-5">
                 <h3 className="mb-3 text-xs font-semibold text-[var(--text-primary)]">
-                  RAM & Tuổi đời
+                  RAM & Thời gian sử dụng
                 </h3>
                 {data.phanBoRam.length === 0 && data.phanBoTuoiDoi.length === 0 ? (
-                  <p className="text-xs text-[var(--text-primary)]">Chưa có dữ liệu RAM & tuổi đời.</p>
+                  <p className="text-xs text-[var(--text-primary)]">
+                    Chưa có dữ liệu RAM và thời gian sử dụng.
+                  </p>
                 ) : (
                   <>
                     <ul className="space-y-1.5 text-xs">
@@ -890,16 +890,21 @@ function TongQuanNoiDung() {
                         data.phanBoRam.length > 0 && 'mt-3',
                       )}
                     >
-                      {data.phanBoTuoiDoi.map((t) => (
-                        <li key={t.nhomTuoi} className="flex items-center justify-between gap-2">
-                          <span className="min-w-0 truncate" title={`Tuổi ${t.nhomTuoi}`}>
-                            Tuổi {t.nhomTuoi}
-                          </span>
-                          <span className="shrink-0 font-mono tabular-nums">
-                            {dinhDangSo(t.soLuong)}
-                          </span>
-                        </li>
-                      ))}
+                      {data.phanBoTuoiDoi.map((t) => {
+                        const nhanTuoi = /^tuổi/i.test(t.nhomTuoi)
+                          ? t.nhomTuoi
+                          : `Sử dụng: ${t.nhomTuoi}`;
+                        return (
+                          <li key={t.nhomTuoi} className="flex items-center justify-between gap-2">
+                            <span className="min-w-0 truncate" title={nhanTuoi}>
+                              {nhanTuoi}
+                            </span>
+                            <span className="shrink-0 font-mono tabular-nums">
+                              {dinhDangSo(t.soLuong)}
+                            </span>
+                          </li>
+                        );
+                      })}
                     </ul>
                   </>
                 )}
@@ -929,8 +934,10 @@ function TongQuanNoiDung() {
             </div>
             </div>
             ) : null}
-          </div>
-      ) : null}
+            </>
+          );
+        }}
+      />
       </div>
 
       {/* TẦNG 2: Cổng Portal cho Chi tiết đơn vị — không đặt relative để lớp trượt lùi (absolute top-0) neo đúng top: 0 của trang */}
@@ -941,7 +948,7 @@ function TongQuanNoiDung() {
 
 export default function TongQuanPage() {
   return (
-    <BaoVeTrang quyenYeuCau={MA_QUYEN.TONG_QUAN_XEM} tenChucNang="Xem bảng điều khiển tổng quan">
+    <BaoVeTrang quyenYeuCau={MA_QUYEN.TONG_QUAN_XEM} tenChucNang="Xem trang Tổng quan">
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <TongQuanNoiDung />
       </Suspense>

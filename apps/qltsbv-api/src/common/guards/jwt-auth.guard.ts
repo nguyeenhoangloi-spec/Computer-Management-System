@@ -11,6 +11,7 @@ import { JwtService } from '@nestjs/jwt';
 import {
   KHOA_CAU_HINH_PHAN_QUYEN,
   PHAM_VI_DU_LIEU,
+  chuanHoaHanKhongHoatDongPhienNgay,
   laNguoiDungRoot,
   type CheDoQuyenRieng,
   type PhamViDuLieu,
@@ -74,7 +75,13 @@ export class JwtAuthGuard implements CanActivate {
 
     const phien = await this.prisma.phienDangNhap.findUnique({
       where: { id: payload.sid },
-      select: { id: true, nguoiDungId: true, daThuHoiLuc: true, hetHanLuc: true },
+      select: {
+        id: true,
+        nguoiDungId: true,
+        daThuHoiLuc: true,
+        hetHanLuc: true,
+        lanDungCuoi: true,
+      },
     });
 
     if (
@@ -124,6 +131,33 @@ export class JwtAuthGuard implements CanActivate {
     }
     if (user.daKhoa && (!user.khoaDenLuc || user.khoaDenLuc > new Date())) {
       throw new UnauthorizedException('Tài khoản hiện đang bị khóa.');
+    }
+
+    const hanKhongHoatDongPhienNgay = chuanHoaHanKhongHoatDongPhienNgay(
+      user.hanKhongHoatDongPhienNgay,
+    );
+    const hanKhongHoatDongMs = hanKhongHoatDongPhienNgay * 24 * 60 * 60_000;
+    const nowMs = Date.now();
+    if (phien.lanDungCuoi && nowMs - phien.lanDungCuoi.getTime() >= hanKhongHoatDongMs) {
+      await this.prisma.phienDangNhap.updateMany({
+        where: { id: phien.id, daThuHoiLuc: null },
+        data: {
+          daThuHoiLuc: new Date(nowMs),
+          lyDoThuHoi: 'TU_DONG_THU_HOI_KHONG_HOAT_DONG',
+        },
+      });
+      throw new UnauthorizedException(
+        'Phiên đăng nhập đã tự động đăng xuất do không hoạt động quá thời hạn cho phép.',
+      );
+    }
+
+    if (phien.lanDungCuoi && nowMs - phien.lanDungCuoi.getTime() >= 5 * 60_000) {
+      void this.prisma.phienDangNhap
+        .update({
+          where: { id: phien.id },
+          data: { lanDungCuoi: new Date(nowMs) },
+        })
+        .catch(() => undefined);
     }
 
     const quyenTuVaiTroSet = new Set<string>();
@@ -181,6 +215,9 @@ export class JwtAuthGuard implements CanActivate {
       hoTen: user.hoTen,
       email: user.email,
       chucDanh: user.chucDanh,
+      soDienThoai: user.soDienThoai ?? null,
+      anhDaiDien: user.anhDaiDien ?? null,
+      hanKhongHoatDongPhienNgay,
       mfaDaBat: user.mfaDaBat,
       buocDoiMatKhau: user.buocDoiMatKhau,
       cheDoHienThiKhongCoQuyen: chuanHoaCheDoHienThi(cheDoCfg?.giaTri),

@@ -5,7 +5,7 @@ import { create } from 'zustand';
 export type MatDoBang = 'chat' | 'vua' | 'thoang';
 
 /**
- * 3 mức hiệu ứng giao diện lấy cảm hứng từ Telegram Web A (UI Features):
+ * 3 mức hiệu ứng giao diện của hệ thống (UI Features):
  * - 0 (Tối giản): Tắt kính mờ, sóng bấm, shader và thu phóng (tối đa hiệu năng)
  * - 1 (Cân bằng): Giữ chuyển động & sóng bấm, tắt kính mờ nặng và shader WebGL
  * - 2 (Đầy đủ): Bật trọn bộ kính mờ, viền sáng nội kính 3 lớp, chuyển động và shader
@@ -20,7 +20,7 @@ export const NHAN_MUC_HIEU_UNG: Record<
   { ten: string; moTa: string }
 > = {
   0: { ten: 'Tối giản', moTa: 'Tắt kính mờ và chuyển động để tối ưu tốc độ' },
-  1: { ten: 'Cân bằng', moTa: 'Giữ chuyển động mượt, tắt kính mờ nặng GPU' },
+  1: { ten: 'Cân bằng', moTa: 'Giữ chuyển động mượt, tắt hiệu ứng kính mờ để nhẹ máy' },
   2: { ten: 'Đầy đủ', moTa: 'Bật kính mờ và đầy đủ hiệu ứng giao diện' },
 };
 
@@ -92,7 +92,7 @@ interface GiaoDienState {
   matDoBang: MatDoBang;
   mucHieuUng: MucHieuUngGiaoDien;
   daNapMucHieuUng: boolean;
-  /** Chế độ thử nghiệm: mở các hộp thoại Thêm/Sửa/Xóa/Xem chi tiết dạng bảng trượt từ mép phải kiểu Telegram */
+  /** Chế độ thử nghiệm: mở các hộp thoại Thêm/Sửa/Xóa/Xem chi tiết dạng bảng trượt từ mép phải */
   bangTruotPhai: boolean;
   daNapBangTruotPhai: boolean;
   boLocDaLuu: BoLocDaLuu[];

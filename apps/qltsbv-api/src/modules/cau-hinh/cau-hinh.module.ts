@@ -6,6 +6,7 @@ import {
   Injectable,
   Module,
   NotFoundException,
+  Optional,
   Param,
   Patch,
   Req,
@@ -13,11 +14,21 @@ import {
 import { ApiTags } from '@nestjs/swagger';
 import {
   CHE_DO_HIEN_THI_KHONG_CO_QUYEN,
+  KHOA_CAU_HINH_DICH_VU_CNTT,
   KHOA_CAU_HINH_PHAN_QUYEN,
   MA_QUYEN,
   MAT_KHAU_MAC_DINH_FALLBACK,
 } from '@qltsbv/types';
-import { capNhatCauHinhSchema, matKhauMacDinhSchema } from '@qltsbv/validation';
+import {
+  capNhatCauHinhSchema,
+  danhSachEmailSchema,
+  emailChuanSchema,
+  gioGuiHhmmSchema,
+  matKhauMacDinhSchema,
+  mocCanhBaoHanSchema,
+  smtpHostSchema,
+  zabbixUrlSchema,
+} from '@qltsbv/validation';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { AuditLogService } from '../../common/audit/audit-log.service';
@@ -28,6 +39,8 @@ import {
 } from '../../common/decorators/auth.decorators';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { GiamSatModule } from '../giam-sat/giam-sat.module';
+import { GiamSatService, KHOA_ZABBIX } from '../giam-sat/giam-sat.service';
 
 const CAU_HINH_BAT_BUOC: Array<{
   khoaCauHinh: string;
@@ -61,13 +74,27 @@ const GIOI_HAN_CAU_HINH_SO: Record<string, { min: number; max: number }> = {
   NANG_CAP_TUOI_DOI_NAM: { min: 1, max: 50 },
   HEARTBEAT_MAT_LIEN_LAC_PHUT: { min: 1, max: 10_080 },
   KHOA_TAI_KHOAN_SO_LAN_SAI: { min: 3, max: 50 },
+  [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_PORT]: { min: 1, max: 65535 },
 };
+
+const KHOA_CAU_HINH_BOOLEAN = new Set<string>([
+  KHOA_CAU_HINH_PHAN_QUYEN.BUOC_DOI_MAT_KHAU_LAN_DAU,
+  KHOA_ZABBIX.ENABLED,
+  KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_ENABLED,
+  KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_SECURE,
+]);
+
+const KHOA_CAU_HINH_BI_MAT_AN: string[] = [
+  KHOA_ZABBIX.SECRET_ENC,
+  KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_APP_PASSWORD_ENC,
+];
 
 @Injectable()
 export class CauHinhService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditLog: AuditLogService,
+    @Optional() private readonly giamSatService?: GiamSatService,
   ) {}
 
   private async damBaoCauHinhMacDinh(): Promise<void> {
@@ -85,6 +112,9 @@ export class CauHinhService {
   async danhSach() {
     await this.damBaoCauHinhMacDinh();
     return this.prisma.cauHinhHeThong.findMany({
+      where: {
+        khoaCauHinh: { notIn: KHOA_CAU_HINH_BI_MAT_AN },
+      },
       orderBy: [{ nhom: 'asc' }, { khoaCauHinh: 'asc' }],
     });
   }
@@ -96,6 +126,16 @@ export class CauHinhService {
     context: { ip: string | null; requestId: string | null },
   ) {
     await this.damBaoCauHinhMacDinh();
+    if (khoa === 'ZABBIX_SECRET_ENC') {
+      throw new BadRequestException(
+        'Vui lòng cập nhật bí mật kết nối Zabbix trực tiếp tại màn hình Giám sát.',
+      );
+    }
+    if (khoa === KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_APP_PASSWORD_ENC) {
+      throw new BadRequestException(
+        'Vui lòng cập nhật mật khẩu ứng dụng Gmail trực tiếp tại cấu hình nhắc hạn Dịch vụ CNTT.',
+      );
+    }
     const existing = await this.prisma.cauHinhHeThong.findUnique({
       where: { khoaCauHinh: khoa },
     });
@@ -109,7 +149,7 @@ export class CauHinhService {
           parsed.error.issues[0]?.message ?? 'Mật khẩu mặc định không hợp lệ.',
         );
       }
-    } else if (khoa === KHOA_CAU_HINH_PHAN_QUYEN.BUOC_DOI_MAT_KHAU_LAN_DAU) {
+    } else if (KHOA_CAU_HINH_BOOLEAN.has(khoa)) {
       if (giaTriSach !== 'true' && giaTriSach !== 'false') {
         throw new BadRequestException('Giá trị chỉ chấp nhận "true" hoặc "false".');
       }
@@ -119,6 +159,72 @@ export class CauHinhService {
         giaTriSach !== CHE_DO_HIEN_THI_KHONG_CO_QUYEN.HIEN_KHOA
       ) {
         throw new BadRequestException('Giá trị chỉ chấp nhận "AN" hoặc "HIEN_KHOA".');
+      }
+    } else if (khoa === KHOA_ZABBIX.AUTH_MODE) {
+      if (giaTriSach !== 'API_TOKEN' && giaTriSach !== 'USER_PASSWORD') {
+        throw new BadRequestException('Chế độ xác thực Zabbix chỉ chấp nhận "API_TOKEN" hoặc "USER_PASSWORD".');
+      }
+    } else if (khoa === KHOA_ZABBIX.DASHBOARD_ID) {
+      if (!/^\d{1,12}$/.test(giaTriSach) || Number(giaTriSach) < 1) {
+        throw new BadRequestException('Dashboard ID Zabbix phải là số nguyên dương (tối đa 12 chữ số).');
+      }
+    } else if (khoa === KHOA_ZABBIX.URL) {
+      if (giaTriSach) {
+        const parsed = zabbixUrlSchema.safeParse(giaTriSach);
+        if (!parsed.success) {
+          throw new BadRequestException(
+            parsed.error.issues[0]?.message ?? 'Đường dẫn máy chủ Zabbix không hợp lệ.',
+          );
+        }
+      }
+    } else if (khoa === KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_TIME_HHMM) {
+      const parsed = gioGuiHhmmSchema.safeParse(giaTriSach);
+      if (!parsed.success) {
+        throw new BadRequestException(
+          parsed.error.issues[0]?.message ?? 'Giờ quét nhắc hạn phải đúng định dạng HH:mm.',
+        );
+      }
+    } else if (khoa === KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_HOST) {
+      const parsed = smtpHostSchema.safeParse(giaTriSach);
+      if (!parsed.success) {
+        throw new BadRequestException(
+          parsed.error.issues[0]?.message ?? 'Địa chỉ máy chủ SMTP không hợp lệ.',
+        );
+      }
+    } else if (khoa === KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_USER) {
+      if (giaTriSach) {
+        const parsed = emailChuanSchema.safeParse(giaTriSach);
+        if (!parsed.success) {
+          throw new BadRequestException(
+            parsed.error.issues[0]?.message ?? 'Địa chỉ Gmail SMTP không hợp lệ.',
+          );
+        }
+      }
+    } else if (khoa === KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_DEFAULT_EMAILS) {
+      let rawJson: unknown;
+      try {
+        rawJson = JSON.parse(giaTriSach);
+      } catch {
+        throw new BadRequestException('Danh sách email mặc định phải ở định dạng JSON hợp lệ.');
+      }
+      const parsed = danhSachEmailSchema.safeParse(rawJson);
+      if (!parsed.success) {
+        throw new BadRequestException(
+          parsed.error.issues[0]?.message ?? 'Danh sách email nhận nhắc hạn không hợp lệ.',
+        );
+      }
+    } else if (khoa === KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_MILESTONES_JSON) {
+      let rawJson: unknown;
+      try {
+        rawJson = JSON.parse(giaTriSach);
+      } catch {
+        throw new BadRequestException('Cấu hình mốc cảnh báo phải ở định dạng JSON hợp lệ.');
+      }
+      const parsed = z.array(mocCanhBaoHanSchema).min(1).max(12).safeParse(rawJson);
+      if (!parsed.success) {
+        throw new BadRequestException(
+          parsed.error.issues[0]?.message ?? 'Cấu hình mốc cảnh báo thời hạn không hợp lệ.',
+        );
       }
     } else if (khoa in GIOI_HAN_CAU_HINH_SO) {
       const bound = GIOI_HAN_CAU_HINH_SO[khoa]!;
@@ -134,6 +240,10 @@ export class CauHinhService {
       where: { khoaCauHinh: khoa },
       data: { giaTri: giaTriSach },
     });
+
+    if (khoa.startsWith('ZABBIX_')) {
+      this.giamSatService?.xoaCacheCongKhai();
+    }
 
     const laBiMat = khoa === KHOA_CAU_HINH_PHAN_QUYEN.MAT_KHAU_MAC_DINH_TAI_KHOAN;
     await this.auditLog.ghi({
@@ -180,6 +290,7 @@ export class CauHinhController {
 }
 
 @Module({
+  imports: [GiamSatModule],
   controllers: [CauHinhController],
   providers: [CauHinhService],
 })

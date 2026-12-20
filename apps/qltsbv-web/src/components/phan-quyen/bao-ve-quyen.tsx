@@ -1,6 +1,6 @@
 'use client';
 
-import type { MaQuyen } from '@qltsbv/types';
+import { type MaQuyen } from '@qltsbv/types';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Lock } from '@/components/icons/qltsbv-icons';
@@ -12,6 +12,7 @@ import {
   phatSuKienTuChoiQuyen,
   taoThongTinTuChoiTuClient,
 } from '@/lib/phan-quyen';
+import { layThongTinQuyenHienThi } from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 import { KhongCoQuyenPanel } from './khong-co-quyen-panel';
 
@@ -111,10 +112,10 @@ export function ChucNangTheoQuyen({
       variant="outline"
       size={kichThuocNutKhoa}
       onClick={moThongBao}
-      title={`Chức năng bị khóa — cần quyền ${list.join(', ')}`}
+      title={`Chức năng bị khóa — cần quyền: ${list.map((m) => layThongTinQuyenHienThi(m).tenQuyen).join(', ')}`}
       aria-label={`${nhanKhiKhoa ?? tenChucNang} (Chưa được cấp quyền)`}
       className={cn(
-        'bg-[var(--bg-subtle)] text-[var(--text-primary)] opacity-80 hover:opacity-100',
+        'bg-[var(--bg-subtle)] text-[var(--text-primary)] opacity-80 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100',
         classNameNutKhoa,
       )}
     >

@@ -74,8 +74,8 @@ export function PopoverThongTin3D({
     duLieu.loai === 'tang'
       ? `Thông tin nhanh ${duLieu.tenTang}`
       : duLieu.loai === 'khoa'
-        ? `Thông tin nhanh ${duLieu.tenKhoaPhong}`
-        : `Thông tin nhanh ${duLieu.may.tenMay}`;
+        ? `Thông tin nhanh ${boGhiChuNgoac(duLieu.tenKhoaPhong)}`
+        : `Thông tin nhanh ${boGhiChuNgoac(duLieu.may.tenMay)}`;
 
   return (
     <div
@@ -110,20 +110,20 @@ export function PopoverThongTin3D({
 
             <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-[var(--radius-4)] bg-[var(--bg-inset)] px-3 py-2">
               <div className="min-w-0">
-                <span className="block text-xs text-[var(--text-primary)]">Máy tính</span>
+                <span className="block text-xs text-[var(--text-primary)] opacity-70">Máy tính</span>
                 <span className="mt-0.5 block text-[13px] font-semibold tabular-nums text-[var(--text-primary)]">
                   {dinhDangSo(duLieu.tongMayTinh)}
                 </span>
               </div>
               <div className="min-w-0">
-                <span className="block text-xs text-[var(--text-primary)]">Hoạt động</span>
+                <span className="block text-xs text-[var(--text-primary)] opacity-70">Đang sử dụng</span>
                 <span className="mt-0.5 block text-[13px] font-medium tabular-nums text-[var(--text-primary)]">
                   {dinhDangSo(duLieu.dangSuDung)}/{dinhDangSo(duLieu.tongMayTinh)}
                 </span>
               </div>
               <div className="col-span-2 min-w-0">
-                <span className="block text-xs text-[var(--text-primary)]">
-                  {duLieu.laDangLoc ? 'Vị trí' : 'Đơn vị'}
+                <span className="block text-xs text-[var(--text-primary)] opacity-70">
+                  {duLieu.laDangLoc ? 'Khu vực đang lọc' : 'Khoa phòng'}
                 </span>
                 <span className="mt-0.5 line-clamp-2 text-xs font-medium leading-snug text-[var(--text-primary)]">
                   {duLieu.tomTatDonVi}
@@ -135,16 +135,16 @@ export function PopoverThongTin3D({
           <>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 pl-0.5">
-                <span className="block font-mono text-xs font-semibold text-[var(--text-primary)]">
+                <span className="block font-mono text-xs font-semibold text-[var(--text-primary)] opacity-75">
                   {duLieu.maKhoaPhong}
                 </span>
-                <h3 className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug">
+                <h3 className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug text-[var(--text-primary)]">
                   {boGhiChuNgoac(duLieu.tenKhoaPhong)}
                 </h3>
               </div>
               <NavIconButton
                 huong="tien"
-                nhan={`Chi tiết ${duLieu.tenKhoaPhong}`}
+                nhan={`Xem chi tiết ${boGhiChuNgoac(duLieu.tenKhoaPhong)}`}
                 onClick={() => onMoGocPhong?.(duLieu.khoaId)}
                 variant="subtle"
                 size="sm"
@@ -154,32 +154,32 @@ export function PopoverThongTin3D({
 
             <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-[var(--radius-4)] bg-[var(--bg-inset)] px-3 py-2">
               <div className="min-w-0">
-                <span className="block text-xs text-[var(--text-primary)]">Vị trí</span>
+                <span className="block text-xs text-[var(--text-primary)] opacity-70">Tầng / Khu vực</span>
                 <span className="mt-0.5 block truncate text-xs font-medium text-[var(--text-primary)]">
                   {duLieu.viTriKhuVuc}
                 </span>
               </div>
               <div className="min-w-0">
-                <span className="block text-xs text-[var(--text-primary)]">Máy tính</span>
+                <span className="block text-xs text-[var(--text-primary)] opacity-70">Máy tính</span>
                 <span className="mt-0.5 block truncate text-[13px] font-semibold tabular-nums text-[var(--text-primary)]">
                   {dinhDangSo(duLieu.tongMayTinh)}
                 </span>
               </div>
               <div className="min-w-0">
-                <span className="block text-xs text-[var(--text-primary)]">Tình trạng</span>
+                <span className="block text-xs text-[var(--text-primary)] opacity-70">Trạng thái</span>
                 <span className="mt-0.5 block truncate text-xs font-medium tabular-nums text-[var(--text-primary)]">
-                  {dinhDangSo(duLieu.dangSuDung)} hoạt động
-                  {duLieu.dangSuaChua > 0 ? ` | ${duLieu.dangSuaChua} bảo trì` : ''}
-                  {duLieu.huHong > 0 ? ` | ${duLieu.huHong} hỏng` : ''}
+                  {dinhDangSo(duLieu.dangSuDung)} đang dùng
+                  {duLieu.dangSuaChua > 0 ? ` · ${dinhDangSo(duLieu.dangSuaChua)} đang sửa` : ''}
+                  {duLieu.huHong > 0 ? ` · ${dinhDangSo(duLieu.huHong)} hư hỏng` : ''}
                 </span>
               </div>
               <div className="min-w-0">
-                <span className="block text-xs text-[var(--text-primary)]">Phòng</span>
+                <span className="block text-xs text-[var(--text-primary)] opacity-70">Số phòng</span>
                 <span
                   title={duLieu.tomTatPhong}
-                  className="mt-0.5 block truncate text-xs font-medium text-[var(--text-primary)]"
+                  className="mt-0.5 block truncate text-xs font-medium tabular-nums text-[var(--text-primary)]"
                 >
-                  {duLieu.soPhong > 0 ? `${duLieu.soPhong} phòng` : '—'}
+                  {duLieu.soPhong > 0 ? dinhDangSo(duLieu.soPhong) : '—'}
                 </span>
               </div>
             </div>
@@ -194,9 +194,9 @@ export function PopoverThongTin3D({
                       : (duLieu.khoaGocId ?? duLieu.khoaId);
                   })(),
                 )}`}
-                className="inline-flex min-h-[32px] items-center rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] hover:bg-[var(--bg-subtle)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                className="inline-flex min-h-[32px] items-center rounded-full px-2.5 py-1 text-xs font-semibold text-[var(--primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
               >
-                Danh sách máy
+                Xem danh sách máy tính
               </Link>
             </div>
           </>
@@ -205,28 +205,32 @@ export function PopoverThongTin3D({
             const mt = duLieu.may;
             const oCungHienThi =
               mt.tomTatOCung ??
-              (mt.tongDungLuongLuuTruGb ? `${mt.tongDungLuongLuuTruGb} GB` : null);
+              (mt.tongDungLuongLuuTruGb
+                ? `${dinhDangSo(mt.tongDungLuongLuuTruGb)} GB`
+                : null);
             const ramVaOCung =
-              [mt.ramGb ? `${mt.ramGb} GB` : null, oCungHienThi].filter(Boolean).join(' | ') || '—';
+              [mt.ramGb ? `${dinhDangSo(mt.ramGb)} GB` : null, oCungHienThi]
+                .filter(Boolean)
+                .join(' · ') || '—';
 
             return (
               <>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 pl-0.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-xs font-semibold text-[var(--text-primary)]">
+                      <span className="font-mono text-xs font-semibold text-[var(--text-primary)] opacity-75">
                         {mt.maTaiSan}
                       </span>
                       <StatusBadge trangThai={mt.trangThai} />
                     </div>
-                    <h3 className="mt-0.5 truncate text-sm font-semibold leading-snug">
+                    <h3 className="mt-0.5 truncate text-sm font-semibold leading-snug text-[var(--text-primary)]">
                       {boGhiChuNgoac(mt.tenMay)}
                     </h3>
                   </div>
                   <NavIconButton
                     huong="tien"
                     href={`/may-tinh/${mt.id}`}
-                    nhan="Hồ sơ máy tính"
+                    nhan="Mở hồ sơ máy tính"
                     variant="subtle"
                     size="sm"
                     tooltipSide="right"
@@ -235,30 +239,30 @@ export function PopoverThongTin3D({
 
                 <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-[var(--radius-4)] bg-[var(--bg-inset)] px-3 py-2">
                   <div className="min-w-0">
-                    <span className="block text-xs text-[var(--text-primary)]">Hệ điều hành</span>
+                    <span className="block text-xs text-[var(--text-primary)] opacity-70">Hệ điều hành</span>
                     <span className="mt-0.5 block truncate text-xs font-medium text-[var(--text-primary)]">
                       {mt.heDieuHanh ?? '—'}
                     </span>
                   </div>
                   <div className="min-w-0">
-                    <span className="block text-xs text-[var(--text-primary)]">Địa chỉ IP</span>
+                    <span className="block text-xs text-[var(--text-primary)] opacity-70">Địa chỉ IP</span>
                     <span
                       className={cn(
                         'mt-0.5 block truncate text-xs font-semibold text-[var(--text-primary)]',
                         mt.ipChinh && 'font-mono',
                       )}
                     >
-                      {mt.ipChinh ?? 'Tự động'}
+                      {mt.ipChinh ?? 'Tự động (DHCP)'}
                     </span>
                   </div>
                   <div className="min-w-0">
-                    <span className="block text-xs text-[var(--text-primary)]">CPU</span>
+                    <span className="block text-xs text-[var(--text-primary)] opacity-70">CPU</span>
                     <span className="mt-0.5 block truncate text-xs font-medium text-[var(--text-primary)]">
                       {mt.cpu ?? '—'}
                     </span>
                   </div>
                   <div className="min-w-0">
-                    <span className="block text-xs text-[var(--text-primary)]">RAM | Ổ cứng</span>
+                    <span className="block text-xs text-[var(--text-primary)] opacity-70">RAM · Ổ cứng</span>
                     <span className="mt-0.5 block truncate text-xs font-medium tabular-nums text-[var(--text-primary)]">
                       {ramVaOCung}
                     </span>
@@ -269,9 +273,9 @@ export function PopoverThongTin3D({
                   <button
                     type="button"
                     onClick={() => onChonMay?.(mt.id)}
-                    className="inline-flex min-h-[32px] items-center rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] hover:bg-[var(--bg-subtle)] active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                    className="inline-flex min-h-[32px] items-center rounded-full px-2.5 py-1 text-xs font-semibold text-[var(--primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                   >
-                    Chọn máy
+                    Định vị máy
                   </button>
                 </div>
               </>

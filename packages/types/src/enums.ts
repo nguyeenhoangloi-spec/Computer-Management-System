@@ -98,6 +98,8 @@ export const MA_QUYEN = {
   TONG_QUAN_XEM: 'tong_quan.xem',
   THIET_BI_CNTT_XEM: 'thiet_bi_cntt.xem',
   THIET_BI_CNTT_QUAN_LY: 'thiet_bi_cntt.quan_ly',
+  DICH_VU_CNTT_XEM: 'dich_vu_cntt.xem',
+  DICH_VU_CNTT_QUAN_LY: 'dich_vu_cntt.quan_ly',
 } as const;
 export type MaQuyen = (typeof MA_QUYEN)[keyof typeof MA_QUYEN];
 
@@ -178,6 +180,8 @@ export const QUYEN_QUAN_TRI_CO_BAN: readonly MaQuyen[] = [
   MA_QUYEN.MAY_TINH_CAP_NHAT,
   MA_QUYEN.THIET_BI_CNTT_XEM,
   MA_QUYEN.THIET_BI_CNTT_QUAN_LY,
+  MA_QUYEN.DICH_VU_CNTT_XEM,
+  MA_QUYEN.DICH_VU_CNTT_QUAN_LY,
   MA_QUYEN.KHOA_PHONG_XEM,
   MA_QUYEN.KHOA_PHONG_QUAN_LY,
 ] as const;
@@ -208,6 +212,7 @@ export const NHAN_NHOM_QUYEN: Record<string, string> = {
   tai_san: 'Quản lý tài sản',
   may_tinh: 'Quản lý máy tính',
   thiet_bi_cntt: 'Thiết bị Phòng CNTT',
+  dich_vu_cntt: 'Dịch vụ CNTT',
   khoa_phong: 'Khoa phòng & Vị trí',
   van_hanh: 'Bảo trì & Sửa chữa',
   kiem_ke: 'Kiểm kê tài sản',
@@ -425,7 +430,139 @@ export const THONG_TIN_QUYEN: Record<MaQuyen, ThongTinQuyenMeta> = {
     moTa: 'Thêm, sửa, xóa, nhập tệp và xuất phiếu báo cáo thiết bị Phòng CNTT.',
     duongDanChinh: '/thiet-bi-cntt',
   },
+  [MA_QUYEN.DICH_VU_CNTT_XEM]: {
+    maQuyen: MA_QUYEN.DICH_VU_CNTT_XEM,
+    tenQuyen: 'Xem danh sách dịch vụ CNTT & nhân viên',
+    nhomQuyen: 'dich_vu_cntt',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.dich_vu_cntt!,
+    moTa: 'Tra cứu danh mục dịch vụ CNTT, hợp đồng, hồ sơ nhân viên, thời hạn và lịch sử nhắc Gmail.',
+    duongDanChinh: '/dich-vu-cntt',
+  },
+  [MA_QUYEN.DICH_VU_CNTT_QUAN_LY]: {
+    maQuyen: MA_QUYEN.DICH_VU_CNTT_QUAN_LY,
+    tenQuyen: 'Quản lý dịch vụ CNTT, gia hạn & thu hồi',
+    nhomQuyen: 'dich_vu_cntt',
+    tenNhomQuyen: NHAN_NHOM_QUYEN.dich_vu_cntt!,
+    moTa: 'Quản lý danh mục dịch vụ động, hợp đồng, hồ sơ nhân viên, cấp phát, gia hạn, thu hồi nghỉ việc và gửi nhắc hạn.',
+    duongDanChinh: '/dich-vu-cntt',
+  },
 };
+
+// ============================================================================
+// DICH VU CNTT BENH VIEN (ENUMS & CAU HINH KHOA)
+// ============================================================================
+
+export const PHAM_VI_DICH_VU_CNTT = {
+  CA_NHAN: 'CA_NHAN',
+  DON_VI_HE_THONG: 'DON_VI_HE_THONG',
+} as const;
+export type PhamViDichVuCntt =
+  (typeof PHAM_VI_DICH_VU_CNTT)[keyof typeof PHAM_VI_DICH_VU_CNTT];
+
+export const KIEU_TRUONG_DICH_VU_CNTT = {
+  TEXT: 'text',
+  EMAIL: 'email',
+  URL: 'url',
+  NUMBER: 'number',
+  DATE: 'date',
+  SELECT: 'select',
+} as const;
+export type KieuTruongDichVuCntt =
+  (typeof KIEU_TRUONG_DICH_VU_CNTT)[keyof typeof KIEU_TRUONG_DICH_VU_CNTT];
+
+export const TRANG_THAI_HOP_DONG_CNTT = {
+  HIEU_LUC: 'HIEU_LUC',
+  SAP_HET_HAN: 'SAP_HET_HAN',
+  HET_HAN: 'HET_HAN',
+  THANH_LY: 'THANH_LY',
+} as const;
+export type TrangThaiHopDongCntt =
+  (typeof TRANG_THAI_HOP_DONG_CNTT)[keyof typeof TRANG_THAI_HOP_DONG_CNTT];
+
+export const TRANG_THAI_LAM_VIEC_NV = {
+  DANG_LAM_VIEC: 'DANG_LAM_VIEC',
+  DA_NGHI_VIEC: 'DA_NGHI_VIEC',
+} as const;
+export type TrangThaiLamViecNv =
+  (typeof TRANG_THAI_LAM_VIEC_NV)[keyof typeof TRANG_THAI_LAM_VIEC_NV];
+
+export const TINH_TRANG_THU_HOI_DV = {
+  KHONG_AP_DUNG: 'KHONG_AP_DUNG',
+  CHUA_THU_HOI: 'CHUA_THU_HOI',
+  DANG_THU_HOI: 'DANG_THU_HOI',
+  DA_THU_HOI: 'DA_THU_HOI',
+} as const;
+export type TinhTrangThuHoiDv =
+  (typeof TINH_TRANG_THU_HOI_DV)[keyof typeof TINH_TRANG_THU_HOI_DV];
+
+export const TONE_CANH_BAO_HAN = {
+  GREEN: 'green',
+  BLUE: 'blue',
+  YELLOW: 'yellow',
+  ORANGE: 'orange',
+  RED: 'red',
+} as const;
+export type ToneCanhBaoHan =
+  (typeof TONE_CANH_BAO_HAN)[keyof typeof TONE_CANH_BAO_HAN];
+
+export const NGUON_NHAC_HAN_GMAIL = {
+  NHAN_VIEN: 'NHAN_VIEN',
+  HE_THONG: 'HE_THONG',
+} as const;
+export type NguonNhacHanGmail =
+  (typeof NGUON_NHAC_HAN_GMAIL)[keyof typeof NGUON_NHAC_HAN_GMAIL];
+
+export const CHE_DO_GUI_GMAIL = {
+  TU_DONG: 'TU_DONG',
+  THU_CONG: 'THU_CONG',
+  KIEM_TRA: 'KIEM_TRA',
+} as const;
+export type CheDoGuiGmail =
+  (typeof CHE_DO_GUI_GMAIL)[keyof typeof CHE_DO_GUI_GMAIL];
+
+export const TRANG_THAI_GUI_GMAIL = {
+  THANH_CONG: 'THANH_CONG',
+  THAT_BAI: 'THAT_BAI',
+} as const;
+export type TrangThaiGuiGmail =
+  (typeof TRANG_THAI_GUI_GMAIL)[keyof typeof TRANG_THAI_GUI_GMAIL];
+
+export const KHOA_CAU_HINH_DICH_VU_CNTT = {
+  REMINDER_ENABLED: 'DVCNTT_REMINDER_ENABLED',
+  REMINDER_TIME_HHMM: 'DVCNTT_REMINDER_TIME_HHMM',
+  REMINDER_DEFAULT_EMAILS: 'DVCNTT_REMINDER_DEFAULT_EMAILS',
+  REMINDER_MILESTONES_JSON: 'DVCNTT_REMINDER_MILESTONES_JSON',
+  SMTP_HOST: 'DVCNTT_SMTP_HOST',
+  SMTP_PORT: 'DVCNTT_SMTP_PORT',
+  SMTP_SECURE: 'DVCNTT_SMTP_SECURE',
+  SMTP_USER: 'DVCNTT_SMTP_USER',
+  SMTP_FROM_NAME: 'DVCNTT_SMTP_FROM_NAME',
+  SMTP_APP_PASSWORD_ENC: 'DVCNTT_SMTP_APP_PASSWORD_ENC',
+} as const;
+
+export const HAN_KHONG_HOAT_DONG_PHIEN_NGAY = [7, 30, 90, 180] as const;
+export type HanKhongHoatDongPhienNgay = (typeof HAN_KHONG_HOAT_DONG_PHIEN_NGAY)[number];
+export const HAN_KHONG_HOAT_DONG_PHIEN_MAC_DINH_NGAY: HanKhongHoatDongPhienNgay = 30;
+
+export const NHAN_HAN_KHONG_HOAT_DONG_PHIEN: Record<HanKhongHoatDongPhienNgay, string> = {
+  7: '1 tuần',
+  30: '1 tháng',
+  90: '3 tháng',
+  180: '6 tháng',
+};
+
+export function chuanHoaHanKhongHoatDongPhienNgay(
+  giaTri: number | null | undefined,
+): HanKhongHoatDongPhienNgay {
+  if (
+    giaTri !== null &&
+    giaTri !== undefined &&
+    (HAN_KHONG_HOAT_DONG_PHIEN_NGAY as readonly number[]).includes(giaTri)
+  ) {
+    return giaTri as HanKhongHoatDongPhienNgay;
+  }
+  return HAN_KHONG_HOAT_DONG_PHIEN_MAC_DINH_NGAY;
+}
 
 export function layThongTinQuyen(maQuyen: string): {
   maQuyen: string;

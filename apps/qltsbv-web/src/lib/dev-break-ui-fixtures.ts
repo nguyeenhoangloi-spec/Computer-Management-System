@@ -13,8 +13,11 @@ import {
   THONG_TIN_QUYEN,
   TRANG_THAI_TAI_SAN,
   type CauHinhHeThongItem,
+  type CauHinhZabbixTrangThai,
   type DanhSachThietBiCnttResponse,
   type DashboardTongQuanResponse,
+  type DichVuCnttTongHopDto,
+  type GiamSatZabbixTongQuanResponse,
   type KhoaPhongNode,
   type MayTinhChiTiet,
   type MayTinhListItem,
@@ -23,6 +26,8 @@ import {
   type PaginatedResponse,
   type ThietBiPhongCnttItem,
   type TrangThaiTaiSan,
+  type ZabbixHostDetailResponse,
+  type ZabbixHostItem,
 } from '@qltsbv/types';
 
 export type BreakUiDatasetMode = 'real' | 'demo' | 'worst' | 'empty' | 'one' | 'huge';
@@ -261,7 +266,7 @@ function makeCurrentUser(mode: Exclude<BreakUiDatasetMode, 'real'>): NguoiDungHi
         {
           id: 'role-1',
           maVaiTro: 'root',
-          tenVaiTro: 'Root — Quản trị tối cao Hệ thống Hạ tầng Y tế Toàn diện Cấp Bệnh viện Đại học',
+          tenVaiTro: 'Quản trị hệ thống Hạ tầng Y tế Toàn diện Cấp Bệnh viện Đại học',
         },
         {
           id: 'role-2',
@@ -294,15 +299,15 @@ function makeCurrentUser(mode: Exclude<BreakUiDatasetMode, 'real'>): NguoiDungHi
   return {
     id: 'user-self-1',
     tenDangNhap: 'root',
-    hoTen: mode === 'one' ? 'An' : 'Quản trị tối cao (Root)',
+    hoTen: mode === 'one' ? 'An' : 'Quản trị viên hệ thống',
     email: 'root@qltsbv.test',
-    chucDanh: mode === 'empty' ? null : 'Quản trị tối cao hệ thống',
+    chucDanh: mode === 'empty' ? null : 'Quản trị viên hệ thống',
     mfaDaBat: mode !== 'empty',
     buocDoiMatKhau: false,
     cheDoHienThiKhongCoQuyen: CHE_DO_HIEN_THI_KHONG_CO_QUYEN.HIEN_KHOA,
     phamViDuLieu: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN,
     vaiTro: [
-      { id: 'role-1', maVaiTro: 'root', tenVaiTro: 'Root — Quản trị tối cao' },
+      { id: 'role-1', maVaiTro: 'root', tenVaiTro: 'Quản trị hệ thống' },
     ],
     quyen: ALL_PERMS,
     quyenTuVaiTro: ALL_PERMS,
@@ -1202,7 +1207,7 @@ function makeUsers(mode: Exclude<BreakUiDatasetMode, 'real'>, page = 1, pageSize
   }
 
   const baseRoles = [
-    { id: 'role-1', maVaiTro: 'root', tenVaiTro: 'Root — Quản trị tối cao' },
+    { id: 'role-1', maVaiTro: 'root', tenVaiTro: 'Quản trị hệ thống' },
     {
       id: 'role-2',
       maVaiTro: 'quan_tri_ha_tang',
@@ -1453,7 +1458,7 @@ function makeRoles(mode: Exclude<BreakUiDatasetMode, 'real'>) {
       {
         id: 'role-1',
         maVaiTro: 'root',
-        tenVaiTro: 'Root — Quản trị tối cao',
+        tenVaiTro: 'Quản trị hệ thống',
         moTa: 'Cấp quyền cao nhất hệ thống, sở hữu toàn bộ mọi quyền.',
         laHeThong: true,
         soNguoiDung: 1,
@@ -1467,7 +1472,7 @@ function makeRoles(mode: Exclude<BreakUiDatasetMode, 'real'>) {
         id: 'role-1',
         maVaiTro: 'root',
         tenVaiTro:
-          'Root — Quản trị tối cao Hệ thống Hạ tầng Công nghệ thông tin, Bảo mật Y tế & Thiết bị Chuyên sâu Toàn Bệnh viện',
+          'Quản trị hệ thống Hạ tầng Công nghệ thông tin, Bảo mật Y tế & Thiết bị Chuyên sâu Toàn Bệnh viện',
         moTa: 'Mô tả vai trò siêu dài kiểm tra wrap/clamp: <script>alert(1)</script> &amp; bartholomew.fitzgerald@northwind-industries-holdings.example.com — Benachrichtigungseinstellungen — Đặng Thị Ngọc Hân Ầ Ỡ Ặ Ự.',
         laHeThong: true,
         soNguoiDung: 1284,
@@ -1488,7 +1493,7 @@ function makeRoles(mode: Exclude<BreakUiDatasetMode, 'real'>) {
     {
       id: 'role-1',
       maVaiTro: 'root',
-      tenVaiTro: 'Root — Quản trị tối cao',
+      tenVaiTro: 'Quản trị hệ thống',
       moTa: 'Cấp quyền cao nhất hệ thống, sở hữu toàn bộ mọi quyền.',
       laHeThong: true,
       soNguoiDung: 1,
@@ -2035,6 +2040,321 @@ export function resolveBreakUiFixture(path: string, method: string): unknown | u
       },
     ];
     return mode === 'one' ? list.slice(0, 1) : list;
+  }
+
+  if (pathname === '/giam-sat/zabbix/cau-hinh') {
+    const cfg: CauHinhZabbixTrangThai = {
+      choPhepKetNoi: mode !== 'empty',
+      zabbixUrl: mode === 'empty' ? null : 'http://192.168.1.20/zabbix',
+      dashboardId: '1',
+      cheDoXacThuc: 'USER_PASSWORD',
+      tenDangNhap: mode === 'worst' ? 'bartholomew.fitzgerald.zabbix.readonly.monitor' : 'zabbix_ro',
+      daCoBiMat: mode !== 'empty',
+      nguonCauHinh: mode === 'empty' ? 'CHUA_CAU_HINH' : 'DATABASE',
+      capNhatLuc: '2026-12-20T08:00:00.000Z',
+    };
+    return cfg;
+  }
+
+  if (pathname === '/giam-sat/zabbix/tong-quan') {
+    if (mode === 'empty') {
+      const emptyZbx: GiamSatZabbixTongQuanResponse = {
+        trangThai: 'KET_NOI',
+        choPhepKetNoi: true,
+        nguonCauHinh: 'DATABASE',
+        thongBao: null,
+        zabbixBaseUrl: 'http://192.168.1.20/zabbix',
+        macDinhDashboardId: '1',
+        zabbixDashboardUrl: 'http://192.168.1.20/zabbix/zabbix.php?action=dashboard.view&dashboardid=1',
+        phienBan: '7.0.22',
+        tenDashboard: 'Global view',
+        capNhatLuc: '2026-12-20T08:00:00.000Z',
+        chiSo: {
+          tongHost: 0,
+          hostHoatDong: 0,
+          hostMatKetNoi: 0,
+          hostMixed: 0,
+          hostKhongRo: 0,
+          tongSuCo: 0,
+          suCoTheoMucDo: { '0': 0, '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 },
+        },
+        danhSachNhom: [],
+        danhSachNhomChiTiet: [],
+        danhSachHost: [],
+        danhSachSuCo: [],
+      };
+      return emptyZbx;
+    }
+
+    const hostCount = mode === 'one' ? 1 : mode === 'huge' ? 120 : 4;
+    const hosts: ZabbixHostItem[] = Array.from({ length: hostCount }, (_, i) => {
+      const id = String(10084 + i);
+      const isWorst = mode === 'worst' && i === 0;
+      return {
+        id,
+        ten: isWorst
+          ? 'Máy chủ Cụm Cơ sở Dữ liệu Chẩn đoán Hình ảnh PACS/HIS Trung tâm — Đặng Thị Ngọc Hân Ậ Ự Ỡ Ầ'
+          : `Máy chủ hạ tầng #${i + 1}`,
+        maHost: isWorst
+          ? 'bvdnc-core-his-pacs-cluster-primary-node-0001.internal.example.test'
+          : `SRV-NODE-${String(i + 1).padStart(2, '0')}`,
+        ip: i % 5 === 4 ? null : `192.168.1.${20 + (i % 200)}`,
+        nhom: isWorst
+          ? ['Cụm máy chủ HIS & PACS trọng điểm bệnh viện', 'Linux servers']
+          : ['Zabbix servers'],
+        heDieuHanh: isWorst ? 'Ubuntu 24.04.1 LTS (GNU/Linux 6.8.0-49-generic x86_64)' : 'Ubuntu 24.04 LTS',
+        trangThai: i % 7 === 3 ? 'MAT_KET_NOI' : 'HOAT_DONG',
+        loiKetNoi: i % 7 === 3 ? 'Get value from agent failed: cannot connect to [[192.168.1.23]:10050]' : null,
+        uptimeGiay: 86_400 * (i + 2) + 3_720,
+        cpuPhanTram: isWorst ? 98.75 : Math.min(95, 18 + ((i * 13) % 72)),
+        ramPhanTram: isWorst ? 94.4 : Math.min(92, 35 + ((i * 9) % 54)),
+        ramDaDungBytes: 12 * 1024 ** 3,
+        ramTongBytes: 16 * 1024 ** 3,
+        mangVaoBps: 24_500_000,
+        mangRaBps: 11_200_000,
+        oDia: [
+          {
+            maODia: '/',
+            nhan: isWorst ? '/var/lib/postgresql/16/main/clinical-archive-volume' : '/',
+            phanTramDaDung: isWorst ? 96.5 : 48.2,
+            daDungBytes: 240 * 1024 ** 3,
+            tongBytes: 500 * 1024 ** 3,
+          },
+        ],
+        lichSuCpu: [],
+        lichSuRam: [],
+        soSuCo: i === 0 ? 1 : 0,
+      };
+    });
+
+    const summary: GiamSatZabbixTongQuanResponse = {
+      trangThai: 'KET_NOI',
+      choPhepKetNoi: true,
+      nguonCauHinh: 'DATABASE',
+      thongBao: null,
+      zabbixBaseUrl: 'http://192.168.1.20/zabbix',
+      macDinhDashboardId: '1',
+      zabbixDashboardUrl: 'http://192.168.1.20/zabbix/zabbix.php?action=dashboard.view&dashboardid=1',
+      phienBan: '7.0.22',
+      tenDashboard: 'Global view',
+      capNhatLuc: '2026-12-20T08:00:00.000Z',
+      chiSo: {
+        tongHost: hosts.length,
+        hostHoatDong: hosts.filter((h) => h.trangThai === 'HOAT_DONG').length,
+        hostMatKetNoi: hosts.filter((h) => h.trangThai === 'MAT_KET_NOI').length,
+        hostMixed: 0,
+        hostKhongRo: 0,
+        tongSuCo: 1,
+        suCoTheoMucDo: { '0': 0, '1': 0, '2': 0, '3': 0, '4': 1, '5': 0 },
+      },
+      danhSachNhom: ['Zabbix servers'],
+      danhSachNhomChiTiet: [
+        {
+          id: '4',
+          ten:
+            mode === 'worst'
+              ? 'Cụm máy chủ HIS & PACS trọng điểm bệnh viện — Benachrichtigungseinstellungen'
+              : 'Zabbix servers',
+          tongHost: hosts.length,
+          hostHoatDong: hosts.filter((h) => h.trangThai === 'HOAT_DONG').length,
+          hostMatKetNoi: hosts.filter((h) => h.trangThai === 'MAT_KET_NOI').length,
+          hostKhongRo: 0,
+          tongSuCo: 1,
+          cpuTrungBinh: 42.5,
+          ramTrungBinh: 64.2,
+        },
+      ],
+      danhSachHost: hosts,
+      danhSachSuCo: [
+        {
+          id: 'ev-9001',
+          triggerId: '501',
+          ten:
+            mode === 'worst'
+              ? 'High CPU & disk I/O utilization (>95% for 15m) on bvdnc-core-his-pacs-cluster-primary-node-0001 — <script>alert(1)</script>'
+              : 'Dung lượng bộ nhớ đệm tăng cao trên máy chủ',
+          mucDo: 4,
+          tenHost: hosts[0]?.ten ?? 'SRV-NODE-01',
+          hostId: hosts[0]?.id ?? '10084',
+          thoiDiem: '2026-12-20T07:35:00.000Z',
+          daXacNhan: false,
+          tags: [
+            { tag: 'component', value: 'memory' },
+            { tag: 'scope', value: 'availability' },
+          ],
+        },
+      ],
+    };
+    return summary;
+  }
+
+  if (pathname.startsWith('/giam-sat/zabbix/host/')) {
+    const hostId = pathname.replace('/giam-sat/zabbix/host/', '') || '10084';
+    const baseTs = Date.parse('2026-12-20T06:00:00.000Z');
+    const detail: ZabbixHostDetailResponse = {
+      host: {
+        id: hostId,
+        ten:
+          mode === 'worst'
+            ? 'Máy chủ Cụm Cơ sở Dữ liệu Chẩn đoán Hình ảnh PACS/HIS Trung tâm — Đặng Thị Ngọc Hân'
+            : `Máy chủ hạ tầng #${hostId}`,
+        maHost: `SRV-${hostId}`,
+        ip: '192.168.1.20',
+        nhom: ['Zabbix servers'],
+        heDieuHanh: 'Ubuntu 24.04 LTS',
+        trangThai: 'HOAT_DONG',
+        loiKetNoi: null,
+        uptimeGiay: 259_200,
+        cpuPhanTram: 34.5,
+        ramPhanTram: 62.1,
+        ramDaDungBytes: 10 * 1024 ** 3,
+        ramTongBytes: 16 * 1024 ** 3,
+        mangVaoBps: 18_400_000,
+        mangRaBps: 9_100_000,
+        oDia: [
+          {
+            maODia: '/',
+            nhan: '/',
+            phanTramDaDung: 51.4,
+            daDungBytes: 128 * 1024 ** 3,
+            tongBytes: 250 * 1024 ** 3,
+          },
+        ],
+        lichSuCpu: [],
+        lichSuRam: [],
+        soSuCo: 0,
+      },
+      khoangThoiGian: '6h',
+      capNhatLuc: '2026-12-20T08:00:00.000Z',
+      lichSuCpu: Array.from({ length: 12 }, (_, i) => ({
+        thoiDiem: new Date(baseTs + i * 600_000).toISOString(),
+        giaTri: 22 + ((i * 7) % 45),
+      })),
+      lichSuRam: Array.from({ length: 12 }, (_, i) => ({
+        thoiDiem: new Date(baseTs + i * 600_000).toISOString(),
+        giaTri: 58 + ((i * 3) % 18),
+      })),
+      lichSuPingMs: Array.from({ length: 12 }, (_, i) => ({
+        thoiDiem: new Date(baseTs + i * 600_000).toISOString(),
+        giaTri: 1.2 + (i % 4) * 0.35,
+      })),
+      lichSuMang: Array.from({ length: 12 }, (_, i) => ({
+        thoiDiem: new Date(baseTs + i * 600_000).toISOString(),
+        vaoMbps: 14.5 + (i % 5) * 2.1,
+        raMbps: 6.2 + (i % 4) * 1.4,
+      })),
+      suCo: [],
+      duLieuMoiNhat: [
+        {
+          id: 'it-1',
+          ten: 'System uptime',
+          khoa: 'system.uptime',
+          giaTri: '3 ngày 0 giờ',
+          donVi: 'uptime',
+          capNhatLuc: '2026-12-20T08:00:00.000Z',
+        },
+        {
+          id: 'it-2',
+          ten: 'CPU utilization',
+          khoa: 'system.cpu.util',
+          giaTri: '34.5 %',
+          donVi: '%',
+          capNhatLuc: '2026-12-20T08:00:00.000Z',
+        },
+      ],
+    };
+    return detail;
+  }
+
+  if (pathname === '/dich-vu-cntt/tong-hop') {
+    const emptyDv: DichVuCnttTongHopDto = {
+      ngayMayChuIso: '2026-12-20',
+      danhMucDichVu:
+        mode === 'empty'
+          ? []
+          : [
+              {
+                id: 'dm-cks-1',
+                maKhoa: 'CHU_KY_SO',
+                maDichVu: '01',
+                tenDichVu:
+                  mode === 'worst'
+                    ? 'Chữ ký số chuyên ngành Y tế & Ký số Bệnh án Điện tử EMR — Đặng Thị Ngọc Hân'
+                    : 'Chữ ký số',
+                moTaQuanLy: 'Quản lý chứng thư số ký bệnh án điện tử và đơn thuốc quốc gia',
+                nhanThongTinChinh: 'Số serial chứng thư',
+                placeholderThongTinChinh: 'Nhập serial token/HSM',
+                phamVi: 'CA_NHAN',
+                macDinhCoThoiHan: true,
+                macDinhHienThiNhanVien: true,
+                dangSuDung: true,
+                thuTu: 1,
+                truongThongTin: [],
+                nguoiPhuTrachMacDinh: 'Phòng CNTT',
+                emailThongBaoMacDinh: ['cntt@qltsbv.test'],
+                ngayTao: '2026-12-01T00:00:00.000Z',
+                ngayCapNhat: '2026-12-20T00:00:00.000Z',
+              },
+            ],
+      hopDong: [],
+      nhanVien:
+        mode === 'empty'
+          ? []
+          : Array.from(
+              { length: mode === 'one' ? 1 : mode === 'huge' ? 200 : 3 },
+              (_, idx) => ({
+                id: `nv-fix-${idx + 1}`,
+                maNhanVien: `NV-${String(idx + 1).padStart(4, '0')}`,
+                hoTen:
+                  mode === 'worst' && idx === 0
+                    ? 'GS.TS.BS Aleksandra Wiśniewska-Kowalczyk — Đặng Thị Ngọc Hân Ậ Ự Ỡ Ầ'
+                    : `Nhân viên kiểm thử #${idx + 1}`,
+                soCccd: String(79090000001 + idx).padStart(12, '0'),
+                ngaySinh: '1990-05-15',
+                gioiTinh: 'Nam',
+                khoaPhongId: DEMO_DEPTS[idx % DEMO_DEPTS.length]!.id,
+                khoaPhong:
+                  mode === 'worst' && idx === 0
+                    ? WORST_DEPTS[0]!.tenKhoaPhong
+                    : DEMO_DEPTS[idx % DEMO_DEPTS.length]!.tenKhoaPhong,
+                chucDanh: 'Bác sĩ chuyên khoa',
+                soDienThoai: '0909000111',
+                emailCaNhan: `nv${idx + 1}@qltsbv.test`,
+                trangThaiLamViec: 'DANG_LAM_VIEC',
+                ngayNghiViec: null,
+                lyDoNghiViec: null,
+                daHoanTatThuHoi: false,
+                ngayHoanTatThuHoi: null,
+                nguoiXacNhanThuHoi: null,
+                dichVu: {},
+                ngayTao: '2026-12-01T00:00:00.000Z',
+                ngayCapNhat: '2026-12-20T00:00:00.000Z',
+              }),
+            ),
+      dichVuHeThong: [],
+      cauHinhNhacHan: {
+        batNhacGmailTuDong: false,
+        emailNhanMacDinh: ['cntt@qltsbv.test'],
+        gioGuiHangNgay: '08:00',
+        mocCanhBao: [
+          { id: 'moc-30', soNgayToiDa: 30, nhan: 'Còn 30 ngày', tone: 'blue', guiGmail: true },
+          { id: 'moc-7', soNgayToiDa: 7, nhan: 'Còn 7 ngày', tone: 'red', guiGmail: true },
+        ],
+      },
+      trangThaiSmtp: {
+        smtpHost: 'smtp.gmail.com',
+        smtpPort: 465,
+        smtpSecure: true,
+        smtpUser: null,
+        fromName: 'Phòng CNTT Bệnh viện',
+        daCoMatKhau: false,
+        sanSangGui: false,
+        nguonCauHinh: 'CHUA_CAU_HINH',
+        capNhatLuc: null,
+      },
+      lichSuGuiGmail: [],
+    };
+    return emptyDv;
   }
 
   return undefined;

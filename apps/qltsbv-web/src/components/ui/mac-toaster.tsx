@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/mac-toast-icons';
 
 /**
- * Hệ thống thông báo Kính lỏng (Liquid Glass) gọn ở giữa phía trên chuẩn macOS 27 × Telegram Web A:
+ * Hệ thống thông báo Kính lỏng (Liquid Glass) gọn ở giữa phía trên chuẩn macOS 27:
  * - Không viền cứng, trong mờ đa tầng, biểu tượng khối ngọc chuyên nghiệp có nét vẽ mượt.
  * - Tự căn vừa khít nội dung, hiển thị ngắn 2,5 giây rồi mờ tan êm ái.
  * - Đồng bộ tự động với chế độ Sáng/Tối, mức hiệu ứng giao diện và Reduced Motion.

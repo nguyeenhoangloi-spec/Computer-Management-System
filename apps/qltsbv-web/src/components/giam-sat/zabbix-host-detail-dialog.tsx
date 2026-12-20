@@ -1,0 +1,742 @@
+'use client';
+
+import type {
+  ZabbixHostDetailResponse,
+  ZabbixHostItem,
+  ZabbixTimeRange,
+} from '@qltsbv/types';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Fragment, useMemo, useState } from 'react';
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip as RechartsTooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { Clock, LayoutGrid, Network } from '@/components/icons/qltsbv-icons';
+import { Button } from '@/components/ui/button';
+import { RefreshSpinIcon } from '@/components/ui/refresh-spin-icon';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogScrollEdge,
+  DialogTitle,
+  useDialogValue,
+} from '@/components/ui/dialog';
+import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { MacSearchInput } from '@/components/ui/mac-search-input';
+import { MacSegmentedControl } from '@/components/ui/segmented-control';
+import { FloatingPopup } from '@/components/ui/surface';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { goiApi } from '@/lib/api-client';
+import { dinhDangNgayGio, dinhDangSo } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import {
+  ZabbixLedBar,
+  ZabbixTagsCell,
+  boDauTiengViet,
+  dinhDangDungLuong,
+  dinhDangMang,
+  dinhDangPhanTram2,
+  dinhDangThoiLuongZabbix,
+  dinhDangUptime,
+  mauNenMucDo,
+  thongTinTrangThaiHost,
+} from './zabbix-shared';
+
+const SHORT_TIME_FMT = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+const DAY_TIME_FMT = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+function dinhDangMocBieuDo(iso: string, range: ZabbixTimeRange): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return range === '7d' ? DAY_TIME_FMT.format(d) : SHORT_TIME_FMT.format(d);
+}
+
+interface TooltipPayloadItem {
+  name?: string;
+  value?: number | string | null;
+  color?: string;
+}
+
+function ZabbixChartTooltip({
+  active,
+  payload,
+  label,
+  donVi,
+}: {
+  active?: boolean;
+  payload?: TooltipPayloadItem[];
+  label?: string;
+  donVi: string;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const thoiDiemDep = label ? dinhDangNgayGio(label) : '';
+  return (
+    <FloatingPopup radius="field" className="px-3 py-2 text-[12px]">
+      {thoiDiemDep && (
+        <p className="mb-1 font-medium tabular-nums text-[var(--text-primary)] opacity-75">
+          {thoiDiemDep}
+        </p>
+      )}
+      <div className="space-y-0.5">
+        {payload.map((entry, idx) => (
+          <p key={`${entry.name ?? idx}`} className="flex items-center gap-1.5 tabular-nums">
+            <span
+              aria-hidden="true"
+              className="inline-block h-2 w-2 rounded-full"
+              style={{ backgroundColor: entry.color ?? 'var(--primary)' }}
+            />
+            <span className="text-[var(--text-primary)] opacity-80">{entry.name}:</span>
+            <span className="font-semibold text-[var(--text-primary)]">
+              {entry.value !== null && entry.value !== undefined ? `${entry.value} ${donVi}` : '—'}
+            </span>
+          </p>
+        ))}
+      </div>
+    </FloatingPopup>
+  );
+}
+
+export function ZabbixHostDetailDialog({
+  host,
+  open,
+  onOpenChange,
+  nowMs,
+}: {
+  host: ZabbixHostItem | null;
+  open: boolean;
+  onOpenChange: (next: boolean) => void;
+  nowMs: number | null;
+}) {
+  const hostHienThi = useDialogValue(host, open);
+  const [khoangThoiGian, setKhoangThoiGian] = useState<ZabbixTimeRange>('6h');
+  const [tuKhoaItem, setTuKhoaItem] = useState('');
+
+  const detailQuery = useQuery({
+    queryKey: ['giam-sat', 'zabbix', 'host-detail', hostHienThi?.id, khoangThoiGian],
+    queryFn: () =>
+      goiApi<ZabbixHostDetailResponse>(
+        `/giam-sat/zabbix/host/${encodeURIComponent(hostHienThi!.id)}?range=${khoangThoiGian}`,
+      ),
+    enabled: open && Boolean(hostHienThi?.id),
+    placeholderData: keepPreviousData,
+    staleTime: 15_000,
+  });
+
+  const detail = detailQuery.data;
+  const hostThucTe = detail?.host ?? hostHienThi;
+
+  const cpuRamData = useMemo(() => {
+    const cpuList = detail?.lichSuCpu ?? [];
+    const ramList = detail?.lichSuRam ?? [];
+    if (cpuList.length === 0 && ramList.length === 0) return [];
+
+    const bucketMs =
+      khoangThoiGian === '1h'
+        ? 60_000
+        : khoangThoiGian === '6h'
+          ? 300_000
+          : khoangThoiGian === '24h'
+            ? 900_000
+            : 3_600_000;
+
+    const buckets = new Map<
+      number,
+      { cpuSum: number; cpuCnt: number; ramSum: number; ramCnt: number }
+    >();
+
+    for (const pt of cpuList) {
+      const ts = Date.parse(pt.thoiDiem);
+      if (!Number.isFinite(ts)) continue;
+      const b = Math.floor(ts / bucketMs) * bucketMs;
+      const cur = buckets.get(b) ?? { cpuSum: 0, cpuCnt: 0, ramSum: 0, ramCnt: 0 };
+      cur.cpuSum += pt.giaTri;
+      cur.cpuCnt += 1;
+      buckets.set(b, cur);
+    }
+
+    for (const pt of ramList) {
+      const ts = Date.parse(pt.thoiDiem);
+      if (!Number.isFinite(ts)) continue;
+      const b = Math.floor(ts / bucketMs) * bucketMs;
+      const cur = buckets.get(b) ?? { cpuSum: 0, cpuCnt: 0, ramSum: 0, ramCnt: 0 };
+      cur.ramSum += pt.giaTri;
+      cur.ramCnt += 1;
+      buckets.set(b, cur);
+    }
+
+    return Array.from(buckets.entries())
+      .sort((a, b) => a[0] - b[0])
+      .map(([ts, acc]) => ({
+        thoiDiem: new Date(ts).toISOString(),
+        cpu: acc.cpuCnt > 0 ? Math.round((acc.cpuSum / acc.cpuCnt) * 100) / 100 : null,
+        ram: acc.ramCnt > 0 ? Math.round((acc.ramSum / acc.ramCnt) * 100) / 100 : null,
+      }));
+  }, [detail?.lichSuCpu, detail?.lichSuRam, khoangThoiGian]);
+
+  const latestItemsLoc = useMemo(() => {
+    const list = detail?.duLieuMoiNhat ?? [];
+    const q = boDauTiengViet(tuKhoaItem.trim());
+    if (!q) return list;
+    return list.filter(
+      (it) =>
+        boDauTiengViet(it.ten).includes(q) ||
+        boDauTiengViet(it.khoa).includes(q) ||
+        boDauTiengViet(it.giaTri).includes(q),
+    );
+  }, [detail?.duLieuMoiNhat, tuKhoaItem]);
+
+  const tt = hostThucTe ? thongTinTrangThaiHost(hostThucTe.trangThai) : null;
+  const ramUsed = hostThucTe ? dinhDangDungLuong(hostThucTe.ramDaDungBytes) : null;
+  const ramTotal = hostThucTe ? dinhDangDungLuong(hostThucTe.ramTongBytes) : null;
+  const uptimeText = hostThucTe ? dinhDangUptime(hostThucTe.uptimeGiay) : null;
+  const metaItems: Array<{
+    key: 'ip' | 'os' | 'uptime';
+    icon: typeof Network;
+    text: string;
+    tabular?: boolean;
+  }> = [];
+  if (hostThucTe?.ip) {
+    metaItems.push({
+      key: 'ip',
+      icon: Network,
+      text: `IP: ${hostThucTe.ip}`,
+      tabular: true,
+    });
+  }
+  if (hostThucTe?.heDieuHanh) {
+    metaItems.push({
+      key: 'os',
+      icon: LayoutGrid,
+      text: hostThucTe.heDieuHanh,
+    });
+  }
+  if (uptimeText) {
+    metaItems.push({
+      key: 'uptime',
+      icon: Clock,
+      text: `Chạy liên tục ${uptimeText}`,
+      tabular: true,
+    });
+  }
+  const metaHost = metaItems.map((item) => item.text).join(' · ');
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="relative flex max-w-[920px] flex-col overflow-hidden p-0">
+        <DialogScrollEdge viTri="top" />
+        <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
+          <div className="flex min-w-0 items-center gap-2">
+            <DialogTitle className="truncate">{hostThucTe?.ten ?? 'Chi tiết máy chủ'}</DialogTitle>
+            {tt && (
+              <span
+                className={cn(
+                  'inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+                  tt.badgeClass,
+                )}
+              >
+                {tt.nhan}
+              </span>
+            )}
+          </div>
+          <DialogDescription className="sr-only">
+            {metaHost || 'Thông số tài nguyên và lịch sử vận hành từ Zabbix.'}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-5 pt-[54px] [scroll-padding-top:60px] sm:px-4">
+          {/* Thông tin tóm tắt & thanh chọn khoảng thời gian */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+              <MacSegmentedControl<ZabbixTimeRange>
+                nhanAria="Chọn khoảng thời gian biểu đồ lịch sử"
+                size="sm"
+                giaTri={khoangThoiGian}
+                onChange={setKhoangThoiGian}
+                danhSach={[
+                  { giaTri: '1h', nhan: '1 giờ' },
+                  { giaTri: '6h', nhan: '6 giờ' },
+                  { giaTri: '24h', nhan: '24 giờ' },
+                  { giaTri: '7d', nhan: '7 ngày' },
+                ]}
+              />
+              {metaItems.length > 0 && (
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[12px] sm:gap-x-2.5">
+                  {metaItems.map((item, idx) => {
+                    const Icon = item.icon;
+                    return (
+                      <Fragment key={item.key}>
+                        {idx > 0 && (
+                          <>
+                            <span className="sr-only"> — </span>
+                            <span
+                              aria-hidden="true"
+                              className="hidden h-3.5 w-px shrink-0 bg-[var(--apple-gray-3)] sm:inline-block"
+                            />
+                          </>
+                        )}
+                        <span
+                          className={cn(
+                            'inline-flex min-w-0 items-center gap-1.5 text-[var(--text-primary)] opacity-75',
+                            item.tabular && 'whitespace-nowrap tabular-nums',
+                          )}
+                        >
+                          <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span className={item.tabular ? undefined : 'truncate'}>{item.text}</span>
+                        </span>
+                      </Fragment>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => void detailQuery.refetch()}
+                  disabled={detailQuery.isFetching}
+                  aria-busy={detailQuery.isFetching || undefined}
+                  aria-label="Làm mới dữ liệu máy chủ"
+                >
+                  <RefreshSpinIcon dangTai={detailQuery.isFetching} className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">Làm mới dữ liệu</TooltipContent>
+            </Tooltip>
+          </div>
+
+          {/* Tóm tắt tài nguyên hiện tại */}
+          {hostThucTe && (
+            <div className="grid grid-cols-1 items-stretch gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mac-inset !mt-0 flex h-full min-w-0 flex-col justify-between p-3.5">
+                <div>
+                  <p className="text-[12px] text-[var(--text-primary)] opacity-65">CPU hiện tại</p>
+                  <p className="mt-1 text-[20px] font-semibold leading-tight tabular-nums text-[var(--text-primary)]">
+                    {dinhDangPhanTram2(hostThucTe.cpuPhanTram)}
+                  </p>
+                </div>
+                <div className="mt-2.5">
+                  <ZabbixLedBar
+                    value={hostThucTe.cpuPhanTram}
+                    ariaLabel={`CPU ${hostThucTe.ten}`}
+                    className="max-w-none"
+                    anGiaTri
+                  />
+                </div>
+              </div>
+
+              <div className="mac-inset !mt-0 flex h-full min-w-0 flex-col justify-between p-3.5">
+                <div>
+                  <p className="text-[12px] text-[var(--text-primary)] opacity-65">RAM hiện tại</p>
+                  <p className="mt-1 text-[20px] font-semibold leading-tight tabular-nums text-[var(--text-primary)]">
+                    {dinhDangPhanTram2(hostThucTe.ramPhanTram)}
+                  </p>
+                </div>
+                <p className="mt-2.5 text-[12px] tabular-nums text-[var(--text-primary)] opacity-65">
+                  {ramUsed && ramTotal ? `${ramUsed} / ${ramTotal}` : 'Chưa có dữ liệu dung lượng'}
+                </p>
+              </div>
+
+              <div className="mac-inset !mt-0 flex h-full min-w-0 flex-col justify-between p-3.5">
+                <div>
+                  <p className="text-[12px] text-[var(--text-primary)] opacity-65">Lưu lượng mạng</p>
+                  <p className="mt-1 text-[16px] font-semibold leading-tight tabular-nums text-[var(--text-primary)]">
+                    <span className="text-[12px] font-normal opacity-65">Vào </span>
+                    ↓ {dinhDangMang(hostThucTe.mangVaoBps)}
+                  </p>
+                </div>
+                <p className="mt-2.5 text-[12.5px] font-medium tabular-nums text-[var(--text-primary)] opacity-75">
+                  <span className="text-[12px] font-normal opacity-75">Ra </span>
+                  ↑ {dinhDangMang(hostThucTe.mangRaBps)}
+                </p>
+              </div>
+
+              <div className="mac-inset !mt-0 flex h-full min-w-0 flex-col justify-between p-3.5">
+                <div>
+                  <p className="text-[12px] text-[var(--text-primary)] opacity-65">Sự cố đang mở</p>
+                  <p
+                    className={cn(
+                      'mt-1 text-[20px] font-semibold leading-tight tabular-nums',
+                      hostThucTe.soSuCo > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]',
+                    )}
+                  >
+                    {dinhDangSo(hostThucTe.soSuCo)}
+                  </p>
+                </div>
+                <p className="mt-2.5 truncate text-[12px] text-[var(--text-primary)] opacity-65">
+                  {hostThucTe.nhom.join(', ') || 'Chưa phân nhóm'}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Dung lượng từng ổ đĩa */}
+          {hostThucTe && hostThucTe.oDia.length > 0 && (
+            <section className="mac-inset p-3.5">
+              <h3 className="mb-2.5 text-[13px] font-semibold text-[var(--text-primary)]">
+                Dung lượng ổ đĩa
+              </h3>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {hostThucTe.oDia.map((disk) => {
+                  const u = dinhDangDungLuong(disk.daDungBytes);
+                  const t = dinhDangDungLuong(disk.tongBytes);
+                  return (
+                    <div
+                      key={disk.nhan}
+                      className="rounded-[var(--radius-6)] bg-[var(--bg-row-alt)] p-2.5"
+                    >
+                      <div className="mb-1.5 flex items-center justify-between gap-2 text-[12px]">
+                        <span className="truncate font-medium text-[var(--text-primary)]">
+                          {disk.nhan}
+                        </span>
+                        {u && t && (
+                          <span className="shrink-0 tabular-nums text-[var(--text-primary)] opacity-65">
+                            {u} / {t}
+                          </span>
+                        )}
+                      </div>
+                      <ZabbixLedBar
+                        value={disk.phanTramDaDung}
+                        ariaLabel={`${disk.nhan} ${hostThucTe.ten}`}
+                        className="max-w-none"
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Biểu đồ lịch sử */}
+          {detailQuery.isLoading && !detail ? (
+            <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2" aria-busy="true">
+              <Skeleton className="h-[220px] rounded-[var(--radius-12)]" />
+              <Skeleton className="h-[220px] rounded-[var(--radius-12)]" />
+            </div>
+          ) : detailQuery.isError && !detail ? (
+            <ErrorState
+              tieuDe="Không thể tải lịch sử chi tiết máy chủ"
+              thongDiep={
+                detailQuery.error instanceof Error
+                  ? detailQuery.error.message
+                  : 'Vui lòng thử lại sau ít giây.'
+              }
+              onThuLai={() => void detailQuery.refetch()}
+            />
+          ) : detail ? (
+            <>
+              <div className="grid grid-cols-1 items-stretch gap-2.5 lg:grid-cols-2">
+                <section className="mac-inset !mt-0 flex h-full min-w-0 flex-col p-3.5">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">
+                      Lịch sử CPU &amp; RAM (%)
+                    </h3>
+                    <div className="flex items-center gap-3 text-[12px] text-[var(--text-primary)] opacity-75">
+                      <span className="inline-flex items-center gap-1">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: 'var(--primary)' }}
+                        />
+                        CPU
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: 'var(--info)' }}
+                        />
+                        RAM
+                      </span>
+                    </div>
+                  </div>
+                  {cpuRamData.length === 0 ? (
+                    <p className="py-12 text-center text-[13px] text-[var(--text-primary)] opacity-60">
+                      Chưa có dữ liệu lịch sử trong khoảng thời gian này.
+                    </p>
+                  ) : (
+                    <div className="h-[190px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart
+                          data={cpuRamData}
+                          margin={{ top: 6, right: 8, left: -18, bottom: 0 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" stroke="var(--zbx-widget-divider)" />
+                          <XAxis
+                            dataKey="thoiDiem"
+                            tickFormatter={(v: string) => dinhDangMocBieuDo(v, khoangThoiGian)}
+                            tick={{ fontSize: 12, fill: 'var(--text-primary)', opacity: 0.65 }}
+                            minTickGap={28}
+                          />
+                          <YAxis
+                            domain={[0, 100]}
+                            tick={{ fontSize: 12, fill: 'var(--text-primary)', opacity: 0.65 }}
+                            unit="%"
+                          />
+                          <RechartsTooltip content={<ZabbixChartTooltip donVi="%" />} />
+                          <Area
+                            type="monotone"
+                            dataKey="cpu"
+                            name="CPU"
+                            stroke="var(--primary)"
+                            fill="var(--primary)"
+                            fillOpacity={0.14}
+                            strokeWidth={2}
+                            dot={false}
+                            connectNulls
+                            isAnimationActive={false}
+                          />
+                          <Area
+                            type="monotone"
+                            dataKey="ram"
+                            name="RAM"
+                            stroke="var(--info)"
+                            fill="var(--info)"
+                            fillOpacity={0.14}
+                            strokeWidth={2}
+                            dot={false}
+                            connectNulls
+                            isAnimationActive={false}
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+                </section>
+
+                <section className="mac-inset !mt-0 flex h-full min-w-0 flex-col p-3.5">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">
+                      Lưu lượng mạng (Mbps)
+                    </h3>
+                    <div className="flex items-center gap-3 text-[12px] text-[var(--text-primary)] opacity-75">
+                      <span className="inline-flex items-center gap-1">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: 'var(--info)' }}
+                        />
+                        Vào
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ backgroundColor: 'var(--success)' }}
+                        />
+                        Ra
+                      </span>
+                    </div>
+                  </div>
+                  {detail.lichSuMang.length === 0 ? (
+                    <p className="py-12 text-center text-[13px] text-[var(--text-primary)] opacity-60">
+                      Chưa có dữ liệu lưu lượng mạng trong khoảng thời gian này.
+                    </p>
+                  ) : (
+                    <div className="h-[190px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart
+                          data={detail.lichSuMang}
+                          margin={{ top: 6, right: 8, left: -12, bottom: 0 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" stroke="var(--zbx-widget-divider)" />
+                          <XAxis
+                            dataKey="thoiDiem"
+                            tickFormatter={(v: string) => dinhDangMocBieuDo(v, khoangThoiGian)}
+                            tick={{ fontSize: 12, fill: 'var(--text-primary)', opacity: 0.65 }}
+                            minTickGap={28}
+                          />
+                          <YAxis
+                            tick={{ fontSize: 12, fill: 'var(--text-primary)', opacity: 0.65 }}
+                          />
+                          <RechartsTooltip content={<ZabbixChartTooltip donVi="Mbps" />} />
+                          <Area
+                            type="monotone"
+                            dataKey="vaoMbps"
+                            name="Vào"
+                            stroke="var(--info)"
+                            fill="var(--info)"
+                            fillOpacity={0.14}
+                            strokeWidth={2}
+                            dot={false}
+                            isAnimationActive={false}
+                          />
+                          <Area
+                            type="monotone"
+                            dataKey="raMbps"
+                            name="Ra"
+                            stroke="var(--success)"
+                            fill="var(--success)"
+                            fillOpacity={0.14}
+                            strokeWidth={2}
+                            dot={false}
+                            isAnimationActive={false}
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+                </section>
+              </div>
+
+              {detail.lichSuPingMs.length > 0 && (
+                <section className="mac-inset p-3.5">
+                  <h3 className="mb-2 text-[13px] font-semibold text-[var(--text-primary)]">
+                    Độ trễ phản hồi Ping (ms)
+                  </h3>
+                  <div className="h-[160px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart
+                        data={detail.lichSuPingMs}
+                        margin={{ top: 6, right: 8, left: -14, bottom: 0 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--zbx-widget-divider)" />
+                        <XAxis
+                          dataKey="thoiDiem"
+                          tickFormatter={(v: string) => dinhDangMocBieuDo(v, khoangThoiGian)}
+                          tick={{ fontSize: 12, fill: 'var(--text-primary)', opacity: 0.65 }}
+                          minTickGap={28}
+                        />
+                        <YAxis
+                          tick={{ fontSize: 12, fill: 'var(--text-primary)', opacity: 0.65 }}
+                          unit=" ms"
+                        />
+                        <RechartsTooltip content={<ZabbixChartTooltip donVi="ms" />} />
+                        <Area
+                          type="monotone"
+                          dataKey="giaTri"
+                          name="Ping"
+                          stroke="var(--primary)"
+                          fill="var(--primary)"
+                          fillOpacity={0.14}
+                          strokeWidth={2}
+                          dot={false}
+                          isAnimationActive={false}
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </section>
+              )}
+
+              {detail.suCo.length > 0 && (
+                <section className="mac-inset p-3.5">
+                  <h3 className="mb-2 text-[13px] font-semibold text-[var(--text-primary)]">
+                    Sự cố đang mở ({dinhDangSo(detail.suCo.length)})
+                  </h3>
+                  <div className="space-y-1.5">
+                    {detail.suCo.map((sc) => (
+                      <div
+                        key={sc.id}
+                        className="rounded-[var(--radius-6)] bg-[var(--bg-row-alt)] p-2.5"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <span
+                            className="inline-block rounded-[4px] px-2 py-0.5 text-[12.5px] font-medium text-[var(--zbx-ink)]"
+                            style={{ backgroundColor: mauNenMucDo(sc.mucDo) }}
+                          >
+                            {sc.ten}
+                          </span>
+                          <span className="shrink-0 text-[12px] tabular-nums text-[var(--text-primary)] opacity-70">
+                            {dinhDangThoiLuongZabbix(sc.thoiDiem, nowMs)}
+                          </span>
+                        </div>
+                        {sc.tags.length > 0 && (
+                          <div className="mt-1.5">
+                            <ZabbixTagsCell tags={sc.tags} />
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              <section className="mac-inset p-3.5">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">
+                    Chỉ số mới nhất ({dinhDangSo(latestItemsLoc.length)})
+                  </h3>
+                  <MacSearchInput
+                    value={tuKhoaItem}
+                    onValueChange={setTuKhoaItem}
+                    phimTatTimKiem={false}
+                    placeholder="Tìm tên hoặc mã chỉ số..."
+                    inputClassName={cn(
+                      '!h-9 !min-h-9 !rounded-[var(--radius-control)] !py-1.5 !pl-9',
+                      tuKhoaItem ? '!pr-9' : '!pr-3.5',
+                    )}
+                  />
+                </div>
+                <div className="mac-scroll-clean max-h-[280px] overflow-y-auto overflow-x-hidden rounded-[var(--radius-6)] bg-[var(--bg-table)]">
+                  <table className="w-full table-fixed border-collapse text-left text-[12.5px]">
+                    <thead className="sticky top-0 z-10 bg-[var(--bg-table-head)]">
+                      <tr className="text-[12px] font-medium text-[var(--text-primary)] opacity-75">
+                        <th className="px-3 py-2">Chỉ số</th>
+                        <th className="w-[112px] px-3 py-2 text-right">Giá trị</th>
+                        <th className="hidden w-[132px] px-3 py-2 text-right sm:table-cell">
+                          Cập nhật
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {latestItemsLoc.map((it) => (
+                        <tr
+                          key={it.id}
+                          className="border-t border-[var(--zbx-widget-divider)] odd:bg-[var(--bg-row)] even:bg-[var(--bg-row-alt)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-row-hover)]"
+                        >
+                          <td className="px-3 py-2 align-top">
+                            <p className="truncate font-medium leading-snug text-[var(--text-primary)]" title={it.ten}>
+                              {it.ten}
+                            </p>
+                            <p className="truncate font-mono text-[12px] text-[var(--text-primary)] opacity-55" title={it.khoa}>
+                              {it.khoa}
+                            </p>
+                          </td>
+                          <td className="truncate whitespace-nowrap px-3 py-2 text-right align-top font-medium tabular-nums text-[var(--text-primary)]" title={it.giaTri}>
+                            {it.giaTri}
+                          </td>
+                          <td className="hidden whitespace-nowrap px-3 py-2 text-right align-top text-[12px] tabular-nums text-[var(--text-primary)] opacity-65 sm:table-cell">
+                            {it.capNhatLuc ? dinhDangNgayGio(it.capNhatLuc) : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                      {latestItemsLoc.length === 0 && (
+                        <tr>
+                          <td
+                            colSpan={3}
+                            className="px-3 py-6 text-center text-[13px] text-[var(--text-primary)] opacity-65"
+                          >
+                            Không tìm thấy chỉ số phù hợp.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </>
+          ) : null}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

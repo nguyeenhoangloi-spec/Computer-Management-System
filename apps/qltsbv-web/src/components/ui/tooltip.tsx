@@ -31,7 +31,7 @@ export interface TooltipContentProps
 }
 
 /**
- * Tooltip nổi chuẩn macOS 27 × Telegram Web A:
+ * Tooltip nổi chuẩn macOS 27:
  * đồng bộ nền (--bg-tooltip), bóng đổ (--shadow-tooltip) và nhịp bung/thu gọn (--duration-tooltip).
  */
 export const TooltipContent = React.forwardRef<

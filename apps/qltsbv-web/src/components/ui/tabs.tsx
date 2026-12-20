@@ -3,14 +3,39 @@
 import * as TabsPrimitive from '@radix-ui/react-tabs';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
-import { useHuongChuyenTab, type HuongChuyenTab } from './segmented-control';
+import {
+  chayHieuUngThoatTab,
+  chayHieuUngVaoTab,
+  huyHieuUngTab,
+  layCheDoChuyenDongTab,
+  type HuongChuyenTab,
+} from './tab-transition-stage';
 
-const TabsDirectionContext = React.createContext<HuongChuyenTab>('initial');
+interface ExitingTabEntry {
+  value: string;
+  dir: HuongChuyenTab;
+  seq: number;
+}
+
+interface TabsTransitionState {
+  active: string;
+  exitingValues: ReadonlySet<string>;
+  registerPanel: (value: string, el: HTMLDivElement | null) => void;
+}
+
+const EMPTY_EXITING_SET: ReadonlySet<string> = new Set();
+const MAX_CONCURRENT_EXITING_TABS = 2;
+
+const TabsTransitionContext = React.createContext<TabsTransitionState>({
+  active: '',
+  exitingValues: EMPTY_EXITING_SET,
+  registerPanel: () => {},
+});
 const TabsOrderSetterContext = React.createContext<((thuTuMoi: string[]) => void) | null>(null);
-const TabsInputModeContext = React.createContext<{
-  markKeyboard: () => void;
-  markPointer: () => void;
-} | null>(null);
+
+function dangGiamChuyenDong(): boolean {
+  return layCheDoChuyenDongTab() !== 'full';
+}
 
 export function Tabs({
   value,
@@ -22,10 +47,136 @@ export function Tabs({
 }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.Root>) {
   const [uncontrolledVal, setUncontrolledVal] = React.useState(defaultValue ?? '');
   const [thuTuTab, setThuTuTab] = React.useState<string[]>([]);
-  const [skipAnim, setSkipAnim] = React.useState(false);
-  const lastInputKeyboardRef = React.useRef(false);
   const currentValue = value !== undefined ? value : uncontrolledVal;
-  const huong = useHuongChuyenTab(currentValue, thuTuTab);
+
+  const [transition, setTransition] = React.useState<{
+    active: string;
+    exiting: ExitingTabEntry[];
+    dir: HuongChuyenTab;
+    seq: number;
+  }>({
+    active: currentValue,
+    exiting: [],
+    dir: 'initial',
+    seq: 0,
+  });
+
+  if (transition.active !== currentValue) {
+    const prevVal = transition.active;
+    const prevIdx = thuTuTab.indexOf(prevVal);
+    const nextIdx = thuTuTab.indexOf(currentValue);
+    const dir: HuongChuyenTab =
+      prevIdx !== -1 && nextIdx !== -1 && nextIdx !== prevIdx
+        ? nextIdx > prevIdx
+          ? 'forward'
+          : 'back'
+        : 'initial';
+    const cheDo = layCheDoChuyenDongTab();
+    const shouldAnimate = dir !== 'initial' && Boolean(prevVal) && cheDo !== 'none';
+    const nextSeq = transition.seq + 1;
+    const nextExiting = shouldAnimate
+      ? [
+          ...transition.exiting.filter((e) => e.value !== currentValue && e.value !== prevVal),
+          { value: prevVal, dir, seq: nextSeq },
+        ].slice(-MAX_CONCURRENT_EXITING_TABS)
+      : [];
+
+    setTransition({
+      active: currentValue,
+      exiting: nextExiting,
+      dir: shouldAnimate ? dir : 'initial',
+      seq: nextSeq,
+    });
+  }
+
+  const panelRefs = React.useRef<Map<string, HTMLDivElement>>(new Map());
+  const lastRectRef = React.useRef<{ top: number; left: number; width: number } | null>(null);
+  const lastSeqAnimatedRef = React.useRef<number>(0);
+
+  const registerPanel = React.useCallback((tabVal: string, el: HTMLDivElement | null) => {
+    if (el) {
+      panelRefs.current.set(tabVal, el);
+    } else {
+      panelRefs.current.delete(tabVal);
+    }
+  }, []);
+
+  const clearExiting = React.useCallback((tabVal: string, seq: number) => {
+    setTransition((prev) => {
+      if (!prev.exiting.some((e) => e.value === tabVal && e.seq === seq)) return prev;
+      return {
+        ...prev,
+        exiting: prev.exiting.filter((e) => !(e.value === tabVal && e.seq === seq)),
+      };
+    });
+  }, []);
+
+  React.useLayoutEffect(() => {
+    const activeEl = panelRefs.current.get(transition.active) ?? null;
+
+    // Thu hồi kiểu vị trí tuyệt đối nếu panel vừa chuyển ngược từ exiting → active (ngắt A → B → A)
+    if (activeEl) {
+      activeEl.style.top = '';
+      activeEl.style.left = '';
+      activeEl.style.width = '';
+      if (activeEl.offsetWidth > 0) {
+        lastRectRef.current = {
+          top: activeEl.offsetTop,
+          left: activeEl.offsetLeft,
+          width: activeEl.offsetWidth,
+        };
+      }
+    }
+
+    const pinRect = lastRectRef.current;
+    for (const entry of transition.exiting) {
+      const exitEl = panelRefs.current.get(entry.value) ?? null;
+      if (exitEl && pinRect) {
+        exitEl.style.top = `${pinRect.top}px`;
+        exitEl.style.left = `${pinRect.left}px`;
+        exitEl.style.width = `${pinRect.width}px`;
+      }
+    }
+
+    // Dọn animation tồn dư trên panel không còn active/exiting (ví dụ forceMount)
+    const activeOrExiting = new Set<string>([
+      transition.active,
+      ...transition.exiting.map((e) => e.value),
+    ]);
+    for (const [k, el] of panelRefs.current.entries()) {
+      if (!activeOrExiting.has(k)) {
+        huyHieuUngTab(el);
+        el.style.top = '';
+        el.style.left = '';
+        el.style.width = '';
+      }
+    }
+
+    if (transition.seq === 0 || transition.seq === lastSeqAnimatedRef.current) return;
+    lastSeqAnimatedRef.current = transition.seq;
+
+    if (transition.dir !== 'initial') {
+      chayHieuUngVaoTab(activeEl, transition.dir);
+    } else {
+      huyHieuUngTab(activeEl);
+    }
+
+    for (const entry of transition.exiting) {
+      if (entry.seq === transition.seq) {
+        const exitEl = panelRefs.current.get(entry.value) ?? null;
+        chayHieuUngThoatTab(exitEl, entry.dir, () => clearExiting(entry.value, entry.seq));
+      }
+    }
+  }, [transition.active, transition.dir, transition.exiting, transition.seq, clearExiting]);
+
+  React.useEffect(() => {
+    const refsMap = panelRefs.current;
+    return () => {
+      for (const el of refsMap.values()) {
+        huyHieuUngTab(el);
+      }
+    };
+  }, []);
 
   const capNhatThuTuTab = React.useCallback((thuTuMoi: string[]) => {
     setThuTuTab((prev) =>
@@ -35,38 +186,37 @@ export function Tabs({
     );
   }, []);
 
-  const inputModeApi = React.useMemo(
+  const exitingValues = React.useMemo<ReadonlySet<string>>(
+    () => (transition.exiting.length === 0 ? EMPTY_EXITING_SET : new Set(transition.exiting.map((e) => e.value))),
+    [transition.exiting],
+  );
+
+  const transitionApi = React.useMemo<TabsTransitionState>(
     () => ({
-      markKeyboard: () => {
-        lastInputKeyboardRef.current = true;
-      },
-      markPointer: () => {
-        lastInputKeyboardRef.current = false;
-      },
+      active: transition.active,
+      exitingValues,
+      registerPanel,
     }),
-    [],
+    [transition.active, exitingValues, registerPanel],
   );
 
   return (
-    <TabsInputModeContext.Provider value={inputModeApi}>
-      <TabsOrderSetterContext.Provider value={capNhatThuTuTab}>
-        <TabsDirectionContext.Provider value={skipAnim ? 'initial' : huong}>
-          <TabsPrimitive.Root
-            value={value}
-            defaultValue={defaultValue}
-            onValueChange={(next) => {
-              setSkipAnim(lastInputKeyboardRef.current);
-              if (value === undefined) setUncontrolledVal(next);
-              onValueChange?.(next);
-            }}
-            className={cn('-mx-1.5 overflow-x-clip px-1.5', className)}
-            {...props}
-          >
-            {children}
-          </TabsPrimitive.Root>
-        </TabsDirectionContext.Provider>
-      </TabsOrderSetterContext.Provider>
-    </TabsInputModeContext.Provider>
+    <TabsOrderSetterContext.Provider value={capNhatThuTuTab}>
+      <TabsTransitionContext.Provider value={transitionApi}>
+        <TabsPrimitive.Root
+          value={value}
+          defaultValue={defaultValue}
+          onValueChange={(next) => {
+            if (value === undefined) setUncontrolledVal(next);
+            onValueChange?.(next);
+          }}
+          className={cn('relative -mx-1.5 overflow-x-clip px-1.5', className)}
+          {...props}
+        >
+          {children}
+        </TabsPrimitive.Root>
+      </TabsTransitionContext.Provider>
+    </TabsOrderSetterContext.Provider>
   );
 }
 
@@ -75,7 +225,6 @@ export const TabsList = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
 >(({ className, children, ...props }, ref) => {
   const capNhatThuTuTab = React.useContext(TabsOrderSetterContext);
-  const inputMode = React.useContext(TabsInputModeContext);
   const innerRef = React.useRef<HTMLDivElement | null>(null);
   const thumbRef = React.useRef<HTMLSpanElement | null>(null);
 
@@ -132,20 +281,15 @@ export const TabsList = React.forwardRef<
         thumb.style.transition = '';
       }
       container.dataset.sliding = 'true';
-      // Chỉ cuộn ngang bên trong TabsList, không gọi scrollIntoView gây giật cuộn dọc toàn trang
+      // Tự căn giữa tab đang chọn bên trong TabsList khi tràn ngang (không ảnh hưởng cuộn dọc trang)
       if (cuonVaoTam && !lanDau && container.scrollWidth > container.clientWidth) {
-        const btnLeft = active.offsetLeft;
-        const btnRight = btnLeft + active.offsetWidth;
-        const viewLeft = container.scrollLeft;
-        const viewRight = viewLeft + container.clientWidth;
-        const reduceMotion =
-          document.documentElement.dataset.uiLevel === '0' ||
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const reduceMotion = dangGiamChuyenDong();
         const scrollBehavior: ScrollBehavior = reduceMotion ? 'auto' : 'smooth';
-        if (btnLeft < viewLeft) {
-          container.scrollTo({ left: Math.max(0, btnLeft - 8), behavior: scrollBehavior });
-        } else if (btnRight > viewRight) {
-          container.scrollTo({ left: btnRight - container.clientWidth + 8, behavior: scrollBehavior });
+        const maxLeft = Math.max(0, container.scrollWidth - container.clientWidth);
+        const centeredLeft = active.offsetLeft + active.offsetWidth / 2 - container.clientWidth / 2;
+        const targetLeft = Math.max(0, Math.min(maxLeft, centeredLeft));
+        if (Math.abs(container.scrollLeft - targetLeft) > 2) {
+          container.scrollTo({ left: targetLeft, behavior: scrollBehavior });
         }
       }
       lanDau = false;
@@ -188,7 +332,9 @@ export const TabsList = React.forwardRef<
     <TabsPrimitive.List
       ref={setRefs}
       onPointerDown={(e) => {
-        inputMode?.markPointer();
+        if (innerRef.current) {
+          innerRef.current.dataset.inputModality = 'pointer';
+        }
         props.onPointerDown?.(e);
       }}
       onKeyDown={(e) => {
@@ -196,11 +342,25 @@ export const TabsList = React.forwardRef<
           e.key === 'ArrowLeft' ||
           e.key === 'ArrowRight' ||
           e.key === 'Home' ||
-          e.key === 'End'
+          e.key === 'End' ||
+          e.key === 'Tab' ||
+          e.key === 'Enter' ||
+          e.key === ' '
         ) {
-          inputMode?.markKeyboard();
+          if (innerRef.current) {
+            delete innerRef.current.dataset.inputModality;
+          }
         }
         props.onKeyDown?.(e);
+      }}
+      onBlur={(e) => {
+        if (
+          innerRef.current &&
+          (!e.relatedTarget || !innerRef.current.contains(e.relatedTarget as Node))
+        ) {
+          delete innerRef.current.dataset.inputModality;
+        }
+        props.onBlur?.(e);
       }}
       className={cn(
         'no-scrollbar relative inline-flex max-w-full flex-nowrap items-center gap-0.5 sm:gap-1 overflow-x-auto overscroll-x-contain rounded-full bg-[var(--bg-track)] p-1 select-none',
@@ -212,7 +372,7 @@ export const TabsList = React.forwardRef<
         ref={thumbRef}
         aria-hidden="true"
         style={{ opacity: 0 }}
-        className="mac-sliding-thumb pointer-events-none absolute left-0 top-0 bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] transition-[clip-path,opacity] duration-[var(--duration-tab)] ease-[var(--ease-telegram-tab)] motion-reduce:transition-none"
+        className="mac-sliding-thumb pointer-events-none absolute left-0 top-0 bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] transition-[clip-path,opacity] duration-[var(--duration-tab)] ease-[var(--ease-tab)] motion-reduce:transition-none"
       />
       {children}
     </TabsPrimitive.List>
@@ -229,7 +389,7 @@ export const TabsTrigger = React.forwardRef<
     value={value}
     data-tab-value={value}
     className={cn(
-      'mac-btn-glass-press relative z-10 inline-flex min-h-[40px] md:h-[28px] md:min-h-[28px] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 sm:px-3.5 py-1.5 md:py-1 text-[13px] font-medium text-[var(--text-primary)] transition-colors duration-[var(--duration-normal)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-track-hover)] data-[state=active]:bg-[var(--bg-track-thumb)] data-[state=active]:shadow-[var(--shadow-track-thumb)] [[data-sliding="true"]_&]:data-[state=active]:bg-transparent [[data-sliding="true"]_&]:data-[state=active]:shadow-none focus-visible:!outline-none focus-visible:!shadow-[var(--shadow-focus-inset)] cursor-pointer',
+      'mac-btn-glass-press relative z-10 inline-flex min-h-[40px] md:h-[calc(var(--control-h-toolbar)-8px)] md:min-h-[calc(var(--control-h-toolbar)-8px)] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3.5 sm:px-4 py-1.5 md:py-1 text-[13.5px] font-medium text-[var(--text-primary)] transition-colors duration-[var(--duration-normal)] ease-[var(--ease-out)] data-[state=inactive]:[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-track-hover)] data-[state=active]:bg-[var(--bg-track-thumb)] data-[state=active]:text-[var(--bg-track-thumb-text)] data-[state=active]:shadow-[var(--shadow-track-thumb)] [[data-sliding="true"]_&]:data-[state=active]:bg-transparent [[data-sliding="true"]_&]:data-[state=active]:shadow-none focus-visible:!outline-none focus-visible:!shadow-[var(--shadow-focus-inset)] data-[state=active]:focus-visible:!shadow-[var(--shadow-focus-track-active)] [[data-input-modality="pointer"]_&]:focus-visible:!shadow-none cursor-pointer',
       className,
     )}
     {...props}
@@ -251,13 +411,40 @@ TabsTrigger.displayName = 'TabsTrigger';
 export const TabsContent = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
->(({ className, ...props }, ref) => {
-  const huong = React.useContext(TabsDirectionContext);
+>(({ className, value, forceMount, style, ...props }, ref) => {
+  const { active, exitingValues, registerPanel } = React.useContext(TabsTransitionContext);
+  const isCurrent = value === active;
+  const isExiting = !isCurrent && exitingValues.has(value);
+
+  const setRefs = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      registerPanel(value, node);
+      if (typeof ref === 'function') {
+        ref(node);
+      } else if (ref) {
+        ref.current = node;
+      }
+    },
+    [ref, registerPanel, value],
+  );
+
   return (
     <TabsPrimitive.Content
-      ref={ref}
-      data-direction={huong !== 'initial' ? huong : undefined}
-      className={cn('mac-tab-content mt-4 focus:outline-none', className)}
+      ref={setRefs}
+      value={value}
+      forceMount={forceMount || isExiting ? true : undefined}
+      aria-hidden={isExiting ? true : undefined}
+      inert={isExiting ? true : undefined}
+      tabIndex={isExiting ? -1 : props.tabIndex}
+      data-exiting={isExiting ? 'true' : undefined}
+      data-tab-exiting={isExiting ? 'true' : undefined}
+      style={style}
+      className={cn(
+        'mac-tab-content mt-4 focus:outline-none',
+        isCurrent && 'relative z-[1]',
+        isExiting && 'pointer-events-none absolute z-0 !mt-0 select-none',
+        className,
+      )}
       {...props}
     />
   );

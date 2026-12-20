@@ -224,13 +224,13 @@ function MayTinhFormBody({
             lyDoThayDoi: lyDoThayDoi.trim() || 'Cập nhật thông tin máy tính',
           }),
         });
-        toast.success(`Đã cập nhật máy tính ${mayTinhSua.maTaiSan}`);
+        toast.success(`Đã cập nhật máy tính ${mayTinhSua.maTaiSan}.`);
       } else {
         await goiApi('/may-tinh', {
           method: 'POST',
           body: JSON.stringify(payload),
         });
-        toast.success(`Đã thêm mới máy tính ${maTaiSan.toUpperCase()}`);
+        toast.success(`Đã thêm mới máy tính ${maTaiSan.toUpperCase()}.`);
       }
       setXungDotLoi(null);
       setMoXacNhanThayDoi(false);
@@ -243,7 +243,11 @@ function MayTinhFormBody({
         setXungDotLoi(err.message);
       } else {
         setXungDotLoi(null);
-        toast.error(err instanceof Error ? err.message : 'Không thể lưu thông tin máy tính');
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : 'Không thể lưu thông tin máy tính. Vui lòng thử lại.',
+        );
       }
     } finally {
       dangLuuRef.current = false;
@@ -271,8 +275,8 @@ function MayTinhFormBody({
                 disabled={Boolean(mayTinhSua)}
                 value={maTaiSan}
                 onChange={(e) => setMaTaiSan(e.target.value)}
-                placeholder="MT-BV-XXXX"
-                className="font-mono"
+                placeholder="Ví dụ: MT-BV-0001"
+                className="font-mono placeholder:font-sans"
               />
             </FormField>
             <FormField nhan="Mã máy tính" htmlFor={`${uid}-ma-mt`} batBuoc>
@@ -284,8 +288,8 @@ function MayTinhFormBody({
                 disabled={Boolean(mayTinhSua)}
                 value={maMayTinh}
                 onChange={(e) => setMaMayTinh(e.target.value)}
-                placeholder="PC-XXXX"
-                className="font-mono"
+                placeholder="Ví dụ: PC-0001"
+                className="font-mono placeholder:font-sans"
               />
             </FormField>
             <FormField nhan="Tên máy tính" htmlFor={`${uid}-ten`} batBuoc>
@@ -295,10 +299,10 @@ function MayTinhFormBody({
                 maxLength={160}
                 value={tenMay}
                 onChange={(e) => setTenMay(e.target.value)}
-                placeholder="Tên gọi máy trạm"
+                placeholder="Ví dụ: Máy tiếp nhận Khoa Khám bệnh 01"
               />
             </FormField>
-            <FormField nhan="Hostname" htmlFor={`${uid}-host`} batBuoc>
+            <FormField nhan="Tên mạng (Hostname)" htmlFor={`${uid}-host`} batBuoc>
               <Input
                 id={`${uid}-host`}
                 required
@@ -306,11 +310,11 @@ function MayTinhFormBody({
                 maxLength={120}
                 value={hostname}
                 onChange={(e) => setHostname(e.target.value)}
-                placeholder="BV-KHOA-XX"
-                className="font-mono"
+                placeholder="Ví dụ: BV-KKB-01"
+                className="font-mono placeholder:font-sans"
               />
             </FormField>
-            <FormField nhan="Serial Number" htmlFor={`${uid}-sn`}>
+            <FormField nhan="Số sê-ri" htmlFor={`${uid}-sn`}>
               <Input
                 id={`${uid}-sn`}
                 kieuNhap="ma-dinh-danh"
@@ -345,7 +349,7 @@ function MayTinhFormBody({
                   );
                   setViTriId(firstViTri?.id ?? '');
                 }}
-                searchPlaceholder="Tìm khoa, phòng, quầy..."
+                searchPlaceholder="Tìm khoa phòng..."
                 className="w-full"
                 options={khoaPhongList.map((k) => ({
                   value: k.id,
@@ -361,7 +365,7 @@ function MayTinhFormBody({
                   onChange={setViTriId}
                   className="w-full"
                   options={[
-                    { value: '', label: 'Chưa chọn phòng cụ thể' },
+                    { value: '', label: 'Chưa chọn phòng / vị trí cụ thể' },
                     ...viTriList
                       .filter((v) => v.phongLamViec.khoaPhong.id === khoaPhongId)
                       .map((v) => {
@@ -369,7 +373,7 @@ function MayTinhFormBody({
                         const tenViTri = boGhiChuNgoac(v.tenViTri);
                         const label =
                           tenViTri && tenViTri.toLowerCase() !== tenPhong.toLowerCase()
-                            ? `${tenPhong} > ${tenViTri}`
+                            ? `${tenPhong} › ${tenViTri}`
                             : tenPhong;
                         return { value: v.id, label };
                       }),
@@ -440,16 +444,16 @@ function MayTinhFormBody({
             <FormField nhan="Hãng sản xuất" htmlFor={`${uid}-hang`}>
               <Input
                 id={`${uid}-hang`}
-                placeholder="Dell, HP, Lenovo..."
+                placeholder="Ví dụ: Dell, HP, Lenovo..."
                 maxLength={100}
                 value={hangSanXuat}
                 onChange={(e) => setHangSanXuat(e.target.value)}
               />
             </FormField>
-            <FormField nhan="Model" htmlFor={`${uid}-model`}>
+            <FormField nhan="Dòng máy (Model)" htmlFor={`${uid}-model`}>
               <Input
                 id={`${uid}-model`}
-                placeholder="Mã dòng máy"
+                placeholder="Ví dụ: OptiPlex 3090"
                 maxLength={120}
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
@@ -459,7 +463,7 @@ function MayTinhFormBody({
               <FormField nhan="Bộ xử lý (CPU)" htmlFor={`${uid}-cpu`}>
                 <Input
                   id={`${uid}-cpu`}
-                  placeholder="Core i5, Ryzen 5..."
+                  placeholder="Ví dụ: Core i5, Ryzen 5..."
                   maxLength={160}
                   value={cpu}
                   onChange={(e) => setCpu(e.target.value)}
@@ -470,18 +474,18 @@ function MayTinhFormBody({
                   id={`${uid}-ram`}
                   kieuNhap="so-nguyen-duong"
                   maxLength={4}
-                  placeholder="Số GB"
+                  placeholder="Ví dụ: 8, 16"
                   className="font-mono tabular-nums placeholder:font-sans"
                   value={ramGb}
                   onChange={(e) => setRamGb(e.target.value)}
                 />
               </FormField>
             </div>
-            <FormField nhan="Mainboard (Bo mạch chủ)" htmlFor={`${uid}-mb`}>
+            <FormField nhan="Bo mạch chủ (Mainboard)" htmlFor={`${uid}-mb`}>
               <Input
                 id={`${uid}-mb`}
                 maxLength={160}
-                placeholder="Hãng và mã mạch"
+                placeholder="Ví dụ: ASUS PRIME B760M-A"
                 value={mainboard}
                 onChange={(e) => setMainboard(e.target.value)}
               />
@@ -491,7 +495,7 @@ function MayTinhFormBody({
                 id={`${uid}-gpu`}
                 aria-label="Card đồ họa (GPU)"
                 maxLength={160}
-                placeholder="Onboard hoặc card rời"
+                placeholder="Đồ họa tích hợp hoặc card rời (VD: Intel UHD 630)"
                 value={gpu}
                 onChange={(e) => setGpu(e.target.value)}
               />
@@ -518,6 +522,12 @@ function MayTinhFormBody({
           }
           className="space-y-2.5"
         >
+          <div className="hidden sm:flex items-center gap-2 px-0.5 text-xs font-medium text-[var(--text-primary)] opacity-70">
+            <span className="min-w-[140px] flex-1">Tên ổ cứng</span>
+            <span className="w-28 shrink-0">Loại ổ</span>
+            <span className="w-24 shrink-0">Dung lượng (GB)</span>
+            {oCung.length > 1 ? <span className="w-9 shrink-0" aria-hidden="true" /> : null}
+          </div>
           {oCung.map((disk, idx) => (
             <div key={idx} className="flex flex-wrap items-center gap-2">
               <Input
@@ -589,7 +599,7 @@ function MayTinhFormBody({
                 setCardMang((prev) => [
                   ...prev,
                   {
-                    tenAdapter: `Adapter ${prev.length + 1}`,
+                    tenAdapter: `Card mạng ${prev.length + 1}`,
                     diaChiIp: '',
                     diaChiMac: '',
                     vlan: '',
@@ -603,11 +613,17 @@ function MayTinhFormBody({
           }
           className="space-y-2.5"
         >
+          <div className="hidden sm:grid sm:grid-cols-4 gap-2 px-0.5 text-xs font-medium text-[var(--text-primary)] opacity-70">
+            <span>Tên card mạng</span>
+            <span>Địa chỉ IPv4</span>
+            <span>Địa chỉ MAC</span>
+            <span>VLAN</span>
+          </div>
           {cardMang.map((nic, idx) => (
             <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-4">
               <Input
                 aria-label="Tên card mạng"
-                placeholder="Tên card"
+                placeholder="Ví dụ: Realtek PCIe GbE"
                 value={nic.tenAdapter}
                 onChange={(e) =>
                   setCardMang((prev) =>
@@ -619,7 +635,7 @@ function MayTinhFormBody({
                 aria-label="Địa chỉ IPv4"
                 kieuNhap="dia-chi-ipv4"
                 maxLength={15}
-                placeholder="IPv4"
+                placeholder="Ví dụ: 192.168.1.10"
                 className="font-mono placeholder:font-sans"
                 value={nic.diaChiIp}
                 onChange={(e) =>
@@ -632,7 +648,7 @@ function MayTinhFormBody({
                 aria-label="Địa chỉ MAC"
                 kieuNhap="dia-chi-mac"
                 maxLength={17}
-                placeholder="MAC"
+                placeholder="AA:BB:CC:DD:EE:FF"
                 className="font-mono placeholder:font-sans"
                 value={nic.diaChiMac}
                 onChange={(e) =>
@@ -644,7 +660,7 @@ function MayTinhFormBody({
               <div className="flex items-center gap-2">
                 <Input
                   aria-label="Dải mạng hoặc VLAN"
-                  placeholder="VLAN"
+                  placeholder="Ví dụ: VLAN 10"
                   value={nic.vlan}
                   onChange={(e) =>
                     setCardMang((prev) =>
@@ -675,7 +691,7 @@ function MayTinhFormBody({
                 id={`${uid}-lydo`}
                 value={lyDoThayDoi}
                 onChange={(e) => setLyDoThayDoi(e.target.value)}
-                placeholder="Ghi ngắn gọn lý do"
+                placeholder="Ví dụ: Nâng cấp RAM lên 16 GB"
               />
             </FormField>
           </FormSection>
@@ -700,7 +716,7 @@ function MayTinhFormBody({
               dangTai={dangLuu}
               className="min-w-[116px] font-semibold"
             >
-              {mayTinhSua ? 'Lưu thay đổi' : 'Tạo máy tính'}
+              {mayTinhSua ? 'Lưu thay đổi' : 'Thêm máy tính'}
             </Button>
           </FormActions>
         </div>
@@ -709,23 +725,25 @@ function MayTinhFormBody({
       <ConfirmDestructiveDialog
         open={moXacNhanThayDoi}
         onOpenChange={setMoXacNhanThayDoi}
-        tieuDe={`Lưu thay đổi cho máy tính "${mayTinhSua?.maTaiSan ?? ''}"?`}
+        tieuDe={`Xác nhận cập nhật máy tính "${mayTinhSua?.maTaiSan ?? ''}"?`}
         moTa={(() => {
           if (!mayTinhSua) return '';
           const muc: string[] = [];
           if (coChuyenTrangThaiNghiemTrong) {
             const tu = NHAN_TRANG_THAI_TAI_SAN[mayTinhSua.trangThai] ?? mayTinhSua.trangThai;
             const sang = NHAN_TRANG_THAI_TAI_SAN[trangThai as TrangThaiTaiSan] ?? trangThai;
-            muc.push(`Đổi trạng thái từ "${tu}" sang "${sang}"`);
+            muc.push(`Đổi trạng thái từ "${tu}" sang "${sang}".`);
           }
           if (coChuyenKhoa) {
-            const khoaMoi =
-              khoaPhongList.find((k) => k.id === khoaPhongId)?.tenKhoaPhong ?? 'đơn vị mới';
-            muc.push(`Điều chuyển từ "${mayTinhSua.tenKhoaPhong}" sang "${khoaMoi}"`);
+            const khoaMoiRaw =
+              khoaPhongList.find((k) => k.id === khoaPhongId)?.tenKhoaPhong ?? 'khoa phòng mới';
+            muc.push(
+              `Điều chuyển từ "${boGhiChuNgoac(mayTinhSua.tenKhoaPhong)}" sang "${boGhiChuNgoac(khoaMoiRaw)}".`,
+            );
           }
-          return `${muc.join(' | ')}.`;
+          return muc.join(' ');
         })()}
-        nhanXacNhan="Lưu thay đổi"
+        nhanXacNhan={coChuyenTrangThaiNghiemTrong ? 'Xác nhận thay đổi' : 'Lưu thay đổi'}
         bienThe={coChuyenTrangThaiNghiemTrong ? 'destructive' : 'primary'}
         dangXuLy={dangLuu}
         onConfirm={() => {
@@ -780,7 +798,7 @@ export const MayTinhFormDialog = memo(function MayTinhFormDialog({
             {mayTinhHienThi ? `Chỉnh sửa máy tính ${mayTinhHienThi.maTaiSan}` : 'Thêm máy tính'}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Hỗ trợ nhiều ổ cứng và nhiều card mạng. Mã tài sản, Serial, IP và MAC được chuẩn hóa
+            Hỗ trợ nhiều ổ cứng và nhiều card mạng. Mã tài sản, số sê-ri, IP và MAC được chuẩn hóa
             tự động.
           </DialogDescription>
         </DialogHeader>

@@ -1,5 +1,9 @@
 'use client';
 
+export const TIEU_DE_CHUYEN_TIEP_MAC_DINH = 'Đang hoàn tất đăng nhập';
+export const MO_TA_CHUYEN_TIEP_MAC_DINH =
+  'Hệ thống đang xác nhận tài khoản và mở trang của bạn.';
+
 export interface ToaDoLogoXuatPhat {
   left: number;
   top: number;
@@ -12,6 +16,8 @@ export interface TrangThaiChuyenTiepDangNhap {
   dangHoatDong: boolean;
   originRect: ToaDoLogoXuatPhat | null;
   loiChaoMung: string | null;
+  tieuDe: string;
+  moTa: string;
 }
 
 const SNAPSHOT_SERVER: TrangThaiChuyenTiepDangNhap = {
@@ -19,6 +25,8 @@ const SNAPSHOT_SERVER: TrangThaiChuyenTiepDangNhap = {
   dangHoatDong: false,
   originRect: null,
   loiChaoMung: null,
+  tieuDe: TIEU_DE_CHUYEN_TIEP_MAC_DINH,
+  moTa: MO_TA_CHUYEN_TIEP_MAC_DINH,
 };
 
 let trangThaiHienTai: TrangThaiChuyenTiepDangNhap = SNAPSHOT_SERVER;
@@ -38,6 +46,8 @@ function phatThongBao() {
 export function batDauChuyenTiepDangNhap(thamSo: {
   originRect?: ToaDoLogoXuatPhat | null;
   loiChaoMung?: string | null;
+  tieuDe?: string;
+  moTa?: string;
 }) {
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.logoHandoff = 'active';
@@ -47,6 +57,8 @@ export function batDauChuyenTiepDangNhap(thamSo: {
     dangHoatDong: true,
     originRect: thamSo.originRect ?? null,
     loiChaoMung: thamSo.loiChaoMung ?? null,
+    tieuDe: thamSo.tieuDe?.trim() || TIEU_DE_CHUYEN_TIEP_MAC_DINH,
+    moTa: thamSo.moTa?.trim() || MO_TA_CHUYEN_TIEP_MAC_DINH,
   };
   phatThongBao();
 }
@@ -67,6 +79,8 @@ export function ketThucChuyenTiepDangNhap(phienId?: number) {
     dangHoatDong: false,
     originRect: null,
     loiChaoMung: null,
+    tieuDe: TIEU_DE_CHUYEN_TIEP_MAC_DINH,
+    moTa: MO_TA_CHUYEN_TIEP_MAC_DINH,
   };
   phatThongBao();
 }

@@ -29,8 +29,9 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-st
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
-import { goiApi } from '@/lib/api-client';
+import { ApiClientError, goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
+import { TEN_TRANG } from '@/lib/thuat-ngu';
 
 interface NhomTaiSanItem {
   id: string;
@@ -79,13 +80,16 @@ function NhomTaiSanNoiDung() {
       setMoTa('');
       void queryClient.invalidateQueries({ queryKey: ['tai-san', 'nhom'] });
     },
-    onError: (err) => toast.error(err instanceof Error ? err.message : 'Lỗi tạo nhóm tài sản'),
+    onError: (err) =>
+      toast.error(
+        err instanceof Error ? err.message : 'Không thể thêm nhóm tài sản. Vui lòng thử lại.',
+      ),
   });
 
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Nhóm tài sản"
+        title={TEN_TRANG.NHOM_TAI_SAN}
         className="gap-3"
         actionsClassName="w-auto"
         actions={
@@ -115,19 +119,26 @@ function NhomTaiSanNoiDung() {
           ))}
         </div>
       ) : query.isError ? (
-        <ErrorState thongDiep="Không thể tải nhóm tài sản." onThuLai={() => void query.refetch()} />
+        <ErrorState
+          thongDiep={
+            query.error instanceof ApiClientError
+              ? query.error.message
+              : 'Không thể tải danh mục nhóm tài sản. Vui lòng thử lại.'
+          }
+          onThuLai={() => void query.refetch()}
+        />
       ) : (query.data ?? []).length === 0 ? (
         <EmptyState
           bieuTuong={CategoryStack}
           tieuDe="Chưa có nhóm tài sản"
-          moTa="Tạo nhóm tài sản đầu tiên để phân loại máy tính, thiết bị mạng và tài sản CNTT trong bệnh viện."
+          moTa="Tạo nhóm tài sản đầu tiên để phân loại máy tính, thiết bị mạng và các thiết bị CNTT khác trong bệnh viện."
           hanhDong={
             <ChucNangTheoQuyen
               quyen={MA_QUYEN.TAI_SAN_THEM}
               tenChucNang="Thêm nhóm tài sản mới"
               nhanKhiKhoa="Thêm nhóm"
             >
-              <Button type="button" size="sm" onClick={() => setMoThem(true)}>
+              <Button type="button" variant="outline" size="sm" onClick={() => setMoThem(true)}>
                 <Plus className="h-3.5 w-3.5" /> Thêm nhóm
               </Button>
             </ChucNangTheoQuyen>
@@ -206,7 +217,7 @@ function NhomTaiSanNoiDung() {
                     maxLength={32}
                     value={maNhom}
                     onChange={(e) => setMaNhom(e.target.value)}
-                    placeholder="Chữ hoa, gạch dưới"
+                    placeholder="Ví dụ: MAY_IN, THIET_BI_MANG"
                     className="font-mono placeholder:font-sans"
                   />
                 </FormField>
@@ -217,7 +228,7 @@ function NhomTaiSanNoiDung() {
                     maxLength={120}
                     value={tenNhom}
                     onChange={(e) => setTenNhom(e.target.value)}
-                    placeholder="Tên gọi hiển thị"
+                    placeholder="Ví dụ: Máy in & Ngoại vi"
                   />
                 </FormField>
                 <FormField nhan="Mô tả" htmlFor="nts-mota">
@@ -226,7 +237,7 @@ function NhomTaiSanNoiDung() {
                     maxLength={300}
                     value={moTa}
                     onChange={(e) => setMoTa(e.target.value)}
-                    placeholder="Ghi chú ngắn gọn"
+                    placeholder="Mô tả ngắn gọn về nhóm tài sản"
                   />
                 </FormField>
               </FormSection>
@@ -248,7 +259,7 @@ function NhomTaiSanNoiDung() {
                   dangTai={taoMutation.isPending}
                   className="min-w-[112px] font-semibold"
                 >
-                  Lưu nhóm
+                  Thêm nhóm
                 </Button>
               </FormActions>
             </div>

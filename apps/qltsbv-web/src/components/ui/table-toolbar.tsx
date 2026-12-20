@@ -5,7 +5,7 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
 } from 'react';
-import { Filter, X } from '@/components/icons/qltsbv-icons';
+import { Filter } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
@@ -29,9 +29,9 @@ export interface TableToolbarProps {
   filter?: ReactNode;
   /** Tối đa 1 nút phụ đặt bên phải bộ lọc (ví dụ: "Hiển thị", "Thu/Mở tầng") */
   actions?: ReactNode;
-  /** Danh sách chip bộ lọc đang kích hoạt — tự động hiện gọn bên dưới để gỡ nhanh 1 chạm */
+  /** Giữ lại trong props để tương thích API (không còn hiển thị dải chip bên dưới thanh công cụ) */
   chips?: TableFilterChip[];
-  /** Nút xóa nhanh toàn bộ chip bộ lọc */
+  /** Giữ lại trong props để tương thích API (nút xóa bộ lọc đặt trực tiếp trên thanh công cụ và trong Popover) */
   onResetFilters?: () => void;
   /** Hàng phụ theo ngữ cảnh (ví dụ: dải chọn nhanh các tầng của một khoa nhiều tầng) */
   extra?: ReactNode;
@@ -41,7 +41,7 @@ export interface TableToolbarProps {
 }
 
 /**
- * Thanh công cụ bảng dữ liệu chuẩn macOS 27 × Telegram Web A dùng chung toàn hệ thống:
+ * Thanh công cụ bảng dữ liệu chuẩn macOS 27 dùng chung toàn hệ thống:
  * - Trái = Ô tìm kiếm, Phải = Các `MacSelect` lọc trực tiếp (+ nút phụ / bộ lọc nâng cao nếu có).
  * - Tự xuống hàng gọn trên màn hình trung bình, không tràn ngang ở mọi độ rộng 320–1440px.
  */
@@ -49,14 +49,10 @@ export function TableToolbar({
   search,
   filter,
   actions,
-  chips,
-  onResetFilters,
   extra,
   wrap = false,
   className,
 }: TableToolbarProps) {
-  const coChip = Boolean(chips && chips.length > 0);
-  const coChipDesktop = Boolean(chips && chips.some((c) => !c.mobileOnly));
   const coPhai = Boolean(filter || actions);
 
   return (
@@ -88,67 +84,9 @@ export function TableToolbar({
         ) : null}
       </div>
 
-      {coChip || extra ? (
-        <div
-          role="region"
-          aria-label="Bộ lọc đang áp dụng"
-          className={cn(
-            'no-scrollbar mt-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain',
-            !coChipDesktop && !extra && 'sm:hidden',
-          )}
-        >
-          {coChip && chips
-            ? chips.map((chip) => {
-                const moTaDayDu = chip.nhan ? `${chip.nhan}: ${chip.giaTri}` : chip.giaTri;
-                return (
-                  <span
-                    key={chip.id}
-                    className={cn(
-                      'inline-flex h-7 max-w-[260px] shrink-0 items-center gap-1 rounded-full bg-[var(--primary-soft)] pl-2.5 pr-1 text-xs text-[var(--primary)]',
-                      chip.mobileOnly && 'sm:hidden',
-                    )}
-                  >
-                    <span className="truncate" title={moTaDayDu}>
-                      {chip.nhan ? <span className="font-normal">{chip.nhan}: </span> : null}
-                      <span className="font-semibold">{chip.giaTri}</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={chip.onRemove}
-                      aria-label={`Bỏ lọc ${moTaDayDu}`}
-                      className="relative inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[var(--primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_srgb,var(--primary)_18%,transparent)] active:scale-[0.92] after:absolute after:-inset-3 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
-                    >
-                      <X className="h-3 w-3" strokeWidth={2.3} aria-hidden="true" />
-                    </button>
-                  </span>
-                );
-              })
-            : null}
-
-          {coChip && extra ? (
-            <span
-              aria-hidden="true"
-              className={cn(
-                'mx-0.5 h-4 w-px shrink-0 bg-[var(--border-strong)]',
-                !coChipDesktop && 'sm:hidden',
-              )}
-            />
-          ) : null}
-
+      {extra ? (
+        <div className="no-scrollbar mt-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto overscroll-x-contain">
           {extra}
-
-          {coChip && onResetFilters ? (
-            <button
-              type="button"
-              onClick={onResetFilters}
-              className={cn(
-                "relative inline-flex h-7 shrink-0 items-center rounded-full px-2.5 text-xs font-medium text-[var(--error)] transition-[background-color,transform] duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] active:bg-[color-mix(in_srgb,var(--error)_18%,transparent)] active:scale-[0.97] after:absolute after:-inset-y-2 after:-inset-x-1 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--error)]",
-                !coChipDesktop && 'sm:hidden',
-              )}
-            >
-              Xóa lọc
-            </button>
-          ) : null}
         </div>
       ) : null}
     </div>
@@ -174,7 +112,7 @@ const TableFilterTriggerButton = forwardRef<HTMLButtonElement, TableFilterTrigge
       <Button
         ref={ref}
         type="button"
-        variant={open || dangBatDesktop ? 'secondary' : 'outline'}
+        variant={open || dangBatDesktop ? 'secondary' : 'control'}
         size="sm"
         aria-label={ariaLabel}
         className={cn(
@@ -281,7 +219,7 @@ export function TableFilterButton({
           className={triggerClassName}
           ariaLabel={
             Math.max(activeCount, mobileCount) > 0
-              ? `${label} (${Math.max(activeCount, mobileCount)} đang bật)`
+              ? `${label} (đang áp dụng ${Math.max(activeCount, mobileCount)} điều kiện)`
               : label
           }
         />
@@ -316,7 +254,7 @@ export function TableFilterButton({
                     onClick={onMobileReset}
                     className="relative rounded-full px-2 py-0.5 text-xs font-medium text-[var(--error)] transition-[background-color,transform] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] active:bg-[color-mix(in_srgb,var(--error)_18%,transparent)] active:scale-[0.97] after:absolute after:-inset-2.5 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)] sm:hidden"
                   >
-                    Xóa lọc
+                    Xóa bộ lọc
                   </button>
                 ) : null}
                 {dangBatDesktop && onReset ? (
@@ -325,7 +263,7 @@ export function TableFilterButton({
                     onClick={onReset}
                     className="relative hidden rounded-full px-2 py-0.5 text-xs font-medium text-[var(--error)] transition-[background-color,transform] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] active:bg-[color-mix(in_srgb,var(--error)_18%,transparent)] active:scale-[0.97] after:absolute after:-inset-2.5 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)] sm:inline"
                   >
-                    Xóa lọc
+                    Xóa bộ lọc
                   </button>
                 ) : null}
               </>
@@ -335,7 +273,7 @@ export function TableFilterButton({
                 onClick={onReset}
                 className="relative rounded-full px-2 py-0.5 text-xs font-medium text-[var(--error)] transition-[background-color,transform] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] active:bg-[color-mix(in_srgb,var(--error)_18%,transparent)] active:scale-[0.97] after:absolute after:-inset-2.5 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)]"
               >
-                Xóa lọc
+                Xóa bộ lọc
               </button>
             ) : null}
           </div>
@@ -351,7 +289,7 @@ export function TableFilterButton({
  * đồng nhất chiều cao 36px desktop / 44px mobile với mọi điều khiển trên `TableToolbar` và `EmptyState`.
  */
 export function TableClearFilterButton({
-  label = 'Xóa lọc',
+  label = 'Xóa bộ lọc',
   className,
   ...props
 }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & { label?: string }) {
