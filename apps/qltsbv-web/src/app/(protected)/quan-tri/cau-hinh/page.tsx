@@ -145,11 +145,11 @@ const THONG_TIN_HIEN_THI_CAU_HINH: Record<string, { tieuDe: string; moTa: string
   },
   [KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_DEFAULT_EMAILS]: {
     tieuDe: 'Danh sách email mặc định nhận nhắc hạn',
-    moTa: 'Các hộp thư nhận cảnh báo mặc định khi dịch vụ sắp hết hạn. Chỉnh sửa trực quan tại trang Dịch vụ CNTT.',
+    moTa: 'Các hộp thư nhận cảnh báo mặc định khi dịch vụ sắp hết hạn. Chỉnh sửa trực quan tại trang Dịch vụ.',
   },
   [KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_MILESTONES_JSON]: {
     tieuDe: 'Các mốc ngày cảnh báo thời hạn dịch vụ CNTT',
-    moTa: 'Danh sách mốc số ngày cảnh báo trước hạn (30, 15, 7, 3 ngày...). Chỉnh sửa trực quan tại trang Dịch vụ CNTT.',
+    moTa: 'Danh sách mốc số ngày cảnh báo trước hạn (30, 15, 7, 3 ngày...). Chỉnh sửa trực quan tại trang Dịch vụ.',
   },
   [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_HOST]: {
     tieuDe: 'Máy chủ SMTP gửi nhắc hạn',
@@ -253,14 +253,14 @@ function hienThiGiaTriXacNhan(khoa: string, giaTri: string): string {
 
 function taoMoTaXacNhanLuu(item: CauHinhHeThongItem, giaTriMoi: string): string {
   if (item.khoaCauHinh === KHOA_CAU_HINH_PHAN_QUYEN.MAT_KHAU_MAC_DINH_TAI_KHOAN) {
-    return `Đổi mật khẩu mặc định sang giá trị mới (${dinhDangSo(giaTriMoi.length)} ký tự). Áp dụng cho các lần tạo tài khoản hoặc đặt lại mật khẩu tiếp theo.`;
+    return `Đặt mật khẩu mặc định mới (${dinhDangSo(giaTriMoi.length)} ký tự) cho các lần tạo hoặc đặt lại sau.`;
   }
   const giaTriCuHien = hienThiGiaTriXacNhan(item.khoaCauHinh, item.giaTri);
   const giaTriMoiHien = hienThiGiaTriXacNhan(item.khoaCauHinh, giaTriMoi);
   if (CAU_HINH_DANG_PHAT_TRIEN.has(item.khoaCauHinh)) {
-    return `Đổi giá trị từ "${giaTriCuHien}" sang "${giaTriMoiHien}". Giá trị đã lưu sẽ tự động áp dụng khi tính năng giám sát tín hiệu thiết bị được kích hoạt.`;
+    return `Đổi từ "${giaTriCuHien}" sang "${giaTriMoiHien}". Áp dụng khi bật tính năng giám sát.`;
   }
-  return `Đổi giá trị từ "${giaTriCuHien}" sang "${giaTriMoiHien}". Thay đổi có hiệu lực ngay trên toàn hệ thống.`;
+  return `Đổi từ "${giaTriCuHien}" sang "${giaTriMoiHien}". Áp dụng ngay trên toàn hệ thống.`;
 }
 
 function kiemTraGiaTriCauHinh(khoa: string, giaTri: string): string | undefined {
@@ -369,14 +369,19 @@ function CauHinhHeThongNoiDung() {
         </div>
       ) : query.isError ? (
         <ErrorState
-          thongDiep="Không thể tải cấu hình hệ thống."
+          tieuDe="Chưa tải được cấu hình hệ thống"
+          thongDiep={
+            query.error instanceof Error
+              ? query.error.message
+              : 'Hệ thống tạm thời chưa phản hồi.\nNhấn "Thử lại" để tải lại dữ liệu.'
+          }
           onThuLai={() => void query.refetch()}
         />
       ) : danhSach.length === 0 ? (
         <EmptyState
           bieuTuong={Settings2}
           tieuDe="Chưa có cấu hình hệ thống"
-          moTa="Các cấu hình bảo mật và vận hành chưa được khởi tạo. Vui lòng liên hệ quản trị hệ thống."
+          moTa={'Các tham số vận hành chưa được khởi tạo.\nKiểm tra dữ liệu khởi tạo hệ thống rồi tải lại trang.'}
         />
       ) : (
         <div className="space-y-3">
@@ -449,20 +454,20 @@ function CauHinhHeThongNoiDung() {
                 </IconChimNen>
                 <div className="relative z-10 min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                    <p className="text-sm font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                       {thongTin.tieuDe}
                     </p>
                     {laDangPhatTrien ? (
                       <span
                         title="Tính năng giám sát tín hiệu thiết bị đang phát triển; giá trị đã lưu sẽ tự động áp dụng khi tính năng ra mắt."
-                        className="shrink-0 whitespace-nowrap rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--warning)]"
+                        className="shrink-0 whitespace-nowrap rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--warning)]"
                       >
                         Đang phát triển
                       </span>
                     ) : null}
                   </div>
                   {thongTin.moTa ? (
-                    <p className="text-xs leading-relaxed text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                    <p className="text-[length:var(--text-caption)] leading-relaxed text-[var(--text-primary)] [overflow-wrap:anywhere]">
                       {thongTin.moTa}
                     </p>
                   ) : null}
@@ -472,12 +477,12 @@ function CauHinhHeThongNoiDung() {
                   <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
                     {laJsonChuyenBiet ? (
                       <>
-                        <span className="inline-flex h-9 items-center rounded-[var(--radius-field)] bg-[var(--bg-subtle)] px-3 text-xs font-medium text-[var(--text-primary)]">
+                        <span className="inline-flex h-9 items-center rounded-[var(--radius-field)] bg-[var(--bg-subtle)] px-3 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
                           {tomTatCauHinhJsonChuyenBiet(item.khoaCauHinh, item.giaTri)}
                         </span>
                         <Button asChild size="sm" variant="outline">
                           <Link href="/dich-vu-cntt">
-                            <ExternalLink className="h-3.5 w-3.5" /> Mở Dịch vụ CNTT
+                            <ExternalLink className="h-3.5 w-3.5" /> Mở Dịch vụ
                           </Link>
                         </Button>
                       </>
@@ -538,8 +543,8 @@ function CauHinhHeThongNoiDung() {
                         searchable={false}
                         className="w-full sm:w-52"
                         options={[
-                          { value: 'API_TOKEN', label: 'Mã truy cập (API token)' },
-                          { value: 'USER_PASSWORD', label: 'Tài khoản và mật khẩu' },
+                          { value: 'API_TOKEN', label: 'API token' },
+                          { value: 'USER_PASSWORD', label: 'Tài khoản & mật khẩu' },
                         ]}
                       />
                     ) : laCheDoHienThi ? (
@@ -562,7 +567,7 @@ function CauHinhHeThongNoiDung() {
                           },
                           {
                             value: CHE_DO_HIEN_THI_KHONG_CO_QUYEN.HIEN_KHOA,
-                            label: 'Hiện kèm ổ khóa',
+                            label: 'Hiện (có khóa)',
                           },
                         ]}
                       />
@@ -596,7 +601,6 @@ function CauHinhHeThongNoiDung() {
                     {!laJsonChuyenBiet && (
                       <Button
                         type="button"
-                        size="sm"
                         variant={daThayDoi ? 'primary' : 'outline'}
                         disabled={!daThayDoi}
                         dangTai={
@@ -605,7 +609,7 @@ function CauHinhHeThongNoiDung() {
                         }
                         onClick={xuLyBamLuu}
                       >
-                        <Save className="h-3.5 w-3.5" /> Lưu cấu hình
+                        <Save className="h-[var(--icon-md)] w-[var(--icon-md)]" /> Lưu cấu hình
                       </Button>
                     )}
                   </div>
@@ -620,7 +624,7 @@ function CauHinhHeThongNoiDung() {
       <ConfirmDestructiveDialog
         open={Boolean(cauHinhCanLuu)}
         onOpenChange={(open) => !open && setCauHinhCanLuu(null)}
-        tieuDe={`Cập nhật "${cauHinhCanLuu ? layThongTinHienThi(cauHinhCanLuu.item).tieuDe : ''}"?`}
+        tieuDe={`Lưu "${cauHinhCanLuu ? layThongTinHienThi(cauHinhCanLuu.item).tieuDe : ''}"?`}
         moTa={
           cauHinhCanLuu
             ? taoMoTaXacNhanLuu(cauHinhCanLuu.item, cauHinhCanLuu.giaTriMoi)

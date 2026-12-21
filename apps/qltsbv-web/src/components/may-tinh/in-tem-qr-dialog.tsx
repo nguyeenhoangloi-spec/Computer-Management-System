@@ -116,16 +116,16 @@ export function InTemQrDialog({
                   />
                 </span>
                 <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className="truncate text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                  <p className="truncate text-[length:var(--text-caption)] font-medium uppercase tracking-wider text-[var(--text-primary)]">
                     Bệnh viện ĐH Nam Cần Thơ
                   </p>
-                  <p title={t.maTaiSan} className="truncate font-mono text-xs font-bold">
+                  <p title={t.maTaiSan} className="truncate font-mono text-[length:var(--text-caption)] font-medium">
                     {t.maTaiSan}
                   </p>
-                  <p title={t.tenMay} className="truncate text-xs font-medium">
+                  <p title={t.tenMay} className="truncate text-[length:var(--text-caption)] font-medium">
                     {t.tenMay}
                   </p>
-                  <p title={t.tenKhoaPhong} className="truncate text-xs text-[var(--text-primary)]">
+                  <p title={t.tenKhoaPhong} className="truncate text-[length:var(--text-caption)] text-[var(--text-primary)]">
                     {t.tenKhoaPhong}
                   </p>
                 </div>
@@ -137,7 +137,7 @@ export function InTemQrDialog({
         <DialogScrollEdge viTri="bottom" className="h-[112px] sm:h-[76px]" />
         <div className="khong-in pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
           <div className="pointer-events-auto flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <div className="flex flex-col gap-1.5 text-xs sm:flex-row sm:items-center sm:gap-2">
+            <div className="flex flex-col gap-1.5 text-[length:var(--text-caption)] sm:flex-row sm:items-center sm:gap-2">
               <span className="shrink-0 font-medium text-[var(--text-primary)]">Kích thước tem</span>
               <MacSegmentedControl
                 nhanAria="Chọn kích thước tem QR"
@@ -155,7 +155,7 @@ export function InTemQrDialog({
             <Button
               type="button"
               onClick={() => window.print()}
-              className="w-full font-semibold sm:w-auto sm:min-h-[32px] sm:min-w-[124px] sm:py-1.5 sm:text-[13px]"
+              className="w-full sm:w-auto sm:min-h-[32px] sm:min-w-[124px] sm:py-1.5 sm:text-[length:var(--text-control)]"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
               In tem QR

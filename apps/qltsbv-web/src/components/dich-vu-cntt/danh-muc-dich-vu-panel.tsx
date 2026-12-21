@@ -506,7 +506,7 @@ function DanhMucDichVuFormNoiDung({
           </FormField>
 
           <div className="space-y-2.5 pt-1">
-            <label className="flex cursor-pointer select-none items-center gap-2.5 text-[13px] text-[var(--text-primary)]">
+            <label className="flex cursor-pointer select-none items-center gap-2.5 text-[length:var(--text-label)] text-[var(--text-primary)]">
               <Checkbox
                 checked={macDinhCoThoiHan}
                 onCheckedChange={(v) => setMacDinhCoThoiHan(Boolean(v))}
@@ -515,7 +515,7 @@ function DanhMucDichVuFormNoiDung({
             </label>
 
             {phamVi === 'CA_NHAN' ? (
-              <label className="flex cursor-pointer select-none items-center gap-2.5 text-[13px] text-[var(--text-primary)]">
+              <label className="flex cursor-pointer select-none items-center gap-2.5 text-[length:var(--text-label)] text-[var(--text-primary)]">
                 <Checkbox
                   checked={macDinhHienThiNhanVien}
                   onCheckedChange={(v) => setMacDinhHienThiNhanVien(Boolean(v))}
@@ -528,7 +528,7 @@ function DanhMucDichVuFormNoiDung({
 
         <section
           aria-labelledby="dm-truong-title"
-          className="space-y-[3px] [--bg-control:var(--bg-control-dialog)] [--bg-control-focus:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
+          className="space-y-[3px] [--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
         >
           <div
             className={cn(
@@ -553,7 +553,7 @@ function DanhMucDichVuFormNoiDung({
             </div>
 
             {truongList.length === 0 ? (
-              <p className="mt-1.5 text-xs text-[var(--text-primary)] opacity-60">
+              <p className="mt-1.5 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-60">
                 Chưa có trường bổ sung.
               </p>
             ) : null}
@@ -574,7 +574,7 @@ function DanhMucDichVuFormNoiDung({
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[var(--text-primary)] opacity-65 tabular-nums">
+                  <span className="text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-65 tabular-nums">
                     Trường #{dinhDangSo(idx + 1)}
                   </span>
                   <TableActionIconButton
@@ -671,7 +671,7 @@ function DanhMucDichVuFormNoiDung({
                   </FormField>
                 ) : null}
 
-                <div className="flex flex-wrap items-center gap-4 text-[13px] text-[var(--text-primary)]">
+                <div className="flex flex-wrap items-center gap-4 text-[length:var(--text-label)] text-[var(--text-primary)]">
                   <label className="inline-flex cursor-pointer select-none items-center gap-2">
                     <Checkbox
                       checked={tr.batBuoc}
@@ -738,7 +738,7 @@ function DanhMucDichVuFormNoiDung({
             variant="outline"
             disabled={dangLuu}
             onClick={onDong}
-            className="min-w-[80px] font-semibold"
+            className="min-w-[80px] font-medium"
           >
             Hủy
           </Button>
@@ -746,8 +746,7 @@ function DanhMucDichVuFormNoiDung({
             type="submit"
             variant="primary"
             dangTai={dangLuu}
-            className="min-w-[126px] font-semibold"
-          >
+            className="min-w-[126px]">
             {isEdit ? 'Lưu thay đổi' : 'Thêm dịch vụ'}
           </Button>
         </FormActions>
@@ -762,12 +761,12 @@ function DanhMucDichVuFormNoiDung({
         tieuDe={
           truongCanXoa
             ? `Xóa trường "${truongCanXoa.nhan.trim() || 'Chưa đặt tên'}"?`
-            : 'Xóa trường bổ sung?'
+            : 'Xóa trường?'
         }
         moTa={
           truongCanXoa?.maTruong
-            ? 'Trường này sẽ bị gỡ khỏi biểu mẫu dịch vụ sau khi lưu thay đổi. Dữ liệu đã nhập trước đó cho trường này có thể không còn hiển thị.'
-            : 'Trường bổ sung này sẽ bị xóa khỏi danh sách đang thiết lập.'
+            ? 'Trường sẽ bị gỡ khỏi biểu mẫu khi bạn lưu.'
+            : 'Xóa trường này khỏi danh sách?'
         }
         nhanXacNhan="Xóa trường"
         bienThe="destructive"
@@ -953,7 +952,7 @@ export function DanhMucDichVuPanel({
               value={locPhamVi}
               onChange={(v) => setLocPhamVi(v as 'TAT_CA' | PhamViDichVu)}
               options={[
-                { value: 'TAT_CA', label: 'Tất cả phạm vi' },
+                { value: 'TAT_CA', label: 'Tất cả', triggerLabel: 'Phạm vi' },
                 { value: 'CA_NHAN', label: 'Theo nhân viên' },
                 { value: 'DON_VI_HE_THONG', label: 'Đơn vị / hệ thống' },
               ]}
@@ -973,7 +972,7 @@ export function DanhMucDichVuPanel({
             tieuDe={coLoc ? 'Không có dịch vụ phù hợp' : 'Chưa có dịch vụ trong danh mục'}
             moTa={
               coLoc
-                ? 'Thử từ khóa khác hoặc xóa bộ lọc để xem toàn bộ danh mục.'
+                ? 'Thử từ khóa khác hoặc nhấn "Đặt lại" để xem toàn bộ danh mục.'
                 : 'Thêm loại dịch vụ cần theo dõi cho nhân viên hoặc đơn vị.'
             }
             hanhDong={
@@ -1003,7 +1002,7 @@ export function DanhMucDichVuPanel({
           />
         ) : (
           <>
-            <div className="mac-scroll-clean hidden min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--bg-table)] md:block">
+            <div className="mac-scroll-clean hidden min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--bg-canvas)] md:block">
               <DataTable className="table-fixed">
                 <DataTableHead>
                   <tr>
@@ -1038,12 +1037,12 @@ export function DanhMucDichVuPanel({
                       <DataTableRow
                         key={dm.id}
                         className={cn(
-                          index % 2 === 0 ? 'bg-[var(--bg-row)]' : 'bg-[var(--bg-row-alt)]',
+                          index % 2 === 0 ? 'bg-[var(--bg-canvas)]' : 'bg-[var(--bg-row-alt)]',
                           !dm.dangSuDung && 'opacity-65',
                         )}
                       >
                         <DataTableTd className="pl-4 lg:pl-6">
-                          <span className="font-mono text-xs font-medium text-[var(--text-primary)] opacity-60 tabular-nums">
+                          <span className="font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-60 tabular-nums">
                             {stt}
                           </span>
                         </DataTableTd>
@@ -1051,7 +1050,7 @@ export function DanhMucDichVuPanel({
                         <DataTableTd>
                           <p
                             title={dm.tenDichVu}
-                            className="truncate font-semibold text-[var(--text-primary)]"
+                            className="truncate font-medium text-[var(--text-primary)]"
                           >
                             {dm.tenDichVu}
                           </p>
@@ -1061,33 +1060,33 @@ export function DanhMucDichVuPanel({
                           {thongTinQuanLy ? (
                             <p
                               title={thongTinQuanLy}
-                              className="truncate text-xs text-[var(--text-primary)] opacity-75"
+                              className="truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75"
                             >
                               {thongTinQuanLy}
                             </p>
                           ) : (
-                            <span className="text-xs text-[var(--text-primary)] opacity-45">—</span>
+                            <span className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-45">—</span>
                           )}
                         </DataTableTd>
 
                         <DataTableTd>
-                          <p className="text-xs font-medium text-[var(--text-primary)]">
+                          <p className="text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
                             {dm.phamVi === 'CA_NHAN' ? 'Theo nhân viên' : 'Đơn vị / hệ thống'}
                           </p>
-                          <p className="mt-0.5 text-xs text-[var(--text-primary)] opacity-60">
+                          <p className="mt-0.5 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-60">
                             {dm.macDinhCoThoiHan ? 'Có thời hạn' : 'Không thời hạn'}
                           </p>
                         </DataTableTd>
 
                         <DataTableTd>
-                          <span className="text-sm font-semibold text-[var(--text-primary)] tabular-nums">
+                          <span className="text-sm font-medium text-[var(--text-primary)] tabular-nums">
                             {dinhDangSo(soLuong)}
                           </span>
                         </DataTableTd>
 
                         <DataTableTd className={!coQuyenQuanLy ? 'pr-4 lg:pr-6' : undefined}>
                           {dm.dangSuDung ? (
-                            <span className="whitespace-nowrap text-xs text-[var(--text-primary)] opacity-70">
+                            <span className="whitespace-nowrap text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-70">
                               Đang áp dụng
                             </span>
                           ) : (
@@ -1146,22 +1145,22 @@ export function DanhMucDichVuPanel({
                     key={dm.id}
                     className={cn(
                       'space-y-2 px-3.5 py-3.5',
-                      index % 2 === 0 ? 'bg-[var(--bg-row)]' : 'bg-[var(--bg-row-alt)]',
+                      index % 2 === 0 ? 'bg-[var(--bg-canvas)]' : 'bg-[var(--bg-row-alt)]',
                       !dm.dangSuDung && 'opacity-65',
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-baseline gap-2">
-                          <span className="shrink-0 font-mono text-xs text-[var(--text-primary)] opacity-50 tabular-nums">
+                          <span className="shrink-0 font-mono text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-50 tabular-nums">
                             {dm.maDichVu}
                           </span>
-                          <p className="truncate text-[14px] font-semibold text-[var(--text-primary)]">
+                          <p className="truncate text-[14px] font-medium text-[var(--text-primary)]">
                             {dm.tenDichVu}
                           </p>
                         </div>
                         {dm.moTaQuanLy ? (
-                          <p className="mt-0.5 text-xs text-[var(--text-primary)] opacity-65">
+                          <p className="mt-0.5 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
                             {dm.moTaQuanLy}
                           </p>
                         ) : null}
@@ -1171,7 +1170,7 @@ export function DanhMucDichVuPanel({
                       ) : null}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-primary)] opacity-75 tabular-nums">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75 tabular-nums">
                       <span>
                         {dm.phamVi === 'CA_NHAN' ? 'Theo nhân viên' : 'Đơn vị / hệ thống'} ·{' '}
                         {dm.macDinhCoThoiHan ? 'Có thời hạn' : 'Không thời hạn'} ·{' '}
@@ -1238,7 +1237,7 @@ export function DanhMucDichVuPanel({
           if (!next) setXacNhanXoa(null);
         }}
         tieuDe={xacNhanXoa ? `Xóa dịch vụ "${xacNhanXoa.tenDichVu}"?` : 'Xóa dịch vụ?'}
-        moTa="Dịch vụ này chưa có lượt cấp nào và sẽ bị xóa khỏi danh mục dịch vụ."
+        moTa="Dịch vụ sẽ bị xóa khỏi danh mục."
         nhanXacNhan="Xóa dịch vụ"
         bienThe="destructive"
         dangXuLy={dangXoa}
@@ -1267,20 +1266,20 @@ export function DanhMucDichVuPanel({
         tieuDe={
           xacNhanDoiTrangThai
             ? xacNhanDoiTrangThai.dangSuDung
-              ? `Ngừng sử dụng "${xacNhanDoiTrangThai.tenDichVu}"?`
+              ? `Ngừng dùng "${xacNhanDoiTrangThai.tenDichVu}"?`
               : `Kích hoạt lại "${xacNhanDoiTrangThai.tenDichVu}"?`
-            : 'Cập nhật trạng thái dịch vụ?'
+            : 'Cập nhật dịch vụ?'
         }
         moTa={
           xacNhanDoiTrangThai
             ? xacNhanDoiTrangThai.dangSuDung
               ? (demSuDung.get(xacNhanDoiTrangThai.id) ?? 0) > 0
-                ? `Dịch vụ đang có ${dinhDangSo(demSuDung.get(xacNhanDoiTrangThai.id) ?? 0)} lượt cấp. Ngừng sử dụng sẽ ẩn khỏi danh sách cấp mới nhưng vẫn giữ nguyên dữ liệu đã cấp.`
-                : 'Dịch vụ sẽ ngừng hiển thị trong danh sách cấp mới và bộ lọc theo dõi cho tới khi được kích hoạt lại.'
-              : 'Dịch vụ sẽ xuất hiện trở lại trong danh sách cấp mới, khoa phòng và theo dõi thời hạn.'
+                ? `Ẩn khỏi danh sách cấp mới; giữ nguyên ${dinhDangSo(demSuDung.get(xacNhanDoiTrangThai.id) ?? 0)} lượt đã cấp.`
+                : 'Dịch vụ sẽ ẩn khỏi danh sách cấp mới.'
+              : 'Dịch vụ sẽ hiện lại trong danh sách cấp mới.'
             : ''
         }
-        nhanXacNhan={xacNhanDoiTrangThai?.dangSuDung ? 'Ngừng sử dụng' : 'Kích hoạt lại'}
+        nhanXacNhan={xacNhanDoiTrangThai?.dangSuDung ? 'Ngừng dùng' : 'Kích hoạt'}
         bienThe={xacNhanDoiTrangThai?.dangSuDung ? 'destructive' : 'primary'}
         dangXuLy={dangXuLyTrangThai}
         onConfirm={() => {

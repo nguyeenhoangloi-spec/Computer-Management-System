@@ -18,7 +18,15 @@ import {
 } from 'recharts';
 import { Clock, LayoutGrid, Network } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
-import { RefreshSpinIcon } from '@/components/ui/refresh-spin-icon';
+import {
+  DataTable,
+  DataTableBody,
+  DataTableHead,
+  DataTableRow,
+  DataTableScroll,
+  DataTableTd,
+  DataTableTh,
+} from '@/components/ui/data-table';
 import {
   Dialog,
   DialogContent,
@@ -30,6 +38,7 @@ import {
 } from '@/components/ui/dialog';
 import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
+import { RefreshSpinIcon } from '@/components/ui/refresh-spin-icon';
 import { MacSegmentedControl } from '@/components/ui/segmented-control';
 import { FloatingPopup } from '@/components/ui/surface';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -91,7 +100,7 @@ function ZabbixChartTooltip({
   if (!active || !payload || payload.length === 0) return null;
   const thoiDiemDep = label ? dinhDangNgayGio(label) : '';
   return (
-    <FloatingPopup radius="field" className="px-3 py-2 text-[12px]">
+    <FloatingPopup radius="field" className="px-3 py-2 text-[length:var(--text-caption)]">
       {thoiDiemDep && (
         <p className="mb-1 font-medium tabular-nums text-[var(--text-primary)] opacity-75">
           {thoiDiemDep}
@@ -106,7 +115,7 @@ function ZabbixChartTooltip({
               style={{ backgroundColor: entry.color ?? 'var(--primary)' }}
             />
             <span className="text-[var(--text-primary)] opacity-80">{entry.name}:</span>
-            <span className="font-semibold text-[var(--text-primary)]">
+            <span className="font-medium text-[var(--text-primary)]">
               {entry.value !== null && entry.value !== undefined ? `${entry.value} ${donVi}` : '—'}
             </span>
           </p>
@@ -250,7 +259,7 @@ export function ZabbixHostDetailDialog({
             {tt && (
               <span
                 className={cn(
-                  'inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+                  'inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium whitespace-nowrap',
                   tt.badgeClass,
                 )}
               >
@@ -280,7 +289,7 @@ export function ZabbixHostDetailDialog({
                 ]}
               />
               {metaItems.length > 0 && (
-                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[12px] sm:gap-x-2.5">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[length:var(--text-caption)] sm:gap-x-2.5">
                   {metaItems.map((item, idx) => {
                     const Icon = item.icon;
                     return (
@@ -332,8 +341,8 @@ export function ZabbixHostDetailDialog({
             <div className="grid grid-cols-1 items-stretch gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               <div className="mac-inset !mt-0 flex h-full min-w-0 flex-col justify-between p-3.5">
                 <div>
-                  <p className="text-[12px] text-[var(--text-primary)] opacity-65">CPU hiện tại</p>
-                  <p className="mt-1 text-[20px] font-semibold leading-tight tabular-nums text-[var(--text-primary)]">
+                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">CPU hiện tại</p>
+                  <p className="mt-1 text-[20px] font-medium leading-tight tabular-nums text-[var(--text-primary)]">
                     {dinhDangPhanTram2(hostThucTe.cpuPhanTram)}
                   </p>
                 </div>
@@ -349,43 +358,43 @@ export function ZabbixHostDetailDialog({
 
               <div className="mac-inset !mt-0 flex h-full min-w-0 flex-col justify-between p-3.5">
                 <div>
-                  <p className="text-[12px] text-[var(--text-primary)] opacity-65">RAM hiện tại</p>
-                  <p className="mt-1 text-[20px] font-semibold leading-tight tabular-nums text-[var(--text-primary)]">
+                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">RAM hiện tại</p>
+                  <p className="mt-1 text-[20px] font-medium leading-tight tabular-nums text-[var(--text-primary)]">
                     {dinhDangPhanTram2(hostThucTe.ramPhanTram)}
                   </p>
                 </div>
-                <p className="mt-2.5 text-[12px] tabular-nums text-[var(--text-primary)] opacity-65">
+                <p className="mt-2.5 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-65">
                   {ramUsed && ramTotal ? `${ramUsed} / ${ramTotal}` : 'Chưa có dữ liệu dung lượng'}
                 </p>
               </div>
 
               <div className="mac-inset !mt-0 flex h-full min-w-0 flex-col justify-between p-3.5">
                 <div>
-                  <p className="text-[12px] text-[var(--text-primary)] opacity-65">Lưu lượng mạng</p>
-                  <p className="mt-1 text-[16px] font-semibold leading-tight tabular-nums text-[var(--text-primary)]">
-                    <span className="text-[12px] font-normal opacity-65">Vào </span>
+                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">Lưu lượng mạng</p>
+                  <p className="mt-1 text-[16px] font-medium leading-tight tabular-nums text-[var(--text-primary)]">
+                    <span className="text-[length:var(--text-caption)] font-normal opacity-65">Vào </span>
                     ↓ {dinhDangMang(hostThucTe.mangVaoBps)}
                   </p>
                 </div>
-                <p className="mt-2.5 text-[12.5px] font-medium tabular-nums text-[var(--text-primary)] opacity-75">
-                  <span className="text-[12px] font-normal opacity-75">Ra </span>
+                <p className="mt-2.5 text-[length:var(--text-caption)] font-medium tabular-nums text-[var(--text-primary)] opacity-75">
+                  <span className="text-[length:var(--text-caption)] font-normal opacity-75">Ra </span>
                   ↑ {dinhDangMang(hostThucTe.mangRaBps)}
                 </p>
               </div>
 
               <div className="mac-inset !mt-0 flex h-full min-w-0 flex-col justify-between p-3.5">
                 <div>
-                  <p className="text-[12px] text-[var(--text-primary)] opacity-65">Sự cố đang mở</p>
+                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">Sự cố đang mở</p>
                   <p
                     className={cn(
-                      'mt-1 text-[20px] font-semibold leading-tight tabular-nums',
+                      'mt-1 text-[20px] font-medium leading-tight tabular-nums',
                       hostThucTe.soSuCo > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]',
                     )}
                   >
                     {dinhDangSo(hostThucTe.soSuCo)}
                   </p>
                 </div>
-                <p className="mt-2.5 truncate text-[12px] text-[var(--text-primary)] opacity-65">
+                <p className="mt-2.5 truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
                   {hostThucTe.nhom.join(', ') || 'Chưa phân nhóm'}
                 </p>
               </div>
@@ -395,7 +404,7 @@ export function ZabbixHostDetailDialog({
           {/* Dung lượng từng ổ đĩa */}
           {hostThucTe && hostThucTe.oDia.length > 0 && (
             <section className="mac-inset p-3.5">
-              <h3 className="mb-2.5 text-[13px] font-semibold text-[var(--text-primary)]">
+              <h3 className="mb-2.5 text-[length:var(--text-label)] font-semibold text-[var(--text-primary)]">
                 Dung lượng ổ đĩa
               </h3>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -407,7 +416,7 @@ export function ZabbixHostDetailDialog({
                       key={disk.nhan}
                       className="rounded-[var(--radius-6)] bg-[var(--bg-row-alt)] p-2.5"
                     >
-                      <div className="mb-1.5 flex items-center justify-between gap-2 text-[12px]">
+                      <div className="mb-1.5 flex items-center justify-between gap-2 text-[length:var(--text-caption)]">
                         <span className="truncate font-medium text-[var(--text-primary)]">
                           {disk.nhan}
                         </span>
@@ -437,11 +446,11 @@ export function ZabbixHostDetailDialog({
             </div>
           ) : detailQuery.isError && !detail ? (
             <ErrorState
-              tieuDe="Không thể tải lịch sử chi tiết máy chủ"
+              tieuDe="Chưa tải được lịch sử chi tiết máy chủ"
               thongDiep={
                 detailQuery.error instanceof Error
                   ? detailQuery.error.message
-                  : 'Vui lòng thử lại sau ít giây.'
+                  : 'Hệ thống tạm thời chưa phản hồi.\nNhấn "Thử lại" sau ít giây.'
               }
               onThuLai={() => void detailQuery.refetch()}
             />
@@ -450,10 +459,10 @@ export function ZabbixHostDetailDialog({
               <div className="grid grid-cols-1 items-stretch gap-2.5 lg:grid-cols-2">
                 <section className="mac-inset !mt-0 flex h-full min-w-0 flex-col p-3.5">
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">
+                    <h3 className="text-[length:var(--text-label)] font-semibold text-[var(--text-primary)]">
                       Lịch sử CPU &amp; RAM (%)
                     </h3>
-                    <div className="flex items-center gap-3 text-[12px] text-[var(--text-primary)] opacity-75">
+                    <div className="flex items-center gap-3 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
                       <span className="inline-flex items-center gap-1">
                         <span
                           className="h-2 w-2 rounded-full"
@@ -471,7 +480,7 @@ export function ZabbixHostDetailDialog({
                     </div>
                   </div>
                   {cpuRamData.length === 0 ? (
-                    <p className="py-12 text-center text-[13px] text-[var(--text-primary)] opacity-60">
+                    <p className="py-12 text-center text-[length:var(--text-label)] text-[var(--text-primary)] opacity-60">
                       Chưa có dữ liệu lịch sử trong khoảng thời gian này.
                     </p>
                   ) : (
@@ -526,10 +535,10 @@ export function ZabbixHostDetailDialog({
 
                 <section className="mac-inset !mt-0 flex h-full min-w-0 flex-col p-3.5">
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">
+                    <h3 className="text-[length:var(--text-label)] font-semibold text-[var(--text-primary)]">
                       Lưu lượng mạng (Mbps)
                     </h3>
-                    <div className="flex items-center gap-3 text-[12px] text-[var(--text-primary)] opacity-75">
+                    <div className="flex items-center gap-3 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
                       <span className="inline-flex items-center gap-1">
                         <span
                           className="h-2 w-2 rounded-full"
@@ -547,7 +556,7 @@ export function ZabbixHostDetailDialog({
                     </div>
                   </div>
                   {detail.lichSuMang.length === 0 ? (
-                    <p className="py-12 text-center text-[13px] text-[var(--text-primary)] opacity-60">
+                    <p className="py-12 text-center text-[length:var(--text-label)] text-[var(--text-primary)] opacity-60">
                       Chưa có dữ liệu lưu lượng mạng trong khoảng thời gian này.
                     </p>
                   ) : (
@@ -599,7 +608,7 @@ export function ZabbixHostDetailDialog({
 
               {detail.lichSuPingMs.length > 0 && (
                 <section className="mac-inset p-3.5">
-                  <h3 className="mb-2 text-[13px] font-semibold text-[var(--text-primary)]">
+                  <h3 className="mb-2 text-[length:var(--text-label)] font-semibold text-[var(--text-primary)]">
                     Độ trễ phản hồi Ping (ms)
                   </h3>
                   <div className="h-[160px] w-full">
@@ -639,7 +648,7 @@ export function ZabbixHostDetailDialog({
 
               {detail.suCo.length > 0 && (
                 <section className="mac-inset p-3.5">
-                  <h3 className="mb-2 text-[13px] font-semibold text-[var(--text-primary)]">
+                  <h3 className="mb-2 text-[length:var(--text-label)] font-semibold text-[var(--text-primary)]">
                     Sự cố đang mở ({dinhDangSo(detail.suCo.length)})
                   </h3>
                   <div className="space-y-1.5">
@@ -650,12 +659,12 @@ export function ZabbixHostDetailDialog({
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <span
-                            className="inline-block rounded-[4px] px-2 py-0.5 text-[12.5px] font-medium text-[var(--zbx-ink)]"
+                            className="inline-block rounded-[4px] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--zbx-ink)]"
                             style={{ backgroundColor: mauNenMucDo(sc.mucDo) }}
                           >
                             {sc.ten}
                           </span>
-                          <span className="shrink-0 text-[12px] tabular-nums text-[var(--text-primary)] opacity-70">
+                          <span className="shrink-0 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-70">
                             {dinhDangThoiLuongZabbix(sc.thoiDiem, nowMs)}
                           </span>
                         </div>
@@ -670,9 +679,9 @@ export function ZabbixHostDetailDialog({
                 </section>
               )}
 
-              <section className="mac-inset p-3.5">
-                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">
+              <section className="mac-inset overflow-hidden !p-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 [[data-ui-panel-mode=right]_&]:px-4 [[data-ui-panel-mode=right]_&]:pt-3.5">
+                  <h3 className="text-[length:var(--text-label)] font-semibold text-[var(--text-primary)]">
                     Chỉ số mới nhất ({dinhDangSo(latestItemsLoc.length)})
                   </h3>
                   <MacSearchInput
@@ -681,57 +690,68 @@ export function ZabbixHostDetailDialog({
                     phimTatTimKiem={false}
                     placeholder="Tìm tên hoặc mã chỉ số..."
                     inputClassName={cn(
-                      '!h-9 !min-h-9 !rounded-[var(--radius-control)] !py-1.5 !pl-9',
+                      '!h-9 !min-h-9 !rounded-[var(--radius-pill)] !py-1.5 !pl-9',
                       tuKhoaItem ? '!pr-9' : '!pr-3.5',
                     )}
                   />
                 </div>
-                <div className="mac-scroll-clean max-h-[280px] overflow-y-auto overflow-x-hidden rounded-[var(--radius-6)] bg-[var(--bg-table)]">
-                  <table className="w-full table-fixed border-collapse text-left text-[12.5px]">
-                    <thead className="sticky top-0 z-10 bg-[var(--bg-table-head)]">
-                      <tr className="text-[12px] font-medium text-[var(--text-primary)] opacity-75">
-                        <th className="px-3 py-2">Chỉ số</th>
-                        <th className="w-[112px] px-3 py-2 text-right">Giá trị</th>
-                        <th className="hidden w-[132px] px-3 py-2 text-right sm:table-cell">
+                <DataTableScroll className="max-h-[320px] min-h-0 overflow-x-hidden rounded-[var(--radius-6)] bg-[var(--bg-canvas)] [[data-ui-panel-mode=right]_&]:rounded-none">
+                  <DataTable className="table-fixed">
+                    <DataTableHead>
+                      <tr>
+                        <DataTableTh className="pl-4">Chỉ số</DataTableTh>
+                        <DataTableTh className="w-[108px] pr-4 text-right sm:w-[120px] sm:pr-[var(--table-cell-px)]">
+                          Giá trị
+                        </DataTableTh>
+                        <DataTableTh className="hidden w-[144px] pr-4 text-right sm:table-cell">
                           Cập nhật
-                        </th>
+                        </DataTableTh>
                       </tr>
-                    </thead>
-                    <tbody>
+                    </DataTableHead>
+                    <DataTableBody>
                       {latestItemsLoc.map((it) => (
-                        <tr
+                        <DataTableRow
                           key={it.id}
-                          className="border-t border-[var(--zbx-widget-divider)] odd:bg-[var(--bg-row)] even:bg-[var(--bg-row-alt)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-row-hover)]"
+                          className="odd:bg-[var(--bg-canvas)] even:bg-[var(--bg-row-alt)] [@media(hover:hover)_and_(pointer:fine)]:hover:!bg-[var(--bg-row-hover)]"
                         >
-                          <td className="px-3 py-2 align-top">
-                            <p className="truncate font-medium leading-snug text-[var(--text-primary)]" title={it.ten}>
+                          <DataTableTd className="pl-4">
+                            <p
+                              className="truncate font-medium leading-snug text-[var(--text-primary)]"
+                              title={it.ten}
+                            >
                               {it.ten}
                             </p>
-                            <p className="truncate font-mono text-[12px] text-[var(--text-primary)] opacity-55" title={it.khoa}>
+                            <p
+                              className="truncate font-mono text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-60"
+                              title={it.khoa}
+                            >
                               {it.khoa}
                             </p>
-                          </td>
-                          <td className="truncate whitespace-nowrap px-3 py-2 text-right align-top font-medium tabular-nums text-[var(--text-primary)]" title={it.giaTri}>
+                          </DataTableTd>
+                          <DataTableTd
+                            className="truncate whitespace-nowrap pr-4 text-right font-medium tabular-nums sm:pr-[var(--table-cell-px)]"
+                            title={it.giaTri}
+                          >
                             {it.giaTri}
-                          </td>
-                          <td className="hidden whitespace-nowrap px-3 py-2 text-right align-top text-[12px] tabular-nums text-[var(--text-primary)] opacity-65 sm:table-cell">
+                          </DataTableTd>
+                          <DataTableTd className="hidden whitespace-nowrap pr-4 text-right text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-65 sm:table-cell">
                             {it.capNhatLuc ? dinhDangNgayGio(it.capNhatLuc) : '—'}
-                          </td>
-                        </tr>
+                          </DataTableTd>
+                        </DataTableRow>
                       ))}
                       {latestItemsLoc.length === 0 && (
                         <tr>
-                          <td
+                          <DataTableTd
                             colSpan={3}
-                            className="px-3 py-6 text-center text-[13px] text-[var(--text-primary)] opacity-65"
+                            className="py-8 text-center text-[var(--text-primary)] opacity-65"
                           >
                             Không tìm thấy chỉ số phù hợp.
-                          </td>
+                          </DataTableTd>
                         </tr>
                       )}
-                    </tbody>
-                  </table>
-                </div>
+                    </DataTableBody>
+                  </DataTable>
+                </DataTableScroll>
               </section>
             </>
           ) : null}

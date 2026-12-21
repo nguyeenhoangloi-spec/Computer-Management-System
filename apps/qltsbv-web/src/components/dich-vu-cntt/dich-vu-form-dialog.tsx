@@ -313,10 +313,10 @@ function DichVuFormNoiDung({
 
         {/* Tóm tắt gọn 1 dòng thông tin nhân viên */}
         <div className="mac-inset flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3">
-          <p className="truncate text-[14.5px] font-semibold leading-snug text-[var(--text-primary)]">
+          <p className="truncate text-[14.5px] font-medium leading-snug text-[var(--text-primary)]">
             {nhanVien.hoTen}
           </p>
-          <div className="flex min-w-0 items-center gap-2 text-xs text-[var(--text-primary)] opacity-65">
+          <div className="flex min-w-0 items-center gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
             <span className="shrink-0 font-mono tabular-nums">{nhanVien.maNhanVien}</span>
             <span aria-hidden="true" className="h-3 w-px shrink-0 bg-[var(--border-strong)]" />
             <span className="truncate">{nhanVien.khoaPhong}</span>
@@ -358,8 +358,8 @@ function DichVuFormNoiDung({
                     }
                   }}
                   options={[
-                    { value: 'DA_CAP', label: 'Đã cấp dịch vụ' },
-                    { value: 'CHUA_CAP', label: 'Chưa được cấp' },
+                    { value: 'DA_CAP', label: 'Đã cấp' },
+                    { value: 'CHUA_CAP', label: 'Chưa cấp' },
                   ]}
                   ariaLabel="Chọn tình trạng cấp phát"
                 />
@@ -564,7 +564,7 @@ function DichVuFormNoiDung({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="min-h-[28px] px-2 text-xs text-[var(--primary)] md:min-h-[28px]"
+                  className="min-h-[28px] px-2 text-[length:var(--text-caption)] text-[var(--primary)] md:min-h-[28px]"
                   onClick={() => {
                     const goc =
                       ngayHetHan && ngayHetHan > ngayHienTaiIso ? ngayHetHan : ngayHienTaiIso;
@@ -578,7 +578,7 @@ function DichVuFormNoiDung({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="min-h-[28px] px-2 text-xs text-[var(--primary)] md:min-h-[28px]"
+                  className="min-h-[28px] px-2 text-[length:var(--text-caption)] text-[var(--primary)] md:min-h-[28px]"
                   onClick={() => {
                     const goc =
                       ngayHetHan && ngayHetHan > ngayHienTaiIso ? ngayHetHan : ngayHienTaiIso;
@@ -592,7 +592,7 @@ function DichVuFormNoiDung({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="min-h-[28px] px-2 text-xs opacity-75 md:min-h-[28px]"
+                  className="min-h-[28px] px-2 text-[length:var(--text-caption)] opacity-75 md:min-h-[28px]"
                   onClick={() => {
                     setNgayHetHan('');
                     setLoi((prev) => ({ ...prev, ngayHetHan: undefined }));
@@ -747,7 +747,7 @@ function DichVuFormNoiDung({
 
         {hienTai.lichSuGiaHan.length > 0 ? (
           <FormSection tieuDe={`Lịch sử gia hạn (${dinhDangSo(hienTai.lichSuGiaHan.length)})`}>
-            <div className="divide-y divide-[var(--border)] text-xs">
+            <div className="divide-y divide-[var(--border)] text-[length:var(--text-caption)]">
               {hienTai.lichSuGiaHan.map((ls) => (
                 <div
                   key={ls.id}
@@ -780,7 +780,7 @@ function DichVuFormNoiDung({
             variant="outline"
             disabled={dangLuu}
             onClick={onDong}
-            className="min-w-[80px] font-semibold"
+            className="min-w-[80px] font-medium"
           >
             Hủy
           </Button>
@@ -788,8 +788,7 @@ function DichVuFormNoiDung({
             type="submit"
             variant="primary"
             dangTai={dangLuu}
-            className="min-w-[116px] font-semibold"
-          >
+            className="min-w-[116px]">
             {dangCapLanDau ? 'Cấp dịch vụ' : 'Lưu thay đổi'}
           </Button>
         </FormActions>
@@ -801,8 +800,8 @@ function DichVuFormNoiDung({
         onOpenChange={(next) => {
           if (!next && !dangLuu) setPayloadChoGoCapPhat(null);
         }}
-        tieuDe={`Gỡ cấp phát ${dinhNghia.tenDichVu}?`}
-        moTa={`Dịch vụ ${dinhNghia.tenDichVu}${hienTai.thongTinQuanLy ? ` (${hienTai.thongTinQuanLy})` : ''} của ${nhanVien.hoTen} (${nhanVien.maNhanVien}) sẽ chuyển về Chưa được cấp và xóa trắng thông tin tài khoản, thời hạn, hợp đồng liên quan.`}
+        tieuDe={`Gỡ ${dinhNghia.tenDichVu}?`}
+        moTa={`Chuyển dịch vụ của ${nhanVien.hoTen} về chưa cấp và xóa thông tin liên quan.`}
         nhanXacNhan="Gỡ cấp phát"
         bienThe="destructive"
         dangXuLy={dangLuu}
@@ -1258,7 +1257,7 @@ function NhanVienFormNoiDung({
             variant="outline"
             disabled={dangLuu}
             onClick={onDong}
-            className="min-w-[80px] font-semibold"
+            className="min-w-[80px] font-medium"
           >
             Hủy
           </Button>
@@ -1266,8 +1265,7 @@ function NhanVienFormNoiDung({
             type="submit"
             variant="primary"
             dangTai={dangLuu}
-            className="min-w-[128px] font-semibold"
-          >
+            className="min-w-[128px]">
             {isEdit ? 'Lưu thay đổi' : 'Thêm nhân viên'}
           </Button>
         </FormActions>

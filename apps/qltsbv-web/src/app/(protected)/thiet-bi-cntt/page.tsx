@@ -89,7 +89,7 @@ import { cn } from '@/lib/utils';
 const THIET_BI_CNTT_QUERY_KEY = ['thiet-bi-cntt'] as const;
 
 const TAN_SUAT_FILTER_OPTIONS = [
-  { value: '', label: 'Tất cả tần suất' },
+  { value: '', label: 'Tất cả', triggerLabel: 'Tần suất' },
   ...Object.values(TAN_SUAT_SU_DUNG).map((val) => ({
     value: val,
     label: NHAN_TAN_SUAT_SU_DUNG_HIEN_THI[val],
@@ -249,9 +249,7 @@ function TrangThietBiCnttNoiDung() {
       setMoFormDialog(false);
       setItemDangSua(null);
       void queryClient.invalidateQueries({ queryKey: THIET_BI_CNTT_QUERY_KEY });
-      toast.success(
-        itemDangSua ? 'Đã cập nhật thiết bị CNTT.' : 'Đã thêm thiết bị CNTT mới.',
-      );
+      toast.success(itemDangSua ? 'Đã cập nhật thiết bị CNTT.' : 'Đã thêm thiết bị CNTT.');
     },
     onError: (err) => {
       const msg =
@@ -309,7 +307,7 @@ function TrangThietBiCnttNoiDung() {
 
   const nhomOptions = useMemo(
     () => [
-      { value: '', label: 'Tất cả nhóm' },
+      { value: '', label: 'Tất cả', triggerLabel: 'Nhóm' },
       ...Object.values(NHOM_THIET_BI_CNTT).map((val) => ({
         value: val,
         label: NHAN_NHOM_THIET_BI_CNTT[val],
@@ -379,7 +377,7 @@ function TrangThietBiCnttNoiDung() {
         ? 'Hoạt động tốt'
         : tinhTrang === 'hong'
           ? 'Có hư hỏng'
-          : 'Lệch số lượng / Chưa kiểm kê';
+          : 'Cần kiểm kê';
     chipBoLoc.push({
       id: 'tinh-trang',
       nhan: 'Tình trạng',
@@ -439,7 +437,7 @@ function TrangThietBiCnttNoiDung() {
 
                   return (
                     <DataTableRow key={item.id}>
-                      <DataTableTd className="text-center text-xs font-medium text-[var(--text-primary)] tabular-nums">
+                      <DataTableTd className="text-center text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] tabular-nums">
                         {dinhDangSo(item.thuTu)}
                       </DataTableTd>
                       <DataTableTd className="max-w-[300px]">
@@ -450,7 +448,7 @@ function TrangThietBiCnttNoiDung() {
                           {item.tenThietBi}
                         </div>
                       </DataTableTd>
-                      <DataTableTd className="max-w-[220px] text-xs leading-relaxed text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                      <DataTableTd className="max-w-[220px] text-[length:var(--text-caption)] leading-relaxed text-[var(--text-primary)] [overflow-wrap:anywhere]">
                         {specs.length > 0 ? (
                           <span className="line-clamp-3" title={specs.join(' · ')}>
                             {specs.join(' · ')}
@@ -464,11 +462,11 @@ function TrangThietBiCnttNoiDung() {
                       </DataTableTd>
                       <DataTableTd className="px-2.5 text-center tabular-nums whitespace-nowrap">
                         {item.soLuongThucTe === null ? (
-                          <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--warning)] whitespace-nowrap">
+                          <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--warning)] whitespace-nowrap">
                             Chưa kiểm kê
                           </span>
                         ) : lech ? (
-                          <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--warning)] tabular-nums whitespace-nowrap">
+                          <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--warning)] tabular-nums whitespace-nowrap">
                             {dinhDangSo(item.soLuongThucTe)}
                           </span>
                         ) : (
@@ -479,7 +477,7 @@ function TrangThietBiCnttNoiDung() {
                       </DataTableTd>
                       <DataTableTd className="px-2.5 text-center tabular-nums whitespace-nowrap">
                         {hong ? (
-                          <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--error)] tabular-nums whitespace-nowrap">
+                          <span className="inline-flex shrink-0 items-center rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--error)] tabular-nums whitespace-nowrap">
                             {dinhDangSo(item.soLuongHong)}
                           </span>
                         ) : (
@@ -489,14 +487,14 @@ function TrangThietBiCnttNoiDung() {
                       <DataTableTd className="px-3 whitespace-nowrap">
                         <span
                           className={cn(
-                            'inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+                            'inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium whitespace-nowrap',
                             ts.className,
                           )}
                         >
                           {ts.label}
                         </span>
                       </DataTableTd>
-                      <DataTableTd className="min-w-[152px] max-w-[196px] px-3 text-xs leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                      <DataTableTd className="min-w-[152px] max-w-[196px] px-3 text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
                         {item.nguoiPhuTrach ? (
                           <span className="line-clamp-2" title={item.nguoiPhuTrach}>
                             {item.nguoiPhuTrach}
@@ -505,7 +503,7 @@ function TrangThietBiCnttNoiDung() {
                           <span className="text-[var(--text-primary)]">—</span>
                         )}
                       </DataTableTd>
-                      <DataTableTd className="max-w-[220px] text-xs leading-relaxed text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                      <DataTableTd className="max-w-[220px] text-[length:var(--text-caption)] leading-relaxed text-[var(--text-primary)] [overflow-wrap:anywhere]">
                         {item.ghiChu ? (
                           <p className="line-clamp-3 whitespace-pre-line" title={item.ghiChu}>
                             {item.ghiChu}
@@ -573,7 +571,7 @@ function TrangThietBiCnttNoiDung() {
                     {tenModel ? (
                       <p
                         title={tenModel}
-                        className="mt-0.5 truncate text-xs text-[var(--text-primary)] opacity-75"
+                        className="mt-0.5 truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75"
                       >
                         {tenModel}
                       </p>
@@ -582,12 +580,12 @@ function TrangThietBiCnttNoiDung() {
                   {(hong || lech) ? (
                     <div className="flex shrink-0 flex-wrap justify-end gap-1">
                       {hong ? (
-                        <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--error)] tabular-nums">
+                        <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--error)] tabular-nums">
                           Hỏng {dinhDangSo(item.soLuongHong)}
                         </span>
                       ) : null}
                       {lech ? (
-                        <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--warning)]">
+                        <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--warning)]">
                           {item.soLuongThucTe === null ? 'Chưa kiểm kê' : 'Lệch số lượng'}
                         </span>
                       ) : null}
@@ -596,7 +594,7 @@ function TrangThietBiCnttNoiDung() {
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs tabular-nums text-[var(--text-primary)]">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)]">
                     <span className="whitespace-nowrap font-medium">
                       Thực tế:{' '}
                       <strong className={cn('font-semibold', lech && 'text-[var(--warning)]')}>
@@ -738,7 +736,7 @@ function TrangThietBiCnttNoiDung() {
                       }}
                     >
                       <Upload className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                      Nhập từ Excel / CSV
+                      Nhập dữ liệu
                     </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => setMoDialogXuat(true)}>
                       <Download className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
@@ -757,7 +755,7 @@ function TrangThietBiCnttNoiDung() {
                       className="text-[var(--text-primary)]"
                     >
                       <Lock className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                      Nhập từ Excel / CSV (chưa có quyền)
+                      Nhập dữ liệu (chưa có quyền)
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onSelect={() =>
@@ -803,7 +801,7 @@ function TrangThietBiCnttNoiDung() {
       />
 
       {/* Mobile (< md): 1 dòng tóm tắt gọn thay cho 4 thẻ KPI lớn chiếm màn hình */}
-      <div className="khong-in flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-[var(--text-primary)] md:hidden">
+      <div className="khong-in flex flex-wrap items-center gap-x-3 gap-y-1 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] md:hidden">
         <span>
           <strong className="font-semibold">
             {thongKe ? dinhDangSo(thongKe.tongDanhMuc) : '—'}
@@ -825,7 +823,7 @@ function TrangThietBiCnttNoiDung() {
             <span aria-hidden="true" className="opacity-35">
               ·
             </span>
-            <span className="font-semibold text-[var(--error)]">
+            <span className="font-medium text-[var(--error)]">
               {dinhDangSo(thongKe!.soMucHong)} mục hư hỏng
             </span>
           </>
@@ -835,7 +833,7 @@ function TrangThietBiCnttNoiDung() {
             <span aria-hidden="true" className="opacity-35">
               ·
             </span>
-            <span className="font-semibold text-[var(--warning)]">
+            <span className="font-medium text-[var(--warning)]">
               {dinhDangSo(thongKe!.soMucChenhLech)} mục lệch số lượng
             </span>
           </>
@@ -854,7 +852,7 @@ function TrangThietBiCnttNoiDung() {
           aria-label="Hiển thị tất cả mục thiết bị"
           className="apple-store-card flex min-h-[88px] min-w-0 flex-col justify-between overflow-hidden px-4 py-3.5 text-left cursor-pointer"
         >
-          <span className="flex min-w-0 items-center justify-between gap-2 text-xs font-medium text-[var(--text-primary)]">
+          <span className="flex min-w-0 items-center justify-between gap-2 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
             <span className="min-w-0 truncate">Tổng mục thiết bị</span>
             {tinhTrang === '' ? (
               <span
@@ -878,7 +876,7 @@ function TrangThietBiCnttNoiDung() {
           aria-label="Lọc mục đủ số lượng và hoạt động tốt"
           className="apple-store-card flex min-h-[88px] min-w-0 flex-col justify-between overflow-hidden px-4 py-3.5 text-left cursor-pointer"
         >
-          <span className="flex min-w-0 items-center justify-between gap-2 text-xs font-medium text-[var(--text-primary)]">
+          <span className="flex min-w-0 items-center justify-between gap-2 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
             <span className="min-w-0 truncate" title="Đủ số lượng · Hoạt động tốt (Thực tế / Bàn giao)">
               Đủ SL · Thực tế / Bàn giao
             </span>
@@ -909,7 +907,7 @@ function TrangThietBiCnttNoiDung() {
           aria-label="Lọc mục có thiết bị hư hỏng"
           className="apple-store-card flex min-h-[88px] min-w-0 flex-col justify-between overflow-hidden px-4 py-3.5 text-left cursor-pointer"
         >
-          <span className="flex min-w-0 items-center justify-between gap-2 text-xs font-medium text-[var(--text-primary)]">
+          <span className="flex min-w-0 items-center justify-between gap-2 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
             <span className="min-w-0 truncate">Mục có hư hỏng</span>
             {tinhTrang === 'hong' ? (
               <span
@@ -930,7 +928,7 @@ function TrangThietBiCnttNoiDung() {
               {thongKe ? dinhDangSo(thongKe.soMucHong) : '—'}
             </p>
             {thongKe && thongKe.tongSoLuongHong !== thongKe.soMucHong ? (
-              <span className="min-w-0 truncate text-xs text-[var(--text-primary)] tabular-nums">
+              <span className="min-w-0 truncate text-[length:var(--text-caption)] text-[var(--text-primary)] tabular-nums">
                 ({dinhDangSo(thongKe.tongSoLuongHong)} thiết bị)
               </span>
             ) : null}
@@ -947,8 +945,8 @@ function TrangThietBiCnttNoiDung() {
           aria-label="Lọc mục lệch số lượng hoặc chưa kiểm kê"
           className="apple-store-card flex min-h-[88px] min-w-0 flex-col justify-between overflow-hidden px-4 py-3.5 text-left cursor-pointer"
         >
-          <span className="flex min-w-0 items-center justify-between gap-2 text-xs font-medium text-[var(--text-primary)]">
-            <span className="min-w-0 truncate">Lệch số lượng / Chưa kiểm kê</span>
+          <span className="flex min-w-0 items-center justify-between gap-2 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
+            <span className="min-w-0 truncate">Cần kiểm kê</span>
             {tinhTrang === 'chenh_lech' ? (
               <span
                 aria-hidden="true"
@@ -1035,10 +1033,10 @@ function TrangThietBiCnttNoiDung() {
                       setTrang(1);
                     }}
                     options={[
-                      { value: '', label: 'Tất cả tình trạng' },
+                      { value: '', label: 'Tất cả', triggerLabel: 'Tình trạng' },
                       { value: 'binh_thuong', label: 'Hoạt động tốt' },
                       { value: 'hong', label: 'Có hư hỏng' },
-                      { value: 'chenh_lech', label: 'Lệch số lượng / Chưa kiểm kê' },
+                      { value: 'chenh_lech', label: 'Cần kiểm kê' },
                     ]}
                     ariaLabel="Lọc theo tình trạng"
                     className="w-full"
@@ -1106,11 +1104,11 @@ function TrangThietBiCnttNoiDung() {
         </>
       ) : isError ? (
         <ErrorState
-          tieuDe="Không thể tải danh mục thiết bị CNTT"
+          tieuDe="Chưa tải được danh mục thiết bị CNTT"
           thongDiep={
             error instanceof ApiClientError
               ? error.message
-              : 'Đã xảy ra lỗi khi kết nối máy chủ. Vui lòng thử lại.'
+              : 'Hệ thống tạm thời chưa phản hồi.\nNhấn "Thử lại" để tải lại dữ liệu.'
           }
           onThuLai={() => {
             void refetch();
@@ -1119,11 +1117,11 @@ function TrangThietBiCnttNoiDung() {
       ) : danhSach.length === 0 ? (
         <EmptyState
           bieuTuong={ItHardware}
-          tieuDe={dangCoBoLoc ? 'Không tìm thấy thiết bị phù hợp' : 'Chưa có thiết bị nào'}
+          tieuDe={dangCoBoLoc ? 'Không tìm thấy thiết bị phù hợp' : 'Chưa có thiết bị'}
           moTa={
             dangCoBoLoc
-              ? 'Thử thay đổi từ khóa tìm kiếm hoặc nhấn "Xóa bộ lọc" để xem toàn bộ danh sách.'
-              : 'Bắt đầu bằng cách thêm mới thiết bị hoặc nhập từ Phiếu báo cáo tình trạng tài sản (.xlsx / .csv).'
+              ? 'Thử đổi từ khóa hoặc nhấn "Đặt lại" để xem toàn bộ danh sách.'
+              : 'Thêm thiết bị hoặc nhập từ tệp Excel / CSV.'
           }
           hanhDong={
             dangCoBoLoc ? (
@@ -1144,15 +1142,15 @@ function TrangThietBiCnttNoiDung() {
           {hienThiMauIn ? (
           <section className="chi-hien-khi-in" aria-label="Bản in Phiếu báo cáo tình trạng tài sản">
             <div className="mb-3">
-              <p className="text-xs font-bold uppercase">Bệnh viện Đại học Nam Cần Thơ</p>
-              <p className="text-xs italic">
+              <p className="text-[length:var(--text-caption)] font-medium uppercase">Bệnh viện Đại học Nam Cần Thơ</p>
+              <p className="text-[length:var(--text-caption)] italic">
                 168, đường song hành QL 1A, KDC Hồng Loan, Phường Cái Răng, TP. Cần Thơ
               </p>
-              <h2 className="mt-2 text-center text-base font-bold uppercase">
+              <h2 className="mt-2 text-center text-base font-semibold uppercase">
                 Phiếu báo cáo tình trạng tài sản tháng {thangStr}/{namBaoCao}
               </h2>
-              <p className="text-center text-xs italic">Số phiếu: ...............................</p>
-              <p className="mt-2 text-xs font-bold uppercase">
+              <p className="text-center text-[length:var(--text-caption)] italic">Số phiếu: ...............................</p>
+              <p className="mt-2 text-[length:var(--text-caption)] font-medium uppercase">
                 Đơn vị báo cáo: Phòng Công nghệ thông tin
               </p>
             </div>
@@ -1211,10 +1209,10 @@ function TrangThietBiCnttNoiDung() {
             </div>
 
             <div className="khoi-tranh-cat-in mt-6 border-0 p-0">
-              <div className="flex justify-end pr-6 text-xs italic">
+              <div className="flex justify-end pr-6 text-[length:var(--text-caption)] italic">
                 Cần Thơ, ngày ...... tháng ...... năm {namBaoCao}
               </div>
-              <div className="mt-2 grid grid-cols-2 text-center text-xs font-bold">
+              <div className="mt-2 grid grid-cols-2 text-center text-[length:var(--text-caption)] font-medium">
                 <div>
                   <p>Trưởng / Phó đơn vị</p>
                   <p className="mt-14 font-normal italic">(Ký, ghi rõ họ tên)</p>
@@ -1281,44 +1279,47 @@ function TrangThietBiCnttNoiDung() {
               </FormField>
             </FormSection>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <Button
                 type="button"
                 variant="primary"
-                className="w-full justify-center font-semibold"
+                size="lg"
+                className="w-full justify-center"
                 dangTai={dangXuat === 'xlsx'}
                 disabled={dangXuat !== null}
                 onClick={() => {
                   void xuLyXuatPhieu('xlsx');
                 }}
               >
-                <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-                Xuất Excel (.xlsx)
+                <FileSpreadsheet className="h-[var(--icon-lg)] w-[var(--icon-lg)]" aria-hidden="true" />
+                Xuất Excel
               </Button>
 
               <Button
                 type="button"
                 variant="outline"
-                className="w-full justify-center font-semibold"
+                size="lg"
+                className="w-full justify-center font-medium"
                 dangTai={dangXuat === 'csv'}
                 disabled={dangXuat !== null}
                 onClick={() => {
                   void xuLyXuatPhieu('csv');
                 }}
               >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                Xuất CSV (.csv)
+                <Download className="h-[var(--icon-lg)] w-[var(--icon-lg)]" aria-hidden="true" />
+                Xuất CSV
               </Button>
 
               <Button
                 type="button"
                 variant="outline"
-                className="w-full justify-center font-semibold"
+                size="lg"
+                className="w-full justify-center font-medium"
                 disabled={dangXuat !== null}
                 onClick={xuLyInPhieu}
               >
-                <Printer className="h-4 w-4" aria-hidden="true" />
-                In phiếu báo cáo A4 ngang ({thangStr}/{namBaoCao})
+                <Printer className="h-[var(--icon-lg)] w-[var(--icon-lg)]" aria-hidden="true" />
+                In phiếu ({thangStr}/{namBaoCao})
               </Button>
             </div>
           </div>
@@ -1368,7 +1369,7 @@ function TrangThietBiCnttNoiDung() {
                     <p className="text-sm font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                       {tepNhap.name}
                     </p>
-                    <p className="text-xs text-[var(--text-primary)] tabular-nums">
+                    <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] tabular-nums">
                       {new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(
                         tepNhap.size / 1024,
                       )}{' '}
@@ -1385,36 +1386,36 @@ function TrangThietBiCnttNoiDung() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="rounded-full font-semibold"
+                    className="rounded-full font-medium"
                     onClick={() => fileInputRef.current?.click()}
                   >
-                    {tepNhap ? 'Đổi tệp khác' : 'Chọn tệp từ máy'}
+                    {tepNhap ? 'Đổi tệp' : 'Chọn tệp'}
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     dangTai={dangTaiMauNhap}
-                    className="rounded-full font-semibold"
+                    className="rounded-full font-medium"
                     onClick={() => {
                       void xuLyTaiMauNhapCntt();
                     }}
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    Tải tệp mẫu (.xlsx)
+                    Tải tệp mẫu
                   </Button>
                 </div>
               </div>
 
               <div className="space-y-0.5">
-                <label className="flex min-h-11 items-center gap-2.5 text-xs text-[var(--text-primary)] cursor-pointer select-none">
+                <label className="flex min-h-11 items-center gap-2.5 text-[length:var(--text-caption)] text-[var(--text-primary)] cursor-pointer select-none">
                   <Checkbox
                     checked={ghiDeTrungTen}
                     onCheckedChange={(checked) => setGhiDeTrungTen(checked === true)}
                   />
                   <span>Ghi đè thông tin nếu trùng tên thiết bị hiện có</span>
                 </label>
-                <p className="pl-6 text-xs text-[var(--text-primary)] opacity-70">
+                <p className="pl-6 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-70">
                   Nếu không chọn, các thiết bị trùng tên sẽ được bỏ qua.
                 </p>
               </div>
@@ -1423,13 +1424,13 @@ function TrangThietBiCnttNoiDung() {
             {ketQuaNhap ? (
               <div
                 className={cn(
-                  'rounded-[var(--radius-12)] p-4 text-xs space-y-2.5',
+                  'rounded-[var(--radius-12)] p-4 text-[length:var(--text-caption)] space-y-2.5',
                   ketQuaNhap.loi.length > 0 ? 'bg-[var(--warning-soft)]' : 'bg-[var(--success-soft)]',
                 )}
               >
                 <div
                   className={cn(
-                    'flex items-center gap-2 font-semibold',
+                    'flex items-center gap-2 font-medium',
                     ketQuaNhap.loi.length > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]',
                   )}
                 >
@@ -1439,19 +1440,19 @@ function TrangThietBiCnttNoiDung() {
                 <div className="grid grid-cols-2 gap-2 text-center tabular-nums sm:grid-cols-4">
                   <div className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] py-2">
                     <p className="text-[var(--text-primary)]">Tạo mới</p>
-                    <p className="font-semibold text-[var(--text-primary)]">
+                    <p className="font-medium text-[var(--text-primary)]">
                       {dinhDangSo(ketQuaNhap.daTaoMoi)}
                     </p>
                   </div>
                   <div className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] py-2">
                     <p className="text-[var(--text-primary)]">Cập nhật</p>
-                    <p className="font-semibold text-[var(--text-primary)]">
+                    <p className="font-medium text-[var(--text-primary)]">
                       {dinhDangSo(ketQuaNhap.daCapNhat)}
                     </p>
                   </div>
                   <div className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] py-2">
                     <p className="text-[var(--text-primary)]">Bỏ qua</p>
-                    <p className="font-semibold text-[var(--text-primary)]">
+                    <p className="font-medium text-[var(--text-primary)]">
                       {dinhDangSo(ketQuaNhap.boQua)}
                     </p>
                   </div>
@@ -1459,7 +1460,7 @@ function TrangThietBiCnttNoiDung() {
                     <p className="text-[var(--text-primary)]">Lỗi</p>
                     <p
                       className={cn(
-                        'font-semibold',
+                        'font-medium',
                         ketQuaNhap.loi.length > 0 ? 'text-[var(--error)]' : 'text-[var(--text-primary)]',
                       )}
                     >
@@ -1489,7 +1490,7 @@ function TrangThietBiCnttNoiDung() {
                 variant="outline"
                 disabled={nhapFileMutation.isPending}
                 onClick={() => setMoDialogNhap(false)}
-                className="min-w-[80px] font-semibold"
+                className="min-w-[80px] font-medium"
               >
                 Đóng
               </Button>
@@ -1505,7 +1506,7 @@ function TrangThietBiCnttNoiDung() {
                   }
                   void nhapFileMutation.mutateAsync({ file: tepNhap, ghiDe: false });
                 }}
-                className="min-w-[116px] font-semibold"
+                className="min-w-[116px]"
               >
                 Nhập dữ liệu
               </Button>
@@ -1517,9 +1518,9 @@ function TrangThietBiCnttNoiDung() {
       <ConfirmDestructiveDialog
         open={moXacNhanGhiDeNhap}
         onOpenChange={setMoXacNhanGhiDeNhap}
-        tieuDe={`Ghi đè & nhập từ tệp "${tepNhap?.name ?? ''}"?`}
-        moTa="Chế độ ghi đè đang bật: các thiết bị trùng tên hiện có sẽ bị cập nhật theo dữ liệu trong tệp. Dữ liệu cũ sau khi ghi đè không thể hoàn tác."
-        nhanXacNhan="Ghi đè & nhập dữ liệu"
+        tieuDe={`Ghi đè từ "${tepNhap?.name ?? ''}"?`}
+        moTa="Thiết bị trùng tên sẽ bị ghi đè. Không thể hoàn tác."
+        nhanXacNhan="Ghi đè & nhập"
         bienThe="destructive"
         dangXuLy={nhapFileMutation.isPending}
         onConfirm={() => {
@@ -1535,8 +1536,8 @@ function TrangThietBiCnttNoiDung() {
         onOpenChange={(nextOpen) => {
           if (!nextOpen) setItemCanXoa(null);
         }}
-        tieuDe={`Xóa thiết bị "${itemCanXoa?.tenThietBi.split('\n')[0] ?? ''}"?`}
-        moTa="Thiết bị sẽ được gỡ khỏi danh mục hiện hành và không còn xuất hiện trong các phiếu báo cáo tiếp theo (dữ liệu vẫn được lưu vết trong nhật ký hệ thống)."
+        tieuDe={`Xóa "${itemCanXoa?.tenThietBi.split('\n')[0] ?? ''}"?`}
+        moTa="Thiết bị sẽ bị gỡ khỏi danh mục hiện hành."
         nhanXacNhan="Xóa thiết bị"
         bienThe="destructive"
         dangXuLy={xoaMutation.isPending}

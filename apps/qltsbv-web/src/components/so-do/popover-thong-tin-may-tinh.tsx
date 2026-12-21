@@ -1,15 +1,69 @@
 'use client';
 
-import type { MayTinhListItem } from '@qltsbv/types';
+import {
+  NHAN_TRANG_THAI_TAI_SAN,
+  type MayTinhListItem,
+  type TrangThaiTaiSan,
+} from '@qltsbv/types';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Edit, Trash2 } from '@/components/icons/qltsbv-icons';
-import { Button } from '@/components/ui/button';
+import {
+  CheckCircle2,
+  CircleMinus,
+  Clock,
+  Edit,
+  InfoCircle,
+  Trash2,
+  Wrench,
+  XCircle,
+} from '@/components/icons/qltsbv-icons';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
-import { StatusBadge } from '@/components/ui/status-badge';
 import { FloatingPopup } from '@/components/ui/surface';
-import { boGhiChuNgoac, dinhDangSo } from '@/lib/format';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { boGhiChuNgoac, dinhDangRamVaOCung } from '@/lib/format';
 import { cn } from '@/lib/utils';
+
+const TRANG_THAI_ICON_SPEC: Record<
+  TrangThaiTaiSan,
+  { Icon: typeof CheckCircle2; colorClass: string }
+> = {
+  DANG_SU_DUNG: { Icon: CheckCircle2, colorClass: 'text-[var(--success)]' },
+  DU_PHONG: { Icon: InfoCircle, colorClass: 'text-[var(--info)]' },
+  DANG_SUA_CHUA: { Icon: Wrench, colorClass: 'text-[var(--warning)]' },
+  DANG_BAO_TRI: { Icon: Wrench, colorClass: 'text-[var(--primary)]' },
+  HU_HONG: { Icon: XCircle, colorClass: 'text-[var(--error)]' },
+  CHO_THANH_LY: { Icon: Clock, colorClass: 'text-[var(--text-primary)] opacity-70' },
+  DA_THANH_LY: { Icon: CircleMinus, colorClass: 'text-[var(--text-primary)] opacity-60' },
+  DA_THU_HOI: { Icon: CircleMinus, colorClass: 'text-[var(--text-primary)] opacity-60' },
+};
+
+function BieuTuongTrangThaiMayPopover({ trangThai }: { trangThai: TrangThaiTaiSan }) {
+  const spec = TRANG_THAI_ICON_SPEC[trangThai] ?? TRANG_THAI_ICON_SPEC.DU_PHONG;
+  const nhan = NHAN_TRANG_THAI_TAI_SAN[trangThai] ?? trangThai;
+  const Icon = spec.Icon;
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span
+          role="img"
+          tabIndex={0}
+          aria-label={`Trạng thái: ${nhan}`}
+          data-popover-status-icon={trangThai}
+          className={cn(
+            'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]',
+            spec.colorClass,
+          )}
+        >
+          <Icon className="h-[14px] w-[14px]" aria-hidden="true" />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="top" align="start">
+        {nhan}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 export interface NeoPopoverRect {
   left: number;
@@ -59,7 +113,7 @@ export function PopoverThongTinMayTinh({
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
   const cardWidth = Math.min(352, vw - 24);
-  const estimatedHeight = 236;
+  const estimatedHeight = 268;
 
   let targetLeft = 0;
   let targetTop = 0;
@@ -171,15 +225,11 @@ export function PopoverThongTinMayTinh({
     return null;
   }
 
-  const oCungHienThi =
-    mayTinh.tomTatOCung ??
-    (mayTinh.tongDungLuongLuuTruGb
-      ? `${dinhDangSo(mayTinh.tongDungLuongLuuTruGb)} GB`
-      : null);
-  const ramVaOCung =
-    [mayTinh.ramGb ? `${dinhDangSo(mayTinh.ramGb)} GB` : null, oCungHienThi]
-      .filter(Boolean)
-      .join(' · ') || '—';
+  const ramVaOCung = dinhDangRamVaOCung(
+    mayTinh.ramGb,
+    mayTinh.tomTatOCung,
+    mayTinh.tongDungLuongLuuTruGb,
+  );
 
   return createPortal(
     <div
@@ -199,89 +249,116 @@ export function PopoverThongTinMayTinh({
         data-state={dangMo ? 'open' : 'closing'}
         data-side={showAbove ? 'top' : 'bottom'}
         style={{ transformOrigin: `${originX}px ${showAbove ? 'bottom' : 'top'}` }}
-        className="mac-hover-popup-panel mac-scroll-clean max-h-[calc(100dvh-24px)] overflow-y-auto overscroll-contain p-4"
+        className="mac-hover-popup-panel mac-scroll-clean max-h-[calc(100dvh-24px)] overflow-y-auto overscroll-contain p-1"
       >
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <span className="block font-mono text-xs font-semibold text-[var(--text-primary)] opacity-75">
-              {mayTinh.maTaiSan}
-            </span>
-            <h3 className="mt-0.5 truncate text-[15px] font-semibold leading-snug text-[var(--text-primary)]">
+        <div className="flex items-center justify-between gap-2 pl-3.5 pr-1.5 pt-2 pb-2">
+          <div className="min-w-0 flex-1">
+            <h3
+              title={boGhiChuNgoac(mayTinh.tenMay)}
+              className="truncate text-[15px] font-semibold leading-snug tracking-[-0.014em] text-[var(--text-primary)]"
+            >
               {boGhiChuNgoac(mayTinh.tenMay)}
             </h3>
+            <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
+              <BieuTuongTrangThaiMayPopover trangThai={mayTinh.trangThai} />
+              <span className="truncate font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-65">
+                {mayTinh.maTaiSan}
+              </span>
+            </div>
           </div>
-          <StatusBadge trangThai={mayTinh.trangThai} />
+
+          <div className="flex shrink-0 items-center gap-0.5">
+            {coTheSua ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Chỉnh sửa"
+                    onClick={() => onSua(mayTinh)}
+                    className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-primary)] opacity-75 transition-[background-color,opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.04] active:bg-[var(--bg-subtle-hover)] active:scale-[0.94] motion-reduce:transform-none cursor-pointer focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] after:absolute after:-inset-1.5 after:content-[''] md:after:hidden"
+                  >
+                    <Edit className="h-[15px] w-[15px]" aria-hidden="true" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="top">Chỉnh sửa</TooltipContent>
+              </Tooltip>
+            ) : null}
+            {coTheXoa ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Xóa"
+                    onClick={() => onXoa(mayTinh)}
+                    className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--error)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] [@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.04] active:bg-[var(--error-soft-hover)] active:scale-[0.94] motion-reduce:transform-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)] after:absolute after:-inset-1.5 after:content-[''] md:after:hidden"
+                  >
+                    <Trash2 className="h-[15px] w-[15px]" aria-hidden="true" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="top">Xóa</TooltipContent>
+              </Tooltip>
+            ) : null}
+            <div onClick={() => onMoChiTiet?.()}>
+              <NavIconButton
+                huong="tien"
+                href={`/may-tinh/${mayTinh.id}`}
+                nhan="Mở hồ sơ máy tính"
+                variant="ghost"
+                size="sm"
+                tooltipSide="top"
+                className="h-8 w-8 md:h-8 md:w-8"
+              />
+            </div>
+          </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-[var(--radius-4)] bg-[var(--bg-inset)] px-3.5 py-3">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-t-[var(--radius-field)] rounded-b-[calc(var(--radius-popover)-4px)] bg-[var(--bg-inset)] px-3.5 py-3">
           <div className="min-w-0">
-            <span className="block text-xs text-[var(--text-primary)] opacity-70">Hệ điều hành</span>
-            <span className="mt-0.5 block truncate text-[13px] font-medium text-[var(--text-primary)]">
+            <dt className="text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">
+              Hệ điều hành
+            </dt>
+            <dd
+              title={mayTinh.heDieuHanh ?? undefined}
+              className="mt-1 truncate text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)]"
+            >
               {mayTinh.heDieuHanh ?? '—'}
-            </span>
+            </dd>
           </div>
           <div className="min-w-0">
-            <span className="block text-xs text-[var(--text-primary)] opacity-70">Địa chỉ IP</span>
-            <span
+            <dt className="text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">
+              Địa chỉ IP
+            </dt>
+            <dd
+              title={mayTinh.ipChinh ?? 'Tự động (DHCP)'}
               className={cn(
-                'mt-0.5 block truncate text-[13px] font-semibold text-[var(--text-primary)]',
+                'mt-1 truncate text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)]',
                 mayTinh.ipChinh && 'font-mono',
               )}
             >
               {mayTinh.ipChinh ?? 'Tự động (DHCP)'}
-            </span>
+            </dd>
           </div>
-          <div className="min-w-0">
-            <span className="block text-xs text-[var(--text-primary)] opacity-70">CPU</span>
-            <span className="mt-0.5 block truncate text-[13px] font-medium text-[var(--text-primary)]">
+          <div className="col-span-2 min-w-0">
+            <dt className="text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">CPU</dt>
+            <dd
+              title={mayTinh.cpu ?? undefined}
+              className="mt-1 truncate text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)]"
+            >
               {mayTinh.cpu ?? '—'}
-            </span>
+            </dd>
           </div>
-          <div className="min-w-0">
-            <span className="block text-xs text-[var(--text-primary)] opacity-70">RAM · Ổ cứng</span>
-            <span className="mt-0.5 block truncate text-[13px] font-medium tabular-nums text-[var(--text-primary)]">
+          <div className="col-span-2 min-w-0">
+            <dt className="text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">
+              RAM và ổ cứng
+            </dt>
+            <dd
+              title={ramVaOCung}
+              className="mt-1 truncate text-[length:var(--text-label)] font-medium leading-snug tabular-nums text-[var(--text-primary)]"
+            >
               {ramVaOCung}
-            </span>
+            </dd>
           </div>
-        </div>
-
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1">
-            {coTheSua ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => onSua(mayTinh)}
-                className="rounded-full"
-              >
-                <Edit className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Chỉnh sửa
-              </Button>
-            ) : null}
-            {coTheXoa ? (
-              <Button
-                type="button"
-                variant="destructive-ghost"
-                size="sm"
-                onClick={() => onXoa(mayTinh)}
-                className="rounded-full"
-              >
-                <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Xóa
-              </Button>
-            ) : null}
-          </div>
-
-          <div className="ml-auto" onClick={() => onMoChiTiet?.()}>
-            <NavIconButton
-              huong="tien"
-              href={`/may-tinh/${mayTinh.id}`}
-              nhan="Mở hồ sơ máy tính"
-              variant="subtle"
-              size="sm"
-              tooltipSide="left"
-            />
-          </div>
-        </div>
+        </dl>
       </FloatingPopup>
     </div>,
     document.body,

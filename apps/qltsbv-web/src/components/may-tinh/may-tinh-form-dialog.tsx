@@ -2,7 +2,6 @@
 
 import {
   LOAI_O_CUNG,
-  NHAN_LOAI_MAY_TINH,
   NHAN_MUC_DO_QUAN_TRONG,
   NHAN_TRANG_THAI_TAI_SAN,
   TRANG_THAI_TAI_SAN,
@@ -35,6 +34,7 @@ import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { ApiClientError, goiApi } from '@/lib/api-client';
 import { boGhiChuNgoac } from '@/lib/format';
+import { NHAN_LOAI_MAY_TINH_HIEN_THI } from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 
 interface OCungFormRow {
@@ -230,7 +230,7 @@ function MayTinhFormBody({
           method: 'POST',
           body: JSON.stringify(payload),
         });
-        toast.success(`Đã thêm mới máy tính ${maTaiSan.toUpperCase()}.`);
+        toast.success(`Đã thêm máy tính ${maTaiSan.toUpperCase()}.`);
       }
       setXungDotLoi(null);
       setMoXacNhanThayDoi(false);
@@ -365,7 +365,7 @@ function MayTinhFormBody({
                   onChange={setViTriId}
                   className="w-full"
                   options={[
-                    { value: '', label: 'Chưa chọn phòng / vị trí cụ thể' },
+                    { value: '', label: 'Chưa gán vị trí' },
                     ...viTriList
                       .filter((v) => v.phongLamViec.khoaPhong.id === khoaPhongId)
                       .map((v) => {
@@ -393,7 +393,7 @@ function MayTinhFormBody({
                 onChange={setLoaiMay}
                 searchable={false}
                 className="w-full"
-                options={Object.entries(NHAN_LOAI_MAY_TINH).map(([k, v]) => ({
+                options={Object.entries(NHAN_LOAI_MAY_TINH_HIEN_THI).map(([k, v]) => ({
                   value: k,
                   label: v,
                 }))}
@@ -522,7 +522,7 @@ function MayTinhFormBody({
           }
           className="space-y-2.5"
         >
-          <div className="hidden sm:flex items-center gap-2 px-0.5 text-xs font-medium text-[var(--text-primary)] opacity-70">
+          <div className="hidden sm:flex items-center gap-2 px-0.5 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-70">
             <span className="min-w-[140px] flex-1">Tên ổ cứng</span>
             <span className="w-28 shrink-0">Loại ổ</span>
             <span className="w-24 shrink-0">Dung lượng (GB)</span>
@@ -613,7 +613,7 @@ function MayTinhFormBody({
           }
           className="space-y-2.5"
         >
-          <div className="hidden sm:grid sm:grid-cols-4 gap-2 px-0.5 text-xs font-medium text-[var(--text-primary)] opacity-70">
+          <div className="hidden sm:grid sm:grid-cols-4 gap-2 px-0.5 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-70">
             <span>Tên card mạng</span>
             <span>Địa chỉ IPv4</span>
             <span>Địa chỉ MAC</span>
@@ -707,15 +707,14 @@ function MayTinhFormBody({
               variant="outline"
               disabled={dangLuu}
               onClick={onClose}
-              className="min-w-[80px] font-semibold"
+              className="min-w-[80px] font-medium"
             >
               Hủy
             </Button>
             <Button
               type="submit"
               dangTai={dangLuu}
-              className="min-w-[116px] font-semibold"
-            >
+              className="min-w-[116px]">
               {mayTinhSua ? 'Lưu thay đổi' : 'Thêm máy tính'}
             </Button>
           </FormActions>
@@ -725,25 +724,25 @@ function MayTinhFormBody({
       <ConfirmDestructiveDialog
         open={moXacNhanThayDoi}
         onOpenChange={setMoXacNhanThayDoi}
-        tieuDe={`Xác nhận cập nhật máy tính "${mayTinhSua?.maTaiSan ?? ''}"?`}
+        tieuDe={`Cập nhật máy "${mayTinhSua?.maTaiSan ?? ''}"?`}
         moTa={(() => {
           if (!mayTinhSua) return '';
           const muc: string[] = [];
           if (coChuyenTrangThaiNghiemTrong) {
             const tu = NHAN_TRANG_THAI_TAI_SAN[mayTinhSua.trangThai] ?? mayTinhSua.trangThai;
             const sang = NHAN_TRANG_THAI_TAI_SAN[trangThai as TrangThaiTaiSan] ?? trangThai;
-            muc.push(`Đổi trạng thái từ "${tu}" sang "${sang}".`);
+            muc.push(`Trạng thái: "${tu}" → "${sang}".`);
           }
           if (coChuyenKhoa) {
             const khoaMoiRaw =
               khoaPhongList.find((k) => k.id === khoaPhongId)?.tenKhoaPhong ?? 'khoa phòng mới';
             muc.push(
-              `Điều chuyển từ "${boGhiChuNgoac(mayTinhSua.tenKhoaPhong)}" sang "${boGhiChuNgoac(khoaMoiRaw)}".`,
+              `Khoa phòng: "${boGhiChuNgoac(mayTinhSua.tenKhoaPhong)}" → "${boGhiChuNgoac(khoaMoiRaw)}".`,
             );
           }
-          return muc.join(' ');
+          return muc.join('\n');
         })()}
-        nhanXacNhan={coChuyenTrangThaiNghiemTrong ? 'Xác nhận thay đổi' : 'Lưu thay đổi'}
+        nhanXacNhan={coChuyenTrangThaiNghiemTrong ? 'Xác nhận' : 'Lưu thay đổi'}
         bienThe={coChuyenTrangThaiNghiemTrong ? 'destructive' : 'primary'}
         dangXuLy={dangLuu}
         onConfirm={() => {

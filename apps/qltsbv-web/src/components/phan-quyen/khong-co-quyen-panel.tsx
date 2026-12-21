@@ -46,16 +46,16 @@ export function KhongCoQuyenPanel({
     try {
       await navigator.clipboard.writeText(noiDung);
       setDaSaoChep(true);
-      toast.success('Đã sao chép thông báo và đường dẫn gửi Quản trị viên.');
+      toast.success('Đã sao chép thông tin gửi Quản trị viên.');
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = setTimeout(() => {
         setDaSaoChep(false);
         copyTimerRef.current = null;
       }, 2400);
     } catch {
-      toast.error(
-        'Trình duyệt không hỗ trợ sao chép tự động. Vui lòng chụp màn hình thông báo này gửi Quản trị viên.',
-      );
+      toast.error('Không thể sao chép tự động.', {
+        description: 'Vui lòng chụp màn hình này gửi Quản trị viên.',
+      });
     }
   }
 
@@ -91,16 +91,16 @@ export function KhongCoQuyenPanel({
 
       <div className="relative z-10 space-y-4">
         <div className="space-y-2 pr-6">
-          <h2 className="text-base font-semibold leading-snug text-[var(--text-primary)]">
-            {laPhamVi ? 'Ngoài phạm vi dữ liệu được phân quyền' : 'Không có quyền truy cập'}
+          <h2 className="text-base font-semibold leading-snug text-[var(--text-primary)] text-balance">
+            {laPhamVi ? 'Ngoài phạm vi dữ liệu được phép' : 'Chưa có quyền truy cập'}
           </h2>
           <p className="text-sm leading-relaxed text-[var(--text-primary)] text-pretty select-text [overflow-wrap:anywhere]">
             {tomTat.cauDayDu}
           </p>
-          <p className="text-xs leading-relaxed text-[var(--text-primary)] opacity-80 text-pretty">
+          <p className="text-[length:var(--text-caption)] leading-relaxed text-[var(--text-primary)] opacity-75 text-pretty">
             {laPhamVi
-              ? 'Vui lòng liên hệ Phòng CNTT hoặc sao chép thông tin bên dưới gửi Quản trị viên nếu cần mở rộng phạm vi dữ liệu.'
-              : 'Vui lòng liên hệ Phòng CNTT hoặc sao chép thông tin bên dưới gửi Quản trị viên để được cấp quyền.'}
+              ? 'Sao chép thông tin bên dưới để gửi Quản trị viên khi cần mở rộng phạm vi truy cập.'
+              : 'Sao chép thông tin bên dưới để gửi Quản trị viên hỗ trợ cấp quyền.'}
           </p>
         </div>
 

@@ -530,7 +530,7 @@ function CauHinhNhacHanNoiDung({
         {/* Phần 1: Tài khoản Gmail (dạng nhóm thẻ tách có khoảng hở khi mở phần nâng cao / gửi thử) */}
         <section
           aria-labelledby={`${formId}-gmail-title`}
-          className="space-y-[3px] [--bg-control:var(--bg-control-dialog)] [--bg-control-focus:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
+          className="space-y-[3px] [--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
         >
           <div
             className={cn(
@@ -554,7 +554,7 @@ function CauHinhNhacHanNoiDung({
                     aria-expanded={hienGuiThu}
                     onClick={moGuiThu}
                     className={cn(
-                      'min-h-[32px] md:min-h-[30px] px-2.5 text-xs font-semibold',
+                      'min-h-[32px] md:min-h-[30px] px-2.5 text-[length:var(--text-caption)] font-medium',
                       hienGuiThu
                         ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
                         : 'text-[var(--primary)]',
@@ -734,7 +734,7 @@ function CauHinhNhacHanNoiDung({
                 </FormField>
               </div>
 
-              <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[13px] text-[var(--text-primary)]">
+              <label className="inline-flex cursor-pointer select-none items-center gap-2 text-[length:var(--text-label)] text-[var(--text-primary)]">
                 <Checkbox
                   checked={smtpSecure}
                   disabled={!coQuyenCauHinh}
@@ -754,7 +754,7 @@ function CauHinhNhacHanNoiDung({
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor={`${formId}-test-email`}
-                    className="mac-field-label block text-xs font-semibold text-[var(--text-primary)]"
+                    className="mac-field-label block text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]"
                   >
                     Email nhận thử
                   </label>
@@ -826,7 +826,7 @@ function CauHinhNhacHanNoiDung({
                     id={`${formId}-test-email-err`}
                     role="alert"
                     aria-live="polite"
-                    className="pt-1 text-xs font-medium leading-4 text-[var(--error)]"
+                    className="pt-1 text-[length:var(--text-caption)] font-medium leading-5 text-[var(--error)]"
                   >
                     {loi.emailNhanThu}
                   </p>
@@ -838,7 +838,7 @@ function CauHinhNhacHanNoiDung({
                   role="status"
                   aria-live="polite"
                   className={cn(
-                    'flex items-start gap-2.5 rounded-[var(--radius-field)] px-3.5 py-2.5 text-[13px] leading-snug',
+                    'flex items-start gap-2.5 rounded-[var(--radius-field)] px-3.5 py-2.5 text-[length:var(--text-label)] leading-snug',
                     ketQuaKiemTra.thanhCong
                       ? 'bg-[var(--success-soft)] text-[var(--success)]'
                       : 'bg-[var(--error-soft)] text-[var(--error)]',
@@ -929,7 +929,7 @@ function CauHinhNhacHanNoiDung({
         {/* Phần 3: Mốc cảnh báo (dạng nhóm thẻ tách có khoảng hở) */}
         <section
           aria-labelledby={`${formId}-moc-title`}
-          className="space-y-[3px] [--bg-control:var(--bg-control-dialog)] [--bg-control-focus:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
+          className="space-y-[3px] [--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
         >
           <div
             className={cn(
@@ -983,7 +983,7 @@ function CauHinhNhacHanNoiDung({
             </div>
 
             {loi.moc ? (
-              <p role="alert" className="mt-2 text-xs font-medium text-[var(--error)]">
+              <p role="alert" className="mt-2 text-[length:var(--text-caption)] font-medium text-[var(--error)]">
                 {loi.moc}
               </p>
             ) : null}
@@ -1003,7 +1003,7 @@ function CauHinhNhacHanNoiDung({
                 <div className="flex min-h-[36px] items-center justify-between gap-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
                     <TonePillBadge nhan={moc.nhan || 'Chưa đặt tên'} tone={moc.tone} />
-                    <span className="shrink-0 text-xs font-medium tabular-nums text-[var(--text-primary)] opacity-65">
+                    <span className="shrink-0 text-[length:var(--text-caption)] font-medium tabular-nums text-[var(--text-primary)] opacity-65">
                       {moc.soNgayToiDa === 0
                         ? '0 ngày'
                         : `≤ ${dinhDangSo(moc.soNgayToiDa)} ngày`}
@@ -1144,7 +1144,7 @@ function CauHinhNhacHanNoiDung({
                 variant="outline"
                 onClick={onDong}
                 disabled={dangBan}
-                className="min-w-[80px] font-semibold"
+                className="min-w-[80px] font-medium"
               >
                 Hủy
               </Button>
@@ -1153,13 +1153,12 @@ function CauHinhNhacHanNoiDung({
                 variant="primary"
                 disabled={dangKiemTraSmtp}
                 dangTai={dangBan}
-                className="min-w-[132px] font-semibold"
-              >
+                className="min-w-[132px]">
                 Lưu cấu hình
               </Button>
             </>
           ) : (
-            <Button type="button" variant="outline" onClick={onDong} className="min-w-[96px] font-semibold">
+            <Button type="button" variant="outline" onClick={onDong} className="min-w-[96px] font-medium">
               Đóng
             </Button>
           )}
@@ -1174,14 +1173,10 @@ function CauHinhNhacHanNoiDung({
         }}
         tieuDe={
           mocCanXoa
-            ? `Xóa mốc cảnh báo "${mocCanXoa.nhan.trim() || 'Chưa đặt tên'}"?`
+            ? `Xóa mốc "${mocCanXoa.nhan.trim() || 'Chưa đặt tên'}"?`
             : 'Xóa mốc cảnh báo?'
         }
-        moTa={
-          mocCanXoa
-            ? `Mốc "${mocCanXoa.nhan.trim() || 'Chưa đặt tên'}" (${mocCanXoa.soNgayToiDa === 0 ? '0 ngày' : `≤ ${dinhDangSo(mocCanXoa.soNgayToiDa)} ngày`}) sẽ bị gỡ khỏi danh sách nhắc hạn. Thay đổi có hiệu lực sau khi bấm Lưu cấu hình.`
-            : ''
-        }
+        moTa={mocCanXoa ? 'Mốc sẽ bị gỡ sau khi bạn bấm Lưu.' : ''}
         nhanXacNhan="Xóa mốc"
         bienThe="destructive"
         onConfirm={() => {
@@ -1194,8 +1189,8 @@ function CauHinhNhacHanNoiDung({
       <ConfirmDestructiveDialog
         open={xacNhanKhoiPhucMoc}
         onOpenChange={setXacNhanKhoiPhucMoc}
-        tieuDe="Khôi phục 5 mốc cảnh báo mặc định?"
-        moTa="Khôi phục đầy đủ 5 mốc chuẩn (30, 15, 7, 3 và 0 ngày) và thay thế danh sách mốc đang chỉnh sửa. Bấm Lưu cấu hình sau đó để áp dụng."
+        tieuDe="Khôi phục mốc mặc định?"
+        moTa="Đặt lại 5 mốc chuẩn (30, 15, 7, 3, 0 ngày). Bấm Lưu để áp dụng."
         nhanXacNhan="Khôi phục"
         bienThe="primary"
         onConfirm={() => {
@@ -1207,8 +1202,8 @@ function CauHinhNhacHanNoiDung({
       <ConfirmDestructiveDialog
         open={xacNhanTatTuDong}
         onOpenChange={setXacNhanTatTuDong}
-        tieuDe="Tắt lịch gửi Gmail tự động?"
-        moTa="Hệ thống sẽ ngừng tự động gửi email nhắc hạn hàng ngày sau khi bạn bấm Lưu cấu hình."
+        tieuDe="Tắt gửi Gmail tự động?"
+        moTa="Ngừng gửi email nhắc hạn hằng ngày sau khi bấm Lưu."
         nhanXacNhan="Tắt tự động"
         bienThe="destructive"
         onConfirm={() => {
@@ -1710,7 +1705,7 @@ function DichVuHeThongFormNoiDung({
               type="button"
               variant="ghost"
               size="sm"
-              className="min-h-[28px] md:min-h-[28px] px-2 text-xs text-[var(--primary)]"
+              className="min-h-[28px] md:min-h-[28px] px-2 text-[length:var(--text-caption)] text-[var(--primary)]"
               onClick={() => {
                 const goc = ngayHetHan && ngayHetHan > ngayHienTaiIso ? ngayHetHan : ngayHienTaiIso;
                 setNgayHetHan(congNamIso(goc, 1));
@@ -1819,7 +1814,7 @@ function DichVuHeThongFormNoiDung({
 
         {chinhSua && chinhSua.lichSuGiaHan.length > 0 ? (
           <FormSection tieuDe={`Lịch sử gia hạn (${dinhDangSo(chinhSua.lichSuGiaHan.length)})`}>
-            <div className="divide-y divide-[var(--border)] text-xs">
+            <div className="divide-y divide-[var(--border)] text-[length:var(--text-caption)]">
               {chinhSua.lichSuGiaHan.map((ls) => (
                 <div
                   key={ls.id}
@@ -1852,7 +1847,7 @@ function DichVuHeThongFormNoiDung({
             variant="outline"
             onClick={onDong}
             disabled={dangBan}
-            className="min-w-[80px] font-semibold"
+            className="min-w-[80px] font-medium"
           >
             Hủy
           </Button>
@@ -1860,8 +1855,7 @@ function DichVuHeThongFormNoiDung({
             type="submit"
             variant="primary"
             dangTai={dangBan}
-            className="min-w-[126px] font-semibold"
-          >
+            className="min-w-[126px]">
             {chinhSua ? 'Lưu thay đổi' : 'Thêm dịch vụ'}
           </Button>
         </FormActions>
@@ -2054,7 +2048,7 @@ export function NhacHanGmailPanel({
       (a, b) => a.soNgayToiDa - b.soNgayToiDa,
     );
     return [
-      { value: 'TAT_CA', label: 'Tất cả mức hạn' },
+      { value: 'TAT_CA', label: 'Tất cả', triggerLabel: 'Thời hạn' },
       { value: 'CAN_NHAC_GMAIL', label: 'Đến mốc nhắc Gmail' },
       ...sapXep.map((m) => ({
         value: m.id,
@@ -2069,7 +2063,7 @@ export function NhacHanGmailPanel({
 
   const tuyChonDichVu = useMemo(
     () => [
-      { value: 'TAT_CA', label: 'Tất cả dịch vụ' },
+      { value: 'TAT_CA', label: 'Tất cả', triggerLabel: 'Dịch vụ' },
       ...store.danhMucDichVu
         .filter((d) => d.dangSuDung)
         .map((d) => ({ value: d.id, label: d.tenDichVu })),
@@ -2183,13 +2177,13 @@ export function NhacHanGmailPanel({
         filter={
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
             {!smtpSanSang ? (
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--warning-soft)] px-2.5 py-1 text-xs font-medium text-[var(--warning)]">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--warning-soft)] px-2.5 py-1 text-[length:var(--text-caption)] font-medium text-[var(--warning)]">
                 <span>Chưa cấu hình Gmail</span>
                 {coQuyenCauHinh ? (
                   <button
                     type="button"
                     onClick={() => onMoCauHinhChange(true)}
-                    className="inline-flex cursor-pointer items-center gap-1 font-semibold underline decoration-current/50 underline-offset-2 hover:decoration-current focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                    className="inline-flex cursor-pointer items-center gap-1 font-medium underline decoration-current/50 underline-offset-2 hover:decoration-current focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
                   >
                     <Settings2 className="h-3 w-3" aria-hidden="true" />
                     <span>Cấu hình</span>
@@ -2243,7 +2237,7 @@ export function NhacHanGmailPanel({
             moTa={
               danhSachHan.length === 0
                 ? 'Các dịch vụ nhân viên có ngày hết hạn và dịch vụ hệ thống sẽ hiển thị tập trung tại đây.'
-                : 'Thử đổi bộ lọc hoặc xóa từ khóa tìm kiếm.'
+                : 'Thử đổi từ khóa hoặc nhấn "Đặt lại" để xem toàn bộ danh sách.'
             }
             hanhDong={
               coLoc ? (
@@ -2265,7 +2259,7 @@ export function NhacHanGmailPanel({
                   }}
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
-                  <span>Thêm theo dõi</span>
+                  <span>Thêm lịch hạn</span>
                 </Button>
               ) : undefined
             }
@@ -2274,7 +2268,7 @@ export function NhacHanGmailPanel({
         ) : (
           <>
             {/* Bảng Desktop */}
-            <div className="mac-scroll-clean hidden min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--bg-table)] md:block">
+            <div className="mac-scroll-clean hidden min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--bg-canvas)] md:block">
               <DataTable className="table-fixed min-w-[740px]">
                 <DataTableHead>
                   <tr>
@@ -2307,13 +2301,13 @@ export function NhacHanGmailPanel({
                       <DataTableRow
                         key={item.key}
                         className={
-                          index % 2 === 0 ? 'bg-[var(--bg-row)]' : 'bg-[var(--bg-row-alt)]'
+                          index % 2 === 0 ? 'bg-[var(--bg-canvas)]' : 'bg-[var(--bg-row-alt)]'
                         }
                       >
                         <DataTableTd className="pl-4 lg:pl-6">
                           <p
                             title={`${item.tenDichVu} · ${item.doiTuong}`}
-                            className="truncate font-semibold text-[var(--text-primary)]"
+                            className="truncate font-medium text-[var(--text-primary)]"
                           >
                             {item.tenDichVu} · {item.doiTuong}
                           </p>
@@ -2323,22 +2317,22 @@ export function NhacHanGmailPanel({
                                 ? `${item.donVi} · ${item.thongTinQuanLy}`
                                 : item.donVi
                             }
-                            className="mt-0.5 truncate text-xs text-[var(--text-primary)] opacity-60"
+                            className="mt-0.5 truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-60"
                           >
                             {dongPhuDichVu}
                           </p>
                         </DataTableTd>
 
                         <DataTableTd>
-                          <p className="text-xs text-[var(--text-primary)] opacity-75 tabular-nums">
+                          <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75 tabular-nums">
                             Hết hạn {dinhDangNgayIso(item.ngayHetHan)}
                           </p>
                           <p
                             className={cn(
-                              'mt-0.5 text-xs font-semibold tabular-nums',
+                              'mt-0.5 text-[length:var(--text-caption)] font-medium tabular-nums',
                               conLai.mucDo === 'danger' && 'text-[var(--error)]',
                               conLai.mucDo === 'warning' && 'text-[var(--warning)]',
-                              conLai.mucDo === 'info' && 'text-[var(--svc-upcoming-text)]',
+                              conLai.mucDo === 'info' && 'text-[var(--info)]',
                               conLai.mucDo === 'ok' && 'text-[var(--success)]',
                             )}
                           >
@@ -2351,13 +2345,13 @@ export function NhacHanGmailPanel({
                         </DataTableTd>
 
                         <DataTableTd className={!coQuyenQuanLy ? 'pr-4 lg:pr-6' : undefined}>
-                          <p className="truncate text-xs font-medium text-[var(--text-primary)]">
+                          <p className="truncate text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
                             {item.nguoiPhuTrach || '—'}
                           </p>
                           {emailTomTat ? (
                             <p
                               title={item.emailThongBao.join(', ')}
-                              className="mt-0.5 truncate font-mono text-xs text-[var(--text-primary)] opacity-60"
+                              className="mt-0.5 truncate font-mono text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-60"
                             >
                               {emailTomTat}
                             </p>
@@ -2418,15 +2412,15 @@ export function NhacHanGmailPanel({
                     key={item.key}
                     className={cn(
                       'space-y-2 px-3.5 py-3.5',
-                      index % 2 === 0 ? 'bg-[var(--bg-row)]' : 'bg-[var(--bg-row-alt)]',
+                      index % 2 === 0 ? 'bg-[var(--bg-canvas)]' : 'bg-[var(--bg-row-alt)]',
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-[14px] font-semibold text-[var(--text-primary)]">
+                        <p className="text-[14px] font-medium text-[var(--text-primary)]">
                           {item.tenDichVu} · {item.doiTuong}
                         </p>
-                        <p className="mt-0.5 truncate text-xs text-[var(--text-primary)] opacity-65">
+                        <p className="mt-0.5 truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
                           {item.donVi}
                           {emailTomTat ? ` · ${emailTomTat}` : ''}
                         </p>
@@ -2434,17 +2428,17 @@ export function NhacHanGmailPanel({
                       <MucCanhBaoHanBadge muc={item.mucCanhBao} />
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[length:var(--text-caption)]">
                       <div className="tabular-nums">
                         <span className="text-[var(--text-primary)] opacity-70">
                           Hết hạn {dinhDangNgayIso(item.ngayHetHan)}
                         </span>
                         <span
                           className={cn(
-                            'ml-1.5 font-semibold',
+                            'ml-1.5 font-medium',
                             conLai.mucDo === 'danger' && 'text-[var(--error)]',
                             conLai.mucDo === 'warning' && 'text-[var(--warning)]',
-                            conLai.mucDo === 'info' && 'text-[var(--svc-upcoming-text)]',
+                            conLai.mucDo === 'info' && 'text-[var(--info)]',
                             conLai.mucDo === 'ok' && 'text-[var(--success)]',
                           )}
                         >
@@ -2501,12 +2495,12 @@ export function NhacHanGmailPanel({
             type="button"
             aria-expanded={moLichSuGmail}
             onClick={() => setMoLichSuGmail((v) => !v)}
-            className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs font-semibold text-[var(--text-primary)] transition-colors sm:px-4 lg:px-6 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-row-hover)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+            className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-left text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] transition-colors sm:px-4 lg:px-6 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-row-hover)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
           >
             <span className="flex items-center gap-2">
               <ChevronRight
                 className={cn(
-                  'h-3.5 w-3.5 opacity-60 transition-transform duration-[var(--duration-normal)] ease-[var(--ease-apple)] motion-reduce:transition-none',
+                  'h-3.5 w-3.5 opacity-60 transition-transform duration-[var(--duration-normal)] ease-[var(--ease-out)] motion-reduce:transition-none',
                   moLichSuGmail && 'rotate-90',
                 )}
                 aria-hidden="true"
@@ -2518,7 +2512,7 @@ export function NhacHanGmailPanel({
           {moLichSuGmail ? (
             <div className="mac-scroll-clean max-h-[220px] divide-y divide-[var(--border)] overflow-y-auto border-t border-[var(--border)] px-3.5 sm:px-4 lg:px-6">
               {store.lichSuGuiGmail.length === 0 ? (
-                <p className="py-4 text-xs text-[var(--text-primary)] opacity-60">
+                <p className="py-4 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-60">
                   Chưa có email nhắc nào được gửi.
                 </p>
               ) : (
@@ -2528,7 +2522,7 @@ export function NhacHanGmailPanel({
                   return (
                     <div
                       key={log.id}
-                      className="flex flex-col gap-1.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-1.5 py-2.5 text-[length:var(--text-caption)] sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="min-w-0">
                         <p className="truncate font-medium text-[var(--text-primary)]">
@@ -2591,10 +2585,10 @@ export function NhacHanGmailPanel({
         onOpenChange={(next) => {
           if (!next) setMucCanXoa(null);
         }}
-        tieuDe={mucCanXoa ? `Xóa dịch vụ "${mucCanXoa.doiTuong}"?` : 'Xóa dịch vụ hệ thống?'}
+        tieuDe={mucCanXoa ? `Xóa "${mucCanXoa.doiTuong}"?` : 'Xóa dịch vụ?'}
         moTa={
           mucCanXoa
-            ? `Dịch vụ ${mucCanXoa.tenDichVu} (${mucCanXoa.donVi}) sẽ bị gỡ khỏi danh sách theo dõi thời hạn.`
+            ? `Gỡ ${mucCanXoa.tenDichVu} khỏi danh sách theo dõi hạn.`
             : ''
         }
         nhanXacNhan="Xóa dịch vụ"

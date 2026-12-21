@@ -173,27 +173,27 @@ export const MAU_TONE_CANH_BAO: Record<
 > = {
   green: {
     dotColor: 'var(--svc-active-dot)',
-    textColor: 'var(--svc-active-text)',
+    textColor: 'var(--success)',
     bgColor: 'var(--svc-active-bg)',
   },
   blue: {
     dotColor: 'var(--svc-upcoming-dot)',
-    textColor: 'var(--svc-upcoming-text)',
+    textColor: 'var(--info)',
     bgColor: 'var(--svc-upcoming-bg)',
   },
   yellow: {
     dotColor: 'var(--svc-expiring-dot)',
-    textColor: 'var(--svc-expiring-text)',
+    textColor: 'var(--warning)',
     bgColor: 'var(--svc-expiring-bg)',
   },
   orange: {
     dotColor: 'var(--svc-inactive-dot)',
-    textColor: 'var(--svc-inactive-text)',
+    textColor: 'var(--warning)',
     bgColor: 'var(--svc-inactive-bg)',
   },
   red: {
     dotColor: 'var(--svc-expired-dot)',
-    textColor: 'var(--svc-expired-text)',
+    textColor: 'var(--error)',
     bgColor: 'var(--svc-expired-bg)',
   },
 };
@@ -259,7 +259,7 @@ export const THONG_TIN_TRANG_THAI_DICH_VU: Record<TrangThaiDichVu, ThongTinTrang
     nhanNgan: 'Hoạt động',
     moTa: 'Đã cấp, đã kích hoạt và còn thời hạn sử dụng ổn định.',
     dotColor: 'var(--svc-active-dot)',
-    textColor: 'var(--svc-active-text)',
+    textColor: 'var(--success)',
     bgColor: 'var(--svc-active-bg)',
   },
   SAP_HET_HAN: {
@@ -268,7 +268,7 @@ export const THONG_TIN_TRANG_THAI_DICH_VU: Record<TrangThaiDichVu, ThongTinTrang
     nhanNgan: 'Sắp hết hạn',
     moTa: 'Đang nằm trong ngưỡng cảnh báo gia hạn, cần chủ động xử lý.',
     dotColor: 'var(--svc-expiring-dot)',
-    textColor: 'var(--svc-expiring-text)',
+    textColor: 'var(--warning)',
     bgColor: 'var(--svc-expiring-bg)',
   },
   DA_HET_HAN: {
@@ -277,7 +277,7 @@ export const THONG_TIN_TRANG_THAI_DICH_VU: Record<TrangThaiDichVu, ThongTinTrang
     nhanNgan: 'Hết hạn',
     moTa: 'Đã đến hoặc quá ngày hết hạn sử dụng, cần gia hạn ngay hoặc khóa.',
     dotColor: 'var(--svc-expired-dot)',
-    textColor: 'var(--svc-expired-text)',
+    textColor: 'var(--error)',
     bgColor: 'var(--svc-expired-bg)',
   },
   CHUA_CAP: {
@@ -287,7 +287,7 @@ export const THONG_TIN_TRANG_THAI_DICH_VU: Record<TrangThaiDichVu, ThongTinTrang
     moTa: 'Nhân viên chưa được cấp tài khoản hoặc bản quyền dịch vụ này.',
     dotColor: 'var(--svc-unassigned-dot)',
     dotBorderColor: 'var(--svc-unassigned-dot-border)',
-    textColor: 'var(--svc-unassigned-text)',
+    textColor: 'var(--text-primary)',
     bgColor: 'var(--svc-unassigned-bg)',
   },
   CHUA_KICH_HOAT: {
@@ -296,7 +296,7 @@ export const THONG_TIN_TRANG_THAI_DICH_VU: Record<TrangThaiDichVu, ThongTinTrang
     nhanNgan: 'Chưa kích hoạt',
     moTa: 'Đã cấp phát nhưng chưa hoàn tất kích hoạt hoặc đăng nhập lần đầu.',
     dotColor: 'var(--svc-inactive-dot)',
-    textColor: 'var(--svc-inactive-text)',
+    textColor: 'var(--warning)',
     bgColor: 'var(--svc-inactive-bg)',
   },
   DA_THU_HOI: {
@@ -306,7 +306,7 @@ export const THONG_TIN_TRANG_THAI_DICH_VU: Record<TrangThaiDichVu, ThongTinTrang
     moTa: 'Đã khóa tài khoản hoặc thu hồi bản quyền/chứng thư số.',
     dotColor: 'var(--svc-revoked-dot)',
     dotBorderColor: 'var(--svc-revoked-dot-border)',
-    textColor: 'var(--svc-revoked-text)',
+    textColor: 'var(--text-primary)',
     bgColor: 'var(--svc-revoked-bg)',
   },
 };

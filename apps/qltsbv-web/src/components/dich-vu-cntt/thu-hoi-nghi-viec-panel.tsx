@@ -97,10 +97,10 @@ function DanhDauNghiViecNoiDung({
         <AnimatedErrorBanner loi={loiServer} />
 
         <div className="mac-inset flex flex-col gap-0.5 px-4 py-3">
-          <p className="truncate text-[14.5px] font-semibold leading-snug text-[var(--text-primary)]">
+          <p className="truncate text-[14.5px] font-medium leading-snug text-[var(--text-primary)]">
             {nhanVien.hoTen}
           </p>
-          <div className="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-[var(--text-primary)] opacity-65">
+          <div className="mt-0.5 flex min-w-0 items-center gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
             <span className="shrink-0 font-mono tabular-nums">{nhanVien.maNhanVien}</span>
             <span aria-hidden="true" className="h-3 w-px shrink-0 bg-[var(--border-strong)]" />
             <span className="inline-flex min-w-0 items-center gap-1.5">
@@ -113,9 +113,9 @@ function DanhDauNghiViecNoiDung({
         {tienDo.chuaThuHoi > 0 ? (
           <div
             role="status"
-            className="rounded-[var(--radius-field)] bg-[var(--error-soft)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--error)]"
+            className="rounded-[var(--radius-field)] bg-[var(--error-soft)] px-3.5 py-2.5 text-[length:var(--text-caption)] leading-relaxed text-[var(--error)]"
           >
-            <span className="font-semibold">
+            <span className="font-medium">
               Cần thu hồi {dinhDangSo(tienDo.chuaThuHoi)} dịch vụ:{' '}
             </span>
             <span>
@@ -157,7 +157,7 @@ function DanhDauNghiViecNoiDung({
             variant="outline"
             disabled={dangXuLy}
             onClick={onDong}
-            className="min-w-[80px] font-semibold"
+            className="min-w-[80px] font-medium"
           >
             Hủy
           </Button>
@@ -165,9 +165,8 @@ function DanhDauNghiViecNoiDung({
             type="submit"
             variant="destructive"
             dangTai={dangXuLy}
-            className="min-w-[140px] font-semibold"
-          >
-            Xác nhận nghỉ việc
+            className="min-w-[110px]">
+            Xác nhận
           </Button>
         </FormActions>
       </div>
@@ -289,8 +288,8 @@ export function ThuHoiNghiViecPanel({
               />
             )}
 
-            <div className="min-w-0 text-xs leading-relaxed text-[var(--text-primary)]">
-              <p className="font-semibold">
+            <div className="min-w-0 text-[length:var(--text-caption)] leading-relaxed text-[var(--text-primary)]">
+              <p className="font-medium">
                 {nhanVien.daHoanTatThuHoi
                   ? `Đã hoàn tất thu hồi (${dinhDangNgayIso(nhanVien.ngayHoanTatThuHoi)})`
                   : tienDo.chuaThuHoi > 0
@@ -376,7 +375,7 @@ export function ThuHoiNghiViecPanel({
                 }}
               />
             </div>
-            <span className="shrink-0 text-xs font-semibold tabular-nums text-[var(--text-primary)]">
+            <span className="shrink-0 text-[length:var(--text-caption)] font-medium tabular-nums text-[var(--text-primary)]">
               {dinhDangSo(tienDo.daThuHoi)}/{dinhDangSo(tienDo.tongCanThuHoi)} (
               {dinhDangSo(tienDo.phanTram)}%)
             </span>
@@ -387,9 +386,9 @@ export function ThuHoiNghiViecPanel({
       <ConfirmDestructiveDialog
         open={moConfirmThuHoiTatCa}
         onOpenChange={setMoConfirmThuHoiTatCa}
-        tieuDe={`Thu hồi toàn bộ ${dinhDangSo(tienDo.chuaThuHoi)} dịch vụ?`}
-        moTa={`Xác nhận khóa và thu hồi toàn bộ dịch vụ chưa thu hồi của ${nhanVien.hoTen} (${nhanVien.maNhanVien}): ${tenDichVuChuaThuHoi}.`}
-        nhanXacNhan="Thu hồi tất cả"
+        tieuDe={`Thu hồi ${dinhDangSo(tienDo.chuaThuHoi)} dịch vụ?`}
+        moTa={`Khóa và thu hồi dịch vụ của ${nhanVien.hoTen}: ${tenDichVuChuaThuHoi}.`}
+        nhanXacNhan="Thu hồi hết"
         bienThe="destructive"
         dangXuLy={dangXuLy}
         onConfirm={() => {
@@ -402,9 +401,9 @@ export function ThuHoiNghiViecPanel({
       <ConfirmDestructiveDialog
         open={moConfirmHoanTat}
         onOpenChange={setMoConfirmHoanTat}
-        tieuDe={`Xác nhận hoàn tất thu hồi cho "${nhanVien.hoTen}"?`}
-        moTa={`Toàn bộ ${dinhDangSo(tienDo.tongCanThuHoi)} dịch vụ đã cấp cho ${nhanVien.maNhanVien} đã được khóa và thu hồi.`}
-        nhanXacNhan="Hoàn tất thu hồi"
+        tieuDe={`Hoàn tất thu hồi cho "${nhanVien.hoTen}"?`}
+        moTa={`Xác nhận đã thu hồi đủ ${dinhDangSo(tienDo.tongCanThuHoi)} dịch vụ.`}
+        nhanXacNhan="Hoàn tất"
         bienThe="primary"
         dangXuLy={dangXuLy}
         onConfirm={() => {
@@ -417,13 +416,13 @@ export function ThuHoiNghiViecPanel({
       <ConfirmDestructiveDialog
         open={moConfirmKhoiPhuc}
         onOpenChange={setMoConfirmKhoiPhuc}
-        tieuDe={`Chuyển "${nhanVien.hoTen}" về trạng thái đang làm việc?`}
+        tieuDe={`Chuyển "${nhanVien.hoTen}" về đang làm việc?`}
         moTa={
           tienDo.daThuHoi > 0
-            ? `Trạng thái nghỉ việc của ${nhanVien.maNhanVien} sẽ được gỡ bỏ. Các dịch vụ đã thu hồi giữ nguyên để Phòng CNTT chủ động cấp lại.`
-            : `Trạng thái nghỉ việc của ${nhanVien.maNhanVien} sẽ được gỡ bỏ và các dịch vụ hiện có tiếp tục hoạt động bình thường.`
+            ? 'Gỡ trạng thái nghỉ việc; dịch vụ đã thu hồi sẽ giữ nguyên.'
+            : 'Gỡ trạng thái nghỉ việc; dịch vụ hiện có tiếp tục hoạt động.'
         }
-        nhanXacNhan="Khôi phục đang làm việc"
+        nhanXacNhan="Khôi phục"
         bienThe="primary"
         dangXuLy={dangXuLy}
         onConfirm={() => {

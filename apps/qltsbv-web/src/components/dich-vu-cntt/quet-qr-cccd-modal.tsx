@@ -501,7 +501,7 @@ function QuetQrCccdNoiDung({
             role="status"
             aria-live="polite"
             className={cn(
-              'inline-flex max-w-full items-center gap-2 justify-self-center rounded-full px-3.5 py-1.5 text-[12.5px] font-medium',
+              'inline-flex max-w-full items-center gap-2 justify-self-center rounded-full px-3.5 py-1.5 text-[length:var(--text-caption)] font-medium',
               cameraLoi && !dangDocAnh
                 ? 'bg-[var(--qr-error-bg)] text-[var(--qr-error-text)] backdrop-blur-xl'
                 : 'mac-qr-glass-dock text-[var(--qr-text)]',
@@ -514,7 +514,7 @@ function QuetQrCccdNoiDung({
               />
             ) : cameraLoi ? (
               <AlertTriangle
-                className="h-3.5 w-3.5 shrink-0 text-[var(--qr-error-accent)]"
+                className="h-3.5 w-3.5 shrink-0 text-[var(--qr-error-text)]"
                 aria-hidden="true"
               />
             ) : (
@@ -557,11 +557,11 @@ function QuetQrCccdNoiDung({
         <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-5 py-4">
           <DialogTitle
             id="tieu-de-quet-qr-cccd"
-            className="relative z-20 text-center text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[var(--qr-text)] text-balance drop-shadow-[0_1px_12px_rgba(0,0,0,0.55)] sm:text-[25px]"
+            className="relative z-20 text-center text-[22px] font-medium leading-tight tracking-[-0.02em] text-[var(--qr-text)] text-balance drop-shadow-[0_1px_12px_rgba(0,0,0,0.55)] sm:text-[25px]"
           >
             Quét mã QR CCCD
           </DialogTitle>
-          <DialogDescription className="relative z-20 mt-1.5 mb-6 max-w-[460px] text-center text-[13px] leading-relaxed text-[var(--qr-text)] opacity-65 text-balance sm:mb-7 sm:text-[14px]">
+          <DialogDescription className="relative z-20 mt-1.5 mb-6 max-w-[460px] text-center text-[length:var(--text-label)] leading-relaxed text-[var(--qr-text)] opacity-65 text-balance sm:mb-7 sm:text-[14px]">
             Đặt mã QR góc phải mặt trước thẻ CCCD vào khung ngắm
           </DialogDescription>
 
@@ -610,8 +610,8 @@ function QuetQrCccdNoiDung({
 
             {dangKeoTha ? (
               <div className="absolute inset-3 flex flex-col items-center justify-center gap-2 rounded-[14px] bg-[var(--primary-solid)]/35 px-4 text-center backdrop-blur-sm">
-                <ImagePhoto className="h-6 w-6 text-[var(--qr-beam-core)]" aria-hidden="true" />
-                <p className="text-[13px] font-semibold text-[var(--qr-text)]">
+                <ImagePhoto className="h-6 w-6 text-[var(--qr-beam)]" aria-hidden="true" />
+                <p className="text-[length:var(--text-label)] font-medium text-[var(--qr-text)]">
                   Thả ảnh mã QR vào đây
                 </p>
               </div>
@@ -647,7 +647,7 @@ function QuetQrCccdNoiDung({
           {/* Hướng dẫn thao tác tiếp theo ngắn gọn ngay dưới khung ngắm */}
           <div className="relative z-20 mt-5 flex min-h-[24px] w-full max-w-[420px] items-center justify-center">
             {cameraLoi ? (
-              <p className="text-center text-[13px] leading-snug text-[var(--qr-text)] opacity-65 text-balance">
+              <p className="text-center text-[length:var(--text-label)] leading-snug text-[var(--qr-text)] opacity-65 text-balance">
                 {thongBaoLoi ?? 'Thử bật lại camera hoặc chọn ảnh QR bên dưới'}
               </p>
             ) : null}
@@ -659,15 +659,11 @@ function QuetQrCccdNoiDung({
           <div className="mac-qr-glass-dock inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-[28px] p-1.5">
             <Button
               type="button"
-              variant={cameraLoi ? 'primary' : 'ghost'}
+              variant="ghost"
               dangTai={dangDocAnh}
               onClick={() => fileInputRef.current?.click()}
               aria-label="Chọn ảnh chứa mã QR CCCD từ thiết bị"
-              className={cn(
-                'min-h-[44px] px-5 text-[13.5px] font-semibold md:min-h-[44px] focus-visible:outline-[var(--qr-beam)]',
-                !cameraLoi &&
-                  'bg-[var(--qr-surface-pill)] text-[var(--qr-text)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--qr-surface-pill-hover)]',
-              )}
+              className="min-h-[44px] bg-[var(--qr-surface-pill)] px-5 text-[length:var(--text-label)] font-medium text-[var(--qr-text)] md:min-h-[44px] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--qr-surface-pill-hover)] focus-visible:outline-[var(--qr-beam)]"
             >
               <ImagePhoto className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
               <span>Chọn ảnh QR</span>
@@ -679,7 +675,7 @@ function QuetQrCccdNoiDung({
                 variant="ghost"
                 disabled={dangThuLaiCamera}
                 onClick={xuLyThuMoLaiCamera}
-                className="min-h-[44px] px-4 text-[13px] font-medium text-[var(--qr-text)] opacity-90 md:min-h-[44px] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--qr-surface-pill)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 focus-visible:outline-[var(--qr-beam)]"
+                className="min-h-[44px] px-4 text-[length:var(--text-label)] font-medium text-[var(--qr-text)] opacity-90 md:min-h-[44px] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--qr-surface-pill)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 focus-visible:outline-[var(--qr-beam)]"
               >
                 <RefreshSpinIcon dangTai={dangThuLaiCamera} className="h-4 w-4 shrink-0" />
                 <span>Thử lại camera</span>
@@ -690,7 +686,7 @@ function QuetQrCccdNoiDung({
                 variant="ghost"
                 onClick={xuLyDoiCamera}
                 aria-label="Chuyển đổi giữa camera trước và camera sau"
-                className="min-h-[44px] px-4 text-[13px] font-medium text-[var(--qr-text)] opacity-90 md:min-h-[44px] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--qr-surface-pill)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 focus-visible:outline-[var(--qr-beam)]"
+                className="min-h-[44px] px-4 text-[length:var(--text-label)] font-medium text-[var(--qr-text)] opacity-90 md:min-h-[44px] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--qr-surface-pill)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 focus-visible:outline-[var(--qr-beam)]"
               >
                 <RefreshSpinIcon className="h-4 w-4 shrink-0" />
                 <span>Đổi camera</span>
@@ -698,7 +694,7 @@ function QuetQrCccdNoiDung({
             ) : null}
           </div>
 
-          <p className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-center text-[12px] text-[var(--qr-text)] opacity-70">
+          <p className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-center text-[length:var(--text-caption)] text-[var(--qr-text)] opacity-70">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Xử lý trên máy</span>

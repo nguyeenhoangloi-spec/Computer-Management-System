@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Check, Rows3 } from '@/components/icons/qltsbv-icons';
+import { Check, ListChevronsUpDown } from '@/components/icons/qltsbv-icons';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { tableActionIconClass } from '@/components/ui/table-action-button';
@@ -50,7 +50,7 @@ export function DataTableScroll({
   return (
     <div
       className={cn(
-        'mac-scroll-clean max-h-[calc(100dvh-250px)] min-h-[260px] overflow-auto overscroll-contain [scrollbar-gutter:stable]',
+        'mac-scroll-clean max-h-[var(--table-scroll-max-h)] min-h-[var(--table-scroll-min-h)] overflow-auto overscroll-contain [scrollbar-gutter:stable]',
         className,
       )}
       {...props}
@@ -67,7 +67,7 @@ export function DataTable({
 }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
     <table
-      className={cn('w-full border-collapse text-left text-[13px] text-[var(--text-primary)]', className)}
+      className={cn('w-full border-collapse text-left text-[length:var(--text-label)] text-[var(--text-primary)]', className)}
       {...props}
     >
       {children}
@@ -83,7 +83,7 @@ export function DataTableHead({
   return (
     <thead
       className={cn(
-        'sticky top-0 z-10 bg-[var(--bg-table-head)] text-xs font-semibold text-[var(--text-primary)]',
+        'sticky top-0 z-[var(--z-sticky)] bg-[var(--bg-table-head)] text-[length:var(--text-caption)] font-semibold text-[var(--text-primary)]',
         className,
       )}
       {...props}
@@ -100,7 +100,7 @@ export function DataTableTh({
 }: React.ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
-      className={cn('whitespace-nowrap px-3.5 py-2.5 align-middle font-semibold', className)}
+      className={cn('whitespace-nowrap px-[var(--table-cell-px)] py-[var(--table-cell-py)] align-middle font-semibold', className)}
       {...props}
     >
       {children}
@@ -152,7 +152,7 @@ export function DataTableTd({
   ...props
 }: React.TdHTMLAttributes<HTMLTableCellElement>) {
   return (
-    <td className={cn('px-3.5 py-2.5 align-middle', className)} {...props}>
+    <td className={cn('px-[var(--table-cell-px)] py-[var(--table-cell-py)] align-middle', className)} {...props}>
       {children}
     </td>
   );
@@ -166,7 +166,7 @@ export function DataTableFooter({
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center justify-between gap-2 bg-transparent px-3.5 pt-2.5 pb-0 text-xs text-[var(--text-primary)] sm:px-4 lg:px-6',
+        'flex flex-wrap items-center justify-between gap-2 bg-transparent px-3.5 pt-2.5 pb-0 text-[length:var(--text-caption)] text-[var(--text-primary)] sm:px-4 lg:px-6',
         className,
       )}
       {...props}
@@ -235,10 +235,10 @@ function DataTablePageSizeButton({
               className={tableActionIconClass(
                 'neutral',
                 false,
-                cn('md:h-9 md:w-9', open ? 'bg-[var(--nav-icon-bg-hover)]' : 'bg-transparent'),
+                cn('md:h-[var(--control-h-icon-sm)] md:w-[var(--control-h-icon-sm)]', open ? 'bg-[var(--nav-icon-bg-hover)]' : 'bg-transparent'),
               )}
             >
-              <Rows3 filled={open} className="h-[16px] w-[16px]" aria-hidden="true" />
+              <ListChevronsUpDown filled={open} className="h-[var(--icon-md)] w-[var(--icon-md)]" aria-hidden="true" />
             </button>
           </PopoverTrigger>
         </TooltipTrigger>
@@ -248,9 +248,9 @@ function DataTablePageSizeButton({
           sideOffset={6}
           collisionPadding={12}
           onOpenAutoFocus={(e) => e.preventDefault()}
-          className="min-w-[168px] p-2"
+          className="min-w-[var(--table-pagesize-min-w)] p-2"
         >
-          <p className="px-2.5 pb-1.5 pt-1 text-[12px] font-medium text-[var(--text-primary)] opacity-65">
+          <p className="px-2.5 pb-1.5 pt-1 text-[length:var(--text-caption)] font-semibold text-[var(--text-primary)] opacity-65">
             Số dòng mỗi trang
           </p>
           <div
@@ -276,16 +276,16 @@ function DataTablePageSizeButton({
                     setOpen(false);
                   }}
                   className={cn(
-                    'flex min-h-[44px] md:min-h-[38px] w-full items-center justify-between gap-2.5 rounded-[var(--radius-field)] px-2.5 py-1.5 text-left text-[13.5px] leading-snug text-[var(--text-primary)] tabular-nums transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)] active:scale-[0.975] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                    'flex min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-item)] w-full items-center justify-between gap-2.5 rounded-[var(--radius-field)] px-2.5 py-1.5 text-left text-[length:var(--text-body)] leading-snug text-[var(--text-primary)] tabular-nums transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)] active:scale-[0.975] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                     isSelected
                       ? 'bg-[var(--primary-soft)] font-semibold'
-                      : 'bg-transparent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
+                      : 'bg-transparent font-normal [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
                   )}
                 >
                   <span>{dinhDangSo(n)} / trang</span>
                   {isSelected ? (
                     <Check
-                      className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]"
+                      className="h-[var(--icon-sm)] w-[var(--icon-sm)] shrink-0 text-[var(--primary)]"
                       strokeWidth={2.4}
                       aria-hidden="true"
                     />

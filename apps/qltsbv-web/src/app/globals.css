@@ -12,6 +12,20 @@
 @theme inline {
   --font-sans: var(--font-roboto), -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-mono: var(--font-roboto), -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  /* Đồng bộ độ đậm chữ theo 3 bậc token gốc trong tokens.css (400 / 500 / 600, trần tối đa 600) */
+  --font-weight-normal: var(--font-weight-regular);
+  --font-weight-semibold: var(--font-weight-semi);
+  --font-weight-bold: var(--font-weight-semi);
+  --font-weight-extrabold: var(--font-weight-semi);
+  --font-weight-black: var(--font-weight-semi);
+}
+
+@layer base {
+  b,
+  strong,
+  th {
+    font-weight: var(--font-weight-semi, 600);
+  }
 }
 
 html {
@@ -189,13 +203,13 @@ nav a {
 }
 
 /* Khử nền xanh mặc định (#E8F0FE) của Chrome/Edge/Safari khi trình duyệt tự điền (Autofill),
- * dùng token nền đục --bg-input-autofill và xếp lớp giữ nguyên viền 1px + quầng focus loang / vòng lỗi. */
+ * dùng token nền đục --bg-input và xếp lớp giữ nguyên viền 1px + quầng focus loang / vòng lỗi. */
 input:-webkit-autofill,
 textarea:-webkit-autofill,
 select:-webkit-autofill {
   -webkit-text-fill-color: var(--text-primary);
   caret-color: var(--text-primary);
-  box-shadow: var(--shadow-input-rest), 0 0 0 1000px var(--bg-input-autofill) inset;
+  box-shadow: var(--shadow-input-rest), 0 0 0 1000px var(--bg-input) inset;
   transition: background-color 0s ease 99999s, box-shadow var(--duration-focus) var(--ease-out);
 }
 
@@ -208,14 +222,14 @@ select:-webkit-autofill:focus-visible {
   -webkit-text-fill-color: var(--text-primary);
   caret-color: var(--text-primary);
   border-color: var(--primary);
-  box-shadow: var(--shadow-input-focus), 0 0 0 1000px var(--bg-input-autofill) inset;
+  box-shadow: var(--shadow-input-focus), 0 0 0 1000px var(--bg-input) inset;
 }
 
 input[aria-invalid="true"]:-webkit-autofill,
 textarea[aria-invalid="true"]:-webkit-autofill,
 select[aria-invalid="true"]:-webkit-autofill {
   border-color: var(--error);
-  box-shadow: var(--shadow-input-error), 0 0 0 1000px var(--bg-input-autofill) inset;
+  box-shadow: var(--shadow-input-error), 0 0 0 1000px var(--bg-input) inset;
 }
 
 input[aria-invalid="true"]:-webkit-autofill:focus,
@@ -225,7 +239,7 @@ textarea[aria-invalid="true"]:-webkit-autofill:focus-visible,
 select[aria-invalid="true"]:-webkit-autofill:focus,
 select[aria-invalid="true"]:-webkit-autofill:focus-visible {
   border-color: var(--error);
-  box-shadow: var(--shadow-input-error-focus), 0 0 0 1000px var(--bg-input-autofill) inset;
+  box-shadow: var(--shadow-input-error-focus), 0 0 0 1000px var(--bg-input) inset;
 }
 
 /* Giữ nguyên vị trí trang khi Dialog khóa cuộn (html đã khóa scrollbar-gutter: stable) */
@@ -259,7 +273,7 @@ html body[data-scroll-locked] {
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: padding-box;
-  transition: background-color var(--duration-fade-normal) var(--ease-apple);
+  transition: background-color var(--duration-fade-normal) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -350,7 +364,7 @@ samp {
 /* Nền vỏ ứng dụng thống nhất (Top Bar + Sidebar) & nền Desktop trung tính chuẩn macOS */
 .mac-shell-frame {
   background-color: var(--bg-shell);
-  transition: background-color var(--duration-fast) var(--ease-apple);
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 .mac-desktop-canvas {
@@ -454,15 +468,13 @@ samp {
 /* Ô nhập trên màn hình Đăng nhập — nền trắng (Sáng) / tối đồng bộ thẻ (Tối) + viền gạch nối 2px,
  * khi focus/lỗi chuyển sang viền liền 2px sắc nét kèm quầng loang dịu từ viền ngoài đồng bộ toàn hệ thống */
 .mac-login-input {
-  --bg-input: var(--bg-login-input);
-  --bg-input-autofill: var(--bg-login-input);
   --shadow-input-rest: var(--shadow-login-rest);
   --shadow-input-focus: var(--shadow-login-focus);
   --shadow-input-error: var(--shadow-login-error);
   --shadow-input-error-focus: var(--shadow-login-error-focus);
-  border: 2px dashed var(--border-login-input);
+  border: 2px dashed var(--border-input);
   transition:
-    border-color var(--duration-normal) var(--ease-apple),
+    border-color var(--duration-normal) var(--ease-out),
     box-shadow var(--duration-focus) var(--ease-out);
 }
 
@@ -512,7 +524,7 @@ samp {
 /* Đồng nhất toàn bộ ô tìm kiếm trong thanh lọc chuẩn macOS 27 (mobile 44px cảm ứng, desktop 36px thẳng trục Select/Button/Tab) */
 .mac-table-toolbar input[type="text"],
 .mac-table-toolbar input[type="search"] {
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   min-height: var(--control-h-touch);
   height: var(--control-h-touch);
 }
@@ -528,7 +540,7 @@ samp {
 .mac-table-full {
   margin-left: -0.875rem;
   margin-right: -0.875rem;
-  background-color: var(--bg-table);
+  background-color: var(--bg-canvas);
 }
 
 .mac-table-full thead th:first-child,
@@ -541,9 +553,9 @@ samp {
   padding-right: 0.875rem;
 }
 
-/* Phân dòng 2 màu xen kẽ chuẩn macOS Finder (dòng lẻ --bg-row / dòng chẵn --bg-row-alt, bỏ qua dòng nhóm tầng) */
+/* Phân dòng 2 màu xen kẽ chuẩn macOS Finder (dòng lẻ --bg-canvas / dòng chẵn --bg-row-alt, bỏ qua dòng nhóm tầng) */
 .mac-table-full tbody tr:not([data-group-row="true"]):nth-child(odd) {
-  background-color: var(--bg-row);
+  background-color: var(--bg-canvas);
 }
 
 .mac-table-full tbody tr:not([data-group-row="true"]):nth-child(even) {
@@ -551,9 +563,9 @@ samp {
 }
 
 /* Bảng chia nhóm tầng: mỗi nhóm là 1 tbody[data-group-body="true"] với hàng #1 luôn là tr[data-group-row="true"],
- * nên đảo nhịp chẵn/lẻ để dòng dữ liệu đầu tiên dưới mỗi tiêu đề tầng (child #2, #4, ...) luôn là --bg-row */
+ * nên đảo nhịp chẵn/lẻ để dòng dữ liệu đầu tiên dưới mỗi tiêu đề tầng (child #2, #4, ...) luôn là --bg-canvas */
 .mac-table-full tbody[data-group-body="true"] tr:not([data-group-row="true"]):nth-child(even) {
-  background-color: var(--bg-row);
+  background-color: var(--bg-canvas);
 }
 
 .mac-table-full tbody[data-group-body="true"] tr:not([data-group-row="true"]):nth-child(odd) {
@@ -626,7 +638,6 @@ samp {
 [class~="bg-[var(--bg-surface)]"] {
   --bg-control: var(--bg-control-surface);
   --bg-control-hover: var(--bg-control-surface-hover);
-  --bg-control-focus: var(--bg-control-surface);
   --bg-control-autofill: var(--bg-control-surface);
   --bg-control-autofill-hover: var(--bg-control-surface-hover);
   --shadow-control: var(--shadow-control-surface);
@@ -640,7 +651,6 @@ samp {
   border-radius: 0;
   --bg-control: var(--bg-control-surface);
   --bg-control-hover: var(--bg-control-surface-hover);
-  --bg-control-focus: var(--bg-control-surface);
   --bg-control-autofill: var(--bg-control-surface);
   --bg-control-autofill-hover: var(--bg-control-surface-hover);
   --shadow-control: var(--shadow-control-surface);
@@ -653,7 +663,6 @@ samp {
 [role="alertdialog"] {
   --bg-control: var(--bg-control-dialog);
   --bg-control-hover: var(--bg-control-dialog-hover);
-  --bg-control-focus: var(--bg-control-dialog);
   --shadow-control: none;
   --bg-inset: var(--bg-control-dialog);
   --bg-inset-hover: var(--bg-control-dialog-hover);
@@ -665,7 +674,6 @@ samp {
   border-radius: 0;
   --bg-control: var(--bg-control-dialog);
   --bg-control-hover: var(--bg-control-dialog-hover);
-  --bg-control-focus: var(--bg-control-dialog);
   --shadow-control: none;
 }
 
@@ -678,15 +686,19 @@ samp {
   margin-top: 1.75rem;
 }
 
+.mac-glass-surface :is(.grid, .flex) > .mac-inset + .mac-inset {
+  margin-top: 0;
+}
+
 .mac-glass-surface .mac-inset > div:first-child > h3 {
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: var(--text-subheading);
+  font-weight: var(--font-weight-semi);
   letter-spacing: -0.015em;
   color: var(--text-primary);
 }
 
 .mac-glass-surface .mac-field-label {
-  font-size: 0.8125rem;
+  font-size: var(--text-label);
   line-height: 1.35;
   color: var(--text-primary);
 }
@@ -713,8 +725,8 @@ samp {
 
   .mac-glass-surface:not(.mac-cmd-surface):has(.mac-sheet-edge-bottom:not([class*="h-["])) > .mac-scroll-clean,
   .mac-glass-surface:not(.mac-cmd-surface):has(.mac-sheet-edge-bottom:not([class*="h-["])) > form > .mac-scroll-clean {
-    padding-bottom: 5.5rem;
-    scroll-padding-bottom: 6rem;
+    padding-bottom: 6.25rem;
+    scroll-padding-bottom: 6.75rem;
   }
 
   .mac-glass-surface:not(.mac-cmd-surface):has(.mac-sheet-edge-top:not([class*="h-["])) > .mac-scroll-clean,
@@ -747,26 +759,26 @@ samp {
   .mac-glass-surface:not(.mac-cmd-surface) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([inputmode="search"]):not([data-pill="true"]),
   .mac-glass-surface:not(.mac-cmd-surface) button[role="combobox"] {
     min-height: var(--control-h-field);
-    padding: var(--field-pad-t) 1rem var(--field-pad-b);
+    padding: var(--field-pad-y) 1rem;
     border-radius: var(--radius-field);
   }
 
   .mac-glass-surface:not(.mac-cmd-surface) input[inputmode="search"] {
     min-height: var(--control-h-field);
-    padding: var(--field-pad-t) 2.25rem var(--field-pad-b) 2.5rem;
+    padding: var(--field-pad-y) 2.25rem var(--field-pad-y) 2.5rem;
     border-radius: var(--radius-field);
   }
 
   .mac-glass-surface:not(.mac-cmd-surface) textarea {
-    padding: 0.75rem 1rem;
+    padding: var(--field-pad-y) 1rem;
     border-radius: var(--radius-field);
   }
 
   .mac-glass-surface:not(.mac-cmd-surface) .mac-form-actions button,
   .mac-glass-surface:not(.mac-cmd-surface) .mac-form-actions a {
-    min-height: var(--control-h-field);
-    padding: 0.625rem 1.5rem;
-    font-size: 0.9375rem;
+    min-height: var(--control-h-button-lg);
+    padding: 0.75rem 1.5rem;
+    font-size: var(--text-button-lg);
   }
 }
 
@@ -774,7 +786,7 @@ samp {
   .mac-glass-surface:not(.mac-cmd-surface) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   .mac-glass-surface:not(.mac-cmd-surface) button[role="combobox"],
   .mac-glass-surface:not(.mac-cmd-surface) textarea {
-    font-size: 0.9375rem;
+    font-size: var(--text-field);
   }
 }
 
@@ -801,7 +813,7 @@ samp {
   border-radius: inherit;
   border: none;
   background-color: var(--bg-surface);
-  box-shadow: var(--card-shadow-rest);
+  box-shadow: var(--shadow-card);
   transform: scale3d(1, 1, 1);
   transition: var(--transition-card), background-color var(--duration-normal) var(--ease-out);
   pointer-events: none;
@@ -811,15 +823,27 @@ samp {
   transition: transform var(--duration-normal) var(--ease-out);
 }
 
-/* Lưới biểu tượng khoa phòng tách nền kiểu Extra Large Icons — nền trong suốt lúc nghỉ,
- * phủ vùng màu xanh dịu khi rê chuột và khung viền rõ khi focus bàn phím */
+/* Lưới biểu tượng khoa phòng & máy tính tách nền kiểu Extra Large Icons —
+ * hiệu ứng mở rộng nền YouTube bloom: nghỉ ẩn co vào trong (scale 0.9, opacity 0),
+ * rê chuột nở mượt ra khung bo 16px (scale 1, opacity 1) bằng đúng đường cong --ease-card-bloom,
+ * giữ icon và chữ đứng yên sắc nét không nhòe */
 .apple-store-card.apple-store-card-clean {
   border-radius: var(--radius-8);
 }
 
 .apple-store-card.apple-store-card-clean::before {
-  background-color: transparent;
+  background-color: var(--primary-soft);
   box-shadow: none;
+  opacity: 0;
+  transform: scale3d(
+    var(--motion-card-bloom-scale),
+    var(--motion-card-bloom-scale),
+    1
+  );
+  transition:
+    opacity var(--duration-card-bloom) var(--ease-card-bloom),
+    transform var(--duration-card-bloom) var(--ease-card-bloom),
+    background-color var(--duration-fast) var(--ease-out);
 }
 
 .apple-store-card.apple-store-card-clean:focus-visible {
@@ -827,21 +851,33 @@ samp {
   outline-offset: -2px;
 }
 
+.apple-store-card.apple-store-card-clean:focus-visible::before,
+.apple-store-card.apple-store-card-clean:has(:focus-visible)::before,
+.apple-store-card.apple-store-card-clean[data-hover-active="true"]::before {
+  background-color: var(--primary-soft);
+  box-shadow: none;
+  opacity: 1;
+  transform: scale3d(1, 1, 1);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .apple-store-card.apple-store-card-clean:hover::before {
     background-color: var(--primary-soft);
     box-shadow: none;
+    opacity: 1;
     transform: scale3d(1, 1, 1);
   }
 
   .apple-store-card.apple-store-card-clean:hover .apple-icon-float {
-    transform: scale3d(1.03, 1.03, 1.03);
+    transform: none;
   }
 }
 
 .apple-store-card.apple-store-card-clean:active::before {
   background-color: color-mix(in srgb, var(--primary) 18%, transparent);
-  transform: scale3d(0.985, 0.985, 0.985);
+  opacity: 1;
+  transform: scale3d(0.985, 0.985, 1);
+  transition-duration: var(--duration-press);
 }
 
 /* Khối xuất hiện đồng bộ toàn hệ thống (bảng dữ liệu, thẻ, trạng thái trống/lỗi):
@@ -888,11 +924,11 @@ samp {
 }
 
 .mac-empty-enter {
-  animation: macCardReveal var(--duration-reveal) var(--ease-tab) backwards;
+  animation: macCardReveal var(--duration-reveal) var(--ease-panel) backwards;
 }
 
 .mac-stagger-item {
-  animation: macCardReveal var(--duration-reveal) var(--ease-tab)
+  animation: macCardReveal var(--duration-reveal) var(--ease-panel)
     min(calc(var(--stagger-i, 0) * var(--stagger-step)), var(--stagger-max)) backwards;
 }
 
@@ -959,14 +995,14 @@ samp {
 }
 
 /* Bảng & thẻ thông tin nổi trên mô hình 3D: Kính mờ chuẩn macOS 27 dùng hoàn toàn token semantic từ tokens.css.
- * Ánh xạ --bg-inset -> --bg-drawer-inset (= var(--bg-control)) để mọi ô lồng trong thẻ Tầng và ngăn Toàn bệnh viện
+ * Ánh xạ --bg-inset -> --bg-control (= var(--bg-control)) để mọi ô lồng trong thẻ Tầng và ngăn Toàn bệnh viện
  * đồng bộ 1:1 với nút lọc "Tất cả khoa phòng" và nút tròn » trên cả Light/Dark và mọi mức hiệu ứng. */
 .mac-drawer-sheet {
   background-color: var(--glass-drawer);
-  -webkit-backdrop-filter: var(--glass-filter-drawer);
-  backdrop-filter: var(--glass-filter-drawer);
-  --bg-inset: var(--bg-drawer-inset);
-  --bg-inset-hover: var(--bg-drawer-inset-hover);
+  -webkit-backdrop-filter: var(--glass-filter-3d);
+  backdrop-filter: var(--glass-filter-3d);
+  --bg-inset: var(--bg-control);
+  --bg-inset-hover: var(--bg-control-hover);
   --bg-surface: var(--bg-drawer-surface);
   --bg-surface-hover: var(--bg-drawer-surface-hover);
   backface-visibility: hidden;
@@ -980,13 +1016,12 @@ samp {
 
 /* Bề mặt kính nổi chuẩn HUD bản đồ 3D (dùng chung cho thanh điều khiển, viên thuốc, nút tròn) */
 .mac-hud-surface {
-  background-color: var(--glass-hud);
+  background-color: var(--glass-3d);
   box-shadow: var(--shadow-hud-glass);
-  -webkit-backdrop-filter: var(--glass-filter-hud);
-  backdrop-filter: var(--glass-filter-hud);
+  -webkit-backdrop-filter: var(--glass-filter-3d);
+  backdrop-filter: var(--glass-filter-3d);
   --bg-track-thumb: var(--glass-hud-thumb);
   --bg-track-thumb-text: var(--glass-hud-thumb-text);
-  --shadow-focus-track-active: var(--shadow-focus-inset);
 }
 
 /* Khay chuyển tab kính trên HUD 3D: nền khay trầm hơn nhẹ để viên thuốc trắng nổi rõ, đồng nhất toàn app */
@@ -997,7 +1032,7 @@ samp {
 @media (hover: hover) and (pointer: fine) {
   button.mac-hud-surface:hover,
   a.mac-hud-surface:hover {
-    background-color: var(--glass-hud-hover);
+    background-color: var(--glass-3d-hover);
   }
 }
 
@@ -1029,10 +1064,9 @@ samp {
   background-color: var(--bg-inset);
   border: none;
   border-radius: var(--radius-8);
-  --bg-control: var(--bg-control-inset);
-  --bg-control-hover: var(--bg-control-inset-hover);
-  --bg-control-focus: var(--bg-control-inset-focus);
-  --shadow-control: var(--shadow-control-inset);
+  --bg-control: var(--bg-control-dialog);
+  --bg-control-hover: var(--bg-control-dialog-hover);
+  --shadow-control: none;
 }
 
 /* Vật liệu Kính trong suốt chuẩn Apple iOS & iPadOS 27 (không viền/đường kẻ) */
@@ -1044,7 +1078,7 @@ samp {
 .mac-docked-toolbar {
   background-color: var(--glass-toolbar-docked);
   backdrop-filter: blur(var(--glass-blur)) saturate(190%);
-  transition: background-color var(--duration-fast) var(--ease-apple);
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 .mac-glass-sidebar {
@@ -1104,8 +1138,8 @@ samp {
     transparent 0px,
     rgba(0, 0, 0, 0.42) 22px,
     #000 50px,
-    #000 calc(100% - 76px),
-    rgba(0, 0, 0, 0.42) calc(100% - 34px),
+    #000 calc(100% - 86px),
+    rgba(0, 0, 0, 0.42) calc(100% - 40px),
     transparent 100%
   );
 }
@@ -1134,7 +1168,7 @@ samp {
 
 .mac-sheet-edge-bottom {
   bottom: 0;
-  height: 82px;
+  height: 92px;
   background: linear-gradient(
     to top,
     var(--glass-modal) 0%,
@@ -1152,8 +1186,6 @@ samp {
     background-color: var(--glass-popover-solid);
     border-radius: var(--radius-popover);
     box-shadow: var(--shadow-popover);
-    --bg-inset: var(--bg-drawer-inset);
-    --bg-inset-hover: var(--bg-drawer-inset-hover);
     backface-visibility: hidden;
   }
 
@@ -1431,7 +1463,7 @@ samp {
 .mac-left-sheet-overlay[data-state="closing"] {
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--duration-right-sheet-out) var(--ease-right-sheet-out);
+  transition: opacity var(--duration-right-sheet-out) var(--ease-panel-out);
 }
 
 .mac-left-sheet-panel {
@@ -1453,7 +1485,7 @@ samp {
   transform: translate3d(calc(-100% - 40px), 0, 0);
   opacity: 1;
   will-change: transform;
-  transition: transform var(--duration-right-sheet-in) var(--ease-right-sheet-in);
+  transition: transform var(--duration-right-sheet-in) var(--ease-panel);
 }
 
 .mac-left-sheet-panel[data-state="open"] {
@@ -1472,7 +1504,7 @@ samp {
   transform: translate3d(calc(-100% - 40px), 0, 0);
   opacity: 1;
   pointer-events: none;
-  transition: transform var(--duration-right-sheet-out) var(--ease-right-sheet-out);
+  transition: transform var(--duration-right-sheet-out) var(--ease-panel-out);
 }
 
 /* Thanh tiêu đề nền trắng mờ nổi lên khi cuộn qua nội dung trong Ngăn Cài đặt trái — đồng bộ 1:1 với Khung trượt phải */
@@ -1555,7 +1587,7 @@ samp {
 .mac-floating-more-pill:active {
   transform: translate3d(0, -1px, 0) scale(0.985);
   transition:
-    transform var(--duration-press) var(--ease-apple),
+    transform var(--duration-press) var(--ease-out),
     box-shadow var(--duration-drill-fade) var(--ease-out);
 }
 
@@ -1755,7 +1787,7 @@ samp {
   opacity: 0 !important;
 }
 
-/* Nút ảnh đại diện có thể thay đổi (AvatarEditable: vòng tròn 120px, icon 48px phóng gọn 1 → 1.2 chuẩn --duration-fast --ease-out) */
+/* Nút ảnh đại diện có thể thay đổi (vòng tròn 120px, icon 48px phóng đều 1 → 1.2 trong 150ms linear) */
 .mac-avatar-editable {
   width: 7.5rem;
   height: 7.5rem;
@@ -1770,7 +1802,7 @@ samp {
   width: 3rem;
   height: 3rem;
   transform: scale(1);
-  transition: transform var(--duration-fast) var(--ease-out);
+  transition: transform 150ms linear;
   will-change: transform;
 }
 
@@ -1778,10 +1810,6 @@ samp {
   .mac-avatar-editable:hover:not(:disabled) .mac-avatar-editable-icon {
     transform: scale(1.2);
   }
-}
-
-.mac-avatar-editable:active:not(:disabled) .mac-avatar-editable-icon {
-  transform: scale(1.06);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1907,7 +1935,7 @@ samp {
 }
 
 .mac-title-enter-down {
-  animation: macTitleEnterDown var(--duration-route-title) var(--ease-tab) backwards;
+  animation: macTitleEnterDown var(--duration-route-title) var(--ease-panel) backwards;
 }
 
 .mac-title-exit-down {
@@ -1917,7 +1945,7 @@ samp {
 }
 
 .mac-title-enter-up {
-  animation: macTitleEnterUp var(--duration-route-title) var(--ease-tab) backwards;
+  animation: macTitleEnterUp var(--duration-route-title) var(--ease-panel) backwards;
 }
 
 .mac-title-exit-up {
@@ -1927,7 +1955,7 @@ samp {
 }
 
 .mac-title-enter-forward {
-  animation: macTitleEnterForward var(--duration-route-title) var(--ease-tab) backwards;
+  animation: macTitleEnterForward var(--duration-route-title) var(--ease-panel) backwards;
 }
 
 .mac-title-exit-forward {
@@ -1937,7 +1965,7 @@ samp {
 }
 
 .mac-title-enter-back {
-  animation: macTitleEnterBack var(--duration-route-title) var(--ease-tab) backwards;
+  animation: macTitleEnterBack var(--duration-route-title) var(--ease-panel) backwards;
 }
 
 .mac-title-exit-back {
@@ -1947,7 +1975,7 @@ samp {
 }
 
 .mac-title-enter-fade {
-  animation: macTitleEnterFade var(--duration-route-title) var(--ease-tab) backwards;
+  animation: macTitleEnterFade var(--duration-route-title) var(--ease-panel) backwards;
 }
 
 .mac-title-exit-fade {
@@ -2084,7 +2112,7 @@ samp {
   pointer-events: none;
   transition:
     transform var(--duration-drawer-out, 200ms) var(--ease-panel-out),
-    opacity var(--duration-fade-fast) var(--ease-panel-out),
+    opacity var(--duration-fast) var(--ease-panel-out),
     display var(--duration-drawer-out, 200ms) allow-discrete;
 }
 
@@ -2119,9 +2147,9 @@ samp {
     bottom: 12px;
     z-index: 30;
     display: flex;
-    width: 296px;
+    width: var(--bv3d-drawer-w);
     border-radius: var(--radius-6);
-    /* Dịch đúng 308px (296px rộng + 12px lề phải) khớp 1:1 quãng đường -308px của .mac-hud-shift để giữ khoảng cách 12px ổn định ở mọi frame */
+    /* Dịch đúng --bv3d-drawer-shift (320px rộng + 12px lề phải) khớp 1:1 quãng đường của .mac-hud-shift để giữ khoảng cách 12px ổn định ở mọi frame */
     transform: translate3d(calc(100% + 12px), 0, 0);
     /* Giữ vỏ cha luôn opacity: 1 và chỉ will-change: transform để không tạo Backdrop Root chặn backdrop-filter của .mac-drawer-sheet */
     opacity: 1;
@@ -2166,12 +2194,12 @@ samp {
   }
 
   .mac-hud-shift[data-bv3d-drawer-open="true"] {
-    transform: translate3d(-308px, 0, 0);
+    transform: translate3d(calc(-1 * var(--bv3d-drawer-shift)), 0, 0);
     transition: transform var(--duration-drawer) var(--ease-panel);
   }
 }
 
-/* Hàng tiêu đề accordion tầng: 3 lớp GPU đồng nhịp với useFlipAccordion (clip-path viên thuốc + translate3d nhãn + hiện nút ») */
+/* Hàng tiêu đề accordion tầng: đồng nhịp GPU với useFlipAccordion (chỉ animate opacity & transform, bỏ clip-path thừa) */
 .mac-floor-row-header {
   --floor-action-offset: 48px;
 }
@@ -2182,45 +2210,38 @@ samp {
   }
 }
 
-@media (min-width: 1280px) {
-  .mac-floor-row-header {
-    --floor-action-offset: 36px;
-  }
-}
-
 .mac-floor-row-pill {
-  clip-path: inset(0px 0px 0px 0px round var(--radius-4));
   transition:
-    clip-path var(--duration-accordion) var(--ease-panel),
     opacity var(--duration-fast) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out);
 }
 
 .mac-floor-row-pill--open {
-  clip-path: inset(0px var(--floor-action-offset) 0px 0px round var(--radius-4));
+  right: var(--floor-action-offset);
 }
 
-/* Nút tròn » bên trong thẻ tầng đang mở (chồng --bg-subtle lên nền thẻ --bg-inset = --bg-control để khớp bậc --bg-control-hover) */
+/* Nút » xanh thương hiệu ở cuối hàng tầng đang mở — trong suốt lúc nghỉ, phủ nhẹ --primary-soft khi rê chuột */
 .mac-floor-row-action .mac-nav-icon {
-  background-color: var(--bg-subtle);
+  background-color: transparent;
+  color: var(--primary);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .mac-floor-row-action .mac-nav-icon:not(:disabled):hover {
-    background-color: var(--bg-subtle-hover);
+    background-color: var(--primary-soft);
+    color: var(--primary);
   }
 }
 
 .mac-floor-row-action .mac-nav-icon:not(:disabled):active,
 .mac-floor-row-action .mac-nav-icon:focus-visible {
-  background-color: var(--bg-subtle-hover);
+  background-color: color-mix(in srgb, var(--primary) 18%, transparent);
+  color: var(--primary);
 }
 
-@media (min-width: 1280px) {
-  .mac-floor-row-action .mac-nav-icon-glyph {
-    width: 14px;
-    height: 14px;
-  }
+.mac-floor-row-action .mac-nav-icon-glyph {
+  width: 18px;
+  height: 18px;
 }
 
 .mac-floor-row-summary {
@@ -2284,18 +2305,18 @@ samp {
 
 .mac-tab-forward {
   animation:
-    macTabForwardIn var(--duration-tab-in) var(--ease-tab) both,
-    macFadeIn var(--duration-tab-in-opacity) var(--ease-tab) both;
+    macTabForwardIn var(--duration-tab-in) var(--ease-panel) both,
+    macFadeIn var(--duration-tab-in-opacity) var(--ease-panel) both;
 }
 
 .mac-tab-back {
   animation:
-    macTabBackIn var(--duration-tab-in) var(--ease-tab) both,
-    macFadeIn var(--duration-tab-in-opacity) var(--ease-tab) both;
+    macTabBackIn var(--duration-tab-in) var(--ease-panel) both,
+    macFadeIn var(--duration-tab-in-opacity) var(--ease-panel) both;
 }
 
 .mac-tab-fade {
-  animation: macTabFadeIn var(--duration-tooltip) var(--ease-tab) both;
+  animation: macTabFadeIn var(--duration-tooltip) var(--ease-panel) both;
 }
 
 .mac-route-enter {
@@ -2398,30 +2419,30 @@ samp {
 
 .mac-panel-view-forward {
   will-change: transform;
-  animation: macPanelPushIn var(--duration-tab) var(--ease-tab) both;
+  animation: macPanelPushIn var(--duration-tab) var(--ease-panel) both;
 }
 
 .mac-panel-view-exit-forward {
   will-change: transform, opacity;
   pointer-events: none;
-  animation: macPanelPushOut var(--duration-tab) var(--ease-tab) both;
+  animation: macPanelPushOut var(--duration-tab) var(--ease-panel) both;
 }
 
 .mac-panel-view-back {
   will-change: transform, opacity;
-  animation: macPanelPopIn var(--duration-tab) var(--ease-tab) both;
+  animation: macPanelPopIn var(--duration-tab) var(--ease-panel) both;
 }
 
 .mac-panel-view-exit-back {
   will-change: transform;
   pointer-events: none;
-  animation: macPanelPopOut var(--duration-tab) var(--ease-tab) both;
+  animation: macPanelPopOut var(--duration-tab) var(--ease-panel) both;
 }
 
 .mac-panel-view-up {
   will-change: transform, opacity;
   animation:
-    macPanelViewUpIn var(--duration-floor-in) var(--ease-tab) var(--duration-floor-delay) both,
+    macPanelViewUpIn var(--duration-floor-in) var(--ease-panel) var(--duration-floor-delay) both,
     macFadeIn var(--duration-drill-fade) var(--ease-out) var(--duration-floor-delay) both;
 }
 
@@ -2434,7 +2455,7 @@ samp {
 .mac-panel-view-down {
   will-change: transform, opacity;
   animation:
-    macPanelViewDownIn var(--duration-floor-in) var(--ease-tab) var(--duration-floor-delay) both,
+    macPanelViewDownIn var(--duration-floor-in) var(--ease-panel) var(--duration-floor-delay) both,
     macFadeIn var(--duration-drill-fade) var(--ease-out) var(--duration-floor-delay) both;
 }
 
@@ -2446,7 +2467,7 @@ samp {
 
 .mac-panel-view-fade {
   will-change: transform, opacity;
-  animation: macTabFadeIn var(--duration-tooltip) var(--ease-tab) both;
+  animation: macTabFadeIn var(--duration-tooltip) var(--ease-panel) both;
 }
 
 .mac-panel-view-exit-fade {
@@ -2518,11 +2539,11 @@ samp {
 }
 
 .mac-tab-carousel-in-forward {
-  animation: macTabSlideInForward var(--duration-tab-in) var(--ease-tab) both;
+  animation: macTabSlideInForward var(--duration-tab-in) var(--ease-panel) both;
 }
 
 .mac-tab-carousel-in-back {
-  animation: macTabSlideInBack var(--duration-tab-in) var(--ease-tab) both;
+  animation: macTabSlideInBack var(--duration-tab-in) var(--ease-panel) both;
 }
 
 .mac-tab-carousel-out-forward {
@@ -2545,7 +2566,7 @@ samp {
 }
 
 .apple-floor-tier {
-  animation: appleFloorIn var(--duration-panel) var(--ease-tab) min(var(--tier-delay, 0ms), 140ms) both;
+  animation: appleFloorIn var(--duration-panel) var(--ease-panel) min(var(--tier-delay, 0ms), 140ms) both;
 }
 
 @keyframes macDrillForwardIn {
@@ -2590,13 +2611,13 @@ samp {
 
 .mac-drill-forward {
   animation:
-    macDrillForwardIn var(--duration-tab) var(--ease-tab) both,
+    macDrillForwardIn var(--duration-tab) var(--ease-panel) both,
     macFadeIn var(--duration-drill-fade) var(--ease-out) both;
 }
 
 .mac-drill-back {
   animation:
-    macDrillBackIn var(--duration-tab) var(--ease-tab) both,
+    macDrillBackIn var(--duration-tab) var(--ease-panel) both,
     macFadeIn var(--duration-drill-fade) var(--ease-out) both;
 }
 
@@ -2836,11 +2857,11 @@ samp {
  * ---------------------------------------------------------------------------- */
 @media screen {
   :root[data-ui-panel-mode="right"] .mac-dialog-overlay-el:not([data-panel-mode="center"]) {
-    background-color: var(--bg-right-sheet-overlay);
+    background-color: var(--bg-overlay);
   }
 
   :root[data-ui-panel-mode="right"] .mac-dialog-overlay:not([data-panel-mode="center"])[data-state="closed"] {
-    transition: opacity var(--duration-right-sheet-out) var(--ease-right-sheet-out);
+    transition: opacity var(--duration-right-sheet-out) var(--ease-panel-out);
     animation: macPresenceHold var(--duration-right-sheet-out) linear forwards;
   }
 
@@ -2872,7 +2893,6 @@ samp {
     --bg-surface: var(--right-sheet-subcard-bg);
     --bg-control: var(--right-sheet-pill-bg);
     --bg-control-hover: var(--right-sheet-pill-hover);
-    --bg-control-focus: var(--right-sheet-pill-hover);
     --shadow-control: var(--right-sheet-card-shadow);
   }
 
@@ -2923,7 +2943,7 @@ samp {
   }
 
   :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) .mac-sheet-edge-bottom:not([class*="h-["]) {
-    height: 76px;
+    height: 88px;
   }
 
   :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) .mac-sheet-edge-bottom {
@@ -2960,8 +2980,8 @@ samp {
 
   :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]):has(.mac-sheet-edge-bottom:not([class*="h-["])) > .mac-scroll-clean,
   :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]):has(.mac-sheet-edge-bottom:not([class*="h-["])) > form > .mac-scroll-clean {
-    padding-bottom: 5.75rem;
-    scroll-padding-bottom: 6.25rem;
+    padding-bottom: 6.5rem;
+    scroll-padding-bottom: 7rem;
   }
 
   :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) [class*="inset-x-0"][class*="bottom-0"] {
@@ -2987,7 +3007,6 @@ samp {
     box-shadow: var(--right-sheet-card-shadow);
     --bg-control: var(--bg-control-dialog);
     --bg-control-hover: var(--bg-control-dialog-hover);
-    --bg-control-focus: var(--bg-control-dialog);
     --shadow-control: none;
   }
 
@@ -2999,15 +3018,18 @@ samp {
     margin-top: 0.75rem;
   }
 
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) :is(.grid, .flex) > .mac-inset + .mac-inset {
+    margin-top: 0;
+  }
+
   /* Thanh tab bên trong Khung trượt phải: khay nổi nền trắng + viên thuốc trượt phủ xanh thương hiệu nhạt */
   :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) [role="tablist"] {
-    background-color: var(--right-sheet-tab-bg);
+    background-color: var(--right-sheet-card-bg);
     box-shadow: var(--right-sheet-tab-shadow);
-    --bg-track-thumb: var(--right-sheet-tab-active-bg);
-    --bg-track-thumb-text: var(--right-sheet-tab-active-text);
-    --bg-track-hover: var(--right-sheet-tab-hover-bg);
+    --bg-track-thumb: var(--primary-soft);
+    --bg-track-thumb-text: var(--primary);
+    --bg-track-hover: var(--bg-subtle);
     --shadow-track-thumb: none;
-    --shadow-focus-track-active: var(--shadow-focus-inset);
   }
 
   :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) [role="tablist"] [role="tab"] {
@@ -3023,7 +3045,7 @@ samp {
 
   :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) [role="tablist"] [role="tab"][data-state="active"],
   :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) [role="tablist"] [role="tab"][aria-selected="true"] {
-    color: var(--right-sheet-tab-active-text);
+    color: var(--primary);
   }
 
   :root[data-ui-panel-mode="right"] .mac-dialog-content:not([data-panel-mode="center"]) {
@@ -3034,7 +3056,7 @@ samp {
   :root[data-ui-panel-mode="right"] .mac-dialog-content:not([data-panel-mode="center"])[data-state="open"] {
     opacity: 1;
     transform: translate3d(0, 0, 0);
-    transition: transform var(--duration-right-sheet-in) var(--ease-right-sheet-in);
+    transition: transform var(--duration-right-sheet-in) var(--ease-panel);
   }
 
   @starting-style {
@@ -3048,7 +3070,7 @@ samp {
     pointer-events: none;
     opacity: 1;
     transform: translate3d(calc(100% + 40px), 0, 0);
-    transition: transform var(--duration-right-sheet-out) var(--ease-right-sheet-out);
+    transition: transform var(--duration-right-sheet-out) var(--ease-panel-out);
     animation: macPresenceHold var(--duration-right-sheet-out) linear forwards;
   }
 }
@@ -3084,14 +3106,117 @@ samp {
   animation: macIconSpinOnce var(--duration-spin-once) var(--ease-out) both;
 }
 
+/* Chữ số OTP vào ô mượt + con trỏ nhấp nháy gọn (giảm chuyển động ở data-ui-level="0" / prefers-reduced-motion) */
+@keyframes macOtpDigitIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.mac-otp-digit-in {
+  display: inline-block;
+  animation: macOtpDigitIn 160ms var(--ease-spring-snappy) both;
+}
+
+@keyframes macOtpCaretBlink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.mac-otp-caret {
+  animation: macOtpCaretBlink 1.05s var(--ease-out) infinite;
+}
+
+/* Nút sao chép: chuyển đổi Copy <-> Check có blur-bridge + xoay nhẹ + vẽ nét dấu tích (interruptible) */
+.mac-copy-btn {
+  transition:
+    transform var(--duration-press) var(--ease-out),
+    background-color var(--duration-normal) var(--ease-out),
+    color var(--duration-normal) var(--ease-out),
+    box-shadow var(--duration-normal) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+}
+
+.mac-copy-btn:not(:disabled):active {
+  transform: scale(0.92);
+}
+
+.mac-copy-glyph,
+.mac-check-glyph {
+  transform-origin: center;
+  will-change: transform, opacity, filter;
+}
+
+.mac-copy-glyph {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+  filter: blur(0px);
+  transition:
+    transform 220ms var(--ease-spring-icon) 30ms,
+    opacity 160ms var(--ease-out) 20ms,
+    filter 160ms var(--ease-out) 20ms;
+}
+
+.mac-copy-btn[data-copied="true"] .mac-copy-glyph {
+  opacity: 0;
+  transform: scale(0.76) rotate(-12deg);
+  filter: blur(2px);
+  transition:
+    transform 150ms var(--ease-out),
+    opacity 130ms var(--ease-out),
+    filter 130ms var(--ease-out);
+}
+
+.mac-check-glyph {
+  opacity: 0;
+  transform: scale(0.76) rotate(12deg);
+  filter: blur(2px);
+  transition:
+    transform 150ms var(--ease-out),
+    opacity 130ms var(--ease-out),
+    filter 130ms var(--ease-out);
+}
+
+.mac-copy-btn[data-copied="true"] .mac-check-glyph {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+  filter: blur(0px);
+  transition:
+    transform 300ms var(--ease-spring-icon),
+    opacity 160ms var(--ease-out) 25ms,
+    filter 160ms var(--ease-out) 25ms;
+}
+
+.mac-check-stroke {
+  stroke-dasharray: 1.05;
+  stroke-dashoffset: 1.05;
+  transition: stroke-dashoffset 130ms var(--ease-out);
+}
+
+.mac-copy-btn[data-copied="true"] .mac-check-stroke {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 240ms var(--ease-out) 55ms;
+}
+
 /* Phản hồi bấm mượt mà chuẩn Apple HIG (scale 0.97 cho cảm giác bấm sống động kết hợp ripple) */
 .mac-btn-glass-press {
   transition:
-    transform var(--duration-press) var(--ease-apple),
-    background-color var(--duration-fast) var(--ease-apple),
-    color var(--duration-fast) var(--ease-apple),
-    box-shadow var(--duration-fast) var(--ease-apple),
-    opacity var(--duration-fast) var(--ease-apple);
+    transform var(--duration-press) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
 }
 
 .mac-btn-glass-press:not(:disabled):active {
@@ -3100,11 +3225,11 @@ samp {
 
 .mac-seg-connected-btn {
   transition:
-    transform var(--duration-press) var(--ease-apple),
-    background-color var(--duration-fast) var(--ease-apple),
-    color var(--duration-fast) var(--ease-apple),
-    box-shadow var(--duration-fast) var(--ease-apple),
-    border-radius var(--duration-normal) var(--ease-apple);
+    transform var(--duration-press) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    border-radius var(--duration-normal) var(--ease-out);
 }
 
 /* Nút đóng (×) thống nhất toàn hệ thống: vòng tròn 40×40px (icon 26px cho dấu × hiển thị ~14×14px nét 2px), trong suốt khi nghỉ, chỉ hiện nền tròn khi rê chuột hoặc focus */
@@ -3115,8 +3240,8 @@ samp {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: var(--close-btn-size);
-    height: var(--close-btn-size);
+    width: var(--control-h-toolbar);
+    height: var(--control-h-toolbar);
     flex-shrink: 0;
     border: none;
     border-radius: 9999px;
@@ -3125,10 +3250,10 @@ samp {
     box-shadow: none;
     cursor: pointer;
     transition:
-      transform var(--duration-press) var(--ease-apple),
-      background-color var(--duration-fast) var(--ease-apple),
-      color var(--duration-fast) var(--ease-apple),
-      opacity var(--duration-fast) var(--ease-apple);
+      transform var(--duration-press) var(--ease-out),
+      background-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out),
+      opacity var(--duration-fast) var(--ease-out);
   }
 
   .mac-close-btn > svg {
@@ -3139,14 +3264,14 @@ samp {
   @media (hover: hover) and (pointer: fine) {
     .mac-close-btn:not(:disabled):hover,
     .mac-header-icon-btn:not(:disabled):hover {
-      background-color: var(--close-btn-hover);
+      background-color: var(--nav-icon-bg-hover);
     }
   }
 
   .mac-close-btn:not(:disabled):active,
   .mac-header-icon-btn:not(:disabled):active,
   .mac-header-icon-btn[data-state="open"] {
-    background-color: var(--close-btn-hover);
+    background-color: var(--nav-icon-bg-hover);
   }
 
   .mac-close-btn:not(:disabled):active,
@@ -3158,7 +3283,7 @@ samp {
   .mac-header-icon-btn:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
-    background-color: var(--close-btn-hover);
+    background-color: var(--nav-icon-bg-hover);
   }
 
   .mac-close-btn:disabled,
@@ -3246,7 +3371,7 @@ samp {
   transform: none;
   animation: none;
   opacity: 0.7;
-  transition: opacity var(--duration-fade-fast) var(--ease-out);
+  transition: opacity var(--duration-fast) var(--ease-out);
 }
 
 @starting-style {
@@ -3267,10 +3392,10 @@ samp {
   border: none;
   box-shadow: none;
   transition:
-    transform var(--duration-press) var(--ease-apple),
-    background-color var(--duration-fast) var(--ease-apple),
-    color var(--duration-fast) var(--ease-apple),
-    opacity var(--duration-fast) var(--ease-apple);
+    transform var(--duration-press) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
 }
 
 .mac-nav-icon-ghost {
@@ -3325,7 +3450,7 @@ samp {
 }
 
 .mac-nav-icon-glyph {
-  transition: transform var(--duration-fast) var(--ease-apple);
+  transition: transform var(--duration-fast) var(--ease-out);
 }
 
 .mac-tooltip-content {
@@ -3443,7 +3568,7 @@ samp {
 /* ============================================================================
  * Hệ thống thông báo Kính lỏng (Liquid Glass) chuẩn macOS 27
  * - Không viền cứng (`border: none`), độ nổi đa tầng quang học + khúc xạ nhẹ quanh icon.
- * - Bo góc `--radius-toast` (22px): tự tròn viên thuốc ở 1 dòng và bo mềm đều khi nhiều dòng.
+ * - Bo góc `--radius-popover` (22px): tự tròn viên thuốc ở 1 dòng và bo mềm đều khi nhiều dòng.
  * ============================================================================ */
 @keyframes macToastIconPop {
   0% {
@@ -3513,7 +3638,7 @@ samp {
   align-items: center;
   gap: 9px;
   padding: 8px 16px 8px 10px;
-  border-radius: var(--radius-toast);
+  border-radius: var(--radius-popover);
   background-color: transparent;
   background-image:
     radial-gradient(
@@ -3673,20 +3798,22 @@ samp {
 }
 
 [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-title] {
-  font-size: 0.84375rem;
-  font-weight: 500;
+  font-size: var(--text-body);
+  font-weight: var(--font-weight-semi);
   line-height: 1.35;
   letter-spacing: -0.01em;
   color: var(--text-primary);
+  white-space: pre-line;
   text-wrap: pretty;
 }
 
 [data-sonner-toaster].mac-toaster[data-sonner-theme] [data-sonner-toast].mac-toast [data-description] {
-  font-size: 0.75rem;
-  font-weight: 400;
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-regular);
   line-height: 1.4;
   color: var(--text-primary);
   opacity: 0.76;
+  white-space: pre-line;
   text-wrap: pretty;
 }
 
@@ -3698,17 +3825,17 @@ samp {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  height: 30px;
+  height: 32px;
   padding: 0 12px;
   border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: var(--text-control);
+  font-weight: var(--font-weight-medium);
   border: none;
   cursor: pointer;
   transition:
-    transform var(--duration-press) var(--ease-apple),
-    background-color var(--duration-fast) var(--ease-apple),
-    opacity var(--duration-fast) var(--ease-apple);
+    transform var(--duration-press) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
 }
 
 @media (pointer: coarse) {
@@ -3767,8 +3894,8 @@ samp {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--close-btn-size);
-  height: var(--close-btn-size);
+  width: var(--control-h-toolbar);
+  height: var(--control-h-toolbar);
   flex-shrink: 0;
   border: none;
   border-radius: 9999px;
@@ -3776,8 +3903,8 @@ samp {
   color: var(--text-primary);
   cursor: pointer;
   transition:
-    transform var(--duration-press) var(--ease-apple),
-    background-color var(--duration-fast) var(--ease-apple);
+    transform var(--duration-press) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
 }
 
 [data-sonner-toaster].mac-toaster[data-sonner-theme] [data-sonner-toast].mac-toast [data-close-button] > svg {
@@ -3787,20 +3914,20 @@ samp {
 
 @media (hover: hover) and (pointer: fine) {
   [data-sonner-toaster].mac-toaster[data-sonner-theme] [data-sonner-toast].mac-toast [data-close-button]:hover {
-    background-color: var(--close-btn-hover);
+    background-color: var(--nav-icon-bg-hover);
     border-color: transparent;
   }
 }
 
 [data-sonner-toaster].mac-toaster[data-sonner-theme] [data-sonner-toast].mac-toast [data-close-button]:active {
   transform: scale(0.94);
-  background-color: var(--close-btn-hover);
+  background-color: var(--nav-icon-bg-hover);
 }
 
 [data-sonner-toaster].mac-toaster[data-sonner-theme] [data-sonner-toast].mac-toast [data-close-button]:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
-  background-color: var(--close-btn-hover);
+  background-color: var(--nav-icon-bg-hover);
 }
 
 /* Mở rộng vùng chạm cảm ứng đạt chuẩn WCAG 44x44px (40 + 2×2) mà không phá tỷ lệ hình học */
@@ -4168,8 +4295,8 @@ samp {
 
 .mac-launch-copy-title {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: var(--text-subheading);
+  font-weight: var(--font-weight-semi);
   line-height: 1.35;
   letter-spacing: -0.015em;
   color: var(--text-primary);
@@ -4180,14 +4307,14 @@ samp {
 
 @media (min-width: 640px) {
   .mac-launch-copy-title {
-    font-size: 1.0625rem;
+    font-size: var(--text-section-title);
   }
 }
 
 .mac-launch-copy-desc {
   margin: 0;
-  font-size: 0.875rem;
-  font-weight: 400;
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-regular);
   line-height: 1.55;
   color: var(--text-primary);
   opacity: 0.68;
@@ -4237,14 +4364,14 @@ samp {
 }
 
 .bv3d-search-pill-face {
-  background-color: var(--bg-search);
-  box-shadow: var(--shadow-search-rest);
+  background-color: var(--bg-input);
+  box-shadow: var(--shadow-input-rest);
   transition: box-shadow var(--duration-focus) var(--ease-out);
 }
 
 .bv3d-search-shell[data-expanded="true"][data-focused="true"] .bv3d-search-pill-face {
-  background-color: var(--bg-search);
-  box-shadow: var(--shadow-search-focus);
+  background-color: var(--bg-input);
+  box-shadow: var(--shadow-input-focus);
 }
 
 /* Khi đang thu gọn, giữ nguyên quầng đang mờ dần theo opacity lớp cha thay vì chớp đổi màu đột ngột */
@@ -4488,7 +4615,29 @@ samp {
   opacity: 0.85;
 }
 
+:root[data-ui-level="0"] .mac-otp-digit-in {
+  animation: macFadeReduced var(--duration-reduced-in) var(--ease-out) both !important;
+}
+
+:root[data-ui-level="0"] .mac-otp-caret {
+  animation: none !important;
+  opacity: 1 !important;
+}
+
+:root[data-ui-level="0"] .mac-copy-glyph,
+:root[data-ui-level="0"] .mac-check-glyph {
+  transform: none !important;
+  filter: none !important;
+  transition: opacity var(--duration-reduced-in) var(--ease-out) !important;
+}
+
+:root[data-ui-level="0"] .mac-check-stroke {
+  stroke-dashoffset: 0 !important;
+  transition: none !important;
+}
+
 :root[data-ui-level="0"] .mac-btn-glass-press:active,
+:root[data-ui-level="0"] .mac-copy-btn:active,
 :root[data-ui-level="0"] .mac-close-btn:active,
 :root[data-ui-level="0"] .mac-interactive-card:hover::before,
 :root[data-ui-level="0"] .mac-interactive-card:active::before,
@@ -4591,6 +4740,27 @@ samp {
     opacity: 0.85;
   }
 
+  .mac-otp-digit-in {
+    animation: macFadeReduced var(--duration-reduced-in) var(--ease-out) both !important;
+  }
+
+  .mac-otp-caret {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
+  .mac-copy-glyph,
+  .mac-check-glyph {
+    transform: none !important;
+    filter: none !important;
+    transition: opacity var(--duration-reduced-in) var(--ease-out) !important;
+  }
+
+  .mac-check-stroke {
+    stroke-dashoffset: 0 !important;
+    transition: none !important;
+  }
+
   .mac-drill-exit-forward,
   .mac-drill-exit-back,
   .mac-panel-view-exit-forward,
@@ -4623,7 +4793,7 @@ samp {
   .mac-left-sheet-panel[data-state="open"],
   .mac-left-sheet-panel[data-state="closing"] {
     transform: none !important;
-    transition: opacity var(--duration-fade-fast) var(--ease-out), visibility 0ms linear 0ms !important;
+    transition: opacity var(--duration-fast) var(--ease-out), visibility 0ms linear 0ms !important;
   }
 
   .mac-drawer-panel[data-state="closing"],
@@ -4761,6 +4931,10 @@ samp {
     transform: none !important;
   }
 
+  :root:not([data-ui-level="0"]) .apple-store-card.apple-store-card-clean::before {
+    transition: opacity var(--duration-reduced-in) var(--ease-out) !important;
+  }
+
   .mac-btn-glass-press:active,
   .mac-close-btn:active,
   .mac-interactive-card:hover::before,
@@ -4800,12 +4974,9 @@ samp {
     --bg-canvas: #ffffff !important;
     --bg-surface: #ffffff !important;
     --bg-surface-hover: #ffffff !important;
-    --bg-surface-elevated: #ececec !important;
-    --bg-table: #ffffff !important;
     --bg-table-head: #ececec !important;
     --bg-table-group: #e3e3e3 !important;
     --bg-table-group-hover: #dadada !important;
-    --bg-row: #ffffff !important;
     --bg-row-alt: #f2f2f2 !important;
     --bg-inset: #ffffff !important;
     --bg-inset-hover: #f2f2f2 !important;
@@ -4823,19 +4994,17 @@ samp {
     --primary-soft: #ecfdf5 !important;
     --border: #d1d5db !important;
     --border-strong: #9ca3af !important;
-    --success: #166534 !important;
+    --success: #157034 !important;
     --success-soft: #ecfdf5 !important;
-    --warning: #9a3412 !important;
+    --warning: #9e4700 !important;
     --warning-soft: #fff7ed !important;
-    --error: #b91c1c !important;
+    --error: #c80014 !important;
     --error-soft: #fef2f2 !important;
-    --info: #1d4ed8 !important;
+    --info: #005bb5 !important;
     --info-soft: #eff6ff !important;
     --shadow-subtle: none !important;
     --shadow-tooltip: none !important;
     --shadow-card: none !important;
-    --shadow-apple-card: none !important;
-    --shadow-apple-card-hover: none !important;
     --shadow-glass: none !important;
     --shadow-hud-glass: none !important;
     --shadow-drawer-glass: none !important;
@@ -4845,7 +5014,6 @@ samp {
     --glass-drawer: #ffffff !important;
     --glass-drawer-solid: #ffffff !important;
     --glass-drawer-slide: #ffffff !important;
-    --glass-hud: #ffffff !important;
     color-scheme: light !important;
   }
 

@@ -626,7 +626,7 @@ export function useDanhDauNghiViecMutation(options?: MutationHookOptions) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: DICH_VU_CNTT_QUERY_KEY });
     },
-    onError: (err) => baoLoiNeuCan(err, 'Không thể đánh dấu nghỉ việc.', options),
+    onError: (err) => baoLoiNeuCan(err, 'Chưa thể cập nhật trạng thái nghỉ việc.', options),
   });
 }
 

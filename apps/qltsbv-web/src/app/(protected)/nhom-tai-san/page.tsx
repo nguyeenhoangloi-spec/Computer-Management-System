@@ -73,7 +73,7 @@ function NhomTaiSanNoiDung() {
         body: JSON.stringify({ maNhom, tenNhom, moTa: moTa || undefined }),
       }),
     onSuccess: () => {
-      toast.success('Đã thêm nhóm tài sản mới.');
+      toast.success('Đã thêm nhóm tài sản.');
       setMoThem(false);
       setMaNhom('');
       setTenNhom('');
@@ -120,10 +120,11 @@ function NhomTaiSanNoiDung() {
         </div>
       ) : query.isError ? (
         <ErrorState
+          tieuDe="Chưa tải được danh mục nhóm tài sản"
           thongDiep={
             query.error instanceof ApiClientError
               ? query.error.message
-              : 'Không thể tải danh mục nhóm tài sản. Vui lòng thử lại.'
+              : 'Hệ thống tạm thời chưa phản hồi.\nNhấn "Thử lại" để tải lại dữ liệu.'
           }
           onThuLai={() => void query.refetch()}
         />
@@ -131,7 +132,7 @@ function NhomTaiSanNoiDung() {
         <EmptyState
           bieuTuong={CategoryStack}
           tieuDe="Chưa có nhóm tài sản"
-          moTa="Tạo nhóm tài sản đầu tiên để phân loại máy tính, thiết bị mạng và các thiết bị CNTT khác trong bệnh viện."
+          moTa="Tạo nhóm tài sản đầu tiên để phân loại máy tính và thiết bị CNTT trong bệnh viện."
           hanhDong={
             <ChucNangTheoQuyen
               quyen={MA_QUYEN.TAI_SAN_THEM}
@@ -163,19 +164,19 @@ function NhomTaiSanNoiDung() {
                 <div className="relative z-10 flex items-start justify-between gap-2">
                   <span
                     title={g.maNhom}
-                    className="min-w-0 font-mono text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                    className="min-w-0 font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]"
                   >
                     {g.maNhom}
                   </span>
-                  <span className="shrink-0 whitespace-nowrap font-mono text-xs tabular-nums text-[var(--text-primary)]">
+                  <span className="shrink-0 whitespace-nowrap font-mono text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)]">
                     {dinhDangSo(g._count.taiSan)} tài sản
                   </span>
                 </div>
-                <p className="relative z-10 text-sm font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                <p className="relative z-10 text-sm font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                   {g.tenNhom}
                 </p>
                 {g.moTa ? (
-                  <p className="relative z-10 text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                  <p className="relative z-10 text-[length:var(--text-caption)] text-[var(--text-primary)] [overflow-wrap:anywhere]">
                     {g.moTa}
                   </p>
                 ) : null}
@@ -250,15 +251,14 @@ function NhomTaiSanNoiDung() {
                   variant="outline"
                   disabled={taoMutation.isPending}
                   onClick={() => setMoThem(false)}
-                  className="min-w-[80px] font-semibold"
+                  className="min-w-[80px] font-medium"
                 >
                   Hủy
                 </Button>
                 <Button
                   type="submit"
                   dangTai={taoMutation.isPending}
-                  className="min-w-[112px] font-semibold"
-                >
+                  className="min-w-[112px]">
                   Thêm nhóm
                 </Button>
               </FormActions>

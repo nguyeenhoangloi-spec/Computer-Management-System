@@ -25,7 +25,7 @@ export function tableActionIconClass(
   className?: string,
 ): string {
   return cn(
-    'mac-btn-glass-press inline-flex h-11 w-11 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-full select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]',
+    'mac-btn-glass-press inline-flex h-[var(--control-h-touch)] w-[var(--control-h-touch)] md:h-[var(--control-h-action-sm)] md:w-[var(--control-h-action-sm)] shrink-0 items-center justify-center rounded-[var(--radius-pill)] select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]',
     TONE_CLASSES[tone],
     disabled ? 'pointer-events-none opacity-40' : 'cursor-pointer',
     className,

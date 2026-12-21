@@ -481,7 +481,7 @@ export function MacViewStack<T>({
     }
 
     const isReduced = cheDo === 'reduced';
-    const easeTab = docCssEasing('--ease-tab', DEFAULT_EASE_IN);
+    const easeTab = docCssEasing('--ease-panel', DEFAULT_EASE_IN);
     const easeOut = docCssEasing('--ease-panel-out', DEFAULT_EASE_OUT);
     const reducedInMs = docCssMs('--duration-reduced-in', DEFAULT_REDUCED_IN_MS);
     const reducedOutMs = docCssMs('--duration-reduced', DEFAULT_REDUCED_OUT_MS);

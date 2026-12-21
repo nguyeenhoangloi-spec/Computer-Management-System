@@ -221,12 +221,12 @@ const ViTriFloorMobileSection = memo(function ViTriFloorMobileSection({
               !dangThu && 'rotate-90',
             )}
           />
-          <span title={group.tenTang} className="min-w-0 truncate text-sm font-semibold text-[var(--text-primary)]">
+          <span title={group.tenTang} className="min-w-0 truncate text-sm font-medium text-[var(--text-primary)]">
             {group.laTiepTheo ? `${group.tenTang} (tiếp)` : group.tenTang}
           </span>
         </div>
-        <span className="shrink-0 whitespace-nowrap text-xs font-medium tabular-nums text-[var(--text-primary)]">
-          <span className="font-semibold text-[var(--text-primary)]">
+        <span className="shrink-0 whitespace-nowrap text-[length:var(--text-caption)] font-medium tabular-nums text-[var(--text-primary)]">
+          <span className="font-medium text-[var(--text-primary)]">
             {dinhDangSo(group.soTaiSan)} máy tính
           </span>
           , {dinhDangSo(group.tongSoViTri)} vị trí
@@ -246,21 +246,21 @@ const ViTriFloorMobileSection = memo(function ViTriFloorMobileSection({
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <span className="font-mono text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                <span className="font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                   {vt.maViTri}
                 </span>
-                <p className="mt-0.5 text-sm font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                <p className="mt-0.5 text-sm font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
                   {vt.tenPhongHienThi}
                 </p>
                 {vt.tenViTriKhacPhong ? (
-                  <p className="text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] [overflow-wrap:anywhere]">
                     {vt.tenViTriHienThi}
                   </p>
                 ) : null}
               </div>
               <span
                 className={cn(
-                  'shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums',
+                  'shrink-0 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium tabular-nums',
                   vt._count.taiSan > 0
                     ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
                     : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]',
@@ -270,7 +270,7 @@ const ViTriFloorMobileSection = memo(function ViTriFloorMobileSection({
               </span>
             </div>
 
-            <p className="text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]">
+            <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] [overflow-wrap:anywhere]">
               {vt.tenKhoaHienThi}
             </p>
 
@@ -289,7 +289,7 @@ const ViTriFloorMobileSection = memo(function ViTriFloorMobileSection({
                   <Link
                     href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${vt.phongLamViec.khoaPhong.id}&phong=${vt.phongLamViec.id}`}
                   >
-                    <Cube3D className="h-3.5 w-3.5" /> Mở mô hình 3D
+                    <Cube3D className="h-3.5 w-3.5" /> Xem trên 3D
                   </Link>
                 </Button>
               ) : null}
@@ -331,12 +331,12 @@ const ViTriFloorTableGroup = memo(function ViTriFloorTableGroup({
                   !dangThu && 'rotate-90',
                 )}
               />
-              <span title={group.tenTang} className="min-w-0 truncate text-[13px] font-semibold text-[var(--text-primary)]">
+              <span title={group.tenTang} className="min-w-0 truncate text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
                 {group.laTiepTheo ? `${group.tenTang} (tiếp)` : group.tenTang}
               </span>
             </span>
-            <span className="whitespace-nowrap text-xs font-medium tabular-nums text-[var(--text-primary)]">
-              <span className="font-semibold text-[var(--text-primary)]">
+            <span className="whitespace-nowrap text-[length:var(--text-caption)] font-medium tabular-nums text-[var(--text-primary)]">
+              <span className="font-medium text-[var(--text-primary)]">
                 {dinhDangSo(group.soTaiSan)} máy tính
               </span>
               , {dinhDangSo(group.soKhoa)} khoa phòng, {dinhDangSo(group.tongSoViTri)} vị trí
@@ -348,7 +348,7 @@ const ViTriFloorTableGroup = memo(function ViTriFloorTableGroup({
       {!dangThu
         ? group.danhSach.map((vt) => (
             <DataTableRow key={vt.id} className={coHieuUngMo ? 'mac-row-reveal' : undefined}>
-              <DataTableTd className="font-mono text-xs font-semibold text-[var(--text-primary)]">
+              <DataTableTd className="font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
                 <span className="block truncate" title={vt.maViTri}>
                   {vt.maViTri}
                 </span>
@@ -357,21 +357,21 @@ const ViTriFloorTableGroup = memo(function ViTriFloorTableGroup({
                 <div className="min-w-0">
                   <p
                     title={vt.tenPhongHienThi}
-                    className="line-clamp-2 text-[13px] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                    className="line-clamp-2 text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
                   >
                     {vt.tenPhongHienThi}
                   </p>
                   {vt.tenViTriKhacPhong ? (
                     <p
                       title={vt.tenViTriHienThi}
-                      className="mt-0.5 line-clamp-1 text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                      className="mt-0.5 line-clamp-1 text-[length:var(--text-caption)] text-[var(--text-primary)] [overflow-wrap:anywhere]"
                     >
                       {vt.tenViTriHienThi}
                     </p>
                   ) : null}
                 </div>
               </DataTableTd>
-              <DataTableTd className="text-xs text-[var(--text-primary)]">
+              <DataTableTd className="text-[length:var(--text-caption)] text-[var(--text-primary)]">
                 <p className="line-clamp-2 [overflow-wrap:anywhere]" title={vt.tenKhoaHienThi}>
                   {vt.tenKhoaHienThi}
                 </p>
@@ -381,7 +381,7 @@ const ViTriFloorTableGroup = memo(function ViTriFloorTableGroup({
                   type="button"
                   onClick={() => onXemThietBi(vt)}
                   className={cn(
-                    'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums transition-opacity [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-85 cursor-pointer',
+                    'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium tabular-nums transition-opacity [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-85 cursor-pointer',
                     vt._count.taiSan > 0
                       ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
                       : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]',
@@ -891,7 +891,7 @@ function ViTriNoiDung() {
                 searchPlaceholder="Tìm khoa phòng..."
                 className="sm:w-auto sm:max-w-[240px]"
                 options={[
-                  { value: '', label: 'Tất cả khoa phòng' },
+                  { value: '', label: 'Tất cả', triggerLabel: 'Khoa phòng' },
                   ...tuyChonKhoaPhong.map((kp) => ({
                     value: kp.id,
                     label: kp.ten,
@@ -929,7 +929,7 @@ function ViTriNoiDung() {
                   searchPlaceholder="Tìm khoa phòng..."
                   className="w-full"
                   options={[
-                    { value: '', label: 'Tất cả khoa phòng' },
+                    { value: '', label: 'Tất cả', triggerLabel: 'Khoa phòng' },
                     ...tuyChonKhoaPhong.map((kp) => ({
                       value: kp.id,
                       label: kp.ten,
@@ -1004,17 +1004,22 @@ function ViTriNoiDung() {
         </div>
       ) : query.isError ? (
         <ErrorState
-          thongDiep="Không thể tải danh sách vị trí."
+          tieuDe="Chưa tải được danh sách vị trí"
+          thongDiep={
+            query.error instanceof Error
+              ? query.error.message
+              : 'Hệ thống tạm thời chưa phản hồi.\nNhấn "Thử lại" để tải lại danh sách.'
+          }
           onThuLai={() => void query.refetch()}
         />
       ) : danhSachDaLoc.length === 0 ? (
         <EmptyState
           bieuTuong={MapPin}
-          tieuDe={dangCoBoLoc ? 'Không tìm thấy vị trí phù hợp' : 'Chưa có vị trí nào'}
+          tieuDe={dangCoBoLoc ? 'Không tìm thấy vị trí phù hợp' : 'Chưa có vị trí'}
           moTa={
             dangCoBoLoc
-              ? 'Thử đổi từ khóa tìm kiếm hoặc xóa bộ lọc đang chọn.'
-              : 'Chưa có vị trí đặt máy tính nào được khai báo.'
+              ? 'Thử đổi từ khóa hoặc nhấn "Đặt lại" để xem toàn bộ danh sách.'
+              : 'Thêm vị trí đầu tiên để sắp xếp nơi đặt máy tính.'
           }
           hanhDong={
             dangCoBoLoc ? (
@@ -1126,7 +1131,7 @@ function ViTriNoiDung() {
                   <DataTableBody>
                     {danhSachHienThi.map((vt) => (
                       <DataTableRow key={vt.id}>
-                        <DataTableTd className="font-mono text-xs font-semibold text-[var(--text-primary)]">
+                        <DataTableTd className="font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
                           <span className="block truncate" title={vt.maViTri}>
                             {vt.maViTri}
                           </span>
@@ -1135,14 +1140,14 @@ function ViTriNoiDung() {
                           <div className="min-w-0">
                             <p
                               title={vt.tenPhongHienThi}
-                              className="line-clamp-2 text-[13px] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                              className="line-clamp-2 text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
                             >
                               {vt.tenPhongHienThi}
                             </p>
                             {vt.tenViTriKhacPhong ? (
                               <p
                                 title={vt.tenViTriHienThi}
-                                className="mt-0.5 line-clamp-1 text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                                className="mt-0.5 line-clamp-1 text-[length:var(--text-caption)] text-[var(--text-primary)] [overflow-wrap:anywhere]"
                               >
                                 {vt.tenViTriHienThi}
                               </p>
@@ -1152,12 +1157,12 @@ function ViTriNoiDung() {
                         <DataTableTd className="whitespace-nowrap">
                           <span
                             title={vt.tenTang}
-                            className="inline-flex whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]"
+                            className="inline-flex whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]"
                           >
                             {vt.tenTang}
                           </span>
                         </DataTableTd>
-                        <DataTableTd className="text-xs text-[var(--text-primary)]">
+                        <DataTableTd className="text-[length:var(--text-caption)] text-[var(--text-primary)]">
                           <p className="line-clamp-2 [overflow-wrap:anywhere]" title={vt.tenKhoaHienThi}>
                             {vt.tenKhoaHienThi}
                           </p>
@@ -1167,7 +1172,7 @@ function ViTriNoiDung() {
                             type="button"
                             onClick={() => moHopThoaiViTri(vt)}
                             className={cn(
-                              'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums transition-opacity [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-85 cursor-pointer',
+                              'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium tabular-nums transition-opacity [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-85 cursor-pointer',
                               vt._count.taiSan > 0
                                 ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
                                 : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]',
@@ -1243,11 +1248,11 @@ function ViTriNoiDung() {
                 <div className="flex min-w-0 items-center gap-1.5">
                   <span
                     title={viTriHienThi.maViTri}
-                    className="min-w-0 truncate rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--primary)]"
+                    className="min-w-0 truncate rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 font-mono text-[length:var(--text-caption)] font-medium text-[var(--primary)]"
                   >
                     {viTriHienThi.maViTri}
                   </span>
-                  <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]">
+                  <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
                     {viTriHienThi.tenTang}
                   </span>
                 </div>
@@ -1275,7 +1280,12 @@ function ViTriNoiDung() {
                   </div>
                 ) : mayTaiViTriQuery.isError ? (
                   <ErrorState
-                    thongDiep="Không thể tải danh sách máy tính tại vị trí này."
+                    tieuDe="Chưa tải được danh sách máy tính"
+                    thongDiep={
+                      mayTaiViTriQuery.error instanceof Error
+                        ? mayTaiViTriQuery.error.message
+                        : 'Hệ thống tạm thời chưa phản hồi.\nNhấn "Thử lại" để tải lại dữ liệu.'
+                    }
                     onThuLai={() => void mayTaiViTriQuery.refetch()}
                   />
                 ) : (mayTaiViTriQuery.data?.danhSach.length ?? 0) === 0 ? (
@@ -1300,18 +1310,18 @@ function ViTriNoiDung() {
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                          <span className="font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                             {mt.maTaiSan}
                           </span>
                           <span
                             title={boGhiChuNgoac(mt.tenMay)}
-                            className="min-w-0 truncate text-[13px] font-semibold text-[var(--text-primary)]"
+                            className="min-w-0 truncate text-[length:var(--text-label)] font-medium text-[var(--text-primary)]"
                           >
                             {boGhiChuNgoac(mt.tenMay)}
                           </span>
                           <StatusBadge trangThai={mt.trangThai} />
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--text-primary)]">
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[length:var(--text-caption)] text-[var(--text-primary)]">
                           <span title="Tên mạng (Hostname)" className="[overflow-wrap:anywhere]">
                             Hostname: <span className="font-mono font-medium">{mt.hostname}</span>
                           </span>
@@ -1347,11 +1357,11 @@ function ViTriNoiDung() {
                 <div className="mac-form-actions pointer-events-auto flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     {viTriHienThi.coMoHinh3D ? (
-                      <Button asChild size="sm" className="rounded-full font-semibold">
+                      <Button asChild size="sm" className="rounded-full">
                         <Link
                           href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${viTriHienThi.phongLamViec.khoaPhong.id}&phong=${viTriHienThi.phongLamViec.id}`}
                         >
-                          <Cube3D className="h-3.5 w-3.5" /> Mở mô hình 3D
+                          <Cube3D className="h-3.5 w-3.5" /> Xem trên 3D
                         </Link>
                       </Button>
                     ) : null}
@@ -1369,7 +1379,7 @@ function ViTriNoiDung() {
                     type="button"
                     variant="outline"
                     onClick={dongHopThoaiViTri}
-                    className="min-w-[80px] font-semibold"
+                    className="min-w-[80px] font-medium"
                   >
                     Đóng
                   </Button>
@@ -1499,15 +1509,14 @@ function ViTriNoiDung() {
                   variant="outline"
                   disabled={taoPhongMutation.isPending}
                   onClick={() => setMoThem(false)}
-                  className="min-w-[80px] font-semibold"
+                  className="min-w-[80px] font-medium"
                 >
                   Hủy
                 </Button>
                 <Button
                   type="submit"
                   dangTai={taoPhongMutation.isPending}
-                  className="min-w-[116px] font-semibold"
-                >
+                  className="min-w-[116px]">
                   Thêm vị trí
                 </Button>
               </FormActions>

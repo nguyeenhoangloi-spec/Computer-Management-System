@@ -1250,7 +1250,7 @@ export function KhungUngDung({
             {
               id: 'them-may-tinh-nhanh',
               nhom: 'Tiện ích',
-              nhan: 'Thêm máy tính mới',
+              nhan: 'Thêm máy tính',
               icon: Plus,
               onSelect: () => {
                 setCommandMo(false);
@@ -1264,7 +1264,7 @@ export function KhungUngDung({
               {
                 id: 'them-may-tinh-nhanh',
                 nhom: 'Tiện ích',
-                nhan: 'Thêm máy tính mới',
+                nhan: 'Thêm máy tính',
                 icon: Lock,
                 phimGoiY: 'Khóa',
                 onSelect: () => {
@@ -1285,7 +1285,7 @@ export function KhungUngDung({
           {
             id: 'mo-cai-dat-tai-khoan',
             nhom: 'Tiện ích',
-            nhan: 'Cài đặt tài khoản & giao diện',
+            nhan: 'Cài đặt',
             icon: UserCheck,
             phimGoiY: 'G H',
             onSelect: () => {
@@ -1380,7 +1380,7 @@ export function KhungUngDung({
     const offsetX = docSoCss(styles, '--motion-route-offset-x', 26);
     const staggerMs = docMsCss(styles, '--motion-route-stagger', 22);
     const easeTab =
-      styles.getPropertyValue('--ease-tab').trim() || 'cubic-bezier(0.22, 1, 0.36, 1)';
+      styles.getPropertyValue('--ease-panel').trim() || 'cubic-bezier(0.22, 1, 0.36, 1)';
     const easeOut =
       styles.getPropertyValue('--ease-out').trim() || 'cubic-bezier(0.23, 1, 0.32, 1)';
 
@@ -1521,7 +1521,7 @@ export function KhungUngDung({
             <span className="flex h-7 w-7 shrink-0 items-center justify-center">
               <LogoQltsbv size="sm" />
             </span>
-            <span className="truncate text-[15px] font-bold leading-snug tracking-tight text-[var(--text-primary)]">
+            <span className="truncate text-[length:var(--text-subheading)] font-semibold leading-snug tracking-tight text-[var(--text-primary)]">
               Phòng CNTT
             </span>
           </Link>
@@ -1548,13 +1548,13 @@ export function KhungUngDung({
             ref={pillDesktopRef}
             aria-hidden="true"
             style={{ opacity: 0 }}
-            className="mac-sliding-thumb pointer-events-none absolute left-2.5 right-2.5 top-0 h-9 rounded-full bg-[var(--sidebar-item-active)] shadow-[var(--shadow-sidebar-active)] transition-[transform,opacity] duration-[var(--duration-route-nav)] ease-[var(--ease-spring-popover)] motion-reduce:transition-none"
+            className="mac-sliding-thumb pointer-events-none absolute left-2.5 right-2.5 top-0 h-9 rounded-full bg-[var(--sidebar-item-active)] transition-[transform,opacity] duration-[var(--duration-route-nav)] ease-[var(--ease-spring-popover)] motion-reduce:transition-none"
           />
         ) : null}
         {nhomHienThi.map((nhom) => (
           <div key={nhom.nhom}>
             <div className="flex h-6 items-center px-3">
-              <p className="truncate text-xs font-semibold leading-snug text-[var(--text-primary)]">
+              <p className="truncate text-[length:var(--text-caption)] font-medium leading-snug text-[var(--text-primary)] opacity-70">
                 {nhom.nhom}
               </p>
             </div>
@@ -1580,7 +1580,7 @@ export function KhungUngDung({
                             : 'Chưa được cấp quyền'
                         }
                         aria-label={`${muc.nhan} (Chưa được cấp quyền)`}
-                        className="relative z-10 flex h-11 lg:h-9 w-full items-center gap-2.5 rounded-full px-3 text-[13.5px] font-medium text-[var(--text-primary)] opacity-80 transition-[background-color,opacity] duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--sidebar-item-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 cursor-pointer"
+                        className="relative z-10 flex h-11 lg:h-9 w-full items-center gap-2.5 rounded-full px-3 text-[length:var(--text-nav)] font-medium text-[var(--text-primary)] opacity-80 transition-[background-color,opacity] duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--sidebar-item-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 cursor-pointer"
                       >
                         <Icon className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
                         <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
@@ -1610,13 +1610,13 @@ export function KhungUngDung({
                       }}
                       aria-current={active ? 'page' : undefined}
                       className={cn(
-                        'mac-btn-glass-press relative z-10 flex h-11 lg:h-9 items-center gap-2.5 rounded-full px-3 text-[13.5px] font-medium transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-apple)]',
+                        'mac-btn-glass-press relative z-10 flex h-11 lg:h-9 items-center gap-2.5 rounded-full px-3 text-[length:var(--text-nav)] font-medium transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)]',
                         active
                           ? cn(
                               'text-[var(--text-primary)] font-semibold',
                               laDesktop
-                                ? 'bg-[var(--sidebar-item-active)] shadow-[var(--shadow-sidebar-active)] [[data-sliding="true"]_&]:bg-transparent [[data-sliding="true"]_&]:shadow-none'
-                                : 'bg-[var(--sidebar-item-active)] shadow-[var(--shadow-sidebar-active)]',
+                                ? 'bg-[var(--sidebar-item-active)] [[data-sliding="true"]_&]:bg-transparent'
+                                : 'bg-[var(--sidebar-item-active)]',
                             )
                           : 'text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--sidebar-item-hover)]',
                       )}
@@ -1655,19 +1655,19 @@ export function KhungUngDung({
               ref={laDesktop ? btnTaiKhoanDesktopRef : btnTaiKhoanMobileRef}
               type="button"
               aria-label={`Tài khoản ${nguoiDung.hoTen}`}
-              className="mac-btn-glass-press flex w-full items-center gap-2.5 rounded-full px-2 py-1.5 text-left text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-apple)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--sidebar-item-hover)] data-[state=open]:bg-[var(--sidebar-item-active)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
+              className="mac-btn-glass-press flex w-full items-center gap-2.5 rounded-full px-2 py-1.5 text-left text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--sidebar-item-hover)] data-[state=open]:bg-[var(--sidebar-item-active)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
             >
               <AvatarNguoiDung
                 hoTen={nguoiDung.hoTen}
                 anhDaiDien={nguoiDung.anhDaiDien}
-                className="h-8 w-8 text-xs"
+                className="h-8 w-8 text-[length:var(--text-caption)]"
               />
               <span className="flex min-w-0 flex-1 items-center gap-2 pr-1">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-semibold leading-snug text-[var(--text-primary)]">
+                  <span className="block truncate text-[length:var(--text-control)] font-medium leading-snug text-[var(--text-primary)]">
                     {nguoiDung.hoTen}
                   </span>
-                  <span className="block truncate text-xs leading-snug text-[var(--text-primary)] opacity-65">
+                  <span className="block truncate text-[length:var(--text-caption)] font-normal leading-snug text-[var(--text-primary)] opacity-65">
                     @{nguoiDung.tenDangNhap}
                   </span>
                 </span>
@@ -1703,7 +1703,7 @@ export function KhungUngDung({
                     e.preventDefault();
                     setXemGiaoDienMobile(false);
                   }}
-                  className="mb-1 min-h-[44px] bg-[var(--bg-control)] font-semibold"
+                  className="mb-1 min-h-[44px] bg-[var(--bg-control)] font-medium"
                 >
                   <ArrowLeft className="h-4 w-4 shrink-0 text-[var(--text-primary)]" />
                   <span>Giao diện</span>
@@ -1735,7 +1735,7 @@ export function KhungUngDung({
                     <MotionComet className="h-4 w-4 shrink-0 text-[var(--text-primary)]" />
                     <span className="min-w-0">
                       <span className="block truncate leading-snug">Hiệu ứng giao diện</span>
-                      <span className="block truncate text-xs font-normal leading-snug text-[var(--text-primary)] opacity-70">
+                      <span className="block truncate text-[length:var(--text-caption)] font-normal leading-snug text-[var(--text-primary)] opacity-70">
                         {thongTinMucHieuUng.ten}
                       </span>
                     </span>
@@ -1755,7 +1755,7 @@ export function KhungUngDung({
                     <PanelRight className="h-4 w-4 shrink-0 text-[var(--text-primary)]" />
                     <span className="min-w-0">
                       <span className="block truncate leading-snug">Khung trượt phải</span>
-                      <span className="block truncate text-xs font-normal leading-snug text-[var(--text-primary)] opacity-70">
+                      <span className="block truncate text-[length:var(--text-caption)] font-normal leading-snug text-[var(--text-primary)] opacity-70">
                         Mở biểu mẫu & chi tiết bên phải
                       </span>
                     </span>
@@ -1795,13 +1795,13 @@ export function KhungUngDung({
                   </button>
                   <div className="min-w-0 flex-1">
                     <p
-                      className="truncate text-[13.5px] font-semibold leading-snug text-[var(--text-primary)]"
+                      className="truncate text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)]"
                       title={nguoiDung.hoTen}
                     >
                       {nguoiDung.hoTen}
                     </p>
                     <p
-                      className="truncate text-xs leading-snug text-[var(--text-primary)] opacity-65"
+                      className="truncate text-[length:var(--text-caption)] font-normal leading-snug text-[var(--text-primary)] opacity-65"
                       title={nguoiDung.email || `@${nguoiDung.tenDangNhap}`}
                     >
                       {nguoiDung.email || `@${nguoiDung.tenDangNhap}`}
@@ -1876,7 +1876,7 @@ export function KhungUngDung({
                           <MotionComet className="h-4 w-4 shrink-0 text-[var(--text-primary)]" />
                           <span className="min-w-0">
                             <span className="block truncate leading-snug">Hiệu ứng giao diện</span>
-                            <span className="block truncate text-xs font-normal leading-snug text-[var(--text-primary)] opacity-70">
+                            <span className="block truncate text-[length:var(--text-caption)] font-normal leading-snug text-[var(--text-primary)] opacity-70">
                               {thongTinMucHieuUng.ten}
                             </span>
                           </span>
@@ -1896,7 +1896,7 @@ export function KhungUngDung({
                           <PanelRight className="h-4 w-4 shrink-0 text-[var(--text-primary)]" />
                           <span className="min-w-0">
                             <span className="block truncate leading-snug">Khung trượt phải</span>
-                            <span className="block truncate text-xs font-normal leading-snug text-[var(--text-primary)] opacity-70">
+                            <span className="block truncate text-[length:var(--text-caption)] font-normal leading-snug text-[var(--text-primary)] opacity-70">
                               Mở biểu mẫu & chi tiết bên phải
                             </span>
                           </span>
@@ -2019,6 +2019,7 @@ export function KhungUngDung({
                 setChiSoLenhChon(0);
                 setCommandMo(true);
               }}
+              data-state={commandMo ? 'open' : undefined}
               aria-label={`Tìm kiếm nhanh (${laMacOs ? '⌘K' : 'Ctrl+K'})`}
               title={`Tìm kiếm nhanh (${laMacOs ? '⌘K' : 'Ctrl+K'})`}
               className="mac-header-icon-btn hidden sm:inline-flex"
@@ -2052,7 +2053,7 @@ export function KhungUngDung({
                     lopThoatTieuDe(titleNav.exiting.dir),
                   )}
                 >
-                  <span className="block max-w-full truncate text-[15.5px] sm:text-[17px] font-semibold leading-[22px] sm:leading-[24px] tracking-[-0.02em] text-[var(--text-primary)]">
+                  <span className="block max-w-full truncate text-[length:var(--text-subheading)] sm:text-[length:var(--text-dialog-title)] font-semibold leading-[22px] sm:leading-[24px] tracking-[-0.02em] text-[var(--text-primary)]">
                     {titleNav.exiting.snapshot.tieuDe}
                   </span>
                 </div>
@@ -2078,7 +2079,7 @@ export function KhungUngDung({
               >
                 <span
                   title={titleNav.current.tieuDe}
-                  className="block max-w-full truncate text-[15.5px] sm:text-[17px] font-semibold leading-[22px] sm:leading-[24px] tracking-[-0.02em] text-[var(--text-primary)]"
+                  className="block max-w-full truncate text-[length:var(--text-subheading)] sm:text-[length:var(--text-dialog-title)] font-semibold leading-[22px] sm:leading-[24px] tracking-[-0.02em] text-[var(--text-primary)]"
                 >
                   {titleNav.current.tieuDe}
                 </span>
@@ -2234,7 +2235,6 @@ export function KhungUngDung({
         <DialogContent
           anNutDong
           khongTruotPhai
-          khongHieuUng
           className="khong-in mac-cmd-surface flex max-w-[492px] flex-col overflow-hidden rounded-[var(--radius-cmd)] p-0"
         >
           <DialogTitle className="sr-only">Tìm kiếm nhanh</DialogTitle>
@@ -2327,7 +2327,7 @@ export function KhungUngDung({
               className="mac-scroll-clean relative max-h-[min(368px,58dvh)] overflow-y-auto overscroll-contain px-1.5 pb-6 pt-0.5"
             >
               {danhSachLenh.length === 0 ? (
-                <p className="px-3.5 py-8 text-center text-[13px] text-[var(--text-primary)]">
+                <p className="px-3.5 py-8 text-center text-[length:var(--text-caption)] text-[var(--text-primary)]">
                   Không tìm thấy lệnh hoặc trang phù hợp
                 </p>
               ) : (
@@ -2342,7 +2342,7 @@ export function KhungUngDung({
                         <div
                           role="presentation"
                           className={cn(
-                            'px-3.5 pb-1 text-xs font-medium text-[var(--text-primary)] select-none',
+                            'px-3.5 pb-1 text-[length:var(--text-caption)] font-semibold text-[var(--text-primary)] opacity-70 select-none',
                             idx === 0 ? 'pt-1.5' : 'pt-3',
                           )}
                         >
@@ -2362,8 +2362,8 @@ export function KhungUngDung({
                         }}
                         onClick={muc.onSelect}
                         className={cn(
-                          'flex h-10 w-full items-center justify-between gap-3 rounded-[var(--radius-8)] px-3.5 text-left text-[13.5px] font-medium text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)] active:scale-[0.99] cursor-pointer',
-                          dangChon && 'bg-[var(--cmd-surface-fill)]',
+                          'flex h-10 w-full items-center justify-between gap-3 rounded-[var(--radius-8)] px-3.5 text-left text-[length:var(--text-body)] font-medium text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)] active:scale-[0.99] cursor-pointer',
+                          dangChon && 'bg-[var(--cmd-surface-fill)] font-semibold',
                         )}
                       >
                         <span className="flex min-w-0 items-center gap-2.5">
@@ -2376,7 +2376,7 @@ export function KhungUngDung({
                           <span className="truncate">{muc.nhan}</span>
                         </span>
                         {muc.phimGoiY ? (
-                          <span className="shrink-0 font-mono text-xs tracking-wide text-[var(--text-primary)]">
+                          <span className="shrink-0 font-mono text-[length:var(--text-kbd)] tracking-wide text-[var(--text-primary)] opacity-70">
                             {muc.phimGoiY}
                           </span>
                         ) : null}
@@ -2402,7 +2402,7 @@ export function KhungUngDung({
           side="top"
           role="status"
           aria-live="polite"
-          className="khong-in fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-50 flex -translate-x-1/2 flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4 py-2 text-xs"
+          className="khong-in fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 z-50 flex -translate-x-1/2 flex-wrap items-center justify-center gap-x-2.5 gap-y-1 px-4 py-2 text-[length:var(--text-caption)]"
         >
           <Kbd tone="primary">G</Kbd>
           <span className="text-[var(--text-primary)]">
@@ -2436,8 +2436,8 @@ export function KhungUngDung({
           if (!open) dangMoHopThoaiTuMenuRef.current = false;
           setMoXacNhanDangXuat(open);
         }}
-        tieuDe="Đăng xuất khỏi hệ thống?"
-        moTa={`Phiên làm việc hiện tại của tài khoản "${nguoiDung.hoTen}" sẽ kết thúc.`}
+        tieuDe="Đăng xuất?"
+        moTa="Bạn có chắc muốn đăng xuất?"
         nhanXacNhan="Đăng xuất"
         bienThe="destructive"
         dangXuLy={dangDangXuat}

@@ -6,8 +6,10 @@ import { Suspense, useEffect, type ReactNode } from 'react';
 import { KhungUngDung } from '@/components/layout/khung-ung-dung';
 import { BuocDoiMatKhauGate } from '@/components/phan-quyen/buoc-doi-mat-khau-gate';
 import { HopThoaiTuChoiToanCuc } from '@/components/phan-quyen/hop-thoai-tu-choi-toan-cuc';
+import { AnhMinhHoaLoi } from '@/components/ui/anh-minh-hoa-loi';
 import { Button } from '@/components/ui/button';
-import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { Skeleton } from '@/components/ui/empty-error-state';
+import { RefreshSpinIcon } from '@/components/ui/refresh-spin-icon';
 import { GlassPanel } from '@/components/ui/surface';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { ApiClientError } from '@/lib/api-client';
@@ -30,7 +32,7 @@ function TheoDoiLichSuDieuHuong() {
 export default function ProtectedLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname() ?? '';
-  const { nguoiDung, isLoading, isError, error, refetch } = useNguoiDungHienTai();
+  const { nguoiDung, isLoading, isFetching, isError, error, refetch } = useNguoiDungHienTai();
 
   const isUnauthorized = error instanceof ApiClientError && error.status === 401;
 
@@ -127,25 +129,52 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
   }
 
   if (isError || !nguoiDung) {
+    const laHetThoiGian =
+      error instanceof ApiClientError && error.maLoi === 'YEU_CAU_HET_THOI_GIAN';
+    const tieuDeLoi = laHetThoiGian ? 'Máy chủ phản hồi chậm' : 'Chưa kết nối được máy chủ';
+    const noiDungLoi =
+      error instanceof Error && error.message
+        ? error.message
+        : 'Hệ thống tạm thời chưa phản hồi.\nKiểm tra lại kết nối mạng nội bộ rồi thử lại.';
+
     return (
-      <div className="mac-backdrop-login mac-login-page-bg flex min-h-svh items-center justify-center p-4 sm:p-6">
-        <GlassPanel radius="sheet" className="w-full max-w-md space-y-4 p-6 sm:p-7">
-          <ErrorState
-            tieuDe="Mất kết nối máy chủ"
-            thongDiep={
-              error instanceof Error
-                ? error.message
-                : 'Không thể kết nối tới máy chủ hệ thống. Vui lòng kiểm tra mạng nội bộ và thử lại.'
-            }
-            onThuLai={() => void refetch()}
-          />
-          <div className="flex justify-end">
-            <Button asChild variant="primary" className="rounded-[var(--radius-control)]">
-              <Link href="/dang-nhap">Đăng nhập</Link>
-            </Button>
+      <main className="mac-backdrop-login mac-login-page-bg flex min-h-svh items-center justify-center px-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-6">
+        <GlassPanel
+          radius="sheet"
+          className="mac-empty-enter w-full max-w-[440px] p-6 text-center sm:p-9"
+        >
+          <div role="alert" className="flex flex-col items-center">
+            <div className="w-full pt-1">
+              <AnhMinhHoaLoi
+                loai="mat-ket-noi"
+                className="mx-auto h-auto w-full max-w-[296px]"
+              />
+            </div>
+            <h1 className="mt-5 text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[var(--text-primary)] text-balance">
+              {tieuDeLoi}
+            </h1>
+            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[var(--text-primary)] opacity-70 text-pretty [overflow-wrap:anywhere]">
+              {noiDungLoi}
+            </p>
+            <div className="mt-7 flex w-full flex-col gap-2.5">
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                dangTai={isFetching}
+                className="w-full"
+                onClick={() => void refetch()}
+              >
+                <RefreshSpinIcon className="h-[var(--icon-lg)] w-[var(--icon-lg)]" />
+                Thử lại
+              </Button>
+              <Button asChild variant="outline" size="lg" className="w-full">
+                <Link href="/dang-nhap">Về trang đăng nhập</Link>
+              </Button>
+            </div>
           </div>
         </GlassPanel>
-      </div>
+      </main>
     );
   }
 

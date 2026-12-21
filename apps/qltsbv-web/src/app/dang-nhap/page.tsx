@@ -190,7 +190,7 @@ export default function DangNhapPage() {
       const thongDiepLoi =
         err instanceof ApiClientError
           ? err.message
-          : 'Không thể đăng nhập. Vui lòng thử lại.';
+          : 'Chưa thể đăng nhập lúc này.\nVui lòng kiểm tra thông tin và thử lại.';
       if (err instanceof ApiClientError && err.maLoi === 'YEU_CAU_MFA') {
         setYeuCauMfa(true);
       }
@@ -248,7 +248,7 @@ export default function DangNhapPage() {
                     disabled={dangDangNhap}
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={xuLyXoaTaiKhoanDaNho}
-                    className="rounded-full px-2 py-0.5 text-xs font-medium text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--error)] active:bg-[var(--error-soft)] active:text-[var(--error)] disabled:pointer-events-none disabled:opacity-50 cursor-pointer focus-visible:text-[var(--error)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)]"
+                    className="rounded-full px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--error)] active:bg-[var(--error-soft)] active:text-[var(--error)] disabled:pointer-events-none disabled:opacity-50 cursor-pointer focus-visible:text-[var(--error)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)]"
                   >
                     Xóa tên đã nhớ
                   </button>
@@ -363,7 +363,7 @@ export default function DangNhapPage() {
                   htmlFor="maMfa"
                   className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
                 >
-                  Mã xác thực hai lớp (6 chữ số)
+                  Mã xác thực 2 lớp (6 chữ số)
                 </label>
                 <Input
                   id="maMfa"
@@ -384,7 +384,7 @@ export default function DangNhapPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label
                   htmlFor="ghiNho"
-                  className="inline-flex min-h-[44px] md:min-h-[32px] items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer select-none"
+                  className="inline-flex min-h-[44px] md:min-h-[32px] items-center gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] cursor-pointer select-none"
                 >
                   <Checkbox
                     id="ghiNho"
@@ -401,7 +401,7 @@ export default function DangNhapPage() {
                 </label>
                 <Link
                   href="/quen-mat-khau"
-                  className="inline-flex min-h-[44px] md:min-h-[32px] items-center text-xs font-medium text-[var(--text-primary)] transition-colors hover:underline"
+                  className="inline-flex min-h-[44px] md:min-h-[32px] items-center text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] transition-colors hover:underline"
                 >
                   Quên mật khẩu?
                 </Link>
@@ -412,7 +412,7 @@ export default function DangNhapPage() {
               <Button
                 type="submit"
                 size="lg"
-                className="min-h-[56px] w-full rounded-[var(--radius-control)] text-base"
+                className="w-full"
                 dangTai={dangDangNhap}
               >
                 Đăng nhập

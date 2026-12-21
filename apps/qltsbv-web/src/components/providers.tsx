@@ -6,6 +6,7 @@ import { ThemeProvider, useTheme } from 'next-themes';
 import { useEffect, useState, type ReactNode } from 'react';
 import { BreakUiDevToggle } from '@/components/dev/break-ui-toggle';
 import { ChuyenTiepLogoDangNhap } from '@/components/layout/chuyen-tiep-logo-dang-nhap';
+import { lamAmAnhMinhHoaLoi } from '@/components/ui/anh-minh-hoa-loi';
 import { GlobalRipple } from '@/components/ui/global-ripple';
 import { MacToaster } from '@/components/ui/mac-toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -47,6 +48,28 @@ function DongBoMauGiaoDien() {
     napMucHieuUngTuBoNho();
     napBangTruotPhaiTuBoNho();
   }, [napMucHieuUngTuBoNho, napBangTruotPhaiTuBoNho]);
+
+  // Làm ấm sẵn 2 ảnh minh họa lỗi (~35 KB) lúc trình duyệt rảnh để không vỡ ảnh khi máy chủ mất kết nối
+  useEffect(() => {
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const idleId = win.requestIdleCallback(() => {
+        void lamAmAnhMinhHoaLoi();
+      }, { timeout: 2500 });
+      return () => {
+        win.cancelIdleCallback?.(idleId);
+      };
+    }
+    const timer = window.setTimeout(() => {
+      void lamAmAnhMinhHoaLoi();
+    }, 1000);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     if (!daNapMucHieuUng) return;

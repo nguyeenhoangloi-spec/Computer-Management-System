@@ -36,6 +36,205 @@ interface TabAnimRecord {
 const activeTabAnims = new WeakMap<HTMLElement, TabAnimRecord>();
 const heldExitAnims = new WeakMap<HTMLElement, Animation[]>();
 
+interface TabScrollEntry {
+  rafId: number;
+  onCancel?: () => void;
+}
+
+interface TabScrollAnimState {
+  left?: TabScrollEntry;
+  top?: TabScrollEntry;
+}
+
+const activeTabScrollAnims = new WeakMap<HTMLElement, TabScrollAnimState>();
+const DEFAULT_TAB_SCROLL_DURATION = 240;
+
+/** Giải chính xác đường cong cubic-bezier(x1, y1, x2, y2) khớp 1:1 với compositor CSS (--ease-panel). */
+function giaiCubicBezier(x: number, x1: number, y1: number, x2: number, y2: number): number {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const ax = 3 * x1 - 3 * x2 + 1;
+  const bx = 3 * x2 - 6 * x1;
+  const cx = 3 * x1;
+  const ay = 3 * y1 - 3 * y2 + 1;
+  const by = 3 * y2 - 6 * y1;
+  const cy = 3 * y1;
+
+  const sampleX = (t: number) => ((ax * t + bx) * t + cx) * t;
+  const sampleDX = (t: number) => (3 * ax * t + 2 * bx) * t + cx;
+  const sampleY = (t: number) => ((ay * t + by) * t + cy) * t;
+
+  let t = x;
+  for (let i = 0; i < 6; i++) {
+    const err = sampleX(t) - x;
+    if (Math.abs(err) < 1e-6) return sampleY(t);
+    const d = sampleDX(t);
+    if (Math.abs(d) < 1e-6) break;
+    t = Math.max(0, Math.min(1, t - err / d));
+  }
+  let lo = 0;
+  let hi = 1;
+  t = x;
+  for (let i = 0; i < 12; i++) {
+    const cur = sampleX(t);
+    if (Math.abs(cur - x) < 1e-6) break;
+    if (cur < x) lo = t;
+    else hi = t;
+    t = (lo + hi) * 0.5;
+  }
+  return sampleY(t);
+}
+
+function docThamSoEasePanel(): [number, number, number, number] {
+  const raw = docCssEasing('--ease-panel', DEFAULT_EASE_ENTER);
+  const m = raw.match(
+    /cubic-bezier\(\s*([+-]?\d*\.?\d+)\s*,\s*([+-]?\d*\.?\d+)\s*,\s*([+-]?\d*\.?\d+)\s*,\s*([+-]?\d*\.?\d+)\s*\)/i,
+  );
+  if (m) {
+    const nums = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
+    if (nums.every((n) => Number.isFinite(n))) {
+      return [nums[0], nums[1], nums[2], nums[3]];
+    }
+  }
+  return [0.22, 1, 0.36, 1];
+}
+
+/** Tạo hàm nội suy đường cong `--ease-panel` (0 → 1) dùng chung cho mọi vòng rAF đồng bộ toàn hệ thống. */
+export function taoHamEasePanel(): (u: number) => number {
+  const [x1, y1, x2, y2] = docThamSoEasePanel();
+  return (u: number) => giaiCubicBezier(u, x1, y1, x2, y2);
+}
+
+export function huyCuonMuotDongBoTab(
+  el: HTMLElement | null,
+  axis?: 'left' | 'top',
+  imLang = false,
+): void {
+  if (!el) return;
+  const state = activeTabScrollAnims.get(el);
+  if (!state) return;
+  let cancelLeft: (() => void) | undefined;
+  let cancelTop: (() => void) | undefined;
+  if (!axis || axis === 'left') {
+    if (state.left !== undefined) {
+      window.cancelAnimationFrame(state.left.rafId);
+      cancelLeft = state.left.onCancel;
+      delete state.left;
+    }
+  }
+  if (!axis || axis === 'top') {
+    if (state.top !== undefined) {
+      window.cancelAnimationFrame(state.top.rafId);
+      cancelTop = state.top.onCancel;
+      delete state.top;
+    }
+  }
+  if (state.left === undefined && state.top === undefined) {
+    activeTabScrollAnims.delete(el);
+  }
+  if (!imLang) {
+    cancelLeft?.();
+    cancelTop?.();
+  }
+}
+
+/**
+ * Cuộn mượt đồng pha 1:1 với chuyển động viên thuốc & nội dung tab (--duration-tab, --ease-panel).
+ * Khi truyền `onProgress(eased)` (0 → 1), cùng 1 nhịp rAF đồng thời cập nhật cả `scrollLeft` lẫn
+ * `clip-path` viên thuốc từ cùng một giá trị `eased` → độ lệch pha 0.000ms, 0 đảo chiều trên mọi màn hình.
+ */
+export function cuonMuotDongBoTab(
+  el: HTMLElement | null,
+  axis: 'left' | 'top',
+  targetPx: number,
+  options?: {
+    durationMs?: number;
+    onStep?: (current: number) => void;
+    onProgress?: (eased: number) => void;
+    onDone?: () => void;
+    onCancel?: () => void;
+  },
+): void {
+  if (!el) {
+    options?.onProgress?.(1);
+    options?.onDone?.();
+    return;
+  }
+  huyCuonMuotDongBoTab(el, axis, true);
+
+  const maxScroll =
+    axis === 'left'
+      ? Math.max(0, el.scrollWidth - el.clientWidth)
+      : Math.max(0, el.scrollHeight - el.clientHeight);
+  const dich = Math.max(0, Math.min(maxScroll, Math.round(targetPx)));
+  const batDau = axis === 'left' ? el.scrollLeft : el.scrollTop;
+  const quangDuong = dich - batDau;
+
+  const datGiaTri = (val: number, eased: number) => {
+    // Làm tròn pixel khi ghi scrollLeft/scrollTop để tránh trình duyệt 1x DPR cắt phần thập phân (floor)
+    // làm kẹt ở `dich - 1` rồi nhảy đột ngột 1px ở khung cuối sau khi viên thuốc đã hạ cánh.
+    const px = Math.round(val);
+    if (axis === 'left') el.scrollLeft = px;
+    else el.scrollTop = px;
+    options?.onStep?.(val);
+    options?.onProgress?.(eased);
+  };
+
+  if (Math.abs(quangDuong) <= 1 || layCheDoChuyenDongTab() !== 'full') {
+    datGiaTri(dich, 1);
+    options?.onDone?.();
+    return;
+  }
+
+  const thoiLuong =
+    options?.durationMs ?? docCssMs('--duration-tab-in', DEFAULT_TAB_SCROLL_DURATION);
+  const [x1, y1, x2, y2] = docThamSoEasePanel();
+  const mocBatDau = performance.now();
+  const state: TabScrollAnimState = activeTabScrollAnims.get(el) ?? {};
+  activeTabScrollAnims.set(el, state);
+
+  // Chốt khung hình đầu tiên ở tiến độ 0 để không nhảy trước khi đồng hồ rAF bước khung đầu
+  options?.onProgress?.(0);
+
+  const buoc = (now: number) => {
+    const daTroi = Math.max(0, now - mocBatDau);
+    const u = Math.min(1, daTroi / thoiLuong);
+    const eased = giaiCubicBezier(u, x1, y1, x2, y2);
+    const viTri = batDau + quangDuong * eased;
+    datGiaTri(viTri, eased);
+
+    if (u < 1) {
+      state[axis] = { rafId: window.requestAnimationFrame(buoc), onCancel: options?.onCancel };
+    } else {
+      delete state[axis];
+      if (state.left === undefined && state.top === undefined) {
+        activeTabScrollAnims.delete(el);
+      }
+      datGiaTri(dich, 1);
+      options?.onDone?.();
+    }
+  };
+
+  state[axis] = { rafId: window.requestAnimationFrame(buoc), onCancel: options?.onCancel };
+}
+
+/** Đọc 4 cạnh `inset(top right bottom left ...)` đang hiển thị thực tế của `.mac-sliding-thumb` để nối đà mượt. */
+export function docInsetThumbSong(
+  thumb: HTMLElement | null,
+): { top: number; right: number; bottom: number; left: number } | null {
+  if (!thumb || typeof window === 'undefined') return null;
+  const raw = window.getComputedStyle(thumb).clipPath || thumb.style.clipPath;
+  if (!raw || !raw.startsWith('inset(')) return null;
+  const nums = raw.match(/-?\d+(?:\.\d+)?px/g);
+  if (!nums || nums.length < 4) return null;
+  const top = Number.parseFloat(nums[0]);
+  const right = Number.parseFloat(nums[1]);
+  const bottom = Number.parseFloat(nums[2]);
+  const left = Number.parseFloat(nums[3]);
+  if (![top, right, bottom, left].every(Number.isFinite)) return null;
+  return { top, right, bottom, left };
+}
+
 const SELECTOR_REVEAL_TRUNG_TAB =
   '.mac-content-reveal, .mac-empty-enter, .mac-stagger-item, .mac-row-reveal, .apple-floor-tier';
 
@@ -179,7 +378,7 @@ export function chayHieuUngVaoTab(
   huyHieuUngTab(el);
 
   const isReduced = cheDo === 'reduced';
-  const easeEnter = docCssEasing('--ease-tab', DEFAULT_EASE_ENTER);
+  const easeEnter = docCssEasing('--ease-panel', DEFAULT_EASE_ENTER);
   const enterOffset = isReduced
     ? 0
     : (options?.offsetPx ?? docCssPx('--motion-tab-enter-offset', DEFAULT_ENTER_OFFSET));
@@ -350,16 +549,16 @@ export function chayHieuUngThoatTab(
         window.clearTimeout(current.cleanupTimer);
       }
       el.style.willChange = '';
-      el.style.maxHeight = '';
-      el.style.overflow = '';
       if (huyBo) {
+        el.style.maxHeight = '';
+        el.style.overflow = '';
         try {
           anim.cancel();
         } catch {
           // Ignore already cancelled animation
         }
       } else {
-        // Giữ opacity:0 đến đúng commit tháo DOM / ẩn keepAlive rồi useLayoutEffect sẽ hủy sạch
+        // Giữ opacity:0 + maxHeight/overflow đến đúng commit tháo DOM / ẩn keepAlive rồi huyHieuUngTab sẽ dọn sạch
         heldExitAnims.set(el, [anim]);
         onComplete();
       }

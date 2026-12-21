@@ -71,7 +71,7 @@ function QuanTriVaiTroNoiDung() {
         body: JSON.stringify({ maVaiTro, tenVaiTro, moTa: moTa || null, quyenIds: [] }),
       }),
     onSuccess: () => {
-      toast.success('Đã tạo vai trò mới.');
+      toast.success('Đã tạo vai trò.');
       setMoTao(false);
       setMaVaiTro('');
       setTenVaiTro('');
@@ -104,7 +104,7 @@ function QuanTriVaiTroNoiDung() {
         actions={
           <>
             <Button asChild variant="outline" size="sm">
-              <Link href="/quan-tri/phan-quyen">Thiết lập phân quyền</Link>
+              <Link href="/quan-tri/phan-quyen">Phân quyền</Link>
             </Button>
             <Button type="button" size="sm" onClick={() => setMoTao(true)}>
               <Plus className="h-3.5 w-3.5" /> Tạo vai trò
@@ -127,11 +127,19 @@ function QuanTriVaiTroNoiDung() {
           ))}
         </div>
       ) : rolesQuery.isError ? (
-        <ErrorState thongDiep="Không thể tải danh sách vai trò." onThuLai={() => void rolesQuery.refetch()} />
+        <ErrorState
+          tieuDe="Chưa tải được danh sách vai trò"
+          thongDiep={
+            rolesQuery.error instanceof Error
+              ? rolesQuery.error.message
+              : 'Hệ thống tạm thời chưa phản hồi.\nNhấn "Thử lại" để tải lại danh sách.'
+          }
+          onThuLai={() => void rolesQuery.refetch()}
+        />
       ) : (rolesQuery.data ?? []).length === 0 ? (
         <EmptyState
           bieuTuong={ShieldCheck}
-          tieuDe="Chưa có vai trò nào"
+          tieuDe="Chưa có vai trò"
           moTa="Tạo vai trò để gán tập quyền truy cập phù hợp cho các tài khoản trong bệnh viện."
           hanhDong={
             <Button type="button" variant="outline" size="sm" onClick={() => setMoTao(true)}>
@@ -157,26 +165,26 @@ function QuanTriVaiTroNoiDung() {
                 </IconChimNen>
                 <div className="relative z-10 min-w-0">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="min-w-0 text-sm font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                    <p className="min-w-0 text-sm font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                       {chuanHoaTenVaiTro(vt.tenVaiTro, vt.maVaiTro)}
                     </p>
                     {vt.laHeThong ? (
-                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-primary)] opacity-80">
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-80">
                         Hệ thống
                       </span>
                     ) : (
-                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--info-soft)] px-2 py-0.5 text-xs font-medium text-[var(--info)]">
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--info-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--info)]">
                         Tùy chỉnh
                       </span>
                     )}
                   </div>
                   {vt.moTa ? (
-                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                    <p className="mt-1.5 text-[length:var(--text-caption)] leading-relaxed text-[var(--text-primary)] [overflow-wrap:anywhere]">
                       {vt.moTa}
                     </p>
                   ) : null}
                 </div>
-                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pt-2 text-xs">
+                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pt-2 text-[length:var(--text-caption)]">
                   <span className="min-w-0 tabular-nums text-[var(--text-primary)] [overflow-wrap:anywhere]">
                     {dinhDangSo(vt.quyen.length)} quyền · {dinhDangSo(vt.soNguoiDung)} tài khoản
                   </span>
@@ -267,15 +275,14 @@ function QuanTriVaiTroNoiDung() {
                   variant="outline"
                   disabled={taoMutation.isPending}
                   onClick={() => setMoTao(false)}
-                  className="min-w-[80px] font-semibold"
+                  className="min-w-[80px] font-medium"
                 >
                   Hủy
                 </Button>
                 <Button
                   type="submit"
                   dangTai={taoMutation.isPending}
-                  className="min-w-[112px] font-semibold"
-                >
+                  className="min-w-[112px]">
                   Tạo vai trò
                 </Button>
               </FormActions>
@@ -289,8 +296,8 @@ function QuanTriVaiTroNoiDung() {
         tieuDe={`Xóa vai trò "${chuanHoaTenVaiTro(vaiTroCanXoa?.tenVaiTro, vaiTroCanXoa?.maVaiTro)}"?`}
         moTa={
           (vaiTroCanXoa?.soNguoiDung ?? 0) > 0
-            ? `Vai trò này đang được gán cho ${dinhDangSo(vaiTroCanXoa?.soNguoiDung ?? 0)} tài khoản nên không thể xóa. Vui lòng gỡ vai trò khỏi các tài khoản trước.`
-            : `Vai trò có ${dinhDangSo(vaiTroCanXoa?.quyen.length ?? 0)} quyền và chưa gán cho tài khoản nào. Thao tác này không thể hoàn tác.`
+            ? `Đang gán cho ${dinhDangSo(vaiTroCanXoa?.soNguoiDung ?? 0)} tài khoản. Hãy gỡ khỏi các tài khoản trước.`
+            : 'Thao tác này không thể hoàn tác.'
         }
         nhanXacNhan="Xóa vai trò"
         dangXuLy={xoaMutation.isPending}

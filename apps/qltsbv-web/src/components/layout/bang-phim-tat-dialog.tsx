@@ -56,7 +56,7 @@ export function BangPhimTatDialog({
                   nhom.toanChieuRong && 'sm:col-span-2',
                 )}
               >
-                <h3 className="mb-2.5 text-xs font-semibold text-[var(--text-primary)]">
+                <h3 className="mb-2.5 text-[length:var(--text-label)] font-semibold text-[var(--text-primary)]">
                   {nhom.tieuDe}
                 </h3>
                 <ul
@@ -72,7 +72,7 @@ export function BangPhimTatDialog({
                       <li
                         key={`${nhom.tieuDe}-${item.phim.join('-')}-${item.moTa}`}
                         className={cn(
-                          'flex items-start justify-between gap-3 text-xs leading-snug',
+                          'flex items-start justify-between gap-3 text-[length:var(--text-caption)] leading-snug',
                           biKhoa && 'opacity-65',
                         )}
                       >
@@ -87,12 +87,12 @@ export function BangPhimTatDialog({
                           {item.phim.map((k, idx) => (
                             <Fragment key={`${k}-${idx}`}>
                               {idx > 0 && item.kieuKetNoi === 'chuoi' ? (
-                                <span className="text-xs text-[var(--text-primary)]">rồi</span>
+                                <span className="text-[length:var(--text-caption)] text-[var(--text-primary)]">rồi</span>
                               ) : idx > 0 && item.kieuKetNoi === 'to-hop' ? (
-                                <span className="text-xs text-[var(--text-primary)]">+</span>
+                                <span className="text-[length:var(--text-caption)] text-[var(--text-primary)]">+</span>
                               ) : null}
                               {k === '…' ? (
-                                <span className="px-0.5 text-xs text-[var(--text-primary)]">…</span>
+                                <span className="px-0.5 text-[length:var(--text-caption)] text-[var(--text-primary)]">…</span>
                               ) : (
                                 <Kbd tone="subtle" pill className="min-w-[24px] px-2 text-[var(--text-primary)]">
                                   {k}

@@ -70,7 +70,7 @@ export function TheTuDongDangXuatPhienCu({
       toast.error(
         err instanceof Error
           ? err.message
-          : 'Không thể cập nhật thời hạn tự động đăng xuất phiên cũ. Vui lòng thử lại.',
+          : 'Chưa thể cập nhật thời hạn tự động đăng xuất. Vui lòng thử lại.',
       );
     },
   });
@@ -114,8 +114,8 @@ export function TheTuDongDangXuatPhienCu({
         id={tieuDeId}
         className={cn(
           laNgan
-            ? 'px-3 text-[12.5px] font-semibold leading-snug text-[var(--primary)]'
-            : 'text-[13px] font-semibold leading-snug text-[var(--primary)]',
+            ? 'px-3 text-[length:var(--text-label)] font-semibold leading-snug text-[var(--primary)]'
+            : 'text-[length:var(--text-label)] font-semibold leading-snug text-[var(--primary)]',
         )}
       >
         Tự động đăng xuất phiên cũ
@@ -130,7 +130,7 @@ export function TheTuDongDangXuatPhienCu({
       >
         <p
           id={moTaId}
-          className="px-3 pb-1.5 pt-2.5 text-[13.5px] font-normal leading-snug text-[var(--text-primary)] opacity-60"
+          className="px-3 pb-1.5 pt-2.5 text-[length:var(--text-caption)] font-normal leading-snug text-[var(--text-primary)] opacity-60"
         >
           Nếu không hoạt động trong
         </p>
@@ -160,7 +160,8 @@ export function TheTuDongDangXuatPhienCu({
                 onClick={() => chonHan(soNgay)}
                 onKeyDown={(e) => xuLyPhim(idx, e)}
                 className={cn(
-                  'mac-btn-glass-press flex min-h-[44px] w-full items-center gap-3.5 rounded-[12px] px-3 py-2 text-left text-[14.5px] font-normal text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-apple)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-inset)] cursor-pointer',
+                  'mac-btn-glass-press flex min-h-[44px] w-full items-center gap-3.5 rounded-[12px] px-3 py-2 text-left text-[length:var(--text-body)] text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-inset)] cursor-pointer',
+                  dangChon ? 'font-semibold' : 'font-normal',
                   laNgan
                     ? '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-settings-cell-hover)]'
                     : '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
@@ -177,7 +178,7 @@ export function TheTuDongDangXuatPhienCu({
                 >
                   <span
                     className={cn(
-                      'h-2.5 w-2.5 rounded-full bg-[var(--primary)] transition-[transform,opacity] duration-[var(--duration-fast)] ease-[var(--ease-apple)] motion-reduce:transition-none',
+                      'h-2.5 w-2.5 rounded-full bg-[var(--primary)] transition-[transform,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:transition-none',
                       dangChon ? 'scale-100 opacity-100' : 'scale-0 opacity-0',
                     )}
                   />

@@ -10,7 +10,6 @@ const eslintConfig = [
       'out/**',
       'node_modules/**',
       'playwright-report/**',
-      'src/components/liquid-glass/**',
     ],
   },
 ];

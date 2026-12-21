@@ -61,8 +61,12 @@ import { cn } from '@/lib/utils';
 
 type LocTrangThaiHopDong = 'TAT_CA' | TrangThaiHopDong;
 
-const TUY_CHON_LOC_TRANG_THAI: Array<{ value: LocTrangThaiHopDong; label: string }> = [
-  { value: 'TAT_CA', label: 'Tất cả trạng thái' },
+const TUY_CHON_LOC_TRANG_THAI: Array<{
+  value: LocTrangThaiHopDong;
+  label: string;
+  triggerLabel?: string;
+}> = [
+  { value: 'TAT_CA', label: 'Tất cả', triggerLabel: 'Trạng thái' },
   { value: 'HIEU_LUC', label: NHAN_TRANG_THAI_HOP_DONG.HIEU_LUC.nhan },
   { value: 'SAP_HET_HAN', label: NHAN_TRANG_THAI_HOP_DONG.SAP_HET_HAN.nhan },
   { value: 'HET_HAN', label: NHAN_TRANG_THAI_HOP_DONG.HET_HAN.nhan },
@@ -74,7 +78,7 @@ function TrangThaiHopDongHienThi({ trangThai }: { trangThai: TrangThaiHopDong })
   if (trangThai === 'HIEU_LUC') {
     const mau = MAU_TONE_CANH_BAO[tt.tone];
     return (
-      <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap text-[var(--text-primary)] opacity-80">
+      <span className="inline-flex shrink-0 items-center gap-1.5 text-[length:var(--text-caption)] font-medium whitespace-nowrap text-[var(--text-primary)] opacity-80">
         <StatusDot color={mau.dotColor} className="h-2 w-2" />
         <span>{tt.nhan}</span>
       </span>
@@ -365,7 +369,7 @@ function HopDongFormNoiDung({
                 className="w-full"
                 onChange={(v) => setTrangThai(v as 'HIEU_LUC' | 'THANH_LY')}
                 options={[
-                  { value: 'HIEU_LUC', label: 'Đang theo dõi (tự tính theo hạn)' },
+                  { value: 'HIEU_LUC', label: 'Đang hiệu lực' },
                   { value: 'THANH_LY', label: 'Đã thanh lý' },
                 ]}
                 ariaLabel="Chọn trạng thái hợp đồng"
@@ -440,7 +444,7 @@ function HopDongFormNoiDung({
                 }}
               />
               {giaTriRaw && Number(giaTriRaw) > 0 ? (
-                <p className="text-[12px] tabular-nums text-[var(--text-primary)] opacity-60">
+                <p className="text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-60">
                   {dinhDangTienVnd(Number(giaTriRaw))}
                 </p>
               ) : null}
@@ -455,7 +459,7 @@ function HopDongFormNoiDung({
               type="button"
               variant="ghost"
               size="sm"
-              className="min-h-[28px] md:min-h-[28px] px-2 text-xs text-[var(--primary)]"
+              className="min-h-[28px] md:min-h-[28px] px-2 text-[length:var(--text-caption)] text-[var(--primary)]"
               onClick={() => {
                 const goc = ngayHetHan && ngayHetHan > ngayHienTaiIso ? ngayHetHan : ngayHienTaiIso;
                 setNgayHetHan(congNamIso(goc, 1));
@@ -540,7 +544,7 @@ function HopDongFormNoiDung({
                 {danhMucChonDuoc.map((dm) => (
                   <label
                     key={dm.id}
-                    className="inline-flex cursor-pointer select-none items-center gap-2 text-[13px] text-[var(--text-primary)]"
+                    className="inline-flex cursor-pointer select-none items-center gap-2 text-[length:var(--text-label)] text-[var(--text-primary)]"
                   >
                     <Checkbox
                       checked={dichVuIds.includes(dm.id)}
@@ -608,7 +612,7 @@ function HopDongFormNoiDung({
             variant="outline"
             onClick={onDong}
             disabled={dangBan}
-            className="min-w-[80px] font-semibold"
+            className="min-w-[80px] font-medium"
           >
             Hủy
           </Button>
@@ -616,8 +620,7 @@ function HopDongFormNoiDung({
             type="submit"
             variant="primary"
             dangTai={dangBan}
-            className="min-w-[132px] font-semibold"
-          >
+            className="min-w-[132px]">
             {chinhSua ? 'Lưu thay đổi' : 'Thêm hợp đồng'}
           </Button>
         </FormActions>
@@ -631,15 +634,15 @@ function HopDongFormNoiDung({
         }}
         tieuDe={
           bodyChoThanhLy
-            ? `Thanh lý hợp đồng "${bodyChoThanhLy.maHopDong}"?`
+            ? `Thanh lý "${bodyChoThanhLy.maHopDong}"?`
             : 'Thanh lý hợp đồng?'
         }
         moTa={
           bodyChoThanhLy
-            ? `Hợp đồng "${bodyChoThanhLy.tenHopDong}" sẽ chuyển sang trạng thái Đã thanh lý và ngừng theo dõi cảnh báo hết hạn.`
+            ? `Hợp đồng "${bodyChoThanhLy.tenHopDong}" sẽ ngừng theo dõi hết hạn.`
             : ''
         }
-        nhanXacNhan="Xác nhận thanh lý"
+        nhanXacNhan="Thanh lý"
         bienThe="destructive"
         dangXuLy={dangBan}
         onConfirm={() => {
@@ -828,7 +831,7 @@ export function HopDongPanel({
             moTa={
               hopDongList.length === 0
                 ? 'Thêm hợp đồng để liên kết với dịch vụ nhân viên và theo dõi thời hạn gia hạn.'
-                : 'Thử đổi từ khóa tìm kiếm hoặc xóa bộ lọc trạng thái.'
+                : 'Thử đổi từ khóa hoặc nhấn "Đặt lại" để xem toàn bộ hợp đồng.'
             }
             hanhDong={
               coLoc ? (
@@ -858,7 +861,7 @@ export function HopDongPanel({
         ) : (
           <>
             {/* Bảng Desktop */}
-            <div className="mac-scroll-clean hidden min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--bg-table)] md:block">
+            <div className="mac-scroll-clean hidden min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--bg-canvas)] md:block">
               <DataTable className="table-fixed min-w-[780px]">
                 <DataTableHead>
                   <tr>
@@ -893,16 +896,16 @@ export function HopDongPanel({
                         onClick={() => onXemChiTiet(hd)}
                         className={cn(
                           'cursor-pointer',
-                          index % 2 === 0 ? 'bg-[var(--bg-row)]' : 'bg-[var(--bg-row-alt)]',
+                          index % 2 === 0 ? 'bg-[var(--bg-canvas)]' : 'bg-[var(--bg-row-alt)]',
                         )}
                       >
                         <DataTableTd className="pl-4 lg:pl-6">
-                          <p className="truncate font-mono text-xs font-semibold text-[var(--primary)] tabular-nums">
+                          <p className="truncate font-mono text-[length:var(--text-caption)] font-medium text-[var(--primary)] tabular-nums">
                             {hd.maHopDong}
                           </p>
                           <p
                             title={hd.tenHopDong}
-                            className="mt-0.5 truncate text-[13px] font-medium text-[var(--text-primary)]"
+                            className="mt-0.5 truncate text-[length:var(--text-label)] font-medium text-[var(--text-primary)]"
                           >
                             {hd.tenHopDong}
                           </p>
@@ -911,7 +914,7 @@ export function HopDongPanel({
                         <DataTableTd>
                           <p
                             title={hd.nhaCungCap}
-                            className="truncate text-xs text-[var(--text-primary)] opacity-85"
+                            className="truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-85"
                           >
                             {hd.nhaCungCap}
                           </p>
@@ -921,7 +924,7 @@ export function HopDongPanel({
                           <p
                             title={dvText.dayDu || undefined}
                             className={cn(
-                              'truncate text-xs text-[var(--text-primary)]',
+                              'truncate text-[length:var(--text-caption)] text-[var(--text-primary)]',
                               dvText.ngan === '—' ? 'opacity-45' : 'opacity-75',
                             )}
                           >
@@ -930,16 +933,16 @@ export function HopDongPanel({
                         </DataTableTd>
 
                         <DataTableTd>
-                          <p className="text-xs text-[var(--text-primary)] opacity-75 tabular-nums">
+                          <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75 tabular-nums">
                             Hết hạn {dinhDangNgayIso(hd.ngayHetHan)}
                           </p>
                           {conLai ? (
                             <p
                               className={cn(
-                                'mt-0.5 text-xs font-semibold tabular-nums',
+                                'mt-0.5 text-[length:var(--text-caption)] font-medium tabular-nums',
                                 conLai.mucDo === 'danger' && 'text-[var(--error)]',
                                 conLai.mucDo === 'warning' && 'text-[var(--warning)]',
-                                conLai.mucDo === 'info' && 'text-[var(--svc-upcoming-text)]',
+                                conLai.mucDo === 'info' && 'text-[var(--info)]',
                                 conLai.mucDo === 'ok' && 'text-[var(--success)]',
                               )}
                             >
@@ -948,7 +951,7 @@ export function HopDongPanel({
                           ) : null}
                         </DataTableTd>
 
-                        <DataTableTd className="whitespace-nowrap text-right text-xs font-semibold text-[var(--text-primary)] tabular-nums">
+                        <DataTableTd className="whitespace-nowrap text-right text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] tabular-nums">
                           {dinhDangTienVnd(hd.giaTriVnd)}
                         </DataTableTd>
 
@@ -1009,7 +1012,7 @@ export function HopDongPanel({
                     key={hd.id}
                     className={cn(
                       'space-y-2 px-3.5 py-3.5',
-                      index % 2 === 0 ? 'bg-[var(--bg-row)]' : 'bg-[var(--bg-row-alt)]',
+                      index % 2 === 0 ? 'bg-[var(--bg-canvas)]' : 'bg-[var(--bg-row-alt)]',
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -1018,20 +1021,20 @@ export function HopDongPanel({
                         onClick={() => onXemChiTiet(hd)}
                         className="min-w-0 flex-1 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
                       >
-                        <p className="font-mono text-xs font-semibold text-[var(--primary)] tabular-nums">
+                        <p className="font-mono text-[length:var(--text-caption)] font-medium text-[var(--primary)] tabular-nums">
                           {hd.maHopDong}
                         </p>
-                        <p className="mt-0.5 text-[14px] font-semibold text-[var(--text-primary)]">
+                        <p className="mt-0.5 text-[14px] font-medium text-[var(--text-primary)]">
                           {hd.tenHopDong}
                         </p>
-                        <p className="mt-0.5 truncate text-xs text-[var(--text-primary)] opacity-65">
+                        <p className="mt-0.5 truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
                           {hd.nhaCungCap} · {dinhDangTienVnd(hd.giaTriVnd)}
                         </p>
                       </button>
                       <TrangThaiHopDongHienThi trangThai={ttHieuLuc} />
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[length:var(--text-caption)]">
                       <div className="tabular-nums">
                         <span className="text-[var(--text-primary)] opacity-70">
                           Hết hạn {dinhDangNgayIso(hd.ngayHetHan)}
@@ -1039,10 +1042,10 @@ export function HopDongPanel({
                         {conLai ? (
                           <span
                             className={cn(
-                              'ml-1.5 font-semibold',
+                              'ml-1.5 font-medium',
                               conLai.mucDo === 'danger' && 'text-[var(--error)]',
                               conLai.mucDo === 'warning' && 'text-[var(--warning)]',
-                              conLai.mucDo === 'info' && 'text-[var(--svc-upcoming-text)]',
+                              conLai.mucDo === 'info' && 'text-[var(--info)]',
                               conLai.mucDo === 'ok' && 'text-[var(--success)]',
                             )}
                           >
@@ -1110,7 +1113,7 @@ export function HopDongPanel({
         tieuDe={xacNhanXoa ? `Xóa hợp đồng "${xacNhanXoa.maHopDong}"?` : 'Xóa hợp đồng?'}
         moTa={
           xacNhanXoa
-            ? `Hợp đồng "${xacNhanXoa.tenHopDong}" sẽ bị gỡ bỏ và hủy liên kết khỏi các dịch vụ đang gắn.`
+            ? `Hợp đồng "${xacNhanXoa.tenHopDong}" sẽ bị xóa và gỡ khỏi các dịch vụ.`
             : ''
         }
         nhanXacNhan="Xóa hợp đồng"

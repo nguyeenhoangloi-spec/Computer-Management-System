@@ -107,7 +107,7 @@ export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
             onClick={onBatTatXoay360}
             aria-label="Dừng tự xoay 360°"
             title="Dừng tự xoay 360° (Phím cách)"
-            className="mac-hud-surface mac-btn-glass-press inline-flex h-11 md:h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--glass-hud-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+            className="mac-hud-surface mac-btn-glass-press inline-flex h-11 md:h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--glass-3d-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
           >
             <Pause filled className="h-3 w-3 text-[var(--primary)]" aria-hidden="true" />
             <span className="hidden sm:inline">Dừng tự xoay</span>
@@ -118,7 +118,7 @@ export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
             onClick={onChonCheDoXoay}
             aria-label="Thoát chế độ di chuyển, quay về xoay góc nhìn"
             title="Quay về chế độ xoay"
-            className="mac-hud-surface mac-btn-glass-press inline-flex h-11 md:h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--glass-hud-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+            className="mac-hud-surface mac-btn-glass-press inline-flex h-11 md:h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--glass-3d-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
           >
             <Move className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
             <span className="hidden sm:inline">Di chuyển</span>
@@ -130,7 +130,7 @@ export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
             onClick={onBatTatNhan}
             aria-label="Hiện lại nhãn trên mô hình"
             title="Hiện nhãn (L)"
-            className="mac-hud-surface mac-btn-glass-press inline-flex h-11 md:h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-medium text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--glass-hud-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+            className="mac-hud-surface mac-btn-glass-press inline-flex h-11 md:h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--glass-3d-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
           >
             <Eye className="h-3.5 w-3.5 text-[var(--primary)]" aria-hidden="true" />
             <span className="hidden sm:inline">Hiện nhãn</span>
@@ -145,8 +145,8 @@ export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
             aria-label="Tùy chỉnh góc nhìn và hiển thị"
             title="Tùy chỉnh góc nhìn & hiển thị"
             className={cn(
-              'mac-hud-surface mac-btn-glass-press relative inline-flex h-11 w-11 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-full text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--glass-hud-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]',
-              moPopover && '!bg-[var(--glass-hud-hover)]',
+              'mac-hud-surface mac-btn-glass-press relative inline-flex h-11 w-11 md:h-9 md:w-9 shrink-0 items-center justify-center rounded-full text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--glass-3d-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]',
+              moPopover && '!bg-[var(--glass-3d-hover)]',
             )}
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
@@ -171,7 +171,7 @@ export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
             <div className="space-y-3.5">
               {/* Nhóm 1: Góc nhìn nhanh */}
               <div className="space-y-1.5">
-                <p className="px-1 text-xs font-semibold text-[var(--text-primary)]">Góc nhìn</p>
+                <p className="px-1 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">Góc nhìn</p>
                 <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Chọn góc nhìn">
                   {DANH_SACH_GOC_NHIN.map((preset) => {
                     const active = gocNhinDangChon === preset.giaTri;
@@ -182,10 +182,10 @@ export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
                         aria-pressed={active}
                         onClick={() => onDatPreset(preset.giaTri)}
                         className={cn(
-                          'mac-btn-glass-press flex min-h-[44px] md:min-h-[36px] items-center justify-between gap-1.5 rounded-[var(--radius-6)] px-3 py-1.5 text-left text-xs transition-colors duration-[var(--duration-fast)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                          'mac-btn-glass-press flex min-h-[44px] md:min-h-[36px] items-center justify-between gap-1.5 rounded-[var(--radius-6)] px-3 py-1.5 text-left text-[length:var(--text-caption)] transition-colors duration-[var(--duration-fast)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                           active
-                            ? 'bg-[var(--primary-soft)] font-semibold text-[var(--primary)]'
-                            : 'bg-[var(--bg-control)] font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]',
+                            ? 'bg-[var(--primary-soft)] font-medium text-[var(--primary)]'
+                            : 'bg-[var(--bg-control)] font-normal text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]',
                         )}
                       >
                         <span className="truncate">{preset.nhan}</span>
@@ -200,7 +200,7 @@ export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
 
               {/* Nhóm 2: Thao tác chuột & Xoay nhanh */}
               <div className="space-y-1.5">
-                <p className="px-1 text-xs font-semibold text-[var(--text-primary)]">
+                <p className="px-1 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
                   Điều khiển góc nhìn
                 </p>
                 <MacSegmentedControl
@@ -221,7 +221,7 @@ export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
                     aria-label="Xoay trái 45 độ"
                     title="Xoay trái 45°"
                     onClick={() => onXoayNhanh(-45)}
-                    className="mac-btn-glass-press inline-flex h-11 md:h-8 items-center justify-center gap-1 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-2 text-xs font-medium text-[var(--text-primary)] transition-colors duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+                    className="mac-btn-glass-press inline-flex h-11 md:h-8 items-center justify-center gap-1 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-2 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] transition-colors duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
                   >
                     <RotateCcw className="h-[13px] w-[13px] shrink-0" aria-hidden="true" />
                     <span className="tabular-nums">−45°</span>
@@ -231,7 +231,7 @@ export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
                     aria-label="Xoay phải 45 độ"
                     title="Xoay phải 45°"
                     onClick={() => onXoayNhanh(45)}
-                    className="mac-btn-glass-press inline-flex h-11 md:h-8 items-center justify-center gap-1 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-2 text-xs font-medium text-[var(--text-primary)] transition-colors duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+                    className="mac-btn-glass-press inline-flex h-11 md:h-8 items-center justify-center gap-1 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-2 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] transition-colors duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
                   >
                     <RotateCw className="h-[13px] w-[13px] shrink-0" aria-hidden="true" />
                     <span className="tabular-nums">+45°</span>
@@ -240,7 +240,7 @@ export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
                     type="button"
                     title="Đặt lại góc nhìn (R)"
                     onClick={onDatLaiGocNhin}
-                    className="mac-btn-glass-press inline-flex h-11 md:h-8 items-center justify-center gap-1 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-2 text-xs font-medium text-[var(--text-primary)] transition-colors duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+                    className="mac-btn-glass-press inline-flex h-11 md:h-8 items-center justify-center gap-1 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-2 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] transition-colors duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
                   >
                     <LocateFixed className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>Đặt lại</span>
@@ -250,7 +250,7 @@ export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
 
               {/* Nhóm 3: Hiển thị & Trình diễn */}
               <div className="space-y-1">
-                <p className="px-1 pb-0.5 text-xs font-semibold text-[var(--text-primary)]">Hiển thị</p>
+                <p className="px-1 pb-0.5 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">Hiển thị</p>
                 <MacSwitchRow
                   label="Nhãn trên mô hình"
                   shortcut="L"
@@ -314,7 +314,7 @@ export const ThanhDieuKhienCamera3D = memo(function ThanhDieuKhienCamera3D({
         aria-label={dang2D ? 'Chuyển sang góc nhìn 3D' : 'Chuyển sang mặt bằng 2D'}
         title={dang2D ? 'Chuyển sang góc nhìn 3D' : 'Chuyển sang mặt bằng 2D'}
         onClick={() => onDatPreset(dang2D ? '3d' : 'bang')}
-        className="mac-hud-surface mac-btn-glass-press pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full text-xs font-semibold text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] sm:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+        className="mac-hud-surface mac-btn-glass-press pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] sm:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
       >
         {dang2D ? '3D' : '2D'}
       </button>
@@ -349,7 +349,7 @@ export const ThanhDieuKhienCamera3D = memo(function ThanhDieuKhienCamera3D({
           aria-label="Đặt tỷ lệ thu phóng về 100%"
           title="Đặt tỷ lệ thu phóng về 100%"
           onClick={onZoomReset}
-          className="inline-flex h-7 min-w-[42px] items-center justify-center whitespace-nowrap rounded-full px-1 text-xs font-medium tabular-nums tracking-tight text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.96] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+          className="inline-flex h-7 min-w-[42px] items-center justify-center whitespace-nowrap rounded-full px-1 text-[length:var(--text-caption)] font-medium tabular-nums tracking-tight text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.96] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
         >
           <span ref={zoomLabelRef}>100%</span>
         </button>
@@ -370,7 +370,7 @@ export const ThanhDieuKhienCamera3D = memo(function ThanhDieuKhienCamera3D({
         aria-label="Đặt lại góc nhìn"
         title="Đặt lại góc nhìn (R)"
         onClick={onDatLaiGocNhin}
-        className="mac-hud-surface mac-btn-glass-press pointer-events-auto inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-full text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--glass-hud-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+        className="mac-hud-surface mac-btn-glass-press pointer-events-auto inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-full text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--glass-3d-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
       >
         <LocateFixed className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
       </button>

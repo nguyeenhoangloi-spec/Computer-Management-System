@@ -79,7 +79,7 @@ export function PhieuBanGiaoTaiKhoanDialog({
       `• Phạm vi dữ liệu: ${phamViStr}`,
       phieuHienThi.buocDoiMatKhau
         ? `• Lưu ý bảo mật: Hệ thống yêu cầu đổi sang mật khẩu cá nhân mạnh (tối thiểu 12 ký tự gồm chữ hoa, chữ thường, số và ký tự đặc biệt) ở lần đăng nhập ${laDatLai ? 'tiếp theo' : 'đầu tiên'}.`
-        : '• Lưu ý bảo mật: Vui lòng đổi mật khẩu và bật xác thực hai lớp (MFA) trong mục Hồ sơ & bảo mật.',
+        : '• Lưu ý bảo mật: Vui lòng đổi mật khẩu và bật xác thực 2 lớp trong mục Hồ sơ cá nhân.',
     ].join('\n');
 
     try {
@@ -96,7 +96,9 @@ export function PhieuBanGiaoTaiKhoanDialog({
         copyTimerRef.current = null;
       }, 2400);
     } catch {
-      toast.error('Không thể sao chép tự động. Vui lòng chọn và sao chép trực tiếp.');
+      toast.error('Không thể sao chép tự động.', {
+        description: 'Vui lòng chọn nội dung và sao chép thủ công.',
+      });
     }
   }
 
@@ -127,17 +129,17 @@ export function PhieuBanGiaoTaiKhoanDialog({
             </DialogHeader>
 
             <div className="mac-scroll-clean relative z-10 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[76px] pt-[92px] [scroll-padding-bottom:84px] [scroll-padding-top:96px] sm:px-4 sm:pt-[76px]">
-              <FormSection className="space-y-3.5 text-xs">
+              <FormSection className="space-y-3.5 text-[length:var(--text-caption)]">
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <div className="min-w-0">
                     <p className="text-[var(--text-primary)]">Họ và tên</p>
-                    <p className="mt-0.5 text-sm font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                    <p className="mt-0.5 text-sm font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                       {chuanHoaTenNguoiDung(phieuHienThi.hoTen)}
                     </p>
                   </div>
                   <div className="min-w-0">
                     <p className="text-[var(--text-primary)]">Tên đăng nhập</p>
-                    <p className="mt-0.5 font-mono text-sm font-semibold text-[var(--text-primary)] select-all [overflow-wrap:anywhere]">
+                    <p className="mt-0.5 font-mono text-sm font-medium text-[var(--text-primary)] select-all [overflow-wrap:anywhere]">
                       {phieuHienThi.tenDangNhap}
                     </p>
                   </div>
@@ -174,7 +176,7 @@ export function PhieuBanGiaoTaiKhoanDialog({
                       </span>
                     </button>
                   </div>
-                  <p className="mt-1 break-all font-mono text-base font-bold tracking-wide text-[var(--text-primary)] select-all">
+                  <p className="mt-1 break-all font-mono text-base font-medium tracking-wide text-[var(--text-primary)] select-all">
                     {hienMatKhau ? phieuHienThi.matKhauKhoiTao : '•'.repeat(Math.max(8, phieuHienThi.matKhauKhoiTao.length))}
                   </p>
                   {phieuHienThi.buocDoiMatKhau ? (
@@ -208,7 +210,7 @@ export function PhieuBanGiaoTaiKhoanDialog({
                   type="button"
                   variant="outline"
                   onClick={onDong}
-                  className="min-w-[80px] font-semibold"
+                  className="min-w-[80px] font-medium"
                 >
                   Đóng
                 </Button>
@@ -216,7 +218,7 @@ export function PhieuBanGiaoTaiKhoanDialog({
                   type="button"
                   variant="primary"
                   onClick={() => void saoChepThongTin()}
-                  className="min-w-[136px] font-semibold"
+                  className="min-w-[136px]"
                 >
                   <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
                     <span

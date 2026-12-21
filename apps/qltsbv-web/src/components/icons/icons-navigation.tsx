@@ -17,6 +17,7 @@ import {
   LucideLayoutDashboard,
   LucideLayoutGrid,
   LucideList,
+  LucideListChevronsUpDown,
   LucideMapPin,
   LucideMonitor,
   LucidePackage,
@@ -122,6 +123,11 @@ export const LayoutGrid = createLucideMacIcon(LucideLayoutGrid, {
 /** Chế độ xem danh sách dọc chuẩn (Lucide: list) */
 export const List = createLucideMacIcon(LucideList, {
   displayName: 'List',
+});
+
+/** Chọn số dòng hiển thị mỗi trang trên bảng (Lucide: list-chevrons-up-down) */
+export const ListChevronsUpDown = createLucideMacIcon(LucideListChevronsUpDown, {
+  displayName: 'ListChevronsUpDown',
 });
 
 /** Cây thư mục phân cấp (Lucide: folder-tree) */

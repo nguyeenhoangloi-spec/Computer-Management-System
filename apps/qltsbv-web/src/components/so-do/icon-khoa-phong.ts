@@ -14,6 +14,9 @@ export const ICON_MAY_TINH_SO_DO = {
   dark: '/brand/icon-thiet-bi/may-tinh.webp',
 } as const;
 
+/** Biểu tượng màn hình "0" tách nền alpha cho trạng thái tầng/phòng chưa có máy tính */
+export const ICON_CHUA_CO_MAY_TINH = '/brand/icon-thiet-bi/chua-co-may-tinh.webp';
+
 function taoBieuTuong(ma: string, nhanNhom: string): BieuTuongKhoaPhong {
   const duongDan = `/brand/icon-khoa-phong/${ma}.webp`;
   return {

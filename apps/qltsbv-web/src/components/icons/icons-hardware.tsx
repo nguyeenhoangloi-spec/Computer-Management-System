@@ -11,6 +11,7 @@ import {
   LucideLaptop,
   LucideLocateFixed,
   LucideMap,
+  LucideMapPinOff,
   LucideMonitorSmartphone,
   LucideMove,
   LucideNetwork,
@@ -105,7 +106,12 @@ export const Orbit = createLucideMacIcon(LucideOrbit, {
   displayName: 'Orbit',
 });
 
-/** Di chuyển (Pan) camera 3D (Lucide: move) */
+/** Gỡ định vị khỏi sơ đồ (Lucide: map-pin-off) */
+export const MapPinOff = createLucideMacIcon(LucideMapPinOff, {
+  displayName: 'MapPinOff',
+});
+
+/** Di chuyển (Pan) camera 3D / Đổi vị trí trên sơ đồ (Lucide: move) */
 export const Move = createLucideMacIcon(LucideMove, {
   displayName: 'Move',
 });

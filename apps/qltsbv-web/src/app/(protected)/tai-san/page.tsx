@@ -81,7 +81,7 @@ function TatCaTaiSanNoiDung() {
         label: boGhiChuNgoac(kp.tenKhoaPhong),
       }))
       .sort((a, b) => a.label.localeCompare(b.label, 'vi'));
-    return [{ value: '', label: 'Tất cả khoa phòng' }, ...danhSachKhoa];
+    return [{ value: '', label: 'Tất cả', triggerLabel: 'Khoa phòng' }, ...danhSachKhoa];
   }, [khoaPhongQuery.data]);
 
   const xuLyMoChiTietMay = useCallback(
@@ -273,10 +273,11 @@ function TatCaTaiSanNoiDung() {
         </>
       ) : query.isError ? (
         <ErrorState
+          tieuDe="Chưa tải được danh sách tài sản"
           thongDiep={
             query.error instanceof ApiClientError
               ? query.error.message
-              : 'Không thể tải danh sách tài sản. Vui lòng thử lại.'
+              : 'Hệ thống tạm thời chưa phản hồi.\nNhấn "Thử lại" để tải lại danh sách.'
           }
           onThuLai={() => void query.refetch()}
         />
@@ -286,12 +287,12 @@ function TatCaTaiSanNoiDung() {
           tieuDe={
             timKiem.trim() || dangLoc
               ? 'Không tìm thấy tài sản phù hợp'
-              : 'Chưa có tài sản nào'
+              : 'Chưa có tài sản'
           }
           moTa={
             timKiem.trim() || dangLoc
-              ? 'Thử thay đổi từ khóa hoặc xóa bộ lọc đang áp dụng.'
-              : 'Chưa có tài sản nào được ghi nhận. Bạn có thể thêm mới tại phân hệ Máy tính hoặc Thiết bị CNTT.'
+              ? 'Thử đổi từ khóa hoặc nhấn "Đặt lại" để xem toàn bộ danh sách.'
+              : 'Chưa có tài sản được ghi nhận.\nThêm mới tại mục Máy tính hoặc Thiết bị CNTT.'
           }
           hanhDong={
             timKiem.trim() || dangLoc ? (
@@ -336,7 +337,7 @@ function TatCaTaiSanNoiDung() {
                     : '—';
                   return (
                     <DataTableRow key={ts.id}>
-                      <DataTableTd className="max-w-[180px] font-mono text-xs font-semibold text-[var(--text-primary)]">
+                      <DataTableTd className="max-w-[180px] font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
                         <span className="block truncate" title={ts.maTaiSan}>
                           {ts.maTaiSan}
                         </span>
@@ -346,7 +347,7 @@ function TatCaTaiSanNoiDung() {
                           {tenTaiSanHienThi}
                         </p>
                       </DataTableTd>
-                      <DataTableTd className="max-w-[190px] text-xs text-[var(--text-primary)]">
+                      <DataTableTd className="max-w-[190px] text-[length:var(--text-caption)] text-[var(--text-primary)]">
                         <span className="block truncate" title={ts.nhomTaiSan.tenNhom}>
                           {ts.nhomTaiSan.tenNhom}
                         </span>
@@ -356,12 +357,12 @@ function TatCaTaiSanNoiDung() {
                           {tenKhoaHienThi}
                         </p>
                       </DataTableTd>
-                      <DataTableTd className="max-w-[180px] text-xs text-[var(--text-primary)]">
+                      <DataTableTd className="max-w-[180px] text-[length:var(--text-caption)] text-[var(--text-primary)]">
                         <span className="block truncate" title={nguoiSuDungHienThi}>
                           {nguoiSuDungHienThi}
                         </span>
                       </DataTableTd>
-                    <DataTableTd className="text-xs tabular-nums whitespace-nowrap">
+                    <DataTableTd className="text-[length:var(--text-caption)] tabular-nums whitespace-nowrap">
                       {(() => {
                         const bh = tinhTrangThaiBaoHanh(ts.hanBaoHanh);
                         if (!bh) return <span className="font-mono">—</span>;
@@ -369,11 +370,11 @@ function TatCaTaiSanNoiDung() {
                           <div className="space-y-0.5">
                             <span className="block font-mono">{bh.ngayText}</span>
                             {bh.tone === 'danger' ? (
-                              <span className="block text-[11px] font-medium text-[var(--error)]">
+                              <span className="block text-[length:var(--text-caption)] font-medium text-[var(--error)]">
                                 {bh.nhan}
                               </span>
                             ) : bh.tone === 'warning' ? (
-                              <span className="block text-[11px] font-medium text-[var(--warning)]">
+                              <span className="block text-[length:var(--text-caption)] font-medium text-[var(--warning)]">
                                 {bh.nhan}
                               </span>
                             ) : null}
@@ -452,7 +453,7 @@ function TatCaTaiSanNoiDung() {
                   <div className="flex items-start justify-between gap-2">
                     <span
                       title={ts.maTaiSan}
-                      className="min-w-0 truncate font-mono text-xs font-semibold text-[var(--text-primary)]"
+                      className="min-w-0 truncate font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]"
                     >
                       {ts.maTaiSan}
                     </span>
@@ -461,11 +462,11 @@ function TatCaTaiSanNoiDung() {
                   <div className="min-w-0 space-y-0.5">
                     <p
                       title={tenTaiSanHienThi}
-                      className="text-sm font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                      className="text-sm font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
                     >
                       {tenTaiSanHienThi}
                     </p>
-                    <p title={tenKhoaHienThi} className="truncate text-xs text-[var(--text-primary)]">
+                    <p title={tenKhoaHienThi} className="truncate text-[length:var(--text-caption)] text-[var(--text-primary)]">
                       {tenKhoaHienThi}
                     </p>
                   </div>
@@ -481,7 +482,7 @@ function TatCaTaiSanNoiDung() {
                       return (
                         <span
                           title={fullMeta}
-                          className="min-w-0 truncate text-xs tabular-nums text-[var(--text-primary)] opacity-80"
+                          className="min-w-0 truncate text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-80"
                         >
                           {fullMeta}
                         </span>

@@ -99,7 +99,7 @@ async function fetchCoGioiHanThoiGian(
       throw new ApiClientError(
         408,
         'YEU_CAU_HET_THOI_GIAN',
-        'Máy chủ phản hồi quá thời gian chờ. Vui lòng thử lại.',
+        'Máy chủ phản hồi chậm hơn dự kiến.\nVui lòng thử lại sau ít giây.',
       );
     }
     if (callerSignal?.aborted || (err instanceof Error && err.name === 'AbortError')) {
@@ -108,7 +108,7 @@ async function fetchCoGioiHanThoiGian(
     throw new ApiClientError(
       0,
       'MAT_KET_NOI_API',
-      'Không thể kết nối tới máy chủ hệ thống. Vui lòng kiểm tra mạng nội bộ và thử lại, hoặc liên hệ Phòng CNTT.',
+      'Hệ thống tạm thời chưa phản hồi.\nKiểm tra lại kết nối mạng nội bộ rồi thử lại.',
     );
   } finally {
     clearTimeout(timer);
@@ -214,7 +214,7 @@ export async function goiApi<T>(
       const err = new ApiClientError(
         response.status,
         `HTTP_${response.status}`,
-        'Không thể hoàn tất yêu cầu. Vui lòng thử lại sau.',
+        'Chưa thể xử lý yêu cầu lúc này.\nVui lòng thử lại sau ít giây.',
         undefined,
         headerRequestId,
       );
@@ -236,7 +236,7 @@ export async function goiApi<T>(
       const emptyErr = new ApiClientError(
         response.status,
         `HTTP_${response.status}`,
-        'Không thể hoàn tất yêu cầu. Vui lòng thử lại sau.',
+        'Chưa thể xử lý yêu cầu lúc này.\nVui lòng thử lại sau ít giây.',
         undefined,
         headerRequestId,
       );
@@ -253,7 +253,7 @@ export async function goiApi<T>(
     throw new ApiClientError(
       response.status,
       'PHAN_HOI_KHONG_HOP_LE',
-      'Dữ liệu phản hồi từ máy chủ không hợp lệ. Vui lòng thử lại hoặc liên hệ Phòng CNTT.',
+      'Dữ liệu máy chủ trả về chưa đúng định dạng.\nThử tải lại trang sau ít giây.',
       undefined,
       headerRequestId,
     );
@@ -277,7 +277,7 @@ export async function goiApi<T>(
     const err = new ApiClientError(
       response.status,
       errPayload.maLoi ?? `HTTP_${response.status}`,
-      errPayload.thongDiep ?? 'Thao tác không thành công. Vui lòng thử lại.',
+      errPayload.thongDiep ?? 'Chưa thể hoàn tất thao tác.\nVui lòng thử lại.',
       errPayload.chiTiet,
       errPayload.requestId ?? headerRequestId,
     );
@@ -347,7 +347,7 @@ export async function taiXuongFile(
         const err = new ApiClientError(
           response.status,
           errPayload.maLoi ?? 'LOI_TAI_TEP',
-          errPayload.thongDiep ?? 'Không thể tải tệp xuống. Vui lòng thử lại sau.',
+          errPayload.thongDiep ?? 'Chưa thể tải tệp xuống lúc này.\nVui lòng thử lại sau ít giây.',
           errPayload.chiTiet,
           errPayload.requestId ?? headerRequestId,
         );
@@ -362,7 +362,7 @@ export async function taiXuongFile(
     const err = new ApiClientError(
       response.status,
       'LOI_TAI_TEP',
-      'Không thể tải tệp xuống. Vui lòng thử lại sau.',
+      'Chưa thể tải tệp xuống lúc này.\nVui lòng thử lại sau ít giây.',
       undefined,
       headerRequestId,
     );

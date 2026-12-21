@@ -52,27 +52,27 @@ export function ConfirmDestructiveDialog({
       <AlertDialogPrimitive.Portal>
         <AlertDialogPrimitive.Overlay
           data-panel-mode="center"
-          className="mac-dialog-overlay-el mac-overlay-backdrop mac-alert-overlay fixed inset-0 z-[90]"
+          className="mac-dialog-overlay-el mac-overlay-backdrop mac-alert-overlay fixed inset-0 z-[var(--z-overlay-top)]"
         />
         <AlertDialogPrimitive.Content
           data-panel-mode="center"
-          className="mac-dialog-shell !z-[90] mac-glass-surface mac-alert-content mac-scroll-clean pointer-events-auto w-[calc(100vw-1.5rem)] sm:w-[calc(100vw-2.5rem)] max-w-[368px] max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--radius-window)] p-6 outline-none"
+          className="mac-dialog-shell !z-[var(--z-overlay-top)] mac-glass-surface mac-alert-content mac-scroll-clean pointer-events-auto w-[calc(100vw-1.5rem)] sm:w-[calc(100vw-2.5rem)] max-w-[var(--alert-dialog-max-w)] max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--radius-window)] p-6 outline-none"
         >
-          <AlertDialogPrimitive.Title className="text-[17.5px] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)] [overflow-wrap:anywhere]">
+          <AlertDialogPrimitive.Title className="text-[length:var(--text-alert-title)] font-semibold leading-[1.3] tracking-[-0.02em] text-[var(--text-primary)] text-balance [overflow-wrap:anywhere]">
             {noiDungHienThi.tieuDe}
           </AlertDialogPrimitive.Title>
-          <AlertDialogPrimitive.Description className="mt-2.5 text-[14px] leading-relaxed text-[var(--text-primary)] [overflow-wrap:anywhere]">
+          <AlertDialogPrimitive.Description className="mt-2.5 whitespace-pre-line text-[length:var(--text-alert-body)] font-normal leading-normal text-[var(--text-primary)] text-pretty [overflow-wrap:anywhere]">
             {noiDungHienThi.moTa}
           </AlertDialogPrimitive.Description>
           <div className="mt-6 flex flex-col-reverse gap-2.5 sm:grid sm:grid-cols-2 sm:gap-3">
             <AlertDialogPrimitive.Cancel asChild>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="lg"
                 autoFocus
                 disabled={dangXuLy}
-                className="w-full min-w-0 px-4 font-semibold"
+                className="w-full min-w-0 px-4"
               >
                 Hủy
               </Button>
@@ -82,7 +82,7 @@ export function ConfirmDestructiveDialog({
               variant={noiDungHienThi.bienThe}
               size="lg"
               dangTai={dangXuLy}
-              className="w-full min-w-0 px-4 font-semibold"
+              className="w-full min-w-0 whitespace-normal px-4 py-2 text-center leading-snug"
               onClick={() => {
                 if (dangXuLy) return;
                 onConfirm();

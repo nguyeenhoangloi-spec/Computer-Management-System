@@ -163,9 +163,12 @@ export function dinhDangTenTangDayDu(thuTu: number): string {
 
 export function taoTuyChonLocKhoa(
   khoaPhongList: KhoaPhongNode[],
-  nhanTatCa = 'Tất cả khoa phòng',
+  nhanTatCa = 'Tất cả',
+  nhanNut = 'Khoa phòng',
 ): MacSelectOption[] {
-  const options: MacSelectOption[] = [{ value: '', label: nhanTatCa }];
+  const options: MacSelectOption[] = [
+    { value: '', label: nhanTatCa, triggerLabel: nhanNut },
+  ];
   if (khoaPhongList.length === 0) return options;
 
   const byMa = new Map(khoaPhongList.map((k) => [k.maKhoaPhong, k]));
@@ -211,7 +214,7 @@ export function taoTuyChonLocTang(khoaPhongList: KhoaPhongNode[]): MacSelectOpti
   }
   const sorted = Array.from(tangSet).sort((a, b) => a - b);
   return [
-    { value: '', label: 'Tất cả tầng' },
+    { value: '', label: 'Tất cả', triggerLabel: 'Tầng' },
     ...sorted.map((thuTu) => ({
       value: String(thuTu),
       label: dinhDangTenTangDayDu(thuTu),

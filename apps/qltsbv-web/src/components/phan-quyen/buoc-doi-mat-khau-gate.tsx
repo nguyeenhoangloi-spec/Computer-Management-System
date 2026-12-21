@@ -84,14 +84,16 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
         }),
       });
       thanhCong = true;
-      toast.success('Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.');
+      toast.success('Đã đổi mật khẩu.', {
+        description: 'Vui lòng đăng nhập lại bằng mật khẩu mới.',
+      });
       queryClient.clear();
       router.replace('/dang-nhap');
     } catch (err) {
       const msg =
         err instanceof ApiClientError
           ? err.message
-          : 'Không thể cập nhật mật khẩu. Vui lòng kiểm tra lại.';
+          : 'Chưa thể cập nhật mật khẩu.\nVui lòng kiểm tra thông tin và thử lại.';
       setLoiChung(msg);
       toast.error(msg);
     } finally {
@@ -132,11 +134,13 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
               <h1 className="text-lg font-semibold leading-snug text-[var(--text-primary)] text-balance">
                 Đổi mật khẩu trước khi bắt đầu
               </h1>
-              <p className="text-xs leading-relaxed text-[var(--text-primary)] text-pretty">
-                Tài khoản <strong className="font-mono text-[var(--text-primary)]">{nguoiDung.tenDangNhap}</strong>{' '}
-                đang dùng mật khẩu mặc định hoặc mật khẩu tạm do Phòng CNTT cấp. Vui lòng đặt mật
-                khẩu cá nhân mạnh để kích hoạt đầy đủ quyền truy cập.
-              </p>
+              <div className="space-y-1 text-[length:var(--text-caption)] leading-relaxed text-[var(--text-primary)] opacity-85 text-pretty">
+                <p>
+                  Tài khoản <strong className="font-mono text-[var(--text-primary)]">{nguoiDung.tenDangNhap}</strong>{' '}
+                  đang dùng mật khẩu mặc định hoặc mật khẩu tạm.
+                </p>
+                <p>Đặt mật khẩu cá nhân mới để bắt đầu sử dụng hệ thống.</p>
+              </div>
             </div>
 
           <form
@@ -258,7 +262,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
               </div>
             </FormField>
 
-            <ul className="grid grid-cols-1 gap-1 rounded-[var(--radius-6)] bg-[var(--bg-subtle)] px-3 py-2.5 text-xs sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-1 rounded-[var(--radius-6)] bg-[var(--bg-subtle)] px-3 py-2.5 text-[length:var(--text-caption)] sm:grid-cols-2">
               {tieuChiMatKhau.map((tc) => (
                 <li
                   key={tc.nhan}
@@ -331,20 +335,20 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
               </div>
             </FormField>
 
-            <div className="flex flex-col gap-2 pt-1">
+            <div className="flex flex-col gap-2.5 pt-1">
               <Button type="submit" size="lg" className="w-full" dangTai={dangGui}>
-                <KeyRound className="h-4 w-4 shrink-0" aria-hidden="true" />
-                Đổi mật khẩu & đăng nhập lại
+                <KeyRound className="h-[var(--icon-lg)] w-[var(--icon-lg)] shrink-0" aria-hidden="true" />
+                Đổi mật khẩu
               </Button>
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
+                size="lg"
                 className="w-full text-[var(--text-primary)]"
                 dangTai={dangDangXuat}
                 onClick={() => void xuLyDangXuat()}
               >
-                <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <LogOut className="h-[var(--icon-lg)] w-[var(--icon-lg)] shrink-0" aria-hidden="true" />
                 Đăng xuất
               </Button>
             </div>

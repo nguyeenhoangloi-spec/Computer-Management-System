@@ -9,7 +9,6 @@ import {
   LucideArrowUp,
   LucideBell,
   LucideCalendar,
-  LucideCamera,
   LucideCheck,
   LucideChevronDown,
   LucideChevronLeft,
@@ -199,8 +198,21 @@ export const Edit = createLucideMacIcon(LucideSquarePen, { displayName: 'Edit' }
 /** Bút chì chỉnh sửa nhanh (Lucide: pencil) */
 export const Pencil = createLucideMacIcon(LucidePencil, { displayName: 'Pencil' });
 
-/** Máy ảnh đổi ảnh đại diện (Lucide: camera) */
-export const CameraPlus = createLucideMacIcon(LucideCamera, { displayName: 'CameraPlus' });
+/** Máy ảnh kèm dấu cộng để thêm / đổi ảnh đại diện */
+export function CameraPlus({
+  strokeWidth = 1.9,
+  pop = false,
+  ...props
+}: MacIconProps) {
+  return (
+    <MacIcon stroke="currentColor" strokeWidth={strokeWidth} pop={pop} {...props}>
+      <path d="M3 13.2V9a2.5 2.5 0 0 1 2.5-2.5h1.9a1.5 1.5 0 0 0 1.25-.67l.75-1.16A1.5 1.5 0 0 1 10.65 4h2.7a1.5 1.5 0 0 1 1.25.67l.75 1.16a1.5 1.5 0 0 0 1.25.67h1.9A2.5 2.5 0 0 1 21 9v7.5a2.5 2.5 0 0 1-2.5 2.5H12.5" />
+      <circle cx="12" cy="12.5" r="3.4" />
+      <path d="M6.2 15.5v5.4" />
+      <path d="M3.5 18.2h5.4" />
+    </MacIcon>
+  );
+}
 
 /** Điện thoại liên hệ nội bộ (Lucide: phone) */
 export const Phone = createLucideMacIcon(LucidePhone, { displayName: 'Phone' });

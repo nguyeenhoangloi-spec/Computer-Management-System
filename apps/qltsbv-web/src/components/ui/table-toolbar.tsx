@@ -116,7 +116,7 @@ const TableFilterTriggerButton = forwardRef<HTMLButtonElement, TableFilterTrigge
         size="sm"
         aria-label={ariaLabel}
         className={cn(
-          'shrink-0 w-11 px-0 sm:w-auto sm:px-3.5',
+          'shrink-0 w-[var(--control-h-touch)] px-0 sm:w-auto sm:px-3.5',
           !open &&
             !dangBatDesktop &&
             dangBatMobile &&
@@ -127,25 +127,25 @@ const TableFilterTriggerButton = forwardRef<HTMLButtonElement, TableFilterTrigge
       >
         <Filter
           filled={open || dangBatDesktop}
-          className="h-4 w-4 sm:h-3.5 sm:w-3.5"
+          className="h-[var(--icon-md)] w-[var(--icon-md)] sm:h-[var(--icon-sm)] sm:w-[var(--icon-sm)]"
           aria-hidden="true"
         />
         <span className="hidden sm:inline">{label}</span>
         {tachDem ? (
           <>
             {dangBatMobile ? (
-              <span className="pointer-events-none absolute -right-1 -top-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--primary-solid)] px-1 font-mono text-xs font-semibold leading-none text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)] tabular-nums sm:hidden">
+              <span className="pointer-events-none absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--primary-solid)] px-1.5 font-mono text-[length:var(--text-caption)] font-semibold leading-none text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)] tabular-nums sm:hidden">
                 {mobileCount}
               </span>
             ) : null}
             {dangBatDesktop ? (
-              <span className="pointer-events-none absolute -right-1 -top-1 hidden h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--primary-solid)] px-1 font-mono text-xs font-semibold leading-none text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)] tabular-nums sm:inline-flex">
+              <span className="pointer-events-none absolute -right-1 -top-1 hidden h-5 min-w-5 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--primary-solid)] px-1.5 font-mono text-[length:var(--text-caption)] font-semibold leading-none text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)] tabular-nums sm:inline-flex">
                 {activeCount}
               </span>
             ) : null}
           </>
         ) : dangBatDesktop ? (
-          <span className="pointer-events-none absolute -right-1 -top-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--primary-solid)] px-1 font-mono text-xs font-semibold leading-none text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)] tabular-nums">
+          <span className="pointer-events-none absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--primary-solid)] px-1.5 font-mono text-[length:var(--text-caption)] font-semibold leading-none text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)] tabular-nums">
             {activeCount}
           </span>
         ) : null}
@@ -229,12 +229,12 @@ export function TableFilterButton({
         collisionPadding={16}
         onCloseAutoFocus={onCloseAutoFocus}
         className={cn(
-          'mac-scroll-clean z-[75] max-h-[min(78dvh,580px)] w-[min(360px,calc(100vw-24px))] overflow-y-auto overscroll-contain p-4',
+          'mac-scroll-clean z-[var(--z-filter-popover)] max-h-[var(--filter-popover-max-h)] w-[min(var(--filter-popover-w),calc(100vw-24px))] overflow-y-auto overscroll-contain p-4',
           contentClassName,
         )}
       >
         <div className="mb-3.5 flex items-center justify-between gap-2">
-          <span className="text-[13.5px] font-semibold text-[var(--text-primary)]">
+          <span className="text-[length:var(--text-subheading)] font-semibold text-[var(--text-primary)]">
             {mobileTitle ? (
               <>
                 <span className="sm:hidden">{mobileTitle}</span>
@@ -252,18 +252,18 @@ export function TableFilterButton({
                   <button
                     type="button"
                     onClick={onMobileReset}
-                    className="relative rounded-full px-2 py-0.5 text-xs font-medium text-[var(--error)] transition-[background-color,transform] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] active:bg-[color-mix(in_srgb,var(--error)_18%,transparent)] active:scale-[0.97] after:absolute after:-inset-2.5 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)] sm:hidden"
+                    className="relative rounded-[var(--radius-pill)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--error)] transition-[background-color,transform] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] active:bg-[var(--error-soft-hover)] active:scale-[0.97] after:absolute after:-inset-2.5 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)] sm:hidden"
                   >
-                    Xóa bộ lọc
+                    Đặt lại
                   </button>
                 ) : null}
                 {dangBatDesktop && onReset ? (
                   <button
                     type="button"
                     onClick={onReset}
-                    className="relative hidden rounded-full px-2 py-0.5 text-xs font-medium text-[var(--error)] transition-[background-color,transform] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] active:bg-[color-mix(in_srgb,var(--error)_18%,transparent)] active:scale-[0.97] after:absolute after:-inset-2.5 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)] sm:inline"
+                    className="relative hidden rounded-[var(--radius-pill)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--error)] transition-[background-color,transform] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] active:bg-[var(--error-soft-hover)] active:scale-[0.97] after:absolute after:-inset-2.5 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)] sm:inline"
                   >
-                    Xóa bộ lọc
+                    Đặt lại
                   </button>
                 ) : null}
               </>
@@ -271,9 +271,9 @@ export function TableFilterButton({
               <button
                 type="button"
                 onClick={onReset}
-                className="relative rounded-full px-2 py-0.5 text-xs font-medium text-[var(--error)] transition-[background-color,transform] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] active:bg-[color-mix(in_srgb,var(--error)_18%,transparent)] active:scale-[0.97] after:absolute after:-inset-2.5 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)]"
+                className="relative rounded-[var(--radius-pill)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--error)] transition-[background-color,transform] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] active:bg-[var(--error-soft-hover)] active:scale-[0.97] after:absolute after:-inset-2.5 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)]"
               >
-                Xóa bộ lọc
+                Đặt lại
               </button>
             ) : null}
           </div>
@@ -289,7 +289,7 @@ export function TableFilterButton({
  * đồng nhất chiều cao 36px desktop / 44px mobile với mọi điều khiển trên `TableToolbar` và `EmptyState`.
  */
 export function TableClearFilterButton({
-  label = 'Xóa bộ lọc',
+  label = 'Đặt lại',
   className,
   ...props
 }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & { label?: string }) {
@@ -325,12 +325,12 @@ export function TableFilterField({
       {htmlFor ? (
         <label
           htmlFor={htmlFor}
-          className="block text-xs font-medium text-[var(--text-primary)]"
+          className="block text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]"
         >
           {label}
         </label>
       ) : (
-        <span className="block text-xs font-medium text-[var(--text-primary)]">{label}</span>
+        <span className="block text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">{label}</span>
       )}
       {children}
     </div>

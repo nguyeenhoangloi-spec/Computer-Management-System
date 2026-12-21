@@ -240,13 +240,13 @@ export function thongTinTrangThaiHost(trangThai: TrangThaiHostZabbix): {
   switch (trangThai) {
     case 'HOAT_DONG':
       return {
-        nhan: 'Sẵn sàng',
+        nhan: 'Trực tuyến',
         chamClass: 'bg-[var(--status-dot-ok)]',
         badgeClass: 'bg-[var(--success-soft)] text-[var(--success)]',
       };
     case 'MAT_KET_NOI':
       return {
-        nhan: 'Không sẵn sàng',
+        nhan: 'Mất kết nối',
         chamClass: 'bg-[var(--status-dot-error)]',
         badgeClass: 'bg-[var(--error-soft)] text-[var(--error)]',
       };
@@ -297,7 +297,7 @@ export function ZabbixWidgetCard({
   return (
     <section
       className={cn(
-        'flex h-full min-w-0 flex-col overflow-hidden rounded-[var(--radius-12)] bg-[var(--zbx-widget-bg)]',
+        'flex h-full min-w-0 flex-col overflow-hidden rounded-[var(--radius-12)] bg-[var(--bg-surface)]',
         className,
       )}
     >
@@ -330,7 +330,7 @@ export function ZabbixLedBar({
   if (value === null || !Number.isFinite(value)) {
     return (
       <span
-        className="inline-block text-[12px] text-[var(--text-primary)] opacity-45"
+        className="inline-block text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-45"
         aria-label={ariaLabel}
       >
         —
@@ -352,7 +352,7 @@ export function ZabbixLedBar({
       aria-valuetext={dinhDangPhanTram2(clamped)}
     >
       <div
-        className="flex h-[16px] min-w-[56px] flex-1 items-center gap-[1px] rounded-[2px] border border-[var(--zbx-gauge-frame)] bg-[var(--zbx-gauge-bg)] px-[2px] py-[1.5px]"
+        className="flex h-[16px] min-w-[56px] flex-1 items-center gap-[1px] rounded-[2px] border border-[var(--zbx-gauge-frame)] bg-[var(--bg-canvas)] px-[2px] py-[1.5px]"
         aria-hidden="true"
       >
         {Array.from({ length: LED_SEGMENT_COUNT }, (_, idx) => {
@@ -370,7 +370,7 @@ export function ZabbixLedBar({
         })}
       </div>
       {!anGiaTri && (
-        <span className="min-w-[46px] shrink-0 text-right text-[12px] font-normal tabular-nums text-[var(--text-primary)]">
+        <span className="min-w-[46px] shrink-0 text-right text-[length:var(--text-caption)] font-normal tabular-nums text-[var(--text-primary)]">
           {dinhDangPhanTram2(clamped)}
         </span>
       )}
@@ -384,7 +384,7 @@ export function ZabbixLedBar({
       <TooltipTrigger asChild>
         <div className="w-full cursor-default">{bar}</div>
       </TooltipTrigger>
-      <TooltipContent side="top" className="max-w-none whitespace-nowrap text-[12px]">
+      <TooltipContent side="top" className="max-w-none whitespace-nowrap text-[length:var(--text-caption)]">
         {tooltipText}
       </TooltipContent>
     </Tooltip>
@@ -393,7 +393,7 @@ export function ZabbixLedBar({
 
 export function ZabbixTagsCell({ tags }: { tags: ZabbixTagItem[] }) {
   if (!tags.length) {
-    return <span className="text-[12px] text-[var(--text-primary)] opacity-50">—</span>;
+    return <span className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-50">—</span>;
   }
 
   const hienThi = tags.slice(0, 3);
@@ -407,7 +407,7 @@ export function ZabbixTagsCell({ tags }: { tags: ZabbixTagItem[] }) {
           <span
             key={`${t.tag}-${idx}`}
             title={text}
-            className="inline-block max-w-[140px] truncate rounded-[4px] bg-[var(--zbx-tag-bg)] px-1.5 py-[2px] text-[12px] font-normal leading-tight text-[var(--zbx-tag-text)] xl:max-w-[232px]"
+            className="inline-block max-w-[140px] truncate rounded-[4px] bg-[var(--zbx-tag-bg)] px-1.5 py-[2px] text-[length:var(--text-caption)] font-normal leading-tight text-[var(--text-on-primary)] xl:max-w-[232px]"
           >
             {text}
           </span>
@@ -420,7 +420,7 @@ export function ZabbixTagsCell({ tags }: { tags: ZabbixTagItem[] }) {
               type="button"
               onClick={(e) => e.stopPropagation()}
               aria-label={`Xem thêm ${dinhDangSo(conLai.length)} thẻ (tổng cộng ${dinhDangSo(tags.length)} thẻ)`}
-              className="inline-flex h-[20px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--bg-subtle)] px-2 text-[12px] font-medium leading-none tabular-nums text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              className="inline-flex h-[20px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--bg-subtle)] px-2 text-[length:var(--text-caption)] font-medium leading-none tabular-nums text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
             >
               +{conLai.length}
             </button>
@@ -431,7 +431,7 @@ export function ZabbixTagsCell({ tags }: { tags: ZabbixTagItem[] }) {
             onClick={(e) => e.stopPropagation()}
             className="w-[320px] max-w-[calc(100vw-2rem)] p-3"
           >
-            <p className="mb-2 text-[12px] font-semibold text-[var(--text-primary)]">
+            <p className="mb-2 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
               Tất cả thẻ ({tags.length})
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -440,7 +440,7 @@ export function ZabbixTagsCell({ tags }: { tags: ZabbixTagItem[] }) {
                 return (
                   <span
                     key={`all-${t.tag}-${idx}`}
-                    className="inline-block max-w-full break-words rounded-[4px] bg-[var(--zbx-tag-bg)] px-2 py-[3px] text-[12px] leading-snug text-[var(--zbx-tag-text)]"
+                    className="inline-block max-w-full break-words rounded-[4px] bg-[var(--zbx-tag-bg)] px-2 py-[3px] text-[length:var(--text-caption)] leading-snug text-[var(--text-on-primary)]"
                   >
                     {text}
                   </span>

@@ -43,12 +43,12 @@ const DIRECTION_SPEC: Record<
 
 const SIZE_CLASSES: Record<NavIconSize, { button: string; icon: string }> = {
   sm: {
-    button: 'h-11 w-11 md:h-9 md:w-9',
-    icon: 'h-4 w-4',
+    button: 'h-[var(--control-h-touch)] w-[var(--control-h-touch)] md:h-[var(--control-h-icon-sm)] md:w-[var(--control-h-icon-sm)]',
+    icon: 'h-[var(--icon-md)] w-[var(--icon-md)]',
   },
   md: {
-    button: 'h-11 w-11 md:h-10 md:w-10',
-    icon: 'h-[18px] w-[18px]',
+    button: 'h-[var(--control-h-touch)] w-[var(--control-h-touch)] md:h-[var(--control-h-toolbar)] md:w-[var(--control-h-toolbar)]',
+    icon: 'h-[var(--icon-lg)] w-[var(--icon-lg)]',
   },
 };
 
@@ -72,7 +72,7 @@ export function NavIconButton({
   const sizeSpec = SIZE_CLASSES[size];
 
   const sharedClassName = cn(
-    'mac-nav-icon group relative inline-flex shrink-0 items-center justify-center rounded-full select-none',
+    'mac-nav-icon group relative inline-flex shrink-0 items-center justify-center rounded-[var(--radius-pill)] select-none',
     variant === 'ghost' && 'mac-nav-icon-ghost',
     sizeSpec.button,
     disabled ? 'pointer-events-none opacity-35' : 'cursor-pointer',

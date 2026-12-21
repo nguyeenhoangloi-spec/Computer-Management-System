@@ -66,3 +66,34 @@ export function boGhiChuNgoac(value: string | null | undefined): string {
 
   return cleaned || trimmed;
 }
+
+/**
+ * Chuẩn hóa khoảng trắng và chữ hoa cho đơn vị dung lượng lưu trữ (`256GB` → `256 GB`, `1tb` → `1 TB`).
+ */
+export function chuanHoaDonViDungLuong(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return trimmed
+    .replace(/(\d+(?:[.,]\d+)?)\s*(TB|GB|MB|KB)\b/gi, (_, so: string, donVi: string) => {
+      return `${so} ${donVi.toUpperCase()}`;
+    })
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Định dạng chuỗi tóm tắt RAM và ổ cứng chuẩn: `8 GB │ 256 GB SSD Lexar`.
+ */
+export function dinhDangRamVaOCung(
+  ramGb: number | null | undefined,
+  tomTatOCung: string | null | undefined,
+  tongDungLuongLuuTruGb?: number | null,
+): string {
+  const ramHienThi = ramGb ? `${dinhDangSo(ramGb)} GB` : null;
+  const oCungHienThi =
+    chuanHoaDonViDungLuong(tomTatOCung) ??
+    (tongDungLuongLuuTruGb ? `${dinhDangSo(tongDungLuongLuuTruGb)} GB` : null);
+
+  return [ramHienThi, oCungHienThi].filter(Boolean).join(' │ ') || '—';
+}

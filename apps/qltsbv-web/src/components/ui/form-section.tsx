@@ -33,7 +33,7 @@ export function FormSection({
       {tieuDe || hanhDong ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           {tieuDe ? (
-            <h3 className="text-xs font-semibold text-[var(--text-primary)]">
+            <h3 className="text-[length:var(--text-subheading)] font-semibold text-[var(--text-primary)]">
               {tieuDe}
               {batBuoc ? <span className="text-[var(--error)]"> *</span> : null}
             </h3>
@@ -143,7 +143,7 @@ export function InlineFieldError({
   });
 
   const textStyle = cn(
-    'pt-1.5 text-xs font-medium leading-4 text-[var(--error)]',
+    'pt-1.5 text-[length:var(--text-caption)] font-medium leading-5 text-[var(--error)]',
     textClassName,
   );
 
@@ -201,11 +201,11 @@ export function FormField({
   return (
     <div className={cn('space-y-2', className)}>
       {htmlFor ? (
-        <label htmlFor={htmlFor} className="mac-field-label block text-[13px] font-medium text-[var(--text-primary)]">
+        <label htmlFor={htmlFor} className="mac-field-label block text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
           {labelContent}
         </label>
       ) : (
-        <span className="mac-field-label block text-[13px] font-medium text-[var(--text-primary)]">{labelContent}</span>
+        <span className="mac-field-label block text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">{labelContent}</span>
       )}
       {children}
       <InlineFieldError id={loiId} loi={loi} />
@@ -237,7 +237,7 @@ export function FormErrorBanner({
     <div
       role="alert"
       className={cn(
-        'mac-error-banner-enter rounded-[var(--radius-field)] bg-[var(--error-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--error)]',
+        'mac-error-banner-enter whitespace-pre-line rounded-[var(--radius-field)] bg-[var(--error-soft)] px-3.5 py-2.5 text-[length:var(--text-caption)] font-medium leading-relaxed text-[var(--error)] text-pretty',
         className,
       )}
       {...props}
@@ -264,7 +264,7 @@ export function AnimatedErrorBanner({
   });
 
   const bannerStyle = cn(
-    'rounded-[var(--radius-field)] bg-[var(--error-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--error)]',
+    'whitespace-pre-line rounded-[var(--radius-field)] bg-[var(--error-soft)] px-3.5 py-2.5 text-[length:var(--text-caption)] font-medium leading-relaxed text-[var(--error)] text-pretty',
     bannerClassName,
   );
 
@@ -303,7 +303,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       <textarea
         ref={ref}
         className={cn(
-          'flex w-full resize-none rounded-[var(--radius-field)] border-0 bg-[var(--bg-input)] px-4 py-3 text-[15px] leading-relaxed text-[var(--text-primary)] shadow-[var(--shadow-input-rest)] placeholder:text-[var(--text-primary)] placeholder:opacity-65 transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-visible:bg-[var(--bg-input)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-input-focus)] disabled:cursor-not-allowed disabled:border-[1.5px] disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:shadow-none disabled:hover:bg-[var(--bg-control-disabled)] disabled:opacity-70 read-only:cursor-default read-only:border-[1.5px] read-only:border-dashed read-only:border-[var(--border-control-disabled)] read-only:bg-[var(--bg-control-disabled)] read-only:shadow-none read-only:hover:bg-[var(--bg-control-disabled)] read-only:opacity-80 aria-[invalid=true]:shadow-[var(--shadow-input-error)] aria-[invalid=true]:focus-visible:shadow-[var(--shadow-input-error-focus)]',
+          'flex w-full resize-none rounded-[var(--radius-field)] border-0 bg-[var(--bg-input)] px-4 py-[var(--field-pad-y)] text-[length:var(--text-field)] leading-relaxed text-[var(--text-primary)] shadow-[var(--shadow-input-rest)] placeholder:text-[var(--text-primary)] placeholder:opacity-65 transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-visible:bg-[var(--bg-input)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-input-focus)] disabled:cursor-not-allowed disabled:border-[1.5px] disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:shadow-none disabled:hover:bg-[var(--bg-control-disabled)] disabled:opacity-70 read-only:cursor-default read-only:border-[1.5px] read-only:border-dashed read-only:border-[var(--border-control-disabled)] read-only:bg-[var(--bg-control-disabled)] read-only:shadow-none read-only:hover:bg-[var(--bg-control-disabled)] read-only:opacity-80 aria-[invalid=true]:shadow-[var(--shadow-input-error)] aria-[invalid=true]:focus-visible:shadow-[var(--shadow-input-error-focus)]',
           className,
         )}
         {...props}

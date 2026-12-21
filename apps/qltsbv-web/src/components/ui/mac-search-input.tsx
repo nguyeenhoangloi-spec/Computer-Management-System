@@ -83,7 +83,7 @@ export const MacSearchInput = React.forwardRef<HTMLInputElement, MacSearchInputP
         >
           <Search
             filled={dangHoatDong}
-            className="h-[17px] w-[17px] md:h-4 md:w-4 text-[var(--text-primary)] transition-colors duration-[var(--duration-fast)]"
+            className="h-[var(--icon-lg)] w-[var(--icon-lg)] md:h-[var(--icon-md)] md:w-[var(--icon-md)] text-[var(--text-primary)] transition-colors duration-[var(--duration-fast)]"
             aria-hidden="true"
           />
         </span>
@@ -112,7 +112,7 @@ export const MacSearchInput = React.forwardRef<HTMLInputElement, MacSearchInputP
             onBlur?.(e);
           }}
           className={cn(
-            'flex h-[var(--control-h-touch)] min-h-[var(--control-h-touch)] md:h-[var(--control-h-toolbar)] md:min-h-[var(--control-h-toolbar)] w-full overflow-hidden rounded-[var(--radius-control)] border-0 bg-[var(--bg-search)] py-2 pl-10 text-[15px] leading-[22px] md:text-[14px] md:leading-5 text-ellipsis text-[var(--text-primary)] shadow-[var(--shadow-search-rest)] placeholder:text-ellipsis placeholder:text-[var(--text-primary)] placeholder:opacity-65 transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-visible:bg-[var(--bg-search)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-search-focus)] disabled:cursor-not-allowed disabled:border-[1.5px] disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:shadow-none disabled:hover:bg-[var(--bg-control-disabled)] disabled:opacity-70 read-only:cursor-default read-only:border-[1.5px] read-only:border-dashed read-only:border-[var(--border-control-disabled)] read-only:bg-[var(--bg-control-disabled)] read-only:shadow-none read-only:hover:bg-[var(--bg-control-disabled)] read-only:opacity-80',
+            'flex h-[var(--control-h-touch)] min-h-[var(--control-h-touch)] md:h-[var(--control-h-toolbar)] md:min-h-[var(--control-h-toolbar)] w-full overflow-hidden rounded-[var(--radius-pill)] border-0 bg-[var(--bg-input)] py-2 pl-10 text-[length:var(--text-field)] leading-[22px] text-ellipsis text-[var(--text-primary)] shadow-[var(--shadow-input-rest)] placeholder:text-ellipsis placeholder:text-[var(--text-primary)] placeholder:opacity-65 transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-visible:bg-[var(--bg-input)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-input-focus)] disabled:cursor-not-allowed disabled:border-[1.5px] disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:shadow-none disabled:hover:bg-[var(--bg-control-disabled)] disabled:opacity-70 read-only:cursor-default read-only:border-[1.5px] read-only:border-dashed read-only:border-[var(--border-control-disabled)] read-only:bg-[var(--bg-control-disabled)] read-only:shadow-none read-only:hover:bg-[var(--bg-control-disabled)] read-only:opacity-80',
             value ? 'pr-10' : 'pr-4',
             inputClassName,
           )}
@@ -125,13 +125,13 @@ export const MacSearchInput = React.forwardRef<HTMLInputElement, MacSearchInputP
           tabIndex={value ? 0 : -1}
           onClick={xuLyXoa}
           className={cn(
-            "absolute right-2 md:right-1.5 top-1/2 inline-flex h-7 w-7 md:h-6 md:w-6 -translate-y-1/2 items-center justify-center rounded-full bg-transparent text-[var(--text-primary)] transition-[background-color,transform,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--close-btn-hover)] active:scale-[0.94] after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden focus-visible:bg-[var(--close-btn-hover)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] motion-reduce:transition-opacity",
+            "absolute right-2 md:right-1.5 top-1/2 inline-flex h-7 w-7 md:h-6 md:w-6 -translate-y-1/2 items-center justify-center rounded-[var(--radius-pill)] bg-transparent text-[var(--text-primary)] transition-[background-color,transform,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--nav-icon-bg-hover)] active:scale-[0.94] after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden focus-visible:bg-[var(--nav-icon-bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] motion-reduce:transition-opacity",
             value
               ? 'opacity-100 scale-100 cursor-pointer'
               : 'pointer-events-none opacity-0 scale-90',
           )}
         >
-          <X className="h-4 w-4 md:h-3.5 md:w-3.5" aria-hidden="true" />
+          <X className="h-[var(--icon-md)] w-[var(--icon-md)] md:h-[var(--icon-sm)] md:w-[var(--icon-sm)]" aria-hidden="true" />
         </button>
         {children}
       </div>

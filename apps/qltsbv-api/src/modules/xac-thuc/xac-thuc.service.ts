@@ -436,9 +436,13 @@ export class XacThucService {
         payload.sub,
         'PHAT_HIEN_TAI_SU_DUNG_REFRESH_TOKEN',
       );
+      const chuTaiKhoan =
+        typeof this.repo.timNguoiDungTheoId === 'function'
+          ? await Promise.resolve(this.repo.timNguoiDungTheoId(payload.sub)).catch(() => null)
+          : null;
       await this.auditLog.ghi({
         nguoiThucHienId: payload.sub,
-        tenNguoiThucHien: payload.sub,
+        tenNguoiThucHien: chuTaiKhoan?.tenDangNhap ?? 'Hệ thống',
         hanhDong: 'CANH_BAO_TAI_SU_DUNG_TOKEN',
         doiTuong: 'PHIEN_DANG_NHAP',
         doiTuongId: phien.id,

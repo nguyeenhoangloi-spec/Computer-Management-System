@@ -344,7 +344,7 @@ function docMauChuToken3D(isDark: boolean): MauChuToken3D {
     textPrimary: isDark ? '#f5f5f7' : '#1d1d1f',
     textOnPrimary: '#ffffff',
     primary: isDark ? '#30c27d' : '#0e6b45',
-    warning: isDark ? '#ff9f0a' : '#b25000',
+    warning: isDark ? '#ff9f0a' : '#9e4700',
   };
   if (typeof window === 'undefined' || typeof document === 'undefined') return fallback;
   const root = document.documentElement;
@@ -1318,7 +1318,7 @@ function veGhimViTriGoogleMaps(
 
   // 3. Nhãn tên vị trí gọn gàng ngay phía trên đầu ghim (dùng ở không gian nhiều tầng Cấp 1)
   if (nhan) {
-    ctx.font = '700 10.5px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+    ctx.font = '500 10.5px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const textW = ctx.measureText(nhan).width;
@@ -4390,7 +4390,7 @@ function _veToaNha10Tang3D(params: {
 
           // Vẽ thân ghim Google Maps 3D nổi thoáng trên kết cấu phòng và gom nhãn sang lượt vẽ cuối (không bị tầng trên cắt chữ)
           ctx.save();
-          ctx.font = '700 10.5px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+          ctx.font = '500 10.5px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
           for (const [ma, vung] of matchedEntries) {
             const nhanGhim =
               vung.khoaLienKet?.nhanNgan ??
@@ -4426,7 +4426,7 @@ function _veToaNha10Tang3D(params: {
           const badgePt = chieuDiem3D(cornerFrontLeft[0] - 3.2, cornerFrontLeft[1] - 3.5, zTop + 0.4, proj);
           const tagText = tang.thuTu === 0 ? 'TẦNG HẦM' : `TẦNG ${tang.thuTu}`;
           ctx.save();
-          ctx.font = '700 10px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+          ctx.font = '500 10px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
           const tw = ctx.measureText(tagText).width + 14;
           const bx = Math.max(8, Math.round(badgePt.x - tw));
           const by = Math.round(badgePt.y - 10);
@@ -4497,7 +4497,7 @@ function _veToaNha10Tang3D(params: {
           }
         }
         ctx.save();
-        ctx.font = '700 10.5px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+        ctx.font = '500 10.5px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         for (const lb of allPinLabels) {
@@ -6332,11 +6332,11 @@ function _veToaNha10Tang3D(params: {
           ctx.translate((pPL.x + pPR.x) * 0.5, (pPL.y + pPR.y) * 0.5);
           ctx.rotate(angle);
           let fSz = Math.max(5.0, Math.min(8.2, pSpan / 24.0));
-          ctx.font = `800 ${fSz.toFixed(1)}px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
+          ctx.font = `500 ${fSz.toFixed(1)}px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
           const mw = ctx.measureText(pText).width;
           if (mw > pSpan * 0.96 && mw > 0) {
             fSz = Math.max(4.5, fSz * ((pSpan * 0.96) / mw));
-            ctx.font = `800 ${fSz.toFixed(1)}px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
+            ctx.font = `500 ${fSz.toFixed(1)}px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
           }
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -6615,12 +6615,12 @@ function _veToaNha10Tang3D(params: {
         ctx.translate(midX, midY);
         ctx.rotate(angle);
         let fontSize = Math.max(7.4, Math.min(16.6, spanPx / 15.2));
-        ctx.font = `800 ${fontSize.toFixed(1)}px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
+        ctx.font = `500 ${fontSize.toFixed(1)}px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
         const measuredW = ctx.measureText(signText).width;
         const maxAllowedW = spanPx * 0.96;
         if (measuredW > maxAllowedW && measuredW > 0) {
           fontSize = Math.max(6.4, fontSize * (maxAllowedW / measuredW));
-          ctx.font = `800 ${fontSize.toFixed(1)}px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
+          ctx.font = `500 ${fontSize.toFixed(1)}px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
         }
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -7571,7 +7571,7 @@ function _veMatCatTang3D(params: {
 
     // Nhãn nhỏ gọn `LỐI VÀO CHÍNH` đặt thoáng bên ngoài ngưỡng cửa vát 45° (không bao giờ đè nhãn Kiosk Bốc số)
     const entLbl = chieuDiem3D(80.6, 49.2, zFloor + 0.2, proj);
-    ctx.font = '700 9.5px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+    ctx.font = '500 9.5px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const entText = 'LỐI VÀO CHÍNH';
@@ -7975,7 +7975,7 @@ function _veMatCatTang3D(params: {
   // Lớp 3c: Nhãn địa danh kiến trúc trên mặt sàn cho các không gian đặc trưng (Công viên, Hội trường, Khu Nhà giặt, Khu Kỹ thuật...)
   if (hinh.nhanKhuVucSan && hinh.nhanKhuVucSan.length > 0) {
     ctx.save();
-    ctx.font = '700 10px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+    ctx.font = '500 10px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const lb of hinh.nhanKhuVucSan) {
@@ -8120,7 +8120,7 @@ function _veMatCatTang3D(params: {
   }
   if (vungHienPhongCon.length > 0) {
     ctx.save();
-    ctx.font = '600 9.5px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
+    ctx.font = '500 9.5px Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const daDat: Array<{ x: number; y: number; w: number }> = viTriNhanKhoa.map((lb) => ({
@@ -10342,7 +10342,7 @@ function _veGocPhong3D(params: {
     if (nhanPhongTrong.length > 0) {
       const fontSize = Math.round(Math.max(11, Math.min(13, proj.scale * 0.48)));
       ctx.save();
-      ctx.font = `600 ${fontSize}px Roboto, sans-serif`;
+      ctx.font = `500 ${fontSize}px Roboto, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
@@ -10362,7 +10362,7 @@ function _veGocPhong3D(params: {
   if (laMatBang2D && banVePhong?.nhanBuongSan && banVePhong.nhanBuongSan.length > 0) {
     const fontSize = Math.round(Math.max(10.5, Math.min(13, proj.scale * 0.54)));
     ctx.save();
-    ctx.font = `600 ${fontSize}px Roboto, sans-serif`;
+    ctx.font = `500 ${fontSize}px Roboto, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
@@ -10413,7 +10413,7 @@ function _veGocPhong3D(params: {
       const pillH = fontSize + 8;
       const pillR = pillH * 0.5;
       ctx.save();
-      ctx.font = `600 ${fontSize}px Roboto, sans-serif`;
+      ctx.font = `500 ${fontSize}px Roboto, sans-serif`;
       ctx.textBaseline = 'middle';
       for (const el of edgeLabels) {
         const pt = chieuDiem3D(el.x, el.y, zFloor + 0.08, proj);

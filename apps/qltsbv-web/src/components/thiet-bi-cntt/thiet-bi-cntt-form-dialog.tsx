@@ -550,15 +550,14 @@ function ThietBiCnttFormBody({
             variant="outline"
             disabled={dangLuu}
             onClick={onCancel}
-            className="min-w-[80px] font-semibold"
+            className="min-w-[80px] font-medium"
           >
             Hủy
           </Button>
           <Button
             type="submit"
             dangTai={dangLuu}
-            className="min-w-[116px] font-semibold"
-          >
+            className="min-w-[116px]">
             {itemDangSua ? 'Lưu thay đổi' : 'Thêm thiết bị'}
           </Button>
         </FormActions>

@@ -91,7 +91,9 @@ import {
   TEN_TRANG,
   chuanHoaChucDanh,
   chuanHoaTenNguoiDung,
+  chuanHoaTenQuyen,
   chuanHoaTenVaiTro,
+  layThongTinQuyenHienThi,
 } from '@/lib/thuat-ngu';
 
 interface NguoiDungRow {
@@ -320,7 +322,7 @@ function ChinhSuaTaiKhoanDialogNoiDung({
                   />
                 </FormField>
                 <div className="flex items-end pb-2">
-                  <label className="flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
+                  <label className="flex items-center gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] cursor-pointer">
                     <Checkbox
                       checked={suaBuocDoiMk}
                       onCheckedChange={(v) => setSuaBuocDoiMk(Boolean(v))}
@@ -335,7 +337,7 @@ function ChinhSuaTaiKhoanDialogNoiDung({
             </FormSection>
 
             <FormSection tieuDe="Vai trò" batBuoc>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="-mx-2 grid grid-cols-1 gap-0.5 sm:grid-cols-2">
                 {roles.map((r) => {
                   const khoaVaiTroRoot = laMaVaiTroRoot(r.maVaiTro) && !toiLaRoot;
                   const tenVaiTro = chuanHoaTenVaiTro(r.tenVaiTro, r.maVaiTro);
@@ -347,10 +349,10 @@ function ChinhSuaTaiKhoanDialogNoiDung({
                           ? 'Chỉ Quản trị hệ thống mới được gán vai trò này.'
                           : tenVaiTro
                       }
-                      className={`flex items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-3 py-2 text-xs text-[var(--text-primary)] transition-colors ${
+                      className={`flex min-h-9 items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-1.5 text-[length:var(--text-label)] text-[var(--text-primary)] transition-colors ${
                         khoaVaiTroRoot
                           ? 'opacity-50 cursor-not-allowed'
-                          : 'cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]'
+                          : 'cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]'
                       }`}
                     >
                       <Checkbox
@@ -379,12 +381,12 @@ function ChinhSuaTaiKhoanDialogNoiDung({
                 className="w-full"
                 options={[
                   { value: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN, label: 'Toàn bệnh viện' },
-                  { value: PHAM_VI_DU_LIEU.THEO_KHOA_PHONG, label: 'Theo khoa phòng được gán' },
-                  { value: PHAM_VI_DU_LIEU.THEO_CO_SO, label: 'Theo cơ sở được gán' },
+                  { value: PHAM_VI_DU_LIEU.THEO_KHOA_PHONG, label: 'Theo khoa phòng' },
+                  { value: PHAM_VI_DU_LIEU.THEO_CO_SO, label: 'Theo cơ sở' },
                 ]}
               />
               {dangChonRootSua ? (
-                <p className="mt-1.5 text-xs text-[var(--text-primary)] opacity-70">
+                <p className="mt-1.5 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-70">
                   Vai trò Quản trị hệ thống luôn có phạm vi Toàn bệnh viện.
                 </p>
               ) : null}
@@ -397,11 +399,11 @@ function ChinhSuaTaiKhoanDialogNoiDung({
                     onChange={(e) => setLocKhoaSua(e.target.value)}
                   />
                   <div className="mac-scroll-clean relative max-h-44 overflow-y-auto overflow-x-hidden overscroll-contain rounded-[var(--radius-6)] [contain:layout_paint] pr-1">
-                    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-0.5 sm:grid-cols-2">
                       {khoaLocSua.map((kp) => (
                         <label
                           key={kp.id}
-                          className="relative flex min-h-8 items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]"
+                          className="relative flex min-h-9 items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-1.5 text-[length:var(--text-label)] text-[var(--text-primary)] cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
                         >
                           <Checkbox
                             checked={suaKhoaPhongIds.includes(kp.id)}
@@ -417,7 +419,7 @@ function ChinhSuaTaiKhoanDialogNoiDung({
                     </div>
                   </div>
                   {suaKhoaPhongIds.length === 0 ? (
-                    <p className="shrink-0 text-xs text-[var(--warning)]">
+                    <p className="shrink-0 text-[length:var(--text-caption)] text-[var(--warning)]">
                       Cần chọn ít nhất 1 khoa phòng cho phạm vi này.
                     </p>
                   ) : null}
@@ -425,11 +427,11 @@ function ChinhSuaTaiKhoanDialogNoiDung({
               ) : null}
 
               {suaPhamViHieuLuc === PHAM_VI_DU_LIEU.THEO_CO_SO ? (
-                <div className="mt-2.5 space-y-1.5">
+                <div className="mt-2.5 -mx-2 space-y-0.5">
                   {coSoList.map((cs) => (
                     <label
                       key={cs.id}
-                      className="flex items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]"
+                      className="flex min-h-9 items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-1.5 text-[length:var(--text-label)] text-[var(--text-primary)] cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
                     >
                       <Checkbox
                         checked={suaCoSoIds.includes(cs.id)}
@@ -443,7 +445,7 @@ function ChinhSuaTaiKhoanDialogNoiDung({
                     </label>
                   ))}
                   {suaCoSoIds.length === 0 ? (
-                    <p className="text-xs text-[var(--warning)]">
+                    <p className="px-2 text-[length:var(--text-caption)] text-[var(--warning)]">
                       Cần chọn ít nhất 1 cơ sở cho phạm vi này.
                     </p>
                   ) : null}
@@ -460,7 +462,7 @@ function ChinhSuaTaiKhoanDialogNoiDung({
                 variant="outline"
                 disabled={suaMutation.isPending}
                 onClick={onDong}
-                className="min-w-[80px] font-semibold"
+                className="min-w-[80px] font-medium"
               >
                 Hủy
               </Button>
@@ -468,8 +470,7 @@ function ChinhSuaTaiKhoanDialogNoiDung({
                 type="submit"
                 disabled={suaVaiTroIds.length === 0 || !phamViSuaHopLe}
                 dangTai={suaMutation.isPending}
-                className="min-w-[116px] font-semibold"
-              >
+                className="min-w-[116px]">
                 Lưu thay đổi
               </Button>
             </FormActions>
@@ -617,7 +618,7 @@ function QuanTriNguoiDungNoiDung({
         }),
       }),
     onSuccess: (phieu) => {
-      toast.success(`Đã tạo tài khoản "${phieu.tenDangNhap}" thành công.`);
+      toast.success(`Đã tạo tài khoản "${phieu.tenDangNhap}".`);
       setMoTao(false);
       datLaiFormTao();
       setPhieuBanGiao({
@@ -733,7 +734,7 @@ function QuanTriNguoiDungNoiDung({
               >
                 <Link href="/quan-tri/cau-hinh">
                   <Settings2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">Cấu hình mật khẩu</span>
+                  <span className="hidden sm:inline">Mật khẩu mặc định</span>
                 </Link>
               </Button>
             ) : null}
@@ -777,13 +778,13 @@ function QuanTriNguoiDungNoiDung({
       {moPhanQuyenUrl || moPhamViUrl ? (
         <div
           role="status"
-          className="relative shrink-0 overflow-hidden flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-12)] bg-[var(--primary-soft)] px-4 py-3 text-xs"
+          className="relative shrink-0 overflow-hidden flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-12)] bg-[var(--primary-soft)] px-4 py-3 text-[length:var(--text-caption)]"
         >
           <IconChimNen tone="emerald" className="-bottom-6 -right-3 opacity-[0.09] dark:opacity-[0.12]">
             <ShieldCheck className="h-24 w-24" strokeWidth={1.15} />
           </IconChimNen>
           <div className="relative z-10 min-w-0 space-y-0.5">
-            <p className="font-semibold text-[var(--primary)] [overflow-wrap:anywhere]">
+            <p className="font-medium text-[var(--primary)] [overflow-wrap:anywhere]">
               Đang định vị yêu cầu điều chỉnh quyền cho tài khoản{' '}
               <span className="font-mono">{timKiemUrl || '—'}</span>
             </p>
@@ -792,7 +793,9 @@ function QuanTriNguoiDungNoiDung({
                 <>
                   Quyền cần cấp:{' '}
                   <strong className={cn(!quyenDinhViBanner && 'font-mono')}>
-                    {quyenDinhViBanner?.tenQuyen ?? moPhanQuyenUrl}
+                    {quyenDinhViBanner
+                      ? chuanHoaTenQuyen(quyenDinhViBanner.tenQuyen, quyenDinhViBanner.maQuyen)
+                      : layThongTinQuyenHienThi(moPhanQuyenUrl).tenQuyen}
                   </strong>
                 </>
               ) : (
@@ -810,7 +813,7 @@ function QuanTriNguoiDungNoiDung({
               router.replace(pathname, { scroll: false });
             }}
           >
-            <X className="h-3.5 w-3.5" /> Đóng định vị
+            <X className="h-3.5 w-3.5" /> Xem tất cả
           </Button>
         </div>
       ) : null}
@@ -840,14 +843,19 @@ function QuanTriNguoiDungNoiDung({
         </>
       ) : usersQuery.isError ? (
         <ErrorState
-          thongDiep="Không thể tải danh sách tài khoản."
+          tieuDe="Chưa tải được danh sách tài khoản"
+          thongDiep={
+            usersQuery.error instanceof Error
+              ? usersQuery.error.message
+              : 'Hệ thống tạm thời chưa phản hồi.\nNhấn "Thử lại" để tải lại danh sách.'
+          }
           onThuLai={() => void usersQuery.refetch()}
         />
       ) : danhSachNguoiDung.length === 0 ? (
         <EmptyState
           bieuTuong={UsersRound}
           tieuDe="Không tìm thấy tài khoản phù hợp"
-          moTa="Thử thay đổi từ khóa tìm kiếm hoặc tạo tài khoản mới."
+          moTa="Thử đổi từ khóa tìm kiếm hoặc tạo tài khoản mới."
         />
       ) : (
         <>
@@ -889,21 +897,21 @@ function QuanTriNguoiDungNoiDung({
                     <DataTableRow key={u.id}>
                       <DataTableTd className="min-w-[180px] max-w-[230px]">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <p className="font-mono text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                          <p className="font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                             {u.tenDangNhap}
                           </p>
                           {laChinhMinh ? (
-                            <span className="shrink-0 rounded-full bg-[var(--info-soft)] px-2 py-0.5 text-xs font-medium text-[var(--info)] whitespace-nowrap">
+                            <span className="shrink-0 rounded-full bg-[var(--info-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--info)] whitespace-nowrap">
                               Bạn
                             </span>
                           ) : null}
                           {u.buocDoiMatKhau ? (
-                            <span className="shrink-0 rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--warning)] whitespace-nowrap">
+                            <span className="shrink-0 rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--warning)] whitespace-nowrap">
                               Chờ đổi mật khẩu
                             </span>
                           ) : null}
                         </div>
-                        <p className="mt-0.5 text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                        <p className="mt-0.5 text-[length:var(--text-caption)] text-[var(--text-primary)] [overflow-wrap:anywhere]">
                           {u.email}
                         </p>
                       </DataTableTd>
@@ -922,7 +930,7 @@ function QuanTriNguoiDungNoiDung({
                               </p>
                               {hienChucDanh ? (
                                 <p
-                                  className="mt-0.5 text-xs text-[var(--text-primary)] line-clamp-2 [overflow-wrap:anywhere]"
+                                  className="mt-0.5 text-[length:var(--text-caption)] text-[var(--text-primary)] line-clamp-2 [overflow-wrap:anywhere]"
                                   title={chucDanhHienThi}
                                 >
                                   {chucDanhHienThi}
@@ -940,7 +948,7 @@ function QuanTriNguoiDungNoiDung({
                               <span
                                 key={r.id}
                                 title={tenVaiTro}
-                                className="inline-block max-w-[200px] truncate rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--primary)]"
+                                className="inline-block max-w-[200px] truncate rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--primary)]"
                               >
                                 {tenVaiTro}
                               </span>
@@ -951,14 +959,14 @@ function QuanTriNguoiDungNoiDung({
                               title={u.vaiTro
                                 .map((r) => chuanHoaTenVaiTro(r.tenVaiTro, r.maVaiTro))
                                 .join(', ')}
-                              className="inline-flex shrink-0 rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap"
+                              className="inline-flex shrink-0 rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] tabular-nums whitespace-nowrap"
                             >
                               +{dinhDangSo(vaiTroDu)}
                             </span>
                           ) : null}
                         </div>
                         {u.soQuyenCapThem > 0 || u.soQuyenThuHoi > 0 ? (
-                          <div className="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
+                          <div className="flex flex-wrap items-center gap-1.5 text-[length:var(--text-caption)] tabular-nums">
                             {u.soQuyenCapThem > 0 ? (
                               <span className="whitespace-nowrap rounded-full bg-[var(--success-soft)] px-1.5 py-0.5 font-medium text-[var(--success)]">
                                 +{dinhDangSo(u.soQuyenCapThem)} cấp thêm
@@ -972,21 +980,21 @@ function QuanTriNguoiDungNoiDung({
                           </div>
                         ) : null}
                       </DataTableTd>
-                      <DataTableTd className="min-w-[150px] max-w-[220px] text-xs text-[var(--text-primary)]">
+                      <DataTableTd className="min-w-[150px] max-w-[220px] text-[length:var(--text-caption)] text-[var(--text-primary)]">
                         <p className="line-clamp-2 [overflow-wrap:anywhere]" title={phamViText}>
                           {phamViText}
                         </p>
                       </DataTableTd>
-                      <DataTableTd className="font-mono text-xs tabular-nums whitespace-nowrap text-[var(--text-primary)]">
+                      <DataTableTd className="font-mono text-[length:var(--text-caption)] tabular-nums whitespace-nowrap text-[var(--text-primary)]">
                         {dinhDangNgayGio(u.lanDangNhapCuoi)}
                       </DataTableTd>
                       <DataTableTd className="whitespace-nowrap">
                         {u.daKhoa ? (
-                          <span className="inline-flex min-w-[88px] shrink-0 items-center justify-center rounded-full bg-[var(--error-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--error)]">
+                          <span className="inline-flex min-w-[88px] shrink-0 items-center justify-center rounded-full bg-[var(--error-soft)] px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--error)]">
                             Đã khóa
                           </span>
                         ) : (
-                          <span className="inline-flex min-w-[88px] shrink-0 items-center justify-center rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--success)]">
+                          <span className="inline-flex min-w-[88px] shrink-0 items-center justify-center rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--success)]">
                             Hoạt động
                           </span>
                         )}
@@ -1012,7 +1020,7 @@ function QuanTriNguoiDungNoiDung({
                               onSelect={() => setTaiKhoanDangSua(u)}
                             >
                               <Edit className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                              Chỉnh sửa tài khoản
+                              Chỉnh sửa
                             </DropdownMenuItem>
                             {coQuyenPhanQuyen ? (
                               <DropdownMenuItem
@@ -1023,9 +1031,7 @@ function QuanTriNguoiDungNoiDung({
                                 }}
                               >
                                 <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                                {uLaRoot
-                                  ? 'Toàn quyền (Quản trị hệ thống)'
-                                  : 'Điều chỉnh quyền riêng'}
+                                {uLaRoot ? 'Toàn quyền' : 'Quyền riêng'}
                               </DropdownMenuItem>
                             ) : laCheDoHienKhoa ? (
                               <DropdownMenuItem
@@ -1122,26 +1128,26 @@ function QuanTriNguoiDungNoiDung({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="min-w-0 truncate text-sm font-semibold text-[var(--text-primary)]">
+                      <p className="min-w-0 truncate text-sm font-medium text-[var(--text-primary)]">
                         {chuanHoaTenNguoiDung(u.hoTen)}
                       </p>
                       {laChinhMinh ? (
-                        <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--info-soft)] px-2 py-0.5 text-xs font-medium text-[var(--info)]">
+                        <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--info-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--info)]">
                           Bạn
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-0.5 truncate font-mono text-xs text-[var(--text-primary)] opacity-75">
+                    <p className="mt-0.5 truncate font-mono text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
                       {u.tenDangNhap}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
                     {u.daKhoa ? (
-                      <span className="inline-flex whitespace-nowrap items-center rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-xs font-medium text-[var(--error)]">
+                      <span className="inline-flex whitespace-nowrap items-center rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--error)]">
                         Đã khóa
                       </span>
                     ) : (
-                      <span className="inline-flex whitespace-nowrap items-center rounded-full bg-[var(--success-soft)] px-2 py-0.5 text-xs font-medium text-[var(--success)]">
+                      <span className="inline-flex whitespace-nowrap items-center rounded-full bg-[var(--success-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--success)]">
                         Hoạt động
                       </span>
                     )}
@@ -1161,7 +1167,7 @@ function QuanTriNguoiDungNoiDung({
                           onSelect={() => setTaiKhoanDangSua(u)}
                         >
                           <Edit className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                          Chỉnh sửa tài khoản
+                          Chỉnh sửa
                         </DropdownMenuItem>
                         {coQuyenPhanQuyen ? (
                           <DropdownMenuItem
@@ -1172,9 +1178,7 @@ function QuanTriNguoiDungNoiDung({
                             }}
                           >
                             <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                            {uLaRoot
-                              ? 'Toàn quyền (Quản trị hệ thống)'
-                              : 'Điều chỉnh quyền riêng'}
+                            {uLaRoot ? 'Toàn quyền' : 'Quyền riêng'}
                           </DropdownMenuItem>
                         ) : laCheDoHienKhoa ? (
                           <DropdownMenuItem
@@ -1240,18 +1244,18 @@ function QuanTriNguoiDungNoiDung({
                   {vaiTroChinh ? (
                     <span
                       title={chuanHoaTenVaiTro(vaiTroChinh.tenVaiTro, vaiTroChinh.maVaiTro)}
-                      className="inline-block max-w-[210px] truncate rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--primary)]"
+                      className="inline-block max-w-[210px] truncate rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--primary)]"
                     >
                       {chuanHoaTenVaiTro(vaiTroChinh.tenVaiTro, vaiTroChinh.maVaiTro)}
                     </span>
                   ) : null}
                   {vaiTroDu > 0 ? (
-                    <span className="inline-flex shrink-0 rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-semibold tabular-nums text-[var(--text-primary)]">
+                    <span className="inline-flex shrink-0 rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium tabular-nums text-[var(--text-primary)]">
                       +{dinhDangSo(vaiTroDu)}
                     </span>
                   ) : null}
                   {u.buocDoiMatKhau ? (
-                    <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--warning)]">
+                    <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--warning)]">
                       Chờ đổi mật khẩu
                     </span>
                   ) : null}
@@ -1364,15 +1368,15 @@ function QuanTriNguoiDungNoiDung({
                       options={[
                         {
                           value: CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH,
-                          label: 'Dùng mật khẩu mặc định hệ thống',
+                          label: 'Mật khẩu mặc định',
                         },
                         {
                           value: CHE_DO_MAT_KHAU_KHOI_TAO.NGAU_NHIEN,
-                          label: 'Tạo mật khẩu mạnh ngẫu nhiên',
+                          label: 'Tạo ngẫu nhiên',
                         },
                         {
                           value: CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON,
-                          label: 'Nhập mật khẩu thủ công',
+                          label: 'Tự nhập',
                         },
                       ]}
                     />
@@ -1408,7 +1412,7 @@ function QuanTriNguoiDungNoiDung({
                   ) : null}
                 </div>
 
-                <label className="mt-2 flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
+                <label className="mt-2 flex items-center gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] cursor-pointer">
                   <Checkbox
                     checked={buocDoiMatKhau}
                     onCheckedChange={(v) => setBuocDoiMatKhau(Boolean(v))}
@@ -1420,7 +1424,7 @@ function QuanTriNguoiDungNoiDung({
               </FormSection>
 
               <FormSection tieuDe="Vai trò" batBuoc>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="-mx-2 grid grid-cols-1 gap-0.5 sm:grid-cols-2">
                   {roles.map((r) => {
                     const khoaVaiTroRoot = laMaVaiTroRoot(r.maVaiTro) && !toiLaRoot;
                     const tenVaiTro = chuanHoaTenVaiTro(r.tenVaiTro, r.maVaiTro);
@@ -1432,10 +1436,10 @@ function QuanTriNguoiDungNoiDung({
                             ? 'Chỉ Quản trị hệ thống mới được gán vai trò này.'
                             : tenVaiTro
                         }
-                        className={`flex items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-3 py-2 text-xs text-[var(--text-primary)] transition-colors ${
+                        className={`flex min-h-9 items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-1.5 text-[length:var(--text-label)] text-[var(--text-primary)] transition-colors ${
                           khoaVaiTroRoot
                             ? 'opacity-50 cursor-not-allowed'
-                            : 'cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]'
+                            : 'cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]'
                         }`}
                       >
                         <Checkbox
@@ -1464,12 +1468,12 @@ function QuanTriNguoiDungNoiDung({
                   className="w-full"
                   options={[
                     { value: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN, label: 'Toàn bệnh viện' },
-                    { value: PHAM_VI_DU_LIEU.THEO_KHOA_PHONG, label: 'Theo khoa phòng được gán' },
-                    { value: PHAM_VI_DU_LIEU.THEO_CO_SO, label: 'Theo cơ sở được gán' },
+                    { value: PHAM_VI_DU_LIEU.THEO_KHOA_PHONG, label: 'Theo khoa phòng' },
+                    { value: PHAM_VI_DU_LIEU.THEO_CO_SO, label: 'Theo cơ sở' },
                   ]}
                 />
                 {dangChonRootTao ? (
-                  <p className="mt-1.5 text-xs text-[var(--text-primary)] opacity-70">
+                  <p className="mt-1.5 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-70">
                     Vai trò Quản trị hệ thống luôn có phạm vi Toàn bệnh viện.
                   </p>
                 ) : null}
@@ -1482,11 +1486,11 @@ function QuanTriNguoiDungNoiDung({
                       onChange={(e) => setLocKhoaTao(e.target.value)}
                     />
                     <div className="mac-scroll-clean relative max-h-44 overflow-y-auto overflow-x-hidden overscroll-contain rounded-[var(--radius-6)] [contain:layout_paint] pr-1">
-                      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-0.5 sm:grid-cols-2">
                         {khoaLocTao.map((kp) => (
                           <label
                             key={kp.id}
-                            className="relative flex min-h-8 items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]"
+                            className="relative flex min-h-9 items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-1.5 text-[length:var(--text-label)] text-[var(--text-primary)] cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
                           >
                             <Checkbox
                               checked={khoaPhongIds.includes(kp.id)}
@@ -1502,7 +1506,7 @@ function QuanTriNguoiDungNoiDung({
                       </div>
                     </div>
                     {khoaPhongIds.length === 0 ? (
-                      <p className="shrink-0 text-xs text-[var(--warning)]">
+                      <p className="shrink-0 text-[length:var(--text-caption)] text-[var(--warning)]">
                         Cần chọn ít nhất 1 khoa phòng cho phạm vi này.
                       </p>
                     ) : null}
@@ -1510,11 +1514,11 @@ function QuanTriNguoiDungNoiDung({
                 ) : null}
 
                 {phamViTaoHieuLuc === PHAM_VI_DU_LIEU.THEO_CO_SO ? (
-                  <div className="mt-2.5 space-y-1.5">
+                  <div className="mt-2.5 -mx-2 space-y-0.5">
                     {coSoList.map((cs) => (
                       <label
                         key={cs.id}
-                        className="flex items-center gap-2.5 rounded-[var(--radius-6)] bg-[var(--bg-control)] px-3 py-2 text-xs text-[var(--text-primary)] cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]"
+                        className="flex min-h-9 items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-1.5 text-[length:var(--text-label)] text-[var(--text-primary)] cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
                       >
                         <Checkbox
                           checked={coSoIds.includes(cs.id)}
@@ -1528,7 +1532,7 @@ function QuanTriNguoiDungNoiDung({
                       </label>
                     ))}
                     {coSoIds.length === 0 ? (
-                      <p className="text-xs text-[var(--warning)]">
+                      <p className="px-2 text-[length:var(--text-caption)] text-[var(--warning)]">
                         Cần chọn ít nhất 1 cơ sở cho phạm vi này.
                       </p>
                     ) : null}
@@ -1545,7 +1549,7 @@ function QuanTriNguoiDungNoiDung({
                   variant="outline"
                   disabled={taoMutation.isPending}
                   onClick={() => setMoTao(false)}
-                  className="min-w-[80px] font-semibold"
+                  className="min-w-[80px] font-medium"
                 >
                   Hủy
                 </Button>
@@ -1553,8 +1557,7 @@ function QuanTriNguoiDungNoiDung({
                   type="submit"
                   disabled={vaiTroIds.length === 0 || !phamViTaoHopLe}
                   dangTai={taoMutation.isPending}
-                  className="min-w-[116px] font-semibold"
-                >
+                  className="min-w-[116px]">
                   Tạo tài khoản
                 </Button>
               </FormActions>
@@ -1615,15 +1618,15 @@ function QuanTriNguoiDungNoiDung({
                     options={[
                       {
                         value: CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH,
-                        label: 'Dùng mật khẩu mặc định hệ thống',
+                        label: 'Mật khẩu mặc định',
                       },
                       {
                         value: CHE_DO_MAT_KHAU_KHOI_TAO.NGAU_NHIEN,
-                        label: 'Tạo mật khẩu mạnh ngẫu nhiên',
+                        label: 'Tạo ngẫu nhiên',
                       },
                       {
                         value: CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON,
-                        label: 'Nhập mật khẩu thủ công',
+                        label: 'Tự nhập',
                       },
                     ]}
                   />
@@ -1659,7 +1662,7 @@ function QuanTriNguoiDungNoiDung({
                 ) : null}
 
                 <div className="space-y-2 pt-1">
-                  <label className="flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
+                  <label className="flex items-center gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] cursor-pointer">
                     <Checkbox
                       checked={resetBuocDoiMk}
                       onCheckedChange={(v) => setResetBuocDoiMk(Boolean(v))}
@@ -1669,7 +1672,7 @@ function QuanTriNguoiDungNoiDung({
                       theo
                     </span>
                   </label>
-                  <label className="flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
+                  <label className="flex items-center gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] cursor-pointer">
                     <Checkbox
                       checked={resetThuHoiPhien}
                       onCheckedChange={(v) => setResetThuHoiPhien(Boolean(v))}
@@ -1688,15 +1691,14 @@ function QuanTriNguoiDungNoiDung({
                   variant="outline"
                   disabled={datLaiMkMutation.isPending}
                   onClick={() => setTaiKhoanDatLaiMk(null)}
-                  className="min-w-[80px] font-semibold"
+                  className="min-w-[80px] font-medium"
                 >
                   Hủy
                 </Button>
                 <Button
                   type="submit"
                   dangTai={datLaiMkMutation.isPending}
-                  className="min-w-[124px] font-semibold"
-                >
+                  className="min-w-[124px]">
                   Đặt lại mật khẩu
                 </Button>
               </FormActions>
@@ -1731,15 +1733,15 @@ function QuanTriNguoiDungNoiDung({
         onOpenChange={(open) => !open && setTaiKhoanCanDoiTrangThai(null)}
         tieuDe={
           taiKhoanCanDoiTrangThai?.daKhoa
-            ? `Mở khóa tài khoản "${chuanHoaTenNguoiDung(taiKhoanCanDoiTrangThai.hoTen)}"?`
-            : `Khóa tài khoản "${chuanHoaTenNguoiDung(taiKhoanCanDoiTrangThai?.hoTen)}"?`
+            ? `Mở khóa "${chuanHoaTenNguoiDung(taiKhoanCanDoiTrangThai.hoTen)}"?`
+            : `Khóa "${chuanHoaTenNguoiDung(taiKhoanCanDoiTrangThai?.hoTen)}"?`
         }
         moTa={
           taiKhoanCanDoiTrangThai?.daKhoa
-            ? `Tài khoản ${taiKhoanCanDoiTrangThai.tenDangNhap} sẽ được mở khóa và có thể đăng nhập lại theo vai trò và phạm vi dữ liệu hiện có.`
-            : `Tài khoản ${taiKhoanCanDoiTrangThai?.tenDangNhap ?? ''} sẽ bị khóa, không thể đăng nhập và bị thu hồi toàn bộ phiên đăng nhập đang hoạt động ngay lập tức.`
+            ? `Tài khoản ${taiKhoanCanDoiTrangThai.tenDangNhap} sẽ đăng nhập lại được.`
+            : `Tài khoản ${taiKhoanCanDoiTrangThai?.tenDangNhap ?? ''} sẽ bị chặn và đăng xuất ngay.`
         }
-        nhanXacNhan={taiKhoanCanDoiTrangThai?.daKhoa ? 'Mở khóa tài khoản' : 'Khóa tài khoản'}
+        nhanXacNhan={taiKhoanCanDoiTrangThai?.daKhoa ? 'Mở khóa' : 'Khóa tài khoản'}
         bienThe={taiKhoanCanDoiTrangThai?.daKhoa ? 'primary' : 'destructive'}
         dangXuLy={khoaMutation.isPending}
         onConfirm={() => {
@@ -1756,9 +1758,9 @@ function QuanTriNguoiDungNoiDung({
       <ConfirmDestructiveDialog
         open={Boolean(taiKhoanCanThuHoiPhien)}
         onOpenChange={(open) => !open && setTaiKhoanCanThuHoiPhien(null)}
-        tieuDe={`Thu hồi tất cả phiên đăng nhập của "${chuanHoaTenNguoiDung(taiKhoanCanThuHoiPhien?.hoTen)}"?`}
-        moTa={`Tài khoản ${taiKhoanCanThuHoiPhien?.tenDangNhap ?? ''} sẽ bị đăng xuất khỏi toàn bộ ${dinhDangSo(taiKhoanCanThuHoiPhien?.soPhienHoatDong ?? 0)} thiết bị đang hoạt động ngay lập tức.`}
-        nhanXacNhan="Thu hồi phiên"
+        tieuDe={`Đăng xuất các phiên của "${chuanHoaTenNguoiDung(taiKhoanCanThuHoiPhien?.hoTen)}"?`}
+        moTa={`Tài khoản ${taiKhoanCanThuHoiPhien?.tenDangNhap ?? ''} sẽ đăng xuất khỏi ${dinhDangSo(taiKhoanCanThuHoiPhien?.soPhienHoatDong ?? 0)} thiết bị ngay.`}
+        nhanXacNhan="Thu hồi"
         bienThe="destructive"
         dangXuLy={thuHoiPhienMutation.isPending}
         onConfirm={() => {

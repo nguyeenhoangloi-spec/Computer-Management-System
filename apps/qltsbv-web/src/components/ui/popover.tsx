@@ -31,7 +31,7 @@ export const PopoverContent = React.forwardRef<
       sideOffset={sideOffset}
       collisionPadding={collisionPadding}
       className={cn(
-        'mac-glass-popup mac-select-popover z-[80] overflow-hidden text-[var(--text-primary)] outline-none',
+        'mac-glass-popup mac-select-popover z-[var(--z-popover)] overflow-hidden text-[var(--text-primary)] outline-none',
         className,
       )}
       {...props}

@@ -30,10 +30,12 @@ import { NGUOI_DUNG_QUERY_KEY, useNguoiDungHienTai } from '@/hooks/use-nguoi-dun
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
 import {
+  QUYEN_DANG_PHAT_TRIEN,
   chuanHoaTenNguoiDung,
   chuanHoaTenQuyen,
   chuanHoaTenVaiTro,
   layNhanNhomQuyen,
+  soSanhThuTuQuyen,
 } from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 
@@ -140,12 +142,14 @@ function QuyenRiengTaiKhoanDialogNoiDung({
 
   const danhSachLoc = useMemo(() => {
     const q = timKiem.trim().toLowerCase();
-    return tatCaQuyen.filter((p) => {
-      if (!q) return true;
-      return `${p.maQuyen} ${chuanHoaTenQuyen(p.tenQuyen, p.maQuyen)} ${layNhanNhomQuyen(p.nhomQuyen)}`
-        .toLowerCase()
-        .includes(q);
-    });
+    return tatCaQuyen
+      .filter((p) => {
+        if (!q) return true;
+        return `${p.maQuyen} ${chuanHoaTenQuyen(p.tenQuyen, p.maQuyen)} ${layNhanNhomQuyen(p.nhomQuyen)}`
+          .toLowerCase()
+          .includes(q);
+      })
+      .sort((a, b) => soSanhThuTuQuyen(a.maQuyen, b.maQuyen));
   }, [tatCaQuyen, timKiem]);
 
   const luuMutation = useMutation({
@@ -249,21 +253,21 @@ function QuyenRiengTaiKhoanDialogNoiDung({
             title={`${taiKhoan.tenDangNhap} · ${vaiTroHienThiStr}`}
             className="truncate"
           >
-            <span className="font-mono font-semibold">{taiKhoan.tenDangNhap}</span> ·{' '}
+            <span className="font-mono font-medium">{taiKhoan.tenDangNhap}</span> ·{' '}
             {vaiTroHienThiStr}
           </DialogDescription>
         </DialogHeader>
 
         <div className="mac-scroll-clean relative z-10 min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-3.5 pb-[76px] pt-[84px] [scroll-padding-bottom:84px] [scroll-padding-top:88px] sm:px-4 sm:pt-[72px]">
           {taiKhoanLaRoot ? (
-            <div className="rounded-[var(--radius-8)] bg-[var(--primary-soft)] px-3.5 py-2.5 text-xs text-[var(--primary)]">
+            <div className="rounded-[var(--radius-8)] bg-[var(--primary-soft)] px-3.5 py-2.5 text-[length:var(--text-caption)] text-[var(--primary)]">
               Tài khoản có vai trò <strong>Quản trị hệ thống</strong> luôn có toàn bộ quyền hệ thống
               và không thể điều chỉnh quyền riêng.
             </div>
           ) : null}
 
           {quyenDinhVi ? (
-            <div className="rounded-[var(--radius-8)] bg-[var(--primary-soft)] px-3.5 py-2.5 text-xs text-[var(--primary)]">
+            <div className="rounded-[var(--radius-8)] bg-[var(--primary-soft)] px-3.5 py-2.5 text-[length:var(--text-caption)] text-[var(--primary)]">
               Đang định vị quyền:{' '}
               <strong className={cn(!quyenDinhViObj && 'font-mono')}>
                 {quyenDinhViObj
@@ -283,7 +287,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
               onValueChange={setTimKiem}
               onClear={() => setTimKiem('')}
             />
-            <div className="flex items-center gap-2 text-xs tabular-nums">
+            <div className="flex items-center gap-2 text-[length:var(--text-caption)] tabular-nums">
               <span className="rounded-full bg-[var(--success-soft)] px-2.5 py-1 font-medium text-[var(--success)]">
                 +{dinhDangSo(soCapThem)} cấp thêm
               </span>
@@ -295,7 +299,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
 
           <div className="space-y-2">
             {danhSachLoc.length === 0 ? (
-              <p className="rounded-[var(--radius-8)] bg-[var(--bg-inset)] px-3.5 py-6 text-center text-xs text-[var(--text-primary)] opacity-75">
+              <p className="rounded-[var(--radius-8)] bg-[var(--bg-inset)] px-3.5 py-6 text-center text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
                 Không tìm thấy quyền phù hợp với từ khóa.
               </p>
             ) : null}
@@ -328,12 +332,20 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                      <span className="text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                         {chuanHoaTenQuyen(p.tenQuyen, p.maQuyen)}
                       </span>
+                      {QUYEN_DANG_PHAT_TRIEN.has(p.maQuyen) ? (
+                        <span
+                          title="Phân hệ này đang phát triển; quyền đã cấp sẽ tự động có hiệu lực khi tính năng ra mắt."
+                          className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--warning)] whitespace-nowrap"
+                        >
+                          Đang phát triển
+                        </span>
+                      ) : null}
                       <span
                         className={cn(
-                          'rounded-full px-2 py-0.5 text-xs font-medium',
+                          'rounded-full px-2 py-0.5 text-[length:var(--text-caption)] font-medium',
                           hieuLuc
                             ? 'bg-[var(--success-soft)] text-[var(--success)]'
                             : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]',
@@ -344,7 +356,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                     </div>
                   </div>
 
-                  <div className="inline-flex max-w-full flex-wrap shrink-0 items-center rounded-full bg-[var(--bg-subtle)] p-0.5 text-xs">
+                  <div className="inline-flex max-w-full flex-wrap shrink-0 items-center rounded-full bg-[var(--bg-subtle)] p-0.5 text-[length:var(--text-caption)]">
                     <button
                       type="button"
                       disabled={taiKhoanLaRoot}
@@ -404,7 +416,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
               value={lyDoChung}
               onChange={(e) => setLyDoChung(e.target.value)}
             />
-            <label className="flex items-center gap-2 text-xs text-[var(--text-primary)] cursor-pointer">
+            <label className="flex items-center gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] cursor-pointer">
               <Checkbox
                 checked={thuHoiPhien}
                 onCheckedChange={(v) => setThuHoiPhien(Boolean(v))}
@@ -422,7 +434,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
               variant="outline"
               disabled={luuMutation.isPending}
               onClick={onDong}
-              className="min-w-[80px] font-semibold"
+              className="min-w-[80px] font-medium"
             >
               Hủy
             </Button>
@@ -431,9 +443,9 @@ function QuyenRiengTaiKhoanDialogNoiDung({
               disabled={taiKhoanLaRoot}
               dangTai={luuMutation.isPending}
               onClick={() => luuMutation.mutate()}
-              className="min-w-[116px] font-semibold"
+              className="min-w-[116px]"
             >
-              Lưu quyền riêng
+              Lưu thay đổi
             </Button>
           </FormActions>
         </div>

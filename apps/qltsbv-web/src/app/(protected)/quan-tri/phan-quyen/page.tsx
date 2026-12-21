@@ -33,10 +33,12 @@ import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
 import {
+  QUYEN_DANG_PHAT_TRIEN,
   TEN_TRANG,
   chuanHoaTenQuyen,
   chuanHoaTenVaiTro,
   layNhanNhomQuyen,
+  soSanhThuTuQuyen,
 } from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 
@@ -54,16 +56,6 @@ interface VaiTroFull {
   soNguoiDung: number;
   quyen: QuyenItem[];
 }
-
-const QUYEN_PHAN_HE_DANG_PHAT_TRIEN = new Set<string>([
-  MA_QUYEN.TAI_SAN_BAN_GIAO,
-  MA_QUYEN.TAI_SAN_DIEU_CHUYEN,
-  MA_QUYEN.TAI_SAN_THANH_LY,
-  MA_QUYEN.BAO_TRI_QUAN_LY,
-  MA_QUYEN.SUA_CHUA_PHAN_CONG,
-  MA_QUYEN.KIEM_KE_QUAN_LY,
-  MA_QUYEN.BAO_CAO_XUAT,
-]);
 
 function MaTranPhanQuyenNoiDung() {
   const queryClient = useQueryClient();
@@ -171,13 +163,15 @@ function MaTranPhanQuyenNoiDung() {
 
   const permsHienThi = useMemo(() => {
     const q = timKiem.trim().toLowerCase();
-    return perms.filter((p) => {
-      if (q) {
-        const hay = `${p.maQuyen} ${chuanHoaTenQuyen(p.tenQuyen, p.maQuyen)} ${layNhanNhomQuyen(p.nhomQuyen)}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+    return perms
+      .filter((p) => {
+        if (q) {
+          const hay = `${p.maQuyen} ${chuanHoaTenQuyen(p.tenQuyen, p.maQuyen)} ${layNhanNhomQuyen(p.nhomQuyen)}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => soSanhThuTuQuyen(a.maQuyen, b.maQuyen));
   }, [perms, timKiem]);
 
   const tapVaiTroCoThayDoi = useMemo(() => {
@@ -281,13 +275,13 @@ function MaTranPhanQuyenNoiDung() {
       {quyenDinhVi ? (
         <div
           role="status"
-          className="relative shrink-0 overflow-hidden flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-12)] bg-[var(--primary-soft)] px-4 py-3 text-xs"
+          className="relative shrink-0 overflow-hidden flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-12)] bg-[var(--primary-soft)] px-4 py-3 text-[length:var(--text-caption)]"
         >
           <IconChimNen tone="emerald" className="-bottom-6 -right-3 opacity-[0.09] dark:opacity-[0.12]">
             <KeyRound className="h-24 w-24" strokeWidth={1.15} />
           </IconChimNen>
           <div className="relative z-10 min-w-0 space-y-0.5">
-            <p className="font-semibold text-[var(--primary)]">Đang định vị quyền cần cấp</p>
+            <p className="font-medium text-[var(--primary)]">Đang định vị quyền cần cấp</p>
             <p className="text-[var(--text-primary)] [overflow-wrap:anywhere]">
               Quyền:{' '}
               <strong>
@@ -315,7 +309,7 @@ function MaTranPhanQuyenNoiDung() {
             className="relative z-10"
             onClick={() => router.replace(pathname, { scroll: false })}
           >
-            <X className="h-3.5 w-3.5" /> Đóng định vị
+            <X className="h-3.5 w-3.5" /> Xem tất cả
           </Button>
         </div>
       ) : null}
@@ -331,7 +325,12 @@ function MaTranPhanQuyenNoiDung() {
         </DataTableCard>
       ) : rolesQuery.isError || permsQuery.isError ? (
         <ErrorState
-          thongDiep="Không thể tải bảng phân quyền."
+          tieuDe="Chưa tải được bảng phân quyền"
+          thongDiep={
+            (rolesQuery.error ?? permsQuery.error) instanceof Error
+              ? ((rolesQuery.error ?? permsQuery.error) as Error).message
+              : 'Hệ thống tạm thời chưa phản hồi.\nNhấn "Thử lại" để tải lại dữ liệu.'
+          }
           onThuLai={() => {
             void rolesQuery.refetch();
             void permsQuery.refetch();
@@ -348,7 +347,7 @@ function MaTranPhanQuyenNoiDung() {
           moTa={
             roles.length === 0
               ? 'Tạo vai trò trước khi thiết lập phân quyền.'
-              : 'Thử xóa từ khóa hoặc tìm bằng tên quyền khác.'
+              : 'Thử đổi từ khóa hoặc nhấn "Đặt lại".'
           }
           hanhDong={
             timKiem ? (
@@ -358,7 +357,7 @@ function MaTranPhanQuyenNoiDung() {
                 size="sm"
                 onClick={() => setTimKiem('')}
               >
-                Xóa tìm kiếm
+                Đặt lại
               </Button>
             ) : undefined
           }
@@ -417,18 +416,18 @@ function MaTranPhanQuyenNoiDung() {
                   >
                     <DataTableTd className="mac-table-sticky-cell md:sticky md:left-0 md:z-[1]">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="text-xs font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                        <p className="text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                           {chuanHoaTenQuyen(p.tenQuyen, p.maQuyen)}
                         </p>
                         {laDongDinhVi ? (
-                          <span className="rounded-full bg-[var(--primary-solid)] px-2 py-0.5 text-xs font-semibold text-[var(--text-on-primary)] whitespace-nowrap">
+                          <span className="rounded-full bg-[var(--primary-solid)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--text-on-primary)] whitespace-nowrap">
                             Cần cấp
                           </span>
                         ) : null}
-                        {QUYEN_PHAN_HE_DANG_PHAT_TRIEN.has(p.maQuyen) ? (
+                        {QUYEN_DANG_PHAT_TRIEN.has(p.maQuyen) ? (
                           <span
                             title="Phân hệ này đang phát triển; quyền đã cấp sẽ tự động có hiệu lực khi tính năng ra mắt."
-                            className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--warning)] whitespace-nowrap"
+                            className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--warning)] whitespace-nowrap"
                           >
                             Đang phát triển
                           </span>
@@ -543,7 +542,7 @@ function MaTranPhanQuyenNoiDung() {
               onClick={() => setMoXacNhanLuu(true)}
             >
               <Save className="h-3.5 w-3.5" aria-hidden="true" />
-              Lưu phân quyền
+              Lưu thay đổi
             </Button>
           </div>
         </DataTableFooter>
@@ -578,7 +577,7 @@ function MaTranPhanQuyenNoiDung() {
             />
 
             {laRootMobile ? (
-              <p className="rounded-[var(--radius-8)] bg-[var(--primary-soft)] px-3.5 py-2.5 text-xs text-[var(--primary)]">
+              <p className="rounded-[var(--radius-8)] bg-[var(--primary-soft)] px-3.5 py-2.5 text-[length:var(--text-caption)] text-[var(--primary)]">
                 Vai trò Quản trị hệ thống luôn có toàn bộ quyền hệ thống. Hãy chọn vai trò khác để
                 điều chỉnh.
               </p>
@@ -598,20 +597,20 @@ function MaTranPhanQuyenNoiDung() {
                     )}
                   >
                     <div className="min-w-0 flex-1">
-                      <span className="block text-[13px] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                      <span className="block text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
                         {chuanHoaTenQuyen(p.tenQuyen, p.maQuyen)}
                       </span>
-                      {laDongDinhVi || QUYEN_PHAN_HE_DANG_PHAT_TRIEN.has(p.maQuyen) ? (
+                      {laDongDinhVi || QUYEN_DANG_PHAT_TRIEN.has(p.maQuyen) ? (
                         <div className="mt-1 flex flex-wrap gap-1">
                           {laDongDinhVi ? (
-                            <span className="rounded-full bg-[var(--primary-solid)] px-2 py-0.5 text-xs font-semibold text-[var(--text-on-primary)] whitespace-nowrap">
+                            <span className="rounded-full bg-[var(--primary-solid)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--text-on-primary)] whitespace-nowrap">
                               Cần cấp
                             </span>
                           ) : null}
-                          {QUYEN_PHAN_HE_DANG_PHAT_TRIEN.has(p.maQuyen) ? (
+                          {QUYEN_DANG_PHAT_TRIEN.has(p.maQuyen) ? (
                             <span
                               title="Phân hệ này đang phát triển; quyền đã cấp sẽ tự động có hiệu lực khi tính năng ra mắt."
-                              className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--warning)] whitespace-nowrap"
+                              className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--warning)] whitespace-nowrap"
                             >
                               Đang phát triển
                             </span>
@@ -639,7 +638,7 @@ function MaTranPhanQuyenNoiDung() {
               <div
                 role="status"
                 aria-live="polite"
-                className="min-w-0 flex-1 truncate px-1 text-xs tabular-nums text-[var(--text-primary)]"
+                className="min-w-0 flex-1 truncate px-1 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)]"
               >
                 {coThayDoi ? (
                   <span>
@@ -675,7 +674,7 @@ function MaTranPhanQuyenNoiDung() {
                   onClick={() => setMoXacNhanLuu(true)}
                 >
                   <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                  Lưu
+                  Lưu thay đổi
                 </Button>
               </div>
             </div>
@@ -695,17 +694,17 @@ function MaTranPhanQuyenNoiDung() {
         }}
         tieuDe={
           vaiTroCoThayDoi.length === 1
-            ? `Lưu phân quyền cho vai trò "${chuanHoaTenVaiTro(vaiTroCoThayDoi[0]?.tenVaiTro, vaiTroCoThayDoi[0]?.maVaiTro)}"?`
-            : `Lưu phân quyền cho ${dinhDangSo(vaiTroCoThayDoi.length)} vai trò?`
+            ? `Lưu quyền "${chuanHoaTenVaiTro(vaiTroCoThayDoi[0]?.tenVaiTro, vaiTroCoThayDoi[0]?.maVaiTro)}"?`
+            : `Lưu quyền ${dinhDangSo(vaiTroCoThayDoi.length)} vai trò?`
         }
         moTa={
           vaiTroCoThayDoi.length === 1 && vaiTroCoThayDoi[0]
-            ? `Áp dụng ${dinhDangSo(tongSoThayDoi)} thay đổi (tổng ${dinhDangSo(layTapQuyen(vaiTroCoThayDoi[0]).size)} quyền) cho ${dinhDangSo(vaiTroCoThayDoi[0].soNguoiDung)} tài khoản thuộc vai trò này. Thay đổi có hiệu lực ngay.`
+            ? `Áp dụng ngay ${dinhDangSo(tongSoThayDoi)} thay đổi cho ${dinhDangSo(vaiTroCoThayDoi[0].soNguoiDung)} tài khoản.`
             : vaiTroCoThayDoi.length > 1
-              ? `Áp dụng ${dinhDangSo(tongSoThayDoi)} thay đổi cho: ${vaiTroCoThayDoi.map((r) => chuanHoaTenVaiTro(r.tenVaiTro, r.maVaiTro)).join(', ')}. Thay đổi có hiệu lực ngay.`
+              ? `Áp dụng ngay ${dinhDangSo(tongSoThayDoi)} thay đổi cho: ${vaiTroCoThayDoi.map((r) => chuanHoaTenVaiTro(r.tenVaiTro, r.maVaiTro)).join(', ')}.`
               : ''
         }
-        nhanXacNhan="Lưu phân quyền"
+        nhanXacNhan="Lưu thay đổi"
         bienThe="primary"
         dangXuLy={luuMutation.isPending}
         onConfirm={() => {

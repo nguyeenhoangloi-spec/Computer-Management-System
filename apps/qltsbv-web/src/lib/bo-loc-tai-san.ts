@@ -14,7 +14,7 @@ export const TRANG_THAI_LOC_TAI_SAN: readonly TrangThaiTaiSan[] = [
 ];
 
 export const TUY_CHON_LOC_TRANG_THAI_TAI_SAN = [
-  { value: '', label: 'Tất cả trạng thái' },
+  { value: '', label: 'Tất cả', triggerLabel: 'Trạng thái' },
   ...TRANG_THAI_LOC_TAI_SAN.map((key) => ({
     value: key,
     label: NHAN_TRANG_THAI_TAI_SAN[key],

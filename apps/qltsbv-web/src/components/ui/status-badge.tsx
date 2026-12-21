@@ -35,7 +35,7 @@ export function StatusDot({
   return (
     <span
       aria-hidden="true"
-      className={cn('inline-block h-1.5 w-1.5 shrink-0 rounded-full', className)}
+      className={cn('inline-block h-1.5 w-1.5 shrink-0 rounded-[var(--radius-pill)]', className)}
       style={{ backgroundColor: color }}
     />
   );
@@ -97,7 +97,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        'nhan-trang-thai-in inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+        'nhan-trang-thai-in inline-flex shrink-0 items-center rounded-[var(--radius-pill)] px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium whitespace-nowrap',
         style.bg,
         style.text,
         className,

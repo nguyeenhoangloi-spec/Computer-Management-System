@@ -147,7 +147,7 @@ export function DialogContent({
       <DialogPrimitive.Overlay
         data-panel-mode={panelMode}
         className={cn(
-          'mac-dialog-overlay-el mac-overlay-backdrop fixed inset-0 z-50',
+          'mac-dialog-overlay-el mac-overlay-backdrop fixed inset-0 z-[var(--z-dialog)]',
           !khongHieuUng && 'mac-dialog-overlay',
         )}
       />
@@ -155,7 +155,7 @@ export function DialogContent({
         ref={ganRefNoiDung}
         data-panel-mode={panelMode}
         className={cn(
-          'mac-dialog-shell mac-glass-surface mac-scroll-clean pointer-events-auto w-[calc(100vw-1.5rem)] sm:w-[calc(100vw-2.5rem)] max-w-[600px] max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] md:max-h-[min(84dvh,720px)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--radius-sheet)] text-[var(--text-primary)] focus:outline-none',
+          'mac-dialog-shell mac-glass-surface mac-scroll-clean pointer-events-auto w-[calc(100vw-1.5rem)] sm:w-[calc(100vw-2.5rem)] max-w-[var(--dialog-max-w)] max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] md:max-h-[var(--dialog-max-h)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--radius-sheet)] text-[var(--text-primary)] focus:outline-none',
           !khongDem && 'p-5 sm:p-6',
           !khongHieuUng && 'mac-dialog-content',
           className,
@@ -167,7 +167,7 @@ export function DialogContent({
           <DialogPrimitive.Close
             aria-label="Đóng hộp thoại"
             className={cn(
-              'khong-in mac-close-btn absolute z-30',
+              'khong-in mac-close-btn absolute z-[var(--z-close)]',
               khongDem
                 ? 'right-2 top-2'
                 : 'right-3 top-3 sm:right-3.5 sm:top-3.5',
@@ -219,7 +219,7 @@ export const DialogTitle = React.forwardRef<
   <DialogPrimitive.Title
     ref={ref}
     className={cn(
-      'min-w-0 text-[17px] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)] [overflow-wrap:anywhere]',
+      'min-w-0 text-[length:var(--text-dialog-title)] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)] [overflow-wrap:anywhere]',
       className,
     )}
     {...props}
@@ -234,7 +234,7 @@ export const DialogDescription = React.forwardRef<
   <DialogPrimitive.Description
     ref={ref}
     className={cn(
-      'text-[13px] leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]',
+      'text-[length:var(--text-label)] font-normal leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]',
       className,
     )}
     {...props}

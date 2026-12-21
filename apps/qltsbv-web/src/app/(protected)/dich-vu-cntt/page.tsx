@@ -182,7 +182,7 @@ type BoLocNhanVien =
   | 'NGHI_VIEC';
 
 const NHAN_BO_LOC: Record<BoLocNhanVien, string> = {
-  TAT_CA: 'Tất cả trạng thái',
+  TAT_CA: 'Tất cả',
   SAP_HET_HAN: 'Sắp hết hạn',
   DA_HET_HAN: 'Đã hết hạn',
   CHUA_KICH_HOAT: 'Chưa kích hoạt',
@@ -193,6 +193,7 @@ const NHAN_BO_LOC: Record<BoLocNhanVien, string> = {
 const TUY_CHON_BO_LOC = (Object.keys(NHAN_BO_LOC) as BoLocNhanVien[]).map((key) => ({
   value: key,
   label: NHAN_BO_LOC[key],
+  ...(key === 'TAT_CA' ? { triggerLabel: 'Trạng thái' } : {}),
 }));
 
 function khopBoLocNhanVien(
@@ -299,23 +300,23 @@ function KhungTaiDichVuCntt() {
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-4 gap-y-2">
           <h1
             title={TEN_TRANG.DICH_VU}
-            className="min-w-0 whitespace-nowrap text-2xl font-medium leading-snug tracking-tight text-[var(--text-primary)]"
+            className="min-w-0 whitespace-nowrap text-2xl font-semibold leading-snug tracking-tight text-[var(--text-primary)]"
           >
             {TEN_TRANG.DICH_VU}
           </h1>
           <Skeleton className="h-9 w-[360px] max-w-full rounded-[10px]" />
         </div>
         <div className="flex items-center gap-2">
-          <Skeleton className="h-8 w-28 rounded-[var(--radius-control)]" />
-          <Skeleton className="h-8 w-28 rounded-[var(--radius-control)]" />
+          <Skeleton className="h-8 w-28 rounded-[var(--radius-pill)]" />
+          <Skeleton className="h-8 w-28 rounded-[var(--radius-pill)]" />
         </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Skeleton className="h-9 w-full rounded-[var(--radius-control)] sm:w-[320px]" />
+        <Skeleton className="h-9 w-full rounded-[var(--radius-pill)] sm:w-[320px]" />
         <div className="hidden items-center gap-2 sm:flex">
-          <Skeleton className="h-8 w-40 rounded-[var(--radius-control)]" />
-          <Skeleton className="h-8 w-36 rounded-[var(--radius-control)]" />
+          <Skeleton className="h-8 w-40 rounded-[var(--radius-pill)]" />
+          <Skeleton className="h-8 w-36 rounded-[var(--radius-pill)]" />
         </div>
       </div>
 
@@ -336,8 +337,8 @@ function KhungTaiDichVuCntt() {
               <Skeleton className="h-3.5 w-72 max-w-full" />
             </div>
             <div className="flex items-center gap-2">
-              <Skeleton className="h-8 w-28 rounded-[var(--radius-control)]" />
-              <Skeleton className="h-8 w-32 rounded-[var(--radius-control)]" />
+              <Skeleton className="h-8 w-28 rounded-[var(--radius-pill)]" />
+              <Skeleton className="h-8 w-32 rounded-[var(--radius-pill)]" />
             </div>
           </div>
 
@@ -491,7 +492,7 @@ function TrangDichVuCnttNoiDung({
     }
     const tap = Array.from(seen.values()).sort((a, b) => a.localeCompare(b, 'vi'));
     return [
-      { value: 'TAT_CA', label: 'Tất cả khoa phòng' },
+      { value: 'TAT_CA', label: 'Tất cả', triggerLabel: 'Khoa phòng' },
       ...tap.map((k) => ({ value: k, label: k })),
     ];
   }, [khoaPhongList, danhSach]);
@@ -609,9 +610,9 @@ function TrangDichVuCnttNoiDung({
     (chuoiQr: string) => {
       const parsed = phanTichChuoiQrCccd(chuoiQr);
       if (!parsed) {
-        toast.error(
-          'Mã QR không chứa số CCCD 12 chữ số hợp lệ. Vui lòng quét lại mã trên mặt trước thẻ CCCD.',
-        );
+        toast.error('Mã QR không chứa số CCCD 12 chữ số hợp lệ.', {
+          description: 'Vui lòng quét lại mã trên mặt trước thẻ CCCD.',
+        });
         return;
       }
       const timThayNv = danhSach.find((nv) => nv.soCccd === parsed.soCccd);
@@ -626,7 +627,10 @@ function TrangDichVuCnttNoiDung({
         toast.success(`Đã tra cứu ${timThayNv.hoTen} (${timThayNv.maNhanVien}) từ mã QR CCCD.`);
       } else {
         toast.warning(
-          `Chưa có hồ sơ cho CCCD ${cheBotSoCccd(parsed.soCccd)}${parsed.hoTen ? ` (${parsed.hoTen})` : ''}.${coQuyenQuanLy ? ' Bạn có thể nhấn "Thêm nhân viên này" để tạo mới.' : ''}`,
+          `Chưa có hồ sơ cho CCCD ${cheBotSoCccd(parsed.soCccd)}${parsed.hoTen ? ` (${parsed.hoTen})` : ''}.`,
+          coQuyenQuanLy
+            ? { description: 'Nhấn "Thêm nhân viên" để tạo hồ sơ mới.' }
+            : undefined,
         );
       }
     },
@@ -688,7 +692,7 @@ function TrangDichVuCnttNoiDung({
     (nv: NhanVienDichVu) => {
       setXacNhanThaoTac({
         tieuDe: `Xóa hồ sơ "${nv.hoTen}"?`,
-        moTa: `Hồ sơ nhân viên ${nv.hoTen} (${nv.maNhanVien}) và toàn bộ dịch vụ gắn với nhân viên này sẽ bị xóa vĩnh viễn.`,
+        moTa: 'Hồ sơ và mọi dịch vụ của nhân viên này sẽ bị xóa vĩnh viễn.',
         nhanXacNhan: 'Xóa hồ sơ',
         bienThe: 'destructive',
         thucHien: async () => {
@@ -777,11 +781,11 @@ function TrangDichVuCnttNoiDung({
       setLoiNghiViec(null);
       try {
         await danhDauNghiViecMutation.mutateAsync({ nhanVienId, body });
-        toast.warning(
-          'Đã đánh dấu nghỉ việc. Vui lòng kiểm tra và thu hồi các dịch vụ đang cấp trong hồ sơ nhân viên.',
-        );
+        toast.warning('Đã báo nghỉ việc.', {
+          description: 'Kiểm tra và thu hồi các dịch vụ đang cấp trong hồ sơ nhân viên.',
+        });
       } catch (err) {
-        setLoiNghiViec(layThongDiepLoiApi(err, 'Không thể đánh dấu nghỉ việc.'));
+        setLoiNghiViec(layThongDiepLoiApi(err, 'Chưa thể cập nhật trạng thái nghỉ việc.'));
         throw err;
       }
     },
@@ -908,7 +912,7 @@ function TrangDichVuCnttNoiDung({
     (hd: HopDongDichVu) => {
       setXacNhanThaoTac({
         tieuDe: `Xóa hợp đồng "${hd.maHopDong}"?`,
-        moTa: `Hợp đồng "${hd.tenHopDong}" sẽ bị gỡ bỏ và hủy liên kết khỏi các dịch vụ đang gắn.`,
+        moTa: 'Hợp đồng sẽ bị xóa và gỡ liên kết khỏi các dịch vụ.',
         nhanXacNhan: 'Xóa hợp đồng',
         bienThe: 'destructive',
         thucHien: async () => {
@@ -1056,7 +1060,7 @@ function TrangDichVuCnttNoiDung({
       const tenDv = danhMucMap.get(dichVuId)?.tenDichVu ?? dichVuId;
       setXacNhanThaoTac({
         tieuDe: `Kích hoạt ${tenDv}?`,
-        moTa: `Đánh dấu ${tenDv}${dv.thongTinQuanLy ? ` — ${dv.thongTinQuanLy}` : ''} của ${nv.hoTen} (${nv.maNhanVien}) là đã kích hoạt.`,
+        moTa: `Đánh dấu đã kích hoạt cho ${nv.hoTen} (${nv.maNhanVien}).`,
         nhanXacNhan: 'Kích hoạt',
         bienThe: 'primary',
         thucHien: () => xuLyKichHoatNhanh(nv, dichVuId),
@@ -1070,18 +1074,12 @@ function TrangDichVuCnttNoiDung({
       const dv = nv.dichVu[dichVuId];
       if (!dv) return;
       const tenDv = danhMucMap.get(dichVuId)?.tenDichVu ?? dichVuId;
-      const daHetHan = Boolean(dv.ngayHetHan && dv.ngayHetHan <= ngayHienTaiIso);
       const goc = dv.ngayHetHan && dv.ngayHetHan > ngayHienTaiIso ? dv.ngayHetHan : ngayHienTaiIso;
       const hanMoi = congNamIso(goc, 1);
-      const moTa = daHetHan
-        ? `${tenDv} của ${nv.hoTen} (${nv.maNhanVien}) đã hết hạn ngày ${dinhDangNgayIso(dv.ngayHetHan)}. Gia hạn thêm 1 năm từ hôm nay (${dinhDangNgayIso(ngayHienTaiIso)}) đến ${dinhDangNgayIso(hanMoi)} và lưu lịch sử gia hạn.`
-        : dv.ngayHetHan
-          ? `Gia hạn ${tenDv} của ${nv.hoTen} (${nv.maNhanVien}) thêm 1 năm, từ ${dinhDangNgayIso(dv.ngayHetHan)} đến ${dinhDangNgayIso(hanMoi)}, và lưu lịch sử gia hạn.`
-          : `Gia hạn ${tenDv} của ${nv.hoTen} (${nv.maNhanVien}) thêm 1 năm, từ hôm nay (${dinhDangNgayIso(ngayHienTaiIso)}) đến ${dinhDangNgayIso(hanMoi)}, và lưu lịch sử gia hạn.`;
       setXacNhanThaoTac({
-        tieuDe: `Gia hạn ${tenDv} thêm 1 năm?`,
-        moTa,
-        nhanXacNhan: 'Gia hạn 1 năm',
+        tieuDe: `Gia hạn ${tenDv}?`,
+        moTa: `Gia hạn thêm 1 năm cho ${nv.hoTen} đến ${dinhDangNgayIso(hanMoi)}.`,
+        nhanXacNhan: 'Gia hạn',
         bienThe: 'primary',
         thucHien: () => xuLyGiaHanNhanhNhanVien(nv, dichVuId),
       });
@@ -1097,7 +1095,7 @@ function TrangDichVuCnttNoiDung({
       if (tinhTrangMoi === 'DA_THU_HOI') {
         setXacNhanThaoTac({
           tieuDe: `Thu hồi ${tenDv}?`,
-          moTa: `Xác nhận đã thu hồi ${tenDv}${dv.thongTinQuanLy ? ` — ${dv.thongTinQuanLy}` : ''} của ${nv.hoTen} (${nv.maNhanVien}). Đảm bảo đã khóa tài khoản hoặc thu hồi bản quyền trên hệ thống tương ứng.`,
+          moTa: `Xác nhận đã thu hồi ${tenDv} của ${nv.hoTen} (${nv.maNhanVien}).`,
           nhanXacNhan: 'Thu hồi',
           bienThe: 'destructive',
           thucHien: () => xuLyCapNhatThuHoi(nv.id, dichVuId, 'DA_THU_HOI'),
@@ -1105,7 +1103,7 @@ function TrangDichVuCnttNoiDung({
       } else {
         setXacNhanThaoTac({
           tieuDe: `Hoàn tác thu hồi ${tenDv}?`,
-          moTa: `Chuyển ${tenDv} của ${nv.hoTen} (${nv.maNhanVien}) về trạng thái chưa thu hồi.`,
+          moTa: `Chuyển ${tenDv} của ${nv.hoTen} về chưa thu hồi.`,
           nhanXacNhan: 'Hoàn tác',
           bienThe: 'primary',
           thucHien: () => xuLyCapNhatThuHoi(nv.id, dichVuId, 'CHUA_THU_HOI'),
@@ -1117,18 +1115,12 @@ function TrangDichVuCnttNoiDung({
 
   const yeuCauGiaHanTheoDoiHan = useCallback(
     (item: MucTheoDoiHan) => {
-      const daHetHan = item.ngayHetHan <= ngayHienTaiIso;
-      const goc = daHetHan ? ngayHienTaiIso : item.ngayHetHan;
+      const goc = item.ngayHetHan <= ngayHienTaiIso ? ngayHienTaiIso : item.ngayHetHan;
       const hanMoi = congNamIso(goc, 1);
-      const doiTuongHienThi =
-        item.nguon === 'NHAN_VIEN' ? `của ${item.doiTuong}` : `— ${item.doiTuong}`;
-      const moTa = daHetHan
-        ? `${item.tenDichVu} ${doiTuongHienThi} đã hết hạn ngày ${dinhDangNgayIso(item.ngayHetHan)}. Gia hạn thêm 1 năm từ hôm nay (${dinhDangNgayIso(ngayHienTaiIso)}) đến ${dinhDangNgayIso(hanMoi)} và lưu lịch sử gia hạn.`
-        : `Gia hạn ${item.tenDichVu} ${doiTuongHienThi} thêm 1 năm, từ ${dinhDangNgayIso(item.ngayHetHan)} đến ${dinhDangNgayIso(hanMoi)}, và lưu lịch sử gia hạn.`;
       setXacNhanThaoTac({
-        tieuDe: `Gia hạn ${item.tenDichVu} thêm 1 năm?`,
-        moTa,
-        nhanXacNhan: 'Gia hạn 1 năm',
+        tieuDe: `Gia hạn ${item.tenDichVu}?`,
+        moTa: `Gia hạn thêm 1 năm cho ${item.doiTuong} đến ${dinhDangNgayIso(hanMoi)}.`,
+        nhanXacNhan: 'Gia hạn',
         bienThe: 'primary',
         thucHien: () => xuLyGiaHanNhanhTheoDoiHan(item),
       });
@@ -1140,11 +1132,11 @@ function TrangDichVuCnttNoiDung({
     (item: MucTheoDoiHan) => {
       const danhSachEmail = item.emailThongBao.filter(Boolean).join(', ');
       setXacNhanThaoTac({
-        tieuDe: `Gửi email nhắc gia hạn ${item.tenDichVu}?`,
+        tieuDe: `Gửi nhắc hạn ${item.tenDichVu}?`,
         moTa: danhSachEmail
-          ? `Gửi email nhắc mức "${item.mucCanhBao.nhan}" cho ${item.doiTuong} tới ${danhSachEmail}.`
-          : `Gửi email nhắc mức "${item.mucCanhBao.nhan}" cho ${item.doiTuong}.`,
-        nhanXacNhan: 'Gửi email nhắc',
+          ? `Gửi email nhắc cho ${item.doiTuong} tới ${danhSachEmail}.`
+          : `Gửi email nhắc cho ${item.doiTuong}.`,
+        nhanXacNhan: 'Gửi email',
         bienThe: 'primary',
         thucHien: () => xuLyGuiNhacGmailDon(item),
       });
@@ -1155,8 +1147,8 @@ function TrangDichVuCnttNoiDung({
   const yeuCauGuiGmailHangLoat = useCallback(
     (items: MucTheoDoiHan[]) => {
       setXacNhanThaoTac({
-        tieuDe: `Gửi email nhắc gia hạn cho ${dinhDangSo(items.length)} dịch vụ?`,
-        moTa: `Gửi email nhắc qua Gmail SMTP tới các địa chỉ nhận nhắc hạn của ${dinhDangSo(items.length)} dịch vụ đang sắp hoặc đã hết hạn.`,
+        tieuDe: `Gửi nhắc hạn ${dinhDangSo(items.length)} dịch vụ?`,
+        moTa: 'Gửi email nhắc hạn qua Gmail tới các địa chỉ đã cấu hình.',
         nhanXacNhan: 'Gửi tất cả',
         bienThe: 'primary',
         thucHien: () => xuLyGuiNhacGmailHangLoat(items),
@@ -1170,7 +1162,9 @@ function TrangDichVuCnttNoiDung({
       await navigator.clipboard.writeText(soCccd);
       toast.success('Đã sao chép số CCCD.');
     } catch {
-      toast.error('Không thể tự động sao chép. Hãy bấm hiện đầy đủ số CCCD để sao chép thủ công.');
+      toast.error('Không thể sao chép tự động.', {
+        description: 'Mở hiển thị đầy đủ số CCCD để sao chép thủ công.',
+      });
     }
   };
 
@@ -1270,7 +1264,7 @@ function TrangDichVuCnttNoiDung({
             }}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Thêm theo dõi</span>
+            <span>Thêm lịch hạn</span>
           </Button>
         ) : null}
         {hienNutGuiNhacHeader ? (
@@ -1337,7 +1331,7 @@ function TrangDichVuCnttNoiDung({
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-4 gap-y-2">
           <h1
             title={TEN_TRANG.DICH_VU}
-            className="min-w-0 whitespace-nowrap text-2xl font-medium leading-snug tracking-tight text-[var(--text-primary)]"
+            className="min-w-0 whitespace-nowrap text-2xl font-semibold leading-snug tracking-tight text-[var(--text-primary)]"
           >
             {TEN_TRANG.DICH_VU}
           </h1>
@@ -1524,7 +1518,7 @@ function TrangDichVuCnttNoiDung({
               role="status"
               aria-live="polite"
               className={cn(
-                '-mx-[0.875rem] flex shrink-0 flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-xs sm:-mx-4 sm:px-4 lg:-mx-6 lg:px-6',
+                '-mx-[0.875rem] flex shrink-0 flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-[length:var(--text-caption)] sm:-mx-4 sm:px-4 lg:-mx-6 lg:px-6',
                 ketQuaQrGanNhat.timThay
                   ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
                   : 'bg-[var(--warning-soft)] text-[var(--warning)]',
@@ -1532,7 +1526,7 @@ function TrangDichVuCnttNoiDung({
             >
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                 <ScanQrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="font-semibold">
+                <span className="font-medium">
                   {ketQuaQrGanNhat.timThay
                     ? 'Đã nhận diện QR CCCD:'
                     : 'Chưa tìm thấy nhân viên:'}
@@ -1550,7 +1544,7 @@ function TrangDichVuCnttNoiDung({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="min-h-[28px] px-2.5 text-xs font-semibold text-current md:min-h-[28px]"
+                    className="min-h-[28px] px-2.5 text-[length:var(--text-caption)] font-medium text-current md:min-h-[28px]"
                     onClick={() => moThemNhanVienTuQr(ketQuaQrGanNhat.parsed)}
                   >
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1606,7 +1600,7 @@ function TrangDichVuCnttNoiDung({
               ) : (
                 <EmptyState
                   tieuDe="Không tìm thấy nhân viên"
-                  moTa="Thử mã nhân viên, họ tên, số CCCD khác hoặc xóa bộ lọc."
+                  moTa='Thử đổi mã nhân viên, họ tên, số CCCD hoặc nhấn "Đặt lại".'
                   hanhDong={<TableClearFilterButton onClick={datLaiBoLoc} />}
                   className="!rounded-none !bg-transparent !shadow-none min-h-[calc(100dvh-250px)]"
                 />
@@ -1649,7 +1643,7 @@ function TrangDichVuCnttNoiDung({
                         <div className="flex min-w-0 items-center justify-between gap-2">
                           <p
                             className={cn(
-                              'truncate text-[13.5px] font-semibold leading-snug',
+                              'truncate text-[length:var(--text-label)] font-medium leading-snug',
                               dangChon ? 'text-[var(--primary)]' : 'text-[var(--text-primary)]',
                             )}
                           >
@@ -1659,7 +1653,7 @@ function TrangDichVuCnttNoiDung({
                           {nghiViec ? (
                             <span
                               className={cn(
-                                'shrink-0 rounded-full px-2 py-0.5 text-xs font-medium leading-none whitespace-nowrap tabular-nums',
+                                'shrink-0 rounded-full px-2 py-0.5 text-[length:var(--text-caption)] font-medium leading-none whitespace-nowrap tabular-nums',
                                 nv.daHoanTatThuHoi
                                   ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)] opacity-75'
                                   : (tienDo?.chuaThuHoi ?? 0) > 0
@@ -1683,7 +1677,7 @@ function TrangDichVuCnttNoiDung({
                           ) : null}
                         </div>
 
-                        <div className="flex min-w-0 items-center gap-2 text-xs text-[var(--text-primary)] opacity-65">
+                        <div className="flex min-w-0 items-center gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
                           <span className="shrink-0 font-mono tabular-nums">{nv.maNhanVien}</span>
                           <span
                             aria-hidden="true"
@@ -1720,7 +1714,7 @@ function TrangDichVuCnttNoiDung({
                           {nhanVienHienTai.trangThaiLamViec === 'DA_NGHI_VIEC' ? (
                             <span
                               className={cn(
-                                'nhan-trang-thai-in inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+                                'nhan-trang-thai-in inline-flex items-center rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium whitespace-nowrap',
                                 nhanVienHienTai.daHoanTatThuHoi
                                   ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)]'
                                   : 'bg-[var(--error-soft)] text-[var(--error)]',
@@ -1733,8 +1727,8 @@ function TrangDichVuCnttNoiDung({
                           ) : null}
                         </div>
 
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-[var(--text-primary)]">
-                          <span className="font-mono font-semibold tabular-nums">
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[length:var(--text-caption)] text-[var(--text-primary)]">
+                          <span className="font-mono font-medium tabular-nums">
                             {nhanVienHienTai.maNhanVien}
                           </span>
 
@@ -1744,7 +1738,7 @@ function TrangDichVuCnttNoiDung({
                               className="mr-1.5 h-3.5 w-px shrink-0 bg-[var(--border-strong)]"
                             />
                             <span className="opacity-65">CCCD:</span>
-                            <span className="font-mono font-semibold tabular-nums">
+                            <span className="font-mono font-medium tabular-nums">
                               {hienDayDuCccd
                                 ? nhanVienHienTai.soCccd
                                 : cheBotSoCccd(nhanVienHienTai.soCccd)}
@@ -1841,11 +1835,11 @@ function TrangDichVuCnttNoiDung({
                                       }}
                                       className="flex w-full cursor-pointer flex-col rounded-[10px] px-3 py-2 text-left transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
                                     >
-                                      <span className="truncate text-[13px] font-medium text-[var(--text-primary)]">
+                                      <span className="truncate text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
                                         {dm.tenDichVu}
                                       </span>
                                       {dm.moTaQuanLy ? (
-                                        <span className="truncate text-xs text-[var(--text-primary)] opacity-60">
+                                        <span className="truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-60">
                                           {dm.moTaQuanLy}
                                         </span>
                                       ) : null}
@@ -1883,7 +1877,7 @@ function TrangDichVuCnttNoiDung({
                               }}
                             >
                               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Đánh dấu nghỉ việc</span>
+                              <span>Báo nghỉ việc</span>
                             </Button>
                           ) : null}
                         </div>
@@ -1910,7 +1904,7 @@ function TrangDichVuCnttNoiDung({
                     ) : (
                       <>
                         {/* Bảng dịch vụ CNTT — Desktop */}
-                        <div className="mac-scroll-clean hidden min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--bg-table)] xl:block">
+                        <div className="mac-scroll-clean hidden min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--bg-canvas)] xl:block">
                           <DataTable className="table-fixed">
                             <DataTableHead>
                               <tr>
@@ -1995,7 +1989,7 @@ function TrangDichVuCnttNoiDung({
                                     key={dm.id}
                                     className={
                                       index % 2 === 0
-                                        ? 'bg-[var(--bg-row)]'
+                                        ? 'bg-[var(--bg-canvas)]'
                                         : 'bg-[var(--bg-row-alt)]'
                                     }
                                   >
@@ -2003,21 +1997,21 @@ function TrangDichVuCnttNoiDung({
                                       <span className="block truncate">{dm.tenDichVu}</span>
                                     </DataTableTd>
 
-                                    <DataTableTd className="px-3 py-3 text-xs text-[var(--text-primary)]">
+                                    <DataTableTd className="px-3 py-3 text-[length:var(--text-caption)] text-[var(--text-primary)]">
                                       {dv.daCap && (dv.thongTinQuanLy || tomTatTruong) ? (
                                         <div
                                           title={tieuDeTooltipThongTin || undefined}
                                           className="min-w-0"
                                         >
                                           {dv.thongTinQuanLy ? (
-                                            <span className="block truncate font-mono text-[12.5px]">
+                                            <span className="block truncate font-mono text-[length:var(--text-caption)]">
                                               {dv.thongTinQuanLy}
                                             </span>
                                           ) : null}
                                           {tomTatTruong ? (
                                             <span
                                               className={cn(
-                                                'block truncate text-xs text-[var(--text-primary)] opacity-60',
+                                                'block truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-60',
                                                 dv.thongTinQuanLy && 'mt-0.5',
                                               )}
                                             >
@@ -2030,7 +2024,7 @@ function TrangDichVuCnttNoiDung({
                                       )}
                                     </DataTableTd>
 
-                                    <DataTableTd className="whitespace-nowrap px-3 py-3 text-xs tabular-nums">
+                                    <DataTableTd className="whitespace-nowrap px-3 py-3 text-[length:var(--text-caption)] tabular-nums">
                                       {!dv.daCap ? (
                                         <span className="opacity-45">—</span>
                                       ) : daThuHoi ? (
@@ -2048,11 +2042,11 @@ function TrangDichVuCnttNoiDung({
                                             className={cn(
                                               'mt-0.5',
                                               conLai.mucDo === 'danger' &&
-                                                'font-semibold text-[var(--error)]',
+                                                'font-medium text-[var(--error)]',
                                               conLai.mucDo === 'warning' &&
-                                                'font-semibold text-[var(--warning)]',
+                                                'font-medium text-[var(--warning)]',
                                               conLai.mucDo === 'info' &&
-                                                'font-semibold text-[var(--svc-upcoming-text)]',
+                                                'font-medium text-[var(--info)]',
                                               conLai.mucDo === 'ok' &&
                                                 'text-[var(--text-primary)] opacity-55',
                                             )}
@@ -2092,7 +2086,7 @@ function TrangDichVuCnttNoiDung({
                                     {coQuyenQuanLy ? (
                                       <DataTableTd className="whitespace-nowrap py-3 pl-2 pr-6 text-right">
                                         {daKhoaSauThuHoi || (dangNghiViec && !dv.daCap) ? (
-                                          <span className="text-xs opacity-45">—</span>
+                                          <span className="text-[length:var(--text-caption)] opacity-45">—</span>
                                         ) : !dv.daCap ? (
                                           <div className="inline-flex items-center justify-end gap-1">
                                             <TableActionIconButton
@@ -2231,22 +2225,22 @@ function TrangDichVuCnttNoiDung({
                                 className={cn(
                                   'space-y-2 px-3.5 py-3.5 sm:px-4 lg:px-6',
                                   index % 2 === 0
-                                    ? 'bg-[var(--bg-row)]'
+                                    ? 'bg-[var(--bg-canvas)]'
                                     : 'bg-[var(--bg-row-alt)]',
                                 )}
                               >
                                 <div className="flex items-start justify-between gap-2">
                                   <div className="min-w-0">
-                                    <p className="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                                    <p className="text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
                                       {dm.tenDichVu}
                                     </p>
                                     {dv.daCap && dv.thongTinQuanLy ? (
-                                      <p className="mt-0.5 truncate font-mono text-xs text-[var(--text-primary)] opacity-75">
+                                      <p className="mt-0.5 truncate font-mono text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
                                         {dv.thongTinQuanLy}
                                       </p>
                                     ) : null}
                                     {dv.daCap && tomTatTruong ? (
-                                      <p className="mt-0.5 truncate text-xs text-[var(--text-primary)] opacity-60">
+                                      <p className="mt-0.5 truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-60">
                                         {tomTatTruong}
                                       </p>
                                     ) : null}
@@ -2268,7 +2262,7 @@ function TrangDichVuCnttNoiDung({
                                 </div>
 
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums text-[var(--text-primary)]">
+                                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)]">
                                     {dv.daCap ? (
                                       daThuHoi ? (
                                         <span className="opacity-70">
@@ -2284,11 +2278,11 @@ function TrangDichVuCnttNoiDung({
                                           <span
                                             className={cn(
                                               conLai.mucDo === 'danger' &&
-                                                'font-semibold text-[var(--error)]',
+                                                'font-medium text-[var(--error)]',
                                               conLai.mucDo === 'warning' &&
-                                                'font-semibold text-[var(--warning)]',
+                                                'font-medium text-[var(--warning)]',
                                               conLai.mucDo === 'info' &&
-                                                'font-semibold text-[var(--svc-upcoming-text)]',
+                                                'font-medium text-[var(--info)]',
                                               conLai.mucDo === 'ok' &&
                                                 'text-[var(--text-primary)] opacity-55',
                                             )}
@@ -2696,16 +2690,16 @@ function TrangDichVuCnttTaiDuLieu() {
         <div className="flex min-h-9 shrink-0 items-center justify-between gap-4">
           <h1
             title={TEN_TRANG.DICH_VU}
-            className="min-w-0 whitespace-nowrap text-2xl font-medium leading-snug tracking-tight text-[var(--text-primary)]"
+            className="min-w-0 whitespace-nowrap text-2xl font-semibold leading-snug tracking-tight text-[var(--text-primary)]"
           >
             {TEN_TRANG.DICH_VU}
           </h1>
         </div>
         <ErrorState
-          tieuDe="Không thể tải dữ liệu dịch vụ"
+          tieuDe="Chưa tải được dữ liệu dịch vụ"
           thongDiep={layThongDiepLoiApi(
             tongHopQuery.error,
-            'Đã xảy ra lỗi khi tải dữ liệu từ máy chủ. Vui lòng thử lại.',
+            'Hệ thống tạm thời chưa phản hồi.\nNhấn "Thử lại" để tải lại dữ liệu.',
           )}
           onThuLai={() => void tongHopQuery.refetch()}
         />

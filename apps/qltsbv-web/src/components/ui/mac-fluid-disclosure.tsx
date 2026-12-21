@@ -105,6 +105,13 @@ export interface UseFlipAccordionOptions {
   exitingOverlapTopPx?: number;
   /** Extra bottom padding (px) restored on the exiting overlay */
   exitingPaddingBottomPx?: number;
+  /**
+   * Synchronously fold auto-scrolling the newly opened row into the same GPU FLIP pass
+   * (eliminating scroll-clamp teleports and delayed secondary scrollTo jerks).
+   */
+  autoScrollOpened?: boolean;
+  /** Vertical padding (px) when keeping an opened row inside the scroll viewport */
+  autoScrollPadPx?: number;
 }
 
 /**
@@ -124,14 +131,19 @@ export function useFlipAccordion<K extends string | number>(
     exitingInsetX = 0,
     exitingOverlapTopPx = 4,
     exitingPaddingBottomPx = 4,
+    autoScrollOpened = false,
+    autoScrollPadPx = 6,
   } = options;
 
   const listElRef = useRef<HTMLDivElement | null>(null);
+  const prevAttachedElRef = useRef<HTMLDivElement | null>(null);
+  const listCleanupRef = useRef<(() => void) | null>(null);
   const rowElsRef = useRef<Map<K, HTMLElement>>(new Map());
   const bodyElsRef = useRef<Map<K, HTMLElement>>(new Map());
 
   const prevLayoutTopRef = useRef<Map<K, number>>(new Map());
   const prevBodyHeightRef = useRef<Map<K, number>>(new Map());
+  const lastScrollTopRef = useRef<number>(0);
   const prevOpenSetRef = useRef<Set<K>>(new Set(expandedKeys));
   const hasMeasuredRef = useRef(false);
   const wasDisabledRef = useRef(disabled);
@@ -158,6 +170,9 @@ export function useFlipAccordion<K extends string | number>(
 
   const snapshotGeometry = useCallback((openSet: Set<K>) => {
     prevLayoutTopRef.current.clear();
+    if (listElRef.current) {
+      lastScrollTopRef.current = listElRef.current.scrollTop;
+    }
     for (const [key, rowEl] of rowElsRef.current.entries()) {
       prevLayoutTopRef.current.set(key, rowEl.offsetTop);
       if (openSet.has(key)) {
@@ -169,9 +184,43 @@ export function useFlipAccordion<K extends string | number>(
     }
   }, []);
 
-  const setListRef = useCallback((el: HTMLDivElement | null) => {
-    listElRef.current = el;
-  }, []);
+  const setListRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (listElRef.current === el) return;
+      if (listCleanupRef.current) {
+        listCleanupRef.current();
+        listCleanupRef.current = null;
+      }
+      listElRef.current = el;
+      if (!el) return;
+
+      // Chỉ đồng bộ scrollTop ban đầu khi gắn sang phần tử DOM mới;
+      // tránh ghi đè scrollTop cũ bằng giá trị đã bị trình duyệt clamp nếu caller tái gắn cùng DOM node.
+      if (prevAttachedElRef.current !== el) {
+        prevAttachedElRef.current = el;
+        lastScrollTopRef.current = el.scrollTop;
+      }
+      const onScroll = () => {
+        lastScrollTopRef.current = el.scrollTop;
+      };
+      el.addEventListener('scroll', onScroll, { passive: true });
+
+      let ro: ResizeObserver | null = null;
+      if (typeof ResizeObserver !== 'undefined') {
+        ro = new ResizeObserver(() => {
+          if (runningAnimsRef.current.length > 0) return;
+          snapshotGeometry(prevOpenSetRef.current);
+        });
+        ro.observe(el);
+      }
+
+      listCleanupRef.current = () => {
+        el.removeEventListener('scroll', onScroll);
+        ro?.disconnect();
+      };
+    },
+    [snapshotGeometry],
+  );
 
   const registerRow = useCallback((key: K, el: HTMLElement | null) => {
     if (el) rowElsRef.current.set(key, el);
@@ -183,21 +232,13 @@ export function useFlipAccordion<K extends string | number>(
     else bodyElsRef.current.delete(key);
   }, []);
 
-  // Keep layout snapshots accurate when the list container resizes while idle
-  useEffect(() => {
-    const listEl = listElRef.current;
-    if (!listEl || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => {
-      if (runningAnimsRef.current.length > 0) return;
-      snapshotGeometry(prevOpenSetRef.current);
-    });
-    ro.observe(listEl);
-    return () => ro.disconnect();
-  }, [snapshotGeometry]);
-
   useEffect(() => {
     return () => {
       cancelInFlight();
+      if (listCleanupRef.current) {
+        listCleanupRef.current();
+        listCleanupRef.current = null;
+      }
     };
   }, [cancelInFlight]);
 
@@ -206,9 +247,42 @@ export function useFlipAccordion<K extends string | number>(
     const prevOpenSet = prevOpenSetRef.current;
     const wasDisabled = wasDisabledRef.current;
     wasDisabledRef.current = disabled;
+    const listEl = listElRef.current;
+
+    const computeIdealScrollTop = (focusKey: K | undefined): number => {
+      if (!listEl || focusKey === undefined) return listEl?.scrollTop ?? 0;
+      const focusRow = rowElsRef.current.get(focusKey);
+      if (!focusRow) return listEl.scrollTop;
+      const viewH = listEl.clientHeight;
+      const maxScroll = Math.max(0, listEl.scrollHeight - viewH);
+      if (maxScroll <= 0) return 0;
+      const pad = autoScrollPadPx;
+      const curScroll = listEl.scrollTop;
+      const itemTop = focusRow.offsetTop;
+      const itemBottom = itemTop + focusRow.offsetHeight;
+      const viewTop = curScroll;
+      const viewBottom = curScroll + viewH;
+
+      if (itemTop < viewTop + pad) {
+        return Math.max(0, Math.min(maxScroll, itemTop - pad));
+      }
+      if (itemBottom > viewBottom - pad) {
+        const targetBottomTop = itemBottom - viewH + pad;
+        const maxTopKeepHeader = Math.max(0, itemTop - pad);
+        return Math.max(0, Math.min(maxScroll, Math.min(targetBottomTop, maxTopKeepHeader)));
+      }
+      return curScroll;
+    };
 
     if (!hasMeasuredRef.current || disabled || wasDisabled) {
       cancelInFlight();
+      if (!disabled && autoScrollOpened && listEl && expandedKeys.length > 0) {
+        const focusKey = expandedKeys[expandedKeys.length - 1];
+        const targetScroll = computeIdealScrollTop(focusKey);
+        if (Math.abs(listEl.scrollTop - targetScroll) >= 1) {
+          listEl.scrollTop = targetScroll;
+        }
+      }
       snapshotGeometry(nextOpenSet);
       prevOpenSetRef.current = nextOpenSet;
       hasMeasuredRef.current = true;
@@ -231,7 +305,8 @@ export function useFlipAccordion<K extends string | number>(
       return;
     }
 
-    // 1. Capture live presentation values BEFORE cancelling in-flight animations
+    // 1. Capture live presentation values (including pre-commit scrollTop before browser clamping)
+    const prevScrollTop = lastScrollTopRef.current;
     const liveTopMap = new Map<K, number>();
     for (const [key, rowEl] of rowElsRef.current.entries()) {
       const prevTop = prevLayoutTopRef.current.get(key);
@@ -269,7 +344,7 @@ export function useFlipAccordion<K extends string | number>(
     // 2. Cancel running animations cleanly and clear any temporary exiting overlays
     cancelInFlight();
 
-    // 3. Measure settled new layout geometry
+    // 3. Measure settled new layout geometry & fold any required scroll change into the same FLIP glide
     const newTopMap = new Map<K, number>();
     const openBodyHMap = new Map<K, number>();
     for (const [key, rowEl] of rowElsRef.current.entries()) {
@@ -283,6 +358,16 @@ export function useFlipAccordion<K extends string | number>(
       openBodyHMap.set(key, h);
       prevBodyHeightRef.current.set(key, h);
     }
+
+    if (autoScrollOpened && listEl && newlyOpened.length > 0) {
+      const targetScroll = computeIdealScrollTop(newlyOpened[newlyOpened.length - 1]);
+      if (Math.abs(listEl.scrollTop - targetScroll) >= 1) {
+        listEl.scrollTop = targetScroll;
+      }
+    }
+    const newScrollTop = listEl ? listEl.scrollTop : 0;
+    const scrollDelta = newScrollTop - prevScrollTop;
+    lastScrollTopRef.current = newScrollTop;
 
     prevOpenSetRef.current = nextOpenSet;
 
@@ -311,19 +396,20 @@ export function useFlipAccordion<K extends string | number>(
     const springEase = docTokenCss('--ease-panel', FALLBACK_SPRING_EASE);
     const outEase = docTokenCss('--ease-panel-out', FALLBACK_FADE_EASE);
     const baseAccordionDuration = docTokenMs('--duration-accordion', 260);
-    const minDuration = Math.max(220, baseAccordionDuration - 25);
-    const maxDuration = docTokenMs('--duration-accordion-max', 285);
+    const minDuration = Math.max(240, baseAccordionDuration - 15);
+    const maxDuration = Math.max(320, docTokenMs('--duration-accordion-max', 285));
+    const isTransparentExit = exitingBg === 'transparent';
 
-    // 5. Đồng nhịp chung với CSS --duration-accordion (260ms) để chevron, pill, nút » và FLIP trượt khớp 100%
+    // 5. Tỉ lệ thời lượng theo quãng dữ liệu thực tế (tầng ít mục nhanh gọn ~250ms, tầng nhiều khoa ~320ms êm mắt)
     let maxTravel = 0;
     for (const h of openBodyHMap.values()) maxTravel = Math.max(maxTravel, h);
     for (const info of closedLiveInfo.values()) maxTravel = Math.max(maxTravel, info.visibleH);
     for (const [key, newTop] of newTopMap.entries()) {
       const liveTop = liveTopMap.get(key) ?? newTop;
-      maxTravel = Math.max(maxTravel, Math.abs(liveTop - newTop));
+      maxTravel = Math.max(maxTravel, Math.abs(liveTop - newTop + scrollDelta));
     }
     const duration = Math.round(
-      Math.min(maxDuration, Math.max(minDuration, baseAccordionDuration - 20 + maxTravel * 0.14)),
+      Math.min(maxDuration, Math.max(minDuration, baseAccordionDuration - 20 + maxTravel * 0.16)),
     );
 
     const openedSet = new Set<K>(newlyOpened);
@@ -348,11 +434,11 @@ export function useFlipAccordion<K extends string | number>(
       });
     }
 
-    // 7. Sibling FLIP glides (`transform: translate3d` only)
+    // 7. Scroll-compensated sibling FLIP glides (`transform: translate3d` only — 0.0px frame-0 jump)
     for (const [key, rowEl] of rowElsRef.current.entries()) {
       const newTop = newTopMap.get(key) ?? rowEl.offsetTop;
       const liveTop = liveTopMap.get(key) ?? newTop;
-      const dy = liveTop - newTop;
+      const dy = liveTop - newTop + scrollDelta;
       if (Math.abs(dy) >= 0.5 && typeof rowEl.animate === 'function') {
         const anim = rowEl.animate(
           [
@@ -365,7 +451,7 @@ export function useFlipAccordion<K extends string | number>(
       }
     }
 
-    // 8. Opening card clip-reveal + single unified body settle (no per-child stagger)
+    // 8. Opening card clip-reveal + single unified body settle
     for (const key of newlyOpened) {
       const rowEl = rowElsRef.current.get(key);
       const bodyEl = bodyElsRef.current.get(key);
@@ -373,11 +459,14 @@ export function useFlipAccordion<K extends string | number>(
 
       if (rowEl && bodyH > 0 && typeof rowEl.animate === 'function') {
         const startClip = Math.min(bodyH, openedStartClipMap.get(key) ?? bodyH);
+        const clipStart = isTransparentExit
+          ? `inset(0px 0px ${startClip.toFixed(2)}px 0px)`
+          : `inset(0px 0px ${startClip.toFixed(2)}px 0px round ${cardRadiusPx}px)`;
+        const clipEnd = isTransparentExit
+          ? 'inset(0px 0px 0px 0px)'
+          : `inset(0px 0px 0px 0px round ${cardRadiusPx}px)`;
         const cardAnim = rowEl.animate(
-          [
-            { clipPath: `inset(0px 0px ${startClip.toFixed(2)}px 0px round ${cardRadiusPx}px)` },
-            { clipPath: `inset(0px 0px 0px 0px round ${cardRadiusPx}px)` },
-          ],
+          [{ clipPath: clipStart }, { clipPath: clipEnd }],
           { duration, easing: springEase },
         );
         createdAnims.push(cardAnim);
@@ -385,14 +474,14 @@ export function useFlipAccordion<K extends string | number>(
 
       if (bodyEl && typeof bodyEl.animate === 'function') {
         const startOpacity = openedStartOpacityMap.get(key) ?? 0;
-        const startY = startOpacity > 0.1 ? -3 : -8;
+        const startY = startOpacity > 0.1 ? -2 : -6;
         const bodyAnim = bodyEl.animate(
           [
             { opacity: startOpacity, transform: `translate3d(0, ${startY}px, 0)` },
             { opacity: 1, transform: 'translate3d(0, 0, 0)' },
           ],
           {
-            duration: Math.round(duration * 0.92),
+            duration: Math.round(duration * 0.86),
             easing: springEase,
           },
         );
@@ -400,7 +489,7 @@ export function useFlipAccordion<K extends string | number>(
       }
     }
 
-    // 9. Closing card out-of-flow (`popLayout`) clip-out + fade-out đồng bộ liền mạch với nền thẻ cha
+    // 9. Closing card out-of-flow (`popLayout`) clip-out + fast clean fade-out (zero text overlap)
     for (const key of newlyClosed) {
       const bodyEl = bodyElsRef.current.get(key);
       const info = closedLiveInfo.get(key);
@@ -418,32 +507,38 @@ export function useFlipAccordion<K extends string | number>(
       bodyEl.style.paddingRight = `${exitingPaddingBottomPx}px`;
       bodyEl.style.paddingBottom = `${exitingPaddingBottomPx}px`;
       bodyEl.style.backgroundColor = exitingBg;
-      bodyEl.style.borderBottomLeftRadius = `${cardRadiusPx}px`;
-      bodyEl.style.borderBottomRightRadius = `${cardRadiusPx}px`;
+      if (!isTransparentExit) {
+        bodyEl.style.borderBottomLeftRadius = `${cardRadiusPx}px`;
+        bodyEl.style.borderBottomRightRadius = `${cardRadiusPx}px`;
+      }
       bodyEl.style.pointerEvents = 'none';
       bodyEl.style.zIndex = '1';
 
       const fullH = Math.max(info.fullH, bodyEl.offsetHeight);
       const startBottomClip = Math.max(0, fullH - (info.visibleH + exitingPaddingBottomPx));
-      const exitFadeDuration = Math.round(duration * 0.8);
+      const exitFadeDuration = Math.round(duration * (isTransparentExit ? 0.56 : 0.78));
+      const exitClipStart = isTransparentExit
+        ? `inset(0px 0px ${startBottomClip.toFixed(2)}px 0px)`
+        : `inset(0px 0px ${startBottomClip.toFixed(2)}px 0px round 0px 0px ${cardRadiusPx}px ${cardRadiusPx}px)`;
+      const exitClipEnd = isTransparentExit
+        ? `inset(0px 0px ${fullH.toFixed(2)}px 0px)`
+        : `inset(0px 0px ${fullH.toFixed(2)}px 0px round 0px 0px ${cardRadiusPx}px ${cardRadiusPx}px)`;
 
       const exitClipAnim = bodyEl.animate(
-        [
-          {
-            clipPath: `inset(0px 0px ${startBottomClip.toFixed(2)}px 0px round 0px 0px ${cardRadiusPx}px ${cardRadiusPx}px)`,
-          },
-          {
-            clipPath: `inset(0px 0px ${fullH.toFixed(2)}px 0px round 0px 0px ${cardRadiusPx}px ${cardRadiusPx}px)`,
-          },
-        ],
+        [{ clipPath: exitClipStart }, { clipPath: exitClipEnd }],
         { duration, easing: springEase, fill: 'forwards' },
       );
-
-      const exitFadeAnim = bodyEl.animate([{ opacity: info.opacity }, { opacity: 0 }], {
-        duration: exitFadeDuration,
-        easing: outEase,
-        fill: 'forwards',
-      });
+      const exitFadeAnim = bodyEl.animate(
+        [
+          { opacity: info.opacity, transform: 'translate3d(0, 0, 0)' },
+          { opacity: 0, transform: 'translate3d(0, -6px, 0)' },
+        ],
+        {
+          duration: exitFadeDuration,
+          easing: outEase,
+          fill: 'forwards',
+        },
+      );
 
       createdAnims.push(exitClipAnim, exitFadeAnim);
 

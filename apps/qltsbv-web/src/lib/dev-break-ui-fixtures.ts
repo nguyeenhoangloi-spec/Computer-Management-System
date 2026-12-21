@@ -280,7 +280,7 @@ function makeCurrentUser(mode: Exclude<BreakUiDatasetMode, 'real'>): NguoiDungHi
         {
           quyenId: 'q-1',
           maQuyen: MA_QUYEN.CAU_HINH_QUAN_LY,
-          tenQuyen: 'Cấu hình tham số hệ thống',
+          tenQuyen: 'Quản lý cấu hình hệ thống',
           nhomQuyen: 'quan_tri',
           cheDo: CHE_DO_QUYEN_RIENG.CAP_THEM,
           lyDo: 'Ủy quyền xử lý sự cố khẩn cấp cho <script>alert(1)</script> &amp; kiểm thử chuỗi siêu dài không có khoảng trắng bartholomew.fitzgerald@northwind-industries-holdings.example.com',

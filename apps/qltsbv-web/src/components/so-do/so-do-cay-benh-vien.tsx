@@ -48,6 +48,7 @@ import {
   layThuTuTangChuan,
 } from '@/components/so-do/bo-cuc-khong-gian-3d';
 import { ICON_MAY_TINH_SO_DO, layIconKhoaPhong } from '@/components/so-do/icon-khoa-phong';
+import { TrangThaiChuaCoMayTinh } from '@/components/so-do/trang-thai-chua-co-may-tinh';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
@@ -467,7 +468,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
   }, [onDangKyMoThemKhoa, moDialogThemKhoa]);
 
   const tuyChonKhoa = useMemo(
-    () => taoTuyChonLocKhoa(khoaPhongQuery.data ?? [], 'Tất cả khoa phòng'),
+    () => taoTuyChonLocKhoa(khoaPhongQuery.data ?? []),
     [khoaPhongQuery.data],
   );
 
@@ -675,14 +676,14 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     }
 
     if (drillAnim === 'none') {
+      // Sau khi React đã tháo s2El (lùi xong) hoặc gắn hidden cho s1El (tiến xong), mới hủy sạch WAAPI đang giữ trạng thái cuối
+      huyDrillPushAnims(s1El, s2El);
       if (layCheDoChuyenDongTab() === 'none') {
-        huyDrillPushAnims(s1El, s2El);
         huyHieuUngTab(s1El);
         huyHieuUngTab(s2El);
         return;
       }
       if (khoaHienTai && s1El) {
-        huyDrillPushAnims(s1El, null);
         huyHieuUngTab(s1El);
       }
       return;
@@ -693,28 +694,39 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     const activeSeq = drillSeq;
     const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
 
-    const ketThucThoat = () => {
+    // Không hủy animation `fill: 'forwards'` của lớp đang thoát trước khi React commit tháo/ẩn DOM
+    // (nếu hủy sớm trước commit, lớp cũ `z-20` sẽ giật ngược về `translate3d(0,0,0)` gây chớp 1–3 frame)
+    const ketThucThoat = (dangXemSauKhiXong: boolean) => {
       if (lastDrillSeqAnimatedRef.current !== activeSeq) return;
-      huyDrillPushAnims(s1El, s2El);
+      onTrangThaiChuyenKhoaChange?.({
+        dangXemKhoa: dangXemSauKhiXong,
+        cheDoChuyen: 'none',
+        scrollOffset: scrollOffsetChuyen,
+      });
       setDrillAnim('none');
       setExitingKhoaNode(null);
     };
 
     if (drillAnim === 'switching-khoa') {
       huyDrillPushAnims(s1El, s2El);
-      chayHieuUngVaoTab(s2El, huongChuyen === 'back' ? 'back' : 'forward', ketThucThoat, {
-        offsetPx: 28,
-        durationMs: 245,
-        opacityDurationMs: 205,
-        opacityDelayMs: 24,
-      });
+      chayHieuUngVaoTab(
+        s2El,
+        huongChuyen === 'back' ? 'back' : 'forward',
+        () => ketThucThoat(true),
+        {
+          offsetPx: 28,
+          durationMs: 245,
+          opacityDurationMs: 205,
+          opacityDelayMs: 24,
+        },
+      );
       return;
     }
 
     const cheDo = layCheDoChuyenDongTab();
     if (cheDo === 'none' || typeof Element === 'undefined') {
       huyDrillPushAnims(s1El, s2El);
-      ketThucThoat();
+      ketThucThoat(drillAnim === 'entering-khoa');
       return;
     }
 
@@ -731,7 +743,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
       return Number.isFinite(v) ? v : fallback;
     };
 
-    const easeTab = csRoot.getPropertyValue('--ease-tab').trim() || 'cubic-bezier(0.22, 1, 0.36, 1)';
+    const easeTab = csRoot.getPropertyValue('--ease-panel').trim() || 'cubic-bezier(0.22, 1, 0.36, 1)';
     const easeOut = csRoot.getPropertyValue('--ease-panel-out').trim() || 'cubic-bezier(0.32, 0, 0.24, 1)';
     const pushMs = readMs('--duration-tab', 260);
     const parallaxPct = readNum('--motion-page-parallax', -14);
@@ -769,7 +781,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
             fill: 'forwards',
           });
           drillPushAnimsRef.current.s1 = a1;
-          void a1.finished.then(ketThucThoat).catch(() => undefined);
+          void a1.finished.then(() => ketThucThoat(true)).catch(() => undefined);
         }
         if (s2El && typeof s2El.animate === 'function') {
           s2El.style.willChange = 'opacity';
@@ -802,7 +814,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
             fill: 'forwards',
           });
           drillPushAnimsRef.current.s2 = a2;
-          void a2.finished.then(ketThucThoat).catch(() => undefined);
+          void a2.finished.then(() => ketThucThoat(false)).catch(() => undefined);
         }
         if (s1El && typeof s1El.animate === 'function') {
           s1El.style.willChange = 'opacity';
@@ -911,9 +923,11 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     }
 
     if (anims.length > 0) {
-      void Promise.all(anims.map((a) => a.finished.catch(() => undefined))).then(ketThucThoat);
+      void Promise.all(anims.map((a) => a.finished.catch(() => undefined))).then(() =>
+        ketThucThoat(isForward),
+      );
     } else {
-      ketThucThoat();
+      ketThucThoat(isForward);
     }
   }, [
     dangHienThi,
@@ -923,6 +937,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     huyDrillPushAnims,
     khoaHienTai,
     khoaStage2,
+    onTrangThaiChuyenKhoaChange,
     scrollOffsetChuyen,
     stage1El,
     stage2ScrollOffsetChuyen,
@@ -943,13 +958,19 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
 
   useEffect(() => {
     if (drillAnim === 'none') return;
+    const dangXemSau = drillAnim !== 'returning-tang';
     const timer = window.setTimeout(() => {
-      huyDrillPushAnims(stage1El ?? stage1InternalRef.current, stage2SectionRef.current);
+      // Để `useLayoutEffect(drillAnim === 'none')` hủy WAAPI sau khi React tháo/ẩn lớp cũ, tránh chớp 1 frame
+      onTrangThaiChuyenKhoaChange?.({
+        dangXemKhoa: dangXemSau,
+        cheDoChuyen: 'none',
+        scrollOffset: scrollOffsetChuyen,
+      });
       setDrillAnim('none');
       setExitingKhoaNode(null);
-    }, 360);
+    }, 460);
     return () => window.clearTimeout(timer);
-  }, [drillAnim, drillSeq, huyDrillPushAnims, stage1El]);
+  }, [drillAnim, drillSeq, onTrangThaiChuyenKhoaChange, scrollOffsetChuyen]);
 
   const prefetchKhoaPhong = useCallback(
     (kpId: string) => {
@@ -1144,7 +1165,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     },
     onError: (err) =>
       toast.error(
-        err instanceof Error ? err.message : 'Không thể tạo khoa phòng mới. Vui lòng thử lại.',
+        err instanceof Error ? err.message : 'Chưa thể tạo khoa phòng. Vui lòng thử lại.',
       ),
   });
 
@@ -1164,7 +1185,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
       lamMoiDuLieuSauThaoTac();
     },
     onError: (err) =>
-      toast.error(err instanceof Error ? err.message : 'Không thể tạo phòng mới. Vui lòng thử lại.'),
+      toast.error(err instanceof Error ? err.message : 'Chưa thể tạo phòng. Vui lòng thử lại.'),
   });
 
   const xoaMutation = useMutation({
@@ -1386,7 +1407,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
         <EmptyState
           bieuTuong={Hospital}
           tieuDe="Không tìm thấy khoa phòng phù hợp"
-          moTa="Thử đổi từ khóa hoặc xóa bộ lọc khoa phòng và tầng đang chọn."
+          moTa='Thử đổi từ khóa hoặc nhấn "Đặt lại" để xem toàn bộ khoa phòng.'
           hanhDong={
             <Button
               type="button"
@@ -1406,7 +1427,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                 );
               }}
             >
-              Xóa bộ lọc
+              Đặt lại
             </Button>
           }
         />
@@ -1423,7 +1444,6 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
           const tangListPanel = locNhomTangTheoKhoa(panelTangKey);
           return tangListPanel.map((tang, idx) => {
             const delayMs = [0, 40, 72, 96][Math.min(idx, 3)];
-            const khongGianThem = MO_TA_TANG_3D[tang.thuTu]?.khongGianThem ?? [];
             return (
               <section
                 key={tang.id}
@@ -1438,16 +1458,12 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                 )}
                 style={{ '--tier-delay': `${delayMs}ms` } as CSSProperties}
               >
-                <h2 className="text-[18px] font-semibold tracking-[-0.022em] text-[var(--text-primary)]">
+                <h2 className="text-[length:var(--text-section-title)] font-semibold tracking-[-0.022em] text-[var(--text-primary)]">
                   {tang.tenTang}
                 </h2>
 
                 {tang.khoaList.length === 0 ? (
-                  <div className="rounded-[var(--radius-window)] bg-[var(--bg-surface)]/70 px-5 py-6 text-xs text-[var(--text-primary)]">
-                    {khongGianThem.length > 0
-                      ? khongGianThem.map((k) => k.ten).join(', ')
-                      : 'Chưa có khoa phòng'}
-                  </div>
+                  <TrangThaiChuaCoMayTinh />
                 ) : (
                   <div className="grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-3 sm:gap-x-3 sm:gap-y-5 lg:grid-cols-4 xl:grid-cols-5">
                     {tang.khoaList.map((kp) => {
@@ -1474,10 +1490,10 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                               className="h-full w-full object-contain"
                             />
                           </span>
-                          <p className="mt-2 line-clamp-2 w-full text-[13px] font-medium leading-[1.35] tracking-[-0.01em] text-[var(--text-primary)]">
+                          <p className="mt-2 line-clamp-2 w-full text-[length:var(--text-control)] font-medium leading-[1.35] tracking-[-0.01em] text-[var(--text-primary)]">
                             {tenKhoaHienThi}
                           </p>
-                          <p className="mt-0.5 text-[12px] font-normal text-[var(--text-primary)] opacity-60 tabular-nums">
+                          <p className="mt-0.5 text-[length:var(--text-caption)] font-normal text-[var(--text-primary)] opacity-60 tabular-nums">
                             {dinhDangSo(kp.tongMayTinh)} máy
                           </p>
                         </button>
@@ -1518,7 +1534,12 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
   if (cayQuery.isError) {
     return (
       <ErrorState
-        thongDiep="Không thể tải sơ đồ tầng khoa phòng."
+        tieuDe="Chưa tải được sơ đồ tầng"
+        thongDiep={
+          cayQuery.error instanceof Error
+            ? cayQuery.error.message
+            : 'Hệ thống tạm thời chưa phản hồi.\nNhấn "Thử lại" để tải lại dữ liệu.'
+        }
         onThuLai={() => void cayQuery.refetch()}
       />
     );
@@ -1579,7 +1600,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
             />
             <h2
               title={boGhiChuNgoac(khoaStage2.tenKhoaPhong)}
-              className="min-w-0 flex-1 truncate text-xl font-semibold leading-[1.2] tracking-[-0.025em] text-[var(--text-primary)] sm:text-2xl"
+              className="min-w-0 flex-1 truncate text-[length:var(--text-alert-title)] font-semibold leading-[1.2] tracking-[-0.025em] text-[var(--text-primary)] sm:text-[length:var(--text-page-title)]"
             >
               {boGhiChuNgoac(khoaStage2.tenKhoaPhong)}
             </h2>
@@ -1679,7 +1700,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                 searchPlaceholder="Tìm phòng..."
                 className="w-full sm:w-auto sm:max-w-[210px]"
                 options={[
-                  { value: 'tat-ca', label: 'Tất cả phòng' },
+                  { value: 'tat-ca', label: 'Tất cả', triggerLabel: 'Phòng' },
                   ...khoaStage2.phongLamViec.map((p) => {
                     const tenNgan = boGhiChuNgoac(p.tenPhong.split('—')[0] ?? p.tenPhong);
                     return {
@@ -1694,12 +1715,12 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
             <div
               role="tablist"
               aria-label="Kiểu hiển thị máy tính"
-              className="relative hidden h-[var(--control-h-toolbar)] shrink-0 items-center gap-0.5 rounded-full bg-[var(--bg-search)] p-1 shadow-[var(--shadow-search-rest)] select-none sm:inline-flex"
+              className="relative hidden h-[var(--control-h-toolbar)] shrink-0 items-center gap-0.5 rounded-full bg-[var(--bg-track)] p-1 select-none sm:inline-flex"
             >
               <span
                 aria-hidden="true"
                 className={cn(
-                  'mac-sliding-thumb pointer-events-none absolute left-1 top-1 h-8 w-9 rounded-full bg-[var(--bg-track)] will-change-transform transition-transform duration-[var(--duration-tab)] ease-[var(--ease-tab)] motion-reduce:transition-none',
+                  'mac-sliding-thumb pointer-events-none absolute left-1 top-1 h-8 w-9 rounded-full bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] will-change-transform transition-transform duration-[var(--duration-tab)] ease-[var(--ease-panel)] motion-reduce:transition-none',
                   boCucPhong === 'doc'
                     ? '[transform:translate3d(38px,0,0)]'
                     : '[transform:translate3d(0,0,0)]',
@@ -1752,10 +1773,10 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                       if (sibling instanceof HTMLElement) sibling.focus();
                     }}
                     className={cn(
-                      'mac-btn-glass-press relative z-10 inline-flex h-8 w-9 items-center justify-center rounded-full transition-[color,opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:!outline-none focus-visible:!shadow-[var(--shadow-focus-inset)]',
+                      'mac-btn-glass-press relative z-10 inline-flex h-8 w-9 items-center justify-center rounded-full transition-[color,background-color,opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:!outline-none focus-visible:!shadow-[var(--shadow-focus-inset)]',
                       dangChon
-                        ? 'text-[var(--text-primary)] opacity-100'
-                        : 'text-[var(--text-primary)] opacity-45 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-80',
+                        ? 'text-[var(--bg-track-thumb-text)] opacity-100'
+                        : 'text-[var(--text-primary)] opacity-60 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-track-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100',
                     )}
                   >
                     <Icon className="h-[16px] w-[16px]" aria-hidden="true" />
@@ -1774,7 +1795,12 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
         </div>
       ) : mayTinhKhoaQuery.isError ? (
         <ErrorState
-          thongDiep="Không thể tải danh sách máy tính."
+          tieuDe="Chưa tải được danh sách máy tính"
+          thongDiep={
+            mayTinhKhoaQuery.error instanceof Error
+              ? mayTinhKhoaQuery.error.message
+              : 'Hệ thống tạm thời chưa phản hồi.\nNhấn "Thử lại" để tải lại dữ liệu.'
+          }
           onThuLai={() => void mayTinhKhoaQuery.refetch()}
         />
       ) : nhomTheoPhong.length === 0 ? (
@@ -1833,7 +1859,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                         : 'justify-between',
                     )}
                   >
-                    <h3 className="min-w-0 truncate text-[15px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
+                    <h3 className="min-w-0 truncate text-[length:var(--text-subheading)] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
                       {tenPhongNgan}
                     </h3>
 
@@ -1856,7 +1882,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                                 href={`${pathname}?cheDo=mo-hinh-3d&cap=goc-phong${khoaStage2.thuTuTang >= 0 ? `&tang=${khoaStage2.thuTuTang}` : ''}&khoa=${khoaStage2.id}&phong=${phong.id}`}
                               >
                                 <Cube3D className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                                Xem vị trí 3D
+                                Xem trên 3D
                               </Link>
                             </DropdownMenuItem>
                           ) : null}
@@ -1892,11 +1918,13 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                   </div>
 
                   {phong.mayTinh.length === 0 ? (
-                    <div className="rounded-[var(--radius-12)] bg-[var(--bg-surface)] px-4 py-6 text-center text-xs text-[var(--text-primary)] opacity-70">
-                      {tuKhoaMay.trim()
-                        ? 'Không có máy phù hợp.'
-                        : 'Chưa có máy tính.'}
-                    </div>
+                    tuKhoaMay.trim() ? (
+                      <div className="rounded-[var(--radius-12)] bg-[var(--bg-surface)] px-4 py-6 text-center text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-70">
+                        Không có máy phù hợp.
+                      </div>
+                    ) : (
+                      <TrangThaiChuaCoMayTinh coNho />
+                    )
                   ) : (
                     <div
                       className={cn(
@@ -1936,6 +1964,13 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                           }}
                           onFocus={(e) => !isLayoutExiting && moPopoverChoThe(mt, e.currentTarget, true)}
                           onBlur={() => !isLayoutExiting && datHenAnPopover()}
+                          data-hover-active={
+                            panelBoCuc === 'ngang' &&
+                            hoveredMay?.dangMo &&
+                            hoveredMay.item.id === mt.id
+                              ? 'true'
+                              : undefined
+                          }
                           className={cn(
                             'apple-store-card group relative [&:has(:focus-visible)]:outline-2 [&:has(:focus-visible)]:outline-offset-[-2px] [&:has(:focus-visible)]:outline-[var(--primary)]',
                             panelBoCuc === 'ngang'
@@ -1975,11 +2010,11 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                               />
                             </span>
                             <div className={cn('min-w-0', panelBoCuc === 'ngang' ? 'w-full' : 'flex-1')}>
-                              <p className="truncate text-[13px] font-medium tracking-[-0.01em] text-[var(--text-primary)]">
+                              <p className="truncate text-[length:var(--text-control)] font-medium tracking-[-0.01em] text-[var(--text-primary)]">
                                 {boGhiChuNgoac(mt.tenMay)}
                               </p>
                               {panelBoCuc === 'doc' ? (
-                                <p className="truncate text-xs text-[var(--text-primary)] opacity-65">
+                                <p className="truncate text-[length:var(--text-caption)] font-normal text-[var(--text-primary)] opacity-65">
                                   {mt.ipChinh ? (
                                     <span className="font-mono">{mt.ipChinh}</span>
                                   ) : (
@@ -2010,7 +2045,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                                   moXacNhanXoaMay(mt);
                                 }}
                                 className={cn(
-                                  'mac-btn-glass-press inline-flex h-9 w-9 md:h-7 md:w-7 items-center justify-center rounded-full text-[var(--error)] opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 transition-[opacity,background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-apple)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] cursor-pointer',
+                                  'mac-btn-glass-press inline-flex h-9 w-9 md:h-7 md:w-7 items-center justify-center rounded-full text-[var(--error)] opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 transition-[opacity,background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] cursor-pointer',
                                   panelBoCuc === 'ngang' && 'absolute right-2.5 top-2.5',
                                 )}
                               >
@@ -2265,14 +2300,14 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                   variant="outline"
                   disabled={taoKhoaMutation.isPending}
                   onClick={() => setMoThemKhoa(false)}
-                  className="min-w-[80px] font-semibold"
+                  className="min-w-[80px]"
                 >
                   Hủy
                 </Button>
                 <Button
                   type="submit"
                   dangTai={taoKhoaMutation.isPending}
-                  className="min-w-[112px] font-semibold"
+                  className="min-w-[112px]"
                 >
                   Thêm khoa phòng
                 </Button>
@@ -2341,14 +2376,14 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                   variant="outline"
                   disabled={taoPhongMutation.isPending}
                   onClick={() => setMoThemPhong(false)}
-                  className="min-w-[80px] font-semibold"
+                  className="min-w-[80px]"
                 >
                   Hủy
                 </Button>
                 <Button
                   type="submit"
                   dangTai={taoPhongMutation.isPending}
-                  className="min-w-[112px] font-semibold"
+                  className="min-w-[112px]"
                 >
                   Thêm phòng
                 </Button>
@@ -2366,14 +2401,14 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
           mucTieuXoa?.loai === 'may'
             ? `Xóa máy "${boGhiChuNgoac(mucTieuXoa.mayTinh.tenMay)}"?`
             : mucTieuXoa?.loai === 'phong'
-              ? `Xóa toàn bộ ${dinhDangSo(mucTieuXoa.soLuong)} máy trong "${boGhiChuNgoac(mucTieuXoa.tenPhong)}"?`
+              ? `Xóa ${dinhDangSo(mucTieuXoa.soLuong)} máy trong "${boGhiChuNgoac(mucTieuXoa.tenPhong)}"?`
               : mucTieuXoa?.loai === 'khoa'
-                ? `Xóa toàn bộ ${dinhDangSo(mucTieuXoa.soLuong)} máy trong "${boGhiChuNgoac(mucTieuXoa.tenKhoa)}"?`
+                ? `Xóa ${dinhDangSo(mucTieuXoa.soLuong)} máy trong "${boGhiChuNgoac(mucTieuXoa.tenKhoa)}"?`
                 : 'Xác nhận xóa?'
         }
-        moTa="Máy sẽ được chuyển vào mục lưu trữ và có thể khôi phục khi cần."
+        moTa="Máy sẽ chuyển vào mục lưu trữ và có thể khôi phục."
         nhanXacNhan={
-          mucTieuXoa?.loai === 'may' ? 'Xóa máy' : 'Xóa toàn bộ'
+          mucTieuXoa?.loai === 'may' ? 'Xóa máy' : 'Xóa tất cả'
         }
         dangXuLy={xoaMutation.isPending}
         onConfirm={() => {

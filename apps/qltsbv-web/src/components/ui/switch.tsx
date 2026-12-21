@@ -14,14 +14,14 @@ export function MacSwitchVisual({
     <span
       aria-hidden="true"
       className={cn(
-        'mac-switch-track inline-flex h-[22px] w-[38px] shrink-0 items-center rounded-full p-[2px] transition-colors duration-[var(--duration-normal)] ease-[var(--ease-out)]',
+        'mac-switch-track inline-flex h-[var(--switch-h)] w-[var(--switch-w)] shrink-0 items-center rounded-[var(--radius-pill)] p-[var(--switch-pad)] transition-colors duration-[var(--duration-normal)] ease-[var(--ease-out)]',
         checked ? 'bg-[var(--primary-solid)]' : 'bg-[var(--apple-gray-3)]',
         className,
       )}
     >
       <span
         className={cn(
-          'mac-switch-thumb h-[18px] w-[18px] rounded-full bg-white shadow-[var(--shadow-track-thumb)] transition-transform duration-[var(--duration-normal)] ease-[var(--ease-spring-snappy)] motion-reduce:transition-none',
+          'mac-switch-thumb h-[var(--switch-thumb-size)] w-[var(--switch-thumb-size)] rounded-[var(--radius-pill)] bg-[var(--switch-thumb-bg)] shadow-[var(--shadow-track-thumb)] transition-transform duration-[var(--duration-normal)] ease-[var(--ease-spring-snappy)] motion-reduce:transition-none',
           checked ? 'translate-x-4' : 'translate-x-0',
         )}
       />
@@ -51,7 +51,7 @@ export function MacSwitch({
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        "mac-btn-glass-press relative inline-flex shrink-0 items-center rounded-full cursor-pointer disabled:pointer-events-none disabled:opacity-50 after:absolute after:-inset-y-3 after:-inset-x-1 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]",
+        "mac-btn-glass-press relative inline-flex shrink-0 items-center rounded-[var(--radius-pill)] cursor-pointer disabled:pointer-events-none disabled:opacity-50 after:absolute after:-inset-y-3 after:-inset-x-1 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]",
         className,
       )}
     >
@@ -87,7 +87,7 @@ export function MacSwitchRow({
       disabled={disabled}
       onClick={onToggle}
       className={cn(
-        'mac-btn-glass-press flex min-h-[44px] md:min-h-[38px] w-full items-center justify-between gap-2 rounded-[var(--radius-6)] px-2.5 py-1.5 text-left text-xs font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control)] disabled:pointer-events-none disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+        'mac-btn-glass-press flex min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-item)] w-full items-center justify-between gap-2 rounded-[var(--radius-6)] px-2.5 py-1.5 text-left text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control)] disabled:pointer-events-none disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
         className,
       )}
     >

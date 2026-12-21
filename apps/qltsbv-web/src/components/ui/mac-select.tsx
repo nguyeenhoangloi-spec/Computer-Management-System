@@ -8,6 +8,8 @@ import { cn } from '@/lib/utils';
 export interface MacSelectOption {
   value: string;
   label: string;
+  /** Nhãn rút gọn hiển thị trên nút bộ lọc thanh công cụ (`size="sm"`) khi chưa chọn điều kiện cụ thể */
+  triggerLabel?: string;
   meta?: string;
   group?: string;
   dividerBefore?: boolean;
@@ -148,7 +150,7 @@ export function MacSelectDropdownBody({
       {showSearch ? (
         <div className="relative mb-1.5">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-primary)]"
+            className="pointer-events-none absolute left-3 top-1/2 h-[var(--icon-md)] w-[var(--icon-md)] -translate-y-1/2 text-[var(--text-primary)]"
             aria-hidden="true"
           />
           <input
@@ -167,7 +169,7 @@ export function MacSelectDropdownBody({
             }}
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
-            className="h-[44px] md:h-[42px] w-full overflow-hidden rounded-[var(--radius-field)] border-0 bg-[var(--bg-input)] pl-9 pr-3 text-[14px] text-ellipsis text-[var(--text-primary)] shadow-[var(--shadow-input-rest)] placeholder:text-ellipsis placeholder:text-[var(--text-primary)] placeholder:opacity-65 outline-none transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-visible:bg-[var(--bg-input)] focus-visible:shadow-[var(--shadow-input-focus)]"
+            className="h-[var(--control-h-touch)] md:h-[var(--control-h-toolbar)] w-full overflow-hidden rounded-[var(--radius-field)] border-0 bg-[var(--bg-input)] pl-9 pr-3 text-[length:var(--text-body)] text-ellipsis text-[var(--text-primary)] shadow-[var(--shadow-input-rest)] placeholder:text-ellipsis placeholder:text-[var(--text-primary)] placeholder:opacity-65 outline-none transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-visible:bg-[var(--bg-input)] focus-visible:shadow-[var(--shadow-input-focus)]"
           />
         </div>
       ) : null}
@@ -178,12 +180,12 @@ export function MacSelectDropdownBody({
         role="listbox"
         aria-label={ariaLabel}
         className={cn(
-          'mac-scroll-clean max-h-[288px] overflow-y-auto overscroll-contain space-y-0.5',
+          'mac-scroll-clean max-h-[var(--select-list-max-h)] overflow-y-auto overscroll-contain space-y-0.5',
           listClassName,
         )}
       >
         {filteredOptions.length === 0 ? (
-          <p className="px-3 py-5 text-center text-xs text-[var(--text-primary)]">
+          <p className="px-3 py-5 text-center text-[length:var(--text-caption)] text-[var(--text-primary)]">
             Không tìm thấy kết quả phù hợp.
           </p>
         ) : (
@@ -198,7 +200,7 @@ export function MacSelectDropdownBody({
                   <div
                     role="presentation"
                     className={cn(
-                      'px-3 pb-1 text-xs font-semibold tracking-tight text-[var(--text-primary)] select-none',
+                      'px-3 pb-1 text-[length:var(--text-caption)] font-semibold tracking-tight text-[var(--text-primary)] select-none',
                       idx > 0 ? 'mt-2 pt-1.5' : 'pt-1',
                     )}
                   >
@@ -216,19 +218,19 @@ export function MacSelectDropdownBody({
                   onFocus={() => setActiveIdx(idx)}
                   onClick={() => onSelect(opt.value)}
                   className={cn(
-                    'flex min-h-[44px] md:min-h-[40px] w-full items-center justify-between gap-2.5 rounded-[var(--radius-field)] px-3 py-2 text-left text-[14px] leading-snug text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)] active:scale-[0.975] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                    'flex min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-toolbar)] w-full items-center justify-between gap-2.5 rounded-[var(--radius-field)] px-3 py-2 text-left text-[length:var(--text-body)] leading-snug text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)] active:scale-[0.975] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                     isSelected
                       ? 'bg-[var(--primary-soft)] font-semibold'
                       : isHighlighted
-                        ? 'bg-[var(--bg-subtle)]'
-                        : 'bg-transparent',
+                        ? 'bg-[var(--bg-subtle)] font-normal'
+                        : 'bg-transparent font-normal',
                   )}
                 >
                   <span title={opt.label} className="min-w-0 flex-1 truncate">
                     {opt.label}
                   </span>
                   {isSelected ? (
-                    <Check className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" strokeWidth={2.4} />
+                    <Check className="h-[var(--icon-sm)] w-[var(--icon-sm)] shrink-0 text-[var(--primary)]" strokeWidth={2.4} />
                   ) : null}
                 </button>
               </div>
@@ -267,6 +269,11 @@ export const MacSelect = memo(function MacSelect({
     () => options.find((opt) => opt.value === value) ?? null,
     [options, value],
   );
+  const triggerText = selectedOption
+    ? size === 'sm' && selectedOption.triggerLabel
+      ? selectedOption.triggerLabel
+      : selectedOption.label
+    : placeholder;
 
   function handleSelect(val: string) {
     onChange(val);
@@ -290,28 +297,28 @@ export const MacSelect = memo(function MacSelect({
             'mac-btn-glass-press inline-flex min-w-0 max-w-full items-center justify-between gap-2 border-0 text-left text-[var(--text-primary)] focus-visible:outline-none disabled:cursor-not-allowed disabled:border-[1.5px] disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:shadow-none disabled:hover:bg-[var(--bg-control-disabled)] disabled:opacity-70 disabled:active:scale-100 cursor-pointer',
             size === 'sm'
               ? cn(
-                  'min-h-[var(--control-h-touch)] md:h-[var(--control-h-toolbar)] md:min-h-[var(--control-h-toolbar)] rounded-[var(--radius-pill)] bg-[var(--bg-control)] px-4 text-[13.5px] font-medium shadow-[var(--shadow-control)] transition-[background-color,box-shadow] duration-[var(--duration-normal)] ease-[var(--ease-apple)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] focus-visible:shadow-[var(--shadow-focus-field)]',
+                  'min-h-[var(--control-h-touch)] md:h-[var(--control-h-toolbar)] md:min-h-[var(--control-h-toolbar)] rounded-[var(--radius-pill)] bg-[var(--bg-control)] px-4 text-[length:var(--text-control)] font-medium shadow-[var(--shadow-control)] transition-[background-color,box-shadow] duration-[var(--duration-normal)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] focus-visible:shadow-[var(--shadow-focus-inset)]',
                   open && !active && 'bg-[var(--bg-control-hover)]',
                   active &&
-                    'bg-[var(--primary-soft)] text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_srgb,var(--primary)_18%,transparent)]',
+                    'bg-[var(--primary-soft)] font-semibold text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)]',
                 )
               : cn(
-                  'min-h-[var(--control-h-field)] rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4 pt-[var(--field-pad-t)] pb-[var(--field-pad-b)] text-[15px] leading-snug shadow-[var(--shadow-input-rest)] transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-visible:bg-[var(--bg-input)] focus-visible:shadow-[var(--shadow-input-focus)]',
+                  'min-h-[var(--control-h-field)] rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4 py-[var(--field-pad-y)] text-[length:var(--text-field)] leading-snug shadow-[var(--shadow-input-rest)] transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-visible:bg-[var(--bg-input)] focus-visible:shadow-[var(--shadow-input-focus)]',
                   open && 'shadow-[var(--shadow-input-focus)]',
                 ),
             className,
           )}
         >
           <span
-            title={selectedOption ? selectedOption.label : undefined}
+            title={selectedOption ? triggerText : undefined}
             className={cn('truncate', !selectedOption && 'opacity-65')}
           >
-            {selectedOption ? selectedOption.label : placeholder}
+            {triggerText}
           </span>
           <ChevronDown
             aria-hidden="true"
             className={cn(
-              'h-3.5 w-3.5 shrink-0 text-current transition-transform duration-[var(--duration-fade-normal)] ease-[var(--ease-out)] motion-reduce:transition-none',
+              'h-[var(--icon-sm)] w-[var(--icon-sm)] shrink-0 text-current transition-transform duration-[var(--duration-fade-normal)] ease-[var(--ease-out)] motion-reduce:transition-none',
               open && 'rotate-180',
             )}
           />

@@ -215,7 +215,7 @@ function KhoaPhongNoiDung() {
     },
     onError: (err) =>
       toast.error(
-        err instanceof Error ? err.message : 'Không thể thêm khoa phòng mới. Vui lòng thử lại.',
+        err instanceof Error ? err.message : 'Chưa thể thêm khoa phòng. Vui lòng thử lại.',
       ),
   });
 
@@ -365,11 +365,19 @@ function KhoaPhongNoiDung() {
               </div>
             </>
           ) : bangQuery.isError ? (
-            <ErrorState thongDiep="Không thể tải danh sách khoa phòng." onThuLai={() => void bangQuery.refetch()} />
+            <ErrorState
+              tieuDe="Chưa tải được danh sách khoa phòng"
+              thongDiep={
+                bangQuery.error instanceof Error
+                  ? bangQuery.error.message
+                  : 'Hệ thống tạm thời chưa phản hồi.\nNhấn "Thử lại" để tải lại danh sách.'
+              }
+              onThuLai={() => void bangQuery.refetch()}
+            />
           ) : (bangQuery.data ?? []).length === 0 ? (
             <EmptyState
               bieuTuong={Hospital}
-              tieuDe="Chưa có khoa phòng nào"
+              tieuDe="Chưa có khoa phòng"
               moTa="Thêm khoa phòng đầu tiên để bắt đầu quản lý tài sản."
               hanhDong={
                 <ChucNangTheoQuyen
@@ -419,7 +427,7 @@ function KhoaPhongNoiDung() {
                       const tenKhoaHienThi = boGhiChuNgoac(kp.tenKhoaPhong);
                       return (
                         <DataTableRow key={kp.id}>
-                          <DataTableTd className="max-w-[170px] font-mono text-xs font-semibold text-[var(--text-primary)]">
+                          <DataTableTd className="max-w-[170px] font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
                             <span className="block truncate" title={kp.maKhoaPhong}>
                               {kp.maKhoaPhong}
                             </span>
@@ -429,7 +437,7 @@ function KhoaPhongNoiDung() {
                               {tenKhoaHienThi}
                             </p>
                           </DataTableTd>
-                          <DataTableTd className="max-w-[200px] text-xs text-[var(--text-primary)]">
+                          <DataTableTd className="max-w-[200px] text-[length:var(--text-caption)] text-[var(--text-primary)]">
                             <p
                               title={
                                 [tenTangChuan, tenToaNhaGon].filter(Boolean).join(' · ') || undefined
@@ -443,15 +451,15 @@ function KhoaPhongNoiDung() {
                               {tenToaNhaGon ?? (!tenTangChuan ? '—' : '')}
                             </p>
                           </DataTableTd>
-                          <DataTableTd className="max-w-[180px] text-xs text-[var(--text-primary)]">
+                          <DataTableTd className="max-w-[180px] text-[length:var(--text-caption)] text-[var(--text-primary)]">
                             <p className="line-clamp-2 [overflow-wrap:anywhere]" title={kp.truongKhoa ?? undefined}>
                               {kp.truongKhoa ?? '—'}
                             </p>
                           </DataTableTd>
-                          <DataTableTd className="text-center font-mono text-xs tabular-nums whitespace-nowrap">
+                          <DataTableTd className="text-center font-mono text-[length:var(--text-caption)] tabular-nums whitespace-nowrap">
                             {dinhDangSo(kp.tongMayTinh)} / {dinhDangSo(kp.tongTaiSan)}
                           </DataTableTd>
-                          <DataTableTd className="text-center font-mono text-xs tabular-nums whitespace-nowrap">
+                          <DataTableTd className="text-center font-mono text-[length:var(--text-caption)] tabular-nums whitespace-nowrap">
                             <span className="font-medium text-[var(--text-primary)]">{dinhDangSo(kp.dangSuDung)}</span> /{' '}
                             <span className="text-[var(--warning)]">{dinhDangSo(kp.dangSuaChua)}</span> /{' '}
                             <span className="text-[var(--error)]">{dinhDangSo(kp.huHong)}</span>
@@ -506,22 +514,22 @@ function KhoaPhongNoiDung() {
                   <article key={kp.id} className="mac-card space-y-1.5 p-3.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[length:var(--text-caption)]">
                           <span
                             title={kp.maKhoaPhong}
-                            className="font-mono font-semibold text-[var(--text-primary)]"
+                            className="font-mono font-medium text-[var(--text-primary)]"
                           >
                             {kp.maKhoaPhong}
                           </span>
                           {tenTangChuan ? (
-                            <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs text-[var(--text-primary)]">
+                            <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[length:var(--text-caption)] text-[var(--text-primary)]">
                               {tenTangChuan}
                             </span>
                           ) : null}
                         </div>
                         <p
                           title={tenKhoaHienThi}
-                          className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                          className="mt-1 line-clamp-2 text-sm font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
                         >
                           {tenKhoaHienThi}
                         </p>
@@ -548,7 +556,7 @@ function KhoaPhongNoiDung() {
                         />
                       </ChucNangTheoQuyen>
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs tabular-nums text-[var(--text-primary)] opacity-85">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-85">
                       <span>{dinhDangSo(kp.tongMayTinh)} máy tính</span>
                       {kp.tongTaiSan > kp.tongMayTinh ? (
                         <>
@@ -663,15 +671,14 @@ function KhoaPhongNoiDung() {
                   variant="outline"
                   disabled={taoMutation.isPending}
                   onClick={() => setMoThem(false)}
-                  className="min-w-[80px] font-semibold"
+                  className="min-w-[80px] font-medium"
                 >
                   Hủy
                 </Button>
                 <Button
                   type="submit"
                   dangTai={taoMutation.isPending}
-                  className="min-w-[116px] font-semibold"
-                >
+                  className="min-w-[116px]">
                   Thêm khoa phòng
                 </Button>
               </FormActions>
@@ -683,13 +690,13 @@ function KhoaPhongNoiDung() {
       <ConfirmDestructiveDialog
         open={Boolean(khoaCanXoa)}
         onOpenChange={(o) => !o && setKhoaCanXoa(null)}
-        tieuDe={`Xóa khoa phòng "${boGhiChuNgoac(khoaCanXoa?.tenKhoaPhong)}"?`}
+        tieuDe={`Xóa "${boGhiChuNgoac(khoaCanXoa?.tenKhoaPhong)}"?`}
         moTa={
           khoaCanXoa && khoaCanXoa.tongTaiSan > 0
-            ? `Khoa phòng này hiện còn ${dinhDangSo(khoaCanXoa.tongTaiSan)} tài sản liên kết. Bạn cần điều chuyển hoặc gỡ toàn bộ tài sản trước khi xóa.`
-            : 'Thao tác này không thể hoàn tác. Chỉ có thể xóa khi khoa phòng không còn tài sản hoặc phòng làm việc liên kết.'
+            ? `Còn ${dinhDangSo(khoaCanXoa.tongTaiSan)} tài sản liên kết. Hãy chuyển hoặc gỡ trước khi xóa.`
+            : 'Thao tác này không thể hoàn tác.'
         }
-        nhanXacNhan="Xóa khoa phòng"
+        nhanXacNhan="Xóa"
         dangXuLy={xoaMutation.isPending}
         onConfirm={() => {
           if (khoaCanXoa && !xoaMutation.isPending) {

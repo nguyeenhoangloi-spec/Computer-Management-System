@@ -3,9 +3,9 @@
 import QRCode from 'qrcode';
 import { useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Check, Copy } from '@/components/icons/qltsbv-icons';
+import { Copy } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { OtpInput } from '@/components/ui/otp-input';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
@@ -86,7 +86,9 @@ export function KhoiThietLapMfaQr({
         setDaSaoChep(false);
       }, 2000);
     } catch {
-      toast.error('Không thể tự động sao chép. Bạn hãy chọn mã và nhấn Ctrl+C.');
+      toast.error('Không thể sao chép tự động.', {
+        description: 'Chọn mã và nhấn Ctrl+C để sao chép thủ công.',
+      });
     }
   }
 
@@ -96,22 +98,24 @@ export function KhoiThietLapMfaQr({
   const hopQr = (
     <div
       className={cn(
-        'flex flex-col items-center gap-2.5 rounded-[16px] px-2 py-2.5',
-        laNgan ? 'bg-[var(--bg-settings-cell)]' : 'bg-[var(--bg-canvas)] sm:p-3',
+        'flex flex-col items-center gap-2.5',
+        laNgan
+          ? 'bg-[var(--bg-settings-cell)] px-3.5 py-4'
+          : 'rounded-[16px] bg-[var(--bg-canvas)] px-2 py-2.5 sm:p-3',
       )}
     >
       {/* Giữ vùng nền trắng tĩnh (bg-white) riêng quanh ảnh QR để không đảo ngược độ tương phản khi bật Dark Mode */}
-      <div className="rounded-[14px] bg-white p-2.5">
+      <div className="rounded-[12px] bg-white p-2.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={qrDataUrl}
-          alt="Mã QR thiết lập xác thực hai lớp"
+          alt="Mã QR thiết lập xác thực 2 lớp"
           width={184}
           height={184}
           className="block h-[184px] w-[184px] rounded-[6px]"
         />
       </div>
-      <p className="text-center text-[12.5px] leading-snug text-[var(--text-primary)] opacity-65 text-pretty">
+      <p className="text-center text-[length:var(--text-caption)] font-normal leading-snug text-[var(--text-primary)] opacity-65 text-pretty">
         Quét bằng Google hoặc Microsoft Authenticator
       </p>
     </div>
@@ -119,13 +123,20 @@ export function KhoiThietLapMfaQr({
 
   const hopKhoaThuCong = (
     <div className="space-y-1.5">
-      <p className="text-[12.5px] font-medium leading-snug text-[var(--text-primary)] opacity-70">
+      <p className="text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)] opacity-85">
         Hoặc nhập khóa thủ công
       </p>
-      <div className="flex min-h-[48px] items-center justify-between gap-2 rounded-[var(--radius-field)] bg-[var(--bg-surface)] dark:bg-[var(--bg-canvas)] py-1.5 pl-3.5 pr-1.5">
+      <div
+        className={cn(
+          'flex min-h-[48px] items-center justify-between gap-2 rounded-[var(--radius-field)] bg-[var(--bg-surface)] dark:bg-[var(--bg-canvas)] py-1.5 pl-3.5 pr-1.5 transition-[box-shadow] duration-[var(--duration-normal)] ease-[var(--ease-out)] motion-reduce:transition-none',
+          daSaoChep
+            ? 'shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--primary)_28%,transparent)]'
+            : 'shadow-[inset_0_0_0_1px_transparent]',
+        )}
+      >
         <code
           title={secretThuCong}
-          className="min-w-0 flex-1 break-all font-mono text-[14px] font-semibold tracking-[0.06em] tabular-nums text-[var(--text-primary)] select-all"
+          className="min-w-0 flex-1 break-all font-mono text-[length:var(--text-control)] font-medium tracking-[0.06em] tabular-nums text-[var(--text-primary)] select-all"
         >
           {khoaHienThi}
         </code>
@@ -134,31 +145,38 @@ export function KhoiThietLapMfaQr({
             <button
               type="button"
               data-ripple="true"
+              data-copied={daSaoChep ? 'true' : 'false'}
               onClick={() => void saoChepKhoa()}
               aria-label={daSaoChep ? 'Đã sao chép khóa bí mật' : 'Sao chép khóa bí mật'}
               className={cn(
-                "mac-btn-glass-press relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] transition-[background-color,color,opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-apple)] after:absolute after:-inset-1 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer",
+                "mac-copy-btn relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] after:absolute after:-inset-1 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer",
                 daSaoChep
-                  ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
-                  : 'text-[var(--text-primary)] opacity-75 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100',
+                  ? 'bg-[var(--primary-soft)] text-[var(--primary)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--primary)_26%,transparent)]'
+                  : 'text-[var(--text-primary)] opacity-75 shadow-[inset_0_0_0_1px_transparent] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100',
               )}
             >
               <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
                 <Copy
-                  className={cn(
-                    'h-[17px] w-[17px] transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
-                    daSaoChep ? 'scale-75 opacity-0' : 'scale-100 opacity-100',
-                  )}
+                  className="mac-copy-glyph h-[17px] w-[17px]"
+                  pop={false}
                   aria-hidden="true"
                 />
-                <Check
-                  className={cn(
-                    'h-[17px] w-[17px] transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:scale-100 motion-reduce:transition-opacity',
-                    daSaoChep ? 'scale-100 opacity-100' : 'scale-75 opacity-0',
-                  )}
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
                   strokeWidth={2.4}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="mac-check-glyph h-[17px] w-[17px]"
                   aria-hidden="true"
-                />
+                >
+                  <path
+                    d="M5 12.5 9.5 17 19 7.5"
+                    pathLength={1}
+                    className="mac-check-stroke"
+                  />
+                </svg>
               </span>
             </button>
           </TooltipTrigger>
@@ -166,32 +184,32 @@ export function KhoiThietLapMfaQr({
             {daSaoChep ? 'Đã sao chép' : 'Sao chép khóa'}
           </TooltipContent>
         </Tooltip>
+        <span className="sr-only" aria-live="polite">
+          {daSaoChep ? 'Đã sao chép khóa bí mật.' : ''}
+        </span>
       </div>
     </div>
   );
 
   const oNhapOtp = (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <label
         htmlFor={inputId}
-        className="block text-[13px] font-medium leading-snug text-[var(--text-primary)] opacity-85"
+        className="block text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)] opacity-85"
       >
         Mã xác thực 6 chữ số
       </label>
-      <Input
+      <OtpInput
         id={inputId}
-        kieuNhap="chu-so"
-        inputMode="numeric"
+        soO={6}
         autoComplete="one-time-code"
-        maxLength={6}
-        placeholder="Nhập mã 6 chữ số"
         aria-invalid={Boolean(otpError) || undefined}
         aria-describedby={otpError ? errId : undefined}
-        className="font-mono text-[15px] font-semibold tracking-[0.22em] placeholder:font-sans placeholder:text-[14px] placeholder:font-normal placeholder:tracking-normal"
+        className={laNgan ? undefined : 'max-w-[320px]'}
         {...otpInputProps}
       />
       {otpError ? (
-        <p id={errId} role="alert" className="text-xs leading-snug text-[var(--error)]">
+        <p id={errId} role="alert" className="text-[length:var(--text-caption)] font-medium leading-snug text-[var(--error)]">
           {otpError}
         </p>
       ) : null}
@@ -202,19 +220,19 @@ export function KhoiThietLapMfaQr({
     return (
       <form onSubmit={onSubmit} className="space-y-3.5" noValidate>
         <section aria-label="Thiết lập ứng dụng xác thực" className="space-y-1.5">
-          <p className="px-3 text-[12.5px] font-semibold leading-snug text-[var(--primary)]">
+          <p className="px-3 text-[length:var(--text-label)] font-semibold leading-snug text-[var(--primary)]">
             Thiết lập ứng dụng xác thực
           </p>
-          <div className="space-y-4 rounded-[18px] bg-[var(--bg-settings-cell)] p-4">
+          <div className="flex flex-col gap-[2px] [&>*]:rounded-[4px] [&>*:first-child]:rounded-t-[16px] [&>*:last-child]:rounded-b-[16px]">
             {hopQr}
-            {hopKhoaThuCong}
-            {oNhapOtp}
+            <div className="bg-[var(--bg-settings-cell)] p-3.5">{hopKhoaThuCong}</div>
+            <div className="bg-[var(--bg-settings-cell)] p-3.5">{oNhapOtp}</div>
           </div>
         </section>
 
         <div className="space-y-2">
-          <Button type="submit" size="lg" dangTai={dangXacNhan} className="w-full font-semibold">
-            Bật xác thực hai lớp
+          <Button type="submit" size="lg" dangTai={dangXacNhan} className="w-full">
+            Bật xác thực 2 lớp
           </Button>
           {onHuy ? (
             <Button
@@ -223,9 +241,9 @@ export function KhoiThietLapMfaQr({
               size="lg"
               disabled={dangXacNhan}
               onClick={onHuy}
-              className="w-full font-semibold"
+              className="w-full"
             >
-              Hủy thiết lập
+              Hủy
             </Button>
           ) : null}
         </div>
@@ -244,8 +262,8 @@ export function KhoiThietLapMfaQr({
         {hopKhoaThuCong}
         {oNhapOtp}
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
-          <Button type="submit" size="lg" dangTai={dangXacNhan} className="font-semibold">
-            Bật xác thực hai lớp
+          <Button type="submit" size="lg" dangTai={dangXacNhan}>
+            Bật xác thực 2 lớp
           </Button>
           {onHuy ? (
             <Button
@@ -254,9 +272,8 @@ export function KhoiThietLapMfaQr({
               size="lg"
               disabled={dangXacNhan}
               onClick={onHuy}
-              className="font-semibold"
             >
-              Hủy thiết lập
+              Hủy
             </Button>
           ) : null}
         </div>

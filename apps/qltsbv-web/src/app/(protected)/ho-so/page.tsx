@@ -44,7 +44,14 @@ import { goiApi } from '@/lib/api-client';
 import { dinhDangNgayGio } from '@/lib/format';
 import { thayTheUrlAnToan } from '@/lib/lich-su-dieu-huong';
 import { moTaPhamVi } from '@/lib/phan-quyen';
-import { TEN_TRANG, chuanHoaTenVaiTro, layThongTinQuyenHienThi } from '@/lib/thuat-ngu';
+import {
+  TEN_TRANG,
+  THU_TU_NHOM_QUYEN,
+  chuanHoaTenQuyen,
+  chuanHoaTenVaiTro,
+  layThongTinQuyenHienThi,
+  soSanhThuTuQuyen,
+} from '@/lib/thuat-ngu';
 
 interface PhienItem {
   id: string;
@@ -58,19 +65,6 @@ interface PhienItem {
 }
 
 const TAB_HO_SO_HOP_LE = new Set(['thong-tin', 'quyen', 'mat-khau', 'mfa', 'phien']);
-
-const THU_TU_NHOM_QUYEN = [
-  'tong_quan',
-  'dich_vu_cntt',
-  'tai_san',
-  'may_tinh',
-  'thiet_bi_cntt',
-  'khoa_phong',
-  'van_hanh',
-  'kiem_ke',
-  'bao_cao',
-  'quan_tri',
-];
 
 const ICON_NHOM_QUYEN: Record<string, ComponentType<MacIconProps>> = {
   tong_quan: LayoutDashboard,
@@ -148,7 +142,7 @@ function HoSoNoiDung() {
     onError: (err) => {
       setPhienCanThuHoi(null);
       toast.error(
-        err instanceof Error ? err.message : 'Không thể đăng xuất phiên này. Vui lòng thử lại.',
+        err instanceof Error ? err.message : 'Chưa thể đăng xuất phiên này. Vui lòng thử lại.',
       );
     },
   });
@@ -170,13 +164,17 @@ function HoSoNoiDung() {
       });
       thanhCong = true;
       setDuLieuDoiMkCanXacNhan(null);
-      toast.success('Đổi mật khẩu thành công. Vui lòng đăng nhập lại.');
+      toast.success('Đã đổi mật khẩu.', {
+        description: 'Vui lòng đăng nhập lại bằng mật khẩu mới.',
+      });
       queryClient.clear();
       router.replace('/dang-nhap');
     } catch (err) {
       setDuLieuDoiMkCanXacNhan(null);
       toast.error(
-        err instanceof Error ? err.message : 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại và thử lại.',
+        err instanceof Error
+          ? err.message
+          : 'Chưa thể đổi mật khẩu. Vui lòng kiểm tra thông tin và thử lại.',
       );
     } finally {
       if (!thanhCong) {
@@ -201,7 +199,7 @@ function HoSoNoiDung() {
       toast.error(
         err instanceof Error
           ? err.message
-          : 'Không thể thiết lập xác thực hai lớp (MFA). Vui lòng thử lại.',
+          : 'Chưa thể thiết lập xác thực 2 lớp. Vui lòng thử lại.',
       );
     } finally {
       dangThietLapMfaRef.current = false;
@@ -223,7 +221,7 @@ function HoSoNoiDung() {
         method: 'POST',
         body: JSON.stringify(values),
       });
-      toast.success('Đã bật xác thực hai lớp (MFA).');
+      toast.success('Đã bật xác thực 2 lớp.');
       setMfaSetup(null);
       mfaForm.reset();
       await queryClient.invalidateQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
@@ -231,7 +229,7 @@ function HoSoNoiDung() {
       toast.error(
         err instanceof Error
           ? err.message
-          : 'Mã xác thực 6 chữ số không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.',
+          : 'Mã xác thực 6 chữ số chưa đúng hoặc đã hết hạn. Vui lòng thử lại.',
       );
     } finally {
       dangXacNhanMfaRef.current = false;
@@ -248,7 +246,7 @@ function HoSoNoiDung() {
         method: 'POST',
         body: JSON.stringify({ maTotp: maTotpCanTatMfa }),
       });
-      toast.success('Đã tắt xác thực hai lớp (MFA).');
+      toast.success('Đã tắt xác thực 2 lớp.');
       setMaTotpCanTatMfa(null);
       mfaForm.reset();
       await queryClient.invalidateQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
@@ -257,7 +255,7 @@ function HoSoNoiDung() {
       toast.error(
         err instanceof Error
           ? err.message
-          : 'Mã xác thực 6 chữ số không hợp lệ hoặc đã hết hạn. Vui lòng thử lại.',
+          : 'Mã xác thực 6 chữ số chưa đúng hoặc đã hết hạn. Vui lòng thử lại.',
       );
     } finally {
       dangTatMfaRef.current = false;
@@ -268,33 +266,43 @@ function HoSoNoiDung() {
   const nhomQuyenHieuLuc = useMemo(() => {
     const map = new Map<
       string,
-      { nhomKey: string; tenNhom: string; items: Array<{ maQuyen: string; tenQuyen: string }> }
+      {
+        nhomKey: string;
+        tenNhom: string;
+        items: Array<{ maQuyen: string; tenQuyen: string; dangPhatTrien: boolean }>;
+      }
     >();
     for (const ma of nguoiDung?.quyen ?? []) {
       const meta = layThongTinQuyenHienThi(ma);
+      const item = { maQuyen: ma, tenQuyen: meta.tenQuyen, dangPhatTrien: meta.dangPhatTrien };
       const existing = map.get(meta.nhomQuyen);
       if (existing) {
-        existing.items.push({ maQuyen: ma, tenQuyen: meta.tenQuyen });
+        existing.items.push(item);
       } else {
         map.set(meta.nhomQuyen, {
           nhomKey: meta.nhomQuyen,
           tenNhom: meta.tenNhomQuyen,
-          items: [{ maQuyen: ma, tenQuyen: meta.tenQuyen }],
+          items: [item],
         });
       }
     }
-    return [...map.values()].sort((a, b) => {
-      const aLon = a.items.length >= 4 ? 1 : 0;
-      const bLon = b.items.length >= 4 ? 1 : 0;
-      if (aLon !== bLon) return bLon - aLon;
-      if (a.items.length !== b.items.length) return b.items.length - a.items.length;
-      const ia = THU_TU_NHOM_QUYEN.indexOf(a.nhomKey);
-      const ib = THU_TU_NHOM_QUYEN.indexOf(b.nhomKey);
-      if (ia === -1 && ib === -1) return a.tenNhom.localeCompare(b.tenNhom, 'vi');
-      if (ia === -1) return 1;
-      if (ib === -1) return -1;
-      return ia - ib;
-    });
+    return [...map.values()]
+      .map((nhom) => ({
+        ...nhom,
+        items: [...nhom.items].sort((a, b) => soSanhThuTuQuyen(a.maQuyen, b.maQuyen)),
+      }))
+      .sort((a, b) => {
+        const aLon = a.items.length >= 4 ? 1 : 0;
+        const bLon = b.items.length >= 4 ? 1 : 0;
+        if (aLon !== bLon) return bLon - aLon;
+        if (a.items.length !== b.items.length) return b.items.length - a.items.length;
+        const ia = THU_TU_NHOM_QUYEN.indexOf(a.nhomKey);
+        const ib = THU_TU_NHOM_QUYEN.indexOf(b.nhomKey);
+        if (ia === -1 && ib === -1) return a.tenNhom.localeCompare(b.tenNhom, 'vi');
+        if (ia === -1) return 1;
+        if (ib === -1) return -1;
+        return ia - ib;
+      });
   }, [nguoiDung?.quyen]);
 
   if (!nguoiDung) return null;
@@ -328,24 +336,24 @@ function HoSoNoiDung() {
             </IconChimNen>
             <div className="relative z-10 grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div className="min-w-0 space-y-1">
-                <p className="text-xs font-medium text-[var(--text-primary)]">Họ và tên</p>
-                <p className="text-[14.5px] font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">{nguoiDung.hoTen}</p>
+                <p className="text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">Họ và tên</p>
+                <p className="text-[14.5px] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">{nguoiDung.hoTen}</p>
               </div>
               <div className="min-w-0 space-y-1">
-                <p className="text-xs font-medium text-[var(--text-primary)]">Tên đăng nhập</p>
+                <p className="text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">Tên đăng nhập</p>
                 <p className="font-mono text-[14.5px] text-[var(--text-primary)] [overflow-wrap:anywhere]">{nguoiDung.tenDangNhap}</p>
               </div>
               <div className="min-w-0 space-y-1">
-                <p className="text-xs font-medium text-[var(--text-primary)]">Email nội bộ</p>
+                <p className="text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">Email nội bộ</p>
                 <p className="text-[14.5px] text-[var(--text-primary)] [overflow-wrap:anywhere]">{nguoiDung.email}</p>
               </div>
               <div className="min-w-0 space-y-1">
-                <p className="text-xs font-medium text-[var(--text-primary)]">Chức danh</p>
+                <p className="text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">Chức danh</p>
                 <p className="text-[14.5px] text-[var(--text-primary)] [overflow-wrap:anywhere]">{nguoiDung.chucDanh ?? '—'}</p>
               </div>
             </div>
             <div className="relative z-10 space-y-2 pt-1">
-              <p className="text-xs font-medium text-[var(--text-primary)]">Vai trò được cấp</p>
+              <p className="text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">Vai trò được cấp</p>
               {nguoiDung.vaiTro.length === 0 ? (
                 <p className="text-[14.5px] text-[var(--text-primary)]">—</p>
               ) : (
@@ -353,7 +361,7 @@ function HoSoNoiDung() {
                   {nguoiDung.vaiTro.map((v) => (
                     <span
                       key={v.id}
-                      className="max-w-full rounded-full bg-[var(--primary-soft)] px-3 py-1 text-xs font-semibold text-[var(--primary)] [overflow-wrap:anywhere]"
+                      className="max-w-full rounded-full bg-[var(--primary-soft)] px-3 py-1 text-[length:var(--text-caption)] font-medium text-[var(--primary)] [overflow-wrap:anywhere]"
                     >
                       {chuanHoaTenVaiTro(v.tenVaiTro, v.maVaiTro)}
                     </span>
@@ -378,9 +386,9 @@ function HoSoNoiDung() {
                   <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                     Phân quyền tài khoản
                   </h2>
-                  <p className="text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] [overflow-wrap:anywhere]">
                     Phạm vi dữ liệu:{' '}
-                    <strong className="font-medium text-[var(--text-primary)]">
+                    <strong className="font-semibold text-[var(--text-primary)]">
                       {moTaPhamVi(
                         nguoiDung.phamViDuLieu,
                         nguoiDung.khoaPhongPhamVi.map((k) => k.tenKhoaPhong),
@@ -425,10 +433,12 @@ function HoSoNoiDung() {
                   {nguoiDung.quyenRieng.map((qr) => (
                     <div
                       key={qr.quyenId}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-4)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-4)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-[length:var(--text-caption)]"
                     >
                       <div className="min-w-0 [overflow-wrap:anywhere]">
-                        <p className="font-medium text-[var(--text-primary)]">{qr.tenQuyen}</p>
+                        <p className="font-medium text-[var(--text-primary)]">
+                          {chuanHoaTenQuyen(qr.tenQuyen, qr.maQuyen)}
+                        </p>
                         {qr.lyDo ? (
                           <p className="mt-0.5 text-[var(--text-primary)]">{qr.lyDo}</p>
                         ) : null}
@@ -452,13 +462,14 @@ function HoSoNoiDung() {
               <EmptyState
                 bieuTuong={KeyRound}
                 tieuDe="Chưa được cấp quyền"
-                moTa="Liên hệ Phòng CNTT để được cấp quyền truy cập nghiệp vụ."
+                moTa={'Tài khoản chưa có quyền nghiệp vụ.\nLiên hệ Quản trị viên để được cấp quyền.'}
               />
             ) : (
               <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
                 {nhomQuyenHieuLuc.map((nhom) => {
                   const GroupIcon = ICON_NHOM_QUYEN[nhom.nhomKey] ?? KeyRound;
                   const laNhomLon = nhom.items.length >= 4;
+                  const caNhomDangPhatTrien = nhom.items.every((item) => item.dangPhatTrien);
                   return (
                     <section
                       key={nhom.nhomKey}
@@ -475,9 +486,19 @@ function HoSoNoiDung() {
                       >
                         <GroupIcon className="h-24 w-24" strokeWidth={1.15} />
                       </IconChimNen>
-                      <h3 className="relative z-10 text-sm font-semibold text-[var(--text-primary)]">
-                        {nhom.tenNhom}
-                      </h3>
+                      <div className="relative z-10 flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                          {nhom.tenNhom}
+                        </h3>
+                        {caNhomDangPhatTrien ? (
+                          <span
+                            title="Phân hệ này đang phát triển; quyền đã cấp sẽ tự động có hiệu lực khi tính năng ra mắt."
+                            className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--warning)] whitespace-nowrap"
+                          >
+                            Đang phát triển
+                          </span>
+                        ) : null}
+                      </div>
                       <ul
                         className={
                           laNhomLon
@@ -488,14 +509,24 @@ function HoSoNoiDung() {
                         {nhom.items.map((item) => (
                           <li
                             key={item.maQuyen}
-                            className="flex items-start gap-2 rounded-[var(--radius-4)] bg-[var(--bg-inset)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                            className="flex items-start gap-2 rounded-[var(--radius-4)] bg-[var(--bg-inset)] px-3 py-2 text-[length:var(--text-caption)] text-[var(--text-primary)]"
                           >
                             <Check
                               className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-primary)]"
                               strokeWidth={2.2}
                               aria-hidden="true"
                             />
-                            <span className="min-w-0 leading-snug [overflow-wrap:anywhere]">{item.tenQuyen}</span>
+                            <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-snug">
+                              <span className="[overflow-wrap:anywhere]">{item.tenQuyen}</span>
+                              {!caNhomDangPhatTrien && item.dangPhatTrien ? (
+                                <span
+                                  title="Tính năng này đang phát triển; quyền đã cấp sẽ tự động có hiệu lực khi ra mắt."
+                                  className="shrink-0 whitespace-nowrap rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--warning)]"
+                                >
+                                  Đang phát triển
+                                </span>
+                              ) : null}
+                            </span>
                           </li>
                         ))}
                       </ul>
@@ -582,14 +613,14 @@ function HoSoNoiDung() {
                 />
                 <p
                   id="mk-moi-hint"
-                  className="text-xs leading-4 text-[var(--text-primary)] opacity-65 text-pretty"
+                  className="text-[length:var(--text-caption)] leading-5 text-[var(--text-primary)] opacity-65 text-pretty"
                 >
                   Gồm chữ in hoa, chữ thường, chữ số và ký tự đặc biệt.
                 </p>
               </FormField>
             </FormSection>
             <FormActions className="relative z-10">
-              <Button type="submit" size="lg" dangTai={dangDoiMatKhau} className="px-6 font-semibold">
+              <Button type="submit" size="lg" dangTai={dangDoiMatKhau}>
                 Đổi mật khẩu
               </Button>
             </FormActions>
@@ -606,13 +637,13 @@ function HoSoNoiDung() {
             </IconChimNen>
             <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-[var(--text-primary)]">
-                  Xác thực hai lớp (MFA): {nguoiDung.mfaDaBat ? 'Đang bật' : 'Chưa bật'}
+                <p className="text-sm font-medium text-[var(--text-primary)]">
+                  Xác thực 2 lớp: {nguoiDung.mfaDaBat ? 'Đang bật' : 'Chưa bật'}
                 </p>
               </div>
               {!nguoiDung.mfaDaBat && !mfaSetup ? (
-                <Button type="button" dangTai={dangThietLapMfa} onClick={batDauThietLapMfa}>
-                  Thiết lập xác thực hai lớp
+                <Button type="button" size="lg" dangTai={dangThietLapMfa} onClick={batDauThietLapMfa}>
+                  Bật xác thực 2 lớp
                 </Button>
               ) : null}
             </div>
@@ -637,8 +668,8 @@ function HoSoNoiDung() {
 
             {nguoiDung.mfaDaBat ? (
               <div className="relative z-10 space-y-2 pt-2">
-                <p className="text-xs text-[var(--text-primary)] opacity-80">
-                  Nhập mã 6 chữ số từ ứng dụng xác thực để tắt xác thực hai lớp.
+                <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-80">
+                  Nhập mã 6 chữ số từ ứng dụng xác thực để tắt xác thực 2 lớp.
                 </p>
                 <form
                   onSubmit={(e) => {
@@ -658,10 +689,8 @@ function HoSoNoiDung() {
                     type="submit"
                     variant="destructive"
                     size="lg"
-                    dangTai={dangTatMfa}
-                    className="font-semibold"
-                  >
-                    Tắt xác thực hai lớp
+                    dangTai={dangTatMfa}>
+                    Tắt xác thực 2 lớp
                   </Button>
                 </form>
               </div>
@@ -675,14 +704,19 @@ function HoSoNoiDung() {
               <Skeleton className="h-32 w-full" />
             ) : phienQuery.isError ? (
               <ErrorState
-                thongDiep="Không thể tải danh sách phiên đăng nhập."
+                tieuDe="Chưa tải được danh sách phiên đăng nhập"
+                thongDiep={
+                  phienQuery.error instanceof Error
+                    ? phienQuery.error.message
+                    : 'Hệ thống tạm thời chưa phản hồi.\nNhấn "Thử lại" để tải lại danh sách.'
+                }
                 onThuLai={() => void phienQuery.refetch()}
               />
             ) : (phienQuery.data ?? []).length === 0 ? (
               <EmptyState
                 bieuTuong={MonitorSmartphone}
                 tieuDe="Chưa có phiên đăng nhập hoạt động"
-                moTa="Các phiên đăng nhập còn hiệu lực của tài khoản sẽ hiển thị tại đây để bạn theo dõi và đăng xuất từ xa."
+                moTa={'Các phiên đăng nhập còn hiệu lực sẽ hiển thị tại đây.\nBạn có thể theo dõi và đăng xuất từ xa khi cần.'}
               />
             ) : (
               (phienQuery.data ?? []).map((p) => (
@@ -696,17 +730,17 @@ function HoSoNoiDung() {
                   >
                     <MonitorSmartphone className="h-24 w-24" strokeWidth={1.15} />
                   </IconChimNen>
-                  <div className="relative z-10 min-w-0 space-y-1 text-xs">
+                  <div className="relative z-10 min-w-0 space-y-1 text-[length:var(--text-caption)]">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="min-w-0 font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                      <p className="min-w-0 font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                         {p.laPhienHienTai ? 'Phiên hiện tại' : 'Thiết bị khác'} · IP:{' '}
                         <span className="font-mono [overflow-wrap:anywhere]">{p.diaChiIp ?? '—'}</span>
                       </p>
                       <span
                         className={
                           p.ghiNho
-                            ? 'shrink-0 whitespace-nowrap rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs font-medium text-[var(--primary)]'
-                            : 'shrink-0 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-primary)]'
+                            ? 'shrink-0 whitespace-nowrap rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--primary)]'
+                            : 'shrink-0 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]'
                         }
                       >
                         {p.ghiNho ? 'Phiên ghi nhớ' : 'Phiên tạm'}
@@ -725,7 +759,7 @@ function HoSoNoiDung() {
                     onClick={() => setPhienCanThuHoi(p)}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Đăng xuất phiên
+                    Đăng xuất
                   </Button>
                 </div>
               ))
@@ -746,15 +780,15 @@ function HoSoNoiDung() {
         onOpenChange={(open) => !open && setPhienCanThuHoi(null)}
         tieuDe={
           phienCanThuHoi?.laPhienHienTai
-            ? 'Đăng xuất khỏi phiên hiện tại?'
-            : `Đăng xuất phiên từ xa (IP: ${phienCanThuHoi?.diaChiIp ?? '—'})?`
+            ? 'Đăng xuất?'
+            : `Đăng xuất phiên (${phienCanThuHoi?.diaChiIp ?? '—'})?`
         }
         moTa={
           phienCanThuHoi?.laPhienHienTai
-            ? 'Thiết bị hiện tại sẽ bị đăng xuất khỏi hệ thống và cần đăng nhập lại.'
-            : 'Thiết bị gắn với phiên này sẽ bị đăng xuất từ xa ngay lập tức.'
+            ? 'Bạn có chắc muốn đăng xuất?'
+            : 'Thiết bị này sẽ bị đăng xuất ngay.'
         }
-        nhanXacNhan="Đăng xuất phiên"
+        nhanXacNhan="Đăng xuất"
         dangXuLy={thuHoiMutation.isPending}
         onConfirm={() => {
           if (phienCanThuHoi && !thuHoiMutation.isPending) {
@@ -769,9 +803,9 @@ function HoSoNoiDung() {
       <ConfirmDestructiveDialog
         open={Boolean(maTotpCanTatMfa)}
         onOpenChange={(open) => !open && setMaTotpCanTatMfa(null)}
-        tieuDe="Tắt xác thực hai lớp (MFA)?"
-        moTa="Tài khoản sẽ giảm mức độ bảo vệ và chỉ yêu cầu mật khẩu khi đăng nhập."
-        nhanXacNhan="Tắt xác thực hai lớp"
+        tieuDe="Tắt xác thực 2 lớp?"
+        moTa="Khi đăng nhập sẽ chỉ yêu cầu mật khẩu."
+        nhanXacNhan="Tắt xác thực"
         dangXuLy={dangTatMfa}
         onConfirm={() => void thucHienTatMfa()}
       />
@@ -779,8 +813,8 @@ function HoSoNoiDung() {
       <ConfirmDestructiveDialog
         open={Boolean(duLieuDoiMkCanXacNhan)}
         onOpenChange={(open) => !open && setDuLieuDoiMkCanXacNhan(null)}
-        tieuDe="Đổi mật khẩu tài khoản?"
-        moTa="Mật khẩu mới sẽ được áp dụng ngay và phiên làm việc hiện tại sẽ tự động đăng xuất. Bạn cần đăng nhập lại bằng mật khẩu mới."
+        tieuDe="Đổi mật khẩu?"
+        moTa="Phiên hiện tại sẽ đăng xuất để bạn đăng nhập lại."
         nhanXacNhan="Đổi mật khẩu"
         bienThe="primary"
         dangXuLy={dangDoiMatKhau}

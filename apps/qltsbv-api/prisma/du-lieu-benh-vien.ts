@@ -641,7 +641,7 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
           { viTri: 'Phó phòng', hostname: 'PTCKT-PP', os: 'WIN10_PRO', mainboard: MB_H510_E, kichHoat: 'Bản quyền OEM' },
           { viTri: 'Hành chính 1', hostname: 'PTCKT-HC01', os: 'WIN11_HOME', mainboard: MB_H510_E, ipCoDinh: '10.1.2.13' },
           { viTri: 'Hành chính 2', hostname: 'PTCKT-HC02', os: 'WIN11_HOME', mainboard: MB_H510_A, ipCoDinh: '10.1.2.14' },
-          { viTri: 'Hành chính 3', hostname: 'PTCKT-HC03', os: 'LINUX', mainboard: MB_H510_E },
+          { viTri: 'Hành chính 3', hostname: 'PTCKT-HC03', os: 'LINUX_MINT', mainboard: MB_H510_E },
           { viTri: 'Hành chính 4', hostname: 'PTCKT-HC04', os: 'LINUX', mainboard: MB_H510_E },
           { viTri: 'Hành chính 5', hostname: 'PTCKT-HC05', os: 'WIN11_HOME', mainboard: MB_H510_E, ipCoDinh: '10.1.2.21' },
           { viTri: 'Hành chính 6', hostname: 'PTCKT-HC06', os: 'LINUX', mainboard: MB_H510_E },
@@ -905,7 +905,7 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
         may: [
           { viTri: 'Phòng mổ 2', hostname: 'KGMHS-PM02', os: 'LINUX', mainboard: MB_H510_E, loaiMay: LoaiMayTinh.MINI_PC },
           { viTri: 'Phòng mổ 3', hostname: 'KGMHS-PM03', os: 'LINUX', mainboard: MB_H510_E, loaiMay: LoaiMayTinh.MINI_PC },
-          { viTri: 'Phòng mổ 4', hostname: 'KGMHS-PM04', os: 'LINUX', mainboard: MB_H510_E, loaiMay: LoaiMayTinh.MINI_PC },
+          { viTri: 'Phòng mổ 4', hostname: 'KGMHS-PM04', os: 'LINUX_MINT', mainboard: MB_H510_E, loaiMay: LoaiMayTinh.MINI_PC },
           { viTri: 'Phòng mổ 5', hostname: 'KGMHS-PM05', os: 'LINUX', mainboard: MB_H510_E, loaiMay: LoaiMayTinh.MINI_PC },
           { viTri: 'Phòng mổ 9', hostname: 'KGMHS-PM09', os: 'WIN11_HOME', mainboard: MB_H510_E, loaiMay: LoaiMayTinh.MINI_PC, kichHoat: 'Chờ xác minh bản quyền' },
         ],
@@ -1012,7 +1012,7 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
         maSuffix: '01',
         tenPhong: 'Quầy & Phòng Trưởng khoa Ung bướu',
         may: [
-          { viTri: 'Quầy Ung bướu 1', hostname: 'KUB-Q01L', os: 'LINUX', mainboard: MB_H510_E },
+          { viTri: 'Quầy Ung bướu 1', hostname: 'KUB-Q01L', os: 'LINUX_MINT', mainboard: MB_H510_E },
           { viTri: 'Quầy Ung bướu 2', hostname: 'KUB-Q01', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Quầy Ung bướu 3', hostname: 'KUB-Q03', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Quầy Ung bướu 4', hostname: 'KUB-Q04', os: 'WIN11_HOME', mainboard: MB_H510_E },
@@ -1103,7 +1103,7 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
         maSuffix: '01',
         tenPhong: 'Quầy & Phòng Thận nhân tạo',
         may: [
-          { viTri: 'Quầy Thận 1', hostname: 'TNT-Q01', os: 'LINUX', mainboard: MB_H510_B },
+          { viTri: 'Quầy Thận 1', hostname: 'TNT-Q01', os: 'LINUX_MINT', mainboard: MB_H510_B },
           { viTri: 'Quầy Thận 2', hostname: 'TNT-Q02', os: 'WIN11_HOME', mainboard: MB_H510_B },
           { viTri: 'Phòng khám bác sĩ', hostname: 'TNT-PK', os: 'WIN11_HOME', mainboard: MB_H510_B },
           { viTri: 'Hành chính', hostname: 'TNT-HC', os: 'WIN11_HOME', mainboard: MB_H510_B },

@@ -70,7 +70,7 @@ export function KhoaPhongPanel({
 
   const tuyChonDichVu = useMemo(
     () => [
-      { value: 'TAT_CA', label: 'Tất cả dịch vụ' },
+      { value: 'TAT_CA', label: 'Tất cả', triggerLabel: 'Dịch vụ' },
       ...danhMucDichVu
         .filter((d) => d.dangSuDung)
         .map((d) => ({ value: d.id, label: d.tenDichVu })),
@@ -199,10 +199,10 @@ export function KhoaPhongPanel({
               value={sapXep}
               onChange={(v) => setSapXep(v as SapXepKhoa)}
               options={[
-                { value: 'TEN', label: 'Tên khoa A–Z' },
-                { value: 'CANH_BAO_GIAM', label: 'Ưu tiên có cảnh báo' },
-                { value: 'DICH_VU_GIAM', label: 'Nhiều dịch vụ nhất' },
-                { value: 'NHAN_SU_GIAM', label: 'Nhiều nhân sự nhất' },
+                { value: 'TEN', label: 'Tên A–Z' },
+                { value: 'CANH_BAO_GIAM', label: 'Có cảnh báo' },
+                { value: 'DICH_VU_GIAM', label: 'Nhiều dịch vụ' },
+                { value: 'NHAN_SU_GIAM', label: 'Nhiều nhân viên' },
               ]}
               ariaLabel="Sắp xếp danh sách khoa phòng"
               className="sm:w-auto"
@@ -220,7 +220,7 @@ export function KhoaPhongPanel({
             tieuDe={coLoc ? 'Không có khoa phòng phù hợp' : 'Chưa có dữ liệu khoa phòng'}
             moTa={
               coLoc
-                ? 'Thử chọn dịch vụ khác hoặc xóa từ khóa tìm kiếm.'
+                ? 'Thử chọn dịch vụ khác hoặc nhấn "Đặt lại".'
                 : 'Danh sách khoa phòng của bệnh viện sẽ hiển thị tại đây khi đã được thiết lập.'
             }
             hanhDong={
@@ -257,7 +257,7 @@ export function KhoaPhongPanel({
                     <div className="flex min-w-0 items-center gap-2.5">
                       <ChevronRight
                         className={cn(
-                          'h-4 w-4 shrink-0 text-[var(--text-primary)] opacity-50 transition-transform duration-[var(--duration-normal)] ease-[var(--ease-apple)] motion-reduce:transition-none',
+                          'h-4 w-4 shrink-0 text-[var(--text-primary)] opacity-50 transition-transform duration-[var(--duration-normal)] ease-[var(--ease-out)] motion-reduce:transition-none',
                           dangMo && 'rotate-90',
                         )}
                         aria-hidden="true"
@@ -271,13 +271,13 @@ export function KhoaPhongPanel({
                       </h3>
                     </div>
 
-                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 text-xs tabular-nums">
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 text-[length:var(--text-caption)] tabular-nums">
                       {khoa.soQuaHan > 0 ? (
                         <span
                           className="rounded-full px-2 py-0.5 font-medium whitespace-nowrap"
                           style={{
                             backgroundColor: 'var(--svc-expired-bg)',
-                            color: 'var(--svc-expired-text)',
+                            color: 'var(--error)',
                           }}
                         >
                           {dinhDangSo(khoa.soQuaHan)} quá hạn
@@ -288,7 +288,7 @@ export function KhoaPhongPanel({
                           className="rounded-full px-2 py-0.5 font-medium whitespace-nowrap"
                           style={{
                             backgroundColor: 'var(--svc-expiring-bg)',
-                            color: 'var(--svc-expiring-text)',
+                            color: 'var(--warning)',
                           }}
                         >
                           {dinhDangSo(khoa.soSapHetHan)} sắp hạn
@@ -299,7 +299,7 @@ export function KhoaPhongPanel({
                           className="rounded-full px-2 py-0.5 font-medium whitespace-nowrap"
                           style={{
                             backgroundColor: 'var(--svc-expired-bg)',
-                            color: 'var(--svc-expired-text)',
+                            color: 'var(--error)',
                           }}
                         >
                           {dinhDangSo(khoa.soChuaThuHoi)} chưa thu hồi
@@ -321,7 +321,7 @@ export function KhoaPhongPanel({
                   {dangMo ? (
                     <div className="border-t border-[var(--border)] bg-[var(--bg-surface)]/45 px-3.5 py-1.5 sm:px-4 lg:px-6">
                       {nhanVienHienThi.length === 0 && khoa.dichVuHeThongLoc.length === 0 ? (
-                        <p className="py-3 pl-6 text-xs text-[var(--text-primary)] opacity-60">
+                        <p className="py-3 pl-6 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-60">
                           Chưa có nhân viên trong khoa
                         </p>
                       ) : null}
@@ -339,11 +339,11 @@ export function KhoaPhongPanel({
                                   <button
                                     type="button"
                                     onClick={() => onMoHoSoNhanVien(nv.id)}
-                                    className="cursor-pointer text-left text-[13.5px] font-semibold text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                                    className="cursor-pointer text-left text-[length:var(--text-label)] font-medium text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
                                   >
                                     {nv.hoTen}
                                   </button>
-                                  <div className="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-[var(--text-primary)] opacity-65">
+                                  <div className="mt-0.5 flex min-w-0 items-center gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
                                     <span className="shrink-0 font-mono tabular-nums">
                                       {nv.maNhanVien}
                                     </span>
@@ -370,7 +370,7 @@ export function KhoaPhongPanel({
 
                                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
                                   {dichVuDangCap.length === 0 ? (
-                                    <span className="text-xs text-[var(--text-primary)] opacity-55">
+                                    <span className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-55">
                                       Chưa cấp dịch vụ
                                     </span>
                                   ) : (
@@ -389,7 +389,7 @@ export function KhoaPhongPanel({
                                           <span
                                             key={danhMucId}
                                             title={moTaTitle}
-                                            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-subtle)]"
+                                            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-canvas)] px-2.5 py-1 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] shadow-[var(--shadow-subtle)]"
                                           >
                                             <ChamTrangThaiDichVu trangThai={tt} size="sm" />
                                             <span>{tenDv}</span>
@@ -403,7 +403,7 @@ export function KhoaPhongPanel({
                                           type="button"
                                           onClick={() => onSuaDichVuNhanVien(nv.id, danhMucId)}
                                           title={moTaTitle}
-                                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-subtle)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--bg-canvas)] px-2.5 py-1 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] shadow-[var(--shadow-subtle)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
                                         >
                                           <ChamTrangThaiDichVu trangThai={tt} size="sm" />
                                           <span>{tenDv}</span>
@@ -417,7 +417,7 @@ export function KhoaPhongPanel({
                           })}
                         </div>
                       ) : khoa.dichVuHeThongLoc.length > 0 && khoa.nhanVien.length === 0 ? (
-                        <p className="py-2 pl-6 text-xs text-[var(--text-primary)] opacity-55">
+                        <p className="py-2 pl-6 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-55">
                           Chưa có nhân viên trong khoa
                         </p>
                       ) : null}
@@ -429,7 +429,7 @@ export function KhoaPhongPanel({
                             nhanVienHienThi.length > 0 && 'border-t border-[var(--border)]',
                           )}
                         >
-                          <p className="mb-1.5 text-xs font-medium text-[var(--text-primary)] opacity-60">
+                          <p className="mb-1.5 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-60">
                             Dịch vụ dùng chung khoa ({dinhDangSo(khoa.dichVuHeThongLoc.length)})
                           </p>
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -458,7 +458,7 @@ export function KhoaPhongPanel({
                                     type="button"
                                     onClick={() => onSuaDichVuHeThong(ht)}
                                     title={titleText}
-                                    className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-subtle)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                                    className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-[var(--bg-canvas)] px-2.5 py-1 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] shadow-[var(--shadow-subtle)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
                                   >
                                     <StatusDot color={dotColor} className="h-2 w-2" />
                                     <span className="truncate">{tenHienThi}</span>
@@ -470,7 +470,7 @@ export function KhoaPhongPanel({
                                 <span
                                   key={ht.id}
                                   title={titleText}
-                                  className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[var(--bg-canvas)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-subtle)]"
+                                  className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[var(--bg-canvas)] px-2.5 py-1 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] shadow-[var(--shadow-subtle)]"
                                 >
                                   <StatusDot color={dotColor} className="h-2 w-2" />
                                   <span className="truncate">{tenHienThi}</span>

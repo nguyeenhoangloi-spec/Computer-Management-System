@@ -1,10 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
-import {
-  AlertTriangle,
-  IconChimNen,
-  type MacIconProps,
-} from '@/components/icons/qltsbv-icons';
+import type { MacIconProps } from '@/components/icons/qltsbv-icons';
 import { cn } from '@/lib/utils';
+import { AnhMinhHoaLoi } from './anh-minh-hoa-loi';
 import { Button } from './button';
 import { EmptyStateDoodle, type LoaiDoodleEmptyState } from './empty-state-doodles';
 import { RefreshSpinIcon } from './refresh-spin-icon';
@@ -103,19 +100,19 @@ export function EmptyState({
     <div
       className={cn(
         !laNenTrongSuot && 'mac-card',
-        'mac-empty-enter relative flex min-h-[340px] flex-1 flex-col items-center justify-center overflow-hidden px-6 py-12 text-center sm:min-h-[380px]',
+        'mac-empty-enter relative flex min-h-[var(--empty-min-h)] flex-1 flex-col items-center justify-center overflow-hidden px-6 py-12 text-center sm:min-h-[var(--empty-min-h-sm)]',
         className,
       )}
     >
-      <div className="relative z-10 flex flex-col items-center">
+      <div className="relative z-[var(--z-sticky)] flex flex-col items-center">
         <div className="mb-4 flex items-center justify-center">
           <EmptyStateDoodle loai={loaiDoodle} />
         </div>
 
-        <p className="max-w-full text-[15px] font-semibold tracking-[-0.014em] text-[var(--text-primary)] text-balance [overflow-wrap:anywhere]">
+        <p className="max-w-full text-[length:var(--text-subheading)] font-semibold tracking-[-0.014em] text-[var(--text-primary)] text-balance [overflow-wrap:anywhere]">
           {tieuDe}
         </p>
-        <p className="mt-1.5 max-w-[360px] text-[13px] leading-relaxed text-[var(--text-primary)] text-pretty [overflow-wrap:anywhere]">
+        <p className="mt-1.5 max-w-[var(--empty-desc-max-w)] whitespace-pre-line text-[length:var(--text-label)] font-normal leading-relaxed text-[var(--text-primary)] opacity-80 text-pretty [overflow-wrap:anywhere]">
           {moTa}
         </p>
         {hanhDong ? (
@@ -127,35 +124,49 @@ export function EmptyState({
 }
 
 export function ErrorState({
-  tieuDe = 'Không thể tải dữ liệu',
+  tieuDe = 'Chưa thể tải dữ liệu',
   thongDiep,
+  huongDan,
   onThuLai,
 }: {
   tieuDe?: string;
   thongDiep: string;
+  huongDan?: string;
   onThuLai?: () => void;
 }) {
   return (
     <div
       role="alert"
-      className="mac-content-reveal relative flex flex-col items-start justify-between gap-4 overflow-hidden rounded-[var(--radius-12)] bg-[var(--error-soft)] p-5 sm:flex-row sm:items-center"
+      className="mac-content-reveal flex flex-col items-stretch justify-between gap-4 rounded-[var(--radius-12)] bg-[var(--error-soft)] px-4 py-4 sm:flex-row sm:items-center sm:px-5 sm:py-4"
     >
-      <IconChimNen tone="red" className="-bottom-5 -right-2 opacity-[0.09] dark:opacity-[0.12]">
-        <AlertTriangle className="h-24 w-24" strokeWidth={1.15} />
-      </IconChimNen>
-      <div className="relative z-10 min-w-0">
-        <p className="text-sm font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">{tieuDe}</p>
-        <p className="mt-0.5 text-xs text-[var(--text-primary)] [overflow-wrap:anywhere]">{thongDiep}</p>
+      <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
+        <AnhMinhHoaLoi
+          loai="loi-tai-du-lieu"
+          className="h-auto w-[76px] shrink-0 sm:w-[96px]"
+        />
+        <div className="min-w-0 space-y-1">
+          <p className="text-[length:var(--text-subheading)] font-semibold leading-snug tracking-[-0.012em] text-[var(--text-primary)] text-balance [overflow-wrap:anywhere]">
+            {tieuDe}
+          </p>
+          <p className="whitespace-pre-line text-[length:var(--text-label)] font-normal leading-relaxed text-[var(--text-primary)] opacity-80 text-pretty [overflow-wrap:anywhere]">
+            {thongDiep}
+          </p>
+          {huongDan ? (
+            <p className="whitespace-pre-line text-[length:var(--text-label)] font-normal leading-relaxed text-[var(--text-primary)] opacity-70 text-pretty [overflow-wrap:anywhere]">
+              {huongDan}
+            </p>
+          ) : null}
+        </div>
       </div>
       {onThuLai ? (
         <Button
           type="button"
-          variant="outline"
+          variant="control"
           size="sm"
-          className="relative z-10 shrink-0"
+          className="shrink-0 self-end sm:self-center"
           onClick={onThuLai}
         >
-          <RefreshSpinIcon className="h-3.5 w-3.5" />
+          <RefreshSpinIcon className="h-[var(--icon-sm)] w-[var(--icon-sm)]" />
           Thử lại
         </Button>
       ) : null}

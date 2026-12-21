@@ -1,6 +1,5 @@
 import {
   MA_QUYEN,
-  NHAN_PHAM_VI_DU_LIEU,
   type ChiTietTuChoiQuyen,
   type MaQuyen,
   type NguoiDungHienTai,
@@ -9,6 +8,7 @@ import {
 import type { ApiClientError } from './api-client';
 import { dinhDangNgayGio } from './format';
 import {
+  NHAN_PHAM_VI_DU_LIEU_HIEN_THI,
   NHOM_DIEU_HUONG,
   TEN_TRANG,
   chuanHoaTenNguoiDung,
@@ -288,7 +288,7 @@ export function moTaPhamVi(
   coSo?: string[],
 ): string {
   if (!phamVi) return 'Chưa xác định';
-  const nhan = NHAN_PHAM_VI_DU_LIEU[phamVi] ?? phamVi;
+  const nhan = NHAN_PHAM_VI_DU_LIEU_HIEN_THI[phamVi] ?? phamVi;
   if (phamVi === 'TOAN_BENH_VIEN') return nhan;
   if (phamVi === 'THEO_CO_SO') {
     return coSo && coSo.length > 0 ? `${nhan}: ${coSo.join(', ')}` : `${nhan} — Chưa gán cơ sở`;

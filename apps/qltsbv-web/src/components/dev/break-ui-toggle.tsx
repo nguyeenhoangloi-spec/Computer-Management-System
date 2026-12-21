@@ -52,7 +52,7 @@ export function BreakUiDevToggle() {
           type="button"
           onClick={() => setCollapsedOverride(false)}
           aria-label="Mở công cụ chuyển dữ liệu kiểm thử Break UI"
-          className="rounded-full bg-[var(--bg-control)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-subtle)] ring-1 ring-[var(--border-strong)] cursor-pointer"
+          className="rounded-full bg-[var(--bg-control)] px-2.5 py-1 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] shadow-[var(--shadow-subtle)] ring-1 ring-[var(--border-strong)] cursor-pointer"
         >
           Break UI: {BREAK_UI_MODES.find((m) => m.value === mode)?.label ?? 'Real'}
         </button>
@@ -64,7 +64,7 @@ export function BreakUiDevToggle() {
     <div
       role="region"
       aria-label="Chuyển tập dữ liệu kiểm thử Break UI"
-      className="khong-in fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-[120] flex max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-1 rounded-full bg-neutral-200/95 p-1 text-xs shadow-md ring-1 ring-black/10 dark:bg-neutral-800/95 dark:ring-white/15"
+      className="khong-in fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-[120] flex max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-1 rounded-full bg-neutral-200/95 p-1 text-[length:var(--text-caption)] shadow-md ring-1 ring-black/10 dark:bg-neutral-800/95 dark:ring-white/15"
       style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}
     >
       <div

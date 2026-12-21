@@ -38,7 +38,7 @@ export function MacToaster() {
         left: 12,
         right: 12,
       }}
-      style={{ '--width': '420px' } as CSSProperties}
+      style={{ '--width': 'var(--toast-max-w)' } as CSSProperties}
       className="mac-toaster khong-in"
       icons={{
         success: <MacToastIconSuccess />,

@@ -61,7 +61,7 @@ export function TrangThaiDichVuBadge({
       <span
         title={meta.moTa}
         className={cn(
-          'inline-flex shrink-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap text-[var(--text-primary)] opacity-80',
+          'inline-flex shrink-0 items-center gap-1.5 text-[length:var(--text-caption)] font-medium whitespace-nowrap text-[var(--text-primary)] opacity-80',
           className,
         )}
       >
@@ -76,7 +76,7 @@ export function TrangThaiDichVuBadge({
       <span
         title={meta.moTa}
         className={cn(
-          'inline-flex shrink-0 items-center gap-1.5 text-xs whitespace-nowrap text-[var(--text-primary)] opacity-55',
+          'inline-flex shrink-0 items-center gap-1.5 text-[length:var(--text-caption)] whitespace-nowrap text-[var(--text-primary)] opacity-55',
           className,
         )}
       >
@@ -90,7 +90,7 @@ export function TrangThaiDichVuBadge({
     <span
       title={meta.moTa}
       className={cn(
-        'nhan-trang-thai-in inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+        'nhan-trang-thai-in inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium whitespace-nowrap',
         className,
       )}
       style={{
@@ -120,7 +120,7 @@ export function MucCanhBaoHanBadge({
       <span
         title={muc.moTaThongBao}
         className={cn(
-          'inline-flex shrink-0 items-center gap-1.5 text-xs font-medium whitespace-nowrap text-[var(--text-primary)] opacity-80',
+          'inline-flex shrink-0 items-center gap-1.5 text-[length:var(--text-caption)] font-medium whitespace-nowrap text-[var(--text-primary)] opacity-80',
           className,
         )}
       >
@@ -134,7 +134,7 @@ export function MucCanhBaoHanBadge({
     <span
       title={muc.moTaThongBao}
       className={cn(
-        'nhan-trang-thai-in inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+        'nhan-trang-thai-in inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium whitespace-nowrap',
         className,
       )}
       style={{
@@ -161,7 +161,7 @@ export function TonePillBadge({
   return (
     <span
       className={cn(
-        'nhan-trang-thai-in inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+        'nhan-trang-thai-in inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium whitespace-nowrap',
         className,
       )}
       style={{
@@ -198,12 +198,12 @@ export function TinhTrangThuHoiBadge({
     return (
       <span
         className={cn(
-          'nhan-trang-thai-in inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+          'nhan-trang-thai-in inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium whitespace-nowrap',
           className,
         )}
         style={{
           backgroundColor: 'var(--svc-inactive-bg)',
-          color: 'var(--svc-inactive-text)',
+          color: 'var(--warning)',
         }}
       >
         <ChamTrangThaiDichVu trangThai="CHUA_KICH_HOAT" size="sm" />
@@ -216,12 +216,12 @@ export function TinhTrangThuHoiBadge({
     return (
       <span
         className={cn(
-          'nhan-trang-thai-in inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap',
+          'nhan-trang-thai-in inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium whitespace-nowrap',
           className,
         )}
         style={{
           backgroundColor: 'var(--svc-expired-bg)',
-          color: 'var(--svc-expired-text)',
+          color: 'var(--error)',
         }}
       >
         <ChamTrangThaiDichVu trangThai="DA_HET_HAN" size="sm" />
@@ -236,7 +236,7 @@ export function TinhTrangThuHoiBadge({
       <span
         title={meta.moTa}
         className={cn(
-          'nhan-trang-thai-in inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+          'nhan-trang-thai-in inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium whitespace-nowrap',
           className,
         )}
         style={{

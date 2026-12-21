@@ -109,8 +109,8 @@ function MacChartTooltip({
   const mauCham = item.color ?? item.payload?.fill ?? 'var(--primary)';
 
   return (
-    <FloatingPopup radius="field" className="px-3.5 py-2.5 text-xs">
-      <p className="max-w-[240px] font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
+    <FloatingPopup radius="field" className="px-3.5 py-2.5 text-[length:var(--text-caption)]">
+      <p className="max-w-[240px] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
         {tieuDe}
       </p>
       <p className="mt-1 flex items-center gap-1.5 text-[var(--text-primary)]">
@@ -120,7 +120,7 @@ function MacChartTooltip({
           style={{ backgroundColor: mauCham }}
         />
         <span>Số máy:</span>
-        <span className="font-mono font-semibold tabular-nums text-[var(--text-primary)]">
+        <span className="font-mono font-medium tabular-nums text-[var(--text-primary)]">
           {soLuong}
         </span>
       </p>
@@ -302,7 +302,7 @@ function TongQuanNoiDung() {
 
   const khoaPhongList = useMemo(() => khoaPhongQuery.data ?? [], [khoaPhongQuery.data]);
   const tuyChonKhoaThongKe = useMemo(
-    () => taoTuyChonLocKhoa(khoaPhongList, 'Tất cả khoa phòng'),
+    () => taoTuyChonLocKhoa(khoaPhongList),
     [khoaPhongList],
   );
   const khoaThongKeResolved = useMemo(
@@ -492,18 +492,18 @@ function TongQuanNoiDung() {
                 {/* Mobile (< sm): thu gọn bộ lọc vào 1 nút duy nhất, chỉ hiện tóm tắt khi đang lọc */}
                 <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar sm:hidden">
                   {khoaPhongId ? (
-                    <span className="inline-flex h-7 max-w-[180px] shrink-0 items-center truncate rounded-full bg-[var(--primary-soft)] px-2.5 text-xs font-medium text-[var(--primary)]">
+                    <span className="inline-flex h-7 max-w-[180px] shrink-0 items-center truncate rounded-full bg-[var(--primary-soft)] px-2.5 text-[length:var(--text-caption)] font-medium text-[var(--primary)]">
                       {tuyChonKhoaThongKe.find((o) => o.value === khoaPhongId)?.label ?? khoaPhongId}
                     </span>
                   ) : null}
                   {khoangNgay !== 'tat-ca' ? (
-                    <span className="inline-flex h-7 shrink-0 items-center rounded-full bg-[var(--primary-soft)] px-2.5 text-xs font-medium text-[var(--primary)]">
-                      {khoangNgay === '30' ? '30 ngày gần đây' : '90 ngày gần đây'}
+                    <span className="inline-flex h-7 shrink-0 items-center rounded-full bg-[var(--primary-soft)] px-2.5 text-[length:var(--text-caption)] font-medium text-[var(--primary)]">
+                      {khoangNgay === '30' ? '30 ngày qua' : '90 ngày qua'}
                     </span>
                   ) : null}
                   {!khoaPhongId && khoangNgay === 'tat-ca' ? (
-                    <span className="text-xs text-[var(--text-primary)] opacity-70">
-                      Toàn viện · Toàn thời gian
+                    <span className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-70">
+                      Toàn viện · Toàn bộ
                     </span>
                   ) : null}
                 </div>
@@ -526,18 +526,18 @@ function TongQuanNoiDung() {
                       options={tuyChonKhoaThongKe}
                     />
                   </TableFilterField>
-                  <TableFilterField label="Khoảng thời gian">
+                  <TableFilterField label="Thời gian">
                     <MacSelect
                       size="md"
-                      ariaLabel="Lọc khoảng thời gian"
+                      ariaLabel="Lọc theo thời gian"
                       value={khoangNgay}
                       onChange={(val) => capNhatBoLocThongKe(khoaPhongId, val)}
                       searchable={false}
                       className="w-full"
                       options={[
-                        { value: 'tat-ca', label: 'Toàn thời gian' },
-                        { value: '30', label: '30 ngày gần đây' },
-                        { value: '90', label: '90 ngày gần đây' },
+                        { value: 'tat-ca', label: 'Toàn bộ', triggerLabel: 'Thời gian' },
+                        { value: '30', label: '30 ngày qua' },
+                        { value: '90', label: '90 ngày qua' },
                       ]}
                     />
                   </TableFilterField>
@@ -562,15 +562,15 @@ function TongQuanNoiDung() {
                   size="sm"
                   align="end"
                   active={khoangNgay !== 'tat-ca'}
-                  ariaLabel="Lọc khoảng thời gian"
+                  ariaLabel="Lọc theo thời gian"
                   value={khoangNgay}
                   onChange={(val) => capNhatBoLocThongKe(khoaPhongId, val)}
                   searchable={false}
                   className="sm:w-auto"
                   options={[
-                    { value: 'tat-ca', label: 'Toàn thời gian' },
-                    { value: '30', label: '30 ngày gần đây' },
-                    { value: '90', label: '90 ngày gần đây' },
+                    { value: 'tat-ca', label: 'Toàn bộ', triggerLabel: 'Thời gian' },
+                    { value: '30', label: '30 ngày qua' },
+                    { value: '90', label: '90 ngày qua' },
                   ]}
                 />
 
@@ -599,10 +599,11 @@ function TongQuanNoiDung() {
               </div>
             ) : dashboardQuery.isError ? (
               <ErrorState
+                tieuDe="Chưa tải được dữ liệu tổng quan"
                 thongDiep={
                   dashboardQuery.error instanceof Error
                     ? dashboardQuery.error.message
-                    : 'Không thể tải dữ liệu thống kê.'
+                    : 'Hệ thống tạm thời chưa phản hồi.\nNhấn "Thử lại" để tải lại dữ liệu.'
                 }
                 onThuLai={() => void dashboardQuery.refetch()}
               />
@@ -648,7 +649,7 @@ function TongQuanNoiDung() {
                   </IconChimNen>
                   <span
                     title={kpi.nhan}
-                    className="relative z-10 truncate max-w-full text-xs font-medium text-[var(--text-primary)]"
+                    className="relative z-10 truncate max-w-full text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]"
                   >
                     {kpi.nhan}
                   </span>
@@ -663,7 +664,7 @@ function TongQuanNoiDung() {
                   </span>
                   <span
                     title={kpi.moTa}
-                    className="relative z-10 mt-1 truncate max-w-full text-xs text-[var(--text-primary)]"
+                    className="relative z-10 mt-1 truncate max-w-full text-[length:var(--text-caption)] text-[var(--text-primary)]"
                   >
                     {kpi.moTa}
                   </span>
@@ -678,7 +679,7 @@ function TongQuanNoiDung() {
                 </h2>
                 {/* Mobile: danh sách thanh ngang gọn gàng, hiển thị trọn tên khoa phòng không chồng chữ */}
                 {data.phanBoKhoaPhong.length === 0 ? (
-                  <p className="py-12 text-center text-xs text-[var(--text-primary)]">
+                  <p className="py-12 text-center text-[length:var(--text-caption)] text-[var(--text-primary)]">
                     Chưa có dữ liệu phân bổ máy tính theo khoa phòng.
                   </p>
                 ) : (
@@ -697,14 +698,14 @@ function TongQuanNoiDung() {
                           const tenHienThi = boGhiChuNgoac(item.tenKhoaPhong);
                           return (
                             <li key={item.khoaPhongId} className="space-y-1">
-                              <div className="flex items-baseline justify-between gap-2 text-xs">
+                              <div className="flex items-baseline justify-between gap-2 text-[length:var(--text-caption)]">
                                 <span
                                   title={tenHienThi}
                                   className="min-w-0 truncate font-medium text-[var(--text-primary)]"
                                 >
                                   {tenHienThi}
                                 </span>
-                                <span className="shrink-0 font-mono font-semibold text-[var(--text-primary)] tabular-nums">
+                                <span className="shrink-0 font-mono font-medium text-[var(--text-primary)] tabular-nums">
                                   {dinhDangSo(item.soLuong)}
                                 </span>
                               </div>
@@ -763,7 +764,7 @@ function TongQuanNoiDung() {
                   Trạng thái máy tính
                 </h2>
                 {data.phanBoTrangThai.length === 0 ? (
-                  <p className="py-12 text-center text-xs text-[var(--text-primary)]">
+                  <p className="py-12 text-center text-[length:var(--text-caption)] text-[var(--text-primary)]">
                     Chưa có dữ liệu trạng thái máy tính.
                   </p>
                 ) : (
@@ -794,7 +795,7 @@ function TongQuanNoiDung() {
                         </PieChart>
                       </ResponsiveContainer>
                     </div>
-                    <ul className="mt-2 space-y-1.5 text-xs">
+                    <ul className="mt-2 space-y-1.5 text-[length:var(--text-caption)]">
                       {data.phanBoTrangThai.map((s, idx) => (
                         <li key={s.trangThai} className="flex items-center justify-between gap-2">
                           <span className="flex min-w-0 items-center gap-2 text-[var(--text-primary)]">
@@ -823,7 +824,7 @@ function TongQuanNoiDung() {
                 type="button"
                 aria-expanded={moChiTietCauHinhMobile}
                 onClick={() => setMoChiTietCauHinhMobile((v) => !v)}
-                className="mac-card flex min-h-[44px] w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-xs font-semibold text-[var(--text-primary)] active:scale-[0.99] transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                className="mac-card flex min-h-[44px] w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] active:scale-[0.99] transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
               >
                 <span>Chi tiết cấu hình (CPU, RAM, Hệ điều hành)</span>
                 <ChevronRight
@@ -843,17 +844,17 @@ function TongQuanNoiDung() {
               )}
             >
               <div className="mac-card min-w-0 p-5">
-                <h3 className="mb-3 text-xs font-semibold text-[var(--text-primary)]">CPU</h3>
+                <h3 className="mb-3 text-[length:var(--text-caption)] font-semibold text-[var(--text-primary)]">CPU</h3>
                 {data.phanBoCpu.length === 0 ? (
-                  <p className="text-xs text-[var(--text-primary)]">Chưa có dữ liệu CPU.</p>
+                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)]">Chưa có dữ liệu CPU.</p>
                 ) : (
-                  <ul className="space-y-2 text-xs">
+                  <ul className="space-y-2 text-[length:var(--text-caption)]">
                     {data.phanBoCpu.map((item) => (
                       <li key={item.nhom} className="flex items-center justify-between gap-2">
                         <span className="min-w-0 truncate" title={item.nhom}>
                           {item.nhom}
                         </span>
-                        <span className="shrink-0 font-mono font-semibold tabular-nums">
+                        <span className="shrink-0 font-mono font-medium tabular-nums">
                           {dinhDangSo(item.soLuong)}
                         </span>
                       </li>
@@ -863,22 +864,22 @@ function TongQuanNoiDung() {
               </div>
 
               <div className="mac-card min-w-0 p-5">
-                <h3 className="mb-3 text-xs font-semibold text-[var(--text-primary)]">
+                <h3 className="mb-3 text-[length:var(--text-caption)] font-semibold text-[var(--text-primary)]">
                   RAM & Thời gian sử dụng
                 </h3>
                 {data.phanBoRam.length === 0 && data.phanBoTuoiDoi.length === 0 ? (
-                  <p className="text-xs text-[var(--text-primary)]">
+                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)]">
                     Chưa có dữ liệu RAM và thời gian sử dụng.
                   </p>
                 ) : (
                   <>
-                    <ul className="space-y-1.5 text-xs">
+                    <ul className="space-y-1.5 text-[length:var(--text-caption)]">
                       {data.phanBoRam.map((item) => (
                         <li key={item.nhom} className="flex items-center justify-between gap-2">
                           <span className="min-w-0 truncate" title={`RAM ${item.nhom}`}>
                             RAM {item.nhom}
                           </span>
-                          <span className="shrink-0 font-mono font-semibold tabular-nums">
+                          <span className="shrink-0 font-mono font-medium tabular-nums">
                             {dinhDangSo(item.soLuong)}
                           </span>
                         </li>
@@ -886,7 +887,7 @@ function TongQuanNoiDung() {
                     </ul>
                     <ul
                       className={cn(
-                        'space-y-1 text-xs text-[var(--text-primary)]',
+                        'space-y-1 text-[length:var(--text-caption)] text-[var(--text-primary)]',
                         data.phanBoRam.length > 0 && 'mt-3',
                       )}
                     >
@@ -911,19 +912,19 @@ function TongQuanNoiDung() {
               </div>
 
               <div className="mac-card min-w-0 p-5">
-                <h3 className="mb-3 text-xs font-semibold text-[var(--text-primary)]">
+                <h3 className="mb-3 text-[length:var(--text-caption)] font-semibold text-[var(--text-primary)]">
                   Hệ điều hành
                 </h3>
                 {data.phanBoHeDieuHanh.length === 0 ? (
-                  <p className="text-xs text-[var(--text-primary)]">Chưa có dữ liệu hệ điều hành.</p>
+                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)]">Chưa có dữ liệu hệ điều hành.</p>
                 ) : (
-                  <ul className="space-y-2 text-xs">
+                  <ul className="space-y-2 text-[length:var(--text-caption)]">
                     {data.phanBoHeDieuHanh.map((item) => (
                       <li key={item.heDieuHanh} className="flex items-center justify-between gap-2">
                         <span className="min-w-0 truncate" title={item.heDieuHanh}>
                           {item.heDieuHanh}
                         </span>
-                        <span className="shrink-0 font-mono font-semibold tabular-nums">
+                        <span className="shrink-0 font-mono font-medium tabular-nums">
                           {dinhDangSo(item.soLuong)}
                         </span>
                       </li>

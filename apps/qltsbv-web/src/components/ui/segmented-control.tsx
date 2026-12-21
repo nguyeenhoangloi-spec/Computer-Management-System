@@ -4,6 +4,10 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { cn } from '@/lib/utils';
 import {
   MacTabStage,
+  cuonMuotDongBoTab,
+  docInsetThumbSong,
+  huyCuonMuotDongBoTab,
+  layCheDoChuyenDongTab,
   type HuongChuyenTab,
   type MacTabStageProps,
 } from './tab-transition-stage';
@@ -187,43 +191,88 @@ export function MacSegmentedControl<T extends string>({
     if (!container || !activeBtn) return;
     if (container.clientWidth === 0 || container.clientHeight === 0) return;
 
+    const canCuonNgang = cuonNgang && container.scrollWidth > container.clientWidth;
+    let targetScrollLeft = container.scrollLeft;
+    if (canCuonNgang) {
+      const maxLeft = Math.max(0, container.scrollWidth - container.clientWidth);
+      const centeredLeft =
+        activeBtn.offsetLeft + activeBtn.offsetWidth / 2 - container.clientWidth / 2;
+      targetScrollLeft = Math.max(0, Math.min(maxLeft, centeredLeft));
+    }
+    const seCuonNgang =
+      canCuonNgang &&
+      container.dataset.sliding === 'true' &&
+      Math.abs(container.scrollLeft - targetScrollLeft) > 1.5;
+
     if (laTablist) {
       const thumb = thumbRef.current;
       if (thumb) {
         const tucThoi = container.dataset.sliding !== 'true';
-        if (tucThoi) {
-          thumb.style.transition = 'none';
-        }
         const totalW = Math.max(container.scrollWidth, container.clientWidth);
         const totalH = container.clientHeight;
         lastSizeRef.current = { w: totalW, h: totalH };
-        thumb.style.width = `${totalW}px`;
-        thumb.style.height = `${totalH}px`;
         const top = activeBtn.offsetTop;
         const left = activeBtn.offsetLeft;
         const right = Math.max(0, totalW - (left + activeBtn.offsetWidth));
         const bottom = Math.max(0, totalH - (top + activeBtn.offsetHeight));
-        thumb.style.clipPath = `inset(${top}px ${right}px ${bottom}px ${left}px round 9999px)`;
+        const nextClip = `inset(${top}px ${right}px ${bottom}px ${left}px round 9999px)`;
+        const cheDoFull = layCheDoChuyenDongTab() === 'full';
+        const insetSong = !tucThoi && seCuonNgang && cheDoFull ? docInsetThumbSong(thumb) : null;
+
+        thumb.style.width = `${totalW}px`;
+        thumb.style.height = `${totalH}px`;
         thumb.style.opacity = '1';
+        container.dataset.sliding = 'true';
+
+        if (insetSong && seCuonNgang) {
+          thumb.style.transition = 'none';
+          cuonMuotDongBoTab(container, 'left', targetScrollLeft, {
+            onProgress: (p) => {
+              const cTop = insetSong.top + (top - insetSong.top) * p;
+              const cRight = insetSong.right + (right - insetSong.right) * p;
+              const cBottom = insetSong.bottom + (bottom - insetSong.bottom) * p;
+              const cLeft = insetSong.left + (left - insetSong.left) * p;
+              thumb.style.clipPath = `inset(${cTop.toFixed(2)}px ${cRight.toFixed(2)}px ${cBottom.toFixed(2)}px ${cLeft.toFixed(2)}px round 9999px)`;
+            },
+            onDone: () => {
+              thumb.style.clipPath = nextClip;
+              void thumb.offsetHeight;
+              thumb.style.transition = '';
+            },
+            onCancel: () => {
+              void thumb.offsetHeight;
+              thumb.style.transition = '';
+              thumb.style.clipPath = nextClip;
+            },
+          });
+          return;
+        }
+
+        huyCuonMuotDongBoTab(container, 'left', true);
+        if (tucThoi) {
+          thumb.style.transition = 'none';
+        } else if (thumb.style.transition === 'none') {
+          void thumb.offsetHeight;
+          thumb.style.transition = '';
+        }
+        thumb.style.clipPath = nextClip;
         if (tucThoi) {
           void thumb.offsetHeight;
           thumb.style.transition = '';
         }
-        container.dataset.sliding = 'true';
       }
     }
 
-    // Tự căn giữa tab đang chọn bên trong container khi cuộn ngang (không kéo cuộn dọc toàn trang)
-    if (cuonNgang && container.scrollWidth > container.clientWidth) {
-      const scrollBehavior: ScrollBehavior = dangGiamChuyenDong() ? 'auto' : 'smooth';
-      const maxLeft = Math.max(0, container.scrollWidth - container.clientWidth);
-      const centeredLeft = activeBtn.offsetLeft + activeBtn.offsetWidth / 2 - container.clientWidth / 2;
-      const targetLeft = Math.max(0, Math.min(maxLeft, centeredLeft));
-      if (Math.abs(container.scrollLeft - targetLeft) > 2) {
-        container.scrollTo({ left: targetLeft, behavior: scrollBehavior });
-      }
+    // Tự căn giữa tab đang chọn đồng pha 1:1 (--duration-tab, --ease-panel) khi không phải tablist có thumb đồng bộ
+    if (canCuonNgang && Math.abs(container.scrollLeft - targetScrollLeft) > 1.5) {
+      cuonMuotDongBoTab(container, 'left', targetScrollLeft);
     }
   }, [giaTri, danhSachKey, cuonNgang, laTablist]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    return () => huyCuonMuotDongBoTab(container, 'left');
+  }, []);
 
   useLayoutEffect(() => {
     if (!laTablist) return;
@@ -263,8 +312,10 @@ export function MacSegmentedControl<T extends string>({
         ref={containerRef}
         role="tablist"
         aria-label={nhanAria}
+        onWheel={() => huyCuonMuotDongBoTab(containerRef.current, 'left')}
+        onTouchStart={() => huyCuonMuotDongBoTab(containerRef.current, 'left')}
         className={cn(
-          'relative inline-flex max-w-full items-center gap-0.5 sm:gap-1 rounded-full p-1 select-none',
+          'relative inline-flex max-w-full items-center gap-0.5 sm:gap-1 rounded-[var(--radius-pill)] p-1 select-none',
           laHudKinh ? 'mac-hud-surface mac-hud-track' : 'bg-[var(--bg-track)]',
           fullWidth && 'flex w-full',
           cuonNgang && 'no-scrollbar flex-nowrap overflow-x-auto overscroll-x-contain',
@@ -275,7 +326,7 @@ export function MacSegmentedControl<T extends string>({
           ref={thumbRef}
           aria-hidden="true"
           style={{ opacity: 0 }}
-          className="mac-sliding-thumb pointer-events-none absolute left-0 top-0 bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] transition-[clip-path,opacity] duration-[var(--duration-tab)] ease-[var(--ease-tab)] motion-reduce:transition-none"
+          className="mac-sliding-thumb pointer-events-none absolute left-0 top-0 bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] transition-[clip-path,opacity] duration-[var(--duration-tab)] ease-[var(--ease-panel)] motion-reduce:transition-none"
         />
 
         {danhSach.map((item, idx) => {
@@ -290,6 +341,12 @@ export function MacSegmentedControl<T extends string>({
               role="tab"
               aria-selected={dangChon}
               tabIndex={dangChon ? 0 : -1}
+              onMouseDown={(e) => {
+                if (cuonNgang && e.button === 0 && !e.ctrlKey) {
+                  e.preventDefault();
+                  e.currentTarget.focus({ preventScroll: true });
+                }
+              }}
               onClick={() => onChange(item.giaTri)}
               onKeyDown={(e) => {
                 if (danhSach.length <= 1) return;
@@ -304,13 +361,13 @@ export function MacSegmentedControl<T extends string>({
                 const nextItem = danhSach[nextIdx];
                 if (!nextItem) return;
                 onChange(nextItem.giaTri);
-                btnRefs.current[nextItem.giaTri]?.focus();
+                btnRefs.current[nextItem.giaTri]?.focus({ preventScroll: true });
               }}
               className={cn(
-                'mac-btn-glass-press relative z-10 inline-flex whitespace-nowrap items-center justify-center gap-1.5 rounded-full transition-colors duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:!outline-none cursor-pointer',
+                'mac-btn-glass-press relative z-[var(--z-sticky)] inline-flex whitespace-nowrap items-center justify-center gap-1.5 rounded-[var(--radius-pill)] transition-colors duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:!outline-none cursor-pointer',
                 size === 'sm'
-                  ? "min-h-[36px] md:h-[calc(var(--control-h-toolbar)-8px)] md:min-h-[calc(var(--control-h-toolbar)-8px)] py-1 px-2.5 text-xs after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden"
-                  : 'min-h-[40px] md:h-[calc(var(--control-h-toolbar)-8px)] md:min-h-[calc(var(--control-h-toolbar)-8px)] py-1.5 md:py-1 text-[13px]',
+                  ? "min-h-[var(--control-h-icon-sm)] md:h-[var(--control-h-action-sm)] md:min-h-[var(--control-h-action-sm)] py-1 px-2.5 sm:px-3 text-[length:var(--text-tab)] after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden"
+                  : 'min-h-[var(--control-h-toolbar)] md:h-[var(--control-h-action-sm)] md:min-h-[var(--control-h-action-sm)] py-1.5 md:py-1 text-[length:var(--text-tab)]',
                 fullWidth
                   ? 'min-w-0 flex-1'
                   : cuonNgang
@@ -319,7 +376,7 @@ export function MacSegmentedControl<T extends string>({
                       ? 'min-w-0 px-3 sm:px-3.5'
                       : 'min-w-0',
                 dangChon
-                  ? 'text-[var(--bg-track-thumb-text)] focus-visible:!shadow-[var(--shadow-focus-track-active)] [[data-sliding="true"]_&]:bg-transparent bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] [[data-sliding="true"]_&]:shadow-none'
+                  ? 'text-[var(--bg-track-thumb-text)] focus-visible:!shadow-[var(--shadow-focus-inset)] [[data-sliding="true"]_&]:bg-transparent bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] [[data-sliding="true"]_&]:shadow-none'
                   : 'text-[var(--text-primary)] focus-visible:!shadow-[var(--shadow-focus-inset)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-track-hover)]',
               )}
             >
@@ -346,8 +403,10 @@ export function MacSegmentedControl<T extends string>({
       ref={containerRef}
       role={vaiTro}
       aria-label={nhanAria}
+      onWheel={() => huyCuonMuotDongBoTab(containerRef.current, 'left')}
+      onTouchStart={() => huyCuonMuotDongBoTab(containerRef.current, 'left')}
       className={cn(
-        'relative inline-flex max-w-full items-center gap-[3px] select-none',
+        'relative inline-flex max-w-full items-center gap-[var(--seg-group-gap)] select-none',
         fullWidth && 'flex w-full',
         cuonNgang && 'no-scrollbar flex-nowrap overflow-x-auto overscroll-x-contain',
         lopVungNgoai,
@@ -359,19 +418,19 @@ export function MacSegmentedControl<T extends string>({
         // để tránh CSS co tỷ lệ góc chồng lấn làm góc trong 8px bị ép về ~0px, đồng thời giúp hiệu ứng chuyển góc mượt
         const boGoc = laHudKinh
           ? dangChon || danhSach.length === 1
-            ? 'rounded-[22px] md:rounded-[18px]'
+            ? 'rounded-[var(--seg-group-radius-outer-mobile)] md:rounded-[var(--seg-group-radius-hud)]'
             : idx === 0
-              ? 'rounded-l-[22px] rounded-r-[8px] md:rounded-l-[18px] md:rounded-r-[8px]'
+              ? 'rounded-l-[var(--seg-group-radius-outer-mobile)] rounded-r-[var(--seg-group-radius-inner)] md:rounded-l-[var(--seg-group-radius-hud)] md:rounded-r-[var(--seg-group-radius-inner)]'
               : idx === danhSach.length - 1
-                ? 'rounded-l-[8px] rounded-r-[22px] md:rounded-l-[8px] md:rounded-r-[18px]'
-                : 'rounded-[8px]'
+                ? 'rounded-l-[var(--seg-group-radius-inner)] rounded-r-[var(--seg-group-radius-outer-mobile)] md:rounded-l-[var(--seg-group-radius-inner)] md:rounded-r-[var(--seg-group-radius-hud)]'
+                : 'rounded-[var(--seg-group-radius-inner)]'
           : dangChon || danhSach.length === 1
-            ? 'rounded-[22px] md:rounded-[20px]'
+            ? 'rounded-[var(--seg-group-radius-outer-mobile)] md:rounded-[var(--seg-group-radius-outer)]'
             : idx === 0
-              ? 'rounded-l-[22px] rounded-r-[8px] md:rounded-l-[20px] md:rounded-r-[8px]'
+              ? 'rounded-l-[var(--seg-group-radius-outer-mobile)] rounded-r-[var(--seg-group-radius-inner)] md:rounded-l-[var(--seg-group-radius-outer)] md:rounded-r-[var(--seg-group-radius-inner)]'
               : idx === danhSach.length - 1
-                ? 'rounded-l-[8px] rounded-r-[22px] md:rounded-l-[8px] md:rounded-r-[20px]'
-                : 'rounded-[8px]';
+                ? 'rounded-l-[var(--seg-group-radius-inner)] rounded-r-[var(--seg-group-radius-outer-mobile)] md:rounded-l-[var(--seg-group-radius-inner)] md:rounded-r-[var(--seg-group-radius-outer)]'
+                : 'rounded-[var(--seg-group-radius-inner)]';
         return (
           <button
             key={item.giaTri}
@@ -380,17 +439,23 @@ export function MacSegmentedControl<T extends string>({
             }}
             type="button"
             aria-pressed={dangChon}
+            onMouseDown={(e) => {
+              if (cuonNgang && e.button === 0 && !e.ctrlKey) {
+                e.preventDefault();
+                e.currentTarget.focus({ preventScroll: true });
+              }
+            }}
             onClick={() => onChange(item.giaTri)}
             className={cn(
               'mac-btn-glass-press mac-seg-connected-btn relative inline-flex whitespace-nowrap items-center justify-center gap-1.5 focus-visible:!outline-none cursor-pointer',
               boGoc,
               laHudKinh
                 ? size === 'sm'
-                  ? "min-h-[40px] md:h-[36px] md:min-h-[36px] py-1.5 md:py-1 text-xs after:absolute after:-inset-y-0.5 after:inset-x-0 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden"
-                  : 'min-h-[44px] md:h-[36px] md:min-h-[36px] py-1.5 md:py-1 text-[13px]'
+                  ? "min-h-[var(--control-h-toolbar)] md:h-[var(--control-h-icon-sm)] md:min-h-[var(--control-h-icon-sm)] py-1.5 md:py-1 text-[length:var(--text-tab)] after:absolute after:-inset-y-0.5 after:inset-x-0 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden"
+                  : 'min-h-[var(--control-h-touch)] md:h-[var(--control-h-icon-sm)] md:min-h-[var(--control-h-icon-sm)] py-1.5 md:py-1 text-[length:var(--text-tab)]'
                 : size === 'sm'
-                  ? "min-h-[40px] md:h-[var(--control-h-toolbar)] md:min-h-[var(--control-h-toolbar)] py-1.5 text-[13px] after:absolute after:-inset-y-0.5 after:inset-x-0 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden"
-                  : 'min-h-[44px] md:h-[var(--control-h-toolbar)] md:min-h-[var(--control-h-toolbar)] py-1.5 text-[13.5px]',
+                  ? "min-h-[var(--control-h-toolbar)] md:h-[var(--control-h-toolbar)] md:min-h-[var(--control-h-toolbar)] py-1.5 text-[length:var(--text-tab)] after:absolute after:-inset-y-0.5 after:inset-x-0 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden"
+                  : 'min-h-[var(--control-h-touch)] md:h-[var(--control-h-toolbar)] md:min-h-[var(--control-h-toolbar)] py-1.5 text-[length:var(--text-tab)]',
               fullWidth
                 ? 'min-w-0 flex-1 px-2 sm:px-3.5'
                 : cuonNgang

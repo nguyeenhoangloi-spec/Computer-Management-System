@@ -21,8 +21,8 @@ export function Tooltip({
 export const TooltipTrigger = TooltipPrimitive.Trigger;
 
 const SIZE_CLASSES = {
-  sm: 'max-w-[240px] px-2.5 py-1',
-  md: 'max-w-[260px] gap-1.5 px-3 py-1.5',
+  sm: 'max-w-[var(--tooltip-max-w-sm)] px-2.5 py-1',
+  md: 'max-w-[var(--tooltip-max-w-md)] gap-1.5 px-3 py-1.5',
 } as const;
 
 export interface TooltipContentProps
@@ -54,7 +54,7 @@ export const TooltipContent = React.forwardRef<
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
         className={cn(
-          'mac-tooltip-content pointer-events-none z-[90] inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--bg-tooltip)] text-xs font-medium text-[var(--text-primary)] shadow-[var(--shadow-tooltip)] select-none',
+          'mac-tooltip-content pointer-events-none z-[var(--z-overlay-top)] inline-flex items-center rounded-[var(--radius-pill)] bg-[var(--bg-tooltip)] text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] shadow-[var(--shadow-tooltip)] select-none',
           SIZE_CLASSES[size],
           className,
         )}

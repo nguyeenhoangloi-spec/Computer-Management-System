@@ -221,7 +221,7 @@ function ZabbixCauHinhForm({
         <FormSection
           tieuDe="Máy chủ Zabbix"
           hanhDong={
-            <span className="text-[12px] text-[var(--text-primary)] opacity-65">{nguonNhan}</span>
+            <span className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">{nguonNhan}</span>
           }
         >
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-[minmax(0,1fr)_124px]">
@@ -296,7 +296,7 @@ function ZabbixCauHinhForm({
               setKetQuaKiemTra(null);
             }}
             danhSach={[
-              { giaTri: 'API_TOKEN', nhan: 'API token (khuyên dùng)' },
+              { giaTri: 'API_TOKEN', nhan: 'API token' },
               { giaTri: 'USER_PASSWORD', nhan: 'Tài khoản & mật khẩu' },
             ]}
           />
@@ -379,7 +379,7 @@ function ZabbixCauHinhForm({
                 )}
               </button>
             </div>
-            <p className="flex items-start gap-1.5 text-[12px] leading-snug text-[var(--text-primary)] opacity-65">
+            <p className="flex items-start gap-1.5 text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-65">
               <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
                 {coTheGiuBiMatCu
@@ -395,7 +395,7 @@ function ZabbixCauHinhForm({
             role="status"
             aria-live="polite"
             className={cn(
-              'flex items-start gap-2.5 rounded-[var(--radius-field)] px-3.5 py-2.5 text-[13px] leading-snug',
+              'flex items-start gap-2.5 rounded-[var(--radius-field)] px-3.5 py-2.5 text-[length:var(--text-label)] leading-snug',
               ketQuaKiemTra.thanhCong
                 ? 'bg-[var(--success-soft)] text-[var(--success)]'
                 : 'bg-[var(--error-soft)] text-[var(--error)]',
@@ -409,7 +409,7 @@ function ZabbixCauHinhForm({
             <div className="min-w-0 space-y-0.5">
               <p className="font-medium">{ketQuaKiemTra.thongBao}</p>
               {ketQuaKiemTra.thanhCong && ketQuaKiemTra.tenDashboard && (
-                <p className="text-[12px] opacity-85">
+                <p className="text-[length:var(--text-caption)] opacity-85">
                   Bảng giám sát: {ketQuaKiemTra.tenDashboard}
                   {ketQuaKiemTra.soSuCoDangMo !== null
                     ? ` · ${dinhDangSo(ketQuaKiemTra.soSuCoDangMo)} sự cố đang mở`
@@ -430,7 +430,7 @@ function ZabbixCauHinhForm({
             onClick={xuLyKiemTra}
             disabled={luuMutation.isPending}
             dangTai={kiemTraMutation.isPending}
-            className="font-semibold"
+            className="font-medium"
           >
             <span>Thử kết nối</span>
           </Button>
@@ -441,7 +441,7 @@ function ZabbixCauHinhForm({
               variant="outline"
               onClick={onClose}
               disabled={luuMutation.isPending}
-              className="min-w-[68px] font-semibold sm:min-w-[80px]"
+              className="min-w-[68px] font-medium sm:min-w-[80px]"
             >
               Hủy
             </Button>
@@ -449,8 +449,7 @@ function ZabbixCauHinhForm({
               type="submit"
               disabled={kiemTraMutation.isPending}
               dangTai={luuMutation.isPending}
-              className="min-w-[116px] font-semibold"
-            >
+              className="min-w-[116px]">
               Lưu &amp; kết nối
             </Button>
           </div>

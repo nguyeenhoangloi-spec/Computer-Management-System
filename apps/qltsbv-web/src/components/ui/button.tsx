@@ -7,29 +7,29 @@ import { Loader2 } from '@/components/icons/qltsbv-icons';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'mac-btn-glass-press relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium focus-visible:outline-2 focus-visible:outline-[var(--primary)] focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none',
+  'mac-btn-glass-press relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-pill)] text-[length:var(--text-body)] font-medium focus-visible:outline-2 focus-visible:outline-[var(--primary)] focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none',
   {
     variants: {
       variant: {
         primary:
-          'bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-solid-hover)]',
+          'bg-[var(--primary-solid)] font-semibold text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-solid-hover)]',
         secondary:
-          'bg-[var(--primary-soft)] text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_srgb,var(--primary)_18%,transparent)]',
+          'bg-[var(--primary-soft)] text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)]',
         outline:
-          'bg-transparent text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] active:bg-[color-mix(in_srgb,var(--primary)_18%,transparent)] disabled:text-[var(--text-primary)]',
+          'bg-transparent text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] active:bg-[var(--primary-soft-hover)] disabled:text-[var(--text-primary)]',
         control:
           'bg-[var(--bg-control)] text-[var(--text-primary)] shadow-[var(--shadow-control)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]',
         ghost:
           'text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
         'destructive-ghost':
-          'text-[var(--error)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] active:bg-[color-mix(in_srgb,var(--error)_18%,transparent)] focus-visible:outline-[var(--error)]',
+          'text-[var(--error)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] active:bg-[var(--error-soft-hover)] focus-visible:outline-[var(--error)]',
         destructive:
-          'bg-[var(--error-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-solid-hover)]',
+          'bg-[var(--error-solid)] font-semibold text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-solid-hover)]',
       },
       size: {
-        default: 'min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-toolbar)] px-4 py-2',
-        sm: 'min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-toolbar)] px-4 text-[13.5px]',
-        lg: 'min-h-[var(--control-h-field)] px-5 text-[15px]',
+        default: 'min-h-[var(--control-h-button)] px-5 py-2 text-[length:var(--text-field)]',
+        sm: 'min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-toolbar)] px-4 text-[length:var(--text-control)]',
+        lg: 'min-h-[var(--control-h-button-lg)] px-6 text-[length:var(--text-button-lg)]',
         icon: 'min-h-[var(--control-h-touch)] min-w-[var(--control-h-touch)] md:min-h-[var(--control-h-toolbar)] md:min-w-[var(--control-h-toolbar)] p-2',
       },
     },
@@ -89,7 +89,14 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 inline-flex items-center justify-center"
               >
-                <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+                <Loader2
+                  className={cn(
+                    'animate-spin motion-reduce:animate-none',
+                    size === 'lg'
+                      ? 'h-[var(--icon-lg)] w-[var(--icon-lg)]'
+                      : 'h-[var(--icon-md)] w-[var(--icon-md)]',
+                  )}
+                />
               </span>
             ) : null}
           </>

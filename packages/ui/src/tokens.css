@@ -3,13 +3,13 @@
  * - Bảng màu hệ thống: Figma File FvBhkNDMHaqSKzpQIyWOwb
  * - Màu nền Sidebar Active / Inactive & Selected Pill: đồng bộ Apple iOS/iPadOS 27 UI Kit
  *   (Figma File j2kezBB5gY1ObKbnlyzzdR, node 4-1628 Inactive & 4-1636 Active)
+ * - Quy ước 1 mục đích = 1 token duy nhất (chỉnh 1 chỗ cập nhật đồng bộ toàn hệ thống).
  * ============================================================================ */
 
 :root {
   color-scheme: light;
-  /* Light Mode Semantic Tokens — Xám sáng chuẩn Apple macOS HIG (systemGray → systemGray6) (thoáng, tinh khiết, không đường kẻ) */
+  /* Light Mode Semantic Tokens — Xám sáng chuẩn Apple macOS HIG (systemGray → systemGray6) */
   --apple-gray-1: #8e8e93;
-  --apple-gray-2: #aeaeb2;
   --apple-gray-3: #c7c7cc;
   --apple-gray-4: #d1d1d6;
   --apple-gray-5: #e5e5ea;
@@ -17,134 +17,71 @@
 
   /* --------------------------------------------------------------------------
    * Sidebar & App Shell (Light Mode) — Đồng bộ Figma Apple iOS/iPadOS 27
-   * Lưu ý công thức Blend Mode trong Figma (KHÔNG dùng thẳng mã xanh #DAE6F2/#EDF4FA ở Normal):
-   * - Active (4-1638): Child `Saturation` (#808080, 85%) + Child `Luminosity`
-   *   (`Sidebar - BG - Active` #DAE6F2, 92%, blur 120) -> lấy độ sáng Y = 0.30R + 0.59G + 0.11B
-   *   = 227.72 -> pha 92% trên nền trắng #FFFFFF ra xám trung tính #E6E6E6 (rgb(230,230,230)).
-   * - Inactive (4-1630): Child `Saturation` (#808080, 85%) + Child `Luminosity`
-   *   (`Sidebar - BG - Inactive` #EDF4FA, 97%, blur 120) -> Y = 242.56 -> pha 97% ra #F3F3F3.
-   * - Đổi tự động theo trạng thái focus cửa sổ qua `html[data-window-inactive="true"]`
-   *   (xem listener `focus`/`blur` trong `khung-ung-dung.tsx`).
+   * - Active: #E6E6E6 | Inactive: #F3F3F3 (tự đổi qua `html[data-window-inactive="true"]`)
    * -------------------------------------------------------------------------- */
   --bg-shell-active: #e6e6e6;
   --bg-shell-inactive: #f3f3f3;
   --bg-shell: var(--bg-shell-active);
+
   /* --------------------------------------------------------------------------
-   * Bề mặt thẻ & khối nội dung (Light Mode) — Xám trung tính thuần (R = G = B),
-   * đồng bộ 1 hệ thang xám chuẩn với Sidebar (#E6E6E6), Bảng (#F2F2F2 / #ECECEC) & Điều khiển (#E2E2E2):
-   * - --bg-canvas          : Nền trang chính (#FFFFFF)
-   * - --bg-surface         : Nền thẻ (.mac-card, .apple-store-card, widget /giam-sat) (#ECECEC — đồng bậc
-   *                          với --bg-table-head, tách khối rõ trên nền #FFFFFF; chữ #1D1D1F đạt 14.2:1,
-   *                          chữ phụ opacity-65 đạt 4.85:1 chuẩn WCAG 2.2 AA)
-   * - --bg-surface-hover   : Nền thẻ / hàng widget khi rê chuột (#E2E2E2 — đồng bậc --bg-control, nổi rõ 1 nấc)
-   * - --bg-surface-elevated: Nền thẻ nổi đồng bậc (var(--bg-surface))
+   * Bề mặt trang, thẻ & bảng dữ liệu (Light Mode) — Xám trung tính thuần (R = G = B)
+   * - --bg-canvas          : Nền trang, khung bảng & dòng lẻ (#FFFFFF)
+   * - --bg-surface         : Nền thẻ (.mac-card, .apple-store-card, widget /giam-sat) (#ECECEC)
+   * - --bg-surface-hover   : Nền thẻ / hàng widget khi rê chuột (#E2E2E2)
+   * - --bg-table-head      : Tiêu đề cột dính đầu bảng (#ECECEC)
+   * - --bg-table-group     : Tiêu đề nhóm tầng / phân mục đóng-mở & tổng Zabbix (#E3E3E3)
+   * - --bg-table-group-hover: Rê chuột lên hàng tiêu đề nhóm (#DADADA)
+   * - --bg-row-alt         : Dòng chẵn xen kẽ (#F2F2F2)
+   * - --bg-row-hover       : Rê chuột lên hàng dữ liệu (#E7E7E7)
+   * - --bg-row-selected    : Hàng đang chọn checkbox
    * -------------------------------------------------------------------------- */
   --bg-canvas: #ffffff;
   --bg-surface: #ececec;
   --bg-surface-hover: #e2e2e2;
-  --bg-surface-elevated: var(--bg-surface);
-  /* --------------------------------------------------------------------------
-   * Bảng dữ liệu — Phân dòng xen kẽ 2 màu & nhóm tầng (Light Mode)
-   * Chuẩn macOS Finder (`NSColor.alternatingContentBackgroundColors`), xám trung tính thuần
-   * đồng bộ hoàn toàn với Sidebar (#E6E6E6 / #F3F3F3), không ám xanh tím:
-   * - --bg-table            : Nền gốc khung bảng (#FFFFFF)
-   * - --bg-table-head       : Hàng tiêu đề cột dính đầu bảng (#ECECEC — tách bậc rõ với dòng chẵn #F2F2F2)
-   * - --bg-table-group      : Hàng tiêu đề nhóm tầng / phân mục đóng-mở (#E3E3E3 — đậm hơn #ECECEC
-   *                           và tách biệt hẳn với #F2F2F2 dòng chẵn / #FFFFFF dòng lẻ; tương phản
-   *                           chữ #1D1D1F đạt 13.0:1)
-   * - --bg-table-group-hover: Nền khi rê chuột / nhấn lên hàng tiêu đề nhóm (#DADADA — đậm rõ hơn
-   *                           --bg-table-group đúng 1 nấc trung tính)
-   * - --bg-row              : Dòng lẻ / dòng dữ liệu đầu tiên trong mỗi nhóm (#FFFFFF)
-   * - --bg-row-alt          : Dòng chẵn xen kẽ (#F2F2F2 — ~5.1% xám trên trắng, tách dòng rõ nét trên mọi màn hình)
-   * - --bg-row-hover        : Nền khi rê chuột lên hàng dữ liệu (#E7E7E7 — nổi rõ khi rê chuột trên cả dòng lẻ và chẵn)
-   * - --bg-row-selected     : Nền hàng đang chọn checkbox (dẫn xuất từ --primary-soft)
-   * Điểm dùng: `globals.css` (`.mac-table-full tbody tr:nth-child(odd|even)` & `tbody[data-group-body="true"]`),
-   * `data-table.tsx`, `/vi-tri` (`tr[data-group-row="true"]`) và cột ghim sticky (`may-tinh`, `nguoi-dung`,
-   * `phan-quyen`, `thiet-bi-cntt`).
-   * -------------------------------------------------------------------------- */
-  --bg-table: var(--bg-canvas);
   --bg-table-head: #ececec;
   --bg-table-group: #e3e3e3;
   --bg-table-group-hover: #dadada;
-  --bg-row: var(--bg-table);
   --bg-row-alt: #f2f2f2;
   --bg-row-hover: #e7e7e7;
-  --bg-row-selected: color-mix(in srgb, var(--primary-solid) 11%, var(--bg-table));
+  --bg-row-selected: color-mix(in srgb, var(--primary-solid) 11%, var(--bg-canvas));
   --bg-inset: var(--bg-canvas);
   --bg-inset-hover: var(--bg-row-alt);
   --bg-subtle: rgba(0, 0, 0, 0.055);
   --bg-subtle-hover: rgba(0, 0, 0, 0.095);
-  --close-btn-size: 40px;
-  --close-btn-icon-size: 26px;
-  /* Nút biểu tượng tròn thống nhất toàn hệ thống (NavIconButton «/»/↑/↓, nút tròn phụ & nút đóng ×)
-   * Đồng bộ 1:1 với --bg-control (#E2E2E2 / hover #D6D6D6) để nút phân trang & nút tròn đồng bậc với thanh lọc */
-  --nav-icon-bg: rgba(0, 0, 0, 0.114);
-  --nav-icon-bg-hover: rgba(0, 0, 0, 0.161);
-  --nav-icon-bg-active: rgba(0, 0, 0, 0.21);
-  --nav-icon-color: var(--text-primary);
-  --close-btn-hover: var(--nav-icon-bg-hover);
-  /* Thanh chuyển tab / Segmented Control (Light Mode — chuẩn Apple macOS/iOS: khay xám + viên thuốc trắng, không tranh màu xanh với nút hành động chính):
-   * - --bg-track           : Khay nền xám trung tính đồng bộ 1:1 với --bg-control rgba(0, 0, 0, 0.114) (~#E2E2E2 trên trắng)
-   * - --bg-track-hover     : Nền rê chuột trên tab chưa chọn rgba(0, 0, 0, 0.055)
-   * - --bg-track-thumb     : Viên thuốc đang chọn nền trắng tinh --bg-canvas (#FFFFFF) nổi khối rõ bằng --shadow-track-thumb
-   * - --bg-track-thumb-text: Chữ đậm --text-primary (#1D1D1F — tương phản 16.5:1 đạt WCAG 2.2 AAA) */
-  --bg-track: rgba(0, 0, 0, 0.114);
-  --bg-track-hover: rgba(0, 0, 0, 0.055);
-  --bg-track-thumb: var(--bg-canvas);
-  --bg-track-thumb-text: var(--text-primary);
+
   /* --------------------------------------------------------------------------
-   * Ô tìm kiếm, ô nhập liệu & nút chọn (Light Mode) — Xám trung tính đậm rõ khối
-   * Xám trung tính thuần (R = G = B, không ám xanh tím), tách khối rõ trên nền trắng #FFFFFF
-   * và bên trong hộp thoại (chữ #1D1D1F đạt 13.0:1, placeholder đạt 4.71:1 — chuẩn WCAG 2.2 AA):
-   * - --bg-control             : rgba(0, 0, 0, 0.114) (~#E2E2E2 trên trắng — rõ khối nổi bật)
-   * - --bg-control-hover       : rgba(0, 0, 0, 0.161) (~#D6D6D6 — đậm hơn 1 nấc rõ khi rê chuột)
-   * - --bg-control-dialog      : rgba(0, 0, 0, 0.114) (đồng nhất trong hộp thoại / popover)
-   * - --bg-control-dialog-hover: rgba(0, 0, 0, 0.161)
-   * - --bg-control-surface     : #ffffff (var(--bg-canvas) — giữ 2 tầng sạch: Thẻ xám #ECECEC -> Ô nhập trắng)
-   * - --bg-control-surface-hover: #f7f7f7
-   * - --bg-control-autofill    : #e2e2e2 / hover #d6d6d6 (nền đục 1:1 che màu xanh Chrome #E8F0FE)
+   * Nền điều khiển xám trung tính (1 nguồn gốc duy nhất: --bg-control / --bg-control-hover)
+   * Các biến ngữ cảnh bên dưới dẫn xuất trực tiếp từ 1 nguồn gốc để giữ đúng phạm vi override
+   * (.mac-card, [role="dialog"], .mac-qr-surface, prefers-reduced-transparency).
    * -------------------------------------------------------------------------- */
   --bg-control: rgba(0, 0, 0, 0.114);
   --bg-control-hover: rgba(0, 0, 0, 0.161);
-  --bg-control-dialog: rgba(0, 0, 0, 0.114);
-  --bg-control-dialog-hover: rgba(0, 0, 0, 0.161);
+  --bg-control-dialog: var(--bg-control);
+  --bg-control-dialog-hover: var(--bg-control-hover);
   --bg-control-surface: var(--bg-canvas);
   --bg-control-surface-hover: #f7f7f7;
-  --bg-control-inset: rgba(0, 0, 0, 0.114);
-  --bg-control-inset-hover: rgba(0, 0, 0, 0.161);
-  --bg-control-inset-focus: var(--bg-control-inset);
-  --bg-control-focus: var(--bg-control);
-  /* Nền đục (opaque) dành riêng cho trạng thái trình duyệt Autofill (:-webkit-autofill) để che hoàn toàn
-   * màu xanh mặc định #E8F0FE của Chrome/Edge mà không bị xuyên nền như rgba():
-   * - #E2E2E2 = rgba(0, 0, 0, 0.114) ghép trên nền trắng #FFFFFF (khớp 1:1 với --bg-control)
-   * - #D6D6D6 = rgba(0, 0, 0, 0.161) ghép trên nền trắng #FFFFFF (khớp 1:1 với --bg-control-hover) */
+  /* Nền đục cho trạng thái Autofill & giảm trong suốt (khớp 1:1 với --bg-control trên nền trắng) */
   --bg-control-autofill: #e2e2e2;
   --bg-control-autofill-hover: #d6d6d6;
-  /* Ô nhập bị khóa / chỉ đọc (disabled / readOnly — Light Mode):
-   * - --bg-control-disabled    : Nền nhạt hơn hẳn ô nhập thường (~#F4F4F4) để tách rõ trạng thái bị khóa
-   * - --border-control-disabled: Viền nét đứt 1.5px (kết hợp opacity-70 cho độ rõ ~0.25, dễ nhận diện) */
+  /* Ô nhập bị khóa / chỉ đọc (disabled / readOnly) */
   --bg-control-disabled: rgba(0, 0, 0, 0.045);
   --border-control-disabled: rgba(60, 60, 67, 0.36);
-  /* Ô nhập trên màn hình Đăng nhập (Light Mode — nền trắng tinh + viền gạch nối trung tính đạt WCAG 2.2 AA ≥ 3:1, focus loang dịu từ viền ngoài) */
-  --bg-login-input: var(--bg-canvas);
-  --bg-login-input-hover: var(--bg-canvas);
-  --border-login-input: rgba(0, 0, 0, 0.42);
-  --border-login-input-hover: rgba(0, 0, 0, 0.58);
-  --shadow-login-rest:
-    0 0 0 0px rgba(14, 107, 69, 0),
-    0 0 0px 0px rgba(14, 107, 69, 0);
-  --shadow-login-focus:
-    0 0 0 3px rgba(14, 107, 69, 0.14),
-    0 0 10px 1px rgba(14, 107, 69, 0.16);
-  --shadow-login-error:
-    0 0 0 0px rgba(215, 0, 21, 0),
-    0 0 0px 0px rgba(215, 0, 21, 0);
-  --shadow-login-error-focus:
-    0 0 0 3px rgba(215, 0, 21, 0.14),
-    0 0 10px 1px rgba(215, 0, 21, 0.16);
-  /* Ô nhập liệu & ô tìm kiếm toàn hệ thống (Light Mode — nền trắng tinh + viền mảnh 1px WCAG 2.2 AA, không hover, focus loang dịu từ viền ngoài) */
+
+  /* Nút biểu tượng tròn & nút đóng × (dẫn xuất từ --bg-control, cho phép .mac-qr-surface override riêng) */
+  --close-btn-icon-size: 26px;
+  --nav-icon-bg: var(--bg-control);
+  --nav-icon-bg-hover: var(--bg-control-hover);
+  --nav-icon-bg-active: rgba(0, 0, 0, 0.21);
+  --nav-icon-color: var(--text-primary);
+
+  /* Thanh chuyển tab / Segmented Control (khay xám dẫn xuất từ --bg-control + viên thuốc trắng nổi) */
+  --bg-track: var(--bg-control);
+  --bg-track-hover: rgba(0, 0, 0, 0.055);
+  --bg-track-thumb: var(--bg-canvas);
+  --bg-track-thumb-text: var(--text-primary);
+
+  /* Ô nhập liệu & ô tìm kiếm dùng chung toàn hệ thống (1 bộ token duy nhất) */
   --bg-input: var(--bg-canvas);
-  --bg-input-autofill: var(--bg-canvas);
   --border-input: rgba(0, 0, 0, 0.42);
   --shadow-input-rest:
     inset 0 0 0 1px var(--border-input),
@@ -162,38 +99,36 @@
     inset 0 0 0 1.5px var(--error),
     0 0 0 3px rgba(215, 0, 21, 0.14),
     0 0 10px 1px rgba(215, 0, 21, 0.16);
-  --bg-search: var(--bg-input);
-  --border-search: var(--border-input);
-  --shadow-search-rest: var(--shadow-input-rest);
-  --shadow-search-focus: var(--shadow-input-focus);
-  --bg-search-3d: var(--bg-search);
-  --border-search-3d: var(--border-search);
+  /* Bóng ô nhập màn hình Đăng nhập (không có viền inset trong shadow vì dùng border dashed 2px) */
+  --shadow-login-rest:
+    0 0 0 0px rgba(14, 107, 69, 0),
+    0 0 0px 0px rgba(14, 107, 69, 0);
+  --shadow-login-focus:
+    0 0 0 3px rgba(14, 107, 69, 0.14),
+    0 0 10px 1px rgba(14, 107, 69, 0.16);
+  --shadow-login-error:
+    0 0 0 0px rgba(215, 0, 21, 0),
+    0 0 0px 0px rgba(215, 0, 21, 0);
+  --shadow-login-error-focus:
+    0 0 0 3px rgba(215, 0, 21, 0.14),
+    0 0 10px 1px rgba(215, 0, 21, 0.16);
+
   --ring-focus: rgba(14, 107, 69, 0.85);
   --shadow-control: none;
   --shadow-control-surface:
     0 0 1px rgba(0, 0, 0, 0.025),
     0 1px 2px rgba(0, 0, 0, 0.025),
     0 2px 5px -1px rgba(0, 0, 0, 0.03);
-  --shadow-control-inset: none;
-  --shadow-inset: none;
   --shadow-track-thumb:
     0 0 0 0.5px rgba(0, 0, 0, 0.06),
     0 1px 2px rgba(0, 0, 0, 0.07),
     0 2px 6px -1px rgba(0, 0, 0, 0.06);
-  --shadow-sidebar-active: none;
-  --shadow-focus-field: inset 0 0 0 2px var(--primary);
   --shadow-focus-inset: inset 0 0 0 2px var(--primary);
-  --shadow-focus-track-active: inset 0 0 0 2px var(--primary);
-  --shadow-error-field: inset 0 0 0 2px var(--error);
   --shadow-selection-soft:
     inset 0 0 0 1px color-mix(in srgb, var(--primary) 26%, transparent),
     0 0 0 2px color-mix(in srgb, var(--primary-soft) 65%, transparent);
-  --shadow-checkbox:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.14),
-    inset 0 1px 1.5px rgba(0, 0, 0, 0.05);
-  --shadow-checkbox-hover:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.22),
-    inset 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-checkbox: inset 0 0 0 1px var(--border-input);
+  --shadow-checkbox-hover: inset 0 0 0 1px rgba(0, 0, 0, 0.56);
   --shadow-ui-thumb:
     0 1px 2px rgba(0, 0, 0, 0.08),
     0 2px 5px -1px rgba(0, 0, 0, 0.12);
@@ -204,18 +139,42 @@
   --scrollbar-thumb-hover: rgba(116, 116, 128, 0.42);
 
   --primary: #0e6b45;
-  --primary-hover: #09563a;
   --primary-soft: rgba(14, 107, 69, 0.11);
+  --primary-soft-hover: color-mix(in srgb, var(--primary) 18%, transparent);
   --primary-solid: #0e6b45;
   --primary-solid-hover: #09563a;
 
   /* --------------------------------------------------------------------------
-   * Màu chữ trung tính duy nhất toàn hệ thống (KHÔNG tách --text-secondary / --text-muted / --text-placeholder).
-   * - Phân cấp thị giác thực hiện bằng cỡ chữ, độ đậm (font-normal/medium/semibold) và opacity
-   *   (placeholder dùng `placeholder:opacity-65`, vẫn đạt WCAG 2.2 AA ≥ 5.5:1).
-   * - Tương phản #1D1D1F đạt ≥ 13.5:1 trên #E6E6E6, #F3F3F3, #F5F5F7 và #FFFFFF.
-   * - Chỉ giữ thêm --text-on-primary (#FFFFFF) cho chữ trên nút nền đặc (--primary-solid / --error-solid).
+   * Kiểu chữ & 7 token màu chữ gốc duy nhất toàn hệ thống (WCAG 2.2 AA ≥ 4.5:1)
+   * - Độ đậm 3 bậc : --font-weight-regular (400: nội dung đọc & phụ)
+   *                  --font-weight-medium (500: điều khiển thường, tab/tầng chưa chọn, nhãn, thẻ)
+   *                  --font-weight-semi (600 — trần tối đa: trạng thái đang chọn, tiêu đề, CTA chính)
+   * - Cỡ chữ 6 bậc : sàn tối thiểu 14px (ngoại lệ kỹ thuật --text-kbd: 12px & bản in A4)
+   *                  14px (--text-caption, --text-tab, --text-label, --text-control)
+   *                  15px (--text-body, --text-nav, --text-field)
+   *                  16px (--text-subheading, --text-button-lg, --text-alert-body)
+   *                  18px (--text-dialog-title, --text-section-title)
+   *                  20px (--text-alert-title) | 24px (--text-page-title)
+   * - Màu chữ gốc  : --text-primary, --text-on-primary, --primary, --success, --info, --warning, --error
    * -------------------------------------------------------------------------- */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semi: 600;
+  --text-kbd: 12px;
+  --text-caption: 14px;
+  --text-tab: 14px;
+  --text-label: 14px;
+  --text-control: 14px;
+  --text-body: 15px;
+  --text-nav: 15px;
+  --text-field: 15px;
+  --text-subheading: 16px;
+  --text-button-lg: 16px;
+  --text-alert-body: 16px;
+  --text-dialog-title: 18px;
+  --text-section-title: 18px;
+  --text-alert-title: 20px;
+  --text-page-title: 24px;
   --text-primary: #1d1d1f;
   --text-on-primary: #ffffff;
 
@@ -223,46 +182,40 @@
   --border-subtle: rgba(60, 60, 67, 0.05);
   --border-strong: rgba(60, 60, 67, 0.18);
 
-  --success: #1e8e3e;
-  --success-soft: rgba(30, 142, 62, 0.12);
-  --warning: #b25000;
-  --warning-soft: rgba(178, 80, 0, 0.12);
-  --error: #d70015;
-  --error-soft: rgba(215, 0, 21, 0.11);
+  --success: #157034;
+  --success-soft: rgba(21, 112, 52, 0.12);
+  --warning: #9e4700;
+  --warning-soft: rgba(158, 71, 0, 0.12);
+  --error: #c80014;
+  --error-soft: rgba(200, 0, 20, 0.11);
+  --error-soft-hover: color-mix(in srgb, var(--error) 18%, transparent);
   --error-solid: #d70015;
   --error-solid-hover: #b80012;
-  --info: #0071e3;
-  --info-soft: rgba(0, 113, 227, 0.12);
+  --info: #005bb5;
+  --info-soft: rgba(0, 91, 181, 0.12);
 
-  /* Chấm trạng thái & bảng màu biểu đồ chuẩn semantic (tự động thích ứng Light / Dark) */
+  /* Chấm trạng thái & bảng màu biểu đồ chuẩn semantic */
   --status-dot-ok: #10b981;
   --status-dot-warning: #f59e0b;
   --status-dot-error: #f43f5e;
   --status-dot-idle: var(--apple-gray-1);
 
-  /* Trạng thái dịch vụ CNTT & 6 mức cảnh báo thời hạn (Light Mode — WCAG 2.2 AA) */
+  /* Trạng thái dịch vụ CNTT — chấm & nền riêng; màu chữ dùng trực tiếp 7 token chữ gốc */
   --svc-active-dot: #16a34a;
-  --svc-active-text: #146c35;
   --svc-active-bg: rgba(22, 163, 74, 0.12);
   --svc-upcoming-dot: #007aff;
-  --svc-upcoming-text: #0051a8;
   --svc-upcoming-bg: rgba(0, 122, 255, 0.11);
   --svc-expiring-dot: #eab308;
-  --svc-expiring-text: #854d0e;
   --svc-expiring-bg: rgba(234, 179, 8, 0.16);
   --svc-expired-dot: #dc2626;
-  --svc-expired-text: #b91c1c;
   --svc-expired-bg: rgba(220, 38, 38, 0.11);
   --svc-unassigned-dot: #ffffff;
   --svc-unassigned-dot-border: #8e8e93;
-  --svc-unassigned-text: var(--text-primary);
   --svc-unassigned-bg: rgba(142, 142, 147, 0.13);
   --svc-inactive-dot: #f97316;
-  --svc-inactive-text: #9a3412;
   --svc-inactive-bg: rgba(249, 115, 22, 0.14);
   --svc-revoked-dot: #1d1d1f;
   --svc-revoked-dot-border: #1d1d1f;
-  --svc-revoked-text: var(--text-primary);
   --svc-revoked-bg: rgba(29, 29, 31, 0.1);
 
   --chart-1: var(--primary-solid);
@@ -273,26 +226,8 @@
   --chart-6: var(--apple-gray-1);
 
   /* --------------------------------------------------------------------------
-   * Tầng Kính mờ đồng nhất toàn sân khấu 3D (Light Mode — trắng tinh trong suốt, thuần trung tính R=G=B)
-   * Dùng chung cho cả 5 nhóm bề mặt nổi trên mô hình 3D:
-   *   1) Thẻ nhanh PopoverThongTin3D (.mac-drawer-sheet)
-   *   2) Ngăn kéo phải ThanhQuanLyPhai3D (.mac-drawer-sheet)
-   *   3) Cụm HUD trên phải: Tổng thể/Tách tầng, Bản vẽ, Tùy chỉnh (.mac-hud-surface)
-   *   4) Cụm HUD dưới phải: 3D/2D, − 100% +, Căn giữa (.mac-hud-surface)
-   *   5) Nhãn tầng/phòng/máy chưa chọn trên sân khấu (.mac-pin-3d-glass)
-   * - --glass-3d           : rgba(255, 255, 255, 0.78) — trắng tinh trong suốt (không dùng xám 248 gây đục/chìm
-   *                          trên nền studio sáng #cfdeec → #dfe6ec), tương phản chữ #1D1D1F ≥ 12:1
-   * - --glass-3d-hover     : rgba(255, 255, 255, 0.94) — bật sáng sạch khi rê chuột lên nút HUD / nhãn tầng
-   * - --glass-drawer       : var(--glass-3d) — đồng bộ 100% độ trong suốt với HUD & nhãn ghim
-   * - --glass-drawer-solid : #FFFFFF — nền đặc dự phòng cho data-ui-level 0/1, reduced-transparency & in ấn
-   * - --glass-drawer-slide : rgba(255, 255, 255, 0.95) — lớp trượt nội bộ MacViewStack (280ms), chặn lộ chữ cũ
-   * - --bg-drawer-inset    : var(--bg-control) (rgba(0, 0, 0, 0.114) ~#E2E2E2 trên trắng) — đồng bộ 1:1 với nút lọc
-   *                          "Tất cả khoa phòng" & nút tròn »; dùng chung cho ô thông số PopoverThongTin3D,
-   *                          thân thẻ tầng mở rộng & dòng hover trong ThanhQuanLyPhai3D (.mac-drawer-sheet) và .mac-glass-popup
-   * - --bg-drawer-inset-hover: var(--bg-control-hover) (rgba(0, 0, 0, 0.161) ~#D6D6D6) — trạng thái hover đồng bậc
-   * - --bg-drawer-surface  : rgba(255, 255, 255, 0.90) — nhãn/thẻ con nổi trên nền --bg-drawer-inset
-   * - --glass-hud-track    : rgba(226, 226, 230, 0.78) — khay kính mờ ánh xám nhẹ để viên thuốc trắng nổi sắc nét trên HUD 3D
-   * - --glass-hud-thumb    : var(--bg-canvas) (#FFFFFF) — viên thuốc đang chọn trắng tinh đồng bộ toàn hệ thống tab
+   * Tầng Kính mờ đồng nhất toàn sân khấu 3D (Light Mode — dùng chung --glass-3d & --glass-filter-3d)
+   * --glass-drawer giữ tách riêng để khi tắt kính mờ (level 0/1, reduced-transparency) drawer giữ nền trắng đặc.
    * -------------------------------------------------------------------------- */
   --glass-3d: rgba(255, 255, 255, 0.78);
   --glass-3d-hover: rgba(255, 255, 255, 0.94);
@@ -302,38 +237,22 @@
   --glass-drawer-solid: var(--bg-canvas);
   --glass-drawer: var(--glass-3d);
   --glass-drawer-slide: rgba(255, 255, 255, 0.95);
-  --bg-drawer-inset: var(--bg-control);
-  --bg-drawer-inset-hover: var(--bg-control-hover);
   --bg-drawer-surface: rgba(255, 255, 255, 0.9);
   --bg-drawer-surface-hover: var(--bg-canvas);
 
-  /* --------------------------------------------------------------------------
-   * Vật liệu Kính lỏng & Trạng thái mục Sidebar (Light Mode)
-   * - --glass-sidebar & --glass-toolbar-docked dẫn xuất trực tiếp từ --bg-shell qua color-mix()
-   *   nên tự động chuyển Active (#E6E6E6) ↔ Inactive (#F3F3F3) không cần lặp mã RGBA.
-   * - --sidebar-item-active: trong Figma là `Fills - Vibrant/Tertiary` (#EDEDED) ở blend mode
-   *   `Plus darker` (230 + 237 - 255 = 212 -> #D4D4D4 trên nền #E6E6E6), quy đổi sang
-   *   rgba(0, 0, 0, 0.078) để nhất quán mọi trình duyệt và không ảnh hưởng độ nét chữ.
-   * - --sidebar-item-hover: nền rê chuột trung tính rgba(0, 0, 0, 0.05) (~#DBDBDB trên #E6E6E6).
-   * -------------------------------------------------------------------------- */
+  /* Vật liệu Kính lỏng & Trạng thái mục Sidebar (Light Mode) */
   --glass-sidebar-tint: 92%;
   --glass-toolbar-docked-tint: 88%;
   --glass-sidebar: color-mix(in srgb, var(--bg-shell) var(--glass-sidebar-tint), transparent);
   --glass-toolbar: rgba(255, 255, 255, 0.88);
   --glass-toolbar-docked: color-mix(in srgb, var(--bg-shell) var(--glass-toolbar-docked-tint), transparent);
-  --glass-hud: var(--glass-3d);
-  --glass-hud-hover: var(--glass-3d-hover);
-  --sidebar-divider: transparent;
   --sidebar-item-hover: rgba(0, 0, 0, 0.05);
   --sidebar-item-active: rgba(0, 0, 0, 0.078);
-  /* Ô ngăn ngăn trong ngăn Cài đặt tài khoản trên cột Sidebar (Light Mode: trắng nổi trên vỏ --bg-shell #E6E6E6, khe hở 2px) */
+  /* Ô thẻ trắng nổi trên nền xám (dùng chung cho ngăn Cài đặt tài khoản & Khung trượt phải) */
   --bg-settings-cell: var(--bg-canvas);
   --bg-settings-cell-hover: #f5f5f5;
-  --bg-settings-cell-active: #ebebeb;
   --glass-popover-solid: var(--bg-canvas);
-  --glass-popover-tint: 88%;
-  --glass-popover: color-mix(in srgb, var(--glass-popover-solid) var(--glass-popover-tint), transparent);
-  /* Menu tài khoản Kính lỏng (Liquid Glass) chuẩn macOS 27 (Light Mode — trung tính thuần R=G=B, không viền cứng) */
+  /* Menu tài khoản Kính lỏng (Liquid Glass) chuẩn macOS 27 (Light Mode) */
   --glass-account-menu: linear-gradient(
     180deg,
     rgba(245, 245, 245, 0.68) 0%,
@@ -355,7 +274,7 @@
     inset 0 1px 1px color-mix(in srgb, rgba(255, 255, 255, 0.92) var(--glass-light-strength), transparent),
     0 0 1px rgba(0, 0, 0, 0.14),
     0 2px 6px -1px rgba(0, 0, 0, 0.16);
-  /* Thông báo Kính lỏng (Liquid Glass) chuẩn macOS 27 — trung tính thuần, không viền cứng */
+  /* Thông báo Kính lỏng (Liquid Glass) chuẩn macOS 27 */
   --glass-toast-bg: linear-gradient(
     180deg,
     rgba(255, 255, 255, 0.76) 0%,
@@ -378,14 +297,11 @@
   --glass-modal: var(--bg-canvas);
   --bg-tooltip: var(--bg-canvas);
   --bg-overlay: rgba(0, 0, 0, 0.16);
-  --bg-right-sheet-overlay: var(--bg-overlay);
-  --overlay-blur: 0px;
-  --right-sheet-overlay-blur: 0px;
-  /* Phối màu Khung trượt phải chuẩn macOS 27 (Light): vỏ xám trung tính đồng bộ --bg-surface -> thẻ trắng nổi không viền */
+  /* Phối màu Khung trượt phải chuẩn macOS 27 (Light) */
   --right-sheet-bg: color-mix(in srgb, var(--bg-surface) 88%, transparent);
   --right-sheet-bg-solid: var(--bg-surface);
   --right-sheet-blur: 28px;
-  --right-sheet-card-bg: var(--bg-canvas);
+  --right-sheet-card-bg: var(--bg-settings-cell);
   --right-sheet-subcard-bg: var(--bg-surface);
   --right-sheet-card-shadow:
     0 1px 2px rgba(0, 0, 0, 0.025),
@@ -394,7 +310,7 @@
   --right-sheet-bar-bg-solid: var(--bg-canvas);
   --right-sheet-bar-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.09);
   --right-sheet-bar-bottom-shadow: 0 -6px 18px -8px rgba(0, 0, 0, 0.08);
-  /* Viên thuốc nổi lơ lửng (Light Mode — không viền, tách lớp thuần bằng bóng nổi đa tầng mềm) */
+  /* Viên thuốc nổi lơ lửng (Light Mode) */
   --bg-floating-pill: rgba(255, 255, 255, 0.94);
   --shadow-floating-pill:
     0 2px 6px -1px rgba(0, 0, 0, 0.08),
@@ -404,61 +320,28 @@
     0 4px 10px -2px rgba(0, 0, 0, 0.1),
     0 14px 28px -5px rgba(0, 0, 0, 0.15),
     0 24px 44px -12px rgba(0, 0, 0, 0.13);
-  /* Thanh tab nổi trong Khung trượt phải: khay trắng nổi bóng dịu + viên thuốc phủ xanh thương hiệu nhạt + chữ xanh chủ đạo */
-  --right-sheet-tab-bg: var(--right-sheet-card-bg);
   --right-sheet-tab-shadow:
     0 1px 3px rgba(0, 0, 0, 0.055),
     0 4px 14px -3px rgba(0, 0, 0, 0.085),
     0 10px 24px -8px rgba(0, 0, 0, 0.055);
-  --right-sheet-tab-active-bg: var(--primary-soft);
-  --right-sheet-tab-active-text: var(--primary);
   --right-sheet-tab-inactive-text: color-mix(in srgb, var(--text-primary) 70%, transparent);
-  --right-sheet-tab-hover-bg: var(--bg-subtle);
   --right-sheet-pill-bg: rgba(255, 255, 255, 0.9);
   --right-sheet-pill-hover: var(--bg-canvas);
   --glass-light-strength: 100%;
-  --glass-highlight: rgba(255, 255, 255, 0.82);
-  --glass-reflection: rgba(255, 255, 255, 0.36);
-  --glass-rim: rgba(255, 255, 255, 0.28);
-  --glass-edge: transparent;
-  --glass-border: transparent;
   --glass-blur: 32px;
   --glass-blur-3d: 20px;
   --glass-filter-3d: blur(var(--glass-blur-3d)) saturate(150%) brightness(1.03);
-  --glass-blur-hud: var(--glass-blur-3d);
-  --glass-filter-hud: var(--glass-filter-3d);
-  --glass-blur-drawer: var(--glass-blur-3d);
-  --glass-filter-drawer: var(--glass-filter-3d);
   --glass-blur-popup: 20px;
   --glass-filter-popup: blur(var(--glass-blur-popup)) saturate(180%);
-  --glass-blur-modal: 26px;
 
-  /* Motion Physics Tokens (Emil strong ease-out + Apple HIG sheet curve) */
+  /* Motion Physics Tokens (1 đường cong chuẩn cho mỗi vai trò chuyển động) */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-apple: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-apple-silk: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-apple-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-apple-store: cubic-bezier(0, 0, 0.5, 1);
+  /* Đường cong mở rộng nền khi rê chuột (touch-feedback bloom) */
+  --ease-card-bloom: cubic-bezier(0.05, 0, 0, 1);
   --transition-card:
     box-shadow 200ms var(--ease-out),
     transform 200ms var(--ease-out);
-  --ease-spring: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-spring-soft: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-spring-soft: linear(
-    0,
-    0.008 1.2%,
-    0.032 2.5%,
-    0.122 5.4%,
-    0.258 8.9%,
-    0.542 16.3%,
-    0.768 24%,
-    0.908 32.5%,
-    0.978 41.8%,
-    1.005 51.5%,
-    1.01 62%,
-    1.004 75%,
-    1 100%
-  );
   --ease-spring-snappy: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-spring-snappy: linear(
     0,
@@ -489,7 +372,7 @@
     0.998 68%,
     1 100%
   );
-  /* Lò xo vật lý giải phương trình thực cho Popover/Select/Menu (k=1080, c=48.5, zeta=0.738 — bung lỏng 3.22%, 0 khựng cuối) */
+  /* Lò xo vật lý cho Popover/Select/Menu */
   --ease-spring-popover: cubic-bezier(0.2, 0.9, 0.3, 1.03);
   --ease-spring-popover: linear(
     0,
@@ -514,13 +397,11 @@
     1.0002 95%,
     1
   );
-  /* Đường cong trượt mượt cho Sidebar, ngăn cài đặt và khung mở/thu */
+  /* Đường cong trượt mượt dùng chung cho Panel, Sidebar, Tab, Segmented pill & Khung trượt phải */
   --ease-panel: cubic-bezier(0.22, 1, 0.36, 1);
-  /* Đường cong trượt đồng bộ cho Tab / Segmented pill & nội dung chuyển hướng */
-  --ease-tab: cubic-bezier(0.22, 1, 0.36, 1);
-  /* Đường cong thu gọn mượt (hút nhanh dứt khoát về góc nút bấm) */
+  /* Đường cong thu gọn mượt (hút nhanh dứt khoát) */
   --ease-panel-out: cubic-bezier(0.32, 0, 0.24, 1);
-  /* Lò xo êm cho Sheet/Dialog/Segmented (stiffness 580, damping 39 — nảy êm 1.31%, cảm giác nổi nhẹ chuẩn macOS 27) */
+  /* Lò xo êm cho Sheet/Dialog */
   --ease-spring-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-spring-sheet: linear(
     0,
@@ -541,7 +422,7 @@
     1.0048 93.8%,
     1
   );
-  /* Lò xo vật lý giải phương trình thực cho hộp thoại xác nhận (k=1350, c=48, zeta=0.653 — nảy 1.44% từ tâm, 0 khựng cuối) */
+  /* Lò xo vật lý cho hộp thoại xác nhận */
   --ease-spring-alert: cubic-bezier(0.2, 0.95, 0.3, 1.06);
   --ease-spring-alert: linear(
     0,
@@ -566,29 +447,19 @@
     0.9972 95%,
     1
   );
-  --ease-glide: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-exit-mid: cubic-bezier(0.23, 1, 0.32, 1);
   --duration-press: 130ms;
   --duration-item: 140ms;
   --duration-fast: 150ms;
-  --duration-fade-fast: 150ms;
   --duration-fade-normal: 180ms;
   --duration-normal: 200ms;
   --duration-focus: 220ms;
   --duration-chevron: 220ms;
+  --duration-card-bloom: 300ms;
   --duration-spin-once: 520ms;
   --duration-accordion: 260ms;
-  --duration-accordion-min: 195ms;
   --duration-accordion-max: 285ms;
-  /* Nhịp chuyển tab 2 lớp đồng bộ toàn hệ thống (`tab-transition-stage.tsx`, `tabs.tsx`, `segmented-control.tsx`, `globals.css`):
-   * - --duration-tab            : 260ms — thời lượng trượt viên thuốc chọn trên TabsList / MacSegmentedControl
-   * - --duration-tab-out        : 140ms — pha biến mất dứt khoát về opacity: 0 (--ease-panel-out), không lưu bóng ma
-   * - --duration-tab-in         : 245ms — pha trượt vị trí vào (--ease-tab), khớp nhịp dừng của viên thuốc
-   * - --duration-tab-in-opacity : 205ms — pha hiện độ mờ lớp mới, kết thúc sát trước điểm dừng transform
-   * - --duration-tab-in-delay   : 28ms  — nhịp thở nhỏ để nội dung cũ kịp mờ dưới 0.65 trước khi chữ mới rõ lên
-   * - --duration-tab-fade       : 170ms — crossfade phụ dùng cho các thành phần nhẹ / accordion row */
+  /* Nhịp chuyển tab 2 lớp đồng bộ toàn hệ thống */
   --duration-tab: 260ms;
   --duration-tab-in: 245ms;
   --duration-tab-in-opacity: 205ms;
@@ -622,9 +493,6 @@
   --duration-modal-fade: 110ms;
   --duration-right-sheet-in: 300ms;
   --duration-right-sheet-out: 260ms;
-  --duration-right-sheet-fade: 150ms;
-  --ease-right-sheet-in: var(--ease-panel);
-  --ease-right-sheet-out: var(--ease-panel-out);
   --right-sheet-inset: 8px;
   --right-sheet-radius: 22px;
   --duration-overlay-in: 210ms;
@@ -647,7 +515,7 @@
   --duration-reduced: 120ms;
   --duration-reduced-in: 140ms;
 
-  /* Motion Scale, Parallax & Exit Opacity Tokens (chuẩn hệ thống macOS 27 — chỉnh 1 chỗ đồng bộ toàn hệ thống) */
+  /* Motion Scale & Parallax Tokens */
   --motion-popover-scale-in: 0.68;
   --motion-popover-scale-out: 0.66;
   --motion-dialog-scale-in: 0.88;
@@ -658,32 +526,25 @@
   --motion-tooltip-scale-out: 0.84;
   --motion-hover-scale-in: 0.8;
   --motion-hover-scale-out: 0.82;
-  --motion-exit-mid-opacity: 0.86;
-  --motion-dialog-exit-mid-opacity: 0.85;
+  --motion-card-bloom-scale: 0.9;
   --motion-panel-parallax: -24%;
   --motion-page-parallax: -14%;
   --motion-panel-dim: 0.45;
-  /* Quãng trượt chuyển tab 2 lớp chuẩn (đồng nhất giữa hộp thoại ~460px và trang bảng ~1440px, an toàn với .mac-table-full):
-   * - --motion-tab-offset       : 24px — quãng trượt dự phòng cho nhánh CSS 1 lớp (lopChuyenTab)
-   * - --motion-tab-enter-offset : 28px — quãng lướt vào của lớp tab mới (MacTabStage & Radix Tabs)
-   * - --motion-tab-exit-offset  : 20px — quãng lướt ra ngắn hơn của lớp tab cũ khi tan về opacity: 0 */
   --motion-tab-offset: 24px;
   --motion-tab-enter-offset: 28px;
   --motion-tab-exit-offset: 20px;
   --motion-drill-offset: 28px;
   --motion-reveal-offset: 6px;
   --motion-reveal-scale: 0.992;
-  --motion-route-exit-offset: 0px;
   --motion-route-offset-y: 12px;
   --motion-route-offset-x: 26px;
   --motion-route-title-y: 6px;
   --motion-route-title-x: 11px;
-  --motion-route-scale: 1;
   --motion-route-stagger: 22ms;
   --stagger-step: 24ms;
   --stagger-max: 120ms;
 
-  /* Ripple Tokens (Light — sóng loang tròn mượt 0→2 liên tục) */
+  /* Ripple Tokens (Light) */
   --ease-ripple: cubic-bezier(0.25, 0.1, 0.25, 1);
   --ripple-color: rgba(0, 0, 0, 0.085);
   --ripple-on-solid: rgba(255, 255, 255, 0.24);
@@ -691,33 +552,79 @@
   --ripple-duration-min: 520ms;
   --ripple-duration-max: 700ms;
 
-  /* Concentric Radii & Spacing (outer = inner + padding) */
-  --spacing-4: 4px;
-  --spacing-8: 8px;
-  --spacing-12: 12px;
-  --spacing-16: 16px;
-  --spacing-20: 20px;
-  --spacing-24: 24px;
-  --spacing-32: 32px;
+  /* ==========================================================================
+   * Component Tokens — Kích thước, tầng z-index, icon & hình học toàn bộ components/ui/*
+   * Mọi component dùng chung đều đọc từ nhóm token này (không viết cứng px / z-index / màu).
+   * ========================================================================== */
 
-  /* Chiều cao điều khiển thống nhất chuẩn macOS 27:
-   * - --control-h-toolbar: 40px trên desktop (mọi thanh lọc, MacSearchInput, MacSelect sm, Button,
-   *                        MacSegmentedControl, Tabs, phân trang thẳng 1 trục 0px lệch)
-   * - --control-h-touch  : 44px trên cảm ứng / mobile (< md) đạt chuẩn Apple HIG & WCAG 2.2 AA
-   * - --control-h-field  : 48px cho ô nhập biểu mẫu / hộp thoại (`Input`, `MacSelect md`, `MacDatePicker`) */
+  /* Tầng hiển thị Z-Index chuẩn toàn hệ thống */
+  --z-sticky: 10;
+  --z-close: 30;
+  --z-dialog: 50;
+  --z-dropdown-sub: 70;
+  --z-filter-popover: 75;
+  --z-popover: 80;
+  --z-overlay-top: 90;
+
+  /* Chiều cao điều khiển chuẩn macOS 27 (32 / 36 / 38 / 40 / 44 / 46 / 48 / 54px) */
+  --control-h-action-sm: 32px;
+  --control-h-icon-sm: 36px;
+  --control-h-item: 38px;
   --control-h-toolbar: 40px;
   --control-h-touch: 44px;
+  --control-h-button: 46px;
   --control-h-field: 48px;
-  /* Chiều rộng chuẩn desktop cho ô tìm kiếm (`MacSearchInput`, thanh tìm kiếm 3D) */
+  --control-h-button-lg: 54px;
   --control-w-search: 350px;
-  /* Đệm dọc cân đối cho ô nhập/chọn 48px (đưa chữ tiếng Việt và biểu tượng mũi tên/lịch về đúng tâm dọc, kể cả ở tỷ lệ hiển thị 125%) */
-  --field-pad-t: 12px;
-  --field-pad-b: 12px;
+  --field-pad-y: 12px;
 
-  /* Bo góc đồng tâm (Concentric Radii):
-   * - --radius-control: 9999px (viên thuốc chuẩn Figma `Corner radius: 100` dùng riêng cho ô tìm kiếm
-   *                     `MacSearchInput` và form `/dang-nhap`)
-   * - --radius-field  : 14px (giữ nguyên cho `Input`, `Textarea`, `MacSelect (md)`, mục dropdown & hộp thoại) */
+  /* Kích thước biểu tượng trong thành phần UI */
+  --icon-xs: 12px;
+  --icon-sm: 14px;
+  --icon-md: 16px;
+  --icon-lg: 18px;
+
+  /* Checkbox, Switch, Kbd & Segmented Group */
+  --checkbox-size: 16px;
+  --switch-w: 38px;
+  --switch-h: 22px;
+  --switch-pad: 2px;
+  --switch-thumb-size: 18px;
+  --switch-thumb-bg: var(--text-on-primary);
+  --kbd-min-w: 22px;
+  --kbd-radius: var(--radius-checkbox);
+  --seg-group-gap: 3px;
+  --seg-group-radius-inner: 8px;
+  --seg-group-radius-hud: 18px;
+  --seg-group-radius-outer: 20px;
+  --seg-group-radius-outer-mobile: 22px;
+
+  /* Khung hộp thoại, Popover, Dropdown, DatePicker, Tooltip, Bảng & Trạng thái trống */
+  --dialog-max-w: 600px;
+  --dialog-max-h: min(84dvh, 720px);
+  --alert-dialog-max-w: 400px;
+  --dropdown-min-w: 224px;
+  --dropdown-sub-min-w: 244px;
+  --select-list-max-h: 288px;
+  --filter-popover-w: 360px;
+  --filter-popover-max-h: min(78dvh, 580px);
+  --bv3d-drawer-w: 320px;
+  --bv3d-drawer-shift: 332px;
+  --datepicker-w: 344px;
+  --datepicker-max-h: 480px;
+  --tooltip-max-w-sm: 240px;
+  --tooltip-max-w-md: 260px;
+  --toast-max-w: 420px;
+  --table-scroll-min-h: 260px;
+  --table-scroll-max-h: calc(100dvh - 250px);
+  --table-cell-px: 14px;
+  --table-cell-py: 10px;
+  --table-pagesize-min-w: 168px;
+  --empty-min-h: 340px;
+  --empty-min-h-sm: 380px;
+  --empty-desc-max-w: 400px;
+
+  /* Bo góc đồng tâm (Concentric Radii) — 1 token duy nhất cho mỗi mức bo góc */
   --radius-checkbox: 6px;
   --radius-4: 10px;
   --radius-6: 12px;
@@ -725,19 +632,13 @@
   --radius-8: 16px;
   --radius-cmd-input: 18px;
   --radius-12: 20px;
-  --radius-toolbar: 22px;
   --radius-popover: 22px;
-  --radius-toast: var(--radius-popover);
-  --radius-toast-icon: var(--radius-6);
   --radius-cmd: 24px;
   --radius-sheet: 26px;
   --radius-window: 28px;
   --radius-pill: 9999px;
-  --radius-control: var(--radius-pill);
 
-  /* Elevation đa tầng trung tính thuần chuẩn macOS 27 (Light Mode):
-   * - Viền quang học mịn bằng blur 1px (0 viền cứng 1px, 0 inset spread âm gây mẻ góc squircle trên Chromium Skia)
-   * - 5 tầng khuếch tán rộng theo cấp số nhân (blur ≥ 2.2× offsetY, alpha 0.018–0.04) để bóng tan mướt không lộ quầng */
+  /* Elevation đa tầng trung tính thuần chuẩn macOS 27 (Light Mode) */
   --shadow-subtle:
     0 0 1px rgba(0, 0, 0, 0.028),
     0 1px 2px rgba(0, 0, 0, 0.024),
@@ -748,31 +649,21 @@
     0 6px 15px -3px rgba(0, 0, 0, 0.032),
     0 14px 30px -8px rgba(0, 0, 0, 0.034);
   --shadow-card: none;
-  --card-shadow-rest: none;
   --card-shadow-hover:
     0 0 1px rgba(0, 0, 0, 0.026),
     0 2px 5px -1px rgba(0, 0, 0, 0.022),
     0 8px 22px -5px rgba(0, 0, 0, 0.03),
     0 20px 44px -14px rgba(0, 0, 0, 0.034);
-  --shadow-apple-card: var(--card-shadow-rest);
-  --shadow-apple-card-hover: var(--card-shadow-hover);
   --shadow-glass:
     0 0 1px rgba(0, 0, 0, 0.03),
     0 1px 3px rgba(0, 0, 0, 0.02),
     0 5px 14px -2px rgba(0, 0, 0, 0.026),
     0 12px 28px -6px rgba(0, 0, 0, 0.03),
     0 24px 50px -14px rgba(0, 0, 0, 0.032);
-  --shadow-glass-edge:
-    inset 0 10px 18px -12px color-mix(in srgb, var(--glass-highlight) calc(var(--glass-light-strength) * 0.36), transparent);
-  --shadow-glass-light:
-    var(--shadow-glass-edge),
-    inset 0 -10px 18px -12px color-mix(in srgb, var(--glass-reflection) calc(var(--glass-light-strength) * 0.24), transparent);
-  /* Elevation 2 tầng gọn sạch cho popover (Light Mode): không viền 1px, không spread âm (0 vệnh góc), bán kính gọn 16px (0 quầng loang) */
+  /* Elevation 2 tầng gọn sạch cho popover (Light Mode) */
   --shadow-popover:
     0px 1px 4px rgba(0, 0, 0, 0.045),
     0px 6px 16px rgba(0, 0, 0, 0.07);
-  --shadow-popover-glass: var(--shadow-glass-light), var(--shadow-popover);
-  /* Bóng kính mờ nổi trên sân khấu 3D (Light): viền quang học mịn bằng blur 1px (0 spread cứng sub-pixel gây răng cưa Skia) */
   --shadow-hud-glass:
     inset 0 1px 1px color-mix(in srgb, rgba(255, 255, 255, 0.85) var(--glass-light-strength), transparent),
     0 0 1px rgba(0, 0, 0, 0.065),
@@ -803,22 +694,18 @@
     0 28px 60px -16px rgba(0, 0, 0, 0.038),
     0 46px 92px -24px rgba(0, 0, 0, 0.04);
 
-  /* Zabbix Original Dashboard Tokens (Light Mode — thẻ xám chuẩn QLTSBV × màu gốc Zabbix 7.0, WCAG 2.2 AA) */
-  --zbx-widget-bg: var(--bg-surface);
+  /* Zabbix Dashboard Tokens (Light Mode — chỉ giữ màu chuyên biệt Zabbix; nền/chữ chung dùng trực tiếp token gốc) */
   --zbx-widget-divider: rgba(0, 0, 0, 0.07);
-  --zbx-row-hover: var(--bg-surface-hover);
-  --zbx-gauge-bg: var(--bg-canvas);
   --zbx-gauge-frame: rgba(0, 0, 0, 0.1);
   --zbx-gauge-green: #4caf50;
   --zbx-gauge-yellow: #f5c700;
   --zbx-gauge-orange: #ff8000;
   --zbx-gauge-red: #f22c2c;
-  --zbx-ink: #141619;
+  --zbx-ink: #1d1d1f;
   --zbx-avail-ok: #34af67;
   --zbx-avail-err: #e45959;
   --zbx-avail-mixed: #e59c00;
   --zbx-avail-unknown: #b5bcc4;
-  --zbx-avail-total: var(--bg-table-group);
   --zbx-sev-5: #e45959;
   --zbx-sev-4: #e97659;
   --zbx-sev-3: #ffa059;
@@ -826,11 +713,8 @@
   --zbx-sev-1: #7499ff;
   --zbx-sev-0: #97aab3;
   --zbx-tag-bg: #5a6e7a;
-  --zbx-tag-text: var(--text-on-primary);
-  --zbx-link: #0267a3;
-  --zbx-timeline: #0267a3;
 
-  /* Trình quét mã QR toàn màn hình — Chuẩn Graphite trung tính (R=G=B, không viền) × Xanh bệnh viện QLTSBV */
+  /* Trình quét mã QR toàn màn hình — Chuẩn Graphite trung tính × Xanh bệnh viện QLTSBV */
   --qr-bg: #0e0e0e;
   --qr-ambient-glow: rgba(48, 194, 125, 0.11);
   --qr-glass: rgba(38, 38, 38, 0.78);
@@ -851,122 +735,67 @@
   --qr-beam: #30c27d;
   --qr-beam-core: #b7f5d5;
   --qr-beam-glow: rgba(48, 194, 125, 0.42);
-  --qr-error-bg: rgba(255, 69, 58, 0.2);
-  --qr-error-text: #ff8078;
-  --qr-error-accent: #ff453a;
+  --qr-error-bg: rgba(255, 105, 97, 0.2);
+  --qr-error-text: #ff6961;
   --qr-scrim: rgba(14, 14, 14, 0.62);
 }
 
-/* Trạng thái cửa sổ mất focus (Inactive — Light Mode): chỉ đổi nguồn --bg-shell,
- * toàn bộ --glass-sidebar và --glass-toolbar-docked tự cập nhật theo --bg-shell-inactive (#F3F3F3). */
+/* Trạng thái cửa sổ mất focus (Inactive — Light Mode) */
 :root[data-window-inactive="true"]:not(.dark) {
   --bg-shell: var(--bg-shell-inactive);
 }
 
 .dark {
   color-scheme: dark;
-  /* Dark Mode Semantic Tokens — Xám Graphite trung tính chuẩn macOS 27 (#181818 -> #1E1E1E -> #282828 -> #323232 -> #3D3D3D, không viền/đường kẻ) */
+  /* Dark Mode Semantic Tokens — Xám Graphite trung tính chuẩn macOS 27 */
   --apple-gray-1: #8e8e93;
-  --apple-gray-2: #636366;
   --apple-gray-3: #4a4a4a;
   --apple-gray-4: #3d3d3d;
   --apple-gray-5: #323232;
   --apple-gray-6: #282828;
 
-  /* Sidebar & App Shell (Dark Mode) — Giữ cố định Graphite #181818 ở cả Active & Inactive */
+  /* Sidebar & App Shell (Dark Mode) */
   --bg-shell-active: #181818;
   --bg-shell-inactive: #181818;
   --bg-shell: var(--bg-shell-active);
   --bg-canvas: #1e1e1e;
   --bg-surface: #282828;
   --bg-surface-hover: #323232;
-  --bg-surface-elevated: var(--bg-surface);
-  /* --------------------------------------------------------------------------
-   * Bảng dữ liệu — Phân dòng xen kẽ 2 màu & nhóm tầng (Dark Mode)
-   * Chuẩn macOS DarkAqua (`NSColor.alternatingContentBackgroundColors`), xám Graphite trung tính:
-   * - --bg-table            : Nền gốc khung bảng (#1E1E1E)
-   * - --bg-table-head       : Hàng tiêu đề cột dính đầu bảng (#2A2A2A)
-   * - --bg-table-group      : Hàng tiêu đề nhóm tầng / phân mục đóng-mở (#303030 — tách rõ với
-   *                           #2A2A2A tiêu đề cột, #252525 dòng chẵn và #1E1E1E dòng lẻ; tương phản
-   *                           chữ #F5F5F7 đạt 12.1:1)
-   * - --bg-table-group-hover: Nền khi rê chuột / nhấn lên hàng tiêu đề nhóm (#383838)
-   * - --bg-row              : Dòng lẻ / dòng dữ liệu đầu tiên trong mỗi nhóm (#1E1E1E)
-   * - --bg-row-alt          : Dòng chẵn xen kẽ (#252525 — tương đương rgba(255, 255, 255, 0.035) trên #1E1E1E)
-   * - --bg-row-hover        : Nền khi rê chuột lên hàng dữ liệu (#2E2E2E — nổi rõ hơn #252525)
-   * - --bg-row-selected     : Nền hàng đang chọn checkbox (dẫn xuất từ --primary-soft)
-   * -------------------------------------------------------------------------- */
-  --bg-table: var(--bg-canvas);
   --bg-table-head: #2a2a2a;
   --bg-table-group: #303030;
   --bg-table-group-hover: #383838;
-  --bg-row: var(--bg-table);
   --bg-row-alt: #252525;
   --bg-row-hover: #2e2e2e;
-  --bg-row-selected: color-mix(in srgb, var(--primary) 16%, var(--bg-table));
+  --bg-row-selected: color-mix(in srgb, var(--primary) 16%, var(--bg-canvas));
   --bg-inset: #323232;
   --bg-inset-hover: #3d3d3d;
   --bg-subtle: rgba(255, 255, 255, 0.08);
   --bg-subtle-hover: rgba(255, 255, 255, 0.13);
-  /* Nút biểu tượng tròn (Dark): đồng bộ 1:1 với --bg-control (rgba 0.12 / hover 0.17 / active 0.22) */
-  --nav-icon-bg: rgba(255, 255, 255, 0.12);
-  --nav-icon-bg-hover: rgba(255, 255, 255, 0.17);
+
+  /* Nền điều khiển xám Graphite (1 nguồn gốc duy nhất: --bg-control / --bg-control-hover) */
+  --bg-control: rgba(255, 255, 255, 0.12);
+  --bg-control-hover: rgba(255, 255, 255, 0.17);
+  --bg-control-dialog: var(--bg-control);
+  --bg-control-dialog-hover: var(--bg-control-hover);
+  --bg-control-surface: #363636;
+  --bg-control-surface-hover: #404040;
+  --bg-control-autofill: #424242;
+  --bg-control-autofill-hover: #4c4c4c;
+  --bg-control-disabled: rgba(255, 255, 255, 0.04);
+  --border-control-disabled: rgba(255, 255, 255, 0.32);
+
+  --nav-icon-bg: var(--bg-control);
+  --nav-icon-bg-hover: var(--bg-control-hover);
   --nav-icon-bg-active: rgba(255, 255, 255, 0.22);
   --nav-icon-color: var(--text-primary);
-  --close-btn-hover: var(--nav-icon-bg-hover);
-  /* Thanh chuyển tab / Segmented Control (Dark Mode — chuẩn macOS DarkAqua: khay tối + viên thuốc trung tính nâng bậc, không tranh màu xanh nút chính):
-   * - --bg-track           : Khay nền xám Graphite rgba(255, 255, 255, 0.12) (~#393939 trên #1E1E1E)
-   * - --bg-track-hover     : Nền rê chuột trên tab chưa chọn rgba(255, 255, 255, 0.06)
-   * - --bg-track-thumb     : Viên thuốc đang chọn xám sáng nâng bậc #525256 (tách rõ trên khay #393939 & HUD tối)
-   * - --bg-track-thumb-text: Chữ trắng var(--text-on-primary) (#FFFFFF, tương phản 7.7:1 đạt WCAG 2.2 AAA) */
-  --bg-track: rgba(255, 255, 255, 0.12);
+
+  --bg-track: var(--bg-control);
   --bg-track-hover: rgba(255, 255, 255, 0.06);
   --bg-track-thumb: #525256;
   --bg-track-thumb-text: var(--text-on-primary);
-  /* --------------------------------------------------------------------------
-   * Ô tìm kiếm, ô nhập liệu & nút chọn (Dark Mode) — Xám Graphite nâng độ rõ tương ứng Figma 16%
-   * - --bg-control             : rgba(255, 255, 255, 0.12) (~#393939 trên #1E1E1E, chữ #F5F5F7 đạt 10.8:1)
-   * - --bg-control-hover       : rgba(255, 255, 255, 0.17) (~#444444 khi rê chuột)
-   * - --bg-control-dialog      : rgba(255, 255, 255, 0.12) (~#424242 trên hộp thoại #282828)
-   * - --bg-control-surface     : #363636 / hover #404040 (nổi rõ trên thẻ tối #282828)
-   * - --bg-control-autofill    : #424242 / hover #4c4c4c (nền đục khớp 1:1 chống màu xanh Chrome)
-   * -------------------------------------------------------------------------- */
-  --bg-control: rgba(255, 255, 255, 0.12);
-  --bg-control-hover: rgba(255, 255, 255, 0.17);
-  --bg-control-dialog: rgba(255, 255, 255, 0.12);
-  --bg-control-dialog-hover: rgba(255, 255, 255, 0.17);
-  --bg-control-surface: #363636;
-  --bg-control-surface-hover: #404040;
-  --bg-control-inset: rgba(255, 255, 255, 0.12);
-  --bg-control-inset-hover: rgba(255, 255, 255, 0.17);
-  --bg-control-inset-focus: var(--bg-control-inset);
-  --bg-control-focus: var(--bg-control);
-  /* Nền đục (opaque) cho trạng thái Autofill (Dark Mode) — khớp 1:1 với --bg-control trên nền thẻ #282828:
-   * - #424242 = rgba(255,255,255,0.12) ghép trên #282828 | #4C4C4C = rgba(255,255,255,0.17) ghép trên #282828 */
-  --bg-control-autofill: #424242;
-  --bg-control-autofill-hover: #4c4c4c;
-  /* Ô nhập bị khóa / chỉ đọc (disabled / readOnly — Dark Mode): nền dịu + viền nét đứt rõ trên nền tối */
-  --bg-control-disabled: rgba(255, 255, 255, 0.04);
-  --border-control-disabled: rgba(255, 255, 255, 0.32);
-  /* Ô nhập trên màn hình Đăng nhập (Dark Mode — nền tối đồng bộ thẻ + viền gạch nối trung tính đạt WCAG 2.2 AA ≥ 3:1, focus loang dịu từ viền ngoài) */
-  --bg-login-input: var(--bg-canvas);
-  --bg-login-input-hover: var(--bg-canvas);
-  --border-login-input: rgba(255, 255, 255, 0.36);
-  --border-login-input-hover: rgba(255, 255, 255, 0.54);
-  --shadow-login-rest:
-    0 0 0 0px rgba(48, 194, 125, 0),
-    0 0 0px 0px rgba(48, 194, 125, 0);
-  --shadow-login-focus:
-    0 0 0 3px rgba(48, 194, 125, 0.2),
-    0 0 12px 1px rgba(48, 194, 125, 0.22);
-  --shadow-login-error:
-    0 0 0 0px rgba(255, 69, 58, 0),
-    0 0 0px 0px rgba(255, 69, 58, 0);
-  --shadow-login-error-focus:
-    0 0 0 3px rgba(255, 69, 58, 0.2),
-    0 0 12px 1px rgba(255, 69, 58, 0.22);
-  /* Ô nhập liệu & ô tìm kiếm toàn hệ thống (Dark Mode — nền canvas + viền mảnh 1px WCAG 2.2 AA, không hover, focus loang dịu từ viền ngoài) */
+
+  /* Ô nhập liệu & ô tìm kiếm dùng chung toàn hệ thống (Dark Mode) */
   --bg-input: var(--bg-canvas);
-  --bg-input-autofill: var(--bg-canvas);
   --border-input: rgba(255, 255, 255, 0.36);
   --shadow-input-rest:
     inset 0 0 0 1px var(--border-input),
@@ -984,32 +813,29 @@
     inset 0 0 0 1.5px var(--error),
     0 0 0 3px rgba(255, 69, 58, 0.2),
     0 0 12px 1px rgba(255, 69, 58, 0.22);
-  --bg-search: var(--bg-input);
-  --border-search: var(--border-input);
-  --shadow-search-rest: var(--shadow-input-rest);
-  --shadow-search-focus: var(--shadow-input-focus);
-  --bg-search-3d: var(--bg-search);
-  --border-search-3d: var(--border-search);
+  --shadow-login-rest:
+    0 0 0 0px rgba(48, 194, 125, 0),
+    0 0 0px 0px rgba(48, 194, 125, 0);
+  --shadow-login-focus:
+    0 0 0 3px rgba(48, 194, 125, 0.2),
+    0 0 12px 1px rgba(48, 194, 125, 0.22);
+  --shadow-login-error:
+    0 0 0 0px rgba(255, 69, 58, 0),
+    0 0 0px 0px rgba(255, 69, 58, 0);
+  --shadow-login-error-focus:
+    0 0 0 3px rgba(255, 69, 58, 0.2),
+    0 0 12px 1px rgba(255, 69, 58, 0.22);
+
   --ring-focus: rgba(48, 194, 125, 0.82);
   --shadow-control: none;
   --shadow-control-surface: none;
-  --shadow-control-inset: none;
-  --shadow-inset: none;
   --shadow-track-thumb:
     0 0 0 0.5px rgba(255, 255, 255, 0.12),
     0 1px 3px rgba(0, 0, 0, 0.28),
     0 2px 7px -2px rgba(0, 0, 0, 0.24);
-  --shadow-sidebar-active: none;
-  --shadow-focus-field: inset 0 0 0 2px var(--primary);
   --shadow-focus-inset: inset 0 0 0 2px var(--primary);
-  --shadow-focus-track-active: inset 0 0 0 2px var(--primary);
-  --shadow-error-field: inset 0 0 0 2px var(--error);
-  --shadow-checkbox:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.15),
-    inset 0 1px 1.5px rgba(0, 0, 0, 0.26);
-  --shadow-checkbox-hover:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.24),
-    inset 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-checkbox: inset 0 0 0 1px var(--border-input);
+  --shadow-checkbox-hover: inset 0 0 0 1px rgba(255, 255, 255, 0.52);
   --shadow-ui-thumb:
     0 1px 2px rgba(0, 0, 0, 0.24),
     0 2px 5px -1px rgba(0, 0, 0, 0.28);
@@ -1020,12 +846,11 @@
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.34);
 
   --primary: #30c27d;
-  --primary-hover: #42d48f;
   --primary-soft: rgba(48, 194, 125, 0.16);
+  --primary-soft-hover: color-mix(in srgb, var(--primary) 18%, transparent);
   --primary-solid: #0e6b45;
   --primary-solid-hover: #138457;
 
-  /* Màu chữ trung tính duy nhất ở Dark Mode (#F5F5F7, tương phản ≥ 13:1 trên #181818 / #1E1E1E / #282828) */
   --text-primary: #f5f5f7;
   --text-on-primary: #ffffff;
 
@@ -1037,41 +862,35 @@
   --success-soft: rgba(48, 209, 88, 0.16);
   --warning: #ff9f0a;
   --warning-soft: rgba(255, 159, 10, 0.16);
-  --error: #ff453a;
-  --error-soft: rgba(255, 69, 58, 0.16);
+  --error: #ff6961;
+  --error-soft: rgba(255, 105, 97, 0.16);
+  --error-soft-hover: color-mix(in srgb, var(--error) 18%, transparent);
   --error-solid: #c92a2a;
   --error-solid-hover: #b32222;
-  --info: #0a84ff;
-  --info-soft: rgba(10, 132, 255, 0.16);
+  --info: #5cb0ff;
+  --info-soft: rgba(92, 176, 255, 0.16);
 
   --status-dot-ok: var(--success);
   --status-dot-warning: var(--warning);
   --status-dot-error: var(--error);
   --status-dot-idle: var(--apple-gray-1);
 
-  /* Trạng thái dịch vụ CNTT & 6 mức cảnh báo thời hạn (Dark Mode — WCAG 2.2 AA) */
+  /* Trạng thái dịch vụ CNTT (Dark Mode) */
   --svc-active-dot: #30d158;
-  --svc-active-text: #4ade80;
   --svc-active-bg: rgba(48, 209, 88, 0.16);
   --svc-upcoming-dot: #38bdf8;
-  --svc-upcoming-text: #7dd3fc;
   --svc-upcoming-bg: rgba(56, 189, 248, 0.16);
   --svc-expiring-dot: #facc15;
-  --svc-expiring-text: #fde047;
   --svc-expiring-bg: rgba(250, 204, 21, 0.16);
-  --svc-expired-dot: #ff453a;
-  --svc-expired-text: #ff6961;
-  --svc-expired-bg: rgba(255, 69, 58, 0.16);
+  --svc-expired-dot: #ff6961;
+  --svc-expired-bg: rgba(255, 105, 97, 0.16);
   --svc-unassigned-dot: #f5f5f7;
   --svc-unassigned-dot-border: rgba(255, 255, 255, 0.45);
-  --svc-unassigned-text: var(--text-primary);
   --svc-unassigned-bg: rgba(255, 255, 255, 0.1);
   --svc-inactive-dot: #fb923c;
-  --svc-inactive-text: #fdba74;
   --svc-inactive-bg: rgba(251, 146, 60, 0.17);
   --svc-revoked-dot: #09090b;
   --svc-revoked-dot-border: rgba(255, 255, 255, 0.48);
-  --svc-revoked-text: var(--text-primary);
   --svc-revoked-bg: rgba(0, 0, 0, 0.42);
 
   --chart-1: var(--primary);
@@ -1081,22 +900,7 @@
   --chart-5: var(--success);
   --chart-6: var(--apple-gray-1);
 
-  /* --------------------------------------------------------------------------
-   * Tầng Kính mờ đồng nhất toàn sân khấu 3D (Dark Mode — Graphite trung tính R=G=B, 1 độ trong suốt đồng bộ)
-   * Dùng chung cho cả 5 nhóm bề mặt nổi trên mô hình 3D (.mac-drawer-sheet, .mac-hud-surface, .mac-pin-3d-glass):
-   * - --glass-3d           : rgba(38, 38, 38, 0.78) — kính khói Graphite sạch, xuyên nhẹ ánh trời đêm
-   *                          trong khi giữ chữ #F5F5F7 sắc nét ≥ 10:1
-   * - --glass-3d-hover     : rgba(54, 54, 54, 0.90) — sáng nhẹ khi rê chuột
-   * - --glass-hud-track    : rgba(30, 30, 32, 0.8) — khay kính khói trầm để viên thuốc sáng nâng bậc tách rõ trên HUD 3D
-   * - --glass-hud-thumb    : var(--bg-track-thumb) (#525256) — viên thuốc đang chọn đồng bộ toàn hệ thống tab Dark Mode
-   * - --glass-drawer       : var(--glass-3d) — đồng bộ 100% độ trong suốt với HUD & nhãn ghim
-   * - --glass-drawer-solid : #282828 (--apple-gray-6) — nền đặc dự phòng khi tắt kính mờ
-   * - --glass-drawer-slide : rgba(38, 38, 38, 0.96) — lớp trượt nội bộ MacViewStack chặn lộ chữ cũ
-   * - --bg-drawer-inset    : var(--bg-control) (rgba(255, 255, 255, 0.12)) — đồng bộ 1:1 với nút lọc & nút tròn » trên nền kính khói;
-   *                          dùng chung cho PopoverThongTin3D, ThanhQuanLyPhai3D (.mac-drawer-sheet) và .mac-glass-popup
-   * - --bg-drawer-inset-hover: var(--bg-control-hover) (rgba(255, 255, 255, 0.17)) — trạng thái hover đồng bậc
-   * - --bg-drawer-surface  : rgba(255, 255, 255, 0.115) — nhãn/thẻ con nổi trên nền --bg-drawer-inset
-   * -------------------------------------------------------------------------- */
+  /* Tầng Kính mờ đồng nhất toàn sân khấu 3D (Dark Mode) */
   --glass-3d: rgba(38, 38, 38, 0.78);
   --glass-3d-hover: rgba(54, 54, 54, 0.9);
   --glass-hud-track: rgba(30, 30, 32, 0.8);
@@ -1105,30 +909,21 @@
   --glass-drawer-solid: var(--apple-gray-6);
   --glass-drawer: var(--glass-3d);
   --glass-drawer-slide: rgba(38, 38, 38, 0.96);
-  --bg-drawer-inset: var(--bg-control);
-  --bg-drawer-inset-hover: var(--bg-control-hover);
   --bg-drawer-surface: rgba(255, 255, 255, 0.115);
   --bg-drawer-surface-hover: rgba(255, 255, 255, 0.165);
 
-  /* Dark Glass chuẩn macOS 27 (Graphite trung tính, dẫn xuất từ --bg-shell qua color-mix()) */
+  /* Dark Glass chuẩn macOS 27 */
   --glass-sidebar-tint: 94%;
   --glass-toolbar-docked-tint: 90%;
   --glass-sidebar: color-mix(in srgb, var(--bg-shell) var(--glass-sidebar-tint), transparent);
   --glass-toolbar: rgba(40, 40, 40, 0.86);
   --glass-toolbar-docked: color-mix(in srgb, var(--bg-shell) var(--glass-toolbar-docked-tint), transparent);
-  --glass-hud: var(--glass-3d);
-  --glass-hud-hover: var(--glass-3d-hover);
-  --sidebar-divider: transparent;
   --sidebar-item-hover: rgba(255, 255, 255, 0.075);
   --sidebar-item-active: rgba(255, 255, 255, 0.14);
-  /* Ô ngăn ngăn trong ngăn Cài đặt tài khoản trên cột Sidebar (Dark Mode: Graphite #282828 nổi trên vỏ #181818, khe hở 2px) */
   --bg-settings-cell: var(--bg-surface);
   --bg-settings-cell-hover: var(--bg-surface-hover);
-  --bg-settings-cell-active: #3a3a3a;
   --glass-popover-solid: #2a2a2a;
-  --glass-popover-tint: 90%;
-  --glass-popover: color-mix(in srgb, var(--glass-popover-solid) var(--glass-popover-tint), transparent);
-  /* Menu tài khoản Kính lỏng khói Graphite chuẩn macOS 27 (Dark Mode — trung tính thuần R=G=B) */
+  /* Menu tài khoản Kính lỏng khói Graphite (Dark Mode) */
   --glass-account-menu: linear-gradient(
     180deg,
     rgba(44, 44, 44, 0.74) 0%,
@@ -1149,7 +944,7 @@
     inset 0 1px 1px color-mix(in srgb, rgba(255, 255, 255, 0.2) var(--glass-light-strength), transparent),
     0 0 1px rgba(255, 255, 255, 0.14),
     0 2px 6px -1px rgba(0, 0, 0, 0.45);
-  /* Thông báo Kính lỏng khói Graphite chuẩn macOS 27 (Dark Mode) — trung tính thuần, không viền cứng */
+  /* Thông báo Kính lỏng khói Graphite (Dark Mode) */
   --glass-toast-bg: linear-gradient(
     180deg,
     rgba(50, 50, 50, 0.78) 0%,
@@ -1172,14 +967,11 @@
   --glass-modal: #242424;
   --bg-tooltip: var(--apple-gray-5);
   --bg-overlay: rgba(0, 0, 0, 0.4);
-  --bg-right-sheet-overlay: var(--bg-overlay);
-  --overlay-blur: 0px;
-  --right-sheet-overlay-blur: 0px;
-  /* Phối màu Khung trượt phải chuẩn macOS 27 (Dark): vỏ kính trung tính trầm (R=G=B, không ám xanh) -> thẻ nổi không viền */
+  /* Phối màu Khung trượt phải chuẩn macOS 27 (Dark) */
   --right-sheet-bg: rgba(28, 28, 28, 0.86);
   --right-sheet-bg-solid: #1c1c1c;
   --right-sheet-blur: 28px;
-  --right-sheet-card-bg: var(--bg-surface);
+  --right-sheet-card-bg: var(--bg-settings-cell);
   --right-sheet-subcard-bg: #202020;
   --right-sheet-card-shadow:
     0 1px 2px rgba(0, 0, 0, 0.26),
@@ -1188,7 +980,7 @@
   --right-sheet-bar-bg-solid: #262626;
   --right-sheet-bar-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.48);
   --right-sheet-bar-bottom-shadow: 0 -8px 20px -8px rgba(0, 0, 0, 0.42);
-  /* Viên thuốc nổi lơ lửng (Dark Mode — không viền, tách lớp thuần bằng bóng nổi đa tầng sâu) */
+  /* Viên thuốc nổi lơ lửng (Dark Mode) */
   --bg-floating-pill: rgba(44, 44, 46, 0.92);
   --shadow-floating-pill:
     0 2px 8px -1px rgba(0, 0, 0, 0.36),
@@ -1198,37 +990,21 @@
     0 6px 14px -2px rgba(0, 0, 0, 0.44),
     0 16px 32px -5px rgba(0, 0, 0, 0.56),
     0 28px 48px -12px rgba(0, 0, 0, 0.5);
-  /* Thanh tab nổi trong Khung trượt phải (Dark): khay Graphite nổi bóng sâu + viên thuốc phủ xanh ngọc dịu + chữ xanh chủ đạo */
-  --right-sheet-tab-bg: var(--right-sheet-card-bg);
   --right-sheet-tab-shadow:
     0 1px 4px rgba(0, 0, 0, 0.32),
     0 6px 18px -4px rgba(0, 0, 0, 0.44),
     0 12px 28px -8px rgba(0, 0, 0, 0.34);
-  --right-sheet-tab-active-bg: var(--primary-soft);
-  --right-sheet-tab-active-text: var(--primary);
   --right-sheet-tab-inactive-text: color-mix(in srgb, var(--text-primary) 72%, transparent);
-  --right-sheet-tab-hover-bg: var(--bg-subtle);
   --right-sheet-pill-bg: rgba(255, 255, 255, 0.1);
   --right-sheet-pill-hover: rgba(255, 255, 255, 0.16);
   --glass-light-strength: 100%;
-  --glass-highlight: rgba(255, 255, 255, 0.09);
-  --glass-reflection: rgba(255, 255, 255, 0.035);
-  --glass-rim: rgba(255, 255, 255, 0.045);
-  --glass-edge: transparent;
-  --glass-border: transparent;
   --glass-blur: 32px;
   --glass-blur-3d: 20px;
   --glass-filter-3d: blur(var(--glass-blur-3d)) saturate(160%) brightness(1.06);
-  --glass-blur-hud: var(--glass-blur-3d);
-  --glass-filter-hud: var(--glass-filter-3d);
-  --glass-blur-drawer: var(--glass-blur-3d);
-  --glass-filter-drawer: var(--glass-filter-3d);
   --glass-blur-popup: 20px;
   --glass-filter-popup: blur(var(--glass-blur-popup)) saturate(180%);
-  --glass-blur-modal: 26px;
 
-  /* Dark Mode Elevation: hoàn toàn không dùng viền cứng hay inset spread âm (tránh lằn viền 1px và mẻ góc squircle Skia),
-   * kết hợp 5 tầng khuếch tán rộng (blur tới 80–96px, alpha 0.05–0.12) để bóng tan êm tuyệt đối trên nền tối & 3D */
+  /* Dark Mode Elevation */
   --shadow-subtle:
     0 0 1px rgba(0, 0, 0, 0.11),
     0 1px 3px rgba(0, 0, 0, 0.095),
@@ -1239,26 +1015,20 @@
     0 6px 16px -3px rgba(0, 0, 0, 0.095),
     0 14px 34px -8px rgba(0, 0, 0, 0.1);
   --shadow-card: none;
-  --card-shadow-rest: none;
   --card-shadow-hover:
     0 0 1px rgba(0, 0, 0, 0.11),
     0 2px 6px -1px rgba(0, 0, 0, 0.075),
     0 10px 26px -6px rgba(0, 0, 0, 0.095),
     0 24px 50px -14px rgba(0, 0, 0, 0.1);
-  --shadow-apple-card: var(--card-shadow-rest);
-  --shadow-apple-card-hover: var(--card-shadow-hover);
   --shadow-glass:
     0 0 1px rgba(0, 0, 0, 0.1),
     0 1px 3px rgba(0, 0, 0, 0.06),
     0 5px 15px -3px rgba(0, 0, 0, 0.075),
     0 13px 30px -8px rgba(0, 0, 0, 0.085),
     0 26px 56px -16px rgba(0, 0, 0, 0.092);
-  /* Elevation 2 tầng gọn sạch cho popover (Dark Mode): không viền sáng, không spread âm, bán kính gọn 20px tách khối rõ */
   --shadow-popover:
     0px 1px 4px rgba(0, 0, 0, 0.2),
     0px 8px 20px rgba(0, 0, 0, 0.32);
-  --shadow-popover-glass: var(--shadow-glass-light), var(--shadow-popover);
-  /* Bóng kính khói nổi trên sân khấu 3D (Dark): ánh viền kính dịu + bóng sâu tách khối rõ trên nền trời đêm */
   --shadow-hud-glass:
     inset 0 1px 1px color-mix(in srgb, rgba(255, 255, 255, 0.14) var(--glass-light-strength), transparent),
     0 0 1px color-mix(in srgb, rgba(255, 255, 255, 0.12) var(--glass-light-strength), transparent),
@@ -1287,27 +1057,23 @@
     0 32px 66px -16px rgba(0, 0, 0, 0.112),
     0 50px 98px -26px rgba(0, 0, 0, 0.12);
 
-  /* Ripple Tokens (Dark — sóng loang tròn sáng dịu 0→2 liên tục) */
+  /* Ripple Tokens (Dark) */
   --ripple-color: rgba(255, 255, 255, 0.12);
   --ripple-on-solid: rgba(255, 255, 255, 0.22);
   --ripple-on-primary-text: color-mix(in srgb, var(--primary) 18%, transparent);
 
-  /* Zabbix Original Dashboard Tokens (Dark Mode — thẻ Graphite chuẩn QLTSBV × màu gốc Zabbix 7.0, WCAG 2.2 AA) */
-  --zbx-widget-bg: var(--bg-surface);
+  /* Zabbix Dashboard Tokens (Dark Mode) */
   --zbx-widget-divider: rgba(255, 255, 255, 0.07);
-  --zbx-row-hover: var(--bg-surface-hover);
-  --zbx-gauge-bg: var(--bg-canvas);
   --zbx-gauge-frame: rgba(255, 255, 255, 0.14);
   --zbx-gauge-green: #49b355;
   --zbx-gauge-yellow: #ecc420;
   --zbx-gauge-orange: #f58620;
   --zbx-gauge-red: #ef4444;
-  --zbx-ink: #111316;
+  --zbx-ink: #1d1d1f;
   --zbx-avail-ok: #38a866;
   --zbx-avail-err: #df5f5f;
   --zbx-avail-mixed: #d99a1a;
   --zbx-avail-unknown: #96a0aa;
-  --zbx-avail-total: var(--bg-table-group);
   --zbx-sev-5: #df5f5f;
   --zbx-sev-4: #e0765b;
   --zbx-sev-3: #f09a56;
@@ -1315,9 +1081,6 @@
   --zbx-sev-1: #7698f5;
   --zbx-sev-0: #8b9ea8;
   --zbx-tag-bg: #495a64;
-  --zbx-tag-text: var(--text-on-primary);
-  --zbx-link: #5db2ff;
-  --zbx-timeline: #5db2ff;
 }
 
 /* Tắt hiệu ứng kính mờ khi người dùng chọn mức Hiệu ứng giao diện Tối giản (0) hoặc Cân bằng (1) */
@@ -1328,18 +1091,12 @@
   --glass-toolbar-docked: var(--bg-shell);
   --glass-3d: var(--bg-surface);
   --glass-3d-hover: var(--bg-surface-hover);
-  --glass-hud: var(--bg-surface);
-  --glass-hud-hover: var(--bg-surface-hover);
   --glass-hud-thumb: var(--bg-canvas);
   --glass-hud-thumb-text: var(--text-primary);
   --glass-drawer: var(--glass-drawer-solid);
   --glass-drawer-slide: var(--glass-drawer-solid);
-  --bg-drawer-inset: var(--bg-control);
-  --bg-drawer-inset-hover: var(--bg-control-hover);
   --bg-drawer-surface: var(--bg-canvas);
   --bg-drawer-surface-hover: var(--bg-surface);
-  --glass-popover-tint: 100%;
-  --glass-popover: var(--glass-popover-solid);
   --glass-account-menu: linear-gradient(180deg, var(--glass-popover-solid) 0%, var(--glass-popover-solid) 100%);
   --glass-account-menu-filter: none;
   --glass-account-card-bg: var(--bg-surface);
@@ -1354,21 +1111,14 @@
   --shadow-drawer-glass: var(--shadow-popover);
   --glass-light-strength: 0%;
   --glass-filter-3d: none;
-  --glass-filter-hud: none;
-  --glass-filter-drawer: none;
   --glass-filter-popup: none;
-  --overlay-blur: 0px;
-  --right-sheet-overlay-blur: 0px;
   --right-sheet-bg: var(--right-sheet-bg-solid);
   --right-sheet-bar-bg: var(--right-sheet-bar-bg-solid);
   --bg-floating-pill: var(--right-sheet-bar-bg-solid);
   --right-sheet-blur: 0px;
   --glass-blur: 0px;
   --glass-blur-3d: 0px;
-  --glass-blur-hud: 0px;
-  --glass-blur-drawer: 0px;
   --glass-blur-popup: 0px;
-  --glass-blur-modal: 0px;
 }
 
 :root[data-ui-level="0"].dark,
@@ -1378,18 +1128,12 @@
   --glass-toolbar-docked: var(--bg-shell);
   --glass-3d: var(--bg-surface);
   --glass-3d-hover: var(--bg-surface-hover);
-  --glass-hud: var(--bg-surface);
-  --glass-hud-hover: var(--bg-surface-hover);
   --glass-hud-thumb: var(--apple-gray-3);
   --glass-hud-thumb-text: var(--text-primary);
   --glass-drawer: var(--glass-drawer-solid);
   --glass-drawer-slide: var(--glass-drawer-solid);
-  --bg-drawer-inset: var(--bg-control);
-  --bg-drawer-inset-hover: var(--bg-control-hover);
   --bg-drawer-surface: var(--apple-gray-4);
   --bg-drawer-surface-hover: var(--apple-gray-3);
-  --glass-popover-tint: 100%;
-  --glass-popover: var(--glass-popover-solid);
   --glass-account-menu: linear-gradient(180deg, var(--glass-popover-solid) 0%, var(--glass-popover-solid) 100%);
   --glass-account-menu-filter: none;
   --glass-account-card-bg: var(--apple-gray-5);
@@ -1404,37 +1148,26 @@
   --shadow-drawer-glass: var(--shadow-popover);
   --glass-light-strength: 0%;
   --glass-filter-3d: none;
-  --glass-filter-hud: none;
-  --glass-filter-drawer: none;
   --glass-filter-popup: none;
-  --overlay-blur: 0px;
-  --right-sheet-overlay-blur: 0px;
   --right-sheet-bg: var(--right-sheet-bg-solid);
   --right-sheet-bar-bg: var(--right-sheet-bar-bg-solid);
   --bg-floating-pill: var(--right-sheet-bar-bg-solid);
   --right-sheet-blur: 0px;
   --glass-blur: 0px;
   --glass-blur-3d: 0px;
-  --glass-blur-hud: 0px;
-  --glass-blur-drawer: 0px;
   --glass-blur-popup: 0px;
-  --glass-blur-modal: 0px;
 }
 
-/* Dự phòng cho trình duyệt không hỗ trợ backdrop-filter: giữ nguyên bậc xám --bg-drawer-inset: var(--bg-control) đồng bộ toàn hệ thống */
+/* Dự phòng cho trình duyệt không hỗ trợ backdrop-filter */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root,
   .dark {
     --glass-3d: var(--bg-surface);
     --glass-3d-hover: var(--bg-surface-hover);
-    --glass-hud: var(--bg-surface);
-    --glass-hud-hover: var(--bg-surface-hover);
     --glass-hud-thumb: var(--bg-canvas);
     --glass-hud-thumb-text: var(--text-primary);
     --glass-drawer: var(--glass-drawer-solid);
     --glass-drawer-slide: var(--glass-drawer-solid);
-    --glass-popover-tint: 100%;
-    --glass-popover: var(--glass-popover-solid);
     --glass-account-menu: linear-gradient(180deg, var(--glass-popover-solid) 0%, var(--glass-popover-solid) 100%);
     --glass-account-menu-filter: none;
     --glass-account-card-bg: var(--bg-surface);
@@ -1445,14 +1178,10 @@
     --shadow-drawer-glass: var(--shadow-popover);
     --glass-light-strength: 0%;
     --glass-filter-3d: none;
-    --glass-filter-hud: none;
-    --glass-filter-drawer: none;
     --glass-filter-popup: none;
   }
 
   :root {
-    --bg-drawer-inset: var(--bg-control);
-    --bg-drawer-inset-hover: var(--bg-control-hover);
     --bg-drawer-surface: var(--bg-canvas);
     --bg-drawer-surface-hover: var(--bg-surface);
   }
@@ -1461,14 +1190,12 @@
     --glass-hud-thumb: var(--apple-gray-3);
     --glass-account-card-bg: var(--apple-gray-5);
     --glass-account-badge-bg: var(--apple-gray-5);
-    --bg-drawer-inset: var(--bg-control);
-    --bg-drawer-inset-hover: var(--bg-control-hover);
     --bg-drawer-surface: var(--apple-gray-4);
     --bg-drawer-surface-hover: var(--apple-gray-3);
   }
 }
 
-/* Chế độ giảm độ trong suốt / tăng tương phản của hệ điều hành (WCAG 2.2 AA): chuyển vỏ kính về nền đặc nhưng giữ nguyên bậc xám --bg-drawer-inset: var(--bg-control) */
+/* Chế độ giảm độ trong suốt / tăng tương phản của hệ điều hành (WCAG 2.2 AA) */
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root {
     --glass-sidebar: var(--bg-shell);
@@ -1476,18 +1203,12 @@
     --glass-toolbar-docked: var(--bg-shell);
     --glass-3d: var(--bg-surface);
     --glass-3d-hover: var(--bg-surface-hover);
-    --glass-hud: var(--bg-surface);
-    --glass-hud-hover: var(--bg-surface-hover);
     --glass-hud-thumb: var(--bg-canvas);
     --glass-hud-thumb-text: var(--text-primary);
     --glass-drawer: var(--glass-drawer-solid);
     --glass-drawer-slide: var(--glass-drawer-solid);
-    --bg-drawer-inset: var(--bg-control);
-    --bg-drawer-inset-hover: var(--bg-control-hover);
     --bg-drawer-surface: var(--bg-canvas);
     --bg-drawer-surface-hover: var(--bg-surface);
-    --glass-popover-tint: 100%;
-    --glass-popover: var(--glass-popover-solid);
     --glass-account-menu: linear-gradient(180deg, var(--glass-popover-solid) 0%, var(--glass-popover-solid) 100%);
     --glass-account-menu-filter: none;
     --glass-account-card-bg: var(--bg-surface);
@@ -1502,15 +1223,10 @@
     --shadow-drawer-glass: var(--shadow-popover);
     --glass-light-strength: 0%;
     --glass-filter-3d: none;
-    --glass-filter-hud: none;
-    --glass-filter-drawer: none;
     --glass-filter-popup: none;
     --glass-modal: var(--bg-canvas);
     --bg-tooltip: var(--bg-canvas);
     --bg-overlay: rgba(0, 0, 0, 0.22);
-    --bg-right-sheet-overlay: var(--bg-overlay);
-    --overlay-blur: 0px;
-    --right-sheet-overlay-blur: 0px;
     --right-sheet-bg: var(--right-sheet-bg-solid);
     --right-sheet-bar-bg: var(--right-sheet-bar-bg-solid);
     --right-sheet-blur: 0px;
@@ -1518,10 +1234,7 @@
     --bg-control-dialog-hover: var(--bg-control-autofill-hover);
     --glass-blur: 0px;
     --glass-blur-3d: 0px;
-    --glass-blur-hud: 0px;
-    --glass-blur-drawer: 0px;
     --glass-blur-popup: 0px;
-    --glass-blur-modal: 0px;
   }
 
   .dark {
@@ -1530,18 +1243,12 @@
     --glass-toolbar-docked: var(--bg-shell);
     --glass-3d: var(--bg-surface);
     --glass-3d-hover: var(--bg-surface-hover);
-    --glass-hud: var(--bg-surface);
-    --glass-hud-hover: var(--bg-surface-hover);
     --glass-hud-thumb: var(--apple-gray-3);
     --glass-hud-thumb-text: var(--text-primary);
     --glass-drawer: var(--glass-drawer-solid);
     --glass-drawer-slide: var(--glass-drawer-solid);
-    --bg-drawer-inset: var(--bg-control);
-    --bg-drawer-inset-hover: var(--bg-control-hover);
     --bg-drawer-surface: var(--apple-gray-4);
     --bg-drawer-surface-hover: var(--apple-gray-3);
-    --glass-popover-tint: 100%;
-    --glass-popover: var(--glass-popover-solid);
     --glass-account-menu: linear-gradient(180deg, var(--glass-popover-solid) 0%, var(--glass-popover-solid) 100%);
     --glass-account-menu-filter: none;
     --glass-account-card-bg: var(--apple-gray-5);
@@ -1556,15 +1263,10 @@
     --shadow-drawer-glass: var(--shadow-popover);
     --glass-light-strength: 0%;
     --glass-filter-3d: none;
-    --glass-filter-hud: none;
-    --glass-filter-drawer: none;
     --glass-filter-popup: none;
     --glass-modal: #242424;
     --bg-tooltip: var(--apple-gray-5);
     --bg-overlay: rgba(0, 0, 0, 0.52);
-    --bg-right-sheet-overlay: var(--bg-overlay);
-    --overlay-blur: 0px;
-    --right-sheet-overlay-blur: 0px;
     --right-sheet-bg: var(--right-sheet-bg-solid);
     --right-sheet-bar-bg: var(--right-sheet-bar-bg-solid);
     --right-sheet-blur: 0px;
@@ -1572,10 +1274,7 @@
     --bg-control-dialog-hover: var(--apple-gray-4);
     --glass-blur: 0px;
     --glass-blur-3d: 0px;
-    --glass-blur-hud: 0px;
-    --glass-blur-drawer: 0px;
     --glass-blur-popup: 0px;
-    --glass-blur-modal: 0px;
   }
 }
 
