@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
       {
         thanhCong: false,
         maLoi: 'MAT_KET_NOI_API',
-        thongDiep: 'Không thể kết nối tới máy chủ API QLTSBV.',
+        thongDiep: 'Không thể kết nối tới máy chủ API QLHT-IT.',
       },
       { status: 503 },
     );

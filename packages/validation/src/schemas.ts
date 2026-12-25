@@ -71,6 +71,12 @@ export const capNhatHoSoCaNhanSchema = z.object({
     .trim()
     .min(2, 'Họ và tên tối thiểu 2 ký tự')
     .max(120, 'Họ và tên tối đa 120 ký tự'),
+  email: z
+    .string()
+    .trim()
+    .email('Địa chỉ email không hợp lệ')
+    .max(160, 'Địa chỉ email tối đa 160 ký tự')
+    .optional(),
   chucDanh: z
     .string()
     .trim()

@@ -4,6 +4,7 @@ import * as React from 'react';
 import {
   coTheNhapKyTu,
   hoTroConTroVungChon,
+  laKieuNhapChiSo,
   layThuocTinhMacDinhTheoKieuNhap,
   locGiaTriNhap,
   suyDienKieuNhapTuThuocTinh,
@@ -52,8 +53,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       max,
       step,
       onKeyDown,
+      onBeforeInput,
       onPaste,
       onChange,
+      onBlur,
       onCompositionStart,
       onCompositionEnd,
       ...props
@@ -62,14 +65,19 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ) => {
     const dangGoImeRef = React.useRef(false);
 
-    const kieuThucTe = suyDienKieuNhapTuThuocTinh({ kieuNhap, type, min, step });
+    const kieuThucTe = suyDienKieuNhapTuThuocTinh({ kieuNhap, type, inputMode, min, step });
     const macDinh = layThuocTinhMacDinhTheoKieuNhap(kieuThucTe, type);
     const typeThucTe = macDinh.type ?? type;
     const coRangBuoc = kieuThucTe !== 'tu-do';
+    const locNgayTrongIme = laKieuNhapChiSo(kieuThucTe);
 
     const xuLyKeyDown: React.KeyboardEventHandler<HTMLInputElement> = (e) => {
       onKeyDown?.(e);
       if (e.defaultPrevented || !coRangBuoc) return;
+      if (e.key === 'Dead') {
+        e.preventDefault();
+        return;
+      }
       if (dangGoImeRef.current || e.nativeEvent.isComposing || e.key === 'Process') return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key.length !== 1) return;
@@ -86,6 +94,43 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       });
 
       if (!choPhep) {
+        e.preventDefault();
+      }
+    };
+
+    const xuLyBeforeInput: React.InputEventHandler<HTMLInputElement> = (e) => {
+      onBeforeInput?.(e);
+      if (e.defaultPrevented || !coRangBuoc) return;
+      if (dangGoImeRef.current && !locNgayTrongIme) return;
+
+      const native = e.nativeEvent as InputEvent;
+      const inputType = native.inputType ?? '';
+      const rawData = typeof e.data === 'string' ? e.data : native.data;
+      if (
+        (inputType && inputType !== 'insertText' && inputType !== 'insertReplacementText') ||
+        typeof rawData !== 'string' ||
+        rawData.length === 0
+      ) {
+        return;
+      }
+
+      const el = e.currentTarget;
+      const hoTro = hoTroConTroVungChon(el);
+      const selStart = hoTro ? el.selectionStart : null;
+      const selEnd = hoTro ? el.selectionEnd : null;
+
+      if (selStart !== null && selEnd !== null) {
+        const truoc = el.value.slice(0, selStart);
+        const sau = el.value.slice(selEnd);
+        const khongCo = locGiaTriNhap(`${truoc}${sau}`, kieuThucTe);
+        const coNhap = locGiaTriNhap(`${truoc}${rawData}${sau}`, kieuThucTe);
+        if (
+          coNhap === khongCo ||
+          (maxLength !== undefined && maxLength > 0 && coNhap.length > maxLength)
+        ) {
+          e.preventDefault();
+        }
+      } else if (locGiaTriNhap(rawData, kieuThucTe).length === 0) {
         e.preventDefault();
       }
     };
@@ -136,7 +181,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     };
 
     const xuLyChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
-      if (coRangBuoc && !dangGoImeRef.current) {
+      if (coRangBuoc && (!dangGoImeRef.current || locNgayTrongIme)) {
         const el = e.currentTarget;
         const giaTriTho = el.value;
         const conTroTho = hoTroConTroVungChon(el) ? el.selectionStart : null;
@@ -162,6 +207,24 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       }
 
       onChange?.(e);
+    };
+
+    const xuLyBlur: React.FocusEventHandler<HTMLInputElement> = (e) => {
+      dangGoImeRef.current = false;
+      if (coRangBuoc) {
+        const el = e.currentTarget;
+        const giaTriTho = el.value;
+        let daLoc = locGiaTriNhap(giaTriTho, kieuThucTe);
+
+        if (maxLength !== undefined && maxLength > 0 && daLoc.length > maxLength) {
+          daLoc = daLoc.slice(0, maxLength);
+        }
+
+        if (daLoc !== giaTriTho) {
+          ganGiaTriVaPhatSuKienInput(el, daLoc);
+        }
+      }
+      onBlur?.(e);
     };
 
     const xuLyCompositionStart: React.CompositionEventHandler<HTMLInputElement> = (e) => {
@@ -209,8 +272,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         max={macDinh.boMinMaxStep ? undefined : max}
         step={macDinh.boMinMaxStep ? undefined : step}
         onKeyDown={xuLyKeyDown}
+        onBeforeInput={xuLyBeforeInput}
         onPaste={xuLyPaste}
         onChange={xuLyChange}
+        onBlur={xuLyBlur}
         onCompositionStart={xuLyCompositionStart}
         onCompositionEnd={xuLyCompositionEnd}
         className={cn(

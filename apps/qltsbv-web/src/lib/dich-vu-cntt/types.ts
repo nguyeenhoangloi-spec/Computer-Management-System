@@ -952,13 +952,23 @@ export function thongKeTheoKhoaPhong(
 
   if (options?.dichVuHeThongList) {
     for (const ht of options.dichVuHeThongList) {
-      const norm = boDauViet(ht.donViSuDung);
-      const key =
+      const tenDonVi = ht.donViSuDung.trim() || 'Toàn bệnh viện';
+      const norm = boDauViet(tenDonVi);
+      let key =
         (ht.khoaPhongId && buckets.has(ht.khoaPhongId) ? ht.khoaPhongId : undefined) ??
         nameToKey.get(norm);
-      if (key) {
-        buckets.get(key)!.dichVuHeThong.push(ht);
+      if (!key) {
+        key = ht.khoaPhongId ? ht.khoaPhongId : `ten:${norm}`;
+        buckets.set(key, {
+          khoaPhongId: ht.khoaPhongId ?? null,
+          maKhoaPhong: null,
+          khoaPhong: tenDonVi,
+          nhanVien: [],
+          dichVuHeThong: [],
+        });
+        nameToKey.set(norm, key);
       }
+      buckets.get(key)!.dichVuHeThong.push(ht);
     }
   }
 
@@ -1018,18 +1028,340 @@ export function thongKeTheoKhoaPhong(
 }
 
 /* ============================================================================
- * Tiện ích tìm kiếm hợp đồng không dấu
+ * Tiện ích tìm kiếm hợp đồng & đối chiếu dịch vụ nhân viên theo hợp đồng
  * ============================================================================ */
 
+function khopTuKhoaNguCanh(vanBan: string, qNorm: string): boolean {
+  if (!qNorm) return true;
+  const norm = boDauViet(vanBan);
+  if (!norm) return false;
+  const words = norm.split(/[^a-z0-9]+/).filter(Boolean);
+  if (qNorm.length <= 2) {
+    return words.some((w) => w.startsWith(qNorm));
+  }
+  if (norm.includes(qNorm)) return true;
+  const qTokens = qNorm.split(/\s+/).filter(Boolean);
+  if (qTokens.length > 1) {
+    return qTokens.every((tk) =>
+      tk.length <= 2 ? words.some((w) => w.startsWith(tk)) : norm.includes(tk),
+    );
+  }
+  return false;
+}
+
 export function khopTimKiemHopDong(
-  hd: Pick<HopDongDichVu, 'maHopDong' | 'tenHopDong' | 'nhaCungCap'>,
+  hd: Pick<HopDongDichVu, 'maHopDong' | 'tenHopDong' | 'nhaCungCap'> & {
+    dichVuLienQuanIds?: ReadonlyArray<string>;
+  },
   tuKhoa: string,
+  danhMucMap?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'tenDichVu' | 'maKhoa'>>,
 ): boolean {
   const q = boDauViet(tuKhoa);
   if (!q) return true;
+  if (
+    khopTuKhoaNguCanh(hd.maHopDong, q) ||
+    khopTuKhoaNguCanh(hd.tenHopDong, q) ||
+    khopTuKhoaNguCanh(hd.nhaCungCap, q)
+  ) {
+    return true;
+  }
+  if (danhMucMap && q.length >= 2 && hd.dichVuLienQuanIds && hd.dichVuLienQuanIds.length > 0) {
+    return hd.dichVuLienQuanIds.some((id) => {
+      const dm = danhMucMap.get(id);
+      if (!dm) return false;
+      return (
+        khopTuKhoaNguCanh(dm.tenDichVu, q) ||
+        khopTuKhoaNguCanh(dm.maKhoa.replace(/_/g, ' '), q)
+      );
+    });
+  }
+  return false;
+}
+
+export interface DichVuNhanVienKhopHopDong {
+  dichVuId: string;
+  dichVu: DichVuNhanVien;
+  ganTrucTiep: boolean;
+}
+
+/**
+ * Trả về các dịch vụ đã cấp của nhân viên thuộc phạm vi một hợp đồng:
+ * - Gắn trực tiếp qua `dv.hopDongId === hd.id`.
+ * - Hoặc đang sử dụng (`daCap && chưa thu hồi`) dịch vụ nằm trong `hd.dichVuLienQuanIds`
+ *   khi bản ghi dịch vụ chưa gắn sang hợp đồng khác và hợp đồng chưa thanh lý.
+ */
+export function layDichVuNhanVienThuocHopDong(
+  nv: NhanVienDichVu,
+  hd: Pick<HopDongDichVu, 'id' | 'trangThai' | 'dichVuLienQuanIds'>,
+  options?: { baoGomDaThuHoiTrucTiep?: boolean },
+): DichVuNhanVienKhopHopDong[] {
+  const phamViSet = new Set(hd.dichVuLienQuanIds);
+  const choPhepTheoPhamVi = hd.trangThai !== 'THANH_LY' && phamViSet.size > 0;
+  const baoGomDaThuHoiTrucTiep = options?.baoGomDaThuHoiTrucTiep ?? false;
+  const ketQua: DichVuNhanVienKhopHopDong[] = [];
+
+  for (const [dvKey, dv] of Object.entries(nv.dichVu)) {
+    if (!dv.daCap) continue;
+    const danhMucId = dv.danhMucDichVuId || dvKey;
+    const daThuHoi = dv.tinhTrangThuHoi === 'DA_THU_HOI';
+
+    if (dv.hopDongId === hd.id) {
+      if (!daThuHoi || baoGomDaThuHoiTrucTiep) {
+        ketQua.push({ dichVuId: danhMucId, dichVu: dv, ganTrucTiep: true });
+      }
+    } else if (choPhepTheoPhamVi && !dv.hopDongId && !daThuHoi && phamViSet.has(danhMucId)) {
+      ketQua.push({ dichVuId: danhMucId, dichVu: dv, ganTrucTiep: false });
+    }
+  }
+
+  return ketQua;
+}
+
+/* ============================================================================
+ * Tự điền thông tin tài khoản theo họ tên & kiểm tra trùng khi cấp dịch vụ
+ * ============================================================================ */
+
+export const TEN_MIEN_EMAIL_BENH_VIEN = 'bv.nctu.edu.vn';
+
+/**
+ * Tạo tên tài khoản chuẩn viết gọn từ họ tên tiếng Việt:
+ * Lấy chữ cái đầu của họ + tên đệm ghép với toàn bộ tên chính (không dấu, chữ thường).
+ * VD: "Huỳnh Hoa An Ninh" → "hhaninh", "Nguyễn Hoàng Lợi" → "nhloi".
+ */
+export function taoTenTaiKhoanTuHoTen(hoTen: string): string {
+  const words = boDauViet(hoTen)
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  if (words.length === 0) return '';
+  if (words.length === 1) return words[0]!;
+  const tenChinh = words[words.length - 1]!;
+  const chuDau = words
+    .slice(0, -1)
+    .map((w) => w.charAt(0))
+    .join('');
+  return `${chuDau}${tenChinh}`;
+}
+
+/**
+ * Xác định danh mục dịch vụ có yêu cầu định danh/tài khoản duy nhất hay không.
+ * - Bật kiểm tra trùng với tài khoản đăng nhập, email, chứng thư số, tài khoản AI, tên miền.
+ * - Không chặn trùng với bản quyền chung theo tên phiên bản (Windows, diệt virus).
+ */
+export function canKiemTraTrungThongTinDichVu(
+  dinhNghia: Pick<DinhNghiaDichVu, 'maKhoa' | 'nhanThongTinChinh'>,
+): boolean {
+  const ma = dinhNghia.maKhoa.trim().toUpperCase();
+  if (ma === 'WINDOWS' || ma === 'DIET_VIRUS') return false;
+  if (
+    ma === 'HIS_VIETTEL' ||
+    ma === 'GMAIL' ||
+    ma === 'MICROSOFT_OFFICE' ||
+    ma === 'CHU_KY_SO' ||
+    ma === 'TAI_KHOAN_AI' ||
+    ma === 'DOMAIN_TEN_MIEN'
+  ) {
+    return true;
+  }
+  const nhan = boDauViet(dinhNghia.nhanThongTinChinh);
   return (
-    boDauViet(hd.maHopDong).includes(q) ||
-    boDauViet(hd.tenHopDong).includes(q) ||
-    boDauViet(hd.nhaCungCap).includes(q)
+    nhan.includes('tai khoan') ||
+    nhan.includes('email') ||
+    nhan.includes('chung thu') ||
+    nhan.includes('serial') ||
+    nhan.includes('ten dang nhap') ||
+    nhan.includes('ten mien') ||
+    nhan.includes('domain')
   );
+}
+
+export interface KetQuaTrungThongTinDichVu {
+  loai: 'NHAN_VIEN' | 'HE_THONG';
+  moTa: string;
+}
+
+/**
+ * Kiểm tra giá trị `thongTinQuanLy` có bị trùng trong cùng loại dịch vụ không
+ * (so sánh không phân biệt hoa thường, bỏ qua chính nhân viên đang sửa và bản ghi đã thu hồi).
+ */
+export function timTrungThongTinDichVu(params: {
+  giaTri: string;
+  danhMucId: string;
+  nhanVienHienTaiId: string;
+  danhSachNhanVien?: ReadonlyArray<NhanVienDichVu>;
+  dichVuHeThongList?: ReadonlyArray<DichVuHeThong>;
+}): KetQuaTrungThongTinDichVu | null {
+  const norm = params.giaTri.trim().toLowerCase();
+  if (!norm) return null;
+
+  if (params.danhSachNhanVien) {
+    for (const nv of params.danhSachNhanVien) {
+      if (nv.id === params.nhanVienHienTaiId) continue;
+      const dv = nv.dichVu[params.danhMucId];
+      if (!dv || !dv.daCap || dv.tinhTrangThuHoi === 'DA_THU_HOI') continue;
+      if (dv.thongTinQuanLy.trim().toLowerCase() === norm) {
+        return {
+          loai: 'NHAN_VIEN',
+          moTa: `${nv.hoTen} (${nv.maNhanVien})`,
+        };
+      }
+    }
+  }
+
+  if (params.dichVuHeThongList) {
+    for (const ht of params.dichVuHeThongList) {
+      const dmId = ht.danhMucDichVuId || ht.dichVuId;
+      if (dmId !== params.danhMucId) continue;
+      if (ht.thongTinQuanLy.trim().toLowerCase() === norm) {
+        return {
+          loai: 'HE_THONG',
+          moTa: ht.donViSuDung || ht.tenDoiTuong,
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Gợi ý tên tài khoản/email chưa bị trùng bằng hậu tố số tăng dần (VD: hhaninh → hhaninh2).
+ */
+export function goiYThongTinKhongTrung(
+  giaTriGoc: string,
+  kiemTraTrung: (thuGiaTri: string) => boolean,
+): string | null {
+  const trimmed = giaTriGoc.trim();
+  if (!trimmed) return null;
+
+  const atIdx = trimmed.indexOf('@');
+  const laEmail = atIdx > 0 && atIdx < trimmed.length - 1;
+  const localPart = laEmail ? trimmed.slice(0, atIdx) : trimmed;
+  const domainPart = laEmail ? trimmed.slice(atIdx) : '';
+  const baseLocal = localPart.replace(/\d+$/, '') || localPart;
+
+  for (let i = 2; i <= 99; i += 1) {
+    const candidate = `${baseLocal}${i}${domainPart}`;
+    if (!kiemTraTrung(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+export interface GiaTriMacDinhCapDichVu {
+  thongTinQuanLy: string;
+  giaTriTruong: Record<string, string>;
+  hopDongId: string;
+  nguoiPhuTrach: string;
+  emailThongBao: string[];
+}
+
+/**
+ * Tự tổng hợp toàn bộ giá trị có thể điền sẵn khi cấp mới dịch vụ cho nhân viên:
+ * - Tên tài khoản (HIS: hhaninh; Gmail/Office/AI: email theo họ tên hoặc email đã có).
+ * - Các trường tùy chỉnh suy ra hợp lý (nhóm quyền HIS từ chức danh, gói Office 365 A3).
+ * - Hợp đồng liên quan (chỉ tự chọn khi có duy nhất 1 hợp đồng đang hiệu lực thuộc loại dịch vụ).
+ * - Người phụ trách (mặc định danh mục → hợp đồng → họ tên nhân viên).
+ * - Email nhận nhắc hạn (mặc định danh mục → cấu hình nhắc hạn → email nhân viên).
+ */
+export function taoGiaTriMacDinhCapDichVu(params: {
+  nhanVien: NhanVienDichVu;
+  dinhNghia: DinhNghiaDichVu;
+  hopDongList: ReadonlyArray<HopDongDichVu>;
+  danhMucMap?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'maKhoa'>>;
+  emailNhacHanMacDinh?: ReadonlyArray<string>;
+}): GiaTriMacDinhCapDichVu {
+  const { nhanVien, dinhNghia, hopDongList, danhMucMap, emailNhacHanMacDinh } = params;
+  const username = taoTenTaiKhoanTuHoTen(nhanVien.hoTen);
+
+  // Tìm email thật đã có của nhân viên (ưu tiên Gmail đã cấp → email cá nhân trên hồ sơ)
+  let emailGmailDaCap = '';
+  for (const [dvKey, dv] of Object.entries(nhanVien.dichVu)) {
+    if (!dv.daCap || dv.tinhTrangThuHoi === 'DA_THU_HOI') continue;
+    const dmId = dv.danhMucDichVuId || dvKey;
+    const maKhoaDv = danhMucMap?.get(dmId)?.maKhoa?.toUpperCase();
+    const val = dv.thongTinQuanLy.trim();
+    if (maKhoaDv === 'GMAIL' && kiemTraEmailHopLe(val)) {
+      emailGmailDaCap = val;
+      break;
+    }
+  }
+  const emailHoSo =
+    nhanVien.emailCaNhan && kiemTraEmailHopLe(nhanVien.emailCaNhan)
+      ? nhanVien.emailCaNhan.trim()
+      : '';
+  const emailDaCo = emailGmailDaCap || emailHoSo;
+  const emailMacDinhTheoTen = username ? `${username}@${TEN_MIEN_EMAIL_BENH_VIEN}` : '';
+
+  const maKhoa = dinhNghia.maKhoa.trim().toUpperCase();
+  const nhanNorm = boDauViet(dinhNghia.nhanThongTinChinh);
+
+  let thongTinQuanLy = '';
+  if (maKhoa === 'HIS_VIETTEL') {
+    thongTinQuanLy = username;
+  } else if (maKhoa === 'GMAIL') {
+    thongTinQuanLy = emailHoSo || emailMacDinhTheoTen;
+  } else if (maKhoa === 'MICROSOFT_OFFICE' || maKhoa === 'TAI_KHOAN_AI') {
+    thongTinQuanLy = emailDaCo || emailMacDinhTheoTen;
+  } else if (
+    maKhoa !== 'CHU_KY_SO' &&
+    maKhoa !== 'WINDOWS' &&
+    maKhoa !== 'DIET_VIRUS' &&
+    maKhoa !== 'DOMAIN_TEN_MIEN'
+  ) {
+    if (nhanNorm.includes('email')) {
+      thongTinQuanLy = emailDaCo || emailMacDinhTheoTen;
+    } else if (
+      (nhanNorm.includes('tai khoan') || nhanNorm.includes('ten dang nhap')) &&
+      !nhanNorm.includes('ban quyen') &&
+      !nhanNorm.includes('chung thu') &&
+      !nhanNorm.includes('serial')
+    ) {
+      thongTinQuanLy = username;
+    }
+  }
+
+  const giaTriTruong: Record<string, string> = {};
+  for (const tr of dinhNghia.truongThongTin) {
+    if (maKhoa === 'HIS_VIETTEL' && tr.maTruong === 'nhomQuyen' && nhanVien.chucDanh?.trim()) {
+      giaTriTruong[tr.maTruong] = nhanVien.chucDanh.trim();
+    } else if (
+      maKhoa === 'MICROSOFT_OFFICE' &&
+      tr.maTruong === 'goiBanQuyen' &&
+      tr.loai === 'text'
+    ) {
+      giaTriTruong[tr.maTruong] = 'Office 365 A3';
+    }
+  }
+
+  const hopDongHieuLucCungLoai = hopDongList.filter(
+    (hd) =>
+      (hd.trangThai === 'HIEU_LUC' || hd.trangThai === 'SAP_HET_HAN') &&
+      hd.dichVuLienQuanIds.includes(dinhNghia.id),
+  );
+  const hopDongMacDinh =
+    hopDongHieuLucCungLoai.length === 1 ? hopDongHieuLucCungLoai[0]! : null;
+  const hopDongId = hopDongMacDinh?.id ?? '';
+
+  const nguoiPhuTrach =
+    dinhNghia.nguoiPhuTrachMacDinh?.trim() ||
+    hopDongMacDinh?.nguoiPhuTrach?.trim() ||
+    nhanVien.hoTen.trim();
+
+  const emailThongBao =
+    dinhNghia.emailThongBaoMacDinh.length > 0
+      ? [...dinhNghia.emailThongBaoMacDinh]
+      : emailNhacHanMacDinh && emailNhacHanMacDinh.length > 0
+        ? [...emailNhacHanMacDinh]
+        : emailDaCo
+          ? [emailDaCo]
+          : [];
+
+  return {
+    thongTinQuanLy,
+    giaTriTruong,
+    hopDongId,
+    nguoiPhuTrach,
+    emailThongBao,
+  };
 }

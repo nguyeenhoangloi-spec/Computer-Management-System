@@ -1,10 +1,8 @@
 'use client';
 
 import type { MayTinhListItem } from '@qltsbv/types';
-import Link from 'next/link';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
 import { boGhiChuNgoac, dinhDangRamVaOCung, dinhDangSo } from '@/lib/format';
-import { layNhomKhoaTheoMaDonVi, taoGiaTriNhomKhoa } from '@/lib/nhom-khoa-nhieu-tang';
 import { cn } from '@/lib/utils';
 
 export type DuLieuPopover3D =
@@ -92,7 +90,7 @@ export function PopoverThongTin3D({
           <>
             <div className="flex items-center justify-between gap-2 pl-3.5 pr-1.5 pt-1.5 pb-2">
               <div className="min-w-0">
-                <h3 className="truncate text-[15px] font-semibold leading-snug tracking-[-0.014em]">
+                <h3 className="truncate text-[length:var(--text-body)] font-semibold leading-snug tracking-[-0.014em]">
                   {duLieu.tenTang}
                 </h3>
               </div>
@@ -106,25 +104,25 @@ export function PopoverThongTin3D({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-t-[var(--radius-field)] rounded-b-[calc(var(--radius-popover)-4px)] bg-[var(--bg-inset)] px-3.5 py-3">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-t-[var(--radius-item)] rounded-b-[calc(var(--radius-popover)-4px)] bg-[var(--bg-inset)] px-3.5 py-3">
               <div className="min-w-0">
-                <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">
+                <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-75">
                   Máy tính
                 </span>
-                <span className="mt-1 block text-sm font-medium leading-tight tabular-nums text-[var(--text-primary)]">
+                <span className="mt-1 block text-[length:var(--text-label)] font-medium leading-tight tabular-nums text-[var(--text-primary)]">
                   {dinhDangSo(duLieu.tongMayTinh)}
                 </span>
               </div>
               <div className="min-w-0">
-                <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">
+                <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-75">
                   Đang sử dụng
                 </span>
-                <span className="mt-1 block text-sm font-medium leading-tight tabular-nums text-[var(--text-primary)]">
+                <span className="mt-1 block text-[length:var(--text-label)] font-medium leading-tight tabular-nums text-[var(--text-primary)]">
                   {dinhDangSo(duLieu.dangSuDung)}/{dinhDangSo(duLieu.tongMayTinh)}
                 </span>
               </div>
               <div className="col-span-2 min-w-0">
-                <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">
+                <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-75">
                   {duLieu.laDangLoc ? 'Khu vực đang lọc' : 'Khoa phòng'}
                 </span>
                 <span className="mt-1 line-clamp-2 text-[length:var(--text-label)] font-medium leading-[1.38] text-[var(--text-primary)] text-balance">
@@ -135,12 +133,15 @@ export function PopoverThongTin3D({
           </>
         ) : duLieu.loai === 'khoa' ? (
           <>
-            <div className="flex items-start justify-between gap-2 pl-3.5 pr-1.5 pt-2 pb-2">
-              <div className="min-w-0">
-                <span className="block font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-70">
+            <div className="flex items-center justify-between gap-2 pl-3.5 pr-1.5 pt-2 pb-2">
+              <div className="min-w-0 flex-1">
+                <span className="block font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-75">
                   {duLieu.maKhoaPhong}
                 </span>
-                <h3 className="mt-0.5 line-clamp-2 text-[15px] font-semibold leading-snug tracking-[-0.014em] text-[var(--text-primary)]">
+                <h3
+                  title={boGhiChuNgoac(duLieu.tenKhoaPhong)}
+                  className="mt-0.5 truncate text-[length:var(--text-body)] font-semibold leading-snug tracking-[-0.014em] text-[var(--text-primary)]"
+                >
                   {boGhiChuNgoac(duLieu.tenKhoaPhong)}
                 </h3>
               </div>
@@ -154,9 +155,9 @@ export function PopoverThongTin3D({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-[var(--radius-field)] bg-[var(--bg-inset)] px-3.5 py-2.5">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-t-[var(--radius-item)] rounded-b-[calc(var(--radius-popover)-4px)] bg-[var(--bg-inset)] px-3.5 py-3">
               <div className="min-w-0">
-                <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">
+                <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-75">
                   Tầng / Khu vực
                 </span>
                 <span className="mt-1 block truncate text-[length:var(--text-label)] font-medium leading-tight text-[var(--text-primary)]">
@@ -164,15 +165,15 @@ export function PopoverThongTin3D({
                 </span>
               </div>
               <div className="min-w-0">
-                <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">
+                <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-75">
                   Máy tính
                 </span>
-                <span className="mt-1 block truncate text-sm font-medium leading-tight tabular-nums text-[var(--text-primary)]">
+                <span className="mt-1 block truncate text-[length:var(--text-label)] font-medium leading-tight tabular-nums text-[var(--text-primary)]">
                   {dinhDangSo(duLieu.tongMayTinh)}
                 </span>
               </div>
               <div className="min-w-0">
-                <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">
+                <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-75">
                   Trạng thái
                 </span>
                 <span className="mt-1 block truncate text-[length:var(--text-label)] font-medium leading-tight tabular-nums text-[var(--text-primary)]">
@@ -182,7 +183,7 @@ export function PopoverThongTin3D({
                 </span>
               </div>
               <div className="min-w-0">
-                <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">
+                <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-75">
                   Số phòng
                 </span>
                 <span
@@ -192,22 +193,6 @@ export function PopoverThongTin3D({
                   {duLieu.soPhong > 0 ? dinhDangSo(duLieu.soPhong) : '—'}
                 </span>
               </div>
-            </div>
-
-            <div className="flex items-center justify-start gap-2 px-1.5 pt-1.5 pb-1">
-              <Link
-                href={`/may-tinh?khoaPhongId=${encodeURIComponent(
-                  (() => {
-                    const nhom = layNhomKhoaTheoMaDonVi(duLieu.maKhoaPhong);
-                    return nhom
-                      ? taoGiaTriNhomKhoa(nhom.maNhom)
-                      : (duLieu.khoaGocId ?? duLieu.khoaId);
-                  })(),
-                )}`}
-                className="inline-flex min-h-[32px] items-center rounded-full px-2.5 py-1 text-[length:var(--text-caption)] font-medium text-[var(--primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-              >
-                Xem danh sách máy tính
-              </Link>
             </div>
           </>
         ) : (
@@ -225,7 +210,7 @@ export function PopoverThongTin3D({
                   <div className="min-w-0">
                     <h3
                       title={boGhiChuNgoac(mt.tenMay)}
-                      className="truncate text-[15px] font-semibold leading-snug tracking-[-0.014em] text-[var(--text-primary)]"
+                      className="truncate text-[length:var(--text-body)] font-semibold leading-snug tracking-[-0.014em] text-[var(--text-primary)]"
                     >
                       {boGhiChuNgoac(mt.tenMay)}
                     </h3>
@@ -240,9 +225,9 @@ export function PopoverThongTin3D({
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-t-[var(--radius-field)] rounded-b-[calc(var(--radius-popover)-4px)] bg-[var(--bg-inset)] px-3.5 py-3">
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-t-[var(--radius-item)] rounded-b-[calc(var(--radius-popover)-4px)] bg-[var(--bg-inset)] px-3.5 py-3">
                   <div className="min-w-0">
-                    <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">
+                    <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-75">
                       Hệ điều hành
                     </span>
                     <span
@@ -253,7 +238,7 @@ export function PopoverThongTin3D({
                     </span>
                   </div>
                   <div className="min-w-0">
-                    <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">
+                    <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-75">
                       Địa chỉ IP
                     </span>
                     <span
@@ -267,7 +252,7 @@ export function PopoverThongTin3D({
                     </span>
                   </div>
                   <div className="col-span-2 min-w-0">
-                    <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">
+                    <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-75">
                       CPU
                     </span>
                     <span
@@ -278,7 +263,7 @@ export function PopoverThongTin3D({
                     </span>
                   </div>
                   <div className="col-span-2 min-w-0">
-                    <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">
+                    <span className="block text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-75">
                       RAM và ổ cứng
                     </span>
                     <span

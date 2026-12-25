@@ -104,7 +104,7 @@ export function timTenManHinhTheoDuongDan(pathname: string): string {
     }
     return found.tenManHinh;
   }
-  return pathname || 'QLTSBV';
+  return pathname || 'QLHT-IT';
 }
 
 export interface ThongTinTuChoiHienThi {
@@ -334,7 +334,7 @@ export function taoNoiDungGuiAdmin(info: ThongTinTuChoiHienThi, origin?: string)
   const base = origin ?? (typeof window !== 'undefined' ? window.location.origin : '');
   const tomTat = taoThanhPhanThongBaoNgan(info);
   const dong: string[] = [
-    '[QLTSBV — YÊU CẦU MỞ PHÂN QUYỀN]',
+    '[QLHT-IT — YÊU CẦU MỞ PHÂN QUYỀN]',
     tomTat.cauDayDu,
     `• Thời điểm: ${dinhDangNgayGio(info.thoiDiem)}`,
   ];

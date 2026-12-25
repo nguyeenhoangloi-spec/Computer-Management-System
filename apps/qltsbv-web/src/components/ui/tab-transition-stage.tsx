@@ -1,7 +1,11 @@
 'use client';
 
 import {
+  createContext,
+  memo,
+  startTransition,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -14,18 +18,26 @@ export type HuongChuyenTab = 'initial' | 'forward' | 'back';
 
 export type CheDoChuyenDongTab = 'full' | 'reduced' | 'none';
 
+const TabPanelExitingContext = createContext(false);
+
+export function useTabPanelExiting(): boolean {
+  return useContext(TabPanelExitingContext);
+}
+
 // Giá trị dự phòng khớp 1:1 với packages/ui/src/tokens.css (luôn ưu tiên đọc trực tiếp biến CSS khi chạy trên trình duyệt)
 const DEFAULT_EASE_ENTER = 'cubic-bezier(0.22, 1, 0.36, 1)';
-const DEFAULT_EASE_EXIT = 'cubic-bezier(0.32, 0, 0.24, 1)';
-const DEFAULT_ENTER_OFFSET = 28;
-const DEFAULT_EXIT_OFFSET = 20;
-const DEFAULT_ENTER_DURATION = 245;
+const DEFAULT_EASE_SLIDE_LAND = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+const DEFAULT_EASE_SOFT_FADE = 'cubic-bezier(0.33, 1, 0.68, 1)';
+const DEFAULT_EASE_EXIT = 'cubic-bezier(0.23, 1, 0.32, 1)';
+const DEFAULT_ENTER_OFFSET = 12;
+const DEFAULT_EXIT_OFFSET = 6;
+const DEFAULT_ENTER_SLIDE_DURATION = 180;
 const DEFAULT_ENTER_OPACITY_DURATION = 205;
-const DEFAULT_ENTER_OPACITY_DELAY = 28;
-const DEFAULT_EXIT_DURATION = 140;
-const REDUCED_ENTER_DURATION = 140;
-const REDUCED_ENTER_DELAY = 18;
-const REDUCED_EXIT_DURATION = 100;
+const DEFAULT_ENTER_OPACITY_DELAY = 0;
+const DEFAULT_EXIT_DURATION = 115;
+const REDUCED_ENTER_DURATION = 120;
+const REDUCED_ENTER_DELAY = 40;
+const REDUCED_EXIT_DURATION = 75;
 
 interface TabAnimRecord {
   kind: 'in' | 'out';
@@ -38,6 +50,7 @@ const heldExitAnims = new WeakMap<HTMLElement, Animation[]>();
 
 interface TabScrollEntry {
   rafId: number;
+  syncAnim?: Animation | null;
   onCancel?: () => void;
 }
 
@@ -118,6 +131,11 @@ export function huyCuonMuotDongBoTab(
   if (!axis || axis === 'left') {
     if (state.left !== undefined) {
       window.cancelAnimationFrame(state.left.rafId);
+      try {
+        state.left.syncAnim?.cancel();
+      } catch {
+        // Ignore detached animation cancel
+      }
       cancelLeft = state.left.onCancel;
       delete state.left;
     }
@@ -125,6 +143,11 @@ export function huyCuonMuotDongBoTab(
   if (!axis || axis === 'top') {
     if (state.top !== undefined) {
       window.cancelAnimationFrame(state.top.rafId);
+      try {
+        state.top.syncAnim?.cancel();
+      } catch {
+        // Ignore detached animation cancel
+      }
       cancelTop = state.top.onCancel;
       delete state.top;
     }
@@ -139,9 +162,11 @@ export function huyCuonMuotDongBoTab(
 }
 
 /**
- * Cuộn mượt đồng pha 1:1 với chuyển động viên thuốc & nội dung tab (--duration-tab, --ease-panel).
- * Khi truyền `onProgress(eased)` (0 → 1), cùng 1 nhịp rAF đồng thời cập nhật cả `scrollLeft` lẫn
- * `clip-path` viên thuốc từ cùng một giá trị `eased` → độ lệch pha 0.000ms, 0 đảo chiều trên mọi màn hình.
+ * Cuộn mượt đồng pha 1:1 với chuyển động viên thuốc & nội dung tab (--duration-tab-in, --ease-panel).
+ * - Khóa đồng hồ vào chính `DocumentTimeline` qua WAAPI rỗng (không chạm thuộc tính CSS, không tạo layer)
+ *   để độ lệch pha với `chayHieuUngVaoTab()` và CSS transition = 0.000ms từ khung hình #0 đến khung cuối.
+ * - Khi truyền `onProgress(eased, actualScrollPx)`, cùng 1 nhịp rAF đồng thời cập nhật `scrollLeft` và
+ *   `clip-path` theo tọa độ màn hình thực tế → 0 đảo chiều, 0 rung 1px khi hạ cánh trên mọi DPI.
  */
 export function cuonMuotDongBoTab(
   el: HTMLElement | null,
@@ -150,13 +175,13 @@ export function cuonMuotDongBoTab(
   options?: {
     durationMs?: number;
     onStep?: (current: number) => void;
-    onProgress?: (eased: number) => void;
+    onProgress?: (eased: number, actualScrollPx: number) => void;
     onDone?: () => void;
     onCancel?: () => void;
   },
 ): void {
   if (!el) {
-    options?.onProgress?.(1);
+    options?.onProgress?.(1, targetPx);
     options?.onDone?.();
     return;
   }
@@ -171,13 +196,14 @@ export function cuonMuotDongBoTab(
   const quangDuong = dich - batDau;
 
   const datGiaTri = (val: number, eased: number) => {
-    // Làm tròn pixel khi ghi scrollLeft/scrollTop để tránh trình duyệt 1x DPR cắt phần thập phân (floor)
-    // làm kẹt ở `dich - 1` rồi nhảy đột ngột 1px ở khung cuối sau khi viên thuốc đã hạ cánh.
+    // Làm tròn pixel khi ghi scrollLeft/scrollTop và đọc lại giá trị thực trình duyệt đã chốt
+    // để callback viên thuốc bù đúng phần nguyên theo tọa độ màn hình (0 rung lùi 1px lúc hạ cánh).
     const px = Math.round(val);
     if (axis === 'left') el.scrollLeft = px;
     else el.scrollTop = px;
+    const actual = axis === 'left' ? el.scrollLeft : el.scrollTop;
     options?.onStep?.(val);
-    options?.onProgress?.(eased);
+    options?.onProgress?.(eased, actual);
   };
 
   if (Math.abs(quangDuong) <= 1 || layCheDoChuyenDongTab() !== 'full') {
@@ -188,34 +214,148 @@ export function cuonMuotDongBoTab(
 
   const thoiLuong =
     options?.durationMs ?? docCssMs('--duration-tab-in', DEFAULT_TAB_SCROLL_DURATION);
+  const easeCss = docCssEasing('--ease-panel', DEFAULT_EASE_ENTER);
   const [x1, y1, x2, y2] = docThamSoEasePanel();
-  const mocBatDau = performance.now();
+  const mocBatDauFallback = performance.now();
+
+  let syncAnim: Animation | null = null;
+  if (typeof el.animate === 'function') {
+    try {
+      syncAnim = el.animate([], {
+        duration: thoiLuong,
+        easing: easeCss,
+        fill: 'both',
+      });
+    } catch {
+      syncAnim = null;
+    }
+  }
+
   const state: TabScrollAnimState = activeTabScrollAnims.get(el) ?? {};
   activeTabScrollAnims.set(el, state);
 
-  // Chốt khung hình đầu tiên ở tiến độ 0 để không nhảy trước khi đồng hồ rAF bước khung đầu
-  options?.onProgress?.(0);
+  // Chốt khung hình #0 ở tiến độ 0 đúng với tọa độ hiện tại trước paint
+  options?.onProgress?.(0, batDau);
+
+  const hoanTat = () => {
+    if (syncAnim) {
+      try {
+        syncAnim.cancel();
+      } catch {
+        // Ignore detached animation cancel
+      }
+      syncAnim = null;
+    }
+    delete state[axis];
+    if (state.left === undefined && state.top === undefined) {
+      activeTabScrollAnims.delete(el);
+    }
+    datGiaTri(dich, 1);
+    options?.onDone?.();
+  };
 
   const buoc = (now: number) => {
-    const daTroi = Math.max(0, now - mocBatDau);
-    const u = Math.min(1, daTroi / thoiLuong);
-    const eased = giaiCubicBezier(u, x1, y1, x2, y2);
-    const viTri = batDau + quangDuong * eased;
-    datGiaTri(viTri, eased);
+    let eased: number;
+    let done: boolean;
 
-    if (u < 1) {
-      state[axis] = { rafId: window.requestAnimationFrame(buoc), onCancel: options?.onCancel };
-    } else {
-      delete state[axis];
-      if (state.left === undefined && state.top === undefined) {
-        activeTabScrollAnims.delete(el);
+    if (syncAnim) {
+      const timing = syncAnim.effect?.getComputedTiming();
+      const progress = timing?.progress;
+      if (syncAnim.playState === 'finished') {
+        eased = 1;
+        done = true;
+      } else if (typeof progress === 'number' && Number.isFinite(progress)) {
+        eased = Math.max(0, Math.min(1, progress));
+        done =
+          eased >= 1 &&
+          typeof syncAnim.currentTime === 'number' &&
+          syncAnim.currentTime >= thoiLuong - 0.5;
+      } else {
+        const daTroi = Math.max(0, now - mocBatDauFallback);
+        const u = Math.min(1, daTroi / thoiLuong);
+        eased = giaiCubicBezier(u, x1, y1, x2, y2);
+        done = u >= 1;
       }
-      datGiaTri(dich, 1);
-      options?.onDone?.();
+      if (!done && now - mocBatDauFallback > thoiLuong + 120) {
+        eased = 1;
+        done = true;
+      }
+    } else {
+      const daTroi = Math.max(0, now - mocBatDauFallback);
+      const u = Math.min(1, daTroi / thoiLuong);
+      eased = giaiCubicBezier(u, x1, y1, x2, y2);
+      done = u >= 1;
+    }
+
+    if (!done) {
+      const viTri = batDau + quangDuong * eased;
+      datGiaTri(viTri, eased);
+      state[axis] = {
+        rafId: window.requestAnimationFrame(buoc),
+        syncAnim,
+        onCancel: options?.onCancel,
+      };
+    } else {
+      hoanTat();
     }
   };
 
-  state[axis] = { rafId: window.requestAnimationFrame(buoc), onCancel: options?.onCancel };
+  state[axis] = {
+    rafId: window.requestAnimationFrame(buoc),
+    syncAnim,
+    onCancel: options?.onCancel,
+  };
+}
+
+/**
+ * Đo tọa độ subpixel thực tế của nút tab trong khay trượt (bù scale nếu hộp thoại đang thu phóng),
+ * giúp viên thuốc khớp 0.0px với nút trên mọi độ phân giải DPI (1x, 1.25x, 1.5x).
+ */
+export function doToaDoNutTrongKhay(
+  container: HTMLElement,
+  btn: HTMLElement,
+): { totalW: number; totalH: number; top: number; left: number; btnW: number; btnH: number } {
+  const cRect = container.getBoundingClientRect();
+  const bRect = btn.getBoundingClientRect();
+  const scaleX =
+    container.offsetWidth > 0 &&
+    cRect.width > 0 &&
+    Math.abs(cRect.width - container.offsetWidth) > 1.5
+      ? cRect.width / container.offsetWidth
+      : 1;
+  const scaleY =
+    container.offsetHeight > 0 &&
+    cRect.height > 0 &&
+    Math.abs(cRect.height - container.offsetHeight) > 1.5
+      ? cRect.height / container.offsetHeight
+      : 1;
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+
+  const top = r2(
+    Math.max(0, (bRect.top - cRect.top) / scaleY - container.clientTop + container.scrollTop),
+  );
+  const left = r2(
+    Math.max(0, (bRect.left - cRect.left) / scaleX - container.clientLeft + container.scrollLeft),
+  );
+  const btnW = r2(Math.max(0, bRect.width / scaleX));
+  const btnH = r2(Math.max(0, bRect.height / scaleY));
+  // Tính chiều rộng thực từ chính các nút tab con + paddingRight, không đọc container.scrollWidth
+  // để tránh vòng lặp phản hồi khiến thumbWrap cũ (lúc viewport lớn hơn) khóa cứng khoảng trống thừa bên phải.
+  let contentRight = left + btnW;
+  const children = container.children;
+  for (let i = 0; i < children.length; i += 1) {
+    const child = children[i] as HTMLElement | undefined;
+    if (!child || child.getAttribute('aria-hidden') === 'true') continue;
+    const childRect = child.getBoundingClientRect();
+    if (childRect.width <= 0 && childRect.height <= 0) continue;
+    const childRight =
+      (childRect.right - cRect.left) / scaleX - container.clientLeft + container.scrollLeft;
+    if (childRight > contentRight) contentRight = childRight;
+  }
+  const padRight = Number.parseFloat(window.getComputedStyle(container).paddingRight) || 0;
+  const totalW = Math.max(container.clientWidth, Math.ceil(contentRight + padRight));
+  const totalH = container.clientHeight;
+  return { totalW, totalH, top, left, btnW, btnH };
 }
 
 /** Đọc 4 cạnh `inset(top right bottom left ...)` đang hiển thị thực tế của `.mac-sliding-thumb` để nối đà mượt. */
@@ -225,13 +365,31 @@ export function docInsetThumbSong(
   if (!thumb || typeof window === 'undefined') return null;
   const raw = window.getComputedStyle(thumb).clipPath || thumb.style.clipPath;
   if (!raw || !raw.startsWith('inset(')) return null;
-  const nums = raw.match(/-?\d+(?:\.\d+)?px/g);
-  if (!nums || nums.length < 4) return null;
-  const top = Number.parseFloat(nums[0]);
-  const right = Number.parseFloat(nums[1]);
-  const bottom = Number.parseFloat(nums[2]);
-  const left = Number.parseFloat(nums[3]);
-  if (![top, right, bottom, left].every(Number.isFinite)) return null;
+  const inner = raw.slice(6, raw.endsWith(')') ? -1 : undefined);
+  const beforeRound = inner.split(/\bround\b/i)[0] ?? inner;
+  const tokens = beforeRound.match(/[+-]?\d+(?:\.\d+)?(?:px)?/g);
+  if (!tokens || tokens.length === 0) return null;
+  const vals = tokens.map((t) => Number.parseFloat(t));
+  if (!vals.every(Number.isFinite)) return null;
+  let top: number;
+  let right: number;
+  let bottom: number;
+  let left: number;
+  if (vals.length === 1) {
+    top = right = bottom = left = vals[0]!;
+  } else if (vals.length === 2) {
+    top = bottom = vals[0]!;
+    right = left = vals[1]!;
+  } else if (vals.length === 3) {
+    top = vals[0]!;
+    right = left = vals[1]!;
+    bottom = vals[2]!;
+  } else {
+    top = vals[0]!;
+    right = vals[1]!;
+    bottom = vals[2]!;
+    left = vals[3]!;
+  }
   return { top, right, bottom, left };
 }
 
@@ -352,9 +510,9 @@ function dangChayHieuUng(el: HTMLElement): boolean {
 }
 
 /**
- * Chạy hiệu ứng vào cho panel tab bằng Web Animations API (compositor-only: transform + opacity).
- * - Khi ngắt giữa nhịp (ví dụ A -> B -> A), đọc trực tiếp tọa độ X & opacity đang hiển thị để quay đầu mượt 0 giật.
- * - Tự giải phóng will-change & animation sau khi dừng để không giữ stacking context gây ảnh hưởng position: sticky.
+ * Chạy hiệu ứng vào cho panel tab bằng Web Animations API (trượt có hướng mượt + hòa tan độ mờ).
+ * - Không gán `will-change`: trên Chromium DPI 125%/150%, `will-change: transform` làm raster lệch lưới pixel (~1px) rồi giật khớp lại ở cuối; bỏ `will-change` và cho pha `transform` đáp chuẩn 0px bằng `--ease-slide-land` (180ms) trước khi `opacity` chốt ở 205ms giúp giữ trọn cảm giác trượt mà không bị giật chữ nhịp 2.
+ * - Khi ngắt giữa nhịp (ví dụ A -> B -> A), đọc trực tiếp tọa độ X & độ mờ đang hiển thị để quay đầu mượt 0 giật.
  */
 export function chayHieuUngVaoTab(
   el: HTMLElement | null,
@@ -378,15 +536,18 @@ export function chayHieuUngVaoTab(
   huyHieuUngTab(el);
 
   const isReduced = cheDo === 'reduced';
-  const easeEnter = docCssEasing('--ease-panel', DEFAULT_EASE_ENTER);
+  const easeSlide = options?.durationMs
+    ? docCssEasing('--ease-panel', DEFAULT_EASE_ENTER)
+    : docCssEasing('--ease-slide-land', DEFAULT_EASE_SLIDE_LAND);
+  const easeSoftFade = docCssEasing('--ease-soft-fade', DEFAULT_EASE_SOFT_FADE);
   const enterOffset = isReduced
     ? 0
     : (options?.offsetPx ?? docCssPx('--motion-tab-enter-offset', DEFAULT_ENTER_OFFSET));
-  const baseDuration = isReduced
+  const baseSlideDuration = isReduced
     ? docCssMs('--duration-reduced-in', REDUCED_ENTER_DURATION)
-    : (options?.durationMs ?? docCssMs('--duration-tab-in', DEFAULT_ENTER_DURATION));
+    : (options?.durationMs ?? docCssMs('--duration-tab-slide', DEFAULT_ENTER_SLIDE_DURATION));
   const baseOpacityDuration = isReduced
-    ? baseDuration
+    ? baseSlideDuration
     : (options?.opacityDurationMs ??
       docCssMs('--duration-tab-in-opacity', DEFAULT_ENTER_OPACITY_DURATION));
   const baseOpacityDelay = isReduced
@@ -394,26 +555,28 @@ export function chayHieuUngVaoTab(
     : (options?.opacityDelayMs ??
       docCssMs('--duration-tab-in-delay', DEFAULT_ENTER_OPACITY_DELAY));
 
-  const startX = trangThaiTruoc
+  const coTheNoiDa = Boolean(trangThaiTruoc && trangThaiTruoc.opacity > 0.05);
+  const startX = coTheNoiDa
     ? isReduced
       ? 0
-      : trangThaiTruoc.x
+      : trangThaiTruoc!.x
     : huong === 'forward'
       ? enterOffset
       : -enterOffset;
-  const startOpacity = trangThaiTruoc ? trangThaiTruoc.opacity : 0;
+  const startOpacity = coTheNoiDa ? trangThaiTruoc!.opacity : 0;
 
-  // Khi quay đầu giữa nhịp (startOpacity > 0), rút ngắn thời lượng tương ứng quãng đường còn lại để không bị ì
-  const ratio = trangThaiTruoc ? Math.max(0.55, 1 - startOpacity * 0.42) : 1;
-  const transformDuration = Math.round(baseDuration * ratio);
+  // Khi quay đầu giữa nhịp (startOpacity > 0.05), bỏ trễ và rút ngắn thời lượng tương ứng phần mờ còn lại để không bị ì.
+  const opacityDelay = coTheNoiDa ? 0 : baseOpacityDelay;
+  const transformDelay = 0;
+  const ratio = coTheNoiDa ? Math.max(0.55, 1 - startOpacity * 0.42) : 1;
+  const transformDuration = Math.round(Math.max(110, baseSlideDuration) * ratio);
   const opacityDuration = Math.round(baseOpacityDuration * ratio);
-  const opacityDelay = trangThaiTruoc ? 0 : baseOpacityDelay;
+  const hasMove = !isReduced && Math.abs(startX) > 0.2;
 
   el.dataset.tabEntering = 'true';
-  el.style.willChange = isReduced ? 'opacity' : 'transform, opacity';
 
   const animations: Animation[] = [];
-  if (!isReduced && Math.abs(startX) > 0.2) {
+  if (hasMove) {
     animations.push(
       el.animate(
         [
@@ -422,7 +585,8 @@ export function chayHieuUngVaoTab(
         ],
         {
           duration: transformDuration,
-          easing: easeEnter,
+          delay: transformDelay,
+          easing: easeSlide,
           fill: 'backwards',
         },
       ),
@@ -433,7 +597,7 @@ export function chayHieuUngVaoTab(
     el.animate([{ opacity: startOpacity }, { opacity: 1 }], {
       duration: opacityDuration,
       delay: opacityDelay,
-      easing: easeEnter,
+      easing: easeSoftFade,
       fill: 'backwards',
     }),
   );
@@ -457,12 +621,13 @@ export function chayHieuUngVaoTab(
       }
       danhDauDaDanDungTab(el);
       delete el.dataset.tabEntering;
-      el.style.willChange = '';
       onDone?.();
     }
   };
 
-  const maxMs = Math.max(transformDuration, opacityDuration + opacityDelay);
+  const maxMs = hasMove
+    ? Math.max(transformDelay + transformDuration, opacityDelay + opacityDuration)
+    : opacityDelay + opacityDuration;
   const record: TabAnimRecord = {
     kind: 'in',
     animations,
@@ -500,7 +665,7 @@ export function chayHieuUngThoatTab(
   huyHieuUngTab(el);
 
   const isReduced = cheDo === 'reduced';
-  const easeExit = docCssEasing('--ease-panel-out', DEFAULT_EASE_EXIT);
+  const easeExit = docCssEasing('--ease-out', DEFAULT_EASE_EXIT);
   const exitOffset = isReduced
     ? 0
     : (options?.offsetPx ?? docCssPx('--motion-tab-exit-offset', DEFAULT_EXIT_OFFSET));
@@ -510,12 +675,16 @@ export function chayHieuUngThoatTab(
 
   const startX = isReduced ? 0 : trangThaiTruoc.x;
   const startOpacity = trangThaiTruoc.opacity;
+  if (startOpacity <= 0.02) {
+    onComplete();
+    return;
+  }
   const endX = isReduced ? 0 : huong === 'forward' ? -exitOffset : exitOffset;
 
   // Nếu lớp đã mờ đi một phần do ngắt giữa nhịp, rút gọn thời lượng thoát theo tỷ lệ opacity còn lại
-  const duration = Math.max(65, Math.round(baseDuration * Math.max(0.45, startOpacity)));
+  const duration = Math.max(45, Math.round(baseDuration * Math.max(0.45, startOpacity)));
+  const hasMove = !isReduced && (Math.abs(startX) > 0.2 || Math.abs(endX) > 0.2);
 
-  el.style.willChange = isReduced ? 'opacity' : 'transform, opacity';
   if (
     options?.clipMaxHeightPx &&
     options.clipMaxHeightPx > 0 &&
@@ -525,7 +694,7 @@ export function chayHieuUngThoatTab(
     el.style.overflow = 'hidden';
   }
 
-  const keyframes: Keyframe[] = isReduced
+  const keyframes: Keyframe[] = !hasMove
     ? [{ opacity: startOpacity }, { opacity: 0 }]
     : [
         { transform: `translate3d(${startX.toFixed(2)}px, 0, 0)`, opacity: startOpacity },
@@ -548,7 +717,6 @@ export function chayHieuUngThoatTab(
       if (current.cleanupTimer !== null) {
         window.clearTimeout(current.cleanupTimer);
       }
-      el.style.willChange = '';
       if (huyBo) {
         el.style.maxHeight = '';
         el.style.overflow = '';
@@ -606,10 +774,42 @@ export interface MacTabStageProps<T extends string> {
 
 const MAX_CONCURRENT_EXITING = 2;
 
+interface KeepAlivePanelSlotProps {
+  panelKey: string;
+  isActive: boolean;
+  isExiting: boolean;
+  isHidden: boolean;
+  renderPanel: (key: string, meta: { isActive: boolean; isExiting: boolean }) => ReactNode;
+}
+
+const KeepAlivePanelSlot = memo(
+  function KeepAlivePanelSlot({
+    panelKey,
+    isActive,
+    isExiting,
+    renderPanel,
+  }: KeepAlivePanelSlotProps) {
+    return <>{renderPanel(panelKey, { isActive, isExiting })}</>;
+  },
+  (prev, next) => {
+    // Đóng băng render khi panel đang ẩn HOẶC đang trượt mờ thoát (pointer-events-none/inert)
+    // để không gây Long Task kép trên tab cũ khi người dùng vừa bấm chuyển sang tab mới.
+    if (prev.panelKey === next.panelKey && next.isExiting && !next.isActive) return true;
+    if (prev.isHidden && next.isHidden) return true;
+    return (
+      prev.panelKey === next.panelKey &&
+      prev.isActive === next.isActive &&
+      prev.isExiting === next.isExiting &&
+      prev.isHidden === next.isHidden &&
+      prev.renderPanel === next.renderPanel
+    );
+  },
+);
+
 /**
  * Sân khấu chuyển tab 2 lớp thống nhất toàn hệ thống (chuẩn macOS 27):
- * - Biến mất dứt khoát về opacity: 0 (140ms) → xuất hiện tiếp nhịp (245ms, trễ mờ 28ms), không chồng chữ đục, không khoảng trống rỗng.
- * - Ngắt tức thì giữa nhịp (A → B → C hoặc A → B → A) bằng WAAPI đọc tọa độ/độ mờ sống, 0 nhảy khựng.
+ * - Nội dung trượt mượt theo đúng hướng viên thuốc (12px vào đáp chuẩn ở 180ms không will-change, 6px thoát 115ms) đồng nhịp với viên thuốc 240ms và hòa tan êm 205ms không giật chữ nhịp 2.
+ * - Ngắt tức thì giữa nhịp (A → B → C hoặc A → B → A) bằng WAAPI đọc tọa độ & độ mờ sống, 0 nhảy khựng.
  * - Hỗ trợ song song cả tab động lẫn tab keepAlive (WebGL 3D, sơ đồ cây) không phá ngữ cảnh.
  */
 export function MacTabStage<T extends string>({
@@ -686,12 +886,14 @@ export function MacTabStage<T extends string>({
   const lastSeqAnimatedRef = useRef<number>(0);
 
   const xoaLopThoat = useCallback((key: T, seq: number) => {
-    setStageState((prev) => {
-      if (!prev.exiting.some((e) => e.key === key && e.seq === seq)) return prev;
-      return {
-        ...prev,
-        exiting: prev.exiting.filter((e) => !(e.key === key && e.seq === seq)),
-      };
+    startTransition(() => {
+      setStageState((prev) => {
+        if (!prev.exiting.some((e) => e.key === key && e.seq === seq)) return prev;
+        return {
+          ...prev,
+          exiting: prev.exiting.filter((e) => !(e.key === key && e.seq === seq)),
+        };
+      });
     });
   }, []);
 
@@ -815,7 +1017,20 @@ export function MacTabStage<T extends string>({
               extraPanelClass,
             )}
           >
-            {renderPanel(key, { isActive, isExiting })}
+            <TabPanelExitingContext.Provider value={isExiting}>
+              <KeepAlivePanelSlot
+                panelKey={key}
+                isActive={isActive}
+                isExiting={isExiting}
+                isHidden={isHiddenKeepAlive}
+                renderPanel={
+                  renderPanel as (
+                    k: string,
+                    meta: { isActive: boolean; isExiting: boolean },
+                  ) => ReactNode
+                }
+              />
+            </TabPanelExitingContext.Provider>
           </div>
         );
       })}

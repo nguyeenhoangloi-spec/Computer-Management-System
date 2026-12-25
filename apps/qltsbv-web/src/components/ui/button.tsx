@@ -18,7 +18,7 @@ const buttonVariants = cva(
         outline:
           'bg-transparent text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] active:bg-[var(--primary-soft-hover)] disabled:text-[var(--text-primary)]',
         control:
-          'bg-[var(--bg-control)] text-[var(--text-primary)] shadow-[var(--shadow-control)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]',
+          'bg-[var(--bg-control)] text-[var(--text-primary)] shadow-[var(--shadow-control)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] active:bg-[var(--bg-control-hover)]',
         ghost:
           'text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
         'destructive-ghost':
@@ -63,10 +63,15 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ) => {
     const Comp = asChild ? Slot : 'button';
     const isSolidTone = !variant || variant === 'primary' || variant === 'destructive';
+    const rippleTone = isSolidTone
+      ? 'solid'
+      : variant === 'destructive-ghost'
+        ? 'error'
+        : undefined;
     return (
       <Comp
         ref={ref}
-        data-ripple-tone={isSolidTone ? 'solid' : undefined}
+        data-ripple-tone={rippleTone}
         className={cn(buttonVariants({ variant, size, className }))}
         disabled={disabled || dangTai}
         aria-busy={dangTai || undefined}
@@ -78,7 +83,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           <>
             <span
               className={cn(
-                'inline-flex items-center justify-center gap-2',
+                'relative z-[1] inline-flex items-center justify-center gap-2',
                 dangTai && 'invisible',
               )}
             >

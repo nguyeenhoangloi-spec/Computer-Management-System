@@ -1,5 +1,6 @@
 import type { ApiErrorResponse, ApiResponse } from '@qltsbv/types';
 import { resolveBreakUiFixture } from './dev-break-ui-fixtures';
+import { xoaCookiePhienClient } from './remember-login';
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
@@ -119,9 +120,27 @@ async function fetchCoGioiHanThoiGian(
 }
 
 let dangLamMoiPromise: Promise<boolean> | null = null;
+let daMatPhien401 = false;
+let mocMatPhien401 = 0;
+let csrfLucMatPhien401: string | null = null;
+const THOI_GIAN_CHAN_LAM_MOI_SAU_401_MS = 10_000;
+
+export function datLaiTrangThaiPhienApi(): void {
+  daMatPhien401 = false;
+  mocMatPhien401 = 0;
+  csrfLucMatPhien401 = null;
+}
 
 async function thuLamMoiPhien(): Promise<boolean> {
   if (dangLamMoiPromise) return dangLamMoiPromise;
+  const csrfHienTai = layCsrfCookie();
+  if (
+    daMatPhien401 &&
+    csrfHienTai === csrfLucMatPhien401 &&
+    Date.now() - mocMatPhien401 < THOI_GIAN_CHAN_LAM_MOI_SAU_401_MS
+  ) {
+    return false;
+  }
   dangLamMoiPromise = (async () => {
     try {
       const r = await fetchCoGioiHanThoiGian(
@@ -132,12 +151,20 @@ async function thuLamMoiPhien(): Promise<boolean> {
         },
         LAM_MOI_TIMEOUT_MS,
       );
+      if (r.status === 401) {
+        xoaCookiePhienClient();
+        daMatPhien401 = true;
+        mocMatPhien401 = Date.now();
+        csrfLucMatPhien401 = layCsrfCookie();
+        return false;
+      }
       if (!r.ok) return false;
       const ct = r.headers.get('content-type') ?? '';
       if (ct.includes('application/json')) {
         const body = (await r.json().catch(() => null)) as { thanhCong?: boolean } | null;
         if (body && body.thanhCong === false) return false;
       }
+      datLaiTrangThaiPhienApi();
       return true;
     } catch {
       return false;
@@ -285,6 +312,10 @@ export async function goiApi<T>(
       phatLoi403(err, path, method);
     }
     throw err;
+  }
+
+  if (path.startsWith('/xac-thuc/dang-nhap')) {
+    datLaiTrangThaiPhienApi();
   }
 
   return payload.duLieu;

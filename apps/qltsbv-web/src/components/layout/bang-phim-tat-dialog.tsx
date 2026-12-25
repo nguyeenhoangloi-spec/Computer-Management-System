@@ -41,7 +41,7 @@ export function BangPhimTatDialog({
             Phím tắt
           </DialogTitle>
           <DialogDescription className="sr-only">
-            Thao tác nhanh trên toàn hệ thống QLTSBV. Các phím tắt đơn tự động tạm dừng khi bạn đang
+            Thao tác nhanh trên toàn hệ thống QLHT-IT. Các phím tắt đơn tự động tạm dừng khi bạn đang
             gõ trong ô nhập liệu hoặc gõ dấu tiếng Việt.
           </DialogDescription>
         </DialogHeader>
@@ -73,7 +73,7 @@ export function BangPhimTatDialog({
                         key={`${nhom.tieuDe}-${item.phim.join('-')}-${item.moTa}`}
                         className={cn(
                           'flex items-start justify-between gap-3 text-[length:var(--text-caption)] leading-snug',
-                          biKhoa && 'opacity-65',
+                          biKhoa && 'opacity-75',
                         )}
                       >
                         <span className="inline-flex min-w-0 items-center gap-1.5 text-[var(--text-primary)] [overflow-wrap:anywhere]">

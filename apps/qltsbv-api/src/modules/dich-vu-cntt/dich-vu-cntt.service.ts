@@ -630,7 +630,7 @@ export class DichVuCnttService {
         this.danhSachNhanVien(user),
         this.danhSachDichVuHeThong(user),
         this.layCauHinhNhacHanVaSmtp(),
-        this.danhSachLichSuGmail(),
+        this.danhSachLichSuGmail(100, user),
       ]);
 
     return {
@@ -2941,9 +2941,57 @@ export class DichVuCnttService {
     };
   }
 
-  async danhSachLichSuGmail(limit = 100): Promise<BanGhiGuiGmailDto[]> {
-    const safeLimit = Math.min(Math.max(1, limit), 300);
+  async danhSachLichSuGmail(
+    limit = 100,
+    user?: NguoiDungXacThuc,
+  ): Promise<BanGhiGuiGmailDto[]> {
+    const normalized = Number.isFinite(limit) ? Math.trunc(limit) : 100;
+    const safeLimit = Math.min(Math.max(1, normalized), 300);
+
+    let where: Prisma.NhatKyNhacHanGmailWhereInput | undefined;
+    if (
+      user &&
+      !laNguoiDungRoot(user.vaiTro) &&
+      user.phamViDuLieu !== PHAM_VI_DU_LIEU.TOAN_BENH_VIEN
+    ) {
+      const htScopeWhere: Prisma.DichVuHeThongCnttWhereInput =
+        user.phamViDuLieu === PHAM_VI_DU_LIEU.THEO_CO_SO
+          ? { khoaPhong: { coSoId: { in: user.coSoIds } } }
+          : { khoaPhongId: { in: user.khoaPhongIds } };
+
+      const [nvRows, htRows] = await Promise.all([
+        this.prisma.dichVuNhanVien.findMany({
+          where: {
+            nhanVien: {
+              ngayLuuTru: null,
+              ...this.taoDieuKienNhanVienTheoPhamVi(user),
+            },
+          },
+          select: { id: true },
+        }),
+        this.prisma.dichVuHeThongCntt.findMany({
+          where: {
+            ngayLuuTru: null,
+            ...htScopeWhere,
+          },
+          select: { id: true },
+        }),
+      ]);
+
+      const nvIds = nvRows.map((r) => r.id);
+      const htIds = htRows.map((r) => r.id);
+      if (nvIds.length === 0 && htIds.length === 0) {
+        return [];
+      }
+
+      const orClauses: Prisma.NhatKyNhacHanGmailWhereInput[] = [];
+      if (nvIds.length > 0) orClauses.push({ dichVuNhanVienId: { in: nvIds } });
+      if (htIds.length > 0) orClauses.push({ dichVuHeThongId: { in: htIds } });
+      where = { OR: orClauses };
+    }
+
     const rows = await this.prisma.nhatKyNhacHanGmail.findMany({
+      ...(where ? { where } : {}),
       orderBy: { thoiGianGui: 'desc' },
       take: safeLimit,
     });

@@ -1,12 +1,13 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { KetQuaNhatKy } from '@prisma/client';
+import { KetQuaNhatKy, Prisma } from '@prisma/client';
 import {
   KHOA_CAU_HINH_PHAN_QUYEN,
   PHAM_VI_DU_LIEU,
@@ -779,6 +780,7 @@ export class XacThucService {
     tenDangNhap: string,
     input: {
       hoTen: string;
+      email?: string;
       chucDanh?: string | null;
       soDienThoai?: string | null;
       anhDaiDien?: string | null;
@@ -791,6 +793,18 @@ export class XacThucService {
     }
 
     const hoTenMoi = input.hoTen.trim();
+    let emailMoi: string | undefined = undefined;
+    if (input.email !== undefined) {
+      const chuanHoa = input.email.trim().toLowerCase();
+      if (chuanHoa !== existing.email.toLowerCase()) {
+        const trungEmail = await this.repo.timNguoiDungTheoEmail(chuanHoa, nguoiDungId);
+        if (trungEmail) {
+          throw new ConflictException('Email đã được sử dụng bởi tài khoản khác.');
+        }
+        emailMoi = chuanHoa;
+      }
+    }
+
     const chucDanhMoi =
       input.chucDanh !== undefined ? input.chucDanh?.trim() || null : undefined;
     const soDienThoaiMoi =
@@ -806,15 +820,25 @@ export class XacThucService {
       }
     }
 
-    const [updated, cheDoHienThi] = await Promise.all([
-      this.repo.capNhatHoSoCaNhan(nguoiDungId, {
-        hoTen: hoTenMoi,
-        chucDanh: chucDanhMoi,
-        soDienThoai: soDienThoaiMoi,
-        anhDaiDien: anhDaiDienMoi,
-      }),
-      this.layCheDoHienThiKhongCoQuyen(),
-    ]);
+    let updated: Awaited<ReturnType<XacThucRepository['capNhatHoSoCaNhan']>>;
+    let cheDoHienThi: CheDoHienThiKhongCoQuyen;
+    try {
+      [updated, cheDoHienThi] = await Promise.all([
+        this.repo.capNhatHoSoCaNhan(nguoiDungId, {
+          hoTen: hoTenMoi,
+          email: emailMoi,
+          chucDanh: chucDanhMoi,
+          soDienThoai: soDienThoaiMoi,
+          anhDaiDien: anhDaiDienMoi,
+        }),
+        this.layCheDoHienThiKhongCoQuyen(),
+      ]);
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new ConflictException('Email đã được sử dụng bởi tài khoản khác.');
+      }
+      throw err;
+    }
 
     await this.auditLog.ghi({
       nguoiThucHienId: nguoiDungId,
@@ -826,12 +850,14 @@ export class XacThucService {
       requestId: context.requestId,
       duLieuTruoc: {
         hoTen: existing.hoTen,
+        email: existing.email,
         chucDanh: existing.chucDanh,
         soDienThoai: existing.soDienThoai,
         coAnhDaiDien: Boolean(existing.anhDaiDien),
       },
       duLieuSau: {
         hoTen: updated.hoTen,
+        email: updated.email,
         chucDanh: updated.chucDanh,
         soDienThoai: updated.soDienThoai,
         coAnhDaiDien: Boolean(updated.anhDaiDien),

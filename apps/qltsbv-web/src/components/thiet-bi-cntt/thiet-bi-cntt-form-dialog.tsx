@@ -362,7 +362,7 @@ function ThietBiCnttFormBody({
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField nhan="Dòng máy (Model)" htmlFor={`${uid}-model`}>
+            <FormField nhan="Chủng loại (Model)" htmlFor={`${uid}-model`}>
               <Input
                 id={`${uid}-model`}
                 maxLength={160}
@@ -372,14 +372,14 @@ function ThietBiCnttFormBody({
               />
             </FormField>
 
-            <FormField nhan="Số sê-ri" htmlFor={`${uid}-serial`}>
+            <FormField nhan="Số Serial" htmlFor={`${uid}-serial`}>
               <Input
                 id={`${uid}-serial`}
                 kieuNhap="ma-dinh-danh"
                 maxLength={120}
                 value={values.serialNumber}
                 onChange={(e) => capNhatField('serialNumber', e.target.value)}
-                placeholder="Số sê-ri trên tem"
+                placeholder="Số Serial trên tem"
               />
             </FormField>
           </div>
@@ -547,7 +547,7 @@ function ThietBiCnttFormBody({
         <FormActions className="pointer-events-auto gap-2 pt-0">
           <Button
             type="button"
-            variant="outline"
+            variant="control"
             disabled={dangLuu}
             onClick={onCancel}
             className="min-w-[80px] font-medium"

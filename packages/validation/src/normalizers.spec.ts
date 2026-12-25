@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   capNhatHangLoatMayTinhSchema,
+  capNhatHoSoCaNhanSchema,
   chongExcelFormulaInjection,
   chuanHoaIpAddress,
   chuanHoaMaTaiSan,
@@ -80,5 +81,21 @@ describe('Chuan hoa du lieu & Bao ve Formula Injection', () => {
       oCung: [{ loaiOCung: 'NVMe', dungLuongGb: 512, conTrongGb: 1024 }],
     });
     expect(invalidDiskAndWarranty.success).toBe(false);
+
+    expect(
+      capNhatHoSoCaNhanSchema.safeParse({ hoTen: 'Nguyễn Văn A' }).success,
+    ).toBe(true);
+    expect(
+      capNhatHoSoCaNhanSchema.safeParse({
+        hoTen: 'Nguyễn Văn A',
+        email: '  nguyenvana@gmail.com ',
+      }).success,
+    ).toBe(true);
+    expect(
+      capNhatHoSoCaNhanSchema.safeParse({
+        hoTen: 'Nguyễn Văn A',
+        email: 'khong-phai-email',
+      }).success,
+    ).toBe(false);
   });
 });

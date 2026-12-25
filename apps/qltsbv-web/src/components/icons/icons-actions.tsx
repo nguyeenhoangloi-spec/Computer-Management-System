@@ -27,11 +27,12 @@ import {
   LucideEye,
   LucideEyeOff,
   LucideFlashlight,
-  LucideFunnel,
   LucideImage,
+  LucideListFilter,
   LucideLock,
   LucideLockOpen,
   LucideLogOut,
+  LucideMail,
   LucideMaximize2,
   LucideMenu,
   LucideMinus,
@@ -118,7 +119,6 @@ export function PanelLeft({
   pop = true,
   strokeWidth = DEFAULT_ICON_STROKE_WIDTH,
   className,
-  onAnimationEnd,
   ref,
   ...props
 }: MacIconProps) {
@@ -132,12 +132,6 @@ export function PanelLeft({
       data-filled={filled ? 'true' : undefined}
       aria-hidden={props['aria-label'] ? undefined : true}
       className={cn('shrink-0', className)}
-      onAnimationEnd={(e) => {
-        if (e.animationName === 'macIconPop') {
-          e.currentTarget.classList.remove('mac-icon-pop');
-        }
-        onAnimationEnd?.(e);
-      }}
       {...props}
     >
       <rect
@@ -179,9 +173,10 @@ export const SlidersHorizontal = createLucideMacIcon(LucideSlidersHorizontal, {
   displayName: 'SlidersHorizontal',
 });
 
-/** Bộ lọc phễu — Tô đặc khi đang kích hoạt lọc (Lucide: funnel) */
-export const Filter = createLucideMacIcon(LucideFunnel, {
-  fillMode: 'solid',
+/** Biểu tượng bộ lọc 3 thanh ngang chuẩn macOS / Apple HIG (Lucide: list-filter) */
+export const Filter = createLucideMacIcon(LucideListFilter, {
+  fillMode: 'stroke',
+  activeStrokeDelta: 0.35,
   displayName: 'Filter',
 });
 
@@ -307,6 +302,9 @@ export const Clock = createLucideMacIcon(LucideClock, { displayName: 'Clock' });
 
 /** Gửi email / tin nhắn nhắc hạn (Lucide: send) */
 export const Send = createLucideMacIcon(LucideSend, { displayName: 'Send' });
+
+/** Biểu tượng địa chỉ Email / hộp thư (Lucide: mail) */
+export const Mail = createLucideMacIcon(LucideMail, { displayName: 'Mail' });
 
 /** Chọn ảnh từ thư viện (Lucide: image) */
 export const ImagePhoto = createLucideMacIcon(LucideImage, { displayName: 'ImagePhoto' });

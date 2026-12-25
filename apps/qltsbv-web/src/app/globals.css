@@ -12,8 +12,12 @@
 @theme inline {
   --font-sans: var(--font-roboto), -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-mono: var(--font-roboto), -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  /* Đồng bộ độ đậm chữ theo 3 bậc token gốc trong tokens.css (400 / 500 / 600, trần tối đa 600) */
+  /* Đồng bộ độ đậm chữ theo token gốc trong tokens.css (sàn mặc định 500, trần tối đa 600) */
+  --font-weight-thin: var(--font-weight-regular);
+  --font-weight-extralight: var(--font-weight-regular);
+  --font-weight-light: var(--font-weight-regular);
   --font-weight-normal: var(--font-weight-regular);
+  --font-weight-medium: var(--font-weight-med);
   --font-weight-semibold: var(--font-weight-semi);
   --font-weight-bold: var(--font-weight-semi);
   --font-weight-extrabold: var(--font-weight-semi);
@@ -30,6 +34,7 @@
 
 html {
   scroll-behavior: smooth;
+  background-color: var(--bg-canvas);
   overflow-x: clip;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
@@ -47,6 +52,7 @@ body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  font-weight: var(--font-weight-regular);
   font-optical-sizing: auto;
   line-height: 1.5;
   overflow-x: clip;
@@ -79,6 +85,8 @@ body {
   --nav-icon-bg: var(--qr-nav-bg);
   --nav-icon-bg-hover: var(--qr-nav-bg-hover);
   --nav-icon-bg-active: var(--qr-nav-bg-active);
+  --icon-ghost-hover: var(--qr-nav-bg-hover);
+  --icon-ghost-active: var(--qr-nav-bg-active);
   --nav-icon-color: var(--qr-text);
   --primary: var(--qr-beam);
 }
@@ -163,6 +171,62 @@ html[data-ui-level="0"] .mac-qr-scan-line {
   transform: translate3d(0, 44%, 0);
 }
 
+/* Zabbix Clock widget — thanh tiêu đề nền xám xổ mượt từ mép trên, giữ nguyên khung giờ bất động */
+.zbx-clock-head {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(0, -100%, 0);
+  transition:
+    opacity var(--duration-panel) var(--ease-panel),
+    transform var(--duration-panel) var(--ease-panel);
+}
+
+.zbx-clock-meta {
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+  transition:
+    opacity var(--duration-panel) var(--ease-panel),
+    transform var(--duration-panel) var(--ease-panel);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .zbx-clock-card:hover .zbx-clock-head {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .zbx-clock-card:hover .zbx-clock-meta {
+    opacity: 0.72;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.zbx-clock-card:focus-within .zbx-clock-head {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0);
+}
+
+.zbx-clock-card:focus-within .zbx-clock-meta {
+  opacity: 0.72;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zbx-clock-head,
+  .zbx-clock-meta {
+    transform: none;
+    transition: opacity var(--duration-reduced) var(--ease-out);
+  }
+}
+
+html[data-ui-level="0"] .zbx-clock-head,
+html[data-ui-level="0"] .zbx-clock-meta {
+  transform: none;
+  transition: opacity var(--duration-reduced) var(--ease-out);
+}
+
 button,
 a,
 summary,
@@ -193,12 +257,15 @@ nav a {
   -webkit-touch-callout: none;
 }
 
-/* Ngăn Safari iOS tự phóng to trang khi chạm ô nhập trên thiết bị cảm ứng */
-@media (pointer: coarse) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
-  textarea,
-  select {
-    font-size: 16px;
+/* Ngăn Safari iOS tự phóng to trang khi chạm ô nhập trên thiết bị cảm ứng (chỉ áp dụng iOS WebKit, giữ đồng bộ cả combobox) */
+@supports (-webkit-touch-callout: none) {
+  @media (pointer: coarse) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+    textarea,
+    select,
+    button[role="combobox"] {
+      font-size: 16px;
+    }
   }
 }
 
@@ -367,35 +434,21 @@ samp {
   transition: background-color var(--duration-fast) var(--ease-out);
 }
 
-.mac-desktop-canvas {
-  background-color: var(--bg-canvas);
+/* Tự chuyển ảnh biểu tượng theo Chế độ Sáng / Tối (0ms, không lệch hydration SSR) */
+.mac-theme-img-dark {
+  display: none;
 }
 
-.dark .mac-desktop-canvas {
-  background-color: var(--bg-canvas);
+.dark .mac-theme-img-light {
+  display: none;
+}
+
+.dark .mac-theme-img-dark {
+  display: block;
 }
 
 .mac-backdrop-login {
   background-color: var(--bg-shell);
-  --it-grid-dot: rgba(29, 29, 31, 0.085);
-  --it-trace: rgba(29, 29, 31, 0.11);
-  --it-trace-faint: rgba(29, 29, 31, 0.055);
-  --it-trace-accent: rgba(14, 107, 69, 0.28);
-  --it-node: rgba(29, 29, 31, 0.22);
-  --it-node-accent: rgba(14, 107, 69, 0.56);
-  --it-cross: rgba(29, 29, 31, 0.18);
-  --it-ring-accent: rgba(14, 107, 69, 0.34);
-  --it-tile-bg: rgba(255, 255, 255, 0.86);
-  --it-tile-shadow:
-    0 1px 2px -0.5px rgba(0, 0, 0, 0.04),
-    0 4px 10px -3px rgba(0, 0, 0, 0.055),
-    0 12px 24px -10px rgba(0, 0, 0, 0.06);
-  --it-tile-accent-bg: rgba(255, 255, 255, 0.96);
-  --it-tile-accent-shadow:
-    0 1px 2px -0.5px rgba(0, 0, 0, 0.045),
-    0 5px 12px -3px rgba(0, 0, 0, 0.065),
-    0 14px 26px -10px rgba(0, 0, 0, 0.07);
-  --it-ambient-glow: rgba(14, 107, 69, 0.055);
   /* Nền trang đăng nhập tối giản dùng chuẩn --bg-surface + thẻ trắng không viền, bóng gọn sát đáy */
   --bg-login-page: var(--bg-surface);
   --login-card-shadow:
@@ -406,51 +459,11 @@ samp {
 
 .dark .mac-backdrop-login {
   background-color: var(--bg-shell);
-  --it-grid-dot: rgba(255, 255, 255, 0.075);
-  --it-trace: rgba(255, 255, 255, 0.09);
-  --it-trace-faint: rgba(255, 255, 255, 0.045);
-  --it-trace-accent: rgba(48, 194, 125, 0.28);
-  --it-node: rgba(255, 255, 255, 0.2);
-  --it-node-accent: rgba(48, 194, 125, 0.58);
-  --it-cross: rgba(255, 255, 255, 0.16);
-  --it-ring-accent: rgba(48, 194, 125, 0.36);
-  --it-tile-bg: rgba(40, 40, 40, 0.88);
-  --it-tile-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.16),
-    0 6px 14px -4px rgba(0, 0, 0, 0.2),
-    0 14px 26px -12px rgba(0, 0, 0, 0.22);
-  --it-tile-accent-bg: rgba(44, 48, 46, 0.94);
-  --it-tile-accent-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.18),
-    0 7px 16px -4px rgba(0, 0, 0, 0.22),
-    0 16px 28px -12px rgba(0, 0, 0, 0.24);
-  --it-ambient-glow: rgba(48, 194, 125, 0.075);
 }
 
-.mac-it-grid-bg {
-  background-image: radial-gradient(circle, var(--it-grid-dot) 1.1px, transparent 1.1px);
-  background-size: 24px 24px;
-  mask-image: radial-gradient(ellipse 84% 78% at 50% 50%, #000 38%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 84% 78% at 50% 50%, #000 38%, transparent 100%);
-}
-
-.mac-it-ambient {
-  background: radial-gradient(
-    ellipse 58% 52% at 50% 48%,
-    var(--it-ambient-glow) 0%,
-    transparent 74%
-  );
-}
-
-.mac-it-tile {
-  background-color: var(--it-tile-bg);
-  border: none;
-  box-shadow: var(--it-tile-shadow);
-}
-
-.mac-it-tile--accent {
-  background-color: var(--it-tile-accent-bg);
-  box-shadow: var(--it-tile-accent-shadow);
+:root {
+  /* Bán kính bo góc thẻ đăng nhập 440px theo tỷ lệ 7,5% (440 × 7,5% = 33px) */
+  --radius-auth-card: 33px;
 }
 
 .mac-login-page-bg {
@@ -462,11 +475,10 @@ samp {
   background-color: var(--bg-canvas);
   border: none;
   box-shadow: var(--login-card-shadow);
-  backface-visibility: hidden;
 }
 
 /* Ô nhập trên màn hình Đăng nhập — nền trắng (Sáng) / tối đồng bộ thẻ (Tối) + viền gạch nối 2px,
- * khi focus/lỗi chuyển sang viền liền 2px sắc nét kèm quầng loang dịu từ viền ngoài đồng bộ toàn hệ thống */
+ * khi focus/lỗi chuyển sang viền liền 2px sắc nét đồng bộ token viền 2px toàn hệ thống */
 .mac-login-input {
   --shadow-input-rest: var(--shadow-login-rest);
   --shadow-input-focus: var(--shadow-login-focus);
@@ -537,73 +549,11 @@ samp {
   }
 }
 
-.mac-table-full {
-  margin-left: -0.875rem;
-  margin-right: -0.875rem;
-  background-color: var(--bg-canvas);
-}
-
-.mac-table-full thead th:first-child,
-.mac-table-full tbody tr:not([data-group-row="true"]) td:first-child {
-  padding-left: 0.875rem;
-}
-
-.mac-table-full thead th:last-child,
-.mac-table-full tbody tr:not([data-group-row="true"]) td:last-child {
-  padding-right: 0.875rem;
-}
-
-/* Phân dòng 2 màu xen kẽ chuẩn macOS Finder (dòng lẻ --bg-canvas / dòng chẵn --bg-row-alt, bỏ qua dòng nhóm tầng) */
-.mac-table-full tbody tr:not([data-group-row="true"]):nth-child(odd) {
-  background-color: var(--bg-canvas);
-}
-
-.mac-table-full tbody tr:not([data-group-row="true"]):nth-child(even) {
-  background-color: var(--bg-row-alt);
-}
-
-/* Bảng chia nhóm tầng: mỗi nhóm là 1 tbody[data-group-body="true"] với hàng #1 luôn là tr[data-group-row="true"],
- * nên đảo nhịp chẵn/lẻ để dòng dữ liệu đầu tiên dưới mỗi tiêu đề tầng (child #2, #4, ...) luôn là --bg-canvas */
-.mac-table-full tbody[data-group-body="true"] tr:not([data-group-row="true"]):nth-child(even) {
-  background-color: var(--bg-canvas);
-}
-
-.mac-table-full tbody[data-group-body="true"] tr:not([data-group-row="true"]):nth-child(odd) {
-  background-color: var(--bg-row-alt);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .mac-table-full tbody tr:not([data-group-row="true"]):hover,
-  .mac-table-full tbody[data-group-body="true"] tr:not([data-group-row="true"]):hover {
-    background-color: var(--bg-row-hover);
-  }
-}
-
-/* Cột ghim trái/phải luôn kế thừa 1:1 màu nền hàng (lẻ / chẵn / hover / đang chọn) để dải rê chuột liền mạch toàn hàng */
-.mac-table-full tbody tr td.mac-table-sticky-cell {
-  background-color: inherit;
-}
-
 @media (min-width: 640px) {
   .mac-table-toolbar {
     margin-left: -1rem;
     margin-right: -1rem;
     padding-left: 1rem;
-    padding-right: 1rem;
-  }
-
-  .mac-table-full {
-    margin-left: -1rem;
-    margin-right: -1rem;
-  }
-
-  .mac-table-full thead th:first-child,
-  .mac-table-full tbody tr:not([data-group-row="true"]) td:first-child {
-    padding-left: 1rem;
-  }
-
-  .mac-table-full thead th:last-child,
-  .mac-table-full tbody tr:not([data-group-row="true"]) td:last-child {
     padding-right: 1rem;
   }
 }
@@ -615,26 +565,420 @@ samp {
     padding-left: 1.5rem;
     padding-right: 1.5rem;
   }
+}
 
-  .mac-table-full {
+/* ============================================================================
+ * NocoDB-style Spreadsheet DataGrid (.noco-grid-*) — Cô lập hoàn toàn với .mac-table-full
+ * ============================================================================ */
+.noco-grid-full {
+  margin-left: -0.875rem;
+  margin-right: -0.875rem;
+}
+
+@media (min-width: 640px) {
+  .noco-grid-full {
+    margin-left: -1rem;
+    margin-right: -1rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .noco-grid-full {
     margin-left: -1.5rem;
     margin-right: -1.5rem;
   }
+}
 
-  .mac-table-full thead th:first-child,
-  .mac-table-full tbody tr:not([data-group-row="true"]) td:first-child {
-    padding-left: 1.5rem;
+.noco-grid-frame {
+  border: 1px solid var(--noco-grid-border-outer);
+  border-radius: var(--radius-6);
+  background-color: var(--noco-grid-bg);
+  overflow: hidden;
+}
+
+.noco-grid-full .noco-grid-frame {
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-radius: 0;
+}
+
+/* Tầng 1: Bảng DataTable chuẩn NocoDB tương thích ngược cho bảng nhóm tầng, ma trận quyền & hộp thoại */
+.noco-compat-card {
+  border-top: 1px solid var(--noco-grid-border-outer);
+  background-color: var(--noco-grid-bg);
+}
+
+.noco-compat-card[data-full-bleed="false"] {
+  border: 1px solid var(--noco-grid-border-outer);
+  border-radius: var(--radius-6);
+}
+
+.noco-compat-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  background-color: var(--noco-grid-bg);
+}
+
+.noco-compat-table thead th {
+  height: var(--noco-grid-header-h);
+  background-color: var(--noco-grid-header-bg);
+  border-right: 1px solid var(--noco-grid-border);
+  border-bottom: 1px solid var(--noco-grid-border);
+  color: var(--text-primary);
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-semi);
+  line-height: 1.3;
+  vertical-align: middle;
+}
+
+.noco-compat-table thead th:last-child,
+.noco-compat-table tbody tr:not([data-group-row="true"]) td:last-child {
+  border-right: 0;
+}
+
+.noco-compat-table tbody tr:not([data-group-row="true"]) > td {
+  background-color: var(--noco-grid-row-bg);
+  border-right: 1px solid var(--noco-grid-border);
+  border-bottom: 1px solid var(--noco-grid-border);
+  color: var(--text-primary);
+  font-size: var(--text-label);
+  line-height: 1.45;
+  vertical-align: middle;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.noco-compat-table tbody tr[data-group-row="true"] > td {
+  background-color: var(--bg-table-group);
+  border-bottom: 1px solid var(--noco-grid-border);
+  color: var(--text-primary);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .noco-compat-table tbody tr:not([data-group-row="true"]):hover > td {
+    background-color: var(--noco-grid-row-hover);
   }
 
-  .mac-table-full thead th:last-child,
-  .mac-table-full tbody tr:not([data-group-row="true"]) td:last-child {
-    padding-right: 1.5rem;
+  .noco-compat-table tbody tr[data-group-row="true"]:hover > td {
+    background-color: var(--bg-table-group-hover);
+  }
+}
+
+.noco-compat-table tbody tr[data-selected="true"] > td {
+  background-color: var(--noco-grid-row-selected);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .noco-compat-table tbody tr[data-selected="true"]:hover > td {
+    background-color: var(--noco-grid-row-selected-hover);
+  }
+}
+
+.noco-compat-table th[data-pin-edge="left"],
+.noco-compat-table td[data-pin-edge="left"] {
+  border-right: 1.5px solid var(--noco-grid-pin-divider);
+}
+
+.noco-grid-scroll[data-scrolled-left="true"] .noco-compat-table th[data-pin-edge="left"],
+.noco-grid-scroll[data-scrolled-left="true"] .noco-compat-table td[data-pin-edge="left"] {
+  box-shadow: var(--noco-grid-pin-shadow-left);
+}
+
+.noco-compat-table th:has(+ [data-pin-edge="right"]),
+.noco-compat-table td:has(+ [data-pin-edge="right"]) {
+  border-right: 0;
+}
+
+.noco-compat-table th[data-pin-edge="right"],
+.noco-compat-table td[data-pin-edge="right"] {
+  border-left: 1.5px solid var(--noco-grid-pin-divider);
+}
+
+.noco-grid-scroll[data-scrolled-right="true"] .noco-compat-table th[data-pin-edge="right"],
+.noco-grid-scroll[data-scrolled-right="true"] .noco-compat-table td[data-pin-edge="right"] {
+  box-shadow: var(--noco-grid-pin-shadow-right);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noco-compat-table tbody tr:not([data-group-row="true"]) > td,
+  .noco-compat-table tbody tr[data-group-row="true"] > td {
+    transition: none;
+  }
+}
+
+.noco-grid-scroll {
+  contain: layout style;
+}
+
+.noco-grid-frame .noco-grid-scroll {
+  container-type: inline-size;
+}
+
+/* Trong lúc thu/mở thanh điều hướng bên, giữ nét vẽ bảng sạch và không tốn transition màu thừa */
+:root[data-sidebar-animating="true"] .noco-grid-table thead th,
+:root[data-sidebar-animating="true"] .noco-grid-table tbody td,
+:root[data-sidebar-animating="true"] .noco-compat-table tbody tr > td {
+  transition: none !important;
+}
+
+.noco-grid-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  background-color: var(--noco-grid-bg);
+}
+
+.noco-grid-table a,
+.noco-grid-table a:hover,
+.noco-compat-table a,
+.noco-compat-table a:hover {
+  text-decoration: none;
+}
+
+.noco-grid-table thead th {
+  top: 0;
+  height: var(--noco-grid-header-h);
+  padding: 0;
+  background-color: var(--noco-grid-header-bg);
+  border-right: 1px solid var(--noco-grid-border);
+  border-bottom: 1px solid var(--noco-grid-border);
+  color: var(--text-primary);
+  font-size: var(--text-caption);
+  font-weight: var(--font-weight-semi);
+  line-height: 1.3;
+  vertical-align: middle;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.noco-grid-table thead th:last-child,
+.noco-grid-table tbody td:last-child {
+  border-right: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .noco-grid-table thead th[data-interactive-head="true"]:hover {
+    background-color: var(--noco-grid-header-hover);
+  }
+}
+
+.noco-grid-table tbody td {
+  padding: 0;
+  background-color: var(--noco-grid-row-bg);
+  border-right: 1px solid var(--noco-grid-border);
+  border-bottom: 1px solid var(--noco-grid-border);
+  color: var(--text-primary);
+  font-size: var(--text-label);
+  line-height: 1.45;
+  vertical-align: middle;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.noco-grid-table tbody td[data-gutter="true"] {
+  background-color: var(--noco-grid-gutter-bg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .noco-grid-table tbody tr:hover > td {
+    background-color: var(--noco-grid-row-hover);
+  }
+}
+
+.noco-grid-table tbody tr[data-selected="true"] > td {
+  background-color: var(--noco-grid-row-selected);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .noco-grid-table tbody tr[data-selected="true"]:hover > td {
+    background-color: var(--noco-grid-row-selected-hover);
+  }
+}
+
+/* Chiều cao dòng 4 mức chuẩn NocoDB (dùng min-height + padding, không khóa height để tránh cắt chữ) */
+.noco-grid-table[data-row-height="short"] tbody td .noco-grid-cell-inner {
+  min-height: var(--noco-grid-row-h-short);
+  padding: 5px 12px;
+}
+
+.noco-grid-table[data-row-height="medium"] tbody td .noco-grid-cell-inner {
+  min-height: var(--noco-grid-row-h-medium);
+  padding: 8px 12px;
+}
+
+.noco-grid-table[data-row-height="tall"] tbody td .noco-grid-cell-inner {
+  min-height: var(--noco-grid-row-h-tall);
+  padding: 12px 12px;
+}
+
+.noco-grid-table[data-row-height="extra-tall"] tbody td .noco-grid-cell-inner {
+  min-height: var(--noco-grid-row-h-extra-tall);
+  padding: 16px 12px;
+}
+
+.noco-grid-table tbody td[data-gutter="true"] .noco-grid-cell-inner {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+/* Đường phân cách & bóng đổ cột ghim (Frozen columns divider) */
+.noco-grid-table th[data-pin-edge="left"],
+.noco-grid-table td[data-pin-edge="left"] {
+  border-right: 1.5px solid var(--noco-grid-pin-divider);
+}
+
+.noco-grid-scroll[data-scrolled-left="true"] .noco-grid-table th[data-pin-edge="left"],
+.noco-grid-scroll[data-scrolled-left="true"] .noco-grid-table td[data-pin-edge="left"] {
+  box-shadow: var(--noco-grid-pin-shadow-left);
+}
+
+.noco-grid-table th:has(+ [data-pin-edge="right"]),
+.noco-grid-table td:has(+ [data-pin-edge="right"]) {
+  border-right: 0;
+}
+
+.noco-grid-table th[data-pin-edge="right"],
+.noco-grid-table td[data-pin-edge="right"] {
+  border-left: 1.5px solid var(--noco-grid-pin-divider);
+}
+
+.noco-grid-scroll[data-scrolled-right="true"] .noco-grid-table th[data-pin-edge="right"],
+.noco-grid-scroll[data-scrolled-right="true"] .noco-grid-table td[data-pin-edge="right"] {
+  box-shadow: var(--noco-grid-pin-shadow-right);
+}
+
+/* Cột STT kết hợp Checkbox kiểu NocoDB: mặc định hiện số thứ tự, rê chuột / chọn dòng chuyển sang checkbox */
+@media (hover: hover) and (pointer: fine) {
+  .noco-grid-table[data-selectable="true"] .noco-gutter-check {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity var(--duration-fast) var(--ease-out);
+  }
+
+  .noco-grid-table[data-selectable="true"] .noco-gutter-index {
+    opacity: 0.7;
+    visibility: visible;
+  }
+
+  .noco-grid-table[data-selectable="true"] thead th[data-gutter="true"]:hover .noco-gutter-check,
+  .noco-grid-table[data-selectable="true"] thead th[data-gutter="true"]:focus-within .noco-gutter-check,
+  .noco-grid-table[data-selectable="true"] tbody tr:hover .noco-gutter-check,
+  .noco-grid-table[data-selectable="true"] tbody tr:focus-within .noco-gutter-check,
+  .noco-grid-table[data-selectable="true"] tbody tr[data-selected="true"] .noco-gutter-check,
+  .noco-grid-table[data-selectable="true"][data-any-selected="true"] .noco-gutter-check {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .noco-grid-table[data-selectable="true"] thead th[data-gutter="true"]:hover .noco-gutter-index,
+  .noco-grid-table[data-selectable="true"] thead th[data-gutter="true"]:focus-within .noco-gutter-index,
+  .noco-grid-table[data-selectable="true"] tbody tr:hover .noco-gutter-index,
+  .noco-grid-table[data-selectable="true"] tbody tr:focus-within .noco-gutter-index,
+  .noco-grid-table[data-selectable="true"] tbody tr[data-selected="true"] .noco-gutter-index,
+  .noco-grid-table[data-selectable="true"][data-any-selected="true"] .noco-gutter-index {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .noco-grid-table .noco-gutter-expand {
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      background-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
+  }
+
+  .noco-grid-table tbody tr:hover .noco-gutter-expand,
+  .noco-grid-table tbody tr:focus-within .noco-gutter-expand {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* Trên thiết bị cảm ứng luôn hiện điều khiển cột STT để bấm không cần hover */
+@media (hover: none), (pointer: coarse) {
+  .noco-grid-table[data-selectable="true"] .noco-gutter-stack {
+    gap: 6px;
+  }
+  .noco-grid-table[data-selectable="true"] .noco-gutter-index,
+  .noco-grid-table[data-selectable="true"] .noco-gutter-check {
+    position: static;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .noco-grid-table .noco-gutter-expand {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .noco-grid-table[data-selectable="true"] .noco-gutter-index[data-has-expand="true"],
+  .noco-grid-table[data-selectable="true"] .noco-gutter-head-stack .noco-gutter-index {
+    display: none;
+  }
+}
+
+/* Thanh kéo đổi độ rộng cột (Column resize handle) */
+.noco-col-resizer {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+  user-select: none;
+  touch-action: none;
+  z-index: 6;
+}
+
+.noco-col-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background-color: transparent;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .noco-col-resizer:hover::after {
+    background-color: color-mix(in srgb, var(--noco-grid-resize-guide) 60%, transparent);
+  }
+}
+
+.noco-col-resizer[data-resizing="true"]::after {
+  background-color: var(--noco-grid-resize-guide);
+  width: 2.5px;
+}
+
+.noco-grid-resize-guide-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: var(--noco-grid-resize-guide);
+  pointer-events: none;
+  z-index: 40;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noco-grid-table thead th,
+  .noco-grid-table tbody td,
+  .noco-grid-table .noco-gutter-check,
+  .noco-grid-table .noco-gutter-index,
+  .noco-grid-table .noco-gutter-expand,
+  .noco-col-resizer::after {
+    transition: none;
   }
 }
 
 /* Điều khiển trên thẻ xám (.mac-card) dùng đúng 2 tầng (Thẻ xám -> Ô nhập/Select trắng), giữ nguyên màu khi focus & autofill */
 .mac-card,
-.mac-glass-toolbar,
 [class~="bg-[var(--bg-surface)]"] {
   --bg-control: var(--bg-control-surface);
   --bg-control-hover: var(--bg-control-surface-hover);
@@ -748,16 +1092,24 @@ samp {
   }
 
   .mac-glass-surface:not(.mac-cmd-surface) [class*="inset-x-0"][class*="bottom-0"] {
+    --bg-control: var(--bg-control-autofill);
+    --bg-control-hover: var(--bg-control-autofill-hover);
     padding-left: 1.5rem;
     padding-right: 1.5rem;
     padding-bottom: 1.125rem;
   }
 }
 
-/* Ô nhập & Select thoáng chuẩn hệ thống (cao --control-h-field 48px, đệm ngang 16px, bo 14px, chữ 15px trên chuột; cảm ứng giữ 16px chống zoom iOS/iPadOS) */
+/* Chặn chữ cuộn bên dưới xuyên mờ qua nút Hủy/Đóng dạng control nổi ở thanh chân hộp thoại (mọi chiều rộng) */
+.mac-glass-surface:not(.mac-cmd-surface) [class*="inset-x-0"][class*="bottom-0"] {
+  --bg-control: var(--bg-control-autofill);
+  --bg-control-hover: var(--bg-control-autofill-hover);
+}
+
+/* Ô nhập & Select thoáng chuẩn hệ thống (cao --control-h-field 48px, đệm ngang 16px, bo cong mịn 18px qua --radius-field, chữ 15px trên chuột; cảm ứng giữ 16px chống zoom iOS/iPadOS) */
 @media (min-width: 768px) {
   .mac-glass-surface:not(.mac-cmd-surface) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([inputmode="search"]):not([data-pill="true"]),
-  .mac-glass-surface:not(.mac-cmd-surface) button[role="combobox"] {
+  .mac-glass-surface:not(.mac-cmd-surface) button[role="combobox"]:not([data-compact="true"]) {
     min-height: var(--control-h-field);
     padding: var(--field-pad-y) 1rem;
     border-radius: var(--radius-field);
@@ -766,10 +1118,10 @@ samp {
   .mac-glass-surface:not(.mac-cmd-surface) input[inputmode="search"] {
     min-height: var(--control-h-field);
     padding: var(--field-pad-y) 2.25rem var(--field-pad-y) 2.5rem;
-    border-radius: var(--radius-field);
+    border-radius: var(--radius-pill);
   }
 
-  .mac-glass-surface:not(.mac-cmd-surface) textarea {
+  .mac-glass-surface:not(.mac-cmd-surface) textarea:not([data-inline-field="true"]) {
     padding: var(--field-pad-y) 1rem;
     border-radius: var(--radius-field);
   }
@@ -832,7 +1184,7 @@ samp {
 }
 
 .apple-store-card.apple-store-card-clean::before {
-  background-color: var(--primary-soft);
+  background-color: var(--hover-neutral);
   box-shadow: none;
   opacity: 0;
   transform: scale3d(
@@ -854,7 +1206,7 @@ samp {
 .apple-store-card.apple-store-card-clean:focus-visible::before,
 .apple-store-card.apple-store-card-clean:has(:focus-visible)::before,
 .apple-store-card.apple-store-card-clean[data-hover-active="true"]::before {
-  background-color: var(--primary-soft);
+  background-color: var(--hover-neutral);
   box-shadow: none;
   opacity: 1;
   transform: scale3d(1, 1, 1);
@@ -862,7 +1214,7 @@ samp {
 
 @media (hover: hover) and (pointer: fine) {
   .apple-store-card.apple-store-card-clean:hover::before {
-    background-color: var(--primary-soft);
+    background-color: var(--hover-neutral);
     box-shadow: none;
     opacity: 1;
     transform: scale3d(1, 1, 1);
@@ -874,16 +1226,103 @@ samp {
 }
 
 .apple-store-card.apple-store-card-clean:active::before {
-  background-color: color-mix(in srgb, var(--primary) 18%, transparent);
+  background-color: var(--hover-neutral-active);
   opacity: 1;
-  transform: scale3d(0.985, 0.985, 1);
-  transition-duration: var(--duration-press);
+  transition-duration: var(--duration-fast);
+}
+
+.apple-store-card[data-selected="true"]::before {
+  background-color: var(--primary-soft);
+  box-shadow: var(--shadow-selection-soft);
+  opacity: 1;
+  transform: scale3d(1, 1, 1);
+}
+
+/* Thẻ máy tính trên Sơ đồ tầng — gọn sạch không viền, nổi nền mềm + nâng nhẹ biểu tượng khi rê chuột,
+ * giữ nền xanh nhạt không viền khi đang xem chi tiết trong Khung trượt phải */
+.mac-workstation-tile {
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--radius-12);
+  background: transparent;
+}
+
+.mac-workstation-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: var(--hover-neutral);
+  box-shadow: none;
+  opacity: 0;
+  transform: scale3d(
+    var(--motion-card-bloom-scale),
+    var(--motion-card-bloom-scale),
+    1
+  );
+  transition:
+    opacity var(--duration-card-bloom) var(--ease-card-bloom),
+    transform var(--duration-card-bloom) var(--ease-card-bloom),
+    background-color var(--duration-fast) var(--ease-out);
+  pointer-events: none;
+}
+
+.mac-workstation-tile-icon {
+  transition: transform var(--duration-normal) var(--ease-out);
+}
+
+.mac-workstation-tile:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.mac-workstation-tile:focus-visible::before,
+.mac-workstation-tile:has(:focus-visible)::before {
+  opacity: 1;
+  transform: scale3d(1, 1, 1);
+  background-color: var(--hover-neutral);
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mac-workstation-tile:hover::before,
+  .group:hover > .mac-workstation-tile::before {
+    opacity: 1;
+    transform: scale3d(1, 1, 1);
+    background-color: var(--hover-neutral);
+    box-shadow: none;
+  }
+
+  .mac-workstation-tile:hover .mac-workstation-tile-icon,
+  .group:hover > .mac-workstation-tile .mac-workstation-tile-icon {
+    transform: translate3d(0, -3px, 0) scale3d(1.03, 1.03, 1);
+  }
+}
+
+.mac-workstation-tile:active::before {
+  opacity: 1;
+  transform: scale3d(0.988, 0.988, 1);
+  background-color: var(--hover-neutral-active);
+  box-shadow: none;
+  transition-duration: var(--duration-fast);
+}
+
+.mac-workstation-tile[data-selected="true"]::before,
+.group:hover > .mac-workstation-tile[data-selected="true"]::before {
+  opacity: 1;
+  transform: scale3d(1, 1, 1);
+  background-color: var(--primary-soft);
+  box-shadow: none;
+}
+
+.mac-workstation-tile[data-selected="true"] .mac-workstation-tile-icon {
+  transform: translate3d(0, -2px, 0) scale3d(1.02, 1.02, 1);
 }
 
 /* Khối xuất hiện đồng bộ toàn hệ thống (bảng dữ liệu, thẻ, trạng thái trống/lỗi):
- * - Bảng/khối tràn mép (.mac-content-reveal) dùng crossfade opacity thuần tại đúng tọa độ đích
- *   để khi dữ liệu tải lạnh về không tạo nhịp dịch chuyển dọc thứ 2 sau khi khung trang đã vào vị trí
- * - Thẻ rời/trạng thái trống (.mac-stagger-item, .mac-empty-enter) lướt nhẹ tinh tế
+ * - Tách riêng 2 kênh transform (--ease-panel, hãm êm) và opacity (--ease-soft-fade, hòa tan mượt không gắt)
+ *   để dữ liệu tải lạnh trượt nhẹ và hòa tan tự nhiên vào vị trí đích, không bị cắt đột ngột
  * - Dùng animation-fill-mode: backwards để không giữ transform sau khi hoàn tất (giữ nguyên sticky & hover) */
 @keyframes macContentReveal {
   0% {
@@ -894,66 +1333,18 @@ samp {
   }
 }
 
-@keyframes macCardReveal {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, var(--motion-reveal-offset), 0) scale(var(--motion-reveal-scale));
-  }
-  56% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes macRowReveal {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 4px, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.mac-content-reveal {
-  animation: macContentReveal var(--duration-reveal) var(--ease-out) backwards;
-}
-
-.mac-empty-enter {
-  animation: macCardReveal var(--duration-reveal) var(--ease-panel) backwards;
-}
-
-.mac-stagger-item {
-  animation: macCardReveal var(--duration-reveal) var(--ease-panel)
-    min(calc(var(--stagger-i, 0) * var(--stagger-step)), var(--stagger-max)) backwards;
-}
-
+/* Hòa tan quang học tại chỗ (0px dịch chuyển, scale(1) tuyệt đối) — triệt tiêu hoàn toàn cảm giác co/nhảy nhịp 2 khi dữ liệu tải xong */
+.mac-content-reveal,
+.mac-empty-enter,
+.mac-stagger-item,
 .mac-row-reveal {
-  animation: macRowReveal var(--duration-drill-fade) var(--ease-out) backwards;
+  animation: macContentReveal var(--duration-reveal-fade) var(--ease-soft-fade) backwards;
 }
 
 /* Ngăn phát lại CSS reveal đối với đúng các nút DOM đã được WAAPI chuyển trang hoặc chuyển tab/màn dàn dựng ở t=0 */
 [data-route-revealed="true"],
 [data-tab-revealed="true"] {
   animation: none !important;
-}
-
-.apple-card-chevron {
-  opacity: 0;
-  transform: translate3d(-4px, 0, 0) scale(0.92);
-  transition:
-    opacity var(--duration-fade-normal) var(--ease-apple-store),
-    transform var(--duration-chevron) var(--ease-apple-store),
-    background-color var(--duration-fast) var(--ease-apple-store);
-}
-
-.apple-store-card:focus-visible .apple-card-chevron {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -972,17 +1363,6 @@ samp {
   .apple-store-card:hover .apple-icon-float {
     transform: scale3d(1.03, 1.03, 1.03) translate3d(0, -1px, 0);
   }
-
-  .apple-store-card:hover .apple-card-chevron {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-.mac-interactive-card:active::before,
-.apple-store-card:active::before {
-  transform: scale3d(0.99, 0.99, 0.99);
-  transition-duration: var(--duration-press);
 }
 
 .mac-scroll-clean {
@@ -994,24 +1374,44 @@ samp {
   display: none;
 }
 
-/* Bảng & thẻ thông tin nổi trên mô hình 3D: Kính mờ chuẩn macOS 27 dùng hoàn toàn token semantic từ tokens.css.
- * Ánh xạ --bg-inset -> --bg-control (= var(--bg-control)) để mọi ô lồng trong thẻ Tầng và ngăn Toàn bệnh viện
- * đồng bộ 1:1 với nút lọc "Tất cả khoa phòng" và nút tròn » trên cả Light/Dark và mọi mức hiệu ứng. */
+/* Bảng & thẻ thông tin nổi trên mô hình 3D: đồng bộ 100% vật liệu Apple macOS 27 Liquid Glass
+ * với ngăn Cài đặt, Cấu hình hệ thống, Bộ lọc và Khung trượt phải (nền kính mờ --right-sheet-bg
+ * giúp các khối thẻ trắng 18px không viền bên trong nổi bật rõ ràng ở cả Chế độ Sáng lẫn Tối). */
 .mac-drawer-sheet {
-  background-color: var(--glass-drawer);
-  -webkit-backdrop-filter: var(--glass-filter-3d);
-  backdrop-filter: var(--glass-filter-3d);
-  --bg-inset: var(--bg-control);
-  --bg-inset-hover: var(--bg-control-hover);
-  --bg-surface: var(--bg-drawer-surface);
+  background-color: var(--right-sheet-bg);
+  -webkit-backdrop-filter: blur(var(--popup-blur)) saturate(var(--popup-saturate));
+  backdrop-filter: blur(var(--popup-blur)) saturate(var(--popup-saturate));
+  border: 1px solid var(--popup-border);
+  box-shadow: var(--popup-inner-highlight), var(--popup-shadow);
+  --bg-inset: var(--right-sheet-card-bg);
+  --bg-inset-hover: var(--bg-settings-cell-hover);
+  --bg-surface: var(--right-sheet-subcard-bg);
   --bg-surface-hover: var(--bg-drawer-surface-hover);
-  backface-visibility: hidden;
 }
 
-/* Lớp nền trượt chuyển màn nội bộ MacViewStack bên trong .mac-drawer-sheet: không lặp blur, chặn lộ chữ màn cũ */
+/* Lớp nền trượt chuyển màn nội bộ MacViewStack bên trong .mac-drawer-sheet: khớp đúng vỏ kính mờ, chặn lộ chữ màn cũ */
 .mac-drawer-sheet-slide {
-  background-color: var(--glass-drawer-slide);
-  backface-visibility: hidden;
+  background-color: var(--right-sheet-bg-solid);
+}
+
+/* Đường kẻ mảnh phân tách giữa các hàng trong thẻ nhóm bo 18px:
+ * tự mờ hẳn khi hàng liền trên hoặc liền dưới đang rê chuột, focus hoặc được chọn để không dính vào nền highlight bo đồng tâm. */
+.mac-grouped-divider {
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.mac-grouped-list > .mac-grouped-row:has(> button:focus-visible) > .mac-grouped-divider,
+.mac-grouped-list > .mac-grouped-row[data-row-active="true"] > .mac-grouped-divider,
+.mac-grouped-list > .mac-grouped-row:has(> button:focus-visible) + .mac-grouped-row > .mac-grouped-divider,
+.mac-grouped-list > .mac-grouped-row[data-row-active="true"] + .mac-grouped-row > .mac-grouped-divider {
+  opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mac-grouped-list > .mac-grouped-row:has(> button:hover) > .mac-grouped-divider,
+  .mac-grouped-list > .mac-grouped-row:has(> button:hover) + .mac-grouped-row > .mac-grouped-divider {
+    opacity: 0;
+  }
 }
 
 /* Bề mặt kính nổi chuẩn HUD bản đồ 3D (dùng chung cho thanh điều khiển, viên thuốc, nút tròn) */
@@ -1036,12 +1436,15 @@ samp {
   }
 }
 
-/* Nhãn ghim nổi trên sân khấu 3D (T1–T10, TT Tiêm chủng, phòng, máy chưa chọn): đồng bộ đúng 1 mức kính --glass-3d */
+/* Nhãn ghim nổi trên sân khấu 3D (T1–T10, TT Tiêm chủng, phòng, máy chưa chọn):
+ * dùng bề mặt bán trong suốt nhẹ không chạy 12–16 lớp backdrop-filter rời đè lên Canvas 60 FPS để rê chuột & xoay 3D mượt tuyệt đối */
 .mac-pin-3d-glass {
-  background-color: var(--glass-3d);
+  background-color: color-mix(in srgb, var(--bg-canvas) 92%, transparent);
   box-shadow: var(--shadow-hud-glass);
-  -webkit-backdrop-filter: var(--glass-filter-3d);
-  backdrop-filter: var(--glass-filter-3d);
+}
+
+.dark .mac-pin-3d-glass {
+  background-color: color-mix(in srgb, var(--bg-surface) 90%, transparent);
 }
 
 .mac-pin-3d-glass[data-hover="true"] {
@@ -1054,9 +1457,143 @@ samp {
   }
 }
 
-/* Màn phủ tối dịu thống nhất toàn hệ thống (không làm nhòe chữ phía sau) cho Dialog, Right Sheet, AlertDialog và Mobile Drawer */
+/* ============================================================================
+ * Apple macOS 27 — Liquid Glass Popup / Dialog / Alert Design Tokens
+ * Quản lý tập trung toàn bộ bề mặt kính, lớp phủ, nút viên thuốc và chuyển động
+ * ============================================================================ */
+:root {
+  --popup-bg: rgba(255, 255, 255, 0.82);
+  --popup-bg-solid: rgba(255, 255, 255, 0.97);
+  --popup-blur: 28px;
+  --popup-saturate: 180%;
+  --popup-border: rgba(255, 255, 255, 0.72);
+  --popup-inner-highlight:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.45);
+  --popup-shadow:
+    0 24px 60px -12px rgba(0, 0, 0, 0.16),
+    0 8px 24px -6px rgba(0, 0, 0, 0.08),
+    0 0 0 0.5px rgba(0, 0, 0, 0.06);
+  --popup-radius: 28px;
+  --popup-radius-alert: 28px;
+  --popup-overlay-bg: rgba(0, 0, 0, 0.2);
+  --popup-overlay-blur: 5px;
+  --popup-w-confirm: 432px;
+  --popup-w-alert: 432px;
+  --popup-w-form-sm: 480px;
+  --popup-w-form-lg: 700px;
+  --popup-font-sans: var(--font-roboto), -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --popup-title-size: 22px;
+  --popup-body-size: 17px;
+  --popup-btn-size: 17px;
+  --popup-title-color: var(--text-primary);
+  --popup-body-color: var(--text-primary);
+  /* Chỉ nút phụ (Hủy / Đóng phụ) dùng duy nhất 1 bộ token xám trung tính gốc của hệ thống (--bg-control); nút chính & nguy hiểm dùng màu thương hiệu */
+  --popup-btn-cancel-bg: var(--bg-control);
+  --popup-btn-cancel-hover: var(--bg-control-hover);
+  --popup-btn-cancel-active: var(--nav-icon-bg-active);
+  --popup-btn-cancel-text: var(--text-primary);
+  --popup-btn-primary-bg: var(--primary-solid);
+  --popup-btn-primary-hover: var(--primary-solid-hover);
+  --popup-btn-primary-active: color-mix(in srgb, var(--primary-solid-hover) 90%, #000000);
+  --popup-btn-primary-text: var(--text-on-primary);
+  --popup-btn-danger-bg: var(--error-solid);
+  --popup-btn-danger-hover: var(--error-solid-hover);
+  --popup-btn-danger-active: color-mix(in srgb, var(--error-solid-hover) 90%, #000000);
+  --popup-btn-danger-text: var(--text-on-primary);
+  --popup-icon-bg: rgba(255, 255, 255, 0.94);
+  --popup-icon-border: rgba(0, 0, 0, 0.06);
+  --popup-icon-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --popup-icon-primary-bg: var(--primary-soft);
+  --popup-icon-primary-fg: var(--primary);
+  --popup-icon-danger-bg: var(--error-soft);
+  --popup-icon-danger-fg: var(--error);
+  --popup-icon-warning-bg: var(--warning-soft);
+  --popup-icon-warning-fg: var(--warning);
+  --popup-icon-success-bg: var(--success-soft);
+  --popup-icon-success-fg: var(--success);
+  --popup-ease-in: var(--ease-spring-sheet);
+  --popup-ease-out: var(--ease-panel-out);
+  --popup-duration-in: var(--duration-modal);
+  --popup-duration-out: var(--duration-modal-out);
+  /* Khối trắng gom nhóm trong hộp thoại / ngăn trượt: không viền, không đổ bóng */
+  --right-sheet-card-shadow: none;
+}
+
+.dark {
+  --right-sheet-card-shadow: none;
+  --popup-bg: rgba(35, 35, 38, 0.88);
+  --popup-bg-solid: rgba(35, 35, 38, 0.98);
+  --popup-blur: 30px;
+  --popup-saturate: 180%;
+  --popup-border: rgba(255, 255, 255, 0.1);
+  --popup-inner-highlight:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.05);
+  --popup-shadow:
+    0 28px 68px -12px rgba(0, 0, 0, 0.56),
+    0 10px 28px -6px rgba(0, 0, 0, 0.36),
+    0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  --popup-overlay-bg: rgba(0, 0, 0, 0.34);
+  --popup-overlay-blur: 5px;
+  --popup-title-color: var(--text-primary);
+  --popup-body-color: var(--text-primary);
+  --popup-btn-primary-bg: var(--primary-solid);
+  --popup-btn-primary-hover: var(--primary-solid-hover);
+  --popup-btn-primary-active: color-mix(in srgb, var(--primary-solid-hover) 88%, #000000);
+  --popup-btn-primary-text: var(--text-on-primary);
+  --popup-btn-danger-bg: var(--error-solid);
+  --popup-btn-danger-hover: var(--error-solid-hover);
+  --popup-btn-danger-active: color-mix(in srgb, var(--error-solid-hover) 88%, #000000);
+  --popup-btn-danger-text: var(--text-on-primary);
+  --popup-icon-bg: rgba(255, 255, 255, 0.1);
+  --popup-icon-border: rgba(255, 255, 255, 0.11);
+  --popup-icon-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --popup-icon-primary-bg: var(--primary-soft);
+  --popup-icon-primary-fg: var(--primary);
+  --popup-icon-danger-bg: var(--error-soft);
+  --popup-icon-danger-fg: var(--error);
+  --popup-icon-warning-bg: var(--warning-soft);
+  --popup-icon-warning-fg: var(--warning);
+  --popup-icon-success-bg: var(--success-soft);
+  --popup-icon-success-fg: var(--success);
+}
+
+/* Màn phủ tối dịu kết hợp blur nhẹ 5px chuẩn Apple macOS 27 Liquid Glass */
 .mac-overlay-backdrop {
-  background-color: var(--bg-overlay);
+  background-color: var(--popup-overlay-bg);
+  -webkit-backdrop-filter: blur(var(--popup-overlay-blur));
+  backdrop-filter: blur(var(--popup-overlay-blur));
+}
+
+/* Tránh chồng nhiều lớp overlay tối/blur khi hộp thoại mở đè trên Dialog, Ngăn Cài đặt, Cấu hình hoặc Bộ lọc */
+body:has(.mac-alert-overlay[data-state="open"]) .mac-dialog-overlay-el:not(.mac-alert-overlay),
+body:has(.mac-alert-overlay[data-state="open"]) .mac-left-sheet-overlay,
+body:has(.mac-alert-overlay[data-state="open"]) .mac-system-sheet-overlay,
+body:has(.mac-alert-overlay[data-state="open"]) .mac-filter-sheet-overlay,
+body:has(.mac-dialog-overlay-el[data-state="open"]) .mac-left-sheet-overlay,
+body:has(.mac-dialog-overlay-el[data-state="open"]) .mac-system-sheet-overlay,
+body:has(.mac-dialog-overlay-el[data-state="open"]) .mac-filter-sheet-overlay {
+  background-color: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .mac-overlay-backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+html[data-ui-level="0"] .mac-overlay-backdrop,
+html[data-ui-level="1"] .mac-overlay-backdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* Khối lồng bên trong thẻ (FormSection, .mac-inset): nền tách sắc độ tự nhiên, không viền */
@@ -1070,50 +1607,206 @@ samp {
 }
 
 /* Vật liệu Kính trong suốt chuẩn Apple iOS & iPadOS 27 (không viền/đường kẻ) */
-.mac-docked-sidebar {
-  background-color: var(--glass-sidebar);
-  backdrop-filter: blur(var(--glass-blur)) saturate(190%);
-}
-
 .mac-docked-toolbar {
   background-color: var(--glass-toolbar-docked);
   backdrop-filter: blur(var(--glass-blur)) saturate(190%);
   transition: background-color var(--duration-fast) var(--ease-out);
 }
 
-.mac-glass-sidebar {
-  background-color: var(--glass-sidebar);
-  backdrop-filter: blur(var(--glass-blur)) saturate(200%);
-  box-shadow: var(--shadow-glass);
+/* Bề mặt Liquid Glass chuẩn Apple macOS 27 cho toàn bộ Popup, Modal, Dialog & Alert Dialog */
+.mac-glass-surface,
+.mac-liquid-glass {
+  background-color: var(--popup-bg);
+  -webkit-backdrop-filter: blur(var(--popup-blur)) saturate(var(--popup-saturate));
+  backdrop-filter: blur(var(--popup-blur)) saturate(var(--popup-saturate));
+  border: 1px solid var(--popup-border);
+  box-shadow: var(--popup-inner-highlight), var(--popup-shadow);
+  font-family: var(--popup-font-sans);
 }
 
-.mac-glass-toolbar {
-  background-color: var(--glass-toolbar);
-  backdrop-filter: blur(var(--glass-blur)) saturate(200%);
-  box-shadow: var(--shadow-glass);
+/* Hộp thoại căn giữa dùng thẻ gom nhóm trắng nổi chuẩn macOS Settings trên vỏ kính mờ */
+.mac-glass-surface.mac-grouped-modal {
+  background-color: var(--right-sheet-bg);
 }
 
-/* Bề mặt hộp thoại nổi sạch chuẩn macOS 27 — tránh backdrop-filter trực tiếp trên phần tử đang scale để không lóe nền/lằn 1px trên Chromium */
-.mac-glass-surface {
-  background-color: var(--glass-modal);
-  box-shadow: var(--shadow-sheet);
-  backface-visibility: hidden;
+@media (prefers-reduced-transparency: reduce) {
+  .mac-glass-surface,
+  .mac-liquid-glass {
+    background-color: var(--popup-bg-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .mac-glass-surface.mac-grouped-modal {
+    background-color: var(--right-sheet-bg-solid);
+  }
 }
 
-/* Command Menu (Ctrl+K / ⌘K) đồng bộ 2 tầng chuẩn macOS 27 */
+html[data-ui-level="0"] .mac-glass-surface,
+html[data-ui-level="0"] .mac-liquid-glass,
+html[data-ui-level="1"] .mac-glass-surface,
+html[data-ui-level="1"] .mac-liquid-glass {
+  background-color: var(--popup-bg-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-ui-level="0"] .mac-glass-surface.mac-grouped-modal,
+html[data-ui-level="1"] .mac-glass-surface.mac-grouped-modal {
+  background-color: var(--right-sheet-bg-solid);
+}
+
+/* Nút viên thuốc chuẩn hệ thống cho Popup / Alert / Confirmation (khớp Button size="lg" cao 54px & chữ 17px rõ nét) */
+.mac-popup-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--control-h-button-lg, 54px);
+  height: var(--control-h-button-lg, 54px);
+  padding: 0 1.5rem;
+  border-radius: 9999px;
+  border: 0;
+  font-family: var(--popup-font-sans);
+  font-size: var(--popup-btn-size, 17px);
+  line-height: 1.25;
+  letter-spacing: -0.008em;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 150ms var(--ease-out),
+    filter 150ms var(--ease-out),
+    transform 120ms var(--ease-out),
+    opacity 150ms var(--ease-out);
+}
+
+.mac-popup-btn:active:not(:disabled) {
+  transform: scale3d(0.98, 0.98, 1);
+}
+
+.mac-popup-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.mac-popup-btn[data-silent-focus="true"]:focus-visible {
+  outline: none;
+}
+
+.mac-popup-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.mac-popup-btn-cancel {
+  background-color: var(--popup-btn-cancel-bg);
+  color: var(--popup-btn-cancel-text);
+  font-weight: 500;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mac-popup-btn-cancel:hover:not(:disabled) {
+    background-color: var(--popup-btn-cancel-hover);
+  }
+}
+
+.mac-popup-btn-cancel:active:not(:disabled) {
+  background-color: var(--popup-btn-cancel-active);
+}
+
+.mac-popup-btn-primary {
+  background-color: var(--popup-btn-primary-bg);
+  color: var(--popup-btn-primary-text);
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mac-popup-btn-primary:hover:not(:disabled) {
+    background-color: var(--popup-btn-primary-hover);
+  }
+}
+
+.mac-popup-btn-primary:active:not(:disabled) {
+  background-color: var(--popup-btn-primary-active);
+}
+
+.mac-popup-btn-danger {
+  background-color: var(--popup-btn-danger-bg);
+  color: var(--popup-btn-danger-text);
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mac-popup-btn-danger:hover:not(:disabled) {
+    background-color: var(--popup-btn-danger-hover);
+  }
+}
+
+.mac-popup-btn-danger:active:not(:disabled) {
+  background-color: var(--popup-btn-danger-active);
+}
+
+.mac-popup-btn-danger:focus-visible {
+  outline-color: var(--error);
+}
+
+.mac-popup-app-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 16px;
+  background-color: var(--popup-icon-bg);
+  border: none;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.mac-popup-app-icon-primary {
+  background-color: var(--popup-icon-primary-bg);
+  color: var(--popup-icon-primary-fg);
+}
+
+.mac-popup-app-icon-danger {
+  background-color: var(--popup-icon-danger-bg);
+  color: var(--popup-icon-danger-fg);
+}
+
+.mac-popup-app-icon-warning {
+  background-color: var(--popup-icon-warning-bg);
+  color: var(--popup-icon-warning-fg);
+}
+
+.mac-popup-app-icon-success {
+  background-color: var(--popup-icon-success-bg);
+  color: var(--popup-icon-success-fg);
+}
+
+/* Command Menu (Ctrl+K / ⌘K) đồng bộ Liquid Glass chuẩn macOS 27 — ghim đỉnh ổn định để không giật lên/xuống khi gõ lọc */
 .mac-cmd-surface {
-  --cmd-bg: var(--glass-modal);
+  --cmd-bg: var(--popup-bg);
   background-color: var(--cmd-bg);
-  --cmd-surface-fill: var(--bg-control-dialog);
-  box-shadow: var(--shadow-sheet);
-  backface-visibility: hidden;
+  --cmd-surface-fill: var(--hover-neutral);
+  box-shadow: var(--popup-inner-highlight), var(--popup-shadow);
+}
+
+@media (min-width: 640px) {
+  .mac-dialog-shell.mac-cmd-surface {
+    top: min(16vh, 132px);
+    bottom: auto;
+    margin-top: 0;
+    margin-bottom: 0;
+  }
 }
 
 .dark .mac-cmd-surface {
-  --cmd-bg: var(--glass-modal);
+  --cmd-bg: var(--popup-bg);
   background-color: var(--cmd-bg);
-  --cmd-surface-fill: var(--bg-control-dialog);
-  box-shadow: var(--shadow-sheet);
+  --cmd-surface-fill: var(--hover-neutral);
+  box-shadow: var(--popup-inner-highlight), var(--popup-shadow);
 }
 
 .mac-cmd-bottom-fade {
@@ -1186,7 +1879,6 @@ samp {
     background-color: var(--glass-popover-solid);
     border-radius: var(--radius-popover);
     box-shadow: var(--shadow-popover);
-    backface-visibility: hidden;
   }
 
   /* Menu tài khoản thả lên dạng Kính lỏng (Liquid Glass) chuẩn macOS 27 — mờ kính, ánh cạnh đỉnh mịn, hover trong suốt */
@@ -1264,7 +1956,7 @@ samp {
   box-shadow: var(--shadow-ui-thumb);
   transform: translate3d(0, -50%, 0);
   transition:
-    transform var(--duration-normal) var(--ease-spring-snappy),
+    transform var(--duration-normal) var(--ease-out),
     box-shadow var(--duration-fade-normal) var(--ease-out);
 }
 
@@ -1292,42 +1984,7 @@ samp {
   box-shadow: var(--shadow-ui-thumb-active);
 }
 
-/* Top Progressive Scroll Blur phía sau Toolbar nổi (Apple HIG Scroll Edge Effect) */
-.mac-top-progressive-blur {
-  pointer-events: none;
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  height: 72px;
-  margin-bottom: -72px;
-}
-
-.mac-top-progressive-blur > span {
-  position: absolute;
-  inset: 0;
-}
-
-.mac-top-progressive-blur > span:nth-child(1) {
-  backdrop-filter: blur(2px);
-  mask: linear-gradient(to top, transparent 0%, #000 32%, transparent 64%);
-}
-
-.mac-top-progressive-blur > span:nth-child(2) {
-  backdrop-filter: blur(6px);
-  mask: linear-gradient(to top, transparent 25%, #000 55%, transparent 85%);
-}
-
-.mac-top-progressive-blur > span:nth-child(3) {
-  backdrop-filter: blur(14px);
-  mask: linear-gradient(to top, transparent 48%, #000 80%, #000 100%);
-}
-
-.mac-top-progressive-blur > span:nth-child(4) {
-  backdrop-filter: blur(22px);
-  mask: linear-gradient(to top, transparent 68%, #000 100%);
-}
-
-/* Chuyển động vật lý GPU (chỉ transform + opacity, tách nhịp fade & spring scale chuẩn macOS 27) */
+/* Chuyển động GPU thuần (chỉ transform + opacity, giảm tốc mượt không nảy vượt biên) */
 @keyframes macFadeIn {
   from {
     opacity: 0;
@@ -1337,115 +1994,80 @@ samp {
   }
 }
 
-@keyframes macPageIn {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 4px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes macErrorBannerIn {
-  from {
-    opacity: 0;
-    transform: translate3d(0, -6px, 0) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-.mac-error-banner-enter {
-  animation: macErrorBannerIn var(--duration-panel) var(--ease-panel) both;
-}
-
-.mac-page-enter {
-  animation: macPageIn var(--duration-fade-normal) var(--ease-out) both;
-}
-
 /* Trì hoãn hiện khung skeleton 160ms để tránh chớp xám khi chuyển trang hoặc tải nhanh < 160ms */
+:root {
+  --skeleton-base: rgba(15, 23, 42, 0.105);
+  --skeleton-shimmer-soft: rgba(255, 255, 255, 0.48);
+  --skeleton-shimmer-peak: rgba(255, 255, 255, 0.88);
+}
+
+.dark {
+  --skeleton-base: rgba(255, 255, 255, 0.105);
+  --skeleton-shimmer-soft: rgba(255, 255, 255, 0.08);
+  --skeleton-shimmer-peak: rgba(255, 255, 255, 0.17);
+}
+
 .mac-skeleton-delayed {
   opacity: 0;
   animation: macFadeIn var(--duration-fade-normal) var(--ease-out) var(--duration-skeleton-delay) forwards;
 }
 
-@keyframes macSkeletonPulse {
-  0%,
+/* Shimmer 100% GPU-composited (chỉ transform: translate3d trên ::after, không repaint background-position) */
+@keyframes macSkeletonShimmer {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
   100% {
-    opacity: 0.92;
-  }
-  50% {
-    opacity: 0.52;
+    transform: translate3d(100%, 0, 0);
   }
 }
 
-.mac-skeleton {
-  opacity: 0;
-  animation:
-    macFadeIn var(--duration-fade-normal) var(--ease-out) var(--duration-skeleton-delay) forwards,
-    macSkeletonPulse 1.65s var(--ease-in-out) calc(var(--duration-skeleton-delay) + var(--duration-fade-normal)) infinite;
-}
+@layer components {
+  .mac-skeleton,
+  .mac-skeleton-instant {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background-color: var(--skeleton-base);
+  }
 
-.mac-skeleton-instant {
-  animation: macSkeletonPulse 1.65s var(--ease-in-out) infinite;
-}
+  .mac-skeleton::after,
+  .mac-skeleton-instant::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transform: translate3d(-100%, 0, 0);
+    background-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--skeleton-shimmer-soft) 28%,
+      var(--skeleton-shimmer-peak) 50%,
+      var(--skeleton-shimmer-soft) 72%,
+      transparent 100%
+    );
+    animation: macSkeletonShimmer 1.6s var(--ease-in-out) infinite;
+    will-change: transform;
+  }
 
-/* Mobile Drawer dùng CSS transition + @starting-style mượt (ngắt và đảo chiều tức thì tại chỗ) */
-.mac-drawer-overlay {
-  opacity: 0;
-  transition: opacity var(--duration-drawer) var(--ease-out);
-}
-
-.mac-drawer-overlay[data-state="open"] {
-  opacity: 1;
-}
-
-@starting-style {
-  .mac-drawer-overlay[data-state="open"] {
+  .mac-skeleton {
     opacity: 0;
+    animation: macFadeIn var(--duration-fade-normal) var(--ease-out) var(--duration-skeleton-delay) forwards;
   }
-}
 
-.mac-drawer-overlay[data-state="closing"] {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--duration-mobile-overlay-close) var(--ease-panel-out);
-}
-
-.mac-drawer-panel {
-  background-color: var(--bg-shell);
-  transform: translate3d(calc(-100% - 40px), 0, 0);
-  opacity: 1;
-  will-change: transform;
-  transition: transform var(--duration-mobile-drawer-open) var(--ease-panel);
-}
-
-.mac-drawer-panel[data-state="open"] {
-  transform: translate3d(0, 0, 0);
-  opacity: 1;
-}
-
-@starting-style {
-  .mac-drawer-panel[data-state="open"] {
-    transform: translate3d(calc(-100% - 40px), 0, 0);
+  /* Khi đã nằm trong .mac-skeleton-delayed thì khối cha quản lý nhịp hiện 160ms — tránh mờ/trễ kép */
+  .mac-skeleton-delayed .mac-skeleton,
+  .mac-skeleton-delayed .mac-skeleton-delayed {
     opacity: 1;
+    animation: none;
   }
 }
 
-.mac-drawer-panel[data-state="closing"] {
-  transform: translate3d(calc(-100% - 40px), 0, 0);
-  opacity: 1;
-  pointer-events: none;
-  transition: transform var(--duration-mobile-drawer-close) var(--ease-panel-out);
-}
-
-/* Bảng Cài đặt trượt rộng từ cạnh trái (macOS 27 Floating Sheet) — 100% GPU transform + opacity */
+/* Bảng Cài đặt trượt rộng từ cạnh trái (macOS 27 Floating Liquid Glass Sheet) — 100% GPU transform + opacity */
 .mac-left-sheet-overlay {
-  background-color: var(--bg-overlay);
+  background-color: var(--popup-overlay-bg);
+  -webkit-backdrop-filter: blur(var(--popup-overlay-blur));
+  backdrop-filter: blur(var(--popup-overlay-blur));
   opacity: 0;
   transition: opacity var(--duration-overlay-in) var(--ease-out);
 }
@@ -1479,17 +2101,20 @@ samp {
     )
   );
   border-radius: var(--right-sheet-radius);
-  background-color: var(--bg-shell);
-  box-shadow: var(--shadow-popover);
+  /* Đồng bộ 1:1 kính mờ Liquid Glass (blur 28px + viền sáng mỏng) với Khung trượt phải & Popup */
+  background-color: var(--right-sheet-bg);
+  -webkit-backdrop-filter: blur(var(--popup-blur)) saturate(var(--popup-saturate));
+  backdrop-filter: blur(var(--popup-blur)) saturate(var(--popup-saturate));
+  border: 1px solid var(--popup-border);
+  box-shadow: var(--popup-inner-highlight), var(--popup-shadow);
   overflow: hidden;
   transform: translate3d(calc(-100% - 40px), 0, 0);
   opacity: 1;
-  will-change: transform;
   transition: transform var(--duration-right-sheet-in) var(--ease-panel);
 }
 
 .mac-left-sheet-panel[data-state="open"] {
-  transform: translate3d(0, 0, 0);
+  transform: none;
   opacity: 1;
 }
 
@@ -1517,11 +2142,13 @@ samp {
   z-index: 10;
   pointer-events: none;
   background: var(--right-sheet-bar-bg);
-  -webkit-backdrop-filter: blur(var(--right-sheet-blur)) saturate(180%);
-  backdrop-filter: blur(var(--right-sheet-blur)) saturate(180%);
   box-shadow: var(--right-sheet-bar-shadow);
   opacity: 0;
   transition: opacity var(--duration-fade-normal) var(--ease-out);
+}
+
+.mac-left-sheet-edge-top > span {
+  display: none;
 }
 
 [data-settings-panel="true"][data-scrolled-top="true"] .mac-left-sheet-edge-top {
@@ -1542,6 +2169,132 @@ samp {
   scroll-padding-top: 68px;
 }
 
+/* Ngăn Cài đặt hệ thống đẩy từ cạnh phải (macOS 27 Floating Liquid Glass Sheet >= 768px, full-screen Mobile < 768px) — 100% GPU */
+.mac-system-sheet-overlay {
+  background-color: var(--popup-overlay-bg);
+  -webkit-backdrop-filter: blur(var(--popup-overlay-blur));
+  backdrop-filter: blur(var(--popup-overlay-blur));
+  opacity: 0;
+  transition: opacity var(--duration-overlay-in) var(--ease-out);
+}
+
+.mac-system-sheet-overlay[data-state="open"] {
+  opacity: 1;
+}
+
+@starting-style {
+  .mac-system-sheet-overlay[data-state="open"] {
+    opacity: 0;
+  }
+}
+
+.mac-system-sheet-overlay[data-state="closing"] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-right-sheet-out) var(--ease-panel-out);
+}
+
+.mac-system-sheet-panel {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  border-radius: 0;
+  background-color: var(--tg-mobile-canvas);
+  box-shadow: none;
+  overflow: hidden;
+  --right-sheet-card-bg: var(--tg-mobile-card);
+  --bg-inset: var(--tg-mobile-card);
+  --bg-surface: var(--right-sheet-subcard-bg);
+  --bg-control: var(--right-sheet-pill-bg);
+  --bg-control-hover: var(--right-sheet-pill-hover);
+  --shadow-control: var(--right-sheet-card-shadow);
+  transform: translate3d(100%, 0, 0);
+  opacity: 1;
+  transition: transform var(--duration-right-sheet-in) var(--ease-panel);
+}
+
+.mac-system-sheet-panel[data-state="open"] {
+  transform: none;
+  opacity: 1;
+}
+
+@starting-style {
+  .mac-system-sheet-panel[data-state="open"] {
+    transform: translate3d(100%, 0, 0);
+    opacity: 1;
+  }
+}
+
+.mac-system-sheet-panel[data-state="closing"] {
+  transform: translate3d(100%, 0, 0);
+  opacity: 1;
+  pointer-events: none;
+  transition: transform var(--duration-right-sheet-out) var(--ease-panel-out);
+}
+
+@media (min-width: 768px) {
+  .mac-system-sheet-panel {
+    top: max(var(--right-sheet-inset), env(safe-area-inset-top));
+    right: max(var(--right-sheet-inset), env(safe-area-inset-right));
+    bottom: max(var(--right-sheet-inset), env(safe-area-inset-bottom));
+    left: auto;
+    width: min(
+      400px,
+      calc(
+        100vw - max(var(--right-sheet-inset), env(safe-area-inset-left)) -
+          max(var(--right-sheet-inset), env(safe-area-inset-right))
+      )
+    );
+    border-radius: var(--right-sheet-radius);
+    background-color: var(--right-sheet-bg);
+    -webkit-backdrop-filter: blur(var(--popup-blur)) saturate(var(--popup-saturate));
+    backdrop-filter: blur(var(--popup-blur)) saturate(var(--popup-saturate));
+    border: 1px solid var(--popup-border);
+    box-shadow: var(--popup-inner-highlight), var(--popup-shadow);
+    --right-sheet-card-bg: var(--bg-settings-cell);
+    --bg-inset: var(--bg-settings-cell);
+    transform: translate3d(calc(100% + 40px), 0, 0);
+  }
+
+  @starting-style {
+    .mac-system-sheet-panel[data-state="open"] {
+      transform: translate3d(calc(100% + 40px), 0, 0);
+      opacity: 1;
+    }
+  }
+
+  .mac-system-sheet-panel[data-state="closing"] {
+    transform: translate3d(calc(100% + 40px), 0, 0);
+  }
+}
+
+.mac-system-sheet-edge-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(60px + env(safe-area-inset-top));
+  z-index: 10;
+  pointer-events: none;
+  background: var(--right-sheet-bar-bg);
+  box-shadow: var(--right-sheet-bar-shadow);
+  opacity: 0;
+  transition: opacity var(--duration-fade-normal) var(--ease-out);
+}
+
+[data-system-settings-view="true"][data-scrolled-top="true"] .mac-system-sheet-edge-top {
+  opacity: 1;
+}
+
+.mac-system-sheet-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(60px + env(safe-area-inset-top));
+  z-index: 20;
+}
+
 /* Viên thuốc nổi lơ lửng (sticky) nằm đúng mép dưới khung cuối cùng — không viền, nổi đa tầng, rê vào nhấc nhẹ & mũi tên trượt chuyển đổi mượt */
 .mac-scroll-clean > :has(+ .mac-floating-more-wrap) {
   margin-block-end: 0;
@@ -1556,7 +2309,6 @@ samp {
   margin-top: -20px;
   padding-top: 0;
   pointer-events: none;
-  will-change: transform;
 }
 
 .mac-floating-more-pill {
@@ -1570,25 +2322,15 @@ samp {
   -webkit-backdrop-filter: blur(var(--right-sheet-blur)) saturate(190%);
   backdrop-filter: blur(var(--right-sheet-blur)) saturate(190%);
   box-shadow: var(--shadow-floating-pill);
-  transform: translate3d(0, 0, 0) scale(1);
-  transition:
-    transform var(--duration-right-sheet-in) var(--ease-panel),
-    box-shadow var(--duration-drawer) var(--ease-out);
-  will-change: transform;
+  transform: none;
+  transition: transform var(--duration-right-sheet-in) var(--ease-panel);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .mac-floating-more-pill:hover {
-    transform: translate3d(0, -3px, 0) scale(1.035);
+    transform: translate3d(0, -2px, 0) scale(1.03);
     box-shadow: var(--shadow-floating-pill-hover);
   }
-}
-
-.mac-floating-more-pill:active {
-  transform: translate3d(0, -1px, 0) scale(0.985);
-  transition:
-    transform var(--duration-press) var(--ease-out),
-    box-shadow var(--duration-drill-fade) var(--ease-out);
 }
 
 .mac-floating-more-btn {
@@ -1684,12 +2426,11 @@ samp {
 }
 
 .mac-floating-more-up-slot {
-  transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  transform: none;
   opacity: 1;
   transition:
     transform var(--duration-right-sheet-in) var(--ease-panel),
     opacity var(--duration-focus) var(--ease-out);
-  will-change: transform, opacity;
 }
 
 @starting-style {
@@ -1699,45 +2440,13 @@ samp {
   }
 }
 
-/* Thẻ phiên đăng nhập trượt mở & thu gọn mượt 100% GPU */
-@keyframes macSessionRowEnter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, -10px, 0) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-.mac-session-row-enter {
-  animation: macSessionRowEnter 280ms var(--ease-panel) both;
-  will-change: transform, opacity;
-}
-
-.mac-session-row-exit {
-  opacity: 0;
-  transform: translate3d(0, -10px, 0) scale(0.985);
-  transition:
-    opacity var(--duration-reveal) var(--ease-panel-out),
-    transform var(--duration-reveal) var(--ease-panel-out);
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .mac-floating-more-pill,
   .mac-floating-more-btn,
   .mac-arrow-rotator,
   .mac-arrow-glyph,
-  .mac-floating-more-up-slot,
-  .mac-session-row-exit {
+  .mac-floating-more-up-slot {
     transition: none !important;
-  }
-
-  .mac-session-row-enter {
-    animation: none !important;
   }
 
   .mac-floating-more-pill:hover,
@@ -1752,15 +2461,6 @@ samp {
   .mac-floating-more-up-btn:hover .mac-arrow-glyph-incoming-up {
     opacity: 0 !important;
   }
-}
-
-:root[data-ui-level="0"] .mac-session-row-enter {
-  animation: none !important;
-}
-
-:root[data-ui-level="0"] .mac-session-row-exit {
-  transition: opacity var(--duration-reduced) var(--ease-out) !important;
-  transform: none !important;
 }
 
 :root[data-ui-level="0"] .mac-floating-more-pill,
@@ -2019,10 +2719,10 @@ samp {
     width: 244px;
     height: 100%;
     flex-shrink: 0;
+    contain: layout style;
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
-    will-change: opacity;
     transition:
       opacity var(--duration-fade-normal) var(--ease-out),
       visibility 0ms linear 0ms;
@@ -2067,13 +2767,12 @@ samp {
   }
 
   .mac-breadcrumb-glide {
-    transform: translate3d(0, 0, 0);
-    will-change: transform;
+    transform: none;
     transition: transform var(--duration-sidebar-close) var(--ease-panel-out);
   }
 
   .mac-breadcrumb-glide[data-sidebar-open="true"] {
-    transform: translate3d(118px, 0, 0);
+    transform: translateX(118px);
     transition: transform var(--duration-sidebar-open) var(--ease-panel);
   }
 }
@@ -2095,7 +2794,7 @@ samp {
 }
 
 .mac-stage-enter {
-  animation: macStageIn var(--duration-normal) var(--ease-out) both;
+  animation: macStageIn var(--duration-normal) var(--ease-out) backwards;
 }
 
 /* Khung quản lý phải chuẩn macOS 27: 100% GPU compositor (transform + opacity), đồng nhịp 280ms với HUD 3D */
@@ -2119,7 +2818,7 @@ samp {
 .mac-right-drawer-shell[data-open="true"] {
   display: block;
   opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
+  transform: none;
   pointer-events: auto;
   transition:
     transform var(--duration-drawer) var(--ease-panel),
@@ -2148,14 +2847,13 @@ samp {
     z-index: 30;
     display: flex;
     width: var(--bv3d-drawer-w);
-    border-radius: var(--radius-6);
+    border-radius: 24px;
     /* Dịch đúng --bv3d-drawer-shift (320px rộng + 12px lề phải) khớp 1:1 quãng đường của .mac-hud-shift để giữ khoảng cách 12px ổn định ở mọi frame */
     transform: translate3d(calc(100% + 12px), 0, 0);
-    /* Giữ vỏ cha luôn opacity: 1 và chỉ will-change: transform để không tạo Backdrop Root chặn backdrop-filter của .mac-drawer-sheet */
+    /* Giữ vỏ cha luôn opacity: 1 để không tạo Backdrop Root chặn backdrop-filter của .mac-drawer-sheet */
     opacity: 1;
     visibility: hidden;
     pointer-events: none;
-    will-change: transform;
     transition:
       transform var(--duration-drawer-out, 200ms) var(--ease-panel-out),
       visibility 0ms linear var(--duration-drawer-out, 200ms);
@@ -2273,10 +2971,10 @@ samp {
     opacity var(--duration-tab-fade) var(--ease-out);
 }
 
-/* Chuyển cảnh ngang có hướng đồng bộ với viên thuốc Tab / Segmented */
+/* Chuyển cảnh nội dung Tab / Segmented: trượt có hướng đáp chuẩn 0px (180ms, không will-change) trước khi opacity chốt ở 205ms */
 @keyframes macTabForwardIn {
   from {
-    transform: translate3d(var(--motion-tab-offset), 0, 0);
+    transform: translate3d(var(--motion-tab-enter-offset), 0, 0);
   }
   to {
     transform: translate3d(0, 0, 0);
@@ -2285,7 +2983,7 @@ samp {
 
 @keyframes macTabBackIn {
   from {
-    transform: translate3d(calc(var(--motion-tab-offset) * -1), 0, 0);
+    transform: translate3d(calc(var(--motion-tab-enter-offset) * -1), 0, 0);
   }
   to {
     transform: translate3d(0, 0, 0);
@@ -2295,28 +2993,26 @@ samp {
 @keyframes macTabFadeIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 4px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
 }
 
 .mac-tab-forward {
   animation:
-    macTabForwardIn var(--duration-tab-in) var(--ease-panel) both,
-    macFadeIn var(--duration-tab-in-opacity) var(--ease-panel) both;
+    macTabForwardIn var(--duration-tab-slide) var(--ease-slide-land) backwards,
+    macFadeIn var(--duration-tab-in-opacity) var(--ease-soft-fade) both;
 }
 
 .mac-tab-back {
   animation:
-    macTabBackIn var(--duration-tab-in) var(--ease-panel) both,
-    macFadeIn var(--duration-tab-in-opacity) var(--ease-panel) both;
+    macTabBackIn var(--duration-tab-slide) var(--ease-slide-land) backwards,
+    macFadeIn var(--duration-tab-in-opacity) var(--ease-soft-fade) both;
 }
 
 .mac-tab-fade {
-  animation: macTabFadeIn var(--duration-tooltip) var(--ease-panel) both;
+  animation: macFadeIn var(--duration-tab-in-opacity) var(--ease-soft-fade) both;
 }
 
 .mac-route-enter {
@@ -2418,8 +3114,7 @@ samp {
 }
 
 .mac-panel-view-forward {
-  will-change: transform;
-  animation: macPanelPushIn var(--duration-tab) var(--ease-panel) both;
+  animation: macPanelPushIn var(--duration-tab) var(--ease-panel) backwards;
 }
 
 .mac-panel-view-exit-forward {
@@ -2429,21 +3124,19 @@ samp {
 }
 
 .mac-panel-view-back {
-  will-change: transform, opacity;
-  animation: macPanelPopIn var(--duration-tab) var(--ease-panel) both;
+  animation: macPanelPopIn var(--duration-tab) var(--ease-panel) backwards;
 }
 
 .mac-panel-view-exit-back {
-  will-change: transform;
+  will-change: transform, opacity;
   pointer-events: none;
   animation: macPanelPopOut var(--duration-tab) var(--ease-panel) both;
 }
 
 .mac-panel-view-up {
-  will-change: transform, opacity;
   animation:
-    macPanelViewUpIn var(--duration-floor-in) var(--ease-panel) var(--duration-floor-delay) both,
-    macFadeIn var(--duration-drill-fade) var(--ease-out) var(--duration-floor-delay) both;
+    macPanelViewUpIn var(--duration-floor-in) var(--ease-panel) var(--duration-floor-delay) backwards,
+    macFadeIn var(--duration-drill-fade) var(--ease-out) var(--duration-floor-delay) backwards;
 }
 
 .mac-panel-view-exit-up {
@@ -2453,10 +3146,9 @@ samp {
 }
 
 .mac-panel-view-down {
-  will-change: transform, opacity;
   animation:
-    macPanelViewDownIn var(--duration-floor-in) var(--ease-panel) var(--duration-floor-delay) both,
-    macFadeIn var(--duration-drill-fade) var(--ease-out) var(--duration-floor-delay) both;
+    macPanelViewDownIn var(--duration-floor-in) var(--ease-panel) var(--duration-floor-delay) backwards,
+    macFadeIn var(--duration-drill-fade) var(--ease-out) var(--duration-floor-delay) backwards;
 }
 
 .mac-panel-view-exit-down {
@@ -2466,59 +3158,13 @@ samp {
 }
 
 .mac-panel-view-fade {
-  will-change: transform, opacity;
-  animation: macTabFadeIn var(--duration-tooltip) var(--ease-panel) both;
+  animation: macTabFadeIn var(--duration-tooltip) var(--ease-panel) backwards;
 }
 
 .mac-panel-view-exit-fade {
   will-change: opacity;
   pointer-events: none;
   animation: macPanelViewFadeOut var(--duration-drill-fade) var(--ease-panel-out) both;
-}
-
-/* Chuyển tab 2 lớp đồng nhịp chuẩn macOS 27 (GPU translate3d + opacity, biến mất dứt khoát về 0 → xuất hiện tiếp nhịp không chồng chữ) */
-@keyframes macTabSlideInForward {
-  from {
-    opacity: 0;
-    transform: translate3d(var(--motion-tab-enter-offset), 0, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes macTabSlideOutForward {
-  from {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(calc(var(--motion-tab-exit-offset) * -1), 0, 0);
-  }
-}
-
-@keyframes macTabSlideInBack {
-  from {
-    opacity: 0;
-    transform: translate3d(calc(var(--motion-tab-enter-offset) * -1), 0, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes macTabSlideOutBack {
-  from {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(var(--motion-tab-exit-offset), 0, 0);
-  }
 }
 
 /* Chặn animation con (.mac-content-reveal, stagger, floor-tier) chạy chồng lên nhịp chuyển tab hoặc nháy lại trên lớp đang thoát */
@@ -2538,97 +3184,8 @@ samp {
   animation: none !important;
 }
 
-.mac-tab-carousel-in-forward {
-  animation: macTabSlideInForward var(--duration-tab-in) var(--ease-panel) both;
-}
-
-.mac-tab-carousel-in-back {
-  animation: macTabSlideInBack var(--duration-tab-in) var(--ease-panel) both;
-}
-
-.mac-tab-carousel-out-forward {
-  animation: macTabSlideOutForward var(--duration-tab-out) var(--ease-panel-out) both;
-}
-
-.mac-tab-carousel-out-back {
-  animation: macTabSlideOutBack var(--duration-tab-out) var(--ease-panel-out) both;
-}
-
-@keyframes appleFloorIn {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
 .apple-floor-tier {
-  animation: appleFloorIn var(--duration-panel) var(--ease-panel) min(var(--tier-delay, 0ms), 140ms) both;
-}
-
-@keyframes macDrillForwardIn {
-  from {
-    transform: translate3d(var(--motion-drill-offset), 0, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes macDrillBackIn {
-  from {
-    transform: translate3d(calc(var(--motion-drill-offset) * -1), 0, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes macDrillForwardOut {
-  from {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(calc(var(--motion-drill-offset) * -1), 0, 0);
-  }
-}
-
-@keyframes macDrillBackOut {
-  from {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(var(--motion-drill-offset), 0, 0);
-  }
-}
-
-.mac-drill-forward {
-  animation:
-    macDrillForwardIn var(--duration-tab) var(--ease-panel) both,
-    macFadeIn var(--duration-drill-fade) var(--ease-out) both;
-}
-
-.mac-drill-back {
-  animation:
-    macDrillBackIn var(--duration-tab) var(--ease-panel) both,
-    macFadeIn var(--duration-drill-fade) var(--ease-out) both;
-}
-
-.mac-drill-exit-forward {
-  animation: macDrillForwardOut var(--duration-drill-out) var(--ease-panel-out) both;
-  pointer-events: none;
-}
-
-.mac-drill-exit-back {
-  animation: macDrillBackOut var(--duration-drill-out) var(--ease-panel-out) both;
-  pointer-events: none;
+  animation: macContentReveal var(--duration-reveal-fade) var(--ease-soft-fade) backwards;
 }
 
 /* Non-inheriting custom property chỉ dùng báo mốc animationend cho Radix Presence — 0 reflow, 0 repaint, 0 ảnh hưởng con */
@@ -2658,7 +3215,6 @@ samp {
     --radix-popover-content-transform-origin,
     var(--radix-dropdown-menu-content-transform-origin, top center)
   );
-  will-change: transform, opacity;
   opacity: 0;
   transform: translate3d(var(--pop-exit-x), var(--pop-exit-y), 0) scale(var(--motion-popover-scale-out));
 }
@@ -2694,12 +3250,13 @@ samp {
   --pop-exit-y: 0px;
 }
 
+/* Giữ nguyên hiệu ứng bung mượt từ góc nút (scale 0.68 -> 1, 240ms), giảm tốc một chiều bằng --ease-out để hạ cánh ổn định tuyệt đối, không vượt lố/rung ngược */
 .mac-select-popover[data-state="open"],
 .mac-popover-content[data-state="open"] {
   opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
+  transform: none;
   transition:
-    transform var(--duration-popover) var(--ease-spring-popover),
+    transform var(--duration-panel) var(--ease-out),
     opacity var(--duration-popover-fade) var(--ease-out);
 }
 
@@ -2720,13 +3277,6 @@ samp {
     transform var(--duration-popover-out) var(--ease-panel-out),
     opacity var(--duration-popover-out) var(--ease-panel-out);
   animation: macPresenceHold var(--duration-popover-out) linear forwards;
-}
-
-/* Giữ nguyên hiệu ứng bung mượt (scale 0.68 -> 1, 260ms từ góc nút), chỉ bỏ nhịp vượt lố rồi thu ngược ở mép trên kính lỏng */
-.mac-popover-content.mac-account-glass-menu[data-state="open"] {
-  transition:
-    transform var(--duration-popover) var(--ease-panel),
-    opacity var(--duration-popover-fade) var(--ease-out);
 }
 
 .mac-dialog-overlay {
@@ -2759,6 +3309,10 @@ samp {
   margin: auto;
   height: fit-content;
   z-index: 50;
+}
+
+.mac-dialog-shell.mac-alert-content {
+  z-index: var(--z-overlay-top);
 }
 
 .mac-dialog-content {
@@ -2857,7 +3411,7 @@ samp {
  * ---------------------------------------------------------------------------- */
 @media screen {
   :root[data-ui-panel-mode="right"] .mac-dialog-overlay-el:not([data-panel-mode="center"]) {
-    background-color: var(--bg-overlay);
+    background-color: var(--popup-overlay-bg);
   }
 
   :root[data-ui-panel-mode="right"] .mac-dialog-overlay:not([data-panel-mode="center"])[data-state="closed"] {
@@ -2885,10 +3439,8 @@ samp {
     ) !important;
     border-radius: var(--right-sheet-radius);
     transform-origin: right center;
-    /* Vỏ kính mờ dịu nhẹ + đẩy khối nội dung bên trong lên thẻ trắng nổi */
+    /* Vỏ trong mờ sắc nét đồng bộ 1:1 với Ngăn Cài đặt (không blur làm đục nền) + đẩy nội dung lên thẻ trắng nổi */
     background-color: var(--right-sheet-bg);
-    backdrop-filter: blur(var(--right-sheet-blur)) saturate(185%);
-    -webkit-backdrop-filter: blur(var(--right-sheet-blur)) saturate(185%);
     --bg-inset: var(--right-sheet-card-bg);
     --bg-surface: var(--right-sheet-subcard-bg);
     --bg-control: var(--right-sheet-pill-bg);
@@ -2909,8 +3461,6 @@ samp {
 
   :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) .mac-sheet-edge-top {
     background: var(--right-sheet-bar-bg);
-    backdrop-filter: blur(var(--right-sheet-blur)) saturate(180%);
-    -webkit-backdrop-filter: blur(var(--right-sheet-blur)) saturate(180%);
     box-shadow: var(--right-sheet-bar-shadow);
     opacity: 0;
     transition: opacity var(--duration-fade-normal) var(--ease-out);
@@ -2948,8 +3498,6 @@ samp {
 
   :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) .mac-sheet-edge-bottom {
     background: var(--right-sheet-bar-bg);
-    backdrop-filter: blur(var(--right-sheet-blur)) saturate(180%);
-    -webkit-backdrop-filter: blur(var(--right-sheet-blur)) saturate(180%);
     box-shadow: var(--right-sheet-bar-bottom-shadow);
     opacity: 0;
     transition: opacity var(--duration-fade-normal) var(--ease-out);
@@ -2960,8 +3508,8 @@ samp {
   }
 
   :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"])[data-scrolled-bottom="true"] [class*="inset-x-0"][class*="bottom-0"] {
-    --bg-control: var(--bg-control-dialog);
-    --bg-control-hover: var(--bg-control-dialog-hover);
+    --bg-control: var(--bg-control-autofill);
+    --bg-control-hover: var(--bg-control-autofill-hover);
     --shadow-control: none;
   }
 
@@ -2999,12 +3547,17 @@ samp {
     margin-top: 0;
   }
 
-  /* Đẩy FormSection (.mac-inset) thành các thẻ trắng bo mềm không viền + ô nhập nền xám dịu đồng bộ toàn hệ thống */
+  [data-disclosure-slot="true"] {
+    margin-block: 0 !important;
+  }
+
+  /* Đẩy FormSection (.mac-inset) thành các khối trắng chuẩn 18px, cách nhau 12px, đệm trong 16px, không viền, không đổ bóng */
   :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) .mac-inset {
     background-color: var(--right-sheet-card-bg);
     padding: 1rem;
-    border-radius: 18px;
-    box-shadow: var(--right-sheet-card-shadow);
+    border: none;
+    border-radius: var(--radius-card-sheet);
+    box-shadow: none;
     --bg-control: var(--bg-control-dialog);
     --bg-control-hover: var(--bg-control-dialog-hover);
     --shadow-control: none;
@@ -3037,8 +3590,8 @@ samp {
   }
 
   @media (hover: hover) and (pointer: fine) {
-    :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) [role="tablist"] [role="tab"][data-state="inactive"]:hover,
-    :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) [role="tablist"] [role="tab"][aria-selected="false"]:hover {
+    :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) [role="tablist"]:not([data-scrolling="true"]) [role="tab"][data-state="inactive"]:hover,
+    :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) [role="tablist"]:not([data-scrolling="true"]) [role="tab"][aria-selected="false"]:hover {
       color: var(--text-primary);
     }
   }
@@ -3055,7 +3608,7 @@ samp {
 
   :root[data-ui-panel-mode="right"] .mac-dialog-content:not([data-panel-mode="center"])[data-state="open"] {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
     transition: transform var(--duration-right-sheet-in) var(--ease-panel);
   }
 
@@ -3073,37 +3626,97 @@ samp {
     transition: transform var(--duration-right-sheet-out) var(--ease-panel-out);
     animation: macPresenceHold var(--duration-right-sheet-out) linear forwards;
   }
-}
 
-@keyframes macIconPop {
-  0% {
-    transform: scale(0.86);
+  /* Ngăn trượt phải Bộ lọc (Inspector chuẩn macOS 27 Liquid Glass — luôn trượt từ cạnh phải trên Desktop >= 768px) */
+  .mac-filter-sheet-overlay {
+    background-color: var(--popup-overlay-bg);
+    -webkit-backdrop-filter: blur(var(--popup-overlay-blur));
+    backdrop-filter: blur(var(--popup-overlay-blur));
+    opacity: 1;
+    transition: opacity var(--duration-overlay-in) var(--ease-out);
   }
-  55% {
-    transform: scale(1.09);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
 
-.mac-icon-pop {
-  transform-origin: center;
-  animation: macIconPop var(--duration-popover) var(--ease-spring-popover) both;
-}
-
-@keyframes macIconSpinOnce {
-  0% {
-    transform: rotate(0deg);
+  @starting-style {
+    .mac-filter-sheet-overlay[data-state="open"] {
+      opacity: 0;
+    }
   }
-  100% {
-    transform: rotate(-360deg);
-  }
-}
 
-.mac-icon-spin-once {
-  transform-origin: center;
-  animation: macIconSpinOnce var(--duration-spin-once) var(--ease-out) both;
+  .mac-filter-sheet-overlay[data-state="closed"] {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-right-sheet-out) var(--ease-panel-out);
+    animation: macPresenceHold var(--duration-right-sheet-out) linear forwards;
+  }
+
+  .mac-filter-sheet-panel {
+    position: fixed;
+    top: max(var(--right-sheet-inset), env(safe-area-inset-top));
+    right: max(var(--right-sheet-inset), env(safe-area-inset-right));
+    bottom: max(var(--right-sheet-inset), env(safe-area-inset-bottom));
+    left: auto;
+    width: min(
+      400px,
+      calc(
+        100vw - max(var(--right-sheet-inset), env(safe-area-inset-left)) -
+          max(var(--right-sheet-inset), env(safe-area-inset-right))
+      )
+    );
+    border-radius: var(--right-sheet-radius);
+    /* Đồng bộ 1:1 kính mờ Liquid Glass với Ngăn Cài đặt, Cấu hình hệ thống & Khung trượt phải */
+    background-color: var(--right-sheet-bg);
+    -webkit-backdrop-filter: blur(var(--popup-blur)) saturate(var(--popup-saturate));
+    backdrop-filter: blur(var(--popup-blur)) saturate(var(--popup-saturate));
+    border: 1px solid var(--popup-border);
+    box-shadow: var(--popup-inner-highlight), var(--popup-shadow);
+    overflow: hidden;
+    --bg-inset: var(--right-sheet-card-bg);
+    --bg-surface: var(--right-sheet-subcard-bg);
+    --bg-control: var(--right-sheet-pill-bg);
+    --bg-control-hover: var(--right-sheet-pill-hover);
+    --shadow-control: var(--right-sheet-card-shadow);
+    opacity: 1;
+    transform: translate3d(calc(100% + 40px), 0, 0);
+  }
+
+  .mac-filter-sheet-panel[data-state="open"] {
+    opacity: 1;
+    transform: none;
+    transition: transform var(--duration-right-sheet-in) var(--ease-panel);
+  }
+
+  @starting-style {
+    .mac-filter-sheet-panel[data-state="open"] {
+      opacity: 1;
+      transform: translate3d(calc(100% + 40px), 0, 0);
+    }
+  }
+
+  .mac-filter-sheet-panel[data-state="closed"] {
+    pointer-events: none;
+    opacity: 1;
+    transform: translate3d(calc(100% + 40px), 0, 0);
+    transition: transform var(--duration-right-sheet-out) var(--ease-panel-out);
+    animation: macPresenceHold var(--duration-right-sheet-out) linear forwards;
+  }
+
+  .mac-filter-sheet-edge-top {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    z-index: 10;
+    pointer-events: none;
+    background: var(--right-sheet-bar-bg);
+    box-shadow: var(--right-sheet-bar-shadow);
+    opacity: 0;
+    transition: opacity var(--duration-fade-normal) var(--ease-out);
+  }
+
+  .mac-filter-sheet-panel[data-scrolled-top="true"] .mac-filter-sheet-edge-top {
+    opacity: 1;
+  }
 }
 
 /* Chữ số OTP vào ô mượt + con trỏ nhấp nháy gọn (giảm chuyển động ở data-ui-level="0" / prefers-reduced-motion) */
@@ -3120,7 +3733,7 @@ samp {
 
 .mac-otp-digit-in {
   display: inline-block;
-  animation: macOtpDigitIn 160ms var(--ease-spring-snappy) both;
+  animation: macOtpDigitIn 160ms var(--ease-out) backwards;
 }
 
 @keyframes macOtpCaretBlink {
@@ -3138,64 +3751,50 @@ samp {
   animation: macOtpCaretBlink 1.05s var(--ease-out) infinite;
 }
 
-/* Nút sao chép: chuyển đổi Copy <-> Check có blur-bridge + xoay nhẹ + vẽ nét dấu tích (interruptible) */
+/* Nút sao chép: chuyển đổi Copy <-> khối ngọc tích xanh lá (interruptible) */
 .mac-copy-btn {
   transition:
-    transform var(--duration-press) var(--ease-out),
     background-color var(--duration-normal) var(--ease-out),
     color var(--duration-normal) var(--ease-out),
-    box-shadow var(--duration-normal) var(--ease-out),
     opacity var(--duration-fast) var(--ease-out);
-}
-
-.mac-copy-btn:not(:disabled):active {
-  transform: scale(0.92);
 }
 
 .mac-copy-glyph,
 .mac-check-glyph {
   transform-origin: center;
-  will-change: transform, opacity, filter;
 }
 
 .mac-copy-glyph {
   opacity: 1;
   transform: scale(1) rotate(0deg);
-  filter: blur(0px);
   transition:
-    transform 220ms var(--ease-spring-icon) 30ms,
-    opacity 160ms var(--ease-out) 20ms,
-    filter 160ms var(--ease-out) 20ms;
+    transform 200ms var(--ease-out) 20ms,
+    opacity 140ms var(--ease-out) 15ms;
 }
 
 .mac-copy-btn[data-copied="true"] .mac-copy-glyph {
   opacity: 0;
   transform: scale(0.76) rotate(-12deg);
-  filter: blur(2px);
   transition:
-    transform 150ms var(--ease-out),
-    opacity 130ms var(--ease-out),
-    filter 130ms var(--ease-out);
+    transform 140ms var(--ease-out),
+    opacity 120ms var(--ease-out);
 }
 
 .mac-check-glyph {
   opacity: 0;
-  transform: scale(0.76) rotate(12deg);
-  filter: blur(2px);
+  transform: scale(0.76);
+  filter: drop-shadow(0 2px 5px color-mix(in srgb, var(--success) 28%, transparent));
   transition:
-    transform 150ms var(--ease-out),
-    opacity 130ms var(--ease-out),
-    filter 130ms var(--ease-out);
+    transform 140ms var(--ease-out),
+    opacity 120ms var(--ease-out);
 }
 
 .mac-copy-btn[data-copied="true"] .mac-check-glyph {
   opacity: 1;
-  transform: scale(1) rotate(0deg);
-  filter: blur(0px);
+  transform: scale(1);
   transition:
-    transform 300ms var(--ease-spring-icon),
-    opacity 160ms var(--ease-out) 25ms,
-    filter 160ms var(--ease-out) 25ms;
+    transform var(--duration-toast-icon) var(--ease-out),
+    opacity 150ms var(--ease-out) 20ms;
 }
 
 .mac-check-stroke {
@@ -3209,23 +3808,17 @@ samp {
   transition: stroke-dashoffset 240ms var(--ease-out) 55ms;
 }
 
-/* Phản hồi bấm mượt mà chuẩn Apple HIG (scale 0.97 cho cảm giác bấm sống động kết hợp ripple) */
+/* Phản hồi bấm mượt không nhún thu nhỏ (kết hợp hiệu ứng sóng ripple toàn hệ thống) */
 .mac-btn-glass-press {
   transition:
-    transform var(--duration-press) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out),
     box-shadow var(--duration-fast) var(--ease-out),
     opacity var(--duration-fast) var(--ease-out);
 }
 
-.mac-btn-glass-press:not(:disabled):active {
-  transform: scale(0.97);
-}
-
 .mac-seg-connected-btn {
   transition:
-    transform var(--duration-press) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out),
     box-shadow var(--duration-fast) var(--ease-out),
@@ -3250,7 +3843,6 @@ samp {
     box-shadow: none;
     cursor: pointer;
     transition:
-      transform var(--duration-press) var(--ease-out),
       background-color var(--duration-fast) var(--ease-out),
       color var(--duration-fast) var(--ease-out),
       opacity var(--duration-fast) var(--ease-out);
@@ -3264,26 +3856,14 @@ samp {
   @media (hover: hover) and (pointer: fine) {
     .mac-close-btn:not(:disabled):hover,
     .mac-header-icon-btn:not(:disabled):hover {
-      background-color: var(--nav-icon-bg-hover);
+      background-color: var(--icon-ghost-hover);
     }
-  }
-
-  .mac-close-btn:not(:disabled):active,
-  .mac-header-icon-btn:not(:disabled):active,
-  .mac-header-icon-btn[data-state="open"] {
-    background-color: var(--nav-icon-bg-hover);
-  }
-
-  .mac-close-btn:not(:disabled):active,
-  .mac-header-icon-btn:not(:disabled):active {
-    transform: scale(0.94);
   }
 
   .mac-close-btn:focus-visible,
   .mac-header-icon-btn:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
-    background-color: var(--nav-icon-bg-hover);
   }
 
   .mac-close-btn:disabled,
@@ -3308,7 +3888,13 @@ samp {
   position: relative;
 }
 
+[data-ripple-tone="track"],
+[role="tab"]:not([data-ripple-tone="solid"]) {
+  --ripple-color: var(--ripple-on-track);
+}
+
 [data-ripple-tone="solid"],
+.tg-primary-fab,
 [class~="bg-[var(--primary-solid)]"],
 [class~="bg-[var(--error-solid)]"],
 [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-action] {
@@ -3318,6 +3904,11 @@ samp {
 .mac-floating-more-btn,
 [class~="text-[var(--primary)]"]:not([class~="bg-[var(--primary-solid)]"]) {
   --ripple-color: var(--ripple-on-primary-text);
+}
+
+[data-ripple-tone="error"],
+[class~="text-[var(--error)]"]:not([class~="bg-[var(--error-solid)]"]) {
+  --ripple-color: var(--ripple-on-error-text);
 }
 
 .mac-ripple-layer {
@@ -3340,7 +3931,7 @@ samp {
     opacity: 1;
   }
   100% {
-    transform: translate3d(0, 0, 0) scale(2);
+    transform: translate3d(0, 0, 0) scale(var(--ripple-scale-end, 2));
     opacity: 0;
   }
 }
@@ -3353,7 +3944,7 @@ samp {
   transform: translate3d(0, 0, 0) scale(0);
   opacity: 0;
   will-change: transform, opacity;
-  animation: macRippleWave var(--ripple-duration-ms, 700ms) var(--ease-ripple) forwards;
+  animation: macRippleWave var(--ripple-duration-ms, var(--ripple-duration-max)) var(--ease-ripple) forwards;
 }
 
 .mac-ripple-wave[data-cancelled="true"] {
@@ -3370,7 +3961,7 @@ samp {
   background-color: var(--ripple-color);
   transform: none;
   animation: none;
-  opacity: 0.7;
+  opacity: var(--ripple-opacity-reduced, 0.7);
   transition: opacity var(--duration-fast) var(--ease-out);
 }
 
@@ -3382,7 +3973,7 @@ samp {
 
 .mac-ripple-wave--reduced[data-phase="releasing"] {
   opacity: 0;
-  transition: opacity var(--duration-fade-normal) var(--ease-out);
+  transition: opacity var(--ripple-duration-reduced-fade, var(--duration-fade-normal)) var(--ease-out);
 }
 
 /* Nút biểu tượng tròn điều hướng/hành động chuẩn macOS 27 — 1 hệ token màu + hover đồng nhất toàn hệ thống */
@@ -3392,7 +3983,7 @@ samp {
   border: none;
   box-shadow: none;
   transition:
-    transform var(--duration-press) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out),
     opacity var(--duration-fast) var(--ease-out);
@@ -3402,34 +3993,15 @@ samp {
   background-color: transparent;
 }
 
-.mac-nav-icon:not(:disabled):active {
-  background-color: var(--nav-icon-bg-active);
-  transform: scale(0.94);
-}
-
 .mac-nav-icon:focus-visible {
   outline: 2px solid var(--primary);
-  outline-offset: 2px;
-  background-color: var(--nav-icon-bg-hover);
-}
-
-.mac-nav-icon[data-state="open"] {
-  background-color: var(--nav-icon-bg-hover);
+  outline-offset: -2px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .mac-back-link:hover {
-    background-color: var(--nav-icon-bg-hover);
-  }
-
   .mac-nav-icon:not(:disabled):hover {
     background-color: var(--nav-icon-bg-hover);
     transform: scale(1.04);
-  }
-
-  .mac-nav-icon:not(:disabled):active {
-    background-color: var(--nav-icon-bg-active);
-    transform: scale(0.94);
   }
 
   .mac-nav-icon:not(:disabled):hover .mac-nav-icon-glyph-back {
@@ -3455,16 +4027,15 @@ samp {
 
 .mac-tooltip-content {
   transform-origin: var(--radix-tooltip-content-transform-origin, top center);
-  will-change: transform, opacity;
   opacity: 0;
   transform: scale(var(--motion-tooltip-scale-out));
 }
 
 .mac-tooltip-content[data-state="delayed-open"] {
   opacity: 1;
-  transform: scale(1);
+  transform: none;
   transition:
-    transform var(--duration-tooltip) var(--ease-spring-popover),
+    transform var(--duration-tooltip) var(--ease-out),
     opacity var(--duration-tooltip-fade) var(--ease-out);
 }
 
@@ -3486,18 +4057,17 @@ samp {
 
 .mac-tooltip-content[data-state="instant-open"] {
   opacity: 1;
-  transform: scale(1);
+  transform: none;
   transition: none;
   animation: none;
 }
 
-/* Apple Hover Popup lướt bằng lò xo 2D requestAnimationFrame thực (không khựng vận tốc khi đảo hướng) */
+/* Hover Popup lướt mượt 2D requestAnimationFrame (giảm tốc một chiều, không vượt biên) */
 .mac-hover-popup-shell {
   position: fixed;
   left: 0;
   top: 0;
   z-index: 60;
-  will-change: transform;
 }
 
 /* Thẻ thông tin nhanh 3D: dùng @starting-style nên chạy mượt từ frame đầu và đảo chiều tức thì khi rời chuột */
@@ -3506,7 +4076,6 @@ samp {
   opacity: 0;
   pointer-events: none;
   transform: translate3d(0, -4px, 0) scale(var(--motion-hover-scale-out));
-  will-change: transform, opacity;
   transition:
     transform var(--duration-popover-out) var(--ease-panel-out),
     opacity var(--duration-popover-out) var(--ease-panel-out);
@@ -3515,9 +4084,9 @@ samp {
 .mac-popover-3d[data-state="open"] {
   opacity: 1;
   pointer-events: auto;
-  transform: translate3d(0, 0, 0) scale(1);
+  transform: none;
   transition:
-    transform var(--duration-popover) var(--ease-spring-popover),
+    transform var(--duration-panel) var(--ease-out),
     opacity var(--duration-popover-fade) var(--ease-out);
 }
 
@@ -3531,7 +4100,6 @@ samp {
 .mac-hover-popup-panel {
   --hover-offset-y: -4px;
   transform-origin: top center;
-  will-change: transform, opacity;
   opacity: 0;
   transform: translate3d(0, var(--hover-offset-y), 0) scale(var(--motion-hover-scale-out));
 }
@@ -3543,9 +4111,9 @@ samp {
 
 .mac-hover-popup-panel[data-state="open"] {
   opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
+  transform: none;
   transition:
-    transform var(--duration-popover) var(--ease-spring-popover),
+    transform var(--duration-panel) var(--ease-out),
     opacity var(--duration-popover-fade) var(--ease-out);
 }
 
@@ -3625,7 +4193,8 @@ samp {
 [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast {
   --toast-accent: var(--primary);
   --toast-icon-color: var(--text-primary);
-  position: relative;
+  position: absolute;
+  top: 0;
   isolation: isolate;
   left: 0;
   right: 0;
@@ -3639,32 +4208,36 @@ samp {
   gap: 9px;
   padding: 8px 16px 8px 10px;
   border-radius: var(--radius-popover);
-  background-color: transparent;
-  background-image:
-    radial-gradient(
-      72px 50px at 21px 50%,
-      color-mix(in srgb, var(--toast-accent) var(--glass-toast-caustic), transparent) 0%,
-      transparent 72%
-    ),
-    var(--glass-toast-bg);
-  background-clip: padding-box;
-  -webkit-backdrop-filter: var(--glass-toast-filter);
-  backdrop-filter: var(--glass-toast-filter);
+  background-color: var(--toast-surface);
+  background-image: none;
   border: none;
   color: var(--text-primary);
   box-shadow: var(--shadow-toast-glass);
-  backface-visibility: hidden;
+  transform-origin: center top;
+  opacity: 0;
   --y: translate3d(0, -12px, 0) scale(0.93);
   transition:
-    transform var(--duration-toast-in) var(--ease-spring-popover),
-    opacity var(--duration-fade-normal) var(--ease-out);
+    transform var(--duration-toast-in) var(--ease-panel),
+    opacity var(--duration-fade-normal) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
 }
 
-[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast:has([data-description]),
-[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast:has([data-action]) {
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast > * {
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+/* Tách riêng 2 rule :has() thay vì gộp dấu phẩy để LightningCSS không biên dịch thành :is(...:has(...)) bị trình duyệt bỏ qua */
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast:has([data-description]) {
   align-items: flex-start;
   border-radius: var(--radius-12);
   padding: 10px 16px 10px 11px;
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast:has([data-action]) {
+  align-items: flex-start;
+  padding: 10px 16px 10px 11px;
+  border-radius: var(--radius-12);
 }
 
 [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast:has([data-description]) [data-icon] {
@@ -3676,10 +4249,73 @@ samp {
   opacity: 1;
 }
 
-/* Tắt mờ dần êm tại chỗ (195ms khớp TIME_BEFORE_UNMOUNT = 200ms của Sonner, không giật bật lên) */
-[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-removed="true"][data-front="true"][data-swipe-out="false"] {
+/* Xếp lớp gọn phía sau thẻ đầu tiên (tối đa visibleToasts = 3, nền đặc tách bậc sạch + bóng nhẹ không cộng dồn mờ đục) */
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-mounted="true"][data-visible="true"][data-expanded="false"][data-front="false"] {
+  --toast-stack-scale: calc(1 - var(--toasts-before) * 0.055);
+  --y: translate3d(0, calc(var(--lift-amount) * var(--toasts-before)), 0)
+    scale(var(--toast-stack-scale));
+  height: max(38px, var(--front-toast-height, 38px));
+  overflow: hidden;
+  background-color: var(--toast-surface-back-1);
+  box-shadow: var(--shadow-toast-stack);
+  opacity: 1;
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-mounted="true"][data-visible="true"][data-expanded="false"][data-front="false"][data-index="2"] {
+  background-color: var(--toast-surface-back-2);
+}
+
+/* Rê chuột mở rộng danh sách: bung từng thẻ đúng vị trí --offset, hiện lại toàn bộ nội dung */
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-mounted="true"][data-visible="true"][data-expanded="true"] {
+  --y: translate3d(0, calc(var(--lift) * var(--offset)), 0) scale(1);
+  height: var(--initial-height);
+  overflow: visible;
+  background-color: var(--toast-surface);
+  box-shadow: var(--shadow-toast-glass);
+  opacity: 1;
+}
+
+/* Ẩn hoàn toàn các thẻ vượt quá giới hạn visibleToasts để không tràn danh sách xuống màn hình */
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-visible="false"],
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-mounted="true"][data-visible="false"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-mounted="true"][data-visible="false"][data-expanded="false"] {
+  --y: translate3d(0, calc(var(--lift-amount) * 2), 0) scale(0.84);
+  height: max(38px, var(--front-toast-height, 38px));
+  overflow: hidden;
+}
+
+/* Vuốt tay 1:1 không bị trễ transition */
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-swiping="true"] {
+  transition: none;
+}
+
+/* Tắt mờ dần êm tại chỗ (175ms khớp TIME_BEFORE_UNMOUNT = 200ms của Sonner, không giật bật lên) */
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-mounted="true"][data-removed="true"][data-front="true"][data-swipe-out="false"] {
   --y: translate3d(0, -6px, 0) scale(0.96);
   opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--duration-toast-out) var(--ease-out),
+    transform var(--duration-toast-out) var(--ease-out);
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-mounted="true"][data-removed="true"][data-front="false"][data-swipe-out="false"][data-expanded="false"] {
+  --y: translate3d(0, calc(var(--lift-amount) * var(--toasts-before) + 6px), 0) scale(0.86);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--duration-toast-out) var(--ease-out),
+    transform var(--duration-toast-out) var(--ease-out);
+}
+
+[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-mounted="true"][data-removed="true"][data-front="false"][data-swipe-out="false"][data-expanded="true"] {
+  --y: translate3d(0, calc(var(--lift) * var(--offset) - 6px), 0) scale(0.96);
+  opacity: 0;
+  pointer-events: none;
   transition:
     opacity var(--duration-toast-out) var(--ease-out),
     transform var(--duration-toast-out) var(--ease-out);
@@ -3734,7 +4370,7 @@ samp {
   opacity: 0;
 }
 
-/* Biểu tượng khối ngọc nổi trực tiếp trên bề mặt Kính lỏng (bỏ vòng tròn lồng thừa) */
+/* Biểu tượng khối ngọc sắc nét, không đổ bóng loang màu lên bề mặt thẻ */
 [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-icon] {
   order: 1;
   position: relative;
@@ -3746,7 +4382,6 @@ samp {
   flex-shrink: 0;
   margin: 0;
   color: var(--toast-icon-color);
-  filter: drop-shadow(0 2px 5px color-mix(in srgb, var(--toast-accent) 28%, transparent));
 }
 
 [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-icon]:empty {
@@ -3761,7 +4396,7 @@ samp {
 
 .mac-toast-svg-pop {
   transform-origin: center;
-  animation: macToastIconPop var(--duration-toast-icon) var(--ease-spring-icon) both;
+  animation: macToastIconPop var(--duration-toast-icon) var(--ease-out) both;
 }
 
 .mac-toast-stroke {
@@ -3780,7 +4415,7 @@ samp {
 .mac-toast-dot {
   transform-origin: center;
   transform-box: fill-box;
-  animation: macToastDotPop var(--duration-toast-stroke) var(--ease-spring-icon) 120ms backwards;
+  animation: macToastDotPop var(--duration-toast-stroke) var(--ease-out) 120ms backwards;
 }
 
 .mac-toast-orbit {
@@ -3833,7 +4468,6 @@ samp {
   border: none;
   cursor: pointer;
   transition:
-    transform var(--duration-press) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out),
     opacity var(--duration-fast) var(--ease-out);
 }
@@ -3877,11 +4511,6 @@ samp {
   }
 }
 
-[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-cancel]:active,
-[data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast [data-action]:active {
-  transform: scale(0.96);
-}
-
 /* Nút đóng nằm gọn bên trong mép phải (độ ưu tiên cao hơn rule dark mặc định của Sonner) */
 [data-sonner-toaster].mac-toaster[data-sonner-theme] [data-sonner-toast].mac-toast [data-close-button] {
   order: 5;
@@ -3902,9 +4531,7 @@ samp {
   background-color: transparent;
   color: var(--text-primary);
   cursor: pointer;
-  transition:
-    transform var(--duration-press) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out);
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 [data-sonner-toaster].mac-toaster[data-sonner-theme] [data-sonner-toast].mac-toast [data-close-button] > svg {
@@ -3914,20 +4541,14 @@ samp {
 
 @media (hover: hover) and (pointer: fine) {
   [data-sonner-toaster].mac-toaster[data-sonner-theme] [data-sonner-toast].mac-toast [data-close-button]:hover {
-    background-color: var(--nav-icon-bg-hover);
+    background-color: var(--icon-ghost-hover);
     border-color: transparent;
   }
-}
-
-[data-sonner-toaster].mac-toaster[data-sonner-theme] [data-sonner-toast].mac-toast [data-close-button]:active {
-  transform: scale(0.94);
-  background-color: var(--nav-icon-bg-hover);
 }
 
 [data-sonner-toaster].mac-toaster[data-sonner-theme] [data-sonner-toast].mac-toast [data-close-button]:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
-  background-color: var(--nav-icon-bg-hover);
 }
 
 /* Mở rộng vùng chạm cảm ứng đạt chuẩn WCAG 44x44px (40 + 2×2) mà không phá tỷ lệ hình học */
@@ -3966,10 +4587,7 @@ samp {
 }
 
 /* Tắt lớp kính mờ & progressive blur khi người dùng chọn Hiệu ứng giao diện mức 0 (Tối giản) hoặc mức 1 (Cân bằng) */
-:root[data-ui-level="0"] .mac-docked-sidebar,
 :root[data-ui-level="0"] .mac-docked-toolbar,
-:root[data-ui-level="0"] .mac-glass-sidebar,
-:root[data-ui-level="0"] .mac-glass-toolbar,
 :root[data-ui-level="0"] .mac-glass-surface,
 :root[data-ui-level="0"] .mac-cmd-surface,
 :root[data-ui-level="0"] .mac-glass-popup,
@@ -3977,18 +4595,22 @@ samp {
 :root[data-ui-level="0"] .mac-hud-surface,
 :root[data-ui-level="0"] .mac-drawer-sheet,
 :root[data-ui-level="0"] .mac-pin-3d-glass,
-:root[data-ui-level="0"] .mac-drawer-panel,
 :root[data-ui-level="0"] .mac-overlay-backdrop,
+:root[data-ui-level="0"] .mac-left-sheet-overlay,
+:root[data-ui-level="0"] .mac-system-sheet-overlay,
+:root[data-ui-level="0"] .mac-filter-sheet-overlay,
+:root[data-ui-level="0"] .mac-left-sheet-panel,
 :root[data-ui-level="0"] .mac-left-sheet-edge-top,
+:root[data-ui-level="0"] .mac-system-sheet-panel,
+:root[data-ui-level="0"] .mac-system-sheet-edge-top,
+:root[data-ui-level="0"] .mac-filter-sheet-panel,
+:root[data-ui-level="0"] .mac-filter-sheet-edge-top,
 :root[data-ui-level="0"] .mac-floating-more-pill,
 :root[data-ui-level="0"][data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]),
 :root[data-ui-level="0"][data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) .mac-sheet-edge-top,
 :root[data-ui-level="0"][data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) .mac-sheet-edge-bottom,
 :root[data-ui-level="0"] [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast,
-:root[data-ui-level="1"] .mac-docked-sidebar,
 :root[data-ui-level="1"] .mac-docked-toolbar,
-:root[data-ui-level="1"] .mac-glass-sidebar,
-:root[data-ui-level="1"] .mac-glass-toolbar,
 :root[data-ui-level="1"] .mac-glass-surface,
 :root[data-ui-level="1"] .mac-cmd-surface,
 :root[data-ui-level="1"] .mac-glass-popup,
@@ -3996,9 +4618,16 @@ samp {
 :root[data-ui-level="1"] .mac-hud-surface,
 :root[data-ui-level="1"] .mac-drawer-sheet,
 :root[data-ui-level="1"] .mac-pin-3d-glass,
-:root[data-ui-level="1"] .mac-drawer-panel,
 :root[data-ui-level="1"] .mac-overlay-backdrop,
+:root[data-ui-level="1"] .mac-left-sheet-overlay,
+:root[data-ui-level="1"] .mac-system-sheet-overlay,
+:root[data-ui-level="1"] .mac-filter-sheet-overlay,
+:root[data-ui-level="1"] .mac-left-sheet-panel,
 :root[data-ui-level="1"] .mac-left-sheet-edge-top,
+:root[data-ui-level="1"] .mac-system-sheet-panel,
+:root[data-ui-level="1"] .mac-system-sheet-edge-top,
+:root[data-ui-level="1"] .mac-filter-sheet-panel,
+:root[data-ui-level="1"] .mac-filter-sheet-edge-top,
 :root[data-ui-level="1"] .mac-floating-more-pill,
 :root[data-ui-level="1"][data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]),
 :root[data-ui-level="1"][data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) .mac-sheet-edge-top,
@@ -4008,18 +4637,27 @@ samp {
   backdrop-filter: none;
 }
 
-:root[data-ui-level="0"] [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast,
-:root[data-ui-level="1"] [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast,
+:root[data-ui-level="0"] .mac-left-sheet-panel,
+:root[data-ui-level="0"] .mac-filter-sheet-panel,
+:root[data-ui-level="0"][data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]),
+:root[data-ui-level="1"] .mac-left-sheet-panel,
+:root[data-ui-level="1"] .mac-filter-sheet-panel,
+:root[data-ui-level="1"][data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) {
+  background-color: var(--right-sheet-bg-solid);
+}
+
+@media (min-width: 768px) {
+  :root[data-ui-level="0"] .mac-system-sheet-panel,
+  :root[data-ui-level="1"] .mac-system-sheet-panel {
+    background-color: var(--right-sheet-bg-solid);
+  }
+}
+
 :root[data-ui-level="0"] .mac-glass-popup.mac-account-glass-menu,
 :root[data-ui-level="1"] .mac-glass-popup.mac-account-glass-menu {
   background-color: var(--glass-popover-solid);
   background-image: none;
   box-shadow: var(--shadow-popover);
-}
-
-:root[data-ui-level="0"] .mac-top-progressive-blur,
-:root[data-ui-level="1"] .mac-top-progressive-blur {
-  display: none;
 }
 
 :root[data-ui-level="0"] .bv3d-beacon-ring,
@@ -4029,10 +4667,7 @@ samp {
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .mac-docked-sidebar,
   .mac-docked-toolbar,
-  .mac-glass-sidebar,
-  .mac-glass-toolbar,
   .mac-glass-surface,
   .mac-cmd-surface,
   .mac-glass-popup,
@@ -4040,9 +4675,16 @@ samp {
   .mac-hud-surface,
   .mac-drawer-sheet,
   .mac-pin-3d-glass,
-  .mac-drawer-panel,
   .mac-overlay-backdrop,
+  .mac-left-sheet-overlay,
+  .mac-system-sheet-overlay,
+  .mac-filter-sheet-overlay,
+  .mac-left-sheet-panel,
   .mac-left-sheet-edge-top,
+  .mac-system-sheet-panel,
+  .mac-system-sheet-edge-top,
+  .mac-filter-sheet-panel,
+  .mac-filter-sheet-edge-top,
   .mac-floating-more-pill,
   :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]),
   :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) .mac-sheet-edge-top,
@@ -4052,17 +4694,24 @@ samp {
     backdrop-filter: none;
   }
 
-  [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast,
+  .mac-left-sheet-panel,
+  .mac-filter-sheet-panel,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not([data-panel-mode="center"]) {
+    background-color: var(--right-sheet-bg-solid);
+  }
+
+  @media (min-width: 768px) {
+    .mac-system-sheet-panel {
+      background-color: var(--right-sheet-bg-solid);
+    }
+  }
+
   .mac-glass-popup.mac-account-glass-menu {
     background-color: var(--bg-surface);
     background-image: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: var(--shadow-popover);
-  }
-
-  .mac-top-progressive-blur {
-    display: none;
   }
 }
 
@@ -4435,6 +5084,14 @@ samp {
 :root[data-ui-level="0"] .mac-tooltip-content[data-state="closed"],
 :root[data-ui-level="0"] .mac-dialog-overlay[data-state="open"],
 :root[data-ui-level="0"] .mac-dialog-overlay[data-state="closed"],
+:root[data-ui-level="0"] .mac-filter-sheet-panel[data-state="open"],
+:root[data-ui-level="0"] .mac-filter-sheet-panel[data-state="closed"],
+:root[data-ui-level="0"] .mac-filter-sheet-overlay[data-state="open"],
+:root[data-ui-level="0"] .mac-filter-sheet-overlay[data-state="closed"],
+:root[data-ui-level="0"] .mac-system-sheet-panel[data-state="open"],
+:root[data-ui-level="0"] .mac-system-sheet-panel[data-state="closing"],
+:root[data-ui-level="0"] .mac-system-sheet-overlay[data-state="open"],
+:root[data-ui-level="0"] .mac-system-sheet-overlay[data-state="closing"],
 :root[data-ui-level="0"] .mac-alert-overlay[data-state="open"],
 :root[data-ui-level="0"] .mac-alert-overlay[data-state="closed"] {
   animation: none !important;
@@ -4442,10 +5099,6 @@ samp {
   transform: none !important;
 }
 
-:root[data-ui-level="0"] .mac-drill-forward,
-:root[data-ui-level="0"] .mac-drill-back,
-:root[data-ui-level="0"] .mac-drill-exit-forward,
-:root[data-ui-level="0"] .mac-drill-exit-back,
 :root[data-ui-level="0"] .mac-panel-view-forward,
 :root[data-ui-level="0"] .mac-panel-view-back,
 :root[data-ui-level="0"] .mac-panel-view-up,
@@ -4460,17 +5113,11 @@ samp {
 :root[data-ui-level="0"] .mac-tab-back,
 :root[data-ui-level="0"] .mac-tab-fade,
 :root[data-ui-level="0"] .mac-route-enter,
-:root[data-ui-level="0"] .mac-page-enter,
 :root[data-ui-level="0"] .mac-tab-content[data-state="active"],
 :root[data-ui-level="0"] .mac-tab-content[data-state="active"][data-direction="forward"],
 :root[data-ui-level="0"] .mac-tab-content[data-state="active"][data-direction="back"],
 :root[data-ui-level="0"] .mac-tab-content[data-exiting="true"],
-:root[data-ui-level="0"] .mac-tab-carousel-in-forward,
-:root[data-ui-level="0"] .mac-tab-carousel-in-back,
-:root[data-ui-level="0"] .mac-tab-carousel-out-forward,
-:root[data-ui-level="0"] .mac-tab-carousel-out-back,
 :root[data-ui-level="0"] .mac-stage-enter,
-:root[data-ui-level="0"] .mac-sidebar-reveal,
 :root[data-ui-level="0"] .apple-floor-tier,
 :root[data-ui-level="0"] .mac-title-enter-down,
 :root[data-ui-level="0"] .mac-title-enter-up,
@@ -4481,8 +5128,7 @@ samp {
 :root[data-ui-level="0"] .mac-title-exit-up,
 :root[data-ui-level="0"] .mac-title-exit-forward,
 :root[data-ui-level="0"] .mac-title-exit-back,
-:root[data-ui-level="0"] .mac-title-exit-fade,
-:root[data-ui-level="0"] .mac-error-banner-enter {
+:root[data-ui-level="0"] .mac-title-exit-fade {
   animation: none !important;
 }
 
@@ -4497,9 +5143,7 @@ samp {
 :root[data-ui-level="0"] .mac-title-exit-back,
 :root[data-ui-level="0"] .mac-title-exit-fade,
 :root[data-ui-level="0"] .mac-tab-content[data-exiting="true"],
-:root[data-ui-level="0"] [data-tab-exiting="true"],
-:root[data-ui-level="0"] .mac-tab-carousel-out-forward,
-:root[data-ui-level="0"] .mac-tab-carousel-out-back {
+:root[data-ui-level="0"] [data-tab-exiting="true"] {
   display: none !important;
 }
 
@@ -4511,12 +5155,6 @@ samp {
 :root[data-ui-level="0"] .mac-popover-3d[data-state="open"],
 :root[data-ui-level="0"] .mac-desktop-sidebar-inner,
 :root[data-ui-level="0"] .mac-desktop-sidebar-track[data-state="collapsed"] .mac-desktop-sidebar-inner,
-:root[data-ui-level="0"] .mac-drawer-panel,
-:root[data-ui-level="0"] .mac-drawer-panel[data-state="open"],
-:root[data-ui-level="0"] .mac-drawer-panel[data-state="closing"],
-:root[data-ui-level="0"] .mac-drawer-overlay,
-:root[data-ui-level="0"] .mac-drawer-overlay[data-state="open"],
-:root[data-ui-level="0"] .mac-drawer-overlay[data-state="closing"],
 :root[data-ui-level="0"] .mac-left-sheet-panel,
 :root[data-ui-level="0"] .mac-left-sheet-panel[data-state="open"],
 :root[data-ui-level="0"] .mac-left-sheet-panel[data-state="closing"],
@@ -4527,7 +5165,6 @@ samp {
   transition: opacity var(--duration-reduced) var(--ease-out), visibility 0ms linear 0ms !important;
 }
 
-:root[data-ui-level="0"] .mac-drawer-panel[data-state="closing"],
 :root[data-ui-level="0"] .mac-left-sheet-panel[data-state="closing"] {
   opacity: 0 !important;
 }
@@ -4577,8 +5214,12 @@ samp {
 
 :root[data-ui-level="0"] [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast,
 :root[data-ui-level="0"] [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-removed="true"] {
-  --y: translate3d(0, 0, 0) !important;
   transition: opacity var(--duration-reduced-in) var(--ease-out) !important;
+}
+
+:root[data-ui-level="0"] [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-mounted="false"],
+:root[data-ui-level="0"] [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-removed="true"][data-front="true"] {
+  --y: translate3d(0, 0, 0) !important;
 }
 
 :root[data-ui-level="0"] .mac-toast-svg-pop,
@@ -4592,11 +5233,11 @@ samp {
   stroke-dashoffset: 0 !important;
 }
 
-:root[data-ui-level="0"] .mac-icon-pop,
-:root[data-ui-level="0"] .mac-icon-spin-once,
 :root[data-ui-level="0"] .mac-interactive-card::before,
 :root[data-ui-level="0"] .apple-store-card::before,
 :root[data-ui-level="0"] .apple-store-card .apple-icon-float,
+:root[data-ui-level="0"] .mac-workstation-tile::before,
+:root[data-ui-level="0"] .mac-workstation-tile-icon,
 :root[data-ui-level="0"] .mac-empty-enter,
 :root[data-ui-level="0"] .mac-content-reveal,
 :root[data-ui-level="0"] .mac-stagger-item,
@@ -4610,9 +5251,20 @@ samp {
   animation: macFadeIn var(--duration-reduced-in) var(--ease-out) var(--duration-skeleton-delay) forwards !important;
 }
 
+:root[data-ui-level="0"] .mac-skeleton-delayed .mac-skeleton {
+  animation: none !important;
+  opacity: 1 !important;
+}
+
 :root[data-ui-level="0"] .mac-skeleton-instant {
   animation: none !important;
-  opacity: 0.85;
+  opacity: 1;
+}
+
+:root[data-ui-level="0"] .mac-skeleton::after,
+:root[data-ui-level="0"] .mac-skeleton-instant::after {
+  display: none !important;
+  animation: none !important;
 }
 
 :root[data-ui-level="0"] .mac-otp-digit-in {
@@ -4637,6 +5289,7 @@ samp {
 }
 
 :root[data-ui-level="0"] .mac-btn-glass-press:active,
+:root[data-ui-level="0"] .mac-popup-btn:active,
 :root[data-ui-level="0"] .mac-copy-btn:active,
 :root[data-ui-level="0"] .mac-close-btn:active,
 :root[data-ui-level="0"] .mac-interactive-card:hover::before,
@@ -4644,7 +5297,6 @@ samp {
 :root[data-ui-level="0"] .apple-store-card:hover::before,
 :root[data-ui-level="0"] .apple-store-card:active::before,
 :root[data-ui-level="0"] .apple-store-card:hover .apple-icon-float,
-:root[data-ui-level="0"] .mac-back-link:active,
 :root[data-ui-level="0"] .mac-nav-icon:hover,
 :root[data-ui-level="0"] .mac-nav-icon:active,
 :root[data-ui-level="0"] .mac-nav-icon:hover .mac-nav-icon-glyph,
@@ -4655,6 +5307,1730 @@ samp {
 :root[data-ui-level="0"] [role="tab"]:active {
   transform: none !important;
   scale: 1 !important;
+}
+
+/* ============================================================================
+ * Telegram 2026 Mobile Liquid Glass Shell, Floating Dock & Bottom Sheets
+ * - Chỉ kích hoạt cho giao diện mobile/tablet (< 1024px / < 768px), giữ nguyên 100% Desktop >= 1024px.
+ * - Đồng bộ đầy đủ Light / Dark, data-ui-level 0/1/2, prefers-reduced-motion & reduced-transparency.
+ * ============================================================================ */
+
+.tg-glass-dock {
+  background-color: transparent;
+  background-image: var(--tg-dock-bg);
+  background-clip: padding-box;
+  -webkit-backdrop-filter: var(--tg-dock-filter);
+  backdrop-filter: var(--tg-dock-filter);
+  box-shadow: var(--tg-dock-shadow);
+  backface-visibility: hidden;
+}
+
+/* Nút tròn trái & cụm viên thuốc phải trên Header Mobile: trắng nổi lơ lửng không viền chuẩn Telegram 2026 */
+.tg-glass-top-pill {
+  background-color: transparent;
+  background-image: var(--tg-top-pill-bg);
+  background-clip: padding-box;
+  -webkit-backdrop-filter: var(--tg-dock-filter);
+  backdrop-filter: var(--tg-dock-filter);
+  box-shadow: var(--tg-top-pill-shadow);
+  backface-visibility: hidden;
+}
+
+/* Header Mobile động chuẩn Telegram 2026 (5-layer Progressive Blur):
+ * - Đầu trang (data-scrolled="false"): 100% trong suốt để lộ thẳng nền canvas sáng thoáng (0 thanh đục, 0 đường kẻ)
+ * - Khi cuộn (data-scrolled="true"): làm mờ chuyển bậc 5 lớp (0.75px → 1.75px → 4px → 9px → 18px) + màn phủ màu siêu dịu tan êm xuống 0% */
+.tg-header-soft-blur {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: -24px;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 220ms var(--ease-out);
+}
+
+header[data-scrolled="true"] > .tg-header-soft-blur {
+  opacity: 1;
+}
+
+.tg-header-soft-blur > span {
+  position: absolute;
+  inset: 0;
+}
+
+.tg-header-soft-blur > span:nth-child(1) {
+  -webkit-backdrop-filter: blur(0.75px) saturate(112%);
+  backdrop-filter: blur(0.75px) saturate(112%);
+  -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 18%, #000 36%, transparent 56%);
+  mask-image: linear-gradient(to top, transparent 0%, #000 18%, #000 36%, transparent 56%);
+}
+
+.tg-header-soft-blur > span:nth-child(2) {
+  -webkit-backdrop-filter: blur(1.75px) saturate(118%);
+  backdrop-filter: blur(1.75px) saturate(118%);
+  -webkit-mask-image: linear-gradient(to top, transparent 18%, #000 36%, #000 54%, transparent 72%);
+  mask-image: linear-gradient(to top, transparent 18%, #000 36%, #000 54%, transparent 72%);
+}
+
+.tg-header-soft-blur > span:nth-child(3) {
+  -webkit-backdrop-filter: blur(4px) saturate(126%);
+  backdrop-filter: blur(4px) saturate(126%);
+  -webkit-mask-image: linear-gradient(to top, transparent 36%, #000 54%, #000 72%, transparent 88%);
+  mask-image: linear-gradient(to top, transparent 36%, #000 54%, #000 72%, transparent 88%);
+}
+
+.tg-header-soft-blur > span:nth-child(4) {
+  -webkit-backdrop-filter: blur(9px) saturate(135%);
+  backdrop-filter: blur(9px) saturate(135%);
+  -webkit-mask-image: linear-gradient(to top, transparent 54%, #000 72%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to top, transparent 54%, #000 72%, #000 90%, transparent 100%);
+}
+
+.tg-header-soft-blur > span:nth-child(5) {
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-mask-image: linear-gradient(to top, transparent 72%, #000 88%, #000 100%);
+  mask-image: linear-gradient(to top, transparent 72%, #000 88%, #000 100%);
+}
+
+.tg-header-soft-blur > span:nth-child(6) {
+  background: linear-gradient(
+    to bottom,
+    var(--tg-header-fade-strong) 0%,
+    var(--tg-header-fade-mid) 56%,
+    var(--tg-header-fade-end) 100%
+  );
+}
+
+:root[data-ui-level="0"] .tg-header-soft-blur > span:nth-child(-n + 5),
+:root[data-ui-level="1"] .tg-header-soft-blur > span:nth-child(-n + 5) {
+  display: none;
+}
+
+:root[data-ui-level="0"] .tg-header-soft-blur > span:nth-child(6),
+:root[data-ui-level="1"] .tg-header-soft-blur > span:nth-child(6) {
+  background: linear-gradient(
+    to bottom,
+    var(--tg-header-bg-solid) 0%,
+    var(--tg-header-bg-solid) 64%,
+    transparent 100%
+  );
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .tg-header-soft-blur > span:nth-child(-n + 5) {
+    display: none;
+  }
+
+  .tg-header-soft-blur > span:nth-child(6) {
+    background: linear-gradient(
+      to bottom,
+      var(--tg-header-bg-solid) 0%,
+      var(--tg-header-bg-solid) 66%,
+      transparent 100%
+    );
+  }
+}
+
+/* Đệm làm mờ chân đáy siêu nhẹ phía sau Floating Bottom Dock — thẻ lướt xuống đáy tan êm không cắt gắt */
+.tg-dock-bottom-veil {
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--tg-dock-h) + var(--tg-dock-bottom) + 26px);
+  z-index: 0;
+  opacity: 1;
+  transition: opacity 200ms var(--ease-out);
+}
+
+.tg-dock-fixed-stage[data-dock-hidden="true"] .tg-dock-bottom-veil,
+.tg-dock-fixed-stage[data-push-left="open"] .tg-dock-bottom-veil,
+.tg-dock-fixed-stage[data-push-left="closing"] .tg-dock-bottom-veil,
+.tg-dock-fixed-stage[data-dragging="true"] .tg-dock-bottom-veil {
+  opacity: 0;
+}
+
+.tg-dock-bottom-veil > span {
+  position: absolute;
+  inset: 0;
+}
+
+.tg-dock-bottom-veil > span:nth-child(1) {
+  -webkit-backdrop-filter: blur(1.5px);
+  backdrop-filter: blur(1.5px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 32%, #000 66%, transparent 94%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 32%, #000 66%, transparent 94%);
+}
+
+.tg-dock-bottom-veil > span:nth-child(2) {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 48%, #000 78%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 48%, #000 78%, #000 100%);
+}
+
+.tg-dock-bottom-veil > span:nth-child(3) {
+  background: linear-gradient(
+    to top,
+    var(--tg-dock-veil-strong) 0%,
+    var(--tg-dock-veil-mid) 56%,
+    var(--tg-dock-veil-end) 100%
+  );
+}
+
+:root[data-ui-level="0"] .tg-dock-bottom-veil > span:nth-child(-n + 2),
+:root[data-ui-level="1"] .tg-dock-bottom-veil > span:nth-child(-n + 2) {
+  display: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .tg-dock-bottom-veil > span:nth-child(-n + 2) {
+    display: none;
+  }
+}
+
+/* ============================================================================
+ * Telegram 2026 Morphing Header Search (< 1024px)
+ * - Nút tròn trái đứng nguyên vị trí, icon xoay + crossfade mượt từ Menu/< sang ←
+ * - Viên thuốc phải bung mượt sang trái bằng clip-path + drop-shadow GPU (0 reflow, 0 cắt bóng)
+ * - Ngắt tức thì giữa chừng (chỉ dùng CSS transition, không dùng keyframes)
+ * ============================================================================ */
+.tg-header-left-icon {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 190ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.tg-header-left-icon[data-role="default"] {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+[data-search-open="true"] .tg-header-left-icon[data-role="default"] {
+  opacity: 0;
+  transform: rotate(-55deg) scale(0.72);
+}
+
+.tg-header-left-icon[data-role="back"] {
+  opacity: 0;
+  transform: rotate(55deg) scale(0.72);
+}
+
+[data-search-open="true"] .tg-header-left-icon[data-role="back"] {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+.tg-header-center-title {
+  transition:
+    transform 220ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+[data-search-open="true"] .tg-header-center-title {
+  opacity: 0;
+  transform: translate3d(-14px, 0, 0) scale(0.95);
+  pointer-events: none;
+}
+
+.tg-header-actions-pill {
+  transform-origin: right center;
+  transition:
+    opacity 170ms cubic-bezier(0.23, 1, 0.32, 1) 60ms,
+    transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Chuyển mượt nhẹ các nút trong viên thuốc Header khi đổi tab/trang trên Mobile */
+.tg-header-actions-pill > button {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@starting-style {
+  .tg-header-actions-pill > button {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+}
+
+[data-search-open="true"] .tg-header-actions-pill {
+  opacity: 0;
+  transform: scale(0.93);
+  pointer-events: none;
+  transition:
+    opacity 90ms cubic-bezier(0.23, 1, 0.32, 1) 0ms,
+    transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.tg-search-morph-shadow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 54px;
+  right: 0;
+  z-index: 20;
+  pointer-events: none;
+  filter: var(--tg-search-drop-shadow);
+  opacity: 0;
+  transition: opacity 140ms cubic-bezier(0.23, 1, 0.32, 1) 120ms;
+}
+
+[data-search-open="true"] .tg-search-morph-shadow {
+  pointer-events: auto;
+  opacity: 1;
+  transition: opacity 60ms cubic-bezier(0.23, 1, 0.32, 1) 0ms;
+}
+
+.tg-search-morph-pill {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  background-color: var(--tg-top-pill-bg-solid);
+  clip-path: inset(0 0 0 var(--tg-search-clip-left, calc(100% - 84px)) round 9999px);
+  transition: clip-path 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+[data-search-open="true"] .tg-search-morph-pill {
+  clip-path: inset(0 0 0 0 round 9999px);
+  transition: clip-path 300ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.tg-search-morph-inner {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  gap: 4px;
+  padding-left: 18px;
+  padding-right: 6px;
+  opacity: 0;
+  transform: translate3d(14px, 0, 0);
+  transition:
+    opacity 95ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 170ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+[data-search-open="true"] .tg-search-morph-inner {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 180ms cubic-bezier(0.23, 1, 0.32, 1) 65ms,
+    transform 260ms cubic-bezier(0.32, 0.72, 0, 1) 25ms;
+}
+
+.tg-header-search-input {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  flex: 1 1 0%;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--text-primary);
+  caret-color: var(--primary);
+}
+
+.tg-header-search-input::placeholder {
+  color: var(--text-primary);
+  opacity: 0.45;
+}
+
+.tg-header-search-clear {
+  display: inline-flex;
+  height: 32px;
+  width: 32px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: var(--text-primary);
+  opacity: 0;
+  transform: scale(0.8);
+  pointer-events: none;
+  transition:
+    opacity 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.tg-header-search-clear[data-visible="true"] {
+  opacity: 0.65;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.tg-header-search-clear[data-visible="true"]:active {
+  opacity: 1;
+}
+
+.tg-search-overlay-stage {
+  background-color: var(--tg-mobile-canvas);
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 220ms cubic-bezier(0.32, 0.72, 0, 1),
+    visibility 0ms linear 220ms;
+}
+
+.tg-search-overlay-stage[data-open="true"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+  visibility: visible;
+  transition:
+    opacity 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    visibility 0ms linear 0ms;
+}
+
+.tg-dock-sliding-pill {
+  background-color: var(--tg-dock-pill-bg);
+  box-shadow: var(--tg-dock-pill-shadow);
+  will-change: transform;
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity var(--duration-fast) var(--ease-out);
+}
+
+/* Nút hành động chính tròn nổi góc dưới phải (chuẩn FAB Telegram 2026) — phản hồi chạm tức thì 100ms */
+.tg-primary-fab {
+  background-color: var(--primary-solid);
+  color: var(--text-on-primary);
+  box-shadow: var(--tg-fab-shadow);
+  transition:
+    transform 110ms var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+}
+
+.tg-primary-fab:active {
+  transform: scale(0.92);
+}
+
+/* Khối thẻ danh sách bo tròn lớn 22px chuẩn Telegram 2026 × MyDNC (thẻ trắng tinh trên nền #f2f3f6, phân tách siêu mảnh) */
+.tg-list-card {
+  background-color: var(--tg-mobile-card);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: var(--tg-card-shadow);
+}
+
+.tg-list-row {
+  position: relative;
+  background-color: transparent;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.tg-list-row:active {
+  background-color: var(--tg-mobile-card-active);
+}
+
+.tg-list-card > .tg-list-row + .tg-list-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--tg-row-px, 16px);
+  right: var(--tg-row-px, 16px);
+  height: 1px;
+  background-color: var(--tg-mobile-hairline);
+  pointer-events: none;
+}
+
+/* Thanh kéo trên đỉnh Bottom Sheet chuẩn iOS / Telegram */
+.tg-sheet-grabber {
+  width: 36px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: var(--tg-sheet-grabber);
+  flex-shrink: 0;
+}
+
+/* Bottom Sheet tự chủ (Filter Sheet, Select Picker Sheet) — 100% GPU + @starting-style ngắt tức thì, đồng bộ 320ms/220ms */
+.tg-bottom-sheet-overlay {
+  background-color: var(--bg-overlay);
+  touch-action: none;
+  opacity: 0;
+  transition: opacity 220ms var(--ease-out);
+  will-change: opacity;
+}
+
+.tg-bottom-sheet-overlay[data-state="open"] {
+  opacity: 1;
+}
+
+@starting-style {
+  .tg-bottom-sheet-overlay[data-state="open"] {
+    opacity: 0;
+  }
+}
+
+.tg-bottom-sheet-overlay[data-state="closing"],
+.tg-bottom-sheet-overlay[data-state="closed"] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms var(--ease-panel-out);
+}
+
+.tg-bottom-sheet-overlay[data-swiping="true"] {
+  transition: none !important;
+}
+
+.tg-bottom-sheet-panel {
+  background-color: var(--tg-sheet-bg);
+  border-radius: 26px 26px 0 0;
+  box-shadow:
+    0 -2px 10px rgba(0, 0, 0, 0.045),
+    0 -12px 36px -6px rgba(0, 0, 0, 0.08);
+  transform: translate3d(0, 100%, 0);
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.dark .tg-bottom-sheet-panel {
+  box-shadow:
+    0 -4px 18px rgba(0, 0, 0, 0.34),
+    0 -16px 44px -8px rgba(0, 0, 0, 0.44);
+}
+
+.tg-bottom-sheet-panel[data-state="open"] {
+  transform: none;
+}
+
+@starting-style {
+  .tg-bottom-sheet-panel[data-state="open"] {
+    transform: translate3d(0, 100%, 0);
+  }
+}
+
+.tg-bottom-sheet-panel[data-state="closing"],
+.tg-bottom-sheet-panel[data-state="closed"] {
+  transform: translate3d(0, 100%, 0);
+  pointer-events: none;
+  transition: transform 220ms var(--ease-panel-out);
+}
+
+.tg-bottom-sheet-panel[data-swiping="true"],
+.mac-dialog-shell[data-swiping="true"],
+.mac-left-sheet-panel[data-swiping="true"] {
+  transition: none !important;
+}
+
+/* Chỉ báo vuốt từ mép trái để quay lại trên trang chi tiết mobile */
+.tg-edge-back-indicator {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  z-index: 60;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 44px;
+  border-radius: 0 22px 22px 0;
+  background-image: var(--tg-top-pill-bg);
+  -webkit-backdrop-filter: var(--tg-dock-filter);
+  backdrop-filter: var(--tg-dock-filter);
+  box-shadow: var(--tg-top-pill-shadow);
+  color: var(--text-primary);
+  will-change: transform, opacity;
+}
+
+/* Màn hình < 1024px:
+ * 1) Khung ứng dụng là viewport h-dvh nguyên khối (chứa Header + Main cuộn nội bộ + Bottom Dock + FAB) —
+ *    khi đẩy sang phải bởi Sidebar trái, CẢ 2 GÓC TRÊN-TRÁI & DƯỚI-TRÁI đều bo tròn 28px trọn vẹn trong khung hình, không viền, không vệt shadow đen dọc mép!
+ * 2) Nền Sidebar (#eceef3 Light / #08080b Dark) lệch nhẹ 1 tông so với Canvas trang (#f3f4f8 Light / #0f0f13 Dark),
+ *    mọi thẻ nhóm & khối nội dung là trắng tinh (#ffffff) KHÔNG viền ngoài chuẩn Telegram 2026 × MyDNC. */
+@media (max-width: 1023px) {
+  html[data-mobile-shell="true"],
+  html[data-mobile-shell="true"] body {
+    height: 100dvh;
+    overflow: hidden;
+    background-color: var(--tg-mobile-drawer-bg) !important;
+  }
+
+  /* Popup Dropdown Menu trên Mobile & Tablet (< 1024px) dùng nền trắng nổi chuẩn Telegram, không nền xám dính sau chạm */
+  .mac-popover-content {
+    background-color: var(--tg-mobile-surface);
+    border-radius: 18px;
+    box-shadow: var(--shadow-popover);
+  }
+
+  .mac-popover-content [role="menuitem"]:focus:not(:focus-visible) {
+    background-color: transparent;
+  }
+
+  .mac-popover-content [role="menuitem"]:active {
+    background-color: var(--tg-mobile-card-active);
+  }
+
+  /* Giữ nền canvas duy nhất trên .mac-shell-frame và để .mac-main-canvas trong suốt trên < 1024px:
+   * tránh Chromium đánh dấu lớp cuộn composited của <main> là contents_opaque rồi cắt bỏ nền dưới
+   * 2 góc bo 26px khi đẩy ngang (gây lỗ alpha=0 hiện tam giác trắng ở cả Sáng và Tối). */
+  .mac-shell-frame {
+    background-color: var(--tg-mobile-canvas) !important;
+  }
+
+  .mac-main-canvas {
+    background-color: transparent !important;
+  }
+
+  .mac-table-toolbar {
+    background-color: transparent;
+  }
+
+  .mac-card,
+  .apple-store-card:not(.apple-store-card-clean),
+  .mac-interactive-card {
+    border-radius: 22px;
+    --bg-control: rgba(15, 23, 42, 0.055);
+    --bg-control-hover: rgba(15, 23, 42, 0.095);
+    --bg-control-autofill: rgba(15, 23, 42, 0.055);
+    --bg-control-autofill-hover: rgba(15, 23, 42, 0.095);
+    --nav-icon-bg: var(--tg-mobile-inset-bg);
+    --nav-icon-bg-hover: var(--tg-mobile-card-active);
+    --shadow-control: none;
+  }
+
+  .mac-card,
+  .apple-store-card:not(.apple-store-card-clean)::before,
+  .mac-interactive-card::before {
+    border-radius: 22px;
+    background-color: var(--tg-mobile-card);
+    box-shadow: var(--tg-card-shadow);
+  }
+
+  .dark .mac-card,
+  .dark .apple-store-card:not(.apple-store-card-clean),
+  .dark .mac-interactive-card {
+    --bg-control: rgba(255, 255, 255, 0.1);
+    --bg-control-hover: rgba(255, 255, 255, 0.15);
+    --bg-control-autofill: rgba(255, 255, 255, 0.1);
+    --bg-control-autofill-hover: rgba(255, 255, 255, 0.15);
+  }
+
+  /* Đồng bộ toàn bộ biến nền bề mặt trên di động:
+   * - Sáng: nền trang xám sáng mát (#edeff3) kết hợp thẻ trắng thuần (#ffffff) sắc nét, khay tab xám mịn ôm viên thuốc trắng nổi
+   * - Tối: xanh đá lạnh sạch chuẩn Telegram Night (#0f151d / #17202b) */
+  :root {
+    --bg-shell: var(--tg-mobile-drawer-bg);
+    --bg-canvas: var(--tg-mobile-canvas);
+    --bg-surface: var(--tg-mobile-card);
+    --bg-surface-hover: var(--tg-mobile-card-active);
+    --zbx-widget-bg: var(--tg-mobile-card);
+    --zbx-widget-row-hover: var(--tg-mobile-card-active);
+    --zbx-avail-total-bg: var(--tg-mobile-card);
+    --bg-inset: var(--tg-mobile-inset-bg);
+    --bg-inset-hover: var(--tg-mobile-card-active);
+    --bg-subtle: rgba(15, 23, 42, 0.055);
+    --bg-subtle-hover: rgba(15, 23, 42, 0.095);
+    --bg-track: rgba(15, 23, 42, 0.072);
+    --bg-track-thumb: var(--tg-mobile-surface);
+    --shadow-track-thumb:
+      0 1px 2px rgba(15, 23, 42, 0.075),
+      0 2px 6px rgba(15, 23, 42, 0.045);
+    --nav-icon-bg: var(--tg-mobile-card);
+    --nav-icon-bg-hover: var(--tg-mobile-card-active);
+    --icon-ghost-hover: var(--tg-mobile-card-active);
+    --icon-ghost-active: var(--tg-mobile-card-active);
+  }
+
+  .dark {
+    --bg-shell: var(--tg-mobile-drawer-bg);
+    --bg-canvas: var(--tg-mobile-canvas);
+    --bg-surface: var(--tg-mobile-card);
+    --bg-surface-hover: var(--tg-mobile-card-active);
+    --zbx-widget-bg: var(--tg-mobile-card);
+    --zbx-widget-row-hover: var(--tg-mobile-card-active);
+    --zbx-avail-total-bg: var(--tg-mobile-card);
+    --bg-inset: var(--tg-mobile-inset-bg);
+    --bg-inset-hover: var(--tg-mobile-card-active);
+    --bg-row-alt: #131b25;
+    --bg-row-hover: var(--tg-mobile-card-active);
+    --bg-track: rgba(226, 238, 255, 0.085);
+    --bg-track-thumb: #243140;
+    --shadow-track-thumb: 0 1px 3px rgba(0, 0, 0, 0.32);
+    --nav-icon-bg: var(--tg-mobile-card);
+    --nav-icon-bg-hover: var(--tg-mobile-card-active);
+    --icon-ghost-hover: var(--tg-mobile-card-active);
+    --icon-ghost-active: var(--tg-mobile-card-active);
+    --text-primary: #f2f6fb;
+  }
+
+  .tg-push-drawer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--tg-push-w);
+    z-index: 30;
+    background-color: var(--tg-mobile-drawer-bg);
+    box-shadow: none;
+    transform: translate3d(-16%, 0, 0);
+    opacity: 0.72;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .tg-push-drawer[data-push-state="open"] {
+    transform: none;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 260ms var(--ease-out),
+      visibility 0ms linear 0ms;
+  }
+
+  .tg-push-drawer[data-push-state="closing"] {
+    transform: translate3d(-16%, 0, 0);
+    opacity: 0.72;
+    visibility: visible;
+    pointer-events: none;
+    will-change: transform, opacity;
+    transition:
+      transform 260ms cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 220ms var(--ease-panel-out),
+      visibility 0ms linear 260ms;
+  }
+
+  /* Lớp nền nguyên khung nhìn (z-29) đồng màu ngăn trái — ôm trọn 2 góc bo 26px khi đẩy ngang, thu hồi hoặc kéo tay 1:1 */
+  .tg-push-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    background-color: var(--tg-mobile-drawer-bg);
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .tg-push-drawer[data-push-state="open"] ~ .tg-push-backdrop,
+  .tg-push-drawer[data-push-state="closing"] ~ .tg-push-backdrop,
+  .tg-push-drawer[data-dragging="true"] ~ .tg-push-backdrop {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  /* Đẩy ngang giữ nguyên chiều cao 100% (không thu nhỏ), bo cong 2 góc trái mượt 0 ↔ 26px đồng nhịp với chuyển động đẩy/thu, không viền & không bóng mép */
+  .mac-shell-frame.tg-push-canvas,
+  .tg-dock-fixed-stage {
+    transform-origin: left center;
+  }
+
+  .mac-shell-frame.tg-push-canvas {
+    border-radius: 0px 0px 0px 0px;
+  }
+
+  .mac-shell-frame.tg-push-canvas[data-push-left="open"],
+  .tg-dock-fixed-stage[data-push-left="open"] {
+    will-change: transform;
+    transform: translate3d(var(--tg-push-w), 0, 0);
+    transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .mac-shell-frame.tg-push-canvas[data-push-left="open"] {
+    z-index: 40;
+    border-radius: 26px 0px 0px 26px;
+    box-shadow: none;
+    transition:
+      transform 320ms cubic-bezier(0.32, 0.72, 0, 1),
+      border-radius 240ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .mac-shell-frame.tg-push-canvas[data-push-left="closing"],
+  .tg-dock-fixed-stage[data-push-left="closing"] {
+    will-change: transform;
+    transform: translate3d(0, 0, 0);
+    transition: transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .mac-shell-frame.tg-push-canvas[data-push-left="closing"] {
+    z-index: 40;
+    border-radius: 0px 0px 0px 0px;
+    box-shadow: none;
+    transition:
+      transform 240ms cubic-bezier(0.32, 0.72, 0, 1),
+      border-radius 210ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .tg-dock-bar-wrap {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition:
+      opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
+      transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .tg-dock-fixed-stage[data-dock-hidden="true"] .tg-dock-bar-wrap {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+    pointer-events: none;
+  }
+
+  .tg-push-canvas[data-push-settings="open"] {
+    will-change: transform;
+    transform: translate3d(-16%, 0, 0);
+    transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .tg-push-canvas[data-push-settings="closing"] {
+    will-change: transform;
+    transform: translate3d(0, 0, 0);
+    transition: transform 240ms var(--ease-panel-out);
+  }
+
+  .mac-left-sheet-overlay {
+    background-color: rgba(0, 0, 0, 0.16);
+    touch-action: none;
+    transition: opacity 260ms var(--ease-out);
+  }
+
+  .mac-left-sheet-overlay[data-state="closing"] {
+    transition: opacity 240ms var(--ease-panel-out);
+  }
+
+  /* Màn Cài đặt trên Mobile/Tablet: giữ nguyên cấu trúc ngăn gốc không viền của NhomNganCaiDat trên nền sáng thoáng */
+  .mac-left-sheet-panel {
+    --bg-shell: var(--tg-mobile-canvas);
+    --right-sheet-bg: var(--tg-mobile-canvas);
+    --bg-settings-cell: var(--tg-mobile-card);
+    --bg-settings-cell-hover: var(--tg-mobile-card-active);
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background-color: var(--tg-mobile-canvas);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    transform: translate3d(100%, 0, 0);
+    transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .mac-left-sheet-panel[data-state="open"] {
+    transform: none;
+  }
+
+  @starting-style {
+    .mac-left-sheet-panel[data-state="open"] {
+      transform: translate3d(100%, 0, 0);
+    }
+  }
+
+  .mac-left-sheet-panel[data-state="closing"] {
+    transform: translate3d(100%, 0, 0);
+    transition: transform 240ms var(--ease-panel-out);
+  }
+
+  .tg-push-drawer[data-dragging="true"],
+  .mac-shell-frame.tg-push-canvas[data-dragging="true"],
+  .tg-dock-fixed-stage[data-dragging="true"],
+  .mac-left-sheet-overlay[data-swiping="true"] {
+    transition: none !important;
+    will-change: transform, opacity;
+  }
+
+  .mac-left-sheet-panel .mac-left-sheet-header {
+    top: max(0.625rem, env(safe-area-inset-top));
+    height: 44px;
+  }
+
+  /* Đỉnh Cài đặt động 5 tầng Progressive Blur trên Mobile/Tablet chuẩn Telegram 2026 (Desktop >= 1024px giữ nguyên 100%) */
+  .mac-left-sheet-panel .mac-left-sheet-edge-top {
+    height: calc(82px + env(safe-area-inset-top));
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+    box-shadow: none;
+    transition: opacity 220ms var(--ease-out);
+  }
+
+  .mac-left-sheet-panel .mac-left-sheet-edge-top > span {
+    display: block;
+    position: absolute;
+    inset: 0;
+  }
+
+  .mac-left-sheet-panel .mac-left-sheet-edge-top > span:nth-child(1) {
+    -webkit-backdrop-filter: blur(0.75px) saturate(112%);
+    backdrop-filter: blur(0.75px) saturate(112%);
+    -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 18%, #000 36%, transparent 56%);
+    mask-image: linear-gradient(to top, transparent 0%, #000 18%, #000 36%, transparent 56%);
+  }
+
+  .mac-left-sheet-panel .mac-left-sheet-edge-top > span:nth-child(2) {
+    -webkit-backdrop-filter: blur(1.75px) saturate(118%);
+    backdrop-filter: blur(1.75px) saturate(118%);
+    -webkit-mask-image: linear-gradient(to top, transparent 18%, #000 36%, #000 54%, transparent 72%);
+    mask-image: linear-gradient(to top, transparent 18%, #000 36%, #000 54%, transparent 72%);
+  }
+
+  .mac-left-sheet-panel .mac-left-sheet-edge-top > span:nth-child(3) {
+    -webkit-backdrop-filter: blur(4px) saturate(126%);
+    backdrop-filter: blur(4px) saturate(126%);
+    -webkit-mask-image: linear-gradient(to top, transparent 36%, #000 54%, #000 72%, transparent 88%);
+    mask-image: linear-gradient(to top, transparent 36%, #000 54%, #000 72%, transparent 88%);
+  }
+
+  .mac-left-sheet-panel .mac-left-sheet-edge-top > span:nth-child(4) {
+    -webkit-backdrop-filter: blur(9px) saturate(135%);
+    backdrop-filter: blur(9px) saturate(135%);
+    -webkit-mask-image: linear-gradient(to top, transparent 54%, #000 72%, #000 90%, transparent 100%);
+    mask-image: linear-gradient(to top, transparent 54%, #000 72%, #000 90%, transparent 100%);
+  }
+
+  .mac-left-sheet-panel .mac-left-sheet-edge-top > span:nth-child(5) {
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    backdrop-filter: blur(18px) saturate(145%);
+    -webkit-mask-image: linear-gradient(to top, transparent 72%, #000 88%, #000 100%);
+    mask-image: linear-gradient(to top, transparent 72%, #000 88%, #000 100%);
+  }
+
+  .mac-left-sheet-panel .mac-left-sheet-edge-top > span:nth-child(6) {
+    background: linear-gradient(
+      to bottom,
+      var(--tg-header-fade-strong) 0%,
+      var(--tg-header-fade-mid) 56%,
+      var(--tg-header-fade-end) 100%
+    );
+  }
+
+  :root[data-ui-level="0"] .mac-left-sheet-panel .mac-left-sheet-edge-top > span:nth-child(-n + 5),
+  :root[data-ui-level="1"] .mac-left-sheet-panel .mac-left-sheet-edge-top > span:nth-child(-n + 5) {
+    display: none;
+  }
+
+  :root[data-ui-level="0"] .mac-left-sheet-panel .mac-left-sheet-edge-top > span:nth-child(6),
+  :root[data-ui-level="1"] .mac-left-sheet-panel .mac-left-sheet-edge-top > span:nth-child(6) {
+    background: linear-gradient(
+      to bottom,
+      var(--tg-header-bg-solid) 0%,
+      var(--tg-header-bg-solid) 64%,
+      transparent 100%
+    );
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .mac-left-sheet-panel .mac-left-sheet-edge-top > span:nth-child(-n + 5) {
+      display: none;
+    }
+
+    .mac-left-sheet-panel .mac-left-sheet-edge-top > span:nth-child(6) {
+      background: linear-gradient(
+        to bottom,
+        var(--tg-header-bg-solid) 0%,
+        var(--tg-header-bg-solid) 66%,
+        transparent 100%
+      );
+    }
+  }
+
+  /* Thẻ nhóm Cài đặt nguyên khối bo 22px chuẩn Telegram / MyDNC trên Mobile & Tablet (Desktop >= 1024px giữ nguyên ngăn tách 2px) */
+  .mac-left-sheet-panel [data-tg-settings-group="true"] {
+    gap: 0 !important;
+    border-radius: 22px;
+    overflow: hidden;
+    background-color: var(--tg-mobile-card);
+    box-shadow: var(--tg-card-shadow);
+  }
+
+  .mac-left-sheet-panel [data-tg-settings-group="true"] > * {
+    position: relative;
+    border-radius: 0 !important;
+  }
+
+  .mac-left-sheet-panel [data-tg-settings-group="true"] > button {
+    min-height: 52px;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .mac-left-sheet-panel [data-tg-settings-group="true"] > button:active {
+    background-color: var(--tg-mobile-card-active);
+  }
+
+  .mac-left-sheet-panel [data-tg-settings-group="true"] > * + *::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 1rem;
+    right: 1rem;
+    height: 1px;
+    background-color: var(--tg-mobile-hairline);
+    pointer-events: none;
+  }
+
+  .mac-left-sheet-panel [data-tg-settings-group="true"] > * + button:has(> svg:first-child)::before {
+    left: 3rem;
+  }
+
+  .mac-left-sheet-panel [data-settings-panel="true"] > .mac-scroll-clean {
+    padding-top: calc(68px + env(safe-area-inset-top));
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+
+  .mac-left-sheet-panel [data-settings-panel="true"] > .mac-scroll-clean[data-settings-man="goc"] {
+    padding-bottom: calc(var(--tg-dock-clearance) + 0.75rem);
+  }
+}
+
+/* Màn hình Mobile (< 768px):
+ * - Chuẩn hóa Input / Select / Textarea / DatePicker không viền kiểu Telegram (nền chìm dịu --tg-mobile-field-bg, bo cong gọn 12px qua --radius-field, cao 44px, đệm ngang 14px, chữ đồng bộ 15px).
+ * - Mọi Cửa sổ / Bottom Sheet dùng nền sạch (#ffffff / #1f2734), không viền ngoài, bỏ hộp .mac-inset lồng bóng đổ, nút chân biểu mẫu cân đối 2 cột bo pill.
+ * - Full-screen (data-mobile-mode="full"): Quét QR, Tem QR, Chi tiết dài đẩy ngang 100% × 100dvh. */
+@media (max-width: 767px) {
+  :root {
+    --bg-input: var(--tg-mobile-field-bg);
+    --border-input: var(--tg-mobile-field-border);
+    --shadow-input-rest: none;
+    --shadow-input-focus: var(--tg-mobile-field-focus);
+    --radius-item: 12px;
+    --radius-otp: 12px;
+    --radius-field: 12px;
+    --control-h-field: 44px;
+    --field-pad-y: 0.5rem;
+    --ripple-on-primary-text: var(--ripple-mobile-neutral);
+  }
+
+  .dark {
+    --ripple-on-primary-text: var(--ripple-mobile-neutral);
+  }
+
+  /* Trên Mobile: nút phụ / nút icon khi chạm phản hồi trung tính dịu qua token --ripple-mobile-neutral, giữ nguyên tông riêng của tab / solid / error / FAB */
+  .mac-shell-frame button:not([role="tab"]):not([data-ripple-tone]):not(.tg-primary-fab):not([class*="bg-[var(--primary-solid)]"]):not([class*="bg-[var(--error-solid)]"]),
+  .mac-dialog-shell button:not([role="tab"]):not([data-ripple-tone]):not(.tg-primary-fab):not([type="submit"]):not([class*="bg-[var(--primary-solid)]"]):not([class*="bg-[var(--error-solid)]"]) {
+    --ripple-color: var(--ripple-mobile-neutral);
+  }
+
+  /* Nút thao tác phụ trên đầu phân khu Form mobile (Tải tệp mẫu, + Thêm ổ cứng, +1 năm...):
+   * gọn 1 hàng, giữ đúng màu ngữ nghĩa của nút, không chạm MacSelect combobox và luôn thẳng trục 20px kể cả khi xuống dòng */
+  .mac-dialog-shell:not(.mac-cmd-surface) .mac-inset > div:first-child button:not([role="combobox"]) {
+    min-height: 32px;
+    padding: 0.25rem 0.5rem;
+    font-size: var(--text-control);
+    font-weight: var(--font-weight-medium);
+    background-color: transparent;
+    box-shadow: none;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface) .mac-inset > div:first-child > button:not([role="combobox"]) {
+    margin-left: -0.5rem;
+    margin-right: -0.5rem;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface) .mac-inset > div:first-child button:not([role="combobox"]):active {
+    background-color: var(--tg-mobile-pill-active);
+  }
+
+  /* Tiêu đề Dialog trên mobile luôn gọn 1 dòng, cỡ 18px cân đối cùng nút × bên phải (bỏ pr-12 thừa cộng dồn từ DialogTitle) */
+  .mac-dialog-shell:not(.mac-cmd-surface) .mac-dialog-header h2 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-right: 0;
+    font-size: 18px;
+    line-height: 1.3;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface) .mac-dialog-header > div {
+    padding-right: 0;
+  }
+
+  /* Ô bị khóa / chỉ đọc trên mobile: bỏ hoàn toàn viền nét đứt & viền mảnh, phân biệt bằng nền dịu hơn */
+  .mac-shell-frame input:disabled,
+  .mac-shell-frame input:read-only,
+  .mac-shell-frame textarea:disabled,
+  .mac-shell-frame textarea:read-only,
+  .mac-dialog-shell input:disabled,
+  .mac-dialog-shell input:read-only,
+  .mac-dialog-shell textarea:disabled,
+  .mac-dialog-shell textarea:read-only,
+  .mac-dialog-shell button[role="combobox"]:disabled,
+  [data-tg-bottom-sheet="true"] input:disabled,
+  [data-tg-bottom-sheet="true"] button[role="combobox"]:disabled {
+    border: none !important;
+    background-color: var(--tg-mobile-field-disabled-bg) !important;
+    box-shadow: none !important;
+    opacity: 0.72;
+  }
+
+  /* Chuẩn hóa kích thước, đệm & không viền cho toàn bộ Input / Textarea / Select / DatePicker trên Mobile */
+  .mac-dialog-shell:not(.mac-cmd-surface) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([inputmode="search"]):not([data-otp="true"]),
+  .mac-dialog-shell:not(.mac-cmd-surface) textarea:not([data-inline-field="true"]),
+  .mac-dialog-shell:not(.mac-cmd-surface) button[role="combobox"]:not([data-compact="true"]),
+  [data-tg-bottom-sheet="true"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([inputmode="search"]),
+  [data-tg-bottom-sheet="true"] textarea:not([data-inline-field="true"]),
+  [data-tg-bottom-sheet="true"] button[role="combobox"]:not([data-compact="true"]),
+  .mac-main-canvas .mac-card input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([inputmode="search"]),
+  .mac-main-canvas .mac-card textarea:not([data-inline-field="true"]),
+  .mac-main-canvas .mac-card button[role="combobox"]:not([data-compact="true"]) {
+    min-height: var(--control-h-field);
+    border: 0;
+    border-radius: var(--radius-field);
+    padding-top: var(--field-pad-y);
+    padding-bottom: var(--field-pad-y);
+    font-size: var(--text-field);
+    line-height: 1.35;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([inputmode="search"]):not([data-otp="true"]):not([class*="pl-"]),
+  .mac-dialog-shell:not(.mac-cmd-surface) textarea:not([data-inline-field="true"]):not([class*="pl-"]),
+  .mac-dialog-shell:not(.mac-cmd-surface) button[role="combobox"]:not([data-compact="true"]):not([class*="pl-"]),
+  [data-tg-bottom-sheet="true"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([inputmode="search"]):not([class*="pl-"]),
+  [data-tg-bottom-sheet="true"] textarea:not([data-inline-field="true"]):not([class*="pl-"]),
+  [data-tg-bottom-sheet="true"] button[role="combobox"]:not([data-compact="true"]):not([class*="pl-"]),
+  .mac-main-canvas .mac-card input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([inputmode="search"]):not([class*="pl-"]),
+  .mac-main-canvas .mac-card textarea:not([data-inline-field="true"]):not([class*="pl-"]),
+  .mac-main-canvas .mac-card button[role="combobox"]:not([data-compact="true"]):not([class*="pl-"]) {
+    padding-left: 0.875rem;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([inputmode="search"]):not([data-otp="true"]):not([class*="pr-"]),
+  .mac-dialog-shell:not(.mac-cmd-surface) textarea:not([data-inline-field="true"]):not([class*="pr-"]),
+  .mac-dialog-shell:not(.mac-cmd-surface) button[role="combobox"]:not([data-compact="true"]):not([class*="pr-"]),
+  [data-tg-bottom-sheet="true"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([inputmode="search"]):not([class*="pr-"]),
+  [data-tg-bottom-sheet="true"] textarea:not([data-inline-field="true"]):not([class*="pr-"]),
+  [data-tg-bottom-sheet="true"] button[role="combobox"]:not([data-compact="true"]):not([class*="pr-"]),
+  .mac-main-canvas .mac-card input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([inputmode="search"]):not([class*="pr-"]),
+  .mac-main-canvas .mac-card textarea:not([data-inline-field="true"]):not([class*="pr-"]),
+  .mac-main-canvas .mac-card button[role="combobox"]:not([data-compact="true"]):not([class*="pr-"]) {
+    padding-right: 0.875rem;
+  }
+
+  /* Select đặt trực tiếp trên canvas xám (ngoài thẻ trắng): viên thuốc nền bề mặt trắng/tối không viền */
+  .mac-main-canvas button[role="combobox"]:not(:disabled) {
+    min-height: var(--control-h-field);
+    background-color: var(--tg-mobile-surface);
+    border-radius: 9999px;
+    box-shadow: none;
+    font-weight: var(--font-weight-regular);
+  }
+
+  .mac-main-canvas button[role="combobox"]:not(:disabled)[aria-expanded="true"] {
+    box-shadow: var(--tg-mobile-field-focus);
+  }
+
+  /* Select nằm trong thẻ trắng, Dialog hoặc Bottom Sheet: nền chìm dịu không viền, đồng bộ 1:1 với ô nhập */
+  .mac-main-canvas .mac-card button[role="combobox"]:not(:disabled),
+  [data-tg-bottom-sheet="true"] button[role="combobox"]:not(:disabled),
+  .mac-dialog-shell:not(.mac-cmd-surface) button[role="combobox"]:not(:disabled) {
+    min-height: var(--control-h-field);
+    background-color: var(--tg-mobile-field-bg);
+    border-radius: var(--radius-field);
+    box-shadow: none;
+    font-weight: var(--font-weight-regular);
+  }
+
+  .mac-main-canvas .mac-card button[role="combobox"]:not(:disabled)[aria-expanded="true"],
+  [data-tg-bottom-sheet="true"] button[role="combobox"]:not(:disabled)[aria-expanded="true"],
+  .mac-dialog-shell:not(.mac-cmd-surface) button[role="combobox"]:not(:disabled)[aria-expanded="true"] {
+    box-shadow: var(--tg-mobile-field-focus);
+  }
+
+  /* Ô tìm kiếm bên trong Drawer, Bottom Sheet, Dialog & Select Popup: nền chìm dịu không viền */
+  .tg-push-drawer input[inputmode="search"],
+  [data-tg-bottom-sheet="true"] input[inputmode="search"],
+  .mac-dialog-shell input[inputmode="search"],
+  .mac-select-popover input[inputmode="search"] {
+    min-height: 40px;
+    background-color: var(--tg-mobile-field-bg);
+    box-shadow: none;
+  }
+
+  .tg-push-drawer input[inputmode="search"]:focus-visible,
+  [data-tg-bottom-sheet="true"] input[inputmode="search"]:focus-visible,
+  .mac-dialog-shell input[inputmode="search"]:focus-visible,
+  .mac-select-popover input[inputmode="search"]:focus-visible {
+    background-color: var(--tg-mobile-field-bg);
+    box-shadow: var(--tg-mobile-field-focus);
+  }
+
+  /* Popup Select & Menu trên Mobile (< 768px): chỉ ghi đè bề mặt, bo góc và độ lệch hướng; kế thừa trọn vẹn nhịp mở 240ms / thu 185ms từ khối gốc */
+  .mac-select-popover,
+  .mac-popover-content {
+    --pop-enter-y: -4px;
+    --pop-exit-y: -3px;
+    background-color: var(--tg-mobile-surface);
+    border-radius: 18px;
+    box-shadow: var(--shadow-popover);
+  }
+
+  .mac-select-popover[data-side="top"],
+  .mac-popover-content[data-side="top"] {
+    --pop-enter-y: 4px;
+    --pop-exit-y: 3px;
+  }
+
+  /* Không để lại nền xám dính trên mục Menu / Dropdown sau khi chạm tay trên mobile */
+  .mac-popover-content [role="menuitem"]:focus:not(:focus-visible) {
+    background-color: transparent;
+  }
+
+  .mac-popover-content [role="menuitem"]:active {
+    background-color: var(--tg-mobile-card-active);
+  }
+
+  /* Khay nút chuyển chế độ / tầng rời trên nền sáng mobile: nền trắng thanh thoát thay vì xám đậm */
+  .mac-main-canvas .mac-seg-connected-btn[aria-pressed="false"]:not(.mac-hud-surface) {
+    background-color: var(--tg-mobile-card);
+  }
+
+  /* Mọi nút variant="control" đặt trực tiếp trên canvas mobile: nền trắng sạch thay vì xám desktop */
+  .mac-main-canvas button[class*="bg-[var(--bg-control)]"]:not(:disabled) {
+    background-color: var(--tg-mobile-card);
+  }
+
+  /* Thanh công cụ tìm kiếm + lọc trên trang mobile: thoáng trên dưới rõ nhịp */
+  .mac-main-canvas .mac-table-toolbar > div:first-child {
+    gap: 0.625rem;
+  }
+
+  /* Giữ khoảng thở thoáng trên-dưới giữa thanh Header nổi, các khối nội dung và Bottom Dock */
+  .mac-main-canvas [data-route-stage="true"] > div {
+    row-gap: 1rem;
+  }
+
+  /* Ô tìm kiếm mở trực tiếp trên trang nền canvas sáng (#f3f4f8): viên thuốc trắng tinh không viền nổi nhẹ */
+  .mac-main-canvas input[inputmode="search"] {
+    background-color: var(--tg-mobile-surface);
+    box-shadow: none;
+  }
+
+  .dark .mac-main-canvas input[inputmode="search"] {
+    box-shadow: none;
+  }
+
+  .mac-main-canvas input[inputmode="search"]:focus-visible {
+    box-shadow: var(--tg-mobile-field-focus);
+  }
+
+  .mac-dialog-overlay,
+  :root[data-ui-panel-mode="right"] .mac-dialog-overlay:not([data-panel-mode="center"]) {
+    touch-action: none;
+  }
+
+  .mac-dialog-overlay[data-state="closed"],
+  :root[data-ui-panel-mode="right"] .mac-dialog-overlay:not([data-panel-mode="center"])[data-state="closed"] {
+    transition: opacity 220ms var(--ease-panel-out);
+    animation: macPresenceHold 220ms linear forwards;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]),
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) {
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: calc(100dvh - max(2rem, env(safe-area-inset-top) + 1rem)) !important;
+    box-sizing: border-box !important;
+    border: 0 !important;
+    border-radius: 26px 26px 0 0 !important;
+    box-shadow:
+      0 -2px 10px rgba(0, 0, 0, 0.045),
+      0 -12px 36px -6px rgba(0, 0, 0, 0.08) !important;
+    padding-bottom: max(0px, env(safe-area-inset-bottom));
+    transform-origin: bottom center !important;
+  }
+
+  .dark .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]),
+  :root.dark[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) {
+    box-shadow:
+      0 -4px 18px rgba(0, 0, 0, 0.34),
+      0 -16px 44px -8px rgba(0, 0, 0, 0.44) !important;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):not(.p-0),
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):not(.p-0) {
+    padding-top: 20px;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+    padding-bottom: max(1.5rem, calc(env(safe-area-inset-bottom) + 1rem));
+  }
+
+  /* Chặn sập chiều cao flex-basis: 0% (Tailwind flex-1) bên trong Bottom Sheet height: auto cho cả form lẫn wrapper div */
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(.mac-sheet-edge-top):has(.mac-sheet-edge-bottom) {
+    min-height: 200px;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) > form,
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) > div:has(> .mac-scroll-clean),
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) > div:has(> form),
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) > div > form,
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) > .mac-scroll-clean,
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) > form > .mac-scroll-clean,
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) > div > .mac-scroll-clean,
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) > div > form > .mac-scroll-clean {
+    flex: 0 1 auto;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  /* MỌI Cửa sổ / Bottom Sheet (trừ Quét QR nền tối full+center): dùng nền sạch chuẩn Telegram */
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]),
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]) {
+    --tg-dialog-bg: var(--tg-mobile-surface);
+    --bg-inset: var(--tg-mobile-surface);
+    --bg-control: var(--tg-mobile-pill-bg);
+    --bg-control-hover: var(--tg-mobile-pill-active);
+    --shadow-control: none;
+    background-color: var(--tg-dialog-bg) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  /* Bỏ hoàn toàn hộp .mac-inset lồng bóng đổ kiểu web trên Mobile (áp dụng cho cả hộp thoại khongTruotPhai lẫn chế độ trượt phải) */
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) .mac-inset,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]) .mac-inset {
+    background-color: transparent !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    --bg-control: var(--tg-mobile-pill-bg);
+    --bg-control-hover: var(--tg-mobile-pill-active);
+    --shadow-control: none;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) .mac-scroll-clean > .mac-inset:first-child,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]) .mac-scroll-clean > .mac-inset:first-child {
+    padding-top: 0 !important;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) .mac-inset + .mac-inset,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]) .mac-inset + .mac-inset {
+    margin-top: 1.5rem !important;
+    padding-top: 0 !important;
+    border-top: none;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface) .mac-inset > div:first-child > h3 {
+    font-size: var(--text-label);
+    font-weight: var(--font-weight-semi);
+    letter-spacing: -0.005em;
+    color: var(--text-primary);
+    opacity: 0.65;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface) .mac-inset .grid {
+    row-gap: 0.75rem;
+    column-gap: 0.625rem;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface) .mac-inset .space-y-2 > :not(:last-child) {
+    margin-block-end: 0.375rem;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface) .mac-field-label,
+  [data-tg-bottom-sheet="true"] label {
+    font-size: 13px;
+    font-weight: var(--font-weight-medium);
+    color: var(--text-primary);
+    opacity: 0.68;
+  }
+
+  /* Mép đầu & chân cửa sổ: che kín vùng tiêu đề + nút × (0..80%) rồi tan mượt, dừng trên đường bắt đầu nội dung nên không bao giờ làm mờ dòng đầu */
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]) .mac-sheet-edge-top,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]) .mac-sheet-edge-top {
+    background: linear-gradient(
+      to bottom,
+      var(--tg-dialog-bg, var(--tg-mobile-surface)) 0%,
+      var(--tg-dialog-bg, var(--tg-mobile-surface)) 80%,
+      transparent 100%
+    ) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]) .mac-sheet-edge-bottom,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]) .mac-sheet-edge-bottom {
+    background: linear-gradient(
+      to top,
+      var(--tg-dialog-bg, var(--tg-mobile-surface)) 0%,
+      var(--tg-dialog-bg, var(--tg-mobile-surface)) 78%,
+      transparent 100%
+    ) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]) .mac-sheet-edge-bottom:not([class*="h-["]),
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]) .mac-sheet-edge-bottom:not([class*="h-["]) {
+    height: calc(78px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* Thanh nút chân biểu mẫu trên Mobile: thẳng trục 20px cùng tiêu đề & nội dung, tôn trọng safe-area đáy mà không nhân đôi đệm trên iOS */
+  .mac-dialog-shell:not(.mac-cmd-surface) [class*="inset-x-0"][class*="bottom-0"] {
+    padding: 0.75rem 1.25rem 1rem !important;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface) > [class*="inset-x-0"][class*="bottom-0"] {
+    padding-bottom: max(1rem, calc(env(safe-area-inset-bottom) + 0.5rem)) !important;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface) .mac-form-actions {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface) .mac-form-actions:not(:has(> div)) {
+    flex-wrap: nowrap;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface) .mac-form-actions:not(:has(> div)) > button {
+    min-height: 44px;
+    height: 44px;
+    min-width: 0 !important;
+    padding-left: 1rem;
+    padding-right: 1rem;
+    border-radius: 9999px;
+    font-size: var(--text-field);
+    font-weight: var(--font-weight-semi);
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface) .mac-form-actions:not(:has(> div)) > button:first-child:not(:only-child) {
+    flex: 0 1 108px;
+    min-width: 84px !important;
+    font-weight: var(--font-weight-medium);
+    color: var(--text-primary);
+    background-color: var(--tg-mobile-pill-active);
+    box-shadow: none;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface) .mac-form-actions:not(:has(> div)) > button:first-child:not(:only-child):active {
+    background-color: var(--tg-mobile-pill-active);
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface) .mac-form-actions:not(:has(> div)) > button:last-child {
+    flex: 1 1 0%;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface) .mac-form-actions:has(> div) {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface) .mac-form-actions:has(> div) button {
+    min-height: 44px;
+    height: 44px;
+    min-width: 0 !important;
+    padding-left: 0.875rem;
+    padding-right: 0.875rem;
+    border-radius: 9999px;
+    font-size: var(--text-control);
+  }
+
+  /* Đỉnh Bottom Sheet chuẩn Telegram/iOS: tiêu đề căn trái thẳng trục nội dung (20px), nút × căn phải thẳng tâm dọc (y = 40px) */
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) .mac-sheet-edge-top:not([class*="h-["]),
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) .mac-sheet-edge-top:not([class*="h-["]) {
+    height: 72px;
+  }
+
+  /* Hộp thoại nhóm thẻ (mac-grouped-modal) trên Mobile: thẻ chìm phẳng không bóng/viền, tách lớp rõ cả Sáng & Tối */
+  .mac-dialog-shell.mac-grouped-modal {
+    --right-sheet-card-bg: var(--tg-mobile-inset-bg);
+    --right-sheet-card-shadow: none;
+  }
+
+  .mac-dialog-shell.mac-grouped-modal button[role="combobox"][data-compact="true"]:not(:disabled) {
+    min-height: 38px;
+    padding: 0.375rem 0.875rem;
+    border-radius: 9999px;
+    background-color: var(--tg-mobile-surface);
+    box-shadow: none;
+  }
+
+  .dark .mac-dialog-shell.mac-grouped-modal button[role="combobox"][data-compact="true"]:not(:disabled) {
+    background-color: var(--tg-mobile-field-bg);
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) > .mac-close-btn,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) > .mac-close-btn {
+    left: auto;
+    right: 12px;
+    top: 20px;
+  }
+
+  /* Dialog dạng p-0 (header absolute): đệm lề 20px + đỉnh 20px thẳng tâm nút × (y = 40px) */
+  .mac-dialog-shell.p-0:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(> .mac-close-btn) .mac-dialog-header:not(.sr-only),
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell.p-0:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(> .mac-close-btn) .mac-dialog-header:not(.sr-only),
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell.p-0:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(> .mac-close-btn) .mac-dialog-header.flex-row:not(.sr-only) {
+    padding-left: 1.25rem;
+    padding-right: 3.75rem;
+    padding-top: 20px;
+    padding-bottom: 0;
+    min-height: 60px;
+    justify-content: center;
+  }
+
+  /* Dialog có padding sẵn (không p-0, như Đánh dấu nghỉ việc): không nhân đôi padding-left/top, thẳng trục 20px cùng thẻ & tâm dọc y = 40px cùng nút × */
+  .mac-dialog-shell:not(.p-0):not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(> .mac-close-btn) .mac-dialog-header:not(.sr-only),
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.p-0):not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(> .mac-close-btn) .mac-dialog-header:not(.sr-only) {
+    padding-left: 0;
+    padding-right: 3rem;
+    padding-top: 0;
+    padding-bottom: 0;
+    min-height: 40px;
+    justify-content: center;
+  }
+
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(> .mac-close-btn) .mac-dialog-header.flex-row:not(.sr-only) {
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* Đồng nhất trục lề ngang 20px cho mọi vùng cuộn bên trong Bottom Sheet (kể cả bọc qua div hoặc form, và kể cả tiêu đề 2 dòng) */
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) > .mac-scroll-clean,
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) > form > .mac-scroll-clean,
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) > div > .mac-scroll-clean,
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) > div > form > .mac-scroll-clean,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) > .mac-scroll-clean,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) > form > .mac-scroll-clean,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) > div > .mac-scroll-clean,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) > div > form > .mac-scroll-clean {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(.mac-sheet-edge-top:not([class*="h-["])) > .mac-scroll-clean,
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(.mac-sheet-edge-top:not([class*="h-["])) > form > .mac-scroll-clean,
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(.mac-sheet-edge-top:not([class*="h-["])) > div > .mac-scroll-clean,
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(.mac-sheet-edge-top:not([class*="h-["])) > div > form > .mac-scroll-clean,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(.mac-sheet-edge-top:not([class*="h-["])) > .mac-scroll-clean,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(.mac-sheet-edge-top:not([class*="h-["])) > form > .mac-scroll-clean,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(.mac-sheet-edge-top:not([class*="h-["])) > div > .mac-scroll-clean,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-panel-mode="center"]):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(.mac-sheet-edge-top:not([class*="h-["])) > div > form > .mac-scroll-clean {
+    padding-top: 4.875rem;
+    scroll-padding-top: 5.375rem;
+  }
+
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(.mac-sheet-edge-bottom:not([class*="h-["])) > .mac-scroll-clean,
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(.mac-sheet-edge-bottom:not([class*="h-["])) > form > .mac-scroll-clean,
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(.mac-sheet-edge-bottom:not([class*="h-["])) > div > .mac-scroll-clean,
+  .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(.mac-sheet-edge-bottom:not([class*="h-["])) > div > form > .mac-scroll-clean,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(.mac-sheet-edge-bottom:not([class*="h-["])) > .mac-scroll-clean,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(.mac-sheet-edge-bottom:not([class*="h-["])) > form > .mac-scroll-clean,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(.mac-sheet-edge-bottom:not([class*="h-["])) > div > .mac-scroll-clean,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]):has(.mac-sheet-edge-bottom:not([class*="h-["])) > div > form > .mac-scroll-clean {
+    padding-bottom: calc(6.25rem + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(6.75rem + env(safe-area-inset-bottom));
+  }
+
+  .mac-dialog-content:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]),
+  :root[data-ui-panel-mode="right"] .mac-dialog-content:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"]) {
+    opacity: 1 !important;
+    transform: translate3d(0, 100%, 0);
+  }
+
+  .mac-dialog-content:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"])[data-state="open"],
+  :root[data-ui-panel-mode="right"] .mac-dialog-content:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"])[data-state="open"] {
+    opacity: 1 !important;
+    transform: none;
+    transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  @starting-style {
+    .mac-dialog-content:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"])[data-state="open"],
+    :root[data-ui-panel-mode="right"] .mac-dialog-content:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"])[data-state="open"] {
+      opacity: 1 !important;
+      transform: translate3d(0, 100%, 0);
+    }
+  }
+
+  .mac-dialog-content:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"])[data-state="closed"],
+  :root[data-ui-panel-mode="right"] .mac-dialog-content:not(.mac-cmd-surface):not([data-mobile-mode="center"]):not([data-mobile-mode="full"])[data-state="closed"] {
+    pointer-events: none;
+    opacity: 1 !important;
+    transform: translate3d(0, 100%, 0);
+    transition: transform 220ms var(--ease-panel-out);
+    animation: macPresenceHold 220ms linear forwards;
+  }
+
+  /* Chế độ Toàn màn hình đẩy ngang (width: 100% thay 100vw để không lệch khi có thanh cuộn) */
+  .mac-dialog-shell[data-mobile-mode="full"],
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell[data-mobile-mode="full"] {
+    inset: 0 !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transform-origin: center center !important;
+  }
+
+  .mac-dialog-shell[data-mobile-mode="full"] > .mac-close-btn,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell[data-mobile-mode="full"] > .mac-close-btn {
+    left: auto;
+    right: 12px;
+    top: calc(10px + env(safe-area-inset-top));
+  }
+
+  .mac-dialog-shell[data-mobile-mode="full"] .mac-sheet-edge-top:not([class*="h-["]),
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell[data-mobile-mode="full"] .mac-sheet-edge-top:not([class*="h-["]) {
+    height: calc(64px + env(safe-area-inset-top));
+  }
+
+  .mac-dialog-shell[data-mobile-mode="full"]:has(> .mac-close-btn) .mac-dialog-header:not(.sr-only),
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell[data-mobile-mode="full"]:has(> .mac-close-btn) .mac-dialog-header:not(.sr-only),
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell[data-mobile-mode="full"]:has(> .mac-close-btn) .mac-dialog-header.flex-row:not(.sr-only) {
+    padding-left: 1.25rem;
+    padding-right: 3.75rem;
+    padding-top: calc(10px + env(safe-area-inset-top));
+    padding-bottom: 0;
+    min-height: calc(50px + env(safe-area-inset-top));
+    justify-content: center;
+  }
+
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell[data-mobile-mode="full"]:has(> .mac-close-btn) .mac-dialog-header.flex-row:not(.sr-only) {
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .mac-dialog-shell[data-mobile-mode="full"]:has(.mac-sheet-edge-top:not([class*="h-["])) > .mac-scroll-clean,
+  .mac-dialog-shell[data-mobile-mode="full"]:has(.mac-sheet-edge-top:not([class*="h-["])) > form > .mac-scroll-clean,
+  .mac-dialog-shell[data-mobile-mode="full"]:has(.mac-sheet-edge-top:not([class*="h-["])) > div > .mac-scroll-clean,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell[data-mobile-mode="full"]:has(.mac-sheet-edge-top:not([class*="h-["])) > .mac-scroll-clean,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell[data-mobile-mode="full"]:has(.mac-sheet-edge-top:not([class*="h-["])) > form > .mac-scroll-clean,
+  :root[data-ui-panel-mode="right"] .mac-dialog-shell[data-mobile-mode="full"]:has(.mac-sheet-edge-top:not([class*="h-["])) > div > .mac-scroll-clean {
+    padding-top: calc(4.25rem + env(safe-area-inset-top));
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+    scroll-padding-top: calc(4.75rem + env(safe-area-inset-top));
+  }
+
+  .mac-dialog-content[data-mobile-mode="full"],
+  :root[data-ui-panel-mode="right"] .mac-dialog-content[data-mobile-mode="full"] {
+    opacity: 1 !important;
+    transform: translate3d(100%, 0, 0);
+  }
+
+  .mac-dialog-content[data-mobile-mode="full"][data-state="open"],
+  :root[data-ui-panel-mode="right"] .mac-dialog-content[data-mobile-mode="full"][data-state="open"] {
+    opacity: 1 !important;
+    transform: none;
+    transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  @starting-style {
+    .mac-dialog-content[data-mobile-mode="full"][data-state="open"],
+    :root[data-ui-panel-mode="right"] .mac-dialog-content[data-mobile-mode="full"][data-state="open"] {
+      opacity: 1 !important;
+      transform: translate3d(100%, 0, 0);
+    }
+  }
+
+  .mac-dialog-content[data-mobile-mode="full"][data-state="closed"],
+  :root[data-ui-panel-mode="right"] .mac-dialog-content[data-mobile-mode="full"][data-state="closed"] {
+    pointer-events: none;
+    opacity: 1 !important;
+    transform: translate3d(100%, 0, 0);
+    transition: transform 220ms var(--ease-panel-out);
+    animation: macPresenceHold 220ms linear forwards;
+  }
+
+  /* Spotlight / Tìm kiếm nhanh trên Mobile neo gọn trên cùng để bàn phím ảo không che kết quả */
+  .mac-dialog-shell.mac-cmd-surface {
+    top: max(10px, calc(env(safe-area-inset-top) + 6px)) !important;
+    bottom: auto !important;
+    left: 10px !important;
+    right: 10px !important;
+    margin: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: min(72dvh, 520px) !important;
+    border-radius: 24px !important;
+  }
+}
+
+/* Giảm chuyển động (UI Level 0) cho toàn bộ lớp Telegram Mobile */
+:root[data-ui-level="0"] .tg-dock-sliding-pill {
+  transition: none !important;
+}
+
+:root[data-ui-level="0"] .tg-dock-fixed-stage,
+:root[data-ui-level="0"] .tg-dock-bar-wrap,
+:root[data-ui-level="0"] .tg-dock-bottom-veil,
+:root[data-ui-level="0"] .tg-primary-fab,
+:root[data-ui-level="0"] .tg-push-drawer,
+:root[data-ui-level="0"] .tg-push-canvas,
+:root[data-ui-level="0"] .tg-bottom-sheet-panel,
+:root[data-ui-level="0"] .tg-bottom-sheet-overlay,
+:root[data-ui-level="0"] .tg-header-left-icon,
+:root[data-ui-level="0"] .tg-header-center-title,
+:root[data-ui-level="0"] .tg-header-actions-pill,
+:root[data-ui-level="0"] .tg-header-actions-pill > button,
+:root[data-ui-level="0"] .tg-search-morph-shadow,
+:root[data-ui-level="0"] .tg-search-morph-inner,
+:root[data-ui-level="0"] .tg-header-search-clear,
+:root[data-ui-level="0"] .tg-search-overlay-stage {
+  transition: opacity var(--duration-reduced) var(--ease-out) !important;
+  transform: none !important;
+}
+
+:root[data-ui-level="0"] .tg-search-morph-pill {
+  clip-path: none !important;
+  transition: none !important;
+}
+
+:root[data-ui-level="0"] .tg-push-drawer[data-push-state="open"] {
+  z-index: 49 !important;
+  box-shadow: var(--shadow-popover) !important;
+}
+
+:root[data-ui-level="0"] .tg-push-backdrop {
+  display: none !important;
+}
+
+:root[data-ui-level="0"] .mac-shell-frame.tg-push-canvas {
+  border-radius: 0 !important;
+}
+
+:root[data-ui-level="0"] .tg-push-drawer[data-push-state="closing"] {
+  opacity: 0 !important;
+}
+
+:root[data-ui-level="0"] .tg-bottom-sheet-panel[data-state="closing"],
+:root[data-ui-level="0"] .tg-bottom-sheet-panel[data-state="closed"] {
+  opacity: 0 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4703,8 +7079,6 @@ samp {
     transition: opacity var(--duration-reduced-in) var(--ease-out) !important;
   }
 
-  .mac-drill-forward,
-  .mac-drill-back,
   .mac-panel-view-forward,
   .mac-panel-view-back,
   .mac-panel-view-up,
@@ -4714,10 +7088,7 @@ samp {
   .mac-tab-back,
   .mac-tab-fade,
   .mac-route-enter,
-  .mac-tab-carousel-in-forward,
-  .mac-tab-carousel-in-back,
   .mac-stage-enter,
-  .mac-sidebar-reveal,
   .apple-floor-tier,
   .mac-empty-enter,
   .mac-content-reveal,
@@ -4735,9 +7106,20 @@ samp {
     animation: macFadeReduced var(--duration-reduced-in) var(--ease-out) var(--duration-skeleton-delay) forwards !important;
   }
 
+  .mac-skeleton-delayed .mac-skeleton {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
   .mac-skeleton-instant {
     animation: none !important;
-    opacity: 0.85;
+    opacity: 1;
+  }
+
+  .mac-skeleton::after,
+  .mac-skeleton-instant::after {
+    display: none !important;
+    animation: none !important;
   }
 
   .mac-otp-digit-in {
@@ -4761,8 +7143,6 @@ samp {
     transition: none !important;
   }
 
-  .mac-drill-exit-forward,
-  .mac-drill-exit-back,
   .mac-panel-view-exit-forward,
   .mac-panel-view-exit-back,
   .mac-panel-view-exit-up,
@@ -4772,9 +7152,7 @@ samp {
   .mac-title-exit-up,
   .mac-title-exit-forward,
   .mac-title-exit-back,
-  .mac-title-exit-fade,
-  .mac-tab-carousel-out-forward,
-  .mac-tab-carousel-out-back {
+  .mac-title-exit-fade {
     animation: macFadeReducedOut var(--duration-reduced) var(--ease-out) both !important;
   }
 
@@ -4786,19 +7164,69 @@ samp {
   .mac-popover-3d[data-state="open"],
   .mac-desktop-sidebar-inner,
   .mac-desktop-sidebar-track[data-state="collapsed"] .mac-desktop-sidebar-inner,
-  .mac-drawer-panel,
-  .mac-drawer-panel[data-state="open"],
-  .mac-drawer-panel[data-state="closing"],
   .mac-left-sheet-panel,
   .mac-left-sheet-panel[data-state="open"],
-  .mac-left-sheet-panel[data-state="closing"] {
+  .mac-left-sheet-panel[data-state="closing"],
+  .mac-system-sheet-panel,
+  .mac-system-sheet-panel[data-state="open"],
+  .mac-system-sheet-panel[data-state="closing"],
+  .mac-filter-sheet-panel,
+  .mac-filter-sheet-panel[data-state="open"] {
     transform: none !important;
     transition: opacity var(--duration-fast) var(--ease-out), visibility 0ms linear 0ms !important;
   }
 
-  .mac-drawer-panel[data-state="closing"],
-  .mac-left-sheet-panel[data-state="closing"] {
+  .mac-left-sheet-panel[data-state="closing"],
+  .mac-system-sheet-panel[data-state="closing"],
+  .tg-bottom-sheet-panel[data-state="closing"],
+  .tg-bottom-sheet-panel[data-state="closed"] {
     opacity: 0 !important;
+  }
+
+  .tg-push-drawer[data-push-state="open"] {
+    z-index: 49 !important;
+    box-shadow: var(--shadow-popover) !important;
+  }
+
+  .tg-push-backdrop {
+    display: none !important;
+  }
+
+  .mac-shell-frame.tg-push-canvas {
+    border-radius: 0 !important;
+  }
+
+  .tg-push-drawer[data-push-state="closing"] {
+    opacity: 0 !important;
+  }
+
+  .tg-dock-sliding-pill {
+    transition: none !important;
+  }
+
+  .tg-dock-fixed-stage,
+  .tg-dock-bar-wrap,
+  .tg-dock-bottom-veil,
+  .tg-primary-fab,
+  .tg-push-drawer,
+  .tg-push-canvas,
+  .tg-bottom-sheet-panel,
+  .tg-bottom-sheet-overlay,
+  .tg-header-left-icon,
+  .tg-header-center-title,
+  .tg-header-actions-pill,
+  .tg-header-actions-pill > button,
+  .tg-search-morph-shadow,
+  .tg-search-morph-inner,
+  .tg-header-search-clear,
+  .tg-search-overlay-stage {
+    transform: none !important;
+    transition: opacity var(--duration-reduced) var(--ease-out) !important;
+  }
+
+  .tg-search-morph-pill {
+    clip-path: none !important;
+    transition: none !important;
   }
 
   .mac-split-body,
@@ -4808,10 +7236,6 @@ samp {
   .mac-breadcrumb-glide,
   .mac-breadcrumb-glide[data-sidebar-open="true"] {
     transition: none !important;
-  }
-
-  .mac-error-banner-enter {
-    animation: macFadeReduced var(--duration-reduced-in) var(--ease-out) both !important;
   }
 
   .mac-floor-row-pill,
@@ -4847,13 +7271,9 @@ samp {
     transition: none !important;
   }
 
-  .mac-accordion-collapse,
-  .mac-accordion-collapse[data-open="true"] {
-    transition: opacity var(--duration-reduced-in) var(--ease-out) !important;
-  }
-
   .mac-dialog-content[data-state="closed"],
   .mac-alert-content[data-state="closed"],
+  .mac-filter-sheet-panel[data-state="closed"],
   :root[data-ui-panel-mode="right"] .mac-dialog-content:not([data-panel-mode="center"])[data-state="closed"],
   :root[data-ui-panel-mode="right"] .mac-alert-content[data-state="closed"],
   .mac-popover-content[data-state="closed"],
@@ -4868,8 +7288,9 @@ samp {
 
   .mac-dialog-overlay,
   .mac-alert-overlay,
-  .mac-drawer-overlay,
-  .mac-left-sheet-overlay {
+  .mac-left-sheet-overlay,
+  .mac-system-sheet-overlay,
+  .mac-filter-sheet-overlay {
     animation-duration: var(--duration-reduced) !important;
     transition-duration: var(--duration-reduced) !important;
   }
@@ -4880,8 +7301,6 @@ samp {
     animation-duration: 0.01ms !important;
   }
 
-  .mac-icon-pop,
-  .mac-icon-spin-once,
   .mac-toast-svg-pop,
   .mac-toast-stroke-1,
   .mac-toast-stroke-2,
@@ -4895,8 +7314,12 @@ samp {
 
   [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast,
   [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-removed="true"] {
-    --y: translate3d(0, 0, 0) !important;
     transition: opacity var(--duration-reduced-in) var(--ease-out) !important;
+  }
+
+  [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-mounted="false"],
+  [data-sonner-toaster].mac-toaster [data-sonner-toast].mac-toast[data-removed="true"][data-front="true"] {
+    --y: translate3d(0, 0, 0) !important;
   }
 
   .bv3d-beacon-ring {
@@ -4919,6 +7342,8 @@ samp {
   .mac-interactive-card::before,
   .apple-store-card::before,
   .apple-store-card .apple-icon-float,
+  .mac-workstation-tile::before,
+  .mac-workstation-tile-icon,
   .mac-empty-enter {
     animation: none !important;
     transition: none !important;
@@ -4927,22 +7352,32 @@ samp {
   .mac-interactive-card::before,
   .apple-store-card::before,
   .apple-store-card .apple-icon-float,
+  .mac-workstation-tile::before,
+  .mac-workstation-tile-icon,
   .mac-empty-enter {
     transform: none !important;
   }
 
-  :root:not([data-ui-level="0"]) .apple-store-card.apple-store-card-clean::before {
+  :root:not([data-ui-level="0"]) .apple-store-card.apple-store-card-clean::before,
+  :root:not([data-ui-level="0"]) .mac-workstation-tile::before {
     transition: opacity var(--duration-reduced-in) var(--ease-out) !important;
   }
 
   .mac-btn-glass-press:active,
+  .mac-popup-btn:active,
   .mac-close-btn:active,
   .mac-interactive-card:hover::before,
   .mac-interactive-card:active::before,
   .apple-store-card:hover::before,
   .apple-store-card:active::before,
   .apple-store-card:hover .apple-icon-float,
-  .mac-back-link:active,
+  .mac-workstation-tile:hover::before,
+  .mac-workstation-tile:active::before,
+  .mac-workstation-tile[data-selected="true"]::before,
+  .mac-workstation-tile:hover .mac-workstation-tile-icon,
+  .mac-workstation-tile[data-selected="true"] .mac-workstation-tile-icon,
+  .group:hover > .mac-workstation-tile::before,
+  .group:hover > .mac-workstation-tile .mac-workstation-tile-icon,
   .mac-nav-icon:hover,
   .mac-nav-icon:active,
   .mac-nav-icon:hover .mac-nav-icon-glyph,
@@ -5022,8 +7457,8 @@ samp {
   *::after {
     box-shadow: none !important;
     text-shadow: none !important;
-    backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
     mask-image: none !important;
     -webkit-mask-image: none !important;
     filter: none !important;
@@ -5067,10 +7502,6 @@ samp {
   .mac-shell-frame main,
   .mac-shell-frame main > div,
   .mac-shell-frame main > div > div:not(.khong-in),
-  .mac-desktop-canvas,
-  .mac-desktop-canvas > div:not(.khong-in),
-  .mac-desktop-canvas main,
-  .mac-page-enter,
   .mac-stage-enter {
     display: block !important;
     position: static !important;
@@ -5088,7 +7519,9 @@ samp {
 
   /* Làm phẳng mọi thẻ / bề mặt kính & bảng full-width khi in */
   .mac-card,
-  .mac-table-full,
+  .noco-grid-full,
+  .noco-grid-frame,
+  .noco-compat-card,
   .mac-table-toolbar,
   .apple-store-card,
   .mac-interactive-card,
@@ -5147,6 +7580,38 @@ samp {
   }
 
   /* Định dạng bảng in: lặp lại thead ở đầu mỗi trang, không cắt đôi dòng tr, không tràn ngang */
+  .noco-grid-frame .noco-grid-scroll {
+    container-type: normal !important;
+  }
+
+  .noco-grid-table,
+  .noco-compat-table {
+    table-layout: auto !important;
+  }
+
+  .noco-grid-table col {
+    width: auto !important;
+  }
+
+  .noco-grid-table th,
+  .noco-grid-table td,
+  .noco-compat-table th,
+  .noco-compat-table td {
+    position: static !important;
+    left: auto !important;
+    right: auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  .noco-grid-table tbody td .noco-grid-cell-inner {
+    min-height: 0 !important;
+    padding: 4px 6px !important;
+  }
+
   table {
     width: 100% !important;
     max-width: 100% !important;
@@ -5264,16 +7729,8 @@ samp {
   }
 
   /* Chế độ in riêng cho hộp thoại Tem QR: ẩn trang nền, bỏ fixed/scroll và tránh cắt đôi tem */
-  html[data-print-mode="tem-qr"] .mac-shell-frame,
-  html[data-print-mode="tem-qr"] .mac-desktop-canvas {
+  html[data-print-mode="tem-qr"] .mac-shell-frame {
     display: none !important;
-  }
-
-  html[data-print-mode="tem-qr"] .mac-dialog-viewport {
-    position: static !important;
-    inset: auto !important;
-    display: block !important;
-    padding: 0 !important;
   }
 
   html[data-print-mode="tem-qr"] .khung-in-tem-qr,
@@ -5336,7 +7793,13 @@ samp {
   .khong-in,
   [data-sonner-toaster],
   .mac-dialog-overlay-el,
-  .mac-ripple-layer {
+  .mac-ripple-layer,
+  .tg-glass-dock,
+  .tg-primary-fab,
+  .tg-glass-top-pill,
+  .tg-push-backdrop,
+  .tg-push-drawer,
+  .tg-edge-back-indicator {
     display: none !important;
   }
 }

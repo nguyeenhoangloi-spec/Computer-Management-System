@@ -2,14 +2,14 @@
 
 import type { LucideIcon } from 'lucide-react';
 import Image from 'next/image';
-import { useEffect, useRef, type ReactNode, type Ref, type SVGProps } from 'react';
+import type { ReactNode, Ref, SVGProps } from 'react';
 import { cn } from '@/lib/utils';
 
 export type MacIconProps = SVGProps<SVGSVGElement> & {
   size?: number | string;
   /** Chuyển biểu tượng sang trạng thái nổi bật/đang chọn (nhấn nét hoặc tô đặc an toàn theo hình học Lucide) */
   filled?: boolean;
-  /** Bật nhịp nảy lò xo nhẹ khi chuyển từ false sang true (mặc định: true; tắt với icon tự xoay/scale) */
+  /** Giữ tương thích chữ ký prop cũ (đã tắt hiệu ứng nảy vượt biên trên icon) */
   pop?: boolean;
 };
 
@@ -24,39 +24,14 @@ export function parseIconStrokeWidth(strokeWidth: MacIconProps['strokeWidth']): 
   return DEFAULT_ICON_STROKE_WIDTH;
 }
 
-function assignSvgRef(target: Ref<SVGSVGElement> | undefined, node: SVGSVGElement | null) {
-  if (!target) return;
-  if (typeof target === 'function') {
-    target(node);
-  } else {
-    target.current = node;
-  }
-}
-
-export function useMacIconPopRef(filled: boolean, pop: boolean, forwardedRef?: Ref<SVGSVGElement>) {
-  const svgRef = useRef<SVGSVGElement | null>(null);
-  const prevFilledRef = useRef(filled);
-
-  useEffect(() => {
-    const el = svgRef.current;
-    const becameFilled = pop && filled && !prevFilledRef.current;
-    prevFilledRef.current = filled;
-    if (!el) return;
-    if (becameFilled) {
-      el.classList.remove('mac-icon-pop');
-      void el.getBoundingClientRect();
-      el.classList.add('mac-icon-pop');
-    } else if (!filled) {
-      el.classList.remove('mac-icon-pop');
-    }
-  }, [filled, pop]);
-
-  const setRef = (node: SVGSVGElement | null) => {
-    svgRef.current = node;
-    assignSvgRef(forwardedRef, node);
-  };
-
-  return setRef;
+export function useMacIconPopRef(
+  filled: boolean,
+  pop: boolean,
+  forwardedRef?: Ref<SVGSVGElement>,
+): Ref<SVGSVGElement> | undefined {
+  void filled;
+  void pop;
+  return forwardedRef;
 }
 
 export interface LucideMacIconOptions {
@@ -72,7 +47,7 @@ export interface LucideMacIconOptions {
 
 /**
  * Tạo component icon tương thích `MacIconProps` từ bất kỳ biểu tượng chính thức nào của `lucide-react`.
- * Giữ nguyên hợp đồng props (`size`, `filled`, `pop`, `strokeWidth`, `className`), nhịp `mac-icon-pop` và thuộc tính a11y.
+ * Giữ nguyên hợp đồng props (`size`, `filled`, `pop`, `strokeWidth`, `className`) và thuộc tính a11y.
  */
 export function createLucideMacIcon(
   LucideComponent: LucideIcon,
@@ -85,7 +60,6 @@ export function createLucideMacIcon(
     strokeWidth = DEFAULT_ICON_STROKE_WIDTH,
     className,
     fill,
-    onAnimationEnd,
     ref,
     ...props
   }: MacIconProps) {
@@ -106,12 +80,6 @@ export function createLucideMacIcon(
         data-filled={filled ? 'true' : undefined}
         aria-hidden={props['aria-label'] ? undefined : true}
         className={cn('shrink-0', className)}
-        onAnimationEnd={(e) => {
-          if (e.animationName === 'macIconPop') {
-            e.currentTarget.classList.remove('mac-icon-pop');
-          }
-          onAnimationEnd?.(e);
-        }}
         {...props}
       />
     );
@@ -123,7 +91,6 @@ export function createLucideMacIcon(
 
 /**
  * Khung SVG chuẩn lưới quang học 24×24 (giữ tương thích cho các icon tùy chỉnh nếu cần).
- * Tự động phát nhịp micro-pop GPU thuần `transform` khi `filled` chuyển `false → true` sau lần mount đầu.
  */
 export function MacIcon({
   size,
@@ -132,7 +99,6 @@ export function MacIcon({
   strokeWidth = DEFAULT_ICON_STROKE_WIDTH,
   className,
   children,
-  onAnimationEnd,
   ref,
   ...props
 }: MacIconProps) {
@@ -151,12 +117,6 @@ export function MacIcon({
       data-filled={filled ? 'true' : undefined}
       aria-hidden={props['aria-label'] ? undefined : true}
       className={cn('shrink-0', className)}
-      onAnimationEnd={(e) => {
-        if (e.animationName === 'macIconPop') {
-          e.currentTarget.classList.remove('mac-icon-pop');
-        }
-        onAnimationEnd?.(e);
-      }}
       {...props}
     >
       {children}
@@ -211,8 +171,8 @@ const TILE_TONE: Record<'emerald' | 'blue' | 'amber' | 'red' | 'neutral', string
 
 const TILE_SIZE: Record<'sm' | 'md' | 'lg', string> = {
   sm: 'h-9 w-9 rounded-[11px]',
-  md: 'h-11 w-11 rounded-[14px]',
-  lg: 'h-14 w-14 rounded-[18px]',
+  md: 'h-11 w-11 rounded-[var(--radius-item)]',
+  lg: 'h-14 w-14 rounded-[var(--radius-card-sheet)]',
 };
 
 /** Khay icon squircle mịn chuẩn macOS */

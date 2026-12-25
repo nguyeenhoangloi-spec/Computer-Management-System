@@ -4,14 +4,18 @@ import {
   LucideActivity,
   LucideAppWindow,
   LucideBox,
+  LucideBoxes,
+  LucideBriefcaseBusiness,
   LucideBuilding2,
   LucideChartColumn,
   LucideClipboardList,
   LucideColumns3,
+  LucideFileClock,
   LucideFolderTree,
   LucideHeadset,
   LucideHistory,
   LucideHospital,
+  LucideIdCardLanyard,
   LucideKeyRound,
   LucideLayers,
   LucideLayoutDashboard,
@@ -20,12 +24,14 @@ import {
   LucideListChevronsUpDown,
   LucideMapPin,
   LucideMonitor,
-  LucidePackage,
   LucidePanelRight,
+  LucideRadar,
   LucideRows3,
+  LucideServerCog,
   LucideSettings,
   LucideShieldCheck,
   LucideTable2,
+  LucideTags,
   LucideUsersRound,
 } from 'lucide-react';
 import { createLucideMacIcon } from './icon-base';
@@ -40,9 +46,19 @@ export const ActivityPulse = createLucideMacIcon(LucideActivity, {
   displayName: 'ActivityPulse',
 });
 
+/** Giám sát hạ tầng — Radar quét trạng thái hệ thống (Lucide: radar) */
+export const Radar = createLucideMacIcon(LucideRadar, {
+  displayName: 'Radar',
+});
+
 /** Dịch vụ CNTT — Ứng dụng, phần mềm, bản quyền & dịch vụ số (Lucide: app-window) */
 export const AppWindow = createLucideMacIcon(LucideAppWindow, {
   displayName: 'AppWindow',
+});
+
+/** Dịch vụ — Hồ sơ dịch vụ & hợp đồng CNTT (Lucide: briefcase-business) */
+export const BriefcaseBusiness = createLucideMacIcon(LucideBriefcaseBusiness, {
+  displayName: 'BriefcaseBusiness',
 });
 
 /** Hỗ trợ trực tuyến (Lucide: headset) */
@@ -50,9 +66,14 @@ export const Headset = createLucideMacIcon(LucideHeadset, {
   displayName: 'Headset',
 });
 
-/** Tất cả tài sản — Kiện tài sản tối giản, sắc nét (Lucide: package) */
-export const Boxes = createLucideMacIcon(LucidePackage, {
+/** Nhóm tài sản — Ba khối lập phương phân nhóm tài sản (Lucide: boxes) */
+export const Boxes = createLucideMacIcon(LucideBoxes, {
   displayName: 'Boxes',
+});
+
+/** Tổng hợp tài sản — Biểu đồ cột thống kê (Lucide: chart-column) */
+export const ChartColumn = createLucideMacIcon(LucideChartColumn, {
+  displayName: 'ChartColumn',
 });
 
 /** Máy tính — Màn hình máy tính để bàn (Lucide: monitor) */
@@ -65,7 +86,17 @@ export const ItHardware = createLucideMacIcon(LucideClipboardList, {
   displayName: 'ItHardware',
 });
 
-/** Nhóm tài sản — Phân tầng danh mục & phân loại tài sản (Lucide: layers) */
+/** Thiết bị CNTT — Máy chủ & thiết bị vận hành có bánh răng (Lucide: server-cog) */
+export const ServerCog = createLucideMacIcon(LucideServerCog, {
+  displayName: 'ServerCog',
+});
+
+/** Nhóm tài sản — Nhãn phân loại & danh mục tài sản (Lucide: tags) */
+export const Tags = createLucideMacIcon(LucideTags, {
+  displayName: 'Tags',
+});
+
+/** Phân tầng danh mục & phân loại tài sản (Lucide: layers) */
 export const CategoryStack = createLucideMacIcon(LucideLayers, {
   displayName: 'CategoryStack',
 });
@@ -95,6 +126,11 @@ export const ShieldCheck = createLucideMacIcon(LucideShieldCheck, {
   displayName: 'ShieldCheck',
 });
 
+/** Vai trò — Thẻ định danh vai trò đeo dây (Lucide: id-card-lanyard) */
+export const IdCardLanyard = createLucideMacIcon(LucideIdCardLanyard, {
+  displayName: 'IdCardLanyard',
+});
+
 /** Phân quyền / Mật khẩu — Chìa khóa đầu tròn (Lucide: key-round) */
 export const KeyRound = createLucideMacIcon(LucideKeyRound, {
   displayName: 'KeyRound',
@@ -103,6 +139,11 @@ export const KeyRound = createLucideMacIcon(LucideKeyRound, {
 /** Nhật ký / Lịch sử — Đồng hồ quay ngược thời gian (Lucide: history) */
 export const History = createLucideMacIcon(LucideHistory, {
   displayName: 'History',
+});
+
+/** Nhật ký hoạt động — Tài liệu kèm đồng hồ thời gian (Lucide: file-clock) */
+export const FileClock = createLucideMacIcon(LucideFileClock, {
+  displayName: 'FileClock',
 });
 
 /** Cấu hình / Cài đặt — Bánh răng chuẩn hệ thống (Lucide: settings) */

@@ -110,12 +110,8 @@ export function NavIconButton({
     </button>
   );
 
-  if (disabled) {
-    return control;
-  }
-
   return (
-    <Tooltip>
+    <Tooltip open={disabled ? false : undefined}>
       <TooltipTrigger asChild>{control}</TooltipTrigger>
       <TooltipContent side={tooltipSide}>
         <span className="truncate">{nhan}</span>

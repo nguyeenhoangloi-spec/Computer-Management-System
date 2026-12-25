@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -10,7 +11,11 @@ import {
   Put,
   Query,
   Req,
+  Res,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags } from '@nestjs/swagger';
 import {
   MA_QUYEN,
@@ -21,7 +26,9 @@ import {
   type DinhNghiaDichVuDto,
   type HopDongDichVuDto,
   type KetQuaGuiNhacGmailDto,
+  type KetQuaKiemTraNhapDichVuHeThongDto,
   type KetQuaKiemTraSmtpDto,
+  type KetQuaThucHienNhapDichVuHeThongDto,
   type NhanVienDichVuDto,
   type TrangThaiSmtpDto,
 } from '@qltsbv/types';
@@ -61,19 +68,26 @@ import {
   type TaoHopDongDichVuInput,
   type TaoNhanVienDichVuInput,
 } from '@qltsbv/validation';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import {
   CurrentUser,
   RequirePermissions,
   type NguoiDungXacThuc,
 } from '../../common/decorators/auth.decorators';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
+import { EXCEL_MIME_TYPE, taoContentDisposition } from '../../common/utils/spreadsheet.util';
 import { DichVuCnttService } from './dich-vu-cntt.service';
+import { DichVuHeThongExcelService } from './dich-vu-he-thong-excel.service';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 @ApiTags('Dịch vụ CNTT')
 @Controller('dich-vu-cntt')
 export class DichVuCnttController {
-  constructor(private readonly service: DichVuCnttService) {}
+  constructor(
+    private readonly service: DichVuCnttService,
+    private readonly excelService: DichVuHeThongExcelService,
+  ) {}
 
   private auditCtx(req: Request & { requestId?: string }) {
     return {
@@ -323,6 +337,101 @@ export class DichVuCnttController {
     return this.service.danhSachDichVuHeThong(user);
   }
 
+  @RequirePermissions(MA_QUYEN.DICH_VU_CNTT_XEM)
+  @Get('he-thong/xuat-excel')
+  async xuatExcelHeThong(
+    @Query('danhMucDichVuId') danhMucDichVuIdRaw: string | undefined,
+    @CurrentUser() actor: NguoiDungXacThuc,
+    @Req() req: Request & { requestId?: string },
+    @Res() res: Response,
+  ) {
+    const danhMucDichVuId = danhMucDichVuIdRaw?.trim() || undefined;
+    if (danhMucDichVuId && !UUID_REGEX.test(danhMucDichVuId)) {
+      throw new BadRequestException('Mã loại dịch vụ không hợp lệ.');
+    }
+    const { buffer, fileName } = await this.excelService.xuatExcel(
+      danhMucDichVuId,
+      actor,
+      this.auditCtx(req),
+    );
+    res.setHeader('Content-Type', EXCEL_MIME_TYPE);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Disposition', taoContentDisposition(fileName));
+    res.send(buffer);
+  }
+
+  @RequirePermissions(MA_QUYEN.DICH_VU_CNTT_QUAN_LY)
+  @Get('he-thong/nhap-excel/mau')
+  async taiMauNhapExcelHeThong(@Res() res: Response) {
+    const buffer = await this.excelService.taoFileMau();
+    res.setHeader('Content-Type', EXCEL_MIME_TYPE);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader(
+      'Content-Disposition',
+      taoContentDisposition('mau-nhap-tai-khoan-dich-vu-khoa-qlht-it.xlsx'),
+    );
+    res.send(buffer);
+  }
+
+  @RequirePermissions(MA_QUYEN.DICH_VU_CNTT_QUAN_LY)
+  @Post('he-thong/nhap-excel/kiem-tra')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  kiemTraNhapExcelHeThong(
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Body('danhMucDichVuId') danhMucDichVuIdRaw: string | undefined,
+    @CurrentUser() actor: NguoiDungXacThuc,
+  ): Promise<KetQuaKiemTraNhapDichVuHeThongDto> {
+    if (!file || !file.buffer || file.buffer.length === 0) {
+      throw new BadRequestException('Vui lòng chọn tệp Excel (.xlsx) hoặc CSV (.csv) có dữ liệu.');
+    }
+    const lower = file.originalname.toLowerCase();
+    if (!lower.endsWith('.xlsx') && !lower.endsWith('.csv')) {
+      throw new BadRequestException('Chỉ chấp nhận tệp định dạng .xlsx hoặc .csv.');
+    }
+    const danhMucDichVuId = danhMucDichVuIdRaw?.trim() || undefined;
+    if (danhMucDichVuId && !UUID_REGEX.test(danhMucDichVuId)) {
+      throw new BadRequestException('Mã loại dịch vụ không hợp lệ.');
+    }
+    return this.excelService.kiemTraNhapExcel(
+      file.buffer,
+      file.originalname,
+      danhMucDichVuId,
+      actor,
+    );
+  }
+
+  @RequirePermissions(MA_QUYEN.DICH_VU_CNTT_QUAN_LY)
+  @Post('he-thong/nhap-excel/thuc-hien')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  thucHienNhapExcelHeThong(
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Body('danhMucDichVuId') danhMucDichVuIdRaw: string | undefined,
+    @Body('ghiDeTrungLap') ghiDeTrungLapRaw: string | undefined,
+    @CurrentUser() actor: NguoiDungXacThuc,
+    @Req() req: Request & { requestId?: string },
+  ): Promise<KetQuaThucHienNhapDichVuHeThongDto> {
+    if (!file || !file.buffer || file.buffer.length === 0) {
+      throw new BadRequestException('Vui lòng chọn tệp Excel (.xlsx) hoặc CSV (.csv) để nhập.');
+    }
+    const lower = file.originalname.toLowerCase();
+    if (!lower.endsWith('.xlsx') && !lower.endsWith('.csv')) {
+      throw new BadRequestException('Chỉ chấp nhận tệp định dạng .xlsx hoặc .csv.');
+    }
+    const danhMucDichVuId = danhMucDichVuIdRaw?.trim() || undefined;
+    if (danhMucDichVuId && !UUID_REGEX.test(danhMucDichVuId)) {
+      throw new BadRequestException('Mã loại dịch vụ không hợp lệ.');
+    }
+    const ghiDeTrungLap = ghiDeTrungLapRaw !== 'false';
+    return this.excelService.thucHienNhapExcel(
+      file.buffer,
+      file.originalname,
+      danhMucDichVuId,
+      ghiDeTrungLap,
+      actor,
+      this.auditCtx(req),
+    );
+  }
+
   @RequirePermissions(MA_QUYEN.DICH_VU_CNTT_QUAN_LY)
   @Post('he-thong')
   taoDichVuHeThong(
@@ -418,8 +527,14 @@ export class DichVuCnttController {
 
   @RequirePermissions(MA_QUYEN.DICH_VU_CNTT_XEM)
   @Get('nhac-han/lich-su')
-  danhSachLichSuGmail(@Query('gioiHan') gioiHan?: string): Promise<BanGhiGuiGmailDto[]> {
+  danhSachLichSuGmail(
+    @Query('gioiHan') gioiHan: string | undefined,
+    @CurrentUser() user: NguoiDungXacThuc,
+  ): Promise<BanGhiGuiGmailDto[]> {
     const parsed = gioiHan ? Number(gioiHan) : 100;
-    return this.service.danhSachLichSuGmail(Number.isFinite(parsed) ? parsed : 100);
+    return this.service.danhSachLichSuGmail(
+      Number.isFinite(parsed) ? Math.trunc(parsed) : 100,
+      user,
+    );
   }
 }

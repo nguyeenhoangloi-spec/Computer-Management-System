@@ -25,8 +25,8 @@ import { dinhDangNgay, dinhDangNgayGio, dinhDangSo } from './format';
  * để giữ tên menu, thanh tiêu đề trên, H1 và tiêu đề tab trình duyệt đồng bộ tuyệt đối.
  */
 
-export const TEN_HE_THONG = 'Quản lý Tài sản Bệnh viện';
-export const TEN_HE_THONG_NGAN = 'QLTSBV';
+export const TEN_HE_THONG = 'Quản lý Hạ tầng CNTT';
+export const TEN_HE_THONG_NGAN = 'QLHT-IT';
 
 export function taoTieuDeTab(tieuDeTrang: string): string {
   return `${tieuDeTrang} | ${TEN_HE_THONG_NGAN}`;
@@ -299,6 +299,7 @@ export const NHAN_HANH_DONG_NHAT_KY: Record<string, string> = {
   CAP_NHAT_DANH_MUC_DICH_VU: 'Cập nhật danh mục dịch vụ CNTT',
   BAT_DANH_MUC_DICH_VU: 'Bật sử dụng danh mục dịch vụ CNTT',
   TAM_NGUNG_DANH_MUC_DICH_VU: 'Tạm ngưng danh mục dịch vụ CNTT',
+  DOI_TRANG_THAI_DANH_MUC_DICH_VU: 'Thay đổi trạng thái danh mục dịch vụ CNTT',
   XOA_DANH_MUC_DICH_VU: 'Xóa danh mục dịch vụ CNTT',
   TAO_HOP_DONG_DICH_VU: 'Thêm hợp đồng dịch vụ CNTT',
   CAP_NHAT_HOP_DONG_DICH_VU: 'Cập nhật hợp đồng dịch vụ CNTT',
@@ -319,10 +320,13 @@ export const NHAN_HANH_DONG_NHAT_KY: Record<string, string> = {
   CAP_NHAT_DICH_VU_HE_THONG: 'Cập nhật dịch vụ hệ thống / đơn vị',
   XOA_DICH_VU_HE_THONG: 'Xóa dịch vụ hệ thống / đơn vị',
   GIA_HAN_DICH_VU_HE_THONG: 'Gia hạn dịch vụ hệ thống / đơn vị',
+  NHAP_EXCEL_DICH_VU_HE_THONG: 'Nhập danh sách dịch vụ khoa phòng từ Excel / CSV',
+  XUAT_EXCEL_DICH_VU_HE_THONG: 'Xuất danh sách dịch vụ khoa phòng ra Excel',
   CAP_NHAT_CAU_HINH_NHAC_HAN: 'Cập nhật lịch nhắc gia hạn dịch vụ CNTT',
   CAP_NHAT_CAU_HINH_SMTP: 'Cập nhật cấu hình Gmail SMTP nhắc hạn',
   KIEM_TRA_SMTP_DICH_VU_CNTT: 'Kiểm tra gửi thư Gmail SMTP nhắc hạn',
   GUI_NHAC_GMAIL_DICH_VU_CNTT: 'Gửi email nhắc gia hạn dịch vụ CNTT',
+  QUET_NHAC_HAN_TU_DONG: 'Quét và gửi email nhắc hạn tự động',
   SEED_DU_LIEU_THUC_TE_9_TANG: 'Khởi tạo dữ liệu hệ thống',
   KHONG_XAC_DINH: 'Thao tác khác',
 };
@@ -476,6 +480,7 @@ const NHAN_TRUONG_NHAT_KY: Record<string, string> = {
   dashboardId: 'Mã bảng giám sát',
   cheDoXacThuc: 'Phương thức xác thực',
   daDoiBiMat: 'Khóa xác thực Zabbix',
+  biMat: 'Khóa bảo mật',
 
   // Tài khoản, vai trò & phân quyền
   tenDangNhap: 'Tên đăng nhập',
@@ -492,9 +497,13 @@ const NHAN_TRUONG_NHAT_KY: Record<string, string> = {
   maVaiTro: 'Mã vai trò',
   tenVaiTro: 'Tên vai trò',
   quyenIds: 'Quyền được cấp',
+  maQuyen: 'Quyền áp dụng',
+  cheDo: 'Chế độ áp dụng',
   quyenRieng: 'Quyền riêng ngoại lệ',
   khoaPhongIds: 'Khoa phòng phân công',
   coSoIds: 'Cơ sở phân công',
+  soKhoaPhong: 'Số khoa phòng phân công',
+  soCoSo: 'Số cơ sở phân công',
 
   // Tài sản, máy tính, sơ đồ & kiểm kê CNTT
   maTaiSan: 'Mã tài sản',
@@ -541,6 +550,8 @@ const NHAN_TRUONG_NHAT_KY: Record<string, string> = {
   daCapNhat: 'Số dòng cập nhật',
   boQua: 'Số dòng bỏ qua',
   thatBai: 'Số dòng lỗi',
+  soLoi: 'Số dòng lỗi',
+  daBoQuaCotMatKhau: 'Bỏ qua cột mật khẩu',
   maKhoaPhong: 'Mã khoa phòng',
   tenKhoaPhong: 'Khoa phòng',
   truongKhoa: 'Trưởng khoa / Phụ trách',
@@ -661,6 +672,7 @@ const NHAN_GIA_TRI_ENUM_NHAT_KY: Record<string, string> = {
   THU_HOI: 'Thu hồi',
   CA_NHAN: 'Cá nhân (nhân viên)',
   HE_THONG: 'Đơn vị / Hệ thống',
+  DON_VI_HE_THONG: 'Đơn vị / Hệ thống',
   HIEU_LUC: 'Còn hiệu lực',
   SAP_HET_HAN: 'Sắp hết hạn',
   HET_HAN: 'Đã hết hạn',
@@ -727,6 +739,8 @@ function dinhDangBooleanTheoKhoa(khoa: string, val: boolean): string {
     case 'daDoiBiMat':
     case 'daDoiMatKhau':
       return val ? 'Đã cập nhật mới' : 'Giữ nguyên';
+    case 'daBoQuaCotMatKhau':
+      return val ? 'Đã tự động bỏ qua (không lưu mật khẩu)' : 'Không có cột mật khẩu';
     case 'thanhCong':
       return val ? 'Thành công' : 'Thất bại';
     default:

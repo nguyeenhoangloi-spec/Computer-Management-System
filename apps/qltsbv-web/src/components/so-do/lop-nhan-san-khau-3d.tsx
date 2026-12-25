@@ -7,7 +7,6 @@ import {
   rutGonTenKhoa,
   type BanMayTinh3D,
 } from '@/components/so-do/bo-cuc-khong-gian-3d';
-import type { DuLieuPopover3D } from '@/components/so-do/popover-thong-tin-3d';
 import type {
   CapXem3D,
   KhoaTrongMoHinh,
@@ -72,16 +71,6 @@ export interface LopNhanSanKhau3DProps {
   onChonPhongTrenTang: (mucTieu: MucTieuDinhViPhong) => void;
   onChonMayTrongPhong: (mayId: string) => void;
   onPrefetchKhoa: (khoaId: string) => void;
-  onMoPopover3D: (data: DuLieuPopover3D, boQuaKiemTraHover?: boolean) => void;
-  onDatHenAnPopover3D: () => void;
-  onAnPopover3DNgay: () => void;
-  taoDuLieuPopoverTang: (tang: TangTrongMoHinh, locTang?: NhomTangLoc3D | null) => DuLieuPopover3D;
-  taoDuLieuPopoverKhoa: (
-    khoa: KhoaTrongMoHinh,
-    viTriKhuVuc: string,
-    locTang?: NhomTangLoc3D | null,
-  ) => DuLieuPopover3D;
-  taoDuLieuPopoverMay: (ban: BanMayTinh3D) => DuLieuPopover3D;
   taoMucTieuTuKhoa: (khoa: KhoaTrongMoHinh, thuTuTang: number, tenTang?: string) => MucTieuDinhViPhong;
   taoMucTieuTuLienKet: (
     lk: VungLienKetTang3D,
@@ -124,12 +113,6 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
   onChonPhongTrenTang,
   onChonMayTrongPhong,
   onPrefetchKhoa,
-  onMoPopover3D,
-  onDatHenAnPopover3D,
-  onAnPopover3DNgay,
-  taoDuLieuPopoverTang,
-  taoDuLieuPopoverKhoa,
-  taoDuLieuPopoverMay,
   taoMucTieuTuKhoa,
   taoMucTieuTuLienKet,
 }: LopNhanSanKhau3DProps) {
@@ -165,7 +148,6 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                 if (e.pointerType !== 'mouse' || laAnBoiLoc) return;
                 onHoverKhuNgoai(kp.maKhoaPhong);
                 onPrefetchKhoa(kp.id);
-                onMoPopover3D(taoDuLieuPopoverKhoa(kp, 'Khu ngoài trời'));
               }}
               onPointerDown={() => {
                 if (!laAnBoiLoc) onPrefetchKhoa(kp.id);
@@ -173,17 +155,14 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
               onPointerLeave={(e) => {
                 if (e.pointerType !== 'mouse') return;
                 onHoverKhuNgoai(null);
-                onDatHenAnPopover3D();
               }}
               onFocus={() => {
                 if (laAnBoiLoc) return;
                 onHoverKhuNgoai(kp.maKhoaPhong);
                 onPrefetchKhoa(kp.id);
-                onMoPopover3D(taoDuLieuPopoverKhoa(kp, 'Khu ngoài trời'), true);
               }}
               onBlur={() => {
                 onHoverKhuNgoai(null);
-                onDatHenAnPopover3D();
               }}
               onClick={(e) => {
                 e.stopPropagation();
@@ -248,21 +227,17 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
               onPointerEnter={(e) => {
                 if (e.pointerType !== 'mouse' || laAnBoiLoc) return;
                 onHoverTang(tang.thuTu);
-                onMoPopover3D(taoDuLieuPopoverTang(tang, tomTatLoc));
               }}
               onPointerLeave={(e) => {
                 if (e.pointerType !== 'mouse') return;
                 onHoverTang(null);
-                onDatHenAnPopover3D();
               }}
               onFocus={() => {
                 if (laAnBoiLoc) return;
                 onHoverTang(tang.thuTu);
-                onMoPopover3D(taoDuLieuPopoverTang(tang, tomTatLoc), true);
               }}
               onBlur={() => {
                 onHoverTang(null);
-                onDatHenAnPopover3D();
               }}
               onClick={(e) => {
                 e.stopPropagation();
@@ -362,7 +337,6 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                             .reduce((acc, p) => acc + p.soMayTheoCay, 0),
                       )
                     : khoa.tongMayTinh;
-            const viTriKhuVuc = tangDangChon.tenTang;
             return (
               <button
                 key={khoa.id}
@@ -376,36 +350,18 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                   if (e.pointerType !== 'mouse') return;
                   onHoverKhoa(khoa.id);
                   onPrefetchKhoa(khoa.id);
-                  if (isFocused) return;
-                  const locKhoaTrenTang =
-                    laDangCachLy &&
-                    ((khoa.maKhoaPhong === 'PCNTT' && tangDangChon.thuTu === 2) ||
-                      (khoa.maKhoaPhong === 'QTM' && tangDangChon.thuTu === 7))
-                      ? tomTatLocTheoTangMap.get(tangDangChon.thuTu)
-                      : null;
-                  onMoPopover3D(taoDuLieuPopoverKhoa(khoa, viTriKhuVuc, locKhoaTrenTang));
                 }}
                 onPointerDown={() => onPrefetchKhoa(khoa.id)}
                 onPointerLeave={(e) => {
                   if (e.pointerType !== 'mouse') return;
                   onHoverKhoa(null);
-                  onDatHenAnPopover3D();
                 }}
                 onFocus={() => {
                   onHoverKhoa(khoa.id);
                   onPrefetchKhoa(khoa.id);
-                  if (isFocused) return;
-                  const locKhoaTrenTang =
-                    laDangCachLy &&
-                    ((khoa.maKhoaPhong === 'PCNTT' && tangDangChon.thuTu === 2) ||
-                      (khoa.maKhoaPhong === 'QTM' && tangDangChon.thuTu === 7))
-                      ? tomTatLocTheoTangMap.get(tangDangChon.thuTu)
-                      : null;
-                  onMoPopover3D(taoDuLieuPopoverKhoa(khoa, viTriKhuVuc, locKhoaTrenTang), true);
                 }}
                 onBlur={() => {
                   onHoverKhoa(null);
-                  onDatHenAnPopover3D();
                 }}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -474,20 +430,6 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
             const isHover = khoaHoverId === lk.id;
             const isFocused = khoaDinhViId === lk.id;
             const laDangCachLy = Boolean(maKhoaLocSet);
-            const popoverLk: DuLieuPopover3D = {
-              loai: 'khoa',
-              khoaId: lk.id,
-              khoaGocId: lk.khoaGoc.id,
-              maKhoaPhong: lk.ma,
-              tenKhoaPhong: lk.tenHienThi,
-              viTriKhuVuc: tangDangChon.tenTang,
-              tongMayTinh: lk.soMay,
-              dangSuDung: lk.soMay,
-              dangSuaChua: 0,
-              huHong: 0,
-              soPhong: 1,
-              tomTatPhong: lk.tomTatPhong,
-            };
             return (
               <button
                 key={lk.id}
@@ -501,24 +443,18 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                   if (e.pointerType !== 'mouse') return;
                   onHoverKhoa(lk.id);
                   onPrefetchKhoa(lk.khoaGoc.id);
-                  if (isFocused) return;
-                  onMoPopover3D(popoverLk);
                 }}
                 onPointerDown={() => onPrefetchKhoa(lk.khoaGoc.id)}
                 onPointerLeave={(e) => {
                   if (e.pointerType !== 'mouse') return;
                   onHoverKhoa(null);
-                  onDatHenAnPopover3D();
                 }}
                 onFocus={() => {
                   onHoverKhoa(lk.id);
                   onPrefetchKhoa(lk.khoaGoc.id);
-                  if (isFocused) return;
-                  onMoPopover3D(popoverLk, true);
                 }}
                 onBlur={() => {
                   onHoverKhoa(null);
-                  onDatHenAnPopover3D();
                 }}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -591,24 +527,19 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
               onPointerEnter={(e) => {
                 if (e.pointerType !== 'mouse') return;
                 onHoverMay(ban.may.id);
-                onMoPopover3D(taoDuLieuPopoverMay(ban));
               }}
               onPointerLeave={(e) => {
                 if (e.pointerType !== 'mouse') return;
                 onHoverMay(null);
-                onDatHenAnPopover3D();
               }}
               onFocus={() => {
                 onHoverMay(ban.may.id);
-                onMoPopover3D(taoDuLieuPopoverMay(ban), true);
               }}
               onBlur={() => {
                 onHoverMay(null);
-                onDatHenAnPopover3D();
               }}
               onClick={(e) => {
                 e.stopPropagation();
-                onAnPopover3DNgay();
                 onChonMayTrongPhong(ban.may.id);
               }}
               className={cn(

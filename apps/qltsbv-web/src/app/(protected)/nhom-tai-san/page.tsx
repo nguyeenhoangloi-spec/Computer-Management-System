@@ -1,10 +1,9 @@
 'use client';
 
 import { MA_QUYEN } from '@qltsbv/types';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Boxes,
-  CategoryStack,
   IconChimNen,
   Monitor,
   Network,
@@ -13,8 +12,9 @@ import {
   ServerStack,
   type MacIconProps,
 } from '@/components/icons/qltsbv-icons';
-import { useState, type ComponentType, type CSSProperties } from 'react';
+import { useState, type ComponentType } from 'react';
 import { toast } from 'sonner';
+import { MobileFloatingFab } from '@/components/layout/mobile-header-slot';
 import { BaoVeTrang, ChucNangTheoQuyen } from '@/components/phan-quyen/bao-ve-quyen';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,10 +28,15 @@ import {
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
+import { MyDncIcon } from '@/components/ui/mydnc-icon';
 import { PageHeader } from '@/components/ui/page-header';
+import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
+import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { ApiClientError, goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
+import { timIconNhomTaiSan } from '@/lib/mydnc-icons';
 import { TEN_TRANG } from '@/lib/thuat-ngu';
+import { cn } from '@/lib/utils';
 
 interface NhomTaiSanItem {
   id: string;
@@ -56,6 +61,8 @@ function layIconNhomTaiSan(item: NhomTaiSanItem): ComponentType<MacIconProps> {
 
 function NhomTaiSanNoiDung() {
   const queryClient = useQueryClient();
+  const { coQuyen } = useNguoiDungHienTai();
+  const coQuyenThemNhom = coQuyen(MA_QUYEN.TAI_SAN_THEM);
   const [moThem, setMoThem] = useState(false);
   const [maNhom, setMaNhom] = useState('');
   const [tenNhom, setTenNhom] = useState('');
@@ -64,7 +71,10 @@ function NhomTaiSanNoiDung() {
   const query = useQuery<NhomTaiSanItem[]>({
     queryKey: ['tai-san', 'nhom'],
     queryFn: () => goiApi<NhomTaiSanItem[]>('/tai-san/nhom'),
+    placeholderData: keepPreviousData,
   });
+
+  const canRevealSauTaiLanh = useHienSauTaiLanh(query.isLoading);
 
   const taoMutation = useMutation({
     mutationFn: () =>
@@ -87,10 +97,29 @@ function NhomTaiSanNoiDung() {
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 md:space-y-4">
+      {coQuyenThemNhom ? (
+        <MobileFloatingFab>
+          <button
+            type="button"
+            aria-label="Thêm nhóm tài sản mới"
+            onClick={() => setMoThem(true)}
+            className="tg-primary-fab inline-flex h-[52px] w-[52px] cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+          >
+            <Plus className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
+          </button>
+        </MobileFloatingFab>
+      ) : null}
+
+      <div className="flex items-center justify-between gap-2 px-1 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] md:hidden">
+        <span className="font-medium opacity-70">
+          {query.data ? `${dinhDangSo(query.data.length)} nhóm tài sản` : 'Danh mục nhóm tài sản'}
+        </span>
+      </div>
+
       <PageHeader
         title={TEN_TRANG.NHOM_TAI_SAN}
-        className="gap-3"
+        className="hidden gap-3 md:flex"
         actionsClassName="w-auto"
         actions={
           <ChucNangTheoQuyen
@@ -106,18 +135,35 @@ function NhomTaiSanNoiDung() {
       />
 
       {query.isLoading ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, idx) => (
-            <div key={idx} className="mac-card space-y-2.5 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-4 w-16" />
+        <>
+          <div className="mac-skeleton-delayed tg-list-card md:hidden">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="tg-list-row flex items-center gap-3.5 px-[var(--tg-row-px)] py-[var(--tg-row-py)]"
+              >
+                <Skeleton className="h-9 w-9 shrink-0 rounded-[10px]" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Skeleton className="h-4 w-36" />
+                  <Skeleton className="h-3.5 w-24" />
+                </div>
+                <Skeleton className="h-4 w-16 shrink-0" />
               </div>
-              <Skeleton className="h-4 w-2/3" />
-              <Skeleton className="h-3.5 w-full" />
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+          <div className="mac-skeleton-delayed hidden grid-cols-1 gap-3 md:grid md:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div key={idx} className="mac-card space-y-2.5 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-4 w-16" />
+                </div>
+                <Skeleton className="h-4 w-2/3" />
+                <Skeleton className="h-3.5 w-full" />
+              </div>
+            ))}
+          </div>
+        </>
       ) : query.isError ? (
         <ErrorState
           tieuDe="Chưa tải được danh mục nhóm tài sản"
@@ -130,7 +176,7 @@ function NhomTaiSanNoiDung() {
         />
       ) : (query.data ?? []).length === 0 ? (
         <EmptyState
-          bieuTuong={CategoryStack}
+          minhHoa="trang-thai/thiet-bi"
           tieuDe="Chưa có nhóm tài sản"
           moTa="Tạo nhóm tài sản đầu tiên để phân loại máy tính và thiết bị CNTT trong bệnh viện."
           hanhDong={
@@ -146,44 +192,90 @@ function NhomTaiSanNoiDung() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {(query.data ?? []).map((g, idx) => {
-            const GroupIcon = layIconNhomTaiSan(g);
-            return (
-              <div
+        <>
+          {/* Mobile (< 768px): 1 thẻ gom nhóm không viền chuẩn MyDNC × Telegram với SVG riêng từng nhóm */}
+          <div
+            className={cn(
+              'tg-list-card md:hidden transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]',
+              canRevealSauTaiLanh && 'mac-content-reveal',
+              query.isPlaceholderData && 'opacity-75',
+            )}
+          >
+            {(query.data ?? []).map((g) => (
+              <article
                 key={g.id}
-                style={{ '--stagger-i': idx } as CSSProperties}
-                className="mac-card mac-stagger-item relative min-w-0 overflow-hidden p-4 space-y-2"
+                className="tg-list-row flex items-center gap-3.5 px-[var(--tg-row-px)] py-[var(--tg-row-py)]"
               >
-                <IconChimNen
-                  tone="emerald"
-                  className="-bottom-5 -right-3 opacity-[0.07] dark:opacity-[0.09]"
-                >
-                  <GroupIcon className="h-24 w-24" strokeWidth={1.15} />
-                </IconChimNen>
-                <div className="relative z-10 flex items-start justify-between gap-2">
-                  <span
+                <MyDncIcon
+                  id={timIconNhomTaiSan(g.maNhom, g.tenNhom, g.laMayTinh)}
+                  size={34}
+                />
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <p
+                    title={g.tenNhom}
+                    className="truncate text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)]"
+                  >
+                    {g.tenNhom}
+                  </p>
+                  <p
                     title={g.maNhom}
-                    className="min-w-0 font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                    className="truncate font-mono text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-65"
                   >
                     {g.maNhom}
-                  </span>
-                  <span className="shrink-0 whitespace-nowrap font-mono text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)]">
-                    {dinhDangSo(g._count.taiSan)} tài sản
-                  </span>
-                </div>
-                <p className="relative z-10 text-sm font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                  {g.tenNhom}
-                </p>
-                {g.moTa ? (
-                  <p className="relative z-10 text-[length:var(--text-caption)] text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                    {g.moTa}
                   </p>
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
+                </div>
+                <span className="shrink-0 whitespace-nowrap text-[length:var(--text-label)] font-semibold tabular-nums text-[var(--primary)]">
+                  {dinhDangSo(g._count.taiSan)} tài sản
+                </span>
+              </article>
+            ))}
+          </div>
+
+          {/* Desktop & Tablet (>= 768px): giữ nguyên 100% lưới thẻ hiện tại */}
+          <div
+            className={cn(
+              'hidden grid-cols-1 gap-3 md:grid md:grid-cols-2 lg:grid-cols-3 transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]',
+              canRevealSauTaiLanh && 'mac-content-reveal',
+              query.isPlaceholderData && 'opacity-75',
+            )}
+          >
+            {(query.data ?? []).map((g) => {
+              const GroupIcon = layIconNhomTaiSan(g);
+              return (
+                <div
+                  key={g.id}
+                  className="mac-card relative min-w-0 overflow-hidden p-4 space-y-2"
+                >
+                  <IconChimNen
+                    tone="emerald"
+                    className="-bottom-5 -right-3 opacity-[0.07] dark:opacity-[0.09]"
+                  >
+                    <GroupIcon className="h-24 w-24" strokeWidth={1.15} />
+                  </IconChimNen>
+                  <div className="relative z-10 flex items-start justify-between gap-2">
+                    <span
+                      title={g.maNhom}
+                      className="min-w-0 font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                    >
+                      {g.maNhom}
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap font-mono text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)]">
+                      {dinhDangSo(g._count.taiSan)} tài sản
+                    </span>
+                  </div>
+                  <p className="relative z-10 text-[length:var(--text-label)] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                    {g.tenNhom}
+                  </p>
+                  {g.moTa ? (
+                    <p className="relative z-10 text-[length:var(--text-caption)] text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                      {g.moTa}
+                    </p>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </>
       )}
 
       <Dialog
@@ -248,7 +340,7 @@ function NhomTaiSanNoiDung() {
               <FormActions className="pointer-events-auto gap-2 pt-0">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="control"
                   disabled={taoMutation.isPending}
                   onClick={() => setMoThem(false)}
                   className="min-w-[80px] font-medium"

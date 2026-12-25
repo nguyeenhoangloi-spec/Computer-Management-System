@@ -3,35 +3,26 @@
 import * as React from 'react';
 import { Check, ListChevronsUpDown } from '@/components/icons/qltsbv-icons';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
+import { getNocoColumnIcon } from '@/components/ui/noco-column-icon';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { tableActionIconClass } from '@/components/ui/table-action-button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { dinhDangSo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-export function DataTableToolbar({
-  className,
-  children,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div className={cn('mac-table-toolbar min-w-0', className)} {...props}>
-      {children}
-    </div>
-  );
-}
-
 export function DataTableCard({
   className,
   fullBleed = true,
-  reveal = true,
+  reveal = false,
   children,
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & { fullBleed?: boolean; reveal?: boolean }) {
   return (
     <div
+      data-full-bleed={fullBleed ? 'true' : 'false'}
       className={cn(
-        fullBleed ? 'mac-table-full overflow-hidden' : 'mac-card overflow-hidden',
+        'noco-compat-card overflow-hidden',
+        fullBleed && 'noco-grid-full',
         reveal && 'mac-content-reveal',
         className,
       )}
@@ -47,10 +38,53 @@ export function DataTableScroll({
   children,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
+  const scrollRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const updateEdges = () => {
+      const nextLeft = el.scrollLeft > 1 ? 'true' : 'false';
+      const nextRight = el.scrollLeft + el.clientWidth < el.scrollWidth - 1 ? 'true' : 'false';
+      if (el.dataset.scrolledLeft !== nextLeft) el.dataset.scrolledLeft = nextLeft;
+      if (el.dataset.scrolledRight !== nextRight) el.dataset.scrolledRight = nextRight;
+    };
+
+    let rafId: number | null = null;
+    const scheduleEdges = () => {
+      if (document.documentElement.dataset.sidebarAnimating === 'true') return;
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        updateEdges();
+      });
+    };
+
+    updateEdges();
+    el.addEventListener('scroll', updateEdges, { passive: true });
+    window.addEventListener('qltsbv:sidebar-settled', updateEdges);
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(scheduleEdges);
+      observer.observe(el);
+    }
+
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      el.removeEventListener('scroll', updateEdges);
+      window.removeEventListener('qltsbv:sidebar-settled', updateEdges);
+      observer?.disconnect();
+    };
+  }, []);
+
   return (
     <div
+      ref={scrollRef}
+      data-scrolled-left="false"
+      data-scrolled-right="false"
       className={cn(
-        'mac-scroll-clean max-h-[var(--table-scroll-max-h)] min-h-[var(--table-scroll-min-h)] overflow-auto overscroll-contain [scrollbar-gutter:stable]',
+        'noco-grid-scroll mac-scroll-clean max-h-[var(--table-scroll-max-h)] min-h-[var(--table-scroll-min-h)] overflow-auto overscroll-contain',
         className,
       )}
       {...props}
@@ -67,7 +101,10 @@ export function DataTable({
 }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
     <table
-      className={cn('w-full border-collapse text-left text-[length:var(--text-label)] text-[var(--text-primary)]', className)}
+      className={cn(
+        'noco-compat-table text-left text-[length:var(--text-label)] text-[var(--text-primary)]',
+        className,
+      )}
       {...props}
     >
       {children}
@@ -83,7 +120,7 @@ export function DataTableHead({
   return (
     <thead
       className={cn(
-        'sticky top-0 z-[var(--z-sticky)] bg-[var(--bg-table-head)] text-[length:var(--text-caption)] font-semibold text-[var(--text-primary)]',
+        'sticky top-0 z-[var(--z-sticky)] bg-[var(--noco-grid-header-bg)] text-[length:var(--text-caption)] font-semibold text-[var(--text-primary)]',
         className,
       )}
       {...props}
@@ -95,15 +132,35 @@ export function DataTableHead({
 
 export function DataTableTh({
   className,
+  icon,
   children,
   ...props
-}: React.ThHTMLAttributes<HTMLTableCellElement>) {
+}: React.ThHTMLAttributes<HTMLTableCellElement> & { icon?: React.ReactNode | false }) {
+  const plainText = typeof children === 'string' ? children.trim() : '';
+  const resolvedIcon =
+    icon === false
+      ? null
+      : icon !== undefined
+        ? icon
+        : plainText
+          ? getNocoColumnIcon({ label: plainText })
+          : null;
+
   return (
     <th
-      className={cn('whitespace-nowrap px-[var(--table-cell-px)] py-[var(--table-cell-py)] align-middle font-semibold', className)}
+      className={cn('whitespace-nowrap px-3 py-2 align-middle font-semibold', className)}
       {...props}
     >
-      {children}
+      {resolvedIcon ? (
+        <span className="inline-flex max-w-full items-center gap-1.5 align-middle">
+          <span className="khong-in inline-flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden="true">
+            {resolvedIcon}
+          </span>
+          <span className="min-w-0 truncate leading-[1.25]">{children}</span>
+        </span>
+      ) : (
+        children
+      )}
     </th>
   );
 }
@@ -134,11 +191,8 @@ export function DataTableRow({
 }: React.ComponentPropsWithRef<'tr'> & { selected?: boolean }) {
   return (
     <tr
-      className={cn(
-        'group align-middle transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-row-hover)]',
-        selected && '!bg-[var(--bg-row-selected)]',
-        className,
-      )}
+      data-selected={selected ? 'true' : undefined}
+      className={cn('group align-middle', className)}
       {...props}
     >
       {children}
@@ -152,7 +206,7 @@ export function DataTableTd({
   ...props
 }: React.TdHTMLAttributes<HTMLTableCellElement>) {
   return (
-    <td className={cn('px-[var(--table-cell-px)] py-[var(--table-cell-py)] align-middle', className)} {...props}>
+    <td className={cn('px-3 py-2.5 align-middle', className)} {...props}>
       {children}
     </td>
   );
@@ -235,10 +289,10 @@ function DataTablePageSizeButton({
               className={tableActionIconClass(
                 'neutral',
                 false,
-                cn('md:h-[var(--control-h-icon-sm)] md:w-[var(--control-h-icon-sm)]', open ? 'bg-[var(--nav-icon-bg-hover)]' : 'bg-transparent'),
+                'md:h-[var(--control-h-icon-sm)] md:w-[var(--control-h-icon-sm)] bg-transparent',
               )}
             >
-              <ListChevronsUpDown filled={open} className="h-[var(--icon-md)] w-[var(--icon-md)]" aria-hidden="true" />
+              <ListChevronsUpDown className="h-[var(--icon-md)] w-[var(--icon-md)]" aria-hidden="true" />
             </button>
           </PopoverTrigger>
         </TooltipTrigger>
@@ -250,7 +304,7 @@ function DataTablePageSizeButton({
           onOpenAutoFocus={(e) => e.preventDefault()}
           className="min-w-[var(--table-pagesize-min-w)] p-2"
         >
-          <p className="px-2.5 pb-1.5 pt-1 text-[length:var(--text-caption)] font-semibold text-[var(--text-primary)] opacity-65">
+          <p className="px-2.5 pb-1.5 pt-1 text-[length:var(--text-caption)] font-semibold text-[var(--text-primary)] opacity-75">
             Số dòng mỗi trang
           </p>
           <div
@@ -276,10 +330,10 @@ function DataTablePageSizeButton({
                     setOpen(false);
                   }}
                   className={cn(
-                    'flex min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-item)] w-full items-center justify-between gap-2.5 rounded-[var(--radius-field)] px-2.5 py-1.5 text-left text-[length:var(--text-body)] leading-snug text-[var(--text-primary)] tabular-nums transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)] active:scale-[0.975] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                    'flex min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-item)] w-full items-center justify-between gap-2.5 rounded-[var(--radius-item)] px-2.5 py-1.5 text-left text-[length:var(--text-body)] leading-snug tabular-nums transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                     isSelected
-                      ? 'bg-[var(--primary-soft)] font-semibold'
-                      : 'bg-transparent font-normal [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
+                      ? 'bg-[var(--primary-soft)] font-semibold text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)]'
+                      : 'bg-transparent font-normal text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
                   )}
                 >
                   <span>{dinhDangSo(n)} / trang</span>
@@ -302,6 +356,8 @@ function DataTablePageSizeButton({
     </Tooltip>
   );
 }
+
+export const DataTableFooterSlotContext = React.createContext<React.ReactNode>(null);
 
 /**
  * Thanh phân trang thống nhất dùng chung cho mọi bảng dữ liệu (định dạng chuẩn `Trang X / Y`,
@@ -331,15 +387,16 @@ export function DataTablePagination({
 }) {
   const trangAnToan = Math.max(1, trang);
   const tongAnToan = Math.max(1, tongTrang);
+  const footerSlot = React.useContext(DataTableFooterSlotContext);
 
   return (
     <DataTableFooter
       className={cn(
-        flush ? 'px-0 pt-1 sm:px-0 lg:px-0' : 'mt-auto shrink-0',
+        flush ? 'px-1 pt-1.5 sm:px-1 lg:px-0' : 'mt-auto shrink-0',
         className,
       )}
     >
-      <div className="flex items-center gap-1.5 text-[var(--text-primary)]">
+      <div className="flex flex-wrap items-center gap-1.5 text-[var(--text-primary)]">
         <span className="tabular-nums whitespace-nowrap">
           Trang <strong className="font-semibold text-[var(--text-primary)]">{dinhDangSo(trangAnToan)}</strong> /{' '}
           <strong className="font-semibold text-[var(--text-primary)]">{dinhDangSo(tongAnToan)}</strong>
@@ -350,6 +407,12 @@ export function DataTablePagination({
             tuyChonKichThuoc={tuyChonKichThuoc}
             onDoiKichThuocTrang={onDoiKichThuocTrang}
           />
+        ) : null}
+        {footerSlot ? (
+          <>
+            <span aria-hidden="true" className="mx-1 hidden h-3.5 w-px bg-[var(--border-strong)] sm:inline-block" />
+            <div className="flex flex-wrap items-center gap-1">{footerSlot}</div>
+          </>
         ) : null}
       </div>
       <div className="flex items-center gap-2">

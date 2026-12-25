@@ -7,6 +7,7 @@ import {
   chayHieuUngThoatTab,
   chayHieuUngVaoTab,
   cuonMuotDongBoTab,
+  doToaDoNutTrongKhay,
   docInsetThumbSong,
   huyCuonMuotDongBoTab,
   huyHieuUngTab,
@@ -20,21 +21,25 @@ interface ExitingTabEntry {
   seq: number;
 }
 
-interface TabsTransitionState {
+interface TabsPanelState {
   active: string;
   exitingValues: ReadonlySet<string>;
+  visitedValues: ReadonlySet<string>;
+  keepVisited: boolean;
   registerPanel: (value: string, el: HTMLDivElement | null) => void;
-  selectTab: (next: string) => void;
 }
 
-const EMPTY_EXITING_SET: ReadonlySet<string> = new Set();
+const EMPTY_STRING_SET: ReadonlySet<string> = new Set();
 const MAX_CONCURRENT_EXITING_TABS = 2;
 
-const TabsTransitionContext = React.createContext<TabsTransitionState>({
+const TabsActiveContext = React.createContext<string>('');
+const TabsSelectContext = React.createContext<(next: string) => void>(() => {});
+const TabsPanelContext = React.createContext<TabsPanelState>({
   active: '',
-  exitingValues: EMPTY_EXITING_SET,
+  exitingValues: EMPTY_STRING_SET,
+  visitedValues: EMPTY_STRING_SET,
+  keepVisited: false,
   registerPanel: () => {},
-  selectTab: () => {},
 });
 const TabsOrderSetterContext = React.createContext<((thuTuMoi: string[]) => void) | null>(null);
 
@@ -50,14 +55,66 @@ function timKhungCuonDocGanNhat(el: HTMLElement | null): HTMLElement | null {
   return null;
 }
 
+function doToaDoPanelTrongRoot(
+  root: HTMLElement | null,
+  panel: HTMLElement,
+): { top: number; left: number; width: number } {
+  if (!root || typeof window === 'undefined') {
+    return {
+      top: panel.offsetTop,
+      left: panel.offsetLeft,
+      width: panel.offsetWidth,
+    };
+  }
+  const rRect = root.getBoundingClientRect();
+  const pRect = panel.getBoundingClientRect();
+  // Chỉ bù scale khi tổ tiên thật sự đang thu phóng bằng CSS transform (chênh lệch > 1.5px),
+  // tránh chia sai subpixel làm khung thoát co hụt 0.4–0.5px ở DPI 110%/125%/150%.
+  const scaleX =
+    root.offsetWidth > 0 &&
+    rRect.width > 0 &&
+    Math.abs(rRect.width - root.offsetWidth) > 1.5
+      ? rRect.width / root.offsetWidth
+      : 1;
+  const scaleY =
+    root.offsetHeight > 0 &&
+    rRect.height > 0 &&
+    Math.abs(rRect.height - root.offsetHeight) > 1.5
+      ? rRect.height / root.offsetHeight
+      : 1;
+
+  // Bù phần dịch ngang translateX sống nếu panel vừa quay ngược từ exiting → active giữa nhịp
+  let liveTx = 0;
+  const tf = window.getComputedStyle(panel).transform;
+  if (tf && tf !== 'none') {
+    try {
+      const m = new DOMMatrixReadOnly(tf);
+      if (Number.isFinite(m.m41)) liveTx = m.m41;
+    } catch {
+      liveTx = 0;
+    }
+  }
+
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  return {
+    top: r2((pRect.top - rRect.top) / scaleY - root.clientTop),
+    left: r2((pRect.left - rRect.left) / scaleX - liveTx - root.clientLeft),
+    width: r2(pRect.width / scaleX),
+  };
+}
+
 export function Tabs({
   value,
   defaultValue,
   onValueChange,
+  keepVisited = false,
   className,
   children,
   ...props
-}: React.ComponentPropsWithoutRef<typeof TabsPrimitive.Root>) {
+}: React.ComponentPropsWithoutRef<typeof TabsPrimitive.Root> & {
+  /** Giữ sẵn DOM các tab đã mở (ẩn qua `hidden` + `inert`) để quay lại 0ms không giật khung hình */
+  keepVisited?: boolean;
+}) {
   const [uncontrolledVal, setUncontrolledVal] = React.useState(defaultValue ?? '');
   const [thuTuTab, setThuTuTab] = React.useState<string[]>([]);
   const currentValue = value !== undefined ? value : uncontrolledVal;
@@ -65,14 +122,16 @@ export function Tabs({
   const [transition, setTransition] = React.useState<{
     active: string;
     exiting: ExitingTabEntry[];
+    visited: string[];
     dir: HuongChuyenTab;
     seq: number;
-  }>({
+  }>(() => ({
     active: currentValue,
     exiting: [],
+    visited: keepVisited && currentValue ? [currentValue] : [],
     dir: 'initial',
     seq: 0,
-  });
+  }));
 
   if (transition.active !== currentValue) {
     const prevVal = transition.active;
@@ -93,15 +152,26 @@ export function Tabs({
           { value: prevVal, dir, seq: nextSeq },
         ].slice(-MAX_CONCURRENT_EXITING_TABS)
       : [];
+    const nextVisited =
+      keepVisited && currentValue && !transition.visited.includes(currentValue)
+        ? [...transition.visited, currentValue]
+        : transition.visited;
 
     setTransition({
       active: currentValue,
       exiting: nextExiting,
+      visited: nextVisited,
       dir: shouldAnimate ? dir : 'initial',
       seq: nextSeq,
     });
+  } else if (keepVisited && currentValue && !transition.visited.includes(currentValue)) {
+    setTransition((prev) => ({
+      ...prev,
+      visited: [...prev.visited, currentValue],
+    }));
   }
 
+  const rootRef = React.useRef<HTMLDivElement | null>(null);
   const panelRefs = React.useRef<Map<string, HTMLDivElement>>(new Map());
   const lastRectRef = React.useRef<{ top: number; left: number; width: number } | null>(null);
   const lastSeqAnimatedRef = React.useRef<number>(0);
@@ -115,12 +185,14 @@ export function Tabs({
   }, []);
 
   const clearExiting = React.useCallback((tabVal: string, seq: number) => {
-    setTransition((prev) => {
-      if (!prev.exiting.some((e) => e.value === tabVal && e.seq === seq)) return prev;
-      return {
-        ...prev,
-        exiting: prev.exiting.filter((e) => !(e.value === tabVal && e.seq === seq)),
-      };
+    React.startTransition(() => {
+      setTransition((prev) => {
+        if (!prev.exiting.some((e) => e.value === tabVal && e.seq === seq)) return prev;
+        return {
+          ...prev,
+          exiting: prev.exiting.filter((e) => !(e.value === tabVal && e.seq === seq)),
+        };
+      });
     });
   }, []);
 
@@ -148,11 +220,7 @@ export function Tabs({
       activeEl.style.left = '';
       activeEl.style.width = '';
       if (activeEl.offsetWidth > 0) {
-        lastRectRef.current = {
-          top: activeEl.offsetTop,
-          left: activeEl.offsetLeft,
-          width: activeEl.offsetWidth,
-        };
+        lastRectRef.current = doToaDoPanelTrongRoot(rootRef.current, activeEl);
       }
     }
 
@@ -182,28 +250,42 @@ export function Tabs({
       const scrollHost = timKhungCuonDocGanNhat(activeEl);
       if (scrollHost) {
         // Thu gọn tạm lớp thoát trước paint để đo đúng chiều cao tự nhiên của khung cuộn với tab mới
-        const exitingEls: HTMLDivElement[] = [];
+        // Lưu/khôi phục nguyên trạng maxHeight & overflow để ngắt nhanh A → B → C không gỡ nhầm vết cắt của A
+        const savedExiting: Array<{
+          el: HTMLDivElement;
+          maxHeight: string;
+          overflow: string;
+        }> = [];
         for (const entry of transition.exiting) {
           const exitEl = panelRefs.current.get(entry.value) ?? null;
           if (exitEl) {
+            savedExiting.push({
+              el: exitEl,
+              maxHeight: exitEl.style.maxHeight,
+              overflow: exitEl.style.overflow,
+            });
             exitEl.style.maxHeight = '0px';
             exitEl.style.overflow = 'hidden';
-            exitingEls.push(exitEl);
           }
         }
         const hostRect = scrollHost.getBoundingClientRect();
         const activeRect = activeEl.getBoundingClientRect();
         const activeRelTop = activeRect.top - hostRect.top + scrollHost.scrollTop;
         const naturalScrollH = scrollHost.scrollHeight;
-        const roomInHost = Math.max(activeEl.offsetHeight, naturalScrollH - activeRelTop);
+        const roomInHost = Math.max(
+          activeEl.offsetHeight,
+          Math.floor(naturalScrollH - activeRelTop) - 1,
+        );
+        // Dùng chiều cao khung cuộn thay vì khoảng còn lại dưới activeRect.top để khi khung sắp cuộn ghim từ scrollTop=0
+        // lên đỉnh (VD: RightSheet Hồ sơ máy tính), lớp thoát không bị cắt cụt giữa chừng còn ~144px
         const visibleInHost = Math.max(
           activeEl.offsetHeight,
-          Math.min(window.innerHeight, hostRect.bottom) - Math.max(0, activeRect.top) - 4,
+          Math.floor(Math.min(window.innerHeight, hostRect.height) - 4),
         );
-        maxExitClipH = Math.round(Math.min(roomInHost, visibleInHost));
-        for (const exitEl of exitingEls) {
-          exitEl.style.maxHeight = '';
-          exitEl.style.overflow = '';
+        maxExitClipH = Math.floor(Math.min(roomInHost, visibleInHost));
+        for (const item of savedExiting) {
+          item.el.style.maxHeight = item.maxHeight;
+          item.el.style.overflow = item.overflow;
         }
       } else {
         const activeTop = activeEl.getBoundingClientRect().top;
@@ -242,8 +324,15 @@ export function Tabs({
     );
   }, []);
 
+  const lastRequestedRef = React.useRef<string>(currentValue);
+  React.useLayoutEffect(() => {
+    lastRequestedRef.current = currentValue;
+  }, [currentValue]);
+
   const selectTab = React.useCallback(
     (next: string) => {
+      if (next === lastRequestedRef.current) return;
+      lastRequestedRef.current = next;
       if (value === undefined) setUncontrolledVal(next);
       if (next !== currentValue) {
         onValueChange?.(next);
@@ -253,18 +342,30 @@ export function Tabs({
   );
 
   const exitingValues = React.useMemo<ReadonlySet<string>>(
-    () => (transition.exiting.length === 0 ? EMPTY_EXITING_SET : new Set(transition.exiting.map((e) => e.value))),
+    () =>
+      transition.exiting.length === 0
+        ? EMPTY_STRING_SET
+        : new Set(transition.exiting.map((e) => e.value)),
     [transition.exiting],
   );
 
-  const transitionApi = React.useMemo<TabsTransitionState>(
+  const visitedValues = React.useMemo<ReadonlySet<string>>(
+    () =>
+      !keepVisited || transition.visited.length === 0
+        ? EMPTY_STRING_SET
+        : new Set(transition.visited),
+    [keepVisited, transition.visited],
+  );
+
+  const panelApi = React.useMemo<TabsPanelState>(
     () => ({
       active: transition.active,
       exitingValues,
+      visitedValues,
+      keepVisited,
       registerPanel,
-      selectTab,
     }),
-    [transition.active, exitingValues, registerPanel, selectTab],
+    [transition.active, exitingValues, visitedValues, keepVisited, registerPanel],
   );
 
   const resolvedRootValue =
@@ -272,17 +373,22 @@ export function Tabs({
 
   return (
     <TabsOrderSetterContext.Provider value={capNhatThuTuTab}>
-      <TabsTransitionContext.Provider value={transitionApi}>
-        <TabsPrimitive.Root
-          value={resolvedRootValue}
-          defaultValue={defaultValue}
-          onValueChange={selectTab}
-          className={cn('relative -mx-1.5 overflow-x-clip px-1.5', className)}
-          {...props}
-        >
-          {children}
-        </TabsPrimitive.Root>
-      </TabsTransitionContext.Provider>
+      <TabsActiveContext.Provider value={transition.active}>
+        <TabsSelectContext.Provider value={selectTab}>
+          <TabsPanelContext.Provider value={panelApi}>
+            <TabsPrimitive.Root
+              ref={rootRef}
+              value={resolvedRootValue}
+              defaultValue={defaultValue}
+              onValueChange={selectTab}
+              className={cn('relative -mx-3.5 overflow-x-clip px-3.5', className)}
+              {...props}
+            >
+              {children}
+            </TabsPrimitive.Root>
+          </TabsPanelContext.Provider>
+        </TabsSelectContext.Provider>
+      </TabsActiveContext.Provider>
     </TabsOrderSetterContext.Provider>
   );
 }
@@ -292,11 +398,19 @@ export const TabsList = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
 >(({ className, children, onKeyDownCapture, onWheel, onTouchStart, ...props }, ref) => {
   const capNhatThuTuTab = React.useContext(TabsOrderSetterContext);
-  const { active: activeTabValue } = React.useContext(TabsTransitionContext);
+  const activeTabValue = React.useContext(TabsActiveContext);
   const innerRef = React.useRef<HTMLDivElement | null>(null);
+  const thumbWrapRef = React.useRef<HTMLSpanElement | null>(null);
   const thumbRef = React.useRef<HTMLSpanElement | null>(null);
   const lanDauRef = React.useRef(true);
-  const lastSizeRef = React.useRef<{ w: number; h: number }>({ w: 0, h: 0 });
+  const lastMeasureRef = React.useRef<{
+    w: number;
+    h: number;
+    top: number;
+    left: number;
+    btnW: number;
+    btnH: number;
+  }>({ w: 0, h: 0, top: 0, left: 0, btnW: 0, btnH: 0 });
   const scrollLeftTruocPhimRef = React.useRef<number | null>(null);
 
   const setRefs = React.useCallback(
@@ -322,8 +436,9 @@ export const TabsList = React.forwardRef<
 
   const capNhatViTri = React.useCallback((cuonVaoTam: boolean, tucThoiBatBuoc = false) => {
     const container = innerRef.current;
+    const thumbWrap = thumbWrapRef.current;
     const thumb = thumbRef.current;
-    if (!container || !thumb) return;
+    if (!container || !thumb || !thumbWrap) return;
     if (container.clientWidth === 0 || container.clientHeight === 0) return;
     const active = container.querySelector<HTMLElement>('[role="tab"][data-state="active"]');
     if (!active) return;
@@ -334,29 +449,31 @@ export const TabsList = React.forwardRef<
       scrollLeftTruocPhimRef.current = null;
     }
 
-    const totalW = Math.max(container.scrollWidth, container.clientWidth);
-    const totalH = container.clientHeight;
-    const top = active.offsetTop;
-    const left = active.offsetLeft;
-    const right = Math.max(0, totalW - (left + active.offsetWidth));
-    const bottom = Math.max(0, totalH - (top + active.offsetHeight));
+    const { totalW, totalH, top, left, btnW, btnH } = doToaDoNutTrongKhay(container, active);
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+    const right = r2(Math.max(0, totalW - (left + btnW)));
+    const bottom = r2(Math.max(0, totalH - (top + btnH)));
     const nextClip = `inset(${top}px ${right}px ${bottom}px ${left}px round 9999px)`;
 
-    const canCuonNgang =
-      cuonVaoTam && !lanDauRef.current && container.scrollWidth > container.clientWidth;
-    let targetScrollLeft = container.scrollLeft;
+    const maxLeft = Math.max(0, totalW - container.clientWidth);
+    const canCuonNgang = cuonVaoTam && !lanDauRef.current && maxLeft > 0;
+    let targetScrollLeft = Math.min(container.scrollLeft, maxLeft);
     if (canCuonNgang) {
-      const maxLeft = Math.max(0, container.scrollWidth - container.clientWidth);
-      const centeredLeft = active.offsetLeft + active.offsetWidth / 2 - container.clientWidth / 2;
+      const centeredLeft = left + btnW / 2 - container.clientWidth / 2;
       targetScrollLeft = Math.max(0, Math.min(maxLeft, centeredLeft));
     }
     const seCuonNgang = canCuonNgang && Math.abs(container.scrollLeft - targetScrollLeft) > 1.5;
 
+    const prevMeasure = lastMeasureRef.current;
     const daKhop =
       !lanDauRef.current &&
       container.dataset.sliding === 'true' &&
-      lastSizeRef.current.w === totalW &&
-      lastSizeRef.current.h === totalH &&
+      prevMeasure.w === totalW &&
+      prevMeasure.h === totalH &&
+      prevMeasure.top === top &&
+      prevMeasure.left === left &&
+      prevMeasure.btnW === btnW &&
+      prevMeasure.btnH === btnH &&
       thumb.style.clipPath === nextClip &&
       !seCuonNgang;
 
@@ -365,22 +482,38 @@ export const TabsList = React.forwardRef<
       const cheDoFull = layCheDoChuyenDongTab() === 'full';
       const insetSong = !tucThoi && seCuonNgang && cheDoFull ? docInsetThumbSong(thumb) : null;
 
-      lastSizeRef.current = { w: totalW, h: totalH };
-      thumb.style.width = `${totalW}px`;
-      thumb.style.height = `${totalH}px`;
+      lastMeasureRef.current = { w: totalW, h: totalH, top, left, btnW, btnH };
+      thumbWrap.style.width = `${totalW}px`;
+      thumbWrap.style.height = `${totalH}px`;
+      thumbWrap.style.opacity = '1';
       thumb.style.opacity = '1';
       container.dataset.sliding = 'true';
 
       if (insetSong && seCuonNgang) {
-        // Khi thanh tab đồng thời cuộn ngang: khóa cả clipPath viên thuốc lẫn scrollLeft vào CÙNG 1 đồng hồ rAF
-        // (--duration-tab, --ease-panel) để độ lệch pha = 0ms, 0 đảo chiều, 0 nhịp phụ ở mọi chiều rộng màn hình.
+        // Khóa tọa độ màn hình của viên thuốc (cạnh trái & cạnh phải trừ scrollLeft thực tế) vào CÙNG 1 đồng hồ DocumentTimeline
+        // (--duration-tab-in, --ease-panel) để độ lệch pha = 0.000ms, 0 đảo chiều, 0 rung lùi 1px lúc hạ cánh trên mọi DPI.
+        const startScroll = container.scrollLeft;
+        const endScroll = Math.max(0, Math.min(maxLeft, Math.round(targetScrollLeft)));
+        const visStartLeft = insetSong.left - startScroll;
+        const visEndLeft = left - endScroll;
+        const startTotalW = prevMeasure.w > 0 ? prevMeasure.w : totalW;
+        const visStartRightPos = startTotalW - insetSong.right - startScroll;
+        const visEndRightPos = totalW - right - endScroll;
+
+        const minScroll = Math.min(startScroll, endScroll);
+        const maxScrollBound = Math.max(startScroll, endScroll);
+
+        container.dataset.scrolling = 'true';
         thumb.style.transition = 'none';
         cuonMuotDongBoTab(container, 'left', targetScrollLeft, {
-          onProgress: (p) => {
+          onProgress: (p, actualScrollPx) => {
             const cTop = insetSong.top + (top - insetSong.top) * p;
-            const cRight = insetSong.right + (right - insetSong.right) * p;
             const cBottom = insetSong.bottom + (bottom - insetSong.bottom) * p;
-            const cLeft = insetSong.left + (left - insetSong.left) * p;
+            const visLeft = visStartLeft + (visEndLeft - visStartLeft) * p;
+            const visRightPos = visStartRightPos + (visEndRightPos - visStartRightPos) * p;
+            const clampedScroll = Math.max(minScroll, Math.min(maxScrollBound, actualScrollPx));
+            const cLeft = Math.max(0, clampedScroll + visLeft);
+            const cRight = Math.max(0, totalW - (clampedScroll + visRightPos));
             thumb.style.clipPath = `inset(${cTop.toFixed(2)}px ${cRight.toFixed(2)}px ${cBottom.toFixed(2)}px ${cLeft.toFixed(2)}px round 9999px)`;
           },
           onDone: () => {
@@ -409,6 +542,7 @@ export const TabsList = React.forwardRef<
           thumb.style.transition = '';
         }
         if (seCuonNgang) {
+          container.dataset.scrolling = 'true';
           cuonMuotDongBoTab(container, 'left', targetScrollLeft);
         }
       }
@@ -427,6 +561,9 @@ export const TabsList = React.forwardRef<
     const container = innerRef.current;
     if (!container) return;
 
+    let resizeRaf: number | null = null;
+    let restoreTransitionRaf: number | null = null;
+
     const mo = new MutationObserver(() => {
       dongBoThuTu();
       capNhatViTri(false, true);
@@ -435,19 +572,75 @@ export const TabsList = React.forwardRef<
       childList: true,
     });
 
+    const dongBoKhiDoiCo = () => {
+      resizeRaf = null;
+      const thumbWrap = thumbWrapRef.current;
+      const thumb = thumbRef.current;
+      if (!thumb || !thumbWrap || container.clientWidth === 0 || container.clientHeight === 0) return;
+      const active = container.querySelector<HTMLElement>('[role="tab"][data-state="active"]');
+      if (!active) return;
+      const { totalW, totalH, top, left, btnW, btnH } = doToaDoNutTrongKhay(container, active);
+      const prev = lastMeasureRef.current;
+      if (
+        prev.w === totalW &&
+        prev.h === totalH &&
+        prev.top === top &&
+        prev.left === left &&
+        prev.btnW === btnW &&
+        prev.btnH === btnH
+      ) {
+        return;
+      }
+
+      // Hủy rAF cuộn ngang nếu đang chạy để tránh restoreTransitionRaf bật lại transition giữa nhịp rAF
+      huyCuonMuotDongBoTab(container, 'left', true);
+      lastMeasureRef.current = { w: totalW, h: totalH, top, left, btnW, btnH };
+      const r2 = (n: number) => Math.round(n * 100) / 100;
+      const right = r2(Math.max(0, totalW - (left + btnW)));
+      const bottom = r2(Math.max(0, totalH - (top + btnH)));
+
+      thumb.style.transition = 'none';
+      thumbWrap.style.width = `${totalW}px`;
+      thumbWrap.style.height = `${totalH}px`;
+      const maxLeft = Math.max(0, totalW - container.clientWidth);
+      if (container.scrollLeft > maxLeft) {
+        container.scrollLeft = maxLeft;
+      }
+      thumbWrap.style.opacity = '1';
+      thumb.style.clipPath = `inset(${top}px ${right}px ${bottom}px ${left}px round 9999px)`;
+      thumb.style.opacity = '1';
+      container.dataset.sliding = 'true';
+
+      if (restoreTransitionRaf !== null) cancelAnimationFrame(restoreTransitionRaf);
+      restoreTransitionRaf = requestAnimationFrame(() => {
+        restoreTransitionRaf = null;
+        if (thumbRef.current) {
+          thumbRef.current.style.transition = '';
+        }
+      });
+    };
+
     const ro =
       typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver(() => {
-            if (container.clientWidth === 0 || container.clientHeight === 0) return;
-            const totalW = Math.max(container.scrollWidth, container.clientWidth);
-            const totalH = container.clientHeight;
-            if (totalW === lastSizeRef.current.w && totalH === lastSizeRef.current.h) return;
-            capNhatViTri(false, true);
+            if (resizeRaf !== null) return;
+            resizeRaf = requestAnimationFrame(dongBoKhiDoiCo);
           })
         : null;
     ro?.observe(container);
 
+    let huyFont = false;
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (huyFont || resizeRaf !== null) return;
+        resizeRaf = requestAnimationFrame(dongBoKhiDoiCo);
+      });
+    }
+
     return () => {
+      huyFont = true;
+      if (resizeRaf !== null) cancelAnimationFrame(resizeRaf);
+      if (restoreTransitionRaf !== null) cancelAnimationFrame(restoreTransitionRaf);
       mo.disconnect();
       ro?.disconnect();
       huyCuonMuotDongBoTab(container, 'left');
@@ -458,12 +651,26 @@ export const TabsList = React.forwardRef<
     <TabsPrimitive.List
       ref={setRefs}
       onWheel={(e) => {
+        if (innerRef.current) delete innerRef.current.dataset.scrolling;
         huyCuonMuotDongBoTab(innerRef.current, 'left');
         onWheel?.(e);
       }}
       onTouchStart={(e) => {
+        if (innerRef.current) delete innerRef.current.dataset.scrolling;
         huyCuonMuotDongBoTab(innerRef.current, 'left');
         onTouchStart?.(e);
+      }}
+      onPointerMove={(e) => {
+        if (innerRef.current?.dataset.scrolling === 'true') {
+          delete innerRef.current.dataset.scrolling;
+        }
+        props.onPointerMove?.(e);
+      }}
+      onPointerLeave={(e) => {
+        if (innerRef.current?.dataset.scrolling === 'true') {
+          delete innerRef.current.dataset.scrolling;
+        }
+        props.onPointerLeave?.(e);
       }}
       onKeyDownCapture={(e) => {
         if (
@@ -513,11 +720,17 @@ export const TabsList = React.forwardRef<
       {...props}
     >
       <span
-        ref={thumbRef}
+        ref={thumbWrapRef}
         aria-hidden="true"
         style={{ opacity: 0 }}
-        className="mac-sliding-thumb pointer-events-none absolute left-0 top-0 bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] transition-[clip-path,opacity] duration-[var(--duration-tab)] ease-[var(--ease-panel)] motion-reduce:transition-none"
-      />
+        className="pointer-events-none absolute left-0 top-0 [filter:var(--filter-track-thumb)]"
+      >
+        <span
+          ref={thumbRef}
+          style={{ opacity: 0 }}
+          className="mac-sliding-thumb block h-full w-full bg-[var(--bg-track-thumb)] transition-[clip-path,opacity] duration-[var(--duration-tab-in)] ease-[var(--ease-panel)] motion-reduce:transition-none"
+        />
+      </span>
       {children}
     </TabsPrimitive.List>
   );
@@ -528,7 +741,7 @@ export const TabsTrigger = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
 >(({ className, children, value, onMouseDown, disabled, ...props }, ref) => {
-  const { selectTab } = React.useContext(TabsTransitionContext);
+  const selectTab = React.useContext(TabsSelectContext);
 
   return (
     <TabsPrimitive.Trigger
@@ -536,6 +749,7 @@ export const TabsTrigger = React.forwardRef<
       value={value}
       disabled={disabled}
       data-tab-value={value}
+      data-ripple-tone="track"
       onMouseDown={(e) => {
         onMouseDown?.(e);
         if (!e.defaultPrevented && !disabled && e.button === 0 && !e.ctrlKey) {
@@ -546,7 +760,7 @@ export const TabsTrigger = React.forwardRef<
         }
       }}
       className={cn(
-        'mac-btn-glass-press relative z-[var(--z-sticky)] inline-flex min-h-[var(--control-h-toolbar)] md:h-[var(--control-h-action-sm)] md:min-h-[var(--control-h-action-sm)] shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius-pill)] px-3 sm:px-3.5 py-1.5 md:py-1 text-[length:var(--text-tab)] font-medium text-[var(--text-primary)] transition-colors duration-[var(--duration-normal)] ease-[var(--ease-out)] data-[state=inactive]:[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-track-hover)] data-[state=active]:bg-[var(--bg-track-thumb)] data-[state=active]:font-semibold data-[state=active]:text-[var(--bg-track-thumb-text)] data-[state=active]:shadow-[var(--shadow-track-thumb)] [[data-sliding="true"]_&]:data-[state=active]:bg-transparent [[data-sliding="true"]_&]:data-[state=active]:shadow-none focus-visible:!outline-none focus-visible:!shadow-[var(--shadow-focus-inset)] [[data-input-modality="pointer"]_&]:focus-visible:!shadow-none cursor-pointer',
+        'relative z-[var(--z-sticky)] inline-flex min-h-[var(--control-h-toolbar)] md:h-[var(--control-h-action-sm)] md:min-h-[var(--control-h-action-sm)] shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius-pill)] px-3 sm:px-3.5 py-1.5 md:py-1 text-[length:var(--text-tab)] font-medium text-[var(--text-primary)] transition-[color,background-color] duration-[var(--duration-fast)] ease-[var(--ease-out)] data-[state=active]:transition-[color] data-[state=inactive]:[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-track-hover)] [[data-scrolling="true"]_&]:hover:!bg-transparent data-[state=active]:bg-[var(--bg-track-thumb)] data-[state=active]:font-semibold data-[state=active]:text-[var(--bg-track-thumb-text)] data-[state=active]:shadow-[var(--shadow-track-thumb)] [[data-sliding="true"]_&]:data-[state=active]:bg-transparent [[data-sliding="true"]_&]:data-[state=active]:shadow-none focus-visible:!outline-none focus-visible:!shadow-[var(--shadow-focus-inset)] [[data-input-modality="pointer"]_&]:focus-visible:!shadow-none cursor-pointer',
         className,
       )}
       {...props}
@@ -554,28 +768,51 @@ export const TabsTrigger = React.forwardRef<
       {typeof children === 'string' ? (
         <span
           data-label={children}
-          className="inline-flex flex-col items-center after:pointer-events-none after:invisible after:h-0 after:select-none after:overflow-hidden after:font-semibold after:content-[attr(data-label)]"
+          className="relative z-[1] inline-flex flex-col items-center after:pointer-events-none after:invisible after:h-0 after:select-none after:overflow-hidden after:font-semibold after:content-[attr(data-label)]"
         >
           {children}
         </span>
       ) : (
-        children
+        <span className="relative z-[1] inline-flex items-center justify-center gap-1.5">
+          {children}
+        </span>
       )}
     </TabsPrimitive.Trigger>
   );
 });
 TabsTrigger.displayName = 'TabsTrigger';
 
+const FrozenTabBody = React.memo(
+  function FrozenTabBody({
+    children,
+  }: {
+    isHidden: boolean;
+    isExiting: boolean;
+    children: React.ReactNode;
+  }) {
+    return <>{children}</>;
+  },
+  (prev, next) => {
+    // Đóng băng render khi tab đang ẩn HOẶC đang trượt mờ thoát (pointer-events-none/inert) để không gây Long Task kép
+    if (next.isExiting) return true;
+    if (prev.isHidden && next.isHidden) return true;
+    return prev.isHidden === next.isHidden && prev.children === next.children;
+  },
+);
+
 export const TabsContent = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
->(({ className, value, forceMount, style, ...props }, ref) => {
-  const { active, exitingValues, registerPanel } = React.useContext(TabsTransitionContext);
+>(({ className, value, forceMount, style, children, ...props }, ref) => {
+  const { active, exitingValues, visitedValues, keepVisited, registerPanel } =
+    React.useContext(TabsPanelContext);
   const isCurrent = value === active;
   const isExiting = !isCurrent && exitingValues.has(value);
   // Ẩn tức thì bằng `hidden` ngay trên commit `clearExiting` (không chờ nhịp tháo bất đồng bộ của Radix Presence)
-  // để panel cũ không đẩy tụt `activeEl.offsetTop` hay chớp lại `opacity: 1` khi hủy WAAPI.
+  // và giữ `forceMount` trên Radix + tự kiểm soát render children (hỗ trợ `keepVisited` giữ ấm các tab đã mở).
   const isInactiveHidden = !isCurrent && !isExiting;
+  const shouldRenderChildren =
+    Boolean(forceMount) || isCurrent || isExiting || (keepVisited && visitedValues.has(value));
 
   const setRefs = React.useCallback(
     (node: HTMLDivElement | null) => {
@@ -593,7 +830,7 @@ export const TabsContent = React.forwardRef<
     <TabsPrimitive.Content
       ref={setRefs}
       value={value}
-      forceMount={forceMount || isExiting ? true : undefined}
+      forceMount
       hidden={isInactiveHidden ? true : undefined}
       aria-hidden={isExiting || isInactiveHidden ? true : undefined}
       inert={isExiting || isInactiveHidden ? true : undefined}
@@ -609,7 +846,17 @@ export const TabsContent = React.forwardRef<
         className,
       )}
       {...props}
-    />
+    >
+      {shouldRenderChildren ? (
+        keepVisited ? (
+          <FrozenTabBody isHidden={isInactiveHidden} isExiting={isExiting}>
+            {children}
+          </FrozenTabBody>
+        ) : (
+          children
+        )
+      ) : null}
+    </TabsPrimitive.Content>
   );
 });
 TabsContent.displayName = 'TabsContent';

@@ -241,10 +241,21 @@ export class XacThucRepository {
     });
   }
 
+  timNguoiDungTheoEmail(email: string, boQuaId?: string) {
+    return this.prisma.nguoiDung.findFirst({
+      where: {
+        email: { equals: email, mode: 'insensitive' },
+        ...(boQuaId ? { id: { not: boQuaId } } : {}),
+      },
+      select: { id: true, email: true },
+    });
+  }
+
   capNhatHoSoCaNhan(
     id: string,
     data: {
       hoTen: string;
+      email?: string;
       chucDanh?: string | null;
       soDienThoai?: string | null;
       anhDaiDien?: string | null;
@@ -254,6 +265,7 @@ export class XacThucRepository {
       where: { id },
       data: {
         hoTen: data.hoTen,
+        ...(data.email !== undefined ? { email: data.email } : {}),
         ...(data.chucDanh !== undefined ? { chucDanh: data.chucDanh } : {}),
         ...(data.soDienThoai !== undefined ? { soDienThoai: data.soDienThoai } : {}),
         ...(data.anhDaiDien !== undefined ? { anhDaiDien: data.anhDaiDien } : {}),

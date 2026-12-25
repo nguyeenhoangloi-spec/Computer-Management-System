@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Lock } from '@/components/icons/qltsbv-icons';
 import { Button, type ButtonProps } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/empty-error-state';
+import { PageSuspenseSkeleton } from '@/components/ui/skeleton-patterns';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import {
   layDuongDanHienTai,
@@ -50,12 +50,7 @@ export function BaoVeTrang({
   const list = Array.isArray(quyenYeuCau) ? quyenYeuCau : [quyenYeuCau];
 
   if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-9 w-56" />
-        <Skeleton className="h-72 w-full" />
-      </div>
-    );
+    return <PageSuspenseSkeleton variant="table" />;
   }
 
   if (!coTatCaQuyen(list)) {

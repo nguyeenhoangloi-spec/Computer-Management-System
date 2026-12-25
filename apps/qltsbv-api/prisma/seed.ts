@@ -17,6 +17,7 @@ import {
 } from '@qltsbv/types';
 import { DU_LIEU_9_TANG_BVDHNCT, OS_META } from './du-lieu-benh-vien';
 import { DU_LIEU_THIET_BI_PHONG_CNTT } from './du-lieu-thiet-bi-cntt';
+import { layMaNganKhoaPhong, layTienToLoaiMay, taoMaMayTinh } from './ma-may-tinh';
 
 const prisma = new PrismaClient();
 
@@ -525,6 +526,7 @@ async function main() {
   let seq = 0;
   let totalWin = 0;
   let totalLinux = 0;
+  const demTheoNhomMa = new Map<string, number>();
 
   for (const dv of DU_LIEU_9_TANG_BVDHNCT) {
     const kpEntry = khoaPhongMap.get(dv.ma)!;
@@ -536,12 +538,16 @@ async function main() {
         if (laLinux) totalLinux += 1;
         else totalWin += 1;
 
-        const code = `MT-BV-${String(seq).padStart(4, '0')}`;
+        const loaiMay = item.loaiMay ?? LoaiMayTinh.MAY_BAN;
+        const khoaNhom = `${layTienToLoaiMay(loaiMay)}-${layMaNganKhoaPhong(dv.ma)}`;
+        const sttTrongNhom = (demTheoNhomMa.get(khoaNhom) ?? 0) + 1;
+        demTheoNhomMa.set(khoaNhom, sttTrongNhom);
+        const code = taoMaMayTinh(loaiMay, dv.ma, sttTrongNhom);
+
         const osMeta = OS_META[item.os];
         const cpuInfo = thongTinCpu(item.cpu);
         const ramGb = item.ramGb ?? 8;
         const hw = hangVaModelTuMainboard(item.mainboard, item.loaiMay);
-        const loaiMay = item.loaiMay ?? LoaiMayTinh.MAY_BAN;
 
         const diskType = LoaiOCung.SSD;
         const diskCap = 256;
@@ -580,7 +586,7 @@ async function main() {
             nguoiTaoId: adminUserId,
             mayTinh: {
               create: {
-                maMayTinh: `PC-${String(seq).padStart(4, '0')}`,
+                maMayTinh: code,
                 tenMay: item.viTri,
                 hostname: item.hostname,
                 loaiMay,
@@ -898,11 +904,11 @@ async function main() {
       maKhoa: 'MICROSOFT_OFFICE',
       maDichVu: '05',
       tenDichVu: 'Microsoft Office',
-      moTaQuanLy: 'Bản quyền, kích hoạt',
-      nhanThongTinChinh: 'Bản quyền Microsoft Office',
-      placeholderThongTinChinh: 'Nhập gói và mã bản quyền Office',
+      moTaQuanLy: 'Tài khoản, bản quyền, máy đăng nhập',
+      nhanThongTinChinh: 'Tài khoản / Bản quyền Office',
+      placeholderThongTinChinh: 'VD: khoa3ck01@bv.nctu.edu.vn',
       phamVi: PhamViDichVuCntt.CA_NHAN,
-      macDinhCoThoiHan: true,
+      macDinhCoThoiHan: false,
       macDinhHienThiNhanVien: true,
       thuTu: 5,
       truongThongTin: [
@@ -910,10 +916,19 @@ async function main() {
           id: 'office-goi',
           maTruong: 'goiBanQuyen',
           nhan: 'Gói bản quyền',
-          loai: 'select',
-          tuyChon: ['Microsoft 365 Business', 'Office 2024 LTSC', 'Office 2021 LTSC', 'Khác'],
+          loai: 'text',
+          placeholder: 'VD: Office 365 A3, Microsoft 365 Business',
           batBuoc: false,
-          hienThiTomTat: false,
+          hienThiTomTat: true,
+        },
+        {
+          id: 'office-may-dang-nhap',
+          maTruong: 'mayDangNhap',
+          nhan: 'Máy đăng nhập',
+          loai: 'text',
+          placeholder: 'VD: P36, Quay02, MT-BV-0102',
+          batBuoc: false,
+          hienThiTomTat: true,
         },
       ],
     },

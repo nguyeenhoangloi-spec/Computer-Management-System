@@ -7,9 +7,12 @@ import {
   TRANG_THAI_TAI_SAN,
   type KhoaPhongNode,
   type MayTinhChiTiet,
+  type MayTinhListItem,
+  type PaginatedResponse,
   type TrangThaiTaiSan,
 } from '@qltsbv/types';
-import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Plus, Trash2 } from '@/components/icons/qltsbv-icons';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
@@ -34,6 +37,7 @@ import { Input } from '@/components/ui/input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { ApiClientError, goiApi } from '@/lib/api-client';
 import { boGhiChuNgoac } from '@/lib/format';
+import { goiYMaMayTinhTiepTheo, taoMaMayTinh } from '@/lib/ma-may-tinh';
 import { NHAN_LOAI_MAY_TINH_HIEN_THI } from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 
@@ -95,6 +99,8 @@ function MayTinhFormBody({
 
   const [maTaiSan, setMaTaiSan] = useState(mayTinhSua?.maTaiSan ?? '');
   const [maMayTinh, setMaMayTinh] = useState(mayTinhSua?.maMayTinh ?? '');
+  const tuNhapMaTaiSanRef = useRef<boolean>(Boolean(mayTinhSua));
+  const tuNhapMaMayTinhRef = useRef<boolean>(Boolean(mayTinhSua));
   const [tenMay, setTenMay] = useState(mayTinhSua?.tenMay ?? '');
   const [hostname, setHostname] = useState(mayTinhSua?.hostname ?? '');
   const [serialNumber, setSerialNumber] = useState(mayTinhSua?.serialNumber ?? '');
@@ -152,6 +158,46 @@ function MayTinhFormBody({
           },
         ],
   );
+
+  const khoaDangChon = useMemo(
+    () => khoaPhongList.find((k) => k.id === khoaPhongId),
+    [khoaPhongId, khoaPhongList],
+  );
+
+  const mayTrongKhoaQuery = useQuery<PaginatedResponse<MayTinhListItem>>({
+    queryKey: ['may-tinh', 'ma-goi-y', khoaPhongId],
+    queryFn: () =>
+      goiApi<PaginatedResponse<MayTinhListItem>>(
+        `/may-tinh?trang=1&kichThuocTrang=100&khoaPhongId=${encodeURIComponent(khoaPhongId)}`,
+        { boQuaHopThoai403: true },
+      ),
+    enabled: !mayTinhSua && Boolean(khoaPhongId),
+    staleTime: 15_000,
+  });
+
+  const maGoiY = useMemo(() => {
+    if (mayTinhSua || !khoaDangChon || mayTrongKhoaQuery.isPending) return '';
+    const danhSachMa: Array<string | null | undefined> = [];
+    for (const item of mayTrongKhoaQuery.data?.danhSach ?? []) {
+      danhSachMa.push(item.maTaiSan, item.maMayTinh);
+    }
+    return goiYMaMayTinhTiepTheo(loaiMay, khoaDangChon.maKhoaPhong, danhSachMa);
+  }, [khoaDangChon, loaiMay, mayTinhSua, mayTrongKhoaQuery.data, mayTrongKhoaQuery.isPending]);
+
+  const maViDuPlaceholder = useMemo(() => {
+    if (maGoiY) return maGoiY;
+    return taoMaMayTinh(loaiMay, khoaDangChon?.maKhoaPhong ?? 'PCNTT', 1);
+  }, [khoaDangChon, loaiMay, maGoiY]);
+
+  useEffect(() => {
+    if (mayTinhSua || !maGoiY) return;
+    if (!tuNhapMaTaiSanRef.current) {
+      setMaTaiSan(maGoiY);
+    }
+    if (!tuNhapMaMayTinhRef.current) {
+      setMaMayTinh(maGoiY);
+    }
+  }, [maGoiY, mayTinhSua]);
 
   useEffect(() => {
     onKhoaDongChange(dangLuu || moXacNhanThayDoi);
@@ -274,8 +320,12 @@ function MayTinhFormBody({
                 maxLength={50}
                 disabled={Boolean(mayTinhSua)}
                 value={maTaiSan}
-                onChange={(e) => setMaTaiSan(e.target.value)}
-                placeholder="Ví dụ: MT-BV-0001"
+                onChange={(e) => {
+                  const next = e.target.value;
+                  tuNhapMaTaiSanRef.current = next.trim().length > 0;
+                  setMaTaiSan(next);
+                }}
+                placeholder={`Ví dụ: ${maViDuPlaceholder}`}
                 className="font-mono placeholder:font-sans"
               />
             </FormField>
@@ -287,8 +337,12 @@ function MayTinhFormBody({
                 maxLength={50}
                 disabled={Boolean(mayTinhSua)}
                 value={maMayTinh}
-                onChange={(e) => setMaMayTinh(e.target.value)}
-                placeholder="Ví dụ: PC-0001"
+                onChange={(e) => {
+                  const next = e.target.value;
+                  tuNhapMaMayTinhRef.current = next.trim().length > 0;
+                  setMaMayTinh(next);
+                }}
+                placeholder={`Ví dụ: ${maViDuPlaceholder}`}
                 className="font-mono placeholder:font-sans"
               />
             </FormField>
@@ -310,7 +364,7 @@ function MayTinhFormBody({
                 maxLength={120}
                 value={hostname}
                 onChange={(e) => setHostname(e.target.value)}
-                placeholder="Ví dụ: BV-KKB-01"
+                placeholder={`Ví dụ: ${maViDuPlaceholder}`}
                 className="font-mono placeholder:font-sans"
               />
             </FormField>
@@ -495,7 +549,7 @@ function MayTinhFormBody({
                 id={`${uid}-gpu`}
                 aria-label="Card đồ họa (GPU)"
                 maxLength={160}
-                placeholder="Đồ họa tích hợp hoặc card rời (VD: Intel UHD 630)"
+                placeholder="Ví dụ: Intel UHD Graphics 630, GTX 1650"
                 value={gpu}
                 onChange={(e) => setGpu(e.target.value)}
               />
@@ -522,63 +576,113 @@ function MayTinhFormBody({
           }
           className="space-y-2.5"
         >
-          <div className="hidden sm:flex items-center gap-2 px-0.5 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-70">
-            <span className="min-w-[140px] flex-1">Tên ổ cứng</span>
-            <span className="w-28 shrink-0">Loại ổ</span>
-            <span className="w-24 shrink-0">Dung lượng (GB)</span>
-            {oCung.length > 1 ? <span className="w-9 shrink-0" aria-hidden="true" /> : null}
+          <div className="hidden sm:block">
+            <div
+              className={cn(
+                'grid items-center gap-2.5 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-75 md:gap-4',
+                oCung.length > 1
+                  ? 'grid-cols-[minmax(0,1fr)_7rem_132px_var(--control-h-touch)] md:grid-cols-[minmax(0,1fr)_7rem_132px_var(--control-h-toolbar)]'
+                  : 'grid-cols-[minmax(0,1fr)_7rem_132px]',
+              )}
+            >
+              <span className="min-w-0 whitespace-nowrap">Tên ổ cứng</span>
+              <span className="whitespace-nowrap">Loại ổ</span>
+              <span className="whitespace-nowrap">Dung lượng (GB)</span>
+              {oCung.length > 1 ? <span aria-hidden="true" /> : null}
+            </div>
           </div>
           {oCung.map((disk, idx) => (
-            <div key={idx} className="flex flex-wrap items-center gap-2">
-              <Input
-                aria-label="Hãng hoặc tên ổ cứng"
-                maxLength={120}
-                placeholder="Hãng / tên ổ cứng"
-                className="min-w-[140px] flex-1"
-                value={disk.tenOCung}
-                onChange={(e) =>
-                  setOCung((prev) =>
-                    prev.map((d, i) => (i === idx ? { ...d, tenOCung: e.target.value } : d)),
-                  )
-                }
-              />
-              <MacSelect
-                ariaLabel="Loại ổ cứng"
-                value={disk.loaiOCung}
-                onChange={(nextVal) =>
-                  setOCung((prev) =>
-                    prev.map((d, i) => (i === idx ? { ...d, loaiOCung: nextVal } : d)),
-                  )
-                }
-                searchable={false}
-                className="w-[104px] shrink-0 sm:w-28"
-                options={Object.values(LOAI_O_CUNG).map((t) => ({
-                  value: t,
-                  label: t,
-                }))}
-              />
-              <Input
-                kieuNhap="so-nguyen-duong"
-                maxLength={6}
-                aria-label="Dung lượng ổ cứng (GB)"
-                placeholder="GB"
-                className="w-20 shrink-0 font-mono tabular-nums placeholder:font-sans sm:w-24"
-                value={disk.dungLuongGb > 0 ? String(disk.dungLuongGb) : ''}
-                onChange={(e) =>
-                  setOCung((prev) =>
-                    prev.map((d, i) =>
-                      i === idx ? { ...d, dungLuongGb: Number(e.target.value) || 0 } : d,
-                    ),
-                  )
-                }
-              />
+            <div
+              key={idx}
+              className={cn(
+                'grid grid-cols-2 items-end gap-2.5 sm:items-center',
+                oCung.length > 1
+                  ? 'sm:grid-cols-[minmax(0,1fr)_7rem_132px_var(--control-h-touch)] md:grid-cols-[minmax(0,1fr)_7rem_132px_var(--control-h-toolbar)]'
+                  : 'sm:grid-cols-[minmax(0,1fr)_7rem_132px]',
+                idx > 0 && 'mt-3 sm:mt-0',
+              )}
+            >
+              <div className="col-span-2 flex items-end gap-2 sm:contents">
+                <div className="min-w-0 flex-1 space-y-1 sm:space-y-0">
+                  <span className="block text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-75 sm:hidden">
+                    Tên ổ cứng {oCung.length > 1 ? `#${idx + 1}` : ''}
+                  </span>
+                  <Input
+                    aria-label="Hãng hoặc tên ổ cứng"
+                    maxLength={120}
+                    placeholder="Ví dụ: Lexar, Kingston..."
+                    className="w-full"
+                    value={disk.tenOCung}
+                    onChange={(e) =>
+                      setOCung((prev) =>
+                        prev.map((d, i) => (i === idx ? { ...d, tenOCung: e.target.value } : d)),
+                      )
+                    }
+                  />
+                </div>
+                {oCung.length > 1 ? (
+                  <Button
+                    type="button"
+                    variant="destructive-ghost"
+                    size="icon"
+                    aria-label="Xóa ổ cứng"
+                    className="shrink-0 sm:hidden"
+                    onClick={() => setOCung((prev) => prev.filter((_, i) => i !== idx))}
+                  >
+                    <Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  </Button>
+                ) : null}
+              </div>
+
+              <div className="min-w-0 space-y-1 sm:space-y-0">
+                <span className="block text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-75 sm:hidden">
+                  Loại ổ
+                </span>
+                <MacSelect
+                  ariaLabel="Loại ổ cứng"
+                  value={disk.loaiOCung}
+                  onChange={(nextVal) =>
+                    setOCung((prev) =>
+                      prev.map((d, i) => (i === idx ? { ...d, loaiOCung: nextVal } : d)),
+                    )
+                  }
+                  searchable={false}
+                  className="w-full"
+                  options={Object.values(LOAI_O_CUNG).map((t) => ({
+                    value: t,
+                    label: t,
+                  }))}
+                />
+              </div>
+
+              <div className="min-w-0 space-y-1 sm:space-y-0">
+                <span className="block text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-75 sm:hidden">
+                  Dung lượng (GB)
+                </span>
+                <Input
+                  kieuNhap="so-nguyen-duong"
+                  maxLength={6}
+                  aria-label="Dung lượng ổ cứng (GB)"
+                  placeholder="GB"
+                  className="w-full font-mono tabular-nums placeholder:font-sans"
+                  value={disk.dungLuongGb > 0 ? String(disk.dungLuongGb) : ''}
+                  onChange={(e) =>
+                    setOCung((prev) =>
+                      prev.map((d, i) =>
+                        i === idx ? { ...d, dungLuongGb: Number(e.target.value) || 0 } : d,
+                      ),
+                    )
+                  }
+                />
+              </div>
+
               {oCung.length > 1 ? (
                 <Button
                   type="button"
                   variant="destructive-ghost"
                   size="icon"
                   aria-label="Xóa ổ cứng"
-                  className="shrink-0"
+                  className="hidden shrink-0 sm:inline-flex"
                   onClick={() => setOCung((prev) => prev.filter((_, i) => i !== idx))}
                 >
                   <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -613,72 +717,118 @@ function MayTinhFormBody({
           }
           className="space-y-2.5"
         >
-          <div className="hidden sm:grid sm:grid-cols-4 gap-2 px-0.5 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-70">
-            <span>Tên card mạng</span>
-            <span>Địa chỉ IPv4</span>
-            <span>Địa chỉ MAC</span>
-            <span>VLAN</span>
+          <div className="hidden sm:block">
+            <div className="grid grid-cols-4 items-center gap-2.5 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-75 md:gap-4">
+              <span className="whitespace-nowrap">Tên card mạng</span>
+              <span className="whitespace-nowrap">Địa chỉ IPv4</span>
+              <span className="whitespace-nowrap">Địa chỉ MAC</span>
+              <span className="whitespace-nowrap">VLAN</span>
+            </div>
           </div>
           {cardMang.map((nic, idx) => (
-            <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-              <Input
-                aria-label="Tên card mạng"
-                placeholder="Ví dụ: Realtek PCIe GbE"
-                value={nic.tenAdapter}
-                onChange={(e) =>
-                  setCardMang((prev) =>
-                    prev.map((n, i) => (i === idx ? { ...n, tenAdapter: e.target.value } : n)),
-                  )
-                }
-              />
-              <Input
-                aria-label="Địa chỉ IPv4"
-                kieuNhap="dia-chi-ipv4"
-                maxLength={15}
-                placeholder="Ví dụ: 192.168.1.10"
-                className="font-mono placeholder:font-sans"
-                value={nic.diaChiIp}
-                onChange={(e) =>
-                  setCardMang((prev) =>
-                    prev.map((n, i) => (i === idx ? { ...n, diaChiIp: e.target.value } : n)),
-                  )
-                }
-              />
-              <Input
-                aria-label="Địa chỉ MAC"
-                kieuNhap="dia-chi-mac"
-                maxLength={17}
-                placeholder="AA:BB:CC:DD:EE:FF"
-                className="font-mono placeholder:font-sans"
-                value={nic.diaChiMac}
-                onChange={(e) =>
-                  setCardMang((prev) =>
-                    prev.map((n, i) => (i === idx ? { ...n, diaChiMac: e.target.value } : n)),
-                  )
-                }
-              />
-              <div className="flex items-center gap-2">
-                <Input
-                  aria-label="Dải mạng hoặc VLAN"
-                  placeholder="Ví dụ: VLAN 10"
-                  value={nic.vlan}
-                  onChange={(e) =>
-                    setCardMang((prev) =>
-                      prev.map((n, i) => (i === idx ? { ...n, vlan: e.target.value } : n)),
-                    )
-                  }
-                />
+            <div
+              key={idx}
+              className={cn(
+                'grid grid-cols-2 items-end gap-2.5 sm:grid-cols-4 sm:items-center',
+                idx > 0 && 'mt-3 sm:mt-0',
+              )}
+            >
+              <div className="col-span-2 flex items-end gap-2 sm:col-span-1 sm:block">
+                <div className="min-w-0 flex-1 space-y-1 sm:space-y-0">
+                  <span className="block text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-75 sm:hidden">
+                    Tên card mạng {cardMang.length > 1 ? `#${idx + 1}` : ''}
+                  </span>
+                  <Input
+                    aria-label="Tên card mạng"
+                    placeholder="Ví dụ: Realtek PCIe GbE"
+                    value={nic.tenAdapter}
+                    onChange={(e) =>
+                      setCardMang((prev) =>
+                        prev.map((n, i) => (i === idx ? { ...n, tenAdapter: e.target.value } : n)),
+                      )
+                    }
+                  />
+                </div>
                 {cardMang.length > 1 ? (
                   <Button
                     type="button"
                     variant="destructive-ghost"
                     size="icon"
                     aria-label="Xóa card mạng"
+                    className="shrink-0 sm:hidden"
                     onClick={() => setCardMang((prev) => prev.filter((_, i) => i !== idx))}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 ) : null}
+              </div>
+
+              <div className="min-w-0 space-y-1 sm:space-y-0">
+                <span className="block text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-75 sm:hidden">
+                  Địa chỉ IPv4
+                </span>
+                <Input
+                  aria-label="Địa chỉ IPv4"
+                  kieuNhap="dia-chi-ipv4"
+                  maxLength={15}
+                  placeholder="192.168.1.10"
+                  className="font-mono placeholder:font-sans"
+                  value={nic.diaChiIp}
+                  onChange={(e) =>
+                    setCardMang((prev) =>
+                      prev.map((n, i) => (i === idx ? { ...n, diaChiIp: e.target.value } : n)),
+                    )
+                  }
+                />
+              </div>
+
+              <div className="min-w-0 space-y-1 sm:order-4 sm:space-y-0">
+                <span className="block text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-75 sm:hidden">
+                  VLAN
+                </span>
+                <div className="flex items-center gap-2">
+                  <Input
+                    aria-label="VLAN"
+                    placeholder="Ví dụ: VLAN 10"
+                    value={nic.vlan}
+                    onChange={(e) =>
+                      setCardMang((prev) =>
+                        prev.map((n, i) => (i === idx ? { ...n, vlan: e.target.value } : n)),
+                      )
+                    }
+                  />
+                  {cardMang.length > 1 ? (
+                    <Button
+                      type="button"
+                      variant="destructive-ghost"
+                      size="icon"
+                      aria-label="Xóa card mạng"
+                      className="hidden shrink-0 sm:inline-flex"
+                      onClick={() => setCardMang((prev) => prev.filter((_, i) => i !== idx))}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="col-span-2 min-w-0 space-y-1 sm:order-3 sm:col-span-1 sm:space-y-0">
+                <span className="block text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-75 sm:hidden">
+                  Địa chỉ MAC
+                </span>
+                <Input
+                  aria-label="Địa chỉ MAC"
+                  kieuNhap="dia-chi-mac"
+                  maxLength={17}
+                  placeholder="AA:BB:CC:DD:EE:FF"
+                  className="font-mono placeholder:font-sans"
+                  value={nic.diaChiMac}
+                  onChange={(e) =>
+                    setCardMang((prev) =>
+                      prev.map((n, i) => (i === idx ? { ...n, diaChiMac: e.target.value } : n)),
+                    )
+                  }
+                />
               </div>
             </div>
           ))}
@@ -704,7 +854,7 @@ function MayTinhFormBody({
           <FormActions className="pointer-events-auto gap-2 pt-0">
             <Button
               type="button"
-              variant="outline"
+              variant="control"
               disabled={dangLuu}
               onClick={onClose}
               className="min-w-[80px] font-medium"

@@ -21,7 +21,7 @@ export function MacSwitchVisual({
     >
       <span
         className={cn(
-          'mac-switch-thumb h-[var(--switch-thumb-size)] w-[var(--switch-thumb-size)] rounded-[var(--radius-pill)] bg-[var(--switch-thumb-bg)] shadow-[var(--shadow-track-thumb)] transition-transform duration-[var(--duration-normal)] ease-[var(--ease-spring-snappy)] motion-reduce:transition-none',
+          'mac-switch-thumb h-[var(--switch-thumb-size)] w-[var(--switch-thumb-size)] rounded-[var(--radius-pill)] bg-[var(--switch-thumb-bg)] shadow-[var(--shadow-track-thumb)] transition-transform duration-[var(--duration-normal)] ease-[var(--ease-out)] motion-reduce:transition-none',
           checked ? 'translate-x-4' : 'translate-x-0',
         )}
       />
@@ -87,7 +87,7 @@ export function MacSwitchRow({
       disabled={disabled}
       onClick={onToggle}
       className={cn(
-        'mac-btn-glass-press flex min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-item)] w-full items-center justify-between gap-2 rounded-[var(--radius-6)] px-2.5 py-1.5 text-left text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control)] disabled:pointer-events-none disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+        'mac-btn-glass-press flex min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-item)] w-full items-center justify-between gap-2 rounded-[var(--radius-6)] px-2.5 py-1.5 text-left text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] disabled:pointer-events-none disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
         className,
       )}
     >

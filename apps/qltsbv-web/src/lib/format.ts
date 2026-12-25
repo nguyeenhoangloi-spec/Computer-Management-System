@@ -13,6 +13,11 @@ const DATE_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
   month: '2-digit',
   year: 'numeric',
 });
+const TIME_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: TIMEZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+});
 const DATE_TIME_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
   timeZone: TIMEZONE,
   day: '2-digit',
@@ -37,6 +42,13 @@ export function dinhDangNgay(iso: string | Date | null | undefined): string {
   const date = iso instanceof Date ? iso : new Date(iso);
   if (Number.isNaN(date.getTime()) || date.getTime() <= 0) return '—';
   return DATE_FORMATTER.format(date);
+}
+
+export function dinhDangGio(iso: string | Date | null | undefined): string {
+  if (!iso) return '—';
+  const date = iso instanceof Date ? iso : new Date(iso);
+  if (Number.isNaN(date.getTime()) || date.getTime() <= 0) return '—';
+  return TIME_FORMATTER.format(date);
 }
 
 export function dinhDangNgayGio(iso: string | Date | null | undefined): string {

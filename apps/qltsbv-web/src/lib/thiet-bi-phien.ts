@@ -8,7 +8,7 @@ export const DUONG_DAN_ICON_THIET_BI_PHIEN: Record<LoaiIconThietBiPhien, string>
 export interface ThongTinThietBiPhien {
   /** Tên trình duyệt hoặc thiết bị chính (dòng 1 đậm, ví dụ: "Chrome 134", "iPhone · Safari") */
   tenThietBi: string;
-  /** Ứng dụng & hệ điều hành (dòng 2, ví dụ: "QLTSBV Web, Windows") */
+  /** Ứng dụng & hệ điều hành (dòng 2, ví dụ: "QLHT-IT Web, Windows") */
   nenTang: string;
   /** Địa chỉ IP đã chuẩn hóa gọn (dòng 3 mờ, ví dụ: "127.0.0.1", "192.168.1.24") */
   ipHienThi: string;
@@ -125,7 +125,7 @@ export function phanTichThietBiPhien(
   if (!ua) {
     return {
       tenThietBi: laPhienHienTai ? 'Trình duyệt hiện tại' : 'Trình duyệt web',
-      nenTang: 'QLTSBV Web',
+      nenTang: 'QLHT-IT Web',
       ipHienThi,
       loaiIcon: 'web',
     };
@@ -139,7 +139,7 @@ export function phanTichThietBiPhien(
       ? `${tenMayMobile} · ${trinhDuyet}`
       : tenMayMobile ?? trinhDuyet ?? (laPhienHienTai ? 'Trình duyệt hiện tại' : 'Trình duyệt web');
 
-  const nenTang = tenHdh === 'Trình duyệt' ? 'QLTSBV Web' : `QLTSBV Web, ${tenHdh}`;
+  const nenTang = tenHdh === 'Trình duyệt' ? 'QLHT-IT Web' : `QLHT-IT Web, ${tenHdh}`;
 
   return {
     tenThietBi,

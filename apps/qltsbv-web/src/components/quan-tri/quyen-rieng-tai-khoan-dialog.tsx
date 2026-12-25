@@ -10,9 +10,8 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { IconChimNen, KeyRound, Lock } from '@/components/icons/qltsbv-icons';
+import { Lock, RotateCcw } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -23,9 +22,10 @@ import {
   useDialogSessionKey,
   useDialogValue,
 } from '@/components/ui/dialog';
-import { FormActions, FormSection } from '@/components/ui/form-section';
-import { Input } from '@/components/ui/input';
+import { FormActions } from '@/components/ui/form-section';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
+import { MacSwitch } from '@/components/ui/switch';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { NGUOI_DUNG_QUERY_KEY, useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
@@ -55,9 +55,10 @@ export interface TaiKhoanPhanQuyenTarget {
   quyenRieng: QuyenRiengItem[];
 }
 
-type TrangThaiChon = 'MAC_DINH' | CheDoQuyenRieng;
-
 const TAP_QUYEN_COT_LOI = new Set<string>(QUYEN_QUAN_TRI_COT_LOI);
+
+const LOP_NHOM_THE =
+  'flex flex-col gap-[2px] [&>*]:rounded-[var(--radius-seg-inner)] [&>*:first-child]:rounded-t-[var(--radius-card-sheet)] [&>*:last-child]:rounded-b-[var(--radius-card-sheet)]';
 
 export function QuyenRiengTaiKhoanDialog({
   taiKhoan,
@@ -81,7 +82,7 @@ export function QuyenRiengTaiKhoanDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !khoaDongRef.current && onDong()}>
-      <DialogContent className="relative flex max-w-[700px] flex-col overflow-hidden p-0">
+      <DialogContent className="relative flex max-w-[560px] flex-col overflow-hidden p-0">
         {taiKhoanHienThi ? (
           <QuyenRiengTaiKhoanDialogNoiDung
             key={sessionKey}
@@ -140,9 +141,9 @@ function QuyenRiengTaiKhoanDialogNoiDung({
 
   const rolePermSet = useMemo(() => new Set(taiKhoan.quyenTuVaiTro), [taiKhoan.quyenTuVaiTro]);
 
-  const danhSachLoc = useMemo(() => {
+  const nhomQuyenLoc = useMemo(() => {
     const q = timKiem.trim().toLowerCase();
-    return tatCaQuyen
+    const daLoc = tatCaQuyen
       .filter((p) => {
         if (!q) return true;
         return `${p.maQuyen} ${chuanHoaTenQuyen(p.tenQuyen, p.maQuyen)} ${layNhanNhomQuyen(p.nhomQuyen)}`
@@ -150,6 +151,23 @@ function QuyenRiengTaiKhoanDialogNoiDung({
           .includes(q);
       })
       .sort((a, b) => soSanhThuTuQuyen(a.maQuyen, b.maQuyen));
+
+    const groups: Array<{ nhom: string; nhan: string; items: QuyenThamChieu[] }> = [];
+    const map = new Map<string, { nhom: string; nhan: string; items: QuyenThamChieu[] }>();
+    for (const item of daLoc) {
+      let group = map.get(item.nhomQuyen);
+      if (!group) {
+        group = {
+          nhom: item.nhomQuyen,
+          nhan: layNhanNhomQuyen(item.nhomQuyen),
+          items: [],
+        };
+        map.set(item.nhomQuyen, group);
+        groups.push(group);
+      }
+      group.items.push(item);
+    }
+    return groups;
   }, [tatCaQuyen, timKiem]);
 
   const luuMutation = useMutation({
@@ -172,7 +190,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
     },
     onSuccess: (res) => {
       toast.success(
-        `Đã lưu quyền riêng (+${dinhDangSo(res.soQuyenCapThem)} cấp thêm, −${dinhDangSo(res.soQuyenThuHoi)} thu hồi)${res.soPhienDaThuHoi > 0 ? ` và thu hồi ${dinhDangSo(res.soPhienDaThuHoi)} phiên đăng nhập` : ''}. Thay đổi có hiệu lực ngay.`,
+        `Đã lưu quyền riêng (${dinhDangSo(res.soQuyenCapThem)} cấp thêm, ${dinhDangSo(res.soQuyenThuHoi)} thu hồi)${res.soPhienDaThuHoi > 0 ? ` và đăng xuất ${dinhDangSo(res.soPhienDaThuHoi)} phiên` : ''}. Thay đổi có hiệu lực ngay.`,
       );
       void queryClient.invalidateQueries({ queryKey: ['nguoi-dung'] });
       void queryClient.invalidateQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
@@ -193,39 +211,56 @@ function QuyenRiengTaiKhoanDialogNoiDung({
   const vaiTroHienThiStr =
     taiKhoan.vaiTro.map((v) => chuanHoaTenVaiTro(v.tenVaiTro, v.maVaiTro)).join(', ') ||
     'Chưa gán vai trò';
-  const soCapThem = Object.values(overrideMap).filter(
-    (v) => v === CHE_DO_QUYEN_RIENG.CAP_THEM,
-  ).length;
-  const soThuHoi = Object.values(overrideMap).filter(
-    (v) => v === CHE_DO_QUYEN_RIENG.THU_HOI,
-  ).length;
 
-  function datTrangThai(perm: QuyenThamChieu, next: TrangThaiChon) {
+  const { soCapThem, soThuHoi } = useMemo(() => {
+    let capThem = 0;
+    let thuHoi = 0;
+    for (const val of Object.values(overrideMap)) {
+      if (val === CHE_DO_QUYEN_RIENG.CAP_THEM) capThem += 1;
+      else if (val === CHE_DO_QUYEN_RIENG.THU_HOI) thuHoi += 1;
+    }
+    return { soCapThem: capThem, soThuHoi: thuHoi };
+  }, [overrideMap]);
+  const tongDieuChinh = soCapThem + soThuHoi;
+
+  function doiBatTatQuyen(perm: QuyenThamChieu, bat: boolean) {
     if (taiKhoanLaRoot) {
       toast.warning(
-        'Tài khoản có vai trò Quản trị hệ thống luôn có toàn bộ quyền hệ thống và không thể điều chỉnh quyền riêng.',
+        'Tài khoản Quản trị hệ thống luôn có toàn bộ quyền và không thể điều chỉnh quyền riêng.',
       );
       return;
     }
-    if (
-      laChinhMinh &&
-      next === CHE_DO_QUYEN_RIENG.THU_HOI &&
-      TAP_QUYEN_COT_LOI.has(perm.maQuyen)
-    ) {
+    if (laChinhMinh && !bat && TAP_QUYEN_COT_LOI.has(perm.maQuyen)) {
       toast.warning(
-        `Không thể tự thu hồi quyền quản trị cốt lõi "${chuanHoaTenQuyen(perm.tenQuyen, perm.maQuyen)}" của chính mình.`,
+        `Không thể tự tắt quyền quản trị cốt lõi "${chuanHoaTenQuyen(perm.tenQuyen, perm.maQuyen)}" của chính mình.`,
       );
       return;
     }
+    const coTuVaiTro = rolePermSet.has(perm.maQuyen);
     setOverrideMap((prev) => {
       const copy = { ...prev };
-      if (next === 'MAC_DINH') {
+      if (bat === coTuVaiTro) {
         delete copy[perm.id];
       } else {
-        copy[perm.id] = next;
+        copy[perm.id] = bat ? CHE_DO_QUYEN_RIENG.CAP_THEM : CHE_DO_QUYEN_RIENG.THU_HOI;
       }
       return copy;
     });
+  }
+
+  function hoanTacMotQuyen(quyenId: string) {
+    if (taiKhoanLaRoot) return;
+    setOverrideMap((prev) => {
+      if (prev[quyenId] === undefined) return prev;
+      const copy = { ...prev };
+      delete copy[quyenId];
+      return copy;
+    });
+  }
+
+  function datLaiTheoVaiTro() {
+    if (taiKhoanLaRoot) return;
+    setOverrideMap({});
   }
 
   useEffect(() => {
@@ -235,220 +270,264 @@ function QuyenRiengTaiKhoanDialogNoiDung({
 
   return (
     <>
-        <div
-          aria-hidden="true"
-          className="khong-in pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+      <DialogScrollEdge viTri="top" />
+      <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
+        <DialogTitle
+          title={`Quyền riêng — ${chuanHoaTenNguoiDung(taiKhoan.hoTen)}`}
+          className="truncate"
         >
-          <IconChimNen tone="emerald" className="-bottom-6 -right-4">
-            <KeyRound className="h-44 w-44" strokeWidth={1.15} />
-          </IconChimNen>
+          Quyền riêng — {chuanHoaTenNguoiDung(taiKhoan.hoTen)}
+        </DialogTitle>
+        <DialogDescription className="sr-only">
+          {taiKhoan.tenDangNhap} — {vaiTroHienThiStr}
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className="mac-scroll-clean relative z-[1] min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-3.5 pb-[76px] pt-[54px] [scroll-padding-bottom:84px] [scroll-padding-top:60px] sm:px-4">
+        <div className="space-y-2.5">
+          <MacSearchInput
+            className="w-full sm:w-full"
+            inputClassName="bg-[var(--bg-inset)] shadow-none focus-visible:bg-[var(--bg-inset)] [[data-ui-panel-mode=right]_&]:bg-[var(--right-sheet-card-bg)] [[data-ui-panel-mode=right]_&]:focus-visible:bg-[var(--right-sheet-card-bg)]"
+            phimTatTimKiem={false}
+            placeholder="Tìm quyền hoặc phân hệ..."
+            aria-label="Tìm kiếm quyền hoặc phân hệ"
+            value={timKiem}
+            onValueChange={setTimKiem}
+            onClear={() => setTimKiem('')}
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)]">
+            <span className="min-w-0 truncate opacity-65">
+              {tongDieuChinh > 0 ? (
+                <span className="tabular-nums opacity-100">
+                  Đã điều chỉnh {dinhDangSo(tongDieuChinh)} quyền
+                  {soCapThem > 0 && soThuHoi > 0
+                    ? ` (${dinhDangSo(soCapThem)} cấp thêm, ${dinhDangSo(soThuHoi)} thu hồi)`
+                    : soCapThem > 0
+                      ? ` (${dinhDangSo(soCapThem)} cấp thêm)`
+                      : ` (${dinhDangSo(soThuHoi)} thu hồi)`}
+                </span>
+              ) : (
+                <>
+                  Mặc định theo vai trò <strong className="font-medium">{vaiTroHienThiStr}</strong>
+                </>
+              )}
+            </span>
+
+            {tongDieuChinh > 0 && !taiKhoanLaRoot ? (
+              <button
+                type="button"
+                onClick={datLaiTheoVaiTro}
+                className="shrink-0 cursor-pointer rounded-full font-medium text-[var(--primary)] transition-opacity duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+              >
+                Đặt lại mặc định
+              </button>
+            ) : null}
+          </div>
         </div>
 
-        <DialogScrollEdge viTri="top" className="h-[96px] sm:h-[82px]" />
-        <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2.5 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
-          <DialogTitle title={`Quyền riêng — ${chuanHoaTenNguoiDung(taiKhoan.hoTen)}`} className="truncate">
-            Quyền riêng — {chuanHoaTenNguoiDung(taiKhoan.hoTen)}
-          </DialogTitle>
-          <DialogDescription
-            title={`${taiKhoan.tenDangNhap} · ${vaiTroHienThiStr}`}
-            className="truncate"
-          >
-            <span className="font-mono font-medium">{taiKhoan.tenDangNhap}</span> ·{' '}
-            {vaiTroHienThiStr}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="mac-scroll-clean relative z-10 min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-3.5 pb-[76px] pt-[84px] [scroll-padding-bottom:84px] [scroll-padding-top:88px] sm:px-4 sm:pt-[72px]">
-          {taiKhoanLaRoot ? (
-            <div className="rounded-[var(--radius-8)] bg-[var(--primary-soft)] px-3.5 py-2.5 text-[length:var(--text-caption)] text-[var(--primary)]">
-              Tài khoản có vai trò <strong>Quản trị hệ thống</strong> luôn có toàn bộ quyền hệ thống
-              và không thể điều chỉnh quyền riêng.
-            </div>
-          ) : null}
-
-          {quyenDinhVi ? (
-            <div className="rounded-[var(--radius-8)] bg-[var(--primary-soft)] px-3.5 py-2.5 text-[length:var(--text-caption)] text-[var(--primary)]">
-              Đang định vị quyền:{' '}
-              <strong className={cn(!quyenDinhViObj && 'font-mono')}>
-                {quyenDinhViObj
-                  ? chuanHoaTenQuyen(quyenDinhViObj.tenQuyen, quyenDinhViObj.maQuyen)
-                  : quyenDinhVi}
-              </strong>
-            </div>
-          ) : null}
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <MacSearchInput
-              className="min-w-[200px] flex-1 sm:w-auto"
-              phimTatTimKiem={false}
-              placeholder="Tìm theo tên quyền hoặc phân hệ..."
-              aria-label="Tìm kiếm theo tên quyền hoặc phân hệ"
-              value={timKiem}
-              onValueChange={setTimKiem}
-              onClear={() => setTimKiem('')}
-            />
-            <div className="flex items-center gap-2 text-[length:var(--text-caption)] tabular-nums">
-              <span className="rounded-full bg-[var(--success-soft)] px-2.5 py-1 font-medium text-[var(--success)]">
-                +{dinhDangSo(soCapThem)} cấp thêm
-              </span>
-              <span className="rounded-full bg-[var(--error-soft)] px-2.5 py-1 font-medium text-[var(--error)]">
-                −{dinhDangSo(soThuHoi)} thu hồi
-              </span>
-            </div>
+        {taiKhoanLaRoot ? (
+          <div className="rounded-[var(--radius-card-sheet)] bg-[var(--primary-soft)] px-4 py-3 text-[length:var(--text-caption)] leading-relaxed text-[var(--primary)]">
+            Tài khoản <strong>Quản trị hệ thống</strong> luôn có toàn bộ quyền và không thể điều chỉnh
+            quyền riêng.
           </div>
+        ) : null}
 
-          <div className="space-y-2">
-            {danhSachLoc.length === 0 ? (
-              <p className="rounded-[var(--radius-8)] bg-[var(--bg-inset)] px-3.5 py-6 text-center text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
-                Không tìm thấy quyền phù hợp với từ khóa.
-              </p>
-            ) : null}
-            {danhSachLoc.map((p) => {
-              const coTuVaiTro = rolePermSet.has(p.maQuyen);
-              const override = overrideMap[p.id];
-              const trangThai: TrangThaiChon = override ?? 'MAC_DINH';
-              const hieuLuc = taiKhoanLaRoot
-                ? true
-                : trangThai === CHE_DO_QUYEN_RIENG.CAP_THEM
-                  ? true
-                  : trangThai === CHE_DO_QUYEN_RIENG.THU_HOI
-                    ? false
-                    : coTuVaiTro;
-              const laDinhVi = Boolean(quyenDinhVi && p.maQuyen === quyenDinhVi);
-              const baoVeTuThuHoi = taiKhoanLaRoot || (laChinhMinh && TAP_QUYEN_COT_LOI.has(p.maQuyen));
+        {quyenDinhVi ? (
+          <div className="rounded-[var(--radius-card-sheet)] bg-[var(--primary-soft)] px-4 py-2.5 text-[length:var(--text-caption)] text-[var(--primary)]">
+            Đang định vị quyền:{' '}
+            <strong className={cn(!quyenDinhViObj && 'font-mono')}>
+              {quyenDinhViObj
+                ? chuanHoaTenQuyen(quyenDinhViObj.tenQuyen, quyenDinhViObj.maQuyen)
+                : quyenDinhVi}
+            </strong>
+          </div>
+        ) : null}
 
-              return (
-                <div
-                  key={p.id}
-                  ref={(el) => {
-                    itemRefs.current[p.maQuyen] = el;
-                  }}
-                  className={cn(
-                    'flex flex-col justify-between gap-2 rounded-[var(--radius-8)] px-3.5 py-2.5 sm:flex-row sm:items-center',
-                    laDinhVi
-                      ? 'bg-[var(--primary-soft)] shadow-[var(--shadow-selection-soft)]'
-                      : 'bg-[var(--bg-inset)]',
-                  )}
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                        {chuanHoaTenQuyen(p.tenQuyen, p.maQuyen)}
-                      </span>
-                      {QUYEN_DANG_PHAT_TRIEN.has(p.maQuyen) ? (
-                        <span
-                          title="Phân hệ này đang phát triển; quyền đã cấp sẽ tự động có hiệu lực khi tính năng ra mắt."
-                          className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--warning)] whitespace-nowrap"
-                        >
-                          Đang phát triển
-                        </span>
-                      ) : null}
-                      <span
+        {nhomQuyenLoc.length === 0 ? (
+          <div className="rounded-[var(--radius-card-sheet)] bg-[var(--bg-inset)] px-4 py-8 text-center text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-70 [[data-ui-panel-mode=right]_&]:bg-[var(--right-sheet-card-bg)]">
+            Không tìm thấy quyền phù hợp với từ khóa.
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {nhomQuyenLoc.map((group) => (
+              <section key={group.nhom} aria-label={group.nhan} className="space-y-1.5">
+                <h3 className="px-3 text-[length:var(--text-caption)] font-semibold leading-snug text-[var(--primary)]">
+                  {group.nhan}
+                </h3>
+                <div className={LOP_NHOM_THE}>
+                  {group.items.map((p) => {
+                    const tenQuyen = chuanHoaTenQuyen(p.tenQuyen, p.maQuyen);
+                    const coTuVaiTro = rolePermSet.has(p.maQuyen);
+                    const override = overrideMap[p.id];
+                    const hieuLuc = taiKhoanLaRoot
+                      ? true
+                      : override === CHE_DO_QUYEN_RIENG.CAP_THEM
+                        ? true
+                        : override === CHE_DO_QUYEN_RIENG.THU_HOI
+                          ? false
+                          : coTuVaiTro;
+                    const daDieuChinh = !taiKhoanLaRoot && override !== undefined;
+                    const laDinhVi = Boolean(quyenDinhVi && p.maQuyen === quyenDinhVi);
+                    const dangPhatTrien = QUYEN_DANG_PHAT_TRIEN.has(p.maQuyen);
+                    const khoaBatTat =
+                      taiKhoanLaRoot || (laChinhMinh && TAP_QUYEN_COT_LOI.has(p.maQuyen));
+                    const lyDoKhoa = taiKhoanLaRoot
+                      ? 'Tài khoản Quản trị hệ thống luôn có toàn bộ quyền.'
+                      : 'Không thể tự tắt quyền quản trị cốt lõi của chính mình.';
+
+                    return (
+                      <div
+                        key={p.id}
+                        ref={(el) => {
+                          itemRefs.current[p.maQuyen] = el;
+                        }}
                         className={cn(
-                          'rounded-full px-2 py-0.5 text-[length:var(--text-caption)] font-medium',
-                          hieuLuc
-                            ? 'bg-[var(--success-soft)] text-[var(--success)]'
-                            : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]',
+                          'flex items-center justify-between gap-3 px-4 py-3 transition-colors duration-[var(--duration-fast)]',
+                          laDinhVi
+                            ? 'bg-[var(--primary-soft)]'
+                            : 'bg-[var(--bg-inset)] [[data-ui-panel-mode=right]_&]:bg-[var(--right-sheet-card-bg)]',
                         )}
                       >
-                        {hieuLuc ? 'Có quyền' : 'Không có quyền'}
-                      </span>
-                    </div>
-                  </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                            {tenQuyen}
+                          </p>
+                          {dangPhatTrien || daDieuChinh ? (
+                            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[length:var(--text-caption)] leading-snug">
+                              {daDieuChinh ? (
+                                <span
+                                  className={
+                                    override === CHE_DO_QUYEN_RIENG.CAP_THEM
+                                      ? 'font-medium text-[var(--primary)]'
+                                      : 'font-medium text-[var(--error)]'
+                                  }
+                                >
+                                  {override === CHE_DO_QUYEN_RIENG.CAP_THEM
+                                    ? 'Cấp thêm ngoài vai trò'
+                                    : 'Thu hồi khỏi vai trò'}
+                                </span>
+                              ) : null}
+                              {daDieuChinh && dangPhatTrien ? (
+                                <span aria-hidden="true" className="opacity-40">
+                                  ·
+                                </span>
+                              ) : null}
+                              {dangPhatTrien ? (
+                                <span className="text-[var(--text-primary)] opacity-55">
+                                  Đang phát triển
+                                </span>
+                              ) : null}
+                            </p>
+                          ) : null}
+                        </div>
 
-                  <div className="inline-flex max-w-full flex-wrap shrink-0 items-center rounded-full bg-[var(--bg-subtle)] p-0.5 text-[length:var(--text-caption)]">
-                    <button
-                      type="button"
-                      disabled={taiKhoanLaRoot}
-                      onClick={() => datTrangThai(p, 'MAC_DINH')}
-                      className={cn(
-                        'min-h-[40px] sm:min-h-0 rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100',
-                        trangThai === 'MAC_DINH'
-                          ? 'bg-[var(--bg-canvas)] text-[var(--text-primary)] shadow-[var(--shadow-track-thumb)] dark:bg-[var(--apple-gray-4)]'
-                          : 'text-[var(--text-primary)]',
-                      )}
-                    >
-                      Theo vai trò
-                    </button>
-                    <button
-                      type="button"
-                      disabled={taiKhoanLaRoot}
-                      onClick={() => datTrangThai(p, CHE_DO_QUYEN_RIENG.CAP_THEM)}
-                      className={cn(
-                        'min-h-[40px] sm:min-h-0 rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100',
-                        trangThai === CHE_DO_QUYEN_RIENG.CAP_THEM
-                          ? 'bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)]'
-                          : 'text-[var(--text-primary)]',
-                      )}
-                    >
-                      + Cấp thêm
-                    </button>
-                    <button
-                      type="button"
-                      disabled={baoVeTuThuHoi}
-                      title={
-                        taiKhoanLaRoot
-                          ? 'Tài khoản Quản trị hệ thống luôn có toàn bộ quyền hệ thống.'
-                          : baoVeTuThuHoi
-                            ? 'Không thể tự thu hồi quyền quản trị cốt lõi của chính mình.'
-                            : undefined
-                      }
-                      onClick={() => datTrangThai(p, CHE_DO_QUYEN_RIENG.THU_HOI)}
-                      className={cn(
-                        'inline-flex min-h-[40px] sm:min-h-0 items-center gap-1 rounded-full px-2.5 py-1 font-medium transition-[background-color,color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-[0.97] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100',
-                        trangThai === CHE_DO_QUYEN_RIENG.THU_HOI
-                          ? 'bg-[var(--error-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)]'
-                          : 'text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--error)]',
-                      )}
-                    >
-                      {baoVeTuThuHoi ? <Lock className="h-3 w-3 shrink-0" aria-hidden="true" /> : null}− Thu hồi
-                    </button>
-                  </div>
+                        <div className="flex shrink-0 items-center gap-2">
+                          {daDieuChinh ? (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  aria-label={`Đặt lại "${tenQuyen}" theo vai trò`}
+                                  onClick={() => hoanTacMotQuyen(p.id)}
+                                  className="mac-btn-glass-press inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] opacity-55 transition-[opacity,background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                                >
+                                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent side="left">Về mặc định vai trò</TooltipContent>
+                            </Tooltip>
+                          ) : null}
+
+                          {khoaBatTat ? (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="inline-flex items-center gap-2">
+                                  <Lock
+                                    className="h-3.5 w-3.5 text-[var(--text-primary)] opacity-45"
+                                    aria-hidden="true"
+                                  />
+                                  <MacSwitch
+                                    checked={hieuLuc}
+                                    disabled
+                                    ariaLabel={tenQuyen}
+                                    onCheckedChange={() => {}}
+                                  />
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent side="left">{lyDoKhoa}</TooltipContent>
+                            </Tooltip>
+                          ) : (
+                            <MacSwitch
+                              checked={hieuLuc}
+                              ariaLabel={tenQuyen}
+                              onCheckedChange={(next) => doiBatTatQuyen(p, next)}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              );
-            })}
+              </section>
+            ))}
           </div>
+        )}
 
-          <FormSection className="grid grid-cols-1 gap-3 space-y-0 sm:grid-cols-2 sm:items-center">
-            <Input
-              aria-label="Lý do điều chỉnh quyền riêng"
-              placeholder="Lý do điều chỉnh quyền riêng (tùy chọn)"
-              value={lyDoChung}
-              onChange={(e) => setLyDoChung(e.target.value)}
-            />
-            <label className="flex items-center gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] cursor-pointer">
-              <Checkbox
-                checked={thuHoiPhien}
-                onCheckedChange={(v) => setThuHoiPhien(Boolean(v))}
+        <section aria-label="Tùy chọn áp dụng" className="space-y-1.5">
+          <h3 className="px-3 text-[length:var(--text-caption)] font-semibold leading-snug text-[var(--primary)]">
+            Tùy chọn áp dụng
+          </h3>
+          <div className={LOP_NHOM_THE}>
+            <div className="bg-[var(--bg-inset)] px-4 py-2.5 [[data-ui-panel-mode=right]_&]:bg-[var(--right-sheet-card-bg)]">
+              <input
+                type="text"
+                aria-label="Lý do điều chỉnh quyền riêng"
+                placeholder="Lý do điều chỉnh (tùy chọn)..."
+                value={lyDoChung}
+                disabled={taiKhoanLaRoot}
+                onChange={(e) => setLyDoChung(e.target.value)}
+                className="w-full border-0 bg-transparent py-1 text-[length:var(--text-label)] leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-primary)] placeholder:opacity-50 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
               />
-              <span>Thu hồi toàn bộ phiên đăng nhập đang hoạt động sau khi lưu</span>
-            </label>
-          </FormSection>
-        </div>
+            </div>
+            <div className="flex items-center justify-between gap-3 bg-[var(--bg-inset)] px-4 py-3 [[data-ui-panel-mode=right]_&]:bg-[var(--right-sheet-card-bg)]">
+              <span className="min-w-0 text-[length:var(--text-label)] leading-snug text-[var(--text-primary)]">
+                Đăng xuất các phiên đang hoạt động sau khi lưu
+              </span>
+              <MacSwitch
+                checked={thuHoiPhien}
+                disabled={taiKhoanLaRoot}
+                ariaLabel="Đăng xuất các phiên đang hoạt động sau khi lưu"
+                onCheckedChange={setThuHoiPhien}
+              />
+            </div>
+          </div>
+        </section>
+      </div>
 
-        <DialogScrollEdge viTri="bottom" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
-          <FormActions className="pointer-events-auto gap-2 pt-0">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={luuMutation.isPending}
-              onClick={onDong}
-              className="min-w-[80px] font-medium"
-            >
-              Hủy
-            </Button>
-            <Button
-              type="button"
-              disabled={taiKhoanLaRoot}
-              dangTai={luuMutation.isPending}
-              onClick={() => luuMutation.mutate()}
-              className="min-w-[116px]"
-            >
-              Lưu thay đổi
-            </Button>
-          </FormActions>
-        </div>
+      <DialogScrollEdge viTri="bottom" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
+        <FormActions className="pointer-events-auto gap-2 pt-0">
+          <Button
+            type="button"
+            variant="control"
+            disabled={luuMutation.isPending}
+            onClick={onDong}
+            className="min-w-[80px] font-medium"
+          >
+            Hủy
+          </Button>
+          <Button
+            type="button"
+            disabled={taiKhoanLaRoot}
+            dangTai={luuMutation.isPending}
+            onClick={() => luuMutation.mutate()}
+            className="min-w-[116px]"
+          >
+            Lưu thay đổi
+          </Button>
+        </FormActions>
+      </div>
     </>
   );
 }

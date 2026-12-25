@@ -1,8 +1,13 @@
 'use client';
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { TonePillBadge } from '@/components/dich-vu-cntt/trang-thai-dich-vu-badge';
-import { Edit, Eye, Plus, Trash2 } from '@/components/icons/qltsbv-icons';
+import { Edit, Eye, Filter, Plus, Search, Trash2 } from '@/components/icons/qltsbv-icons';
+import {
+  MobileTopPillActions,
+  MobileTopPillButton,
+  useMobileHeaderSearch,
+} from '@/components/layout/mobile-header-slot';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -36,9 +41,11 @@ import { Input } from '@/components/ui/input';
 import { MacDatePicker } from '@/components/ui/mac-date-picker';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
+import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet';
 import { StatusDot } from '@/components/ui/status-badge';
 import { TableActionIconButton } from '@/components/ui/table-action-button';
-import { TableClearFilterButton, TableToolbar } from '@/components/ui/table-toolbar';
+import { TableClearFilterButton, TableFilterButton, TableFilterField, TableToolbar } from '@/components/ui/table-toolbar';
+import { useIsMobile } from '@/hooks/use-mobile-viewport';
 import { layThongDiepLoiApi } from '@/lib/dich-vu-cntt/api';
 import {
   MAU_TONE_CANH_BAO,
@@ -78,7 +85,7 @@ function TrangThaiHopDongHienThi({ trangThai }: { trangThai: TrangThaiHopDong })
   if (trangThai === 'HIEU_LUC') {
     const mau = MAU_TONE_CANH_BAO[tt.tone];
     return (
-      <span className="inline-flex shrink-0 items-center gap-1.5 text-[length:var(--text-caption)] font-medium whitespace-nowrap text-[var(--text-primary)] opacity-80">
+      <span className="inline-flex shrink-0 items-center gap-1.5 text-[length:var(--text-caption)] font-normal whitespace-nowrap text-[var(--text-primary)]">
         <StatusDot color={mau.dotColor} className="h-2 w-2" />
         <span>{tt.nhan}</span>
       </span>
@@ -351,7 +358,7 @@ function HopDongFormNoiDung({
                 ref={maRef}
                 id={`${formId}-ma`}
                 value={maHopDong}
-                placeholder="VD: HD-CNTT-2026-01"
+                placeholder="Ví dụ: HD-CNTT-2026-01"
                 aria-invalid={Boolean(loi.maHopDong) || undefined}
                 aria-describedby={loi.maHopDong ? `${formId}-ma-loi` : undefined}
                 onChange={(e) => {
@@ -431,20 +438,21 @@ function HopDongFormNoiDung({
               <Input
                 ref={giaTriRef}
                 id={`${formId}-gia-tri`}
-                type="text"
-                inputMode="numeric"
+                kieuNhap="so-nguyen"
+                maxLength={15}
                 value={giaTriRaw}
                 placeholder="0"
                 aria-invalid={Boolean(loi.giaTriVnd) || undefined}
                 aria-describedby={loi.giaTriVnd ? `${formId}-gia-tri-loi` : undefined}
                 onChange={(e) => {
-                  const digits = e.target.value.replace(/[^\d]/g, '');
+                  const digits = e.target.value.replace(/[^\d]/g, '').slice(0, 15);
                   setGiaTriRaw(digits);
                   if (loi.giaTriVnd) setLoi((p) => ({ ...p, giaTriVnd: undefined }));
                 }}
+                onBlur={() => setLoi((p) => ({ ...p, giaTriVnd: kiemTraForm().giaTriVnd }))}
               />
               {giaTriRaw && Number(giaTriRaw) > 0 ? (
-                <p className="text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-60">
+                <p className="text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-75">
                   {dinhDangTienVnd(Number(giaTriRaw))}
                 </p>
               ) : null}
@@ -609,7 +617,7 @@ function HopDongFormNoiDung({
         <FormActions className="pointer-events-auto gap-2 pt-0">
           <Button
             type="button"
-            variant="outline"
+            variant="control"
             onClick={onDong}
             disabled={dangBan}
             className="min-w-[80px] font-medium"
@@ -717,6 +725,7 @@ export interface HopDongPanelProps {
   danhMucMap: ReadonlyMap<string, DinhNghiaDichVu>;
   ngayHienTaiIso: string;
   coQuyenQuanLy: boolean;
+  dangHienThiMobile?: boolean;
   moForm: boolean;
   onMoFormChange: (open: boolean) => void;
   hopDongDangSua?: HopDongDichVu | null;
@@ -732,12 +741,13 @@ export interface HopDongPanelProps {
   onXoaHopDong: (id: string) => Promise<void> | void;
 }
 
-export function HopDongPanel({
+export const HopDongPanel = memo(function HopDongPanel({
   hopDongList,
   danhMucDichVu,
   danhMucMap,
   ngayHienTaiIso,
   coQuyenQuanLy,
+  dangHienThiMobile = true,
   moForm,
   onMoFormChange,
   hopDongDangSua,
@@ -751,9 +761,24 @@ export function HopDongPanel({
 }: HopDongPanelProps) {
   const [tuKhoa, setTuKhoa] = useState('');
   const [locTrangThai, setLocTrangThai] = useState<LocTrangThaiHopDong>('TAT_CA');
+  const [moLocMobile, setMoLocMobile] = useState(false);
+  const [moLocDesktop, setMoLocDesktop] = useState(false);
   const [noiBoDangSua, setNoiBoDangSua] = useState<HopDongDichVu | null>(null);
   const [xacNhanXoa, setXacNhanXoa] = useState<HopDongDichVu | null>(null);
 
+  const { openSearch: moTimKiemHeader } = useMobileHeaderSearch(
+    dangHienThiMobile
+      ? {
+          value: tuKhoa,
+          placeholder: 'Tìm mã, tên hợp đồng, nhà cung cấp...',
+          ariaLabel: 'Tìm hợp đồng theo mã, tên hoặc nhà cung cấp',
+          onValueChange: setTuKhoa,
+          onClear: () => setTuKhoa(''),
+        }
+      : null,
+  );
+
+  const isMobile = useIsMobile();
   const dangSuaHienTai =
     hopDongDangSua !== undefined ? hopDongDangSua : noiBoDangSua;
   const datDangSua = (next: HopDongDichVu | null) => {
@@ -789,8 +814,73 @@ export function HopDongPanel({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
+      {dangHienThiMobile ? (
+        <MobileTopPillActions>
+          <MobileTopPillButton ariaLabel="Tìm kiếm hợp đồng" onClick={moTimKiemHeader}>
+            <Search className="h-[19px] w-[19px]" aria-hidden="true" />
+          </MobileTopPillButton>
+          <MobileTopPillButton
+            ariaLabel="Lọc trạng thái hợp đồng"
+            badgeCount={locTrangThai !== 'TAT_CA' ? 1 : 0}
+            onClick={() => setMoLocMobile(true)}
+          >
+            <Filter filled={locTrangThai !== 'TAT_CA'} className="h-[19px] w-[19px]" aria-hidden="true" />
+          </MobileTopPillButton>
+        </MobileTopPillActions>
+      ) : null}
+
+      <MobileBottomSheet
+        open={moLocMobile}
+        onOpenChange={setMoLocMobile}
+        title="Lọc hợp đồng"
+        footer={
+          <div className="flex items-center gap-2.5">
+            {locTrangThai !== 'TAT_CA' ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="flex-1 rounded-full"
+                onClick={() => {
+                  setLocTrangThai('TAT_CA');
+                  setMoLocMobile(false);
+                }}
+              >
+                Đặt lại
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              size="lg"
+              className="flex-1 rounded-full"
+              onClick={() => setMoLocMobile(false)}
+            >
+              Áp dụng
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-3 py-1">
+          <TableFilterField label="Trạng thái">
+            <MacSelect
+              size="md"
+              searchable={false}
+              value={locTrangThai}
+              onChange={(v) => {
+                setLocTrangThai(v as LocTrangThaiHopDong);
+                setMoLocMobile(false);
+              }}
+              options={TUY_CHON_LOC_TRANG_THAI}
+              ariaLabel="Lọc hợp đồng theo trạng thái"
+              className="w-full"
+            />
+          </TableFilterField>
+        </div>
+      </MobileBottomSheet>
+
       <TableToolbar
         wrap
+        className="hidden md:block"
         search={
           <MacSearchInput
             value={tuKhoa}
@@ -801,28 +891,55 @@ export function HopDongPanel({
           />
         }
         filter={
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-            <MacSelect
-              size="sm"
-              align="end"
-              searchable={false}
-              active={locTrangThai !== 'TAT_CA'}
-              value={locTrangThai}
-              onChange={(v) => setLocTrangThai(v as LocTrangThaiHopDong)}
-              options={TUY_CHON_LOC_TRANG_THAI}
-              ariaLabel="Lọc hợp đồng theo trạng thái"
-              className="sm:w-auto"
-            />
+          <>
             {locTrangThai !== 'TAT_CA' ? (
               <TableClearFilterButton onClick={() => setLocTrangThai('TAT_CA')} />
             ) : null}
-          </div>
+            <TableFilterButton
+              title="Bộ lọc hợp đồng"
+              open={moLocDesktop}
+              onOpenChange={setMoLocDesktop}
+              activeCount={locTrangThai !== 'TAT_CA' ? 1 : 0}
+              onReset={() => setLocTrangThai('TAT_CA')}
+            >
+              <TableFilterField label="Trạng thái">
+                <MacSelect
+                  size="md"
+                  searchable={false}
+                  value={locTrangThai}
+                  onChange={(v) => setLocTrangThai(v as LocTrangThaiHopDong)}
+                  options={TUY_CHON_LOC_TRANG_THAI}
+                  ariaLabel="Lọc hợp đồng theo trạng thái"
+                  className="w-full"
+                />
+              </TableFilterField>
+            </TableFilterButton>
+          </>
         }
       />
 
-      <div className="-mx-[0.875rem] -mb-8 flex min-h-0 flex-1 flex-col border-t border-[var(--border)] bg-[var(--bg-canvas)] sm:-mx-4 lg:-mx-6 lg:-mb-3">
+      <div className="flex items-center justify-between gap-2 px-1 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] md:hidden">
+        <span className="truncate font-medium opacity-75">
+          {`${dinhDangSo(danhSachLoc.length)} hợp đồng`}
+        </span>
+        {coLoc ? (
+          <button
+            type="button"
+            onClick={() => {
+              setTuKhoa('');
+              setLocTrangThai('TAT_CA');
+            }}
+            className="shrink-0 cursor-pointer font-medium text-[var(--primary)]"
+          >
+            Đặt lại
+          </button>
+        ) : null}
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-mobile-card)] bg-[var(--tg-mobile-card)] shadow-[var(--tg-card-shadow)] md:-mx-4 md:-mb-8 md:rounded-none md:border-t md:border-[var(--border)] md:bg-[var(--bg-canvas)] md:shadow-none lg:-mx-6 lg:-mb-3">
         {danhSachLoc.length === 0 ? (
           <EmptyState
+            minhHoa={hopDongList.length === 0 ? 'trang-thai/hop-dong' : 'bo-loc/hop-dong'}
             tieuDe={
               hopDongList.length === 0
                 ? 'Chưa có hợp đồng dịch vụ'
@@ -836,6 +953,7 @@ export function HopDongPanel({
             hanhDong={
               coLoc ? (
                 <TableClearFilterButton
+                  variant="control"
                   onClick={() => {
                     setTuKhoa('');
                     setLocTrangThai('TAT_CA');
@@ -856,12 +974,11 @@ export function HopDongPanel({
                 </Button>
               ) : undefined
             }
-            className="!rounded-none !bg-transparent !shadow-none min-h-[calc(100dvh-250px)]"
+            className="!rounded-none !bg-transparent !shadow-none min-h-[260px] md:min-h-[calc(100dvh-250px)] lg:min-h-0"
           />
-        ) : (
-          <>
-            {/* Bảng Desktop */}
-            <div className="mac-scroll-clean hidden min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--bg-canvas)] md:block">
+        ) : !isMobile ? (
+            /* Bảng Desktop */
+            <div className="mac-scroll-clean hidden min-h-0 flex-1 overflow-x-auto bg-[var(--bg-canvas)] md:block lg:overflow-auto lg:overscroll-contain">
               <DataTable className="table-fixed min-w-[780px]">
                 <DataTableHead>
                   <tr>
@@ -925,7 +1042,7 @@ export function HopDongPanel({
                             title={dvText.dayDu || undefined}
                             className={cn(
                               'truncate text-[length:var(--text-caption)] text-[var(--text-primary)]',
-                              dvText.ngan === '—' ? 'opacity-45' : 'opacity-75',
+                              dvText.ngan === '—' ? 'opacity-65' : 'opacity-75',
                             )}
                           >
                             {dvText.ngan}
@@ -998,10 +1115,10 @@ export function HopDongPanel({
                 </DataTableBody>
               </DataTable>
             </div>
-
-            {/* Danh sách Mobile */}
-            <div className="mac-scroll-clean flex-1 divide-y divide-[var(--border)] overflow-y-auto overscroll-contain md:hidden">
-              {danhSachLoc.map((hd, index) => {
+        ) : (
+            /* Danh sách Mobile — thẻ trắng thoáng chuẩn Telegram, không kẻ sọc xám */
+            <div className="flex-1 divide-y divide-[var(--tg-mobile-hairline)] md:hidden">
+              {danhSachLoc.map((hd) => {
                 const ttHieuLuc = tinhTrangThaiHopDongHieuLuc(hd, ngayHienTaiIso);
                 const conLai =
                   ttHieuLuc === 'THANH_LY'
@@ -1010,10 +1127,7 @@ export function HopDongPanel({
                 return (
                   <div
                     key={hd.id}
-                    className={cn(
-                      'space-y-2 px-3.5 py-3.5',
-                      index % 2 === 0 ? 'bg-[var(--bg-canvas)]' : 'bg-[var(--bg-row-alt)]',
-                    )}
+                    className="space-y-2.5 px-[var(--tg-row-px)] py-[var(--tg-row-py)]"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <button
@@ -1024,10 +1138,10 @@ export function HopDongPanel({
                         <p className="font-mono text-[length:var(--text-caption)] font-medium text-[var(--primary)] tabular-nums">
                           {hd.maHopDong}
                         </p>
-                        <p className="mt-0.5 text-[14px] font-medium text-[var(--text-primary)]">
+                        <p className="mt-0.5 text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
                           {hd.tenHopDong}
                         </p>
-                        <p className="mt-0.5 truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
+                        <p className="mt-0.5 truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
                           {hd.nhaCungCap} · {dinhDangTienVnd(hd.giaTriVnd)}
                         </p>
                       </button>
@@ -1036,7 +1150,7 @@ export function HopDongPanel({
 
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[length:var(--text-caption)]">
                       <div className="tabular-nums">
-                        <span className="text-[var(--text-primary)] opacity-70">
+                        <span className="text-[var(--text-primary)] opacity-75">
                           Hết hạn {dinhDangNgayIso(hd.ngayHetHan)}
                         </span>
                         {conLai ? (
@@ -1087,7 +1201,6 @@ export function HopDongPanel({
                 );
               })}
             </div>
-          </>
         )}
       </div>
 
@@ -1130,4 +1243,4 @@ export function HopDongPanel({
       />
     </div>
   );
-}
+});

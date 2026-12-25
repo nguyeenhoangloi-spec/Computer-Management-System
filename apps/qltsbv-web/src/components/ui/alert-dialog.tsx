@@ -1,16 +1,22 @@
 'use client';
 
-import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
-import * as React from 'react';
-import { Button } from './button';
+import { AppConfirmDialog, type AppDialogIconName } from './app-dialog';
 
+export type { AppDialogIconName };
+
+/**
+ * Hộp thoại xác nhận dùng chung trên toàn hệ thống — ủy quyền trực tiếp cho `AppConfirmDialog`
+ * theo chuẩn Apple macOS 27 – Liquid Glass (tất cả module tự động cập nhật đồng bộ).
+ */
 export function ConfirmDestructiveDialog({
   open,
   onOpenChange,
   tieuDe,
   moTa,
+  nhanHuy = 'Hủy',
   nhanXacNhan,
   bienThe = 'destructive',
+  bieuTuong,
   dangXuLy = false,
   onConfirm,
 }: {
@@ -18,81 +24,25 @@ export function ConfirmDestructiveDialog({
   onOpenChange: (open: boolean) => void;
   tieuDe: string;
   moTa: string;
+  nhanHuy?: string;
   nhanXacNhan: string;
   bienThe?: 'destructive' | 'primary';
+  bieuTuong?: AppDialogIconName;
   dangXuLy?: boolean;
   onConfirm: () => void;
 }) {
-  // Giữ nguyên nội dung hộp thoại trong suốt nhịp thu gọn đóng (tránh giật chiều cao hoặc mất chữ khi parent xóa state về null)
-  const [noiDungHienThi, setNoiDungHienThi] = React.useState({
-    tieuDe,
-    moTa,
-    nhanXacNhan,
-    bienThe,
-  });
-
-  if (
-    open &&
-    (noiDungHienThi.tieuDe !== tieuDe ||
-      noiDungHienThi.moTa !== moTa ||
-      noiDungHienThi.nhanXacNhan !== nhanXacNhan ||
-      noiDungHienThi.bienThe !== bienThe)
-  ) {
-    setNoiDungHienThi({ tieuDe, moTa, nhanXacNhan, bienThe });
-  }
-
   return (
-    <AlertDialogPrimitive.Root
+    <AppConfirmDialog
       open={open}
-      onOpenChange={(nextOpen) => {
-        if (dangXuLy) return;
-        onOpenChange(nextOpen);
-      }}
-    >
-      <AlertDialogPrimitive.Portal>
-        <AlertDialogPrimitive.Overlay
-          data-panel-mode="center"
-          className="mac-dialog-overlay-el mac-overlay-backdrop mac-alert-overlay fixed inset-0 z-[var(--z-overlay-top)]"
-        />
-        <AlertDialogPrimitive.Content
-          data-panel-mode="center"
-          className="mac-dialog-shell !z-[var(--z-overlay-top)] mac-glass-surface mac-alert-content mac-scroll-clean pointer-events-auto w-[calc(100vw-1.5rem)] sm:w-[calc(100vw-2.5rem)] max-w-[var(--alert-dialog-max-w)] max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--radius-window)] p-6 outline-none"
-        >
-          <AlertDialogPrimitive.Title className="text-[length:var(--text-alert-title)] font-semibold leading-[1.3] tracking-[-0.02em] text-[var(--text-primary)] text-balance [overflow-wrap:anywhere]">
-            {noiDungHienThi.tieuDe}
-          </AlertDialogPrimitive.Title>
-          <AlertDialogPrimitive.Description className="mt-2.5 whitespace-pre-line text-[length:var(--text-alert-body)] font-normal leading-normal text-[var(--text-primary)] text-pretty [overflow-wrap:anywhere]">
-            {noiDungHienThi.moTa}
-          </AlertDialogPrimitive.Description>
-          <div className="mt-6 flex flex-col-reverse gap-2.5 sm:grid sm:grid-cols-2 sm:gap-3">
-            <AlertDialogPrimitive.Cancel asChild>
-              <Button
-                type="button"
-                variant="secondary"
-                size="lg"
-                autoFocus
-                disabled={dangXuLy}
-                className="w-full min-w-0 px-4"
-              >
-                Hủy
-              </Button>
-            </AlertDialogPrimitive.Cancel>
-            <Button
-              type="button"
-              variant={noiDungHienThi.bienThe}
-              size="lg"
-              dangTai={dangXuLy}
-              className="w-full min-w-0 whitespace-normal px-4 py-2 text-center leading-snug"
-              onClick={() => {
-                if (dangXuLy) return;
-                onConfirm();
-              }}
-            >
-              {noiDungHienThi.nhanXacNhan}
-            </Button>
-          </div>
-        </AlertDialogPrimitive.Content>
-      </AlertDialogPrimitive.Portal>
-    </AlertDialogPrimitive.Root>
+      onOpenChange={onOpenChange}
+      icon={bieuTuong}
+      tieuDe={tieuDe}
+      moTa={moTa}
+      nhanHuy={nhanHuy}
+      nhanXacNhan={nhanXacNhan}
+      bienThe={bienThe}
+      dangXuLy={dangXuLy}
+      onConfirm={onConfirm}
+    />
   );
 }

@@ -1662,9 +1662,9 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         tamNhan: [71.5, 35.0],
         nhomMau: 'tiep-don',
         phongCon: [
-          { nhan: 'Lấy mẫu XN | VIP 1–4', x: 74.0, y: 29.8 },
+          { nhan: 'Lấy mẫu XN | VIP 1–3', x: 73.0, y: 29.8 },
           { nhan: 'Khu chờ VIP', x: 67.8, y: 35.6 },
-          { nhan: 'Tư vấn | VIP 5–6', x: 79.4, y: 36.2 },
+          { nhan: 'VIP 4 | Tư vấn | VIP 5–6', x: 79.4, y: 35.8 },
         ],
         noiThat: [
           { loai: 'quay-le-tan', x: 60.2, y: 34.8, w: 4.8, h: 1.7 },

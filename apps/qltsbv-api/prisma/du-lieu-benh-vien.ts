@@ -222,9 +222,9 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
   },
   {
     ma: 'KKB',
-    ten: 'Khoa Khám bệnh',
+    ten: 'Khu Khám 1',
     tang: 1,
-    truongKhoa: 'Phụ trách Khoa Khám bệnh',
+    truongKhoa: 'Phụ trách Khu Khám 1',
     phong: [
       {
         maSuffix: 'SH',
@@ -456,7 +456,6 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
           { viTri: 'Phòng 19', hostname: 'KKB-P19', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Phòng 20', hostname: 'KKB-P20', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Phòng 21', hostname: 'KKB-P21', os: 'WIN11_HOME', mainboard: MB_H510_E },
-          { viTri: 'Phòng 22', hostname: 'KKB-P22', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Phòng 23', hostname: 'KKB-PK23', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Phòng 24', hostname: 'KKB-P24', os: 'WIN11_HOME', mainboard: MB_H510_B },
           { viTri: 'Phòng 25', hostname: 'KKB-P25', os: 'WIN11_HOME', mainboard: MB_H610_E },

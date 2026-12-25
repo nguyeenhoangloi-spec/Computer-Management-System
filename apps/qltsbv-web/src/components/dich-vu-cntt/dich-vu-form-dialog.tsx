@@ -22,21 +22,29 @@ import {
 } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { MacDatePicker } from '@/components/ui/mac-date-picker';
+import { MacFluidDisclosure, MacFluidSwap } from '@/components/ui/mac-fluid-disclosure';
 import { MacSelect } from '@/components/ui/mac-select';
+import { MyDncAppIcon } from '@/components/ui/mydnc-icon';
 import { boDauTiengViet, type KetQuaPhanTichQrCccd } from '@/lib/dich-vu-cntt/cccd-qr';
 import {
   NHAN_TINH_TRANG_THU_HOI,
+  canKiemTraTrungThongTinDichVu,
   congNamIso,
   dinhDangNgayIso,
+  goiYThongTinKhongTrung,
   kiemTraEmailHopLe,
   parseDanhSachEmail,
   taoDichVuNhanVienTrong,
+  taoGiaTriMacDinhCapDichVu,
   taoMaNhanVienTiepTheo,
   timEmailKhongHopLe,
+  timTrungThongTinDichVu,
   type CapNhatNhanVienDichVuDto,
+  type DichVuHeThong,
   type DinhNghiaDichVu,
   type GioiTinhNhanVien,
   type HopDongDichVu,
+  type KetQuaTrungThongTinDichVu,
   type KhoaPhongNode,
   type LuuDichVuNhanVienDto,
   type NhanVienDichVu,
@@ -57,6 +65,10 @@ export interface DichVuFormDialogProps {
   nhanVien: NhanVienDichVu | null;
   dinhNghia: DinhNghiaDichVu | null;
   hopDongList: ReadonlyArray<HopDongDichVu>;
+  danhMucMap?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'maKhoa'>>;
+  danhSachNhanVien?: ReadonlyArray<NhanVienDichVu>;
+  dichVuHeThongList?: ReadonlyArray<DichVuHeThong>;
+  emailNhacHanMacDinh?: ReadonlyArray<string>;
   ngayHienTaiIso: string;
   dangLuu?: boolean;
   loiServer?: string | null;
@@ -87,6 +99,10 @@ function DichVuFormNoiDung({
   nhanVien,
   dinhNghia,
   hopDongList,
+  danhMucMap,
+  danhSachNhanVien,
+  dichVuHeThongList,
+  emailNhacHanMacDinh,
   ngayHienTaiIso,
   dangLuu = false,
   loiServer,
@@ -96,6 +112,10 @@ function DichVuFormNoiDung({
   nhanVien: NhanVienDichVu;
   dinhNghia: DinhNghiaDichVu;
   hopDongList: ReadonlyArray<HopDongDichVu>;
+  danhMucMap?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'maKhoa'>>;
+  danhSachNhanVien?: ReadonlyArray<NhanVienDichVu>;
+  dichVuHeThongList?: ReadonlyArray<DichVuHeThong>;
+  emailNhacHanMacDinh?: ReadonlyArray<string>;
   ngayHienTaiIso: string;
   dangLuu?: boolean;
   loiServer?: string | null;
@@ -112,27 +132,68 @@ function DichVuFormNoiDung({
     nhanVien.trangThaiLamViec === 'DA_NGHI_VIEC' ||
     (hienTai.tinhTrangThuHoi !== 'CHUA_THU_HOI' && hienTai.tinhTrangThuHoi !== 'KHONG_AP_DUNG');
 
+  const macDinhCapMoi = useMemo(
+    () =>
+      taoGiaTriMacDinhCapDichVu({
+        nhanVien,
+        dinhNghia,
+        hopDongList,
+        danhMucMap,
+        emailNhacHanMacDinh,
+      }),
+    [nhanVien, dinhNghia, hopDongList, danhMucMap, emailNhacHanMacDinh],
+  );
+
+  const canKiemTraTrung = canKiemTraTrungThongTinDichVu(dinhNghia);
+
+  const kiemTraTrungTaiKhoan = (giaTri: string): KetQuaTrungThongTinDichVu | null => {
+    if (!canKiemTraTrung) return null;
+    return timTrungThongTinDichVu({
+      giaTri,
+      danhMucId: dinhNghia.id,
+      nhanVienHienTaiId: nhanVien.id,
+      danhSachNhanVien,
+      dichVuHeThongList,
+    });
+  };
+
+  const taoThongDiepTrung = (giaTri: string, trung: KetQuaTrungThongTinDichVu): string => {
+    if (trung.loai === 'NHAN_VIEN') {
+      return `${dinhNghia.nhanThongTinChinh} "${giaTri}" đã được cấp cho ${trung.moTa}. Vui lòng chọn giá trị khác.`;
+    }
+    return `${dinhNghia.nhanThongTinChinh} "${giaTri}" đang được dùng chung tại ${trung.moTa}. Vui lòng chọn giá trị khác.`;
+  };
+
+  const thongTinKhoiTao = dangCapLanDau
+    ? hienTai.thongTinQuanLy.trim() || macDinhCapMoi.thongTinQuanLy
+    : hienTai.thongTinQuanLy;
+
   const [daCap, setDaCap] = useState<boolean>(dangCapLanDau ? true : hienTai.daCap);
   const [daKichHoat, setDaKichHoat] = useState<boolean>(
     dangCapLanDau ? true : hienTai.daKichHoat,
   );
-  const [thongTinQuanLy, setThongTinQuanLy] = useState<string>(hienTai.thongTinQuanLy);
-  const [giaTriTruong, setGiaTriTruong] = useState<Record<string, string>>(
-    hienTai.giaTriTruong ?? {},
+  const [thongTinQuanLy, setThongTinQuanLy] = useState<string>(thongTinKhoiTao);
+  const [giaTriTruong, setGiaTriTruong] = useState<Record<string, string>>(() =>
+    dangCapLanDau
+      ? { ...macDinhCapMoi.giaTriTruong, ...(hienTai.giaTriTruong ?? {}) }
+      : { ...(hienTai.giaTriTruong ?? {}) },
   );
   const [ngayCap, setNgayCap] = useState<string>(hienTai.ngayCap ?? ngayHienTaiIso);
-  const [ngayHetHan, setNgayHetHan] = useState<string>(
-    hienTai.ngayHetHan ??
-      (dangCapLanDau && dinhNghia.macDinhCoThoiHan ? congNamIso(ngayHienTaiIso, 1) : ''),
+  // Mặc định Không thời hạn khi cấp dịch vụ mới; người dùng tự bấm +1/+2 năm hoặc chọn ngày khi cần
+  const [ngayHetHan, setNgayHetHan] = useState<string>(hienTai.ngayHetHan ?? '');
+  const [hopDongId, setHopDongId] = useState<string>(
+    hienTai.hopDongId ?? (dangCapLanDau ? macDinhCapMoi.hopDongId : ''),
   );
-  const [hopDongId, setHopDongId] = useState<string>(hienTai.hopDongId ?? '');
   const [nguoiPhuTrach, setNguoiPhuTrach] = useState<string>(
-    hienTai.nguoiPhuTrach ?? dinhNghia.nguoiPhuTrachMacDinh ?? '',
+    hienTai.nguoiPhuTrach ??
+      (dangCapLanDau ? macDinhCapMoi.nguoiPhuTrach : dinhNghia.nguoiPhuTrachMacDinh ?? ''),
   );
   const [emailThongBaoRaw, setEmailThongBaoRaw] = useState<string>(
     hienTai.emailThongBao.length > 0
       ? hienTai.emailThongBao.join(', ')
-      : dinhNghia.emailThongBaoMacDinh.join(', '),
+      : dangCapLanDau
+        ? macDinhCapMoi.emailThongBao.join(', ')
+        : dinhNghia.emailThongBaoMacDinh.join(', '),
   );
   const [tinhTrangThuHoi, setTinhTrangThuHoi] = useState<TinhTrangThuHoi>(
     dangCapLanDau
@@ -142,7 +203,18 @@ function DichVuFormNoiDung({
         : 'KHONG_AP_DUNG',
   );
   const [ghiChu, setGhiChu] = useState<string>(hienTai.ghiChu ?? '');
-  const [loi, setLoi] = useState<LoiFormDichVu>({ truong: {} });
+  const [loi, setLoi] = useState<LoiFormDichVu>(() => {
+    if (dangCapLanDau && thongTinKhoiTao.trim()) {
+      const trungBanDau = kiemTraTrungTaiKhoan(thongTinKhoiTao);
+      if (trungBanDau) {
+        return {
+          thongTinQuanLy: taoThongDiepTrung(thongTinKhoiTao.trim(), trungBanDau),
+          truong: {},
+        };
+      }
+    }
+    return { truong: {} };
+  });
   const [payloadChoGoCapPhat, setPayloadChoGoCapPhat] = useState<LuuDichVuNhanVienDto | null>(
     null,
   );
@@ -151,6 +223,12 @@ function DichVuFormNoiDung({
   const ngayHetHanRef = useRef<HTMLButtonElement | null>(null);
   const emailRef = useRef<HTMLInputElement | null>(null);
   const truongRefs = useRef<Record<string, HTMLElement | null>>({});
+
+  const trungHienTai = daCap ? kiemTraTrungTaiKhoan(thongTinQuanLy) : null;
+  const goiYKhongTrung =
+    loi.thongTinQuanLy && trungHienTai
+      ? goiYThongTinKhongTrung(thongTinQuanLy, (thu) => Boolean(kiemTraTrungTaiKhoan(thu)))
+      : null;
 
   const kiemTraMotTruongTuyChinh = (
     maTruong: string,
@@ -161,6 +239,9 @@ function DichVuFormNoiDung({
     const val = (giaTriMap[tr.maTruong] ?? '').trim();
     if (tr.batBuoc && !val) {
       return `Vui lòng ${tr.loai === 'select' ? 'chọn' : 'nhập'} ${tr.nhan.toLowerCase()}.`;
+    }
+    if (val && tr.loai === 'number' && !/^\d+(\.\d+)?$/.test(val)) {
+      return `${tr.nhan} chỉ được nhập số hợp lệ.`;
     }
     if (val && tr.loai === 'email' && !kiemTraEmailHopLe(val)) {
       return `${tr.nhan} không đúng định dạng email.`;
@@ -191,6 +272,11 @@ function DichVuFormNoiDung({
 
     if (!cThongTin) {
       nextLoi.thongTinQuanLy = `Vui lòng nhập ${dinhNghia.nhanThongTinChinh.toLowerCase()}.`;
+    } else {
+      const trung = kiemTraTrungTaiKhoan(cThongTin);
+      if (trung) {
+        nextLoi.thongTinQuanLy = taoThongDiepTrung(cThongTin, trung);
+      }
     }
 
     for (const tr of dinhNghia.truongThongTin) {
@@ -311,19 +397,23 @@ function DichVuFormNoiDung({
       <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[54px] [scroll-padding-bottom:80px] [scroll-padding-top:62px] sm:px-4">
         <AnimatedErrorBanner loi={loiServer} />
 
-        {/* Tóm tắt gọn 1 dòng thông tin nhân viên */}
-        <div className="mac-inset flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3">
-          <p className="truncate text-[14.5px] font-medium leading-snug text-[var(--text-primary)]">
-            {nhanVien.hoTen}
-          </p>
-          <div className="flex min-w-0 items-center gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
-            <span className="shrink-0 font-mono tabular-nums">{nhanVien.maNhanVien}</span>
-            <span aria-hidden="true" className="h-3 w-px shrink-0 bg-[var(--border-strong)]" />
-            <span className="truncate">{nhanVien.khoaPhong}</span>
+        {/* Thẻ tóm tắt thông tin nhân viên đồng bộ với hộp thoại Đánh dấu nghỉ việc */}
+        <div className="mac-inset flex items-center gap-3.5 p-4">
+          <MyDncAppIcon id="nhan-vien" size={44} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[length:var(--text-subheading)] font-semibold leading-snug text-[var(--text-primary)]">
+              {nhanVien.hoTen}
+            </p>
+            <div className="mt-0.5 flex min-w-0 items-center gap-2 text-[length:var(--text-label)] text-[var(--text-primary)] opacity-65">
+              <span className="shrink-0 font-mono tabular-nums">{nhanVien.maNhanVien}</span>
+              <span aria-hidden="true" className="h-3 w-px shrink-0 bg-[var(--border-strong)]" />
+              <span className="truncate">{nhanVien.khoaPhong}</span>
+            </div>
           </div>
         </div>
 
-        <FormSection tieuDe="Thông tin cấp phát & sử dụng">
+        <FormSection data-disclosure-card="true" tieuDe="Thông tin cấp phát & sử dụng" className="space-y-0">
+          <div className="pt-4">
           {dangCapLanDau ? (
             <FormField nhan="Trạng thái kích hoạt">
               <MacSelect
@@ -355,6 +445,22 @@ function DichVuFormNoiDung({
                     } else if (tinhTrangThuHoi === 'KHONG_AP_DUNG') {
                       setTinhTrangThuHoi('CHUA_THU_HOI');
                       if (!ngayCap) setNgayCap(ngayHienTaiIso);
+                      if (!thongTinQuanLy.trim() && macDinhCapMoi.thongTinQuanLy) {
+                        setThongTinQuanLy(macDinhCapMoi.thongTinQuanLy);
+                        const trung = kiemTraTrungTaiKhoan(macDinhCapMoi.thongTinQuanLy);
+                        if (trung) {
+                          setLoi((prev) => ({
+                            ...prev,
+                            thongTinQuanLy: taoThongDiepTrung(macDinhCapMoi.thongTinQuanLy, trung),
+                          }));
+                        }
+                      }
+                      if (!nguoiPhuTrach.trim() && macDinhCapMoi.nguoiPhuTrach) {
+                        setNguoiPhuTrach(macDinhCapMoi.nguoiPhuTrach);
+                      }
+                      if (!emailThongBaoRaw.trim() && macDinhCapMoi.emailThongBao.length > 0) {
+                        setEmailThongBaoRaw(macDinhCapMoi.emailThongBao.join(', '));
+                      }
                     }
                   }}
                   options={[
@@ -382,37 +488,60 @@ function DichVuFormNoiDung({
             </div>
           )}
 
-          {daCap ? (
-            <>
-              <FormField
-                nhan={dinhNghia.nhanThongTinChinh}
-                htmlFor="dv-thong-tin-chinh"
-                batBuoc
-                loi={loi.thongTinQuanLy}
-                loiId="dv-thong-tin-chinh-loi"
-              >
-                <Input
-                  ref={thongTinRef}
-                  id="dv-thong-tin-chinh"
-                  value={thongTinQuanLy}
-                  placeholder={
-                    dinhNghia.placeholderThongTinChinh ||
-                    `Nhập ${dinhNghia.nhanThongTinChinh.toLowerCase()}...`
-                  }
-                  aria-invalid={Boolean(loi.thongTinQuanLy) || undefined}
-                  aria-describedby={loi.thongTinQuanLy ? 'dv-thong-tin-chinh-loi' : undefined}
-                  onChange={(e) => {
-                    setThongTinQuanLy(e.target.value);
-                    if (loi.thongTinQuanLy) {
-                      setLoi((prev) => ({ ...prev, thongTinQuanLy: undefined }));
+          </div>
+
+          <MacFluidDisclosure
+            open={daCap}
+            contentClassName="space-y-4 pt-4"
+            clipRadius="var(--radius-field)"
+          >
+            <div>
+                <FormField
+                  nhan={dinhNghia.nhanThongTinChinh}
+                  htmlFor="dv-thong-tin-chinh"
+                  batBuoc
+                  loi={loi.thongTinQuanLy}
+                  loiId="dv-thong-tin-chinh-loi"
+                >
+                  <Input
+                    ref={thongTinRef}
+                    id="dv-thong-tin-chinh"
+                    value={thongTinQuanLy}
+                    placeholder={
+                      dinhNghia.placeholderThongTinChinh ||
+                      `Nhập ${dinhNghia.nhanThongTinChinh.toLowerCase()}...`
                     }
-                  }}
-                  onBlur={() => {
-                    const res = kiemTraHopLe();
-                    setLoi((prev) => ({ ...prev, thongTinQuanLy: res.thongTinQuanLy }));
-                  }}
-                />
-              </FormField>
+                    aria-invalid={Boolean(loi.thongTinQuanLy) || undefined}
+                    aria-describedby={loi.thongTinQuanLy ? 'dv-thong-tin-chinh-loi' : undefined}
+                    onChange={(e) => {
+                      setThongTinQuanLy(e.target.value);
+                      if (loi.thongTinQuanLy) {
+                        setLoi((prev) => ({ ...prev, thongTinQuanLy: undefined }));
+                      }
+                    }}
+                    onBlur={() => {
+                      const res = kiemTraHopLe();
+                      setLoi((prev) => ({ ...prev, thongTinQuanLy: res.thongTinQuanLy }));
+                    }}
+                  />
+                </FormField>
+                {loi.thongTinQuanLy && goiYKhongTrung ? (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[length:var(--text-caption)]">
+                    <span className="text-[var(--text-primary)] opacity-75">Gợi ý chưa trùng:</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setThongTinQuanLy(goiYKhongTrung);
+                        setLoi((prev) => ({ ...prev, thongTinQuanLy: undefined }));
+                        thongTinRef.current?.focus();
+                      }}
+                      className="cursor-pointer font-mono font-medium text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                    >
+                      {goiYKhongTrung}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
 
               {/* Trường tùy chỉnh theo cấu hình danh mục (trường đơn hoặc lẻ cuối dàn full) */}
               {dinhNghia.truongThongTin.length > 0 ? (
@@ -511,14 +640,19 @@ function DichVuFormNoiDung({
                               truongRefs.current[tr.maTruong] = el;
                             }}
                             id={fieldId}
-                            type={
+                            kieuNhap={
                               tr.loai === 'number'
-                                ? 'number'
+                                ? 'so-thap-phan'
                                 : tr.loai === 'email'
                                   ? 'email'
-                                  : tr.loai === 'url'
-                                    ? 'url'
-                                    : 'text'
+                                  : undefined
+                            }
+                            type={
+                              tr.loai === 'email'
+                                ? 'email'
+                                : tr.loai === 'url'
+                                  ? 'url'
+                                  : 'text'
                             }
                             value={giaTriTruong[tr.maTruong] ?? ''}
                             placeholder={tr.placeholder ?? `Nhập ${tr.nhan.toLowerCase()}...`}
@@ -551,11 +685,14 @@ function DichVuFormNoiDung({
                   })}
                 </div>
               ) : null}
-            </>
-          ) : null}
+          </MacFluidDisclosure>
         </FormSection>
 
-        {daCap ? (
+        <MacFluidSwap
+          activeKey={daCap ? 'da-cap' : 'chua-cap'}
+          clipRadius="18px"
+          renderView={(viewKey) =>
+            viewKey === 'da-cap' ? (
           <FormSection
             tieuDe="Thời hạn, phụ trách & hợp đồng"
             hanhDong={
@@ -731,7 +868,7 @@ function DichVuFormNoiDung({
               />
             </FormField>
           </FormSection>
-        ) : (
+            ) : (
           <FormSection tieuDe="Ghi chú">
             <FormField nhan="Ghi chú" htmlFor="dv-ghi-chu">
               <Textarea
@@ -743,7 +880,9 @@ function DichVuFormNoiDung({
               />
             </FormField>
           </FormSection>
-        )}
+            )
+          }
+        />
 
         {hienTai.lichSuGiaHan.length > 0 ? (
           <FormSection tieuDe={`Lịch sử gia hạn (${dinhDangSo(hienTai.lichSuGiaHan.length)})`}>
@@ -758,10 +897,10 @@ function DichVuFormNoiDung({
                       {dinhDangNgayIso(ls.hanCu)} → {dinhDangNgayIso(ls.hanMoi)}
                     </p>
                     {ls.ghiChu ? (
-                      <p className="mt-0.5 text-[var(--text-primary)] opacity-65">{ls.ghiChu}</p>
+                      <p className="mt-0.5 text-[var(--text-primary)] opacity-75">{ls.ghiChu}</p>
                     ) : null}
                   </div>
-                  <div className="shrink-0 text-right text-[var(--text-primary)] opacity-60 tabular-nums">
+                  <div className="shrink-0 text-right text-[var(--text-primary)] opacity-75 tabular-nums">
                     <p>{dinhDangNgayIso(ls.ngayGiaHan)}</p>
                     <p>{chuanHoaTenNguoiDung(ls.nguoiThucHien)}</p>
                   </div>
@@ -777,7 +916,7 @@ function DichVuFormNoiDung({
         <FormActions className="pointer-events-auto gap-2 pt-0">
           <Button
             type="button"
-            variant="outline"
+            variant="control"
             disabled={dangLuu}
             onClick={onDong}
             className="min-w-[80px] font-medium"
@@ -800,6 +939,7 @@ function DichVuFormNoiDung({
         onOpenChange={(next) => {
           if (!next && !dangLuu) setPayloadChoGoCapPhat(null);
         }}
+        bieuTuong="thu-hoi-dich-vu"
         tieuDe={`Gỡ ${dinhNghia.tenDichVu}?`}
         moTa={`Chuyển dịch vụ của ${nhanVien.hoTen} về chưa cấp và xóa thông tin liên quan.`}
         nhanXacNhan="Gỡ cấp phát"
@@ -820,6 +960,10 @@ export function DichVuFormDialog({
   nhanVien,
   dinhNghia,
   hopDongList,
+  danhMucMap,
+  danhSachNhanVien,
+  dichVuHeThongList,
+  emailNhacHanMacDinh,
   ngayHienTaiIso,
   dangLuu = false,
   loiServer,
@@ -871,6 +1015,10 @@ export function DichVuFormDialog({
             nhanVien={latchedNv}
             dinhNghia={latchedDm}
             hopDongList={hopDongList}
+            danhMucMap={danhMucMap}
+            danhSachNhanVien={danhSachNhanVien}
+            dichVuHeThongList={dichVuHeThongList}
+            emailNhacHanMacDinh={emailNhacHanMacDinh}
             ngayHienTaiIso={ngayHienTaiIso}
             dangLuu={dangLuu}
             loiServer={loiServer}
@@ -966,12 +1114,15 @@ function NhanVienFormNoiDung({
   const [khoaPhongId, setKhoaPhongId] = useState<string>(khoaBanDau.id);
   const [tenKhoaPhong, setTenKhoaPhong] = useState<string>(khoaBanDau.ten);
   const [chucDanh, setChucDanh] = useState<string>(chinhSua?.chucDanh ?? '');
-  const [soDienThoai, setSoDienThoai] = useState<string>(chinhSua?.soDienThoai ?? '');
+  const [soDienThoai, setSoDienThoai] = useState<string>(() =>
+    (chinhSua?.soDienThoai ?? '').replace(/\D/g, '').slice(0, 11),
+  );
   const [loi, setLoi] = useState<{
     maNhanVien?: string;
     soCccd?: string;
     hoTen?: string;
     khoaPhong?: string;
+    soDienThoai?: string;
   }>({});
 
   const maNvRef = useRef<HTMLInputElement | null>(null);
@@ -979,6 +1130,7 @@ function NhanVienFormNoiDung({
   const hoTenRef = useRef<HTMLInputElement | null>(null);
   const khoaPhongRef = useRef<HTMLDivElement | null>(null);
   const tenKhoaInputRef = useRef<HTMLInputElement | null>(null);
+  const sdtRef = useRef<HTMLInputElement | null>(null);
 
   const tuyChonKhoaPhong = useMemo(() => {
     const list = khoaPhongList.map((kp) => ({
@@ -996,18 +1148,21 @@ function NhanVienFormNoiDung({
     soCccd?: string;
     hoTen?: string;
     tenKhoaPhong?: string;
+    soDienThoai?: string;
   }) => {
     const next: {
       maNhanVien?: string;
       soCccd?: string;
       hoTen?: string;
       khoaPhong?: string;
+      soDienThoai?: string;
     } = {};
 
     const maClean = (overrides?.maNhanVien ?? maNhanVien).trim().toUpperCase();
     const cccdClean = (overrides?.soCccd ?? soCccd).replace(/\D/g, '');
     const hoTenClean = (overrides?.hoTen ?? hoTen).trim();
     const tenKhoaClean = (overrides?.tenKhoaPhong ?? tenKhoaPhong).trim();
+    const sdtClean = (overrides?.soDienThoai ?? soDienThoai).replace(/\D/g, '');
 
     if (maClean.length < 2) {
       next.maNhanVien = 'Vui lòng nhập mã nhân viên (tối thiểu 2 ký tự).';
@@ -1034,8 +1189,12 @@ function NhanVienFormNoiDung({
     if (tenKhoaClean.length < 2) {
       next.khoaPhong =
         khoaPhongList.length > 0
-          ? 'Vui lòng chọn khoa / phòng.'
-          : 'Vui lòng nhập tên khoa / phòng.';
+          ? 'Vui lòng chọn khoa phòng.'
+          : 'Vui lòng nhập tên khoa phòng.';
+    }
+
+    if (sdtClean && !/^\d{10,11}$/.test(sdtClean)) {
+      next.soDienThoai = 'Số điện thoại phải gồm 10 hoặc 11 chữ số.';
     }
 
     return next;
@@ -1067,9 +1226,14 @@ function NhanVienFormNoiDung({
       }
       return;
     }
+    if (nextLoi.soDienThoai) {
+      sdtRef.current?.focus();
+      return;
+    }
 
     const maClean = maNhanVien.trim().toUpperCase();
     const cccdClean = soCccd.replace(/\D/g, '');
+    const sdtClean = soDienThoai.replace(/\D/g, '').slice(0, 11);
     const resolvedKhoaId =
       khoaPhongId && khoaPhongId !== GIA_TRI_KHOA_KHAC ? khoaPhongId : null;
 
@@ -1080,7 +1244,7 @@ function NhanVienFormNoiDung({
       khoaPhongId: resolvedKhoaId,
       tenKhoaPhong: tenKhoaPhong.trim(),
       chucDanh: chucDanh.trim(),
-      soDienThoai: soDienThoai.trim() || null,
+      soDienThoai: sdtClean || null,
       ...(!isEdit && duLieuQr
         ? {
             ngaySinh: duLieuQr.ngaySinhIso ?? null,
@@ -1122,7 +1286,7 @@ function NhanVienFormNoiDung({
                 ref={maNvRef}
                 id="nv-ma"
                 value={maNhanVien}
-                placeholder="VD: NV-0001"
+                placeholder="Ví dụ: NV-0001"
                 aria-invalid={Boolean(loi.maNhanVien) || undefined}
                 aria-describedby={loi.maNhanVien ? 'nv-ma-loi' : undefined}
                 onChange={(e) => {
@@ -1143,7 +1307,7 @@ function NhanVienFormNoiDung({
               <Input
                 ref={cccdRef}
                 id="nv-cccd"
-                inputMode="numeric"
+                kieuNhap="chu-so"
                 maxLength={12}
                 value={soCccd}
                 placeholder="12 chữ số CCCD"
@@ -1183,7 +1347,7 @@ function NhanVienFormNoiDung({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FormField
-              nhan="Khoa / Phòng"
+              nhan="Khoa phòng"
               htmlFor={khoaPhongList.length === 0 ? 'nv-khoa-phong' : undefined}
               batBuoc
               loi={loi.khoaPhong}
@@ -1193,7 +1357,7 @@ function NhanVienFormNoiDung({
                 <div ref={khoaPhongRef} tabIndex={-1} className="outline-none">
                   <MacSelect
                     value={khoaPhongId}
-                    placeholder="Chọn khoa / phòng..."
+                    placeholder="Chọn khoa phòng..."
                     className="w-full"
                     onChange={(val) => {
                       setKhoaPhongId(val);
@@ -1214,7 +1378,7 @@ function NhanVienFormNoiDung({
                   ref={tenKhoaInputRef}
                   id="nv-khoa-phong"
                   value={tenKhoaPhong}
-                  placeholder="Nhập tên khoa / phòng"
+                  placeholder="Nhập tên khoa phòng"
                   aria-invalid={Boolean(loi.khoaPhong) || undefined}
                   aria-describedby={loi.khoaPhong ? 'nv-khoa-phong-loi' : undefined}
                   onChange={(e) => {
@@ -1230,20 +1394,33 @@ function NhanVienFormNoiDung({
               <Input
                 id="nv-chuc-danh"
                 value={chucDanh}
-                placeholder="VD: Bác sĩ, Điều dưỡng..."
+                placeholder="Ví dụ: Bác sĩ, Điều dưỡng..."
                 onChange={(e) => setChucDanh(e.target.value)}
               />
             </FormField>
           </div>
 
-          <FormField nhan="Số điện thoại" htmlFor="nv-sdt">
+          <FormField
+            nhan="Số điện thoại"
+            htmlFor="nv-sdt"
+            loi={loi.soDienThoai}
+            loiId="nv-sdt-loi"
+          >
             <Input
+              ref={sdtRef}
               id="nv-sdt"
-              type="tel"
+              kieuNhap="chu-so"
               autoComplete="tel"
+              maxLength={11}
               value={soDienThoai}
-              placeholder="Nhập số điện thoại liên hệ"
-              onChange={(e) => setSoDienThoai(e.target.value)}
+              placeholder="Ví dụ: 0912345678"
+              aria-invalid={Boolean(loi.soDienThoai) || undefined}
+              aria-describedby={loi.soDienThoai ? 'nv-sdt-loi' : undefined}
+              onChange={(e) => {
+                setSoDienThoai(e.target.value.replace(/\D/g, '').slice(0, 11));
+                if (loi.soDienThoai) setLoi((p) => ({ ...p, soDienThoai: undefined }));
+              }}
+              onBlur={() => setLoi((p) => ({ ...p, soDienThoai: kiemTra().soDienThoai }))}
             />
           </FormField>
         </FormSection>
@@ -1254,7 +1431,7 @@ function NhanVienFormNoiDung({
         <FormActions className="pointer-events-auto gap-2 pt-0">
           <Button
             type="button"
-            variant="outline"
+            variant="control"
             disabled={dangLuu}
             onClick={onDong}
             className="min-w-[80px] font-medium"
@@ -1315,7 +1492,7 @@ export function NhanVienFormDialog({
           <DialogDescription className="sr-only">
             {latchedNv
               ? `Cập nhật thông tin hồ sơ nhân viên ${latchedNv.hoTen} (${latchedNv.maNhanVien}).`
-              : 'Thêm mới nhân viên để tra cứu, cấp phát và thu hồi dịch vụ.'}
+              : 'Thêm nhân viên để tra cứu, cấp phát và thu hồi dịch vụ.'}
           </DialogDescription>
         </DialogHeader>
 

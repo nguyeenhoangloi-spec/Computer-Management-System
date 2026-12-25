@@ -5,12 +5,12 @@ import { cn } from '@/lib/utils';
 
 const FLOATING_RADIUS_CLASSES = {
   popover: '',
-  field: '!rounded-[var(--radius-field)]',
+  field: '!rounded-[var(--radius-item)]',
   pill: '!rounded-[var(--radius-pill)]',
 } as const;
 
 export interface FloatingPopupProps extends React.HTMLAttributes<HTMLDivElement> {
-  /** Bật nhịp bung/thu lò xo chuẩn Select (--duration-popover, --duration-popover-out, --motion-popover-scale-in/out) */
+  /** Bật nhịp mở/đóng mượt chuẩn Select (--duration-popover, --duration-popover-out, --motion-popover-scale-in/out) */
   animated?: boolean;
   /**
    * Trạng thái mở/đóng có quản lý vòng đời mount (khớp 1:1 Radix Presence của MacSelect):
@@ -60,7 +60,7 @@ function docThoiLuongDongPopoverMs(): number {
 /**
  * Bề mặt khung nổi dùng chung cho gợi ý tìm kiếm, chú giải biểu đồ và thanh gợi ý phím tắt
  * — đồng bộ 100% token nền (--glass-popover-solid), bo góc (--radius-popover), bóng đổ (--shadow-popover)
- *   và nhịp mở/thu lò xo `.mac-select-popover` của MacSelect.
+ *   và nhịp mở/đóng mượt `.mac-select-popover` của MacSelect.
  */
 export const FloatingPopup = React.forwardRef<HTMLDivElement, FloatingPopupProps>(
   (
@@ -137,7 +137,7 @@ export const FloatingPopup = React.forwardRef<HTMLDivElement, FloatingPopupProps
 FloatingPopup.displayName = 'FloatingPopup';
 
 const GLASS_PANEL_RADIUS_CLASSES = {
-  sheet: 'rounded-[var(--radius-sheet)]',
+  sheet: 'rounded-[var(--radius-auth-card)]',
   window: 'rounded-[var(--radius-window)]',
 } as const;
 

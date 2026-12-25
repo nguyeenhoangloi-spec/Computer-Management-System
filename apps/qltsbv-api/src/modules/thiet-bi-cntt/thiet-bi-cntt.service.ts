@@ -206,24 +206,39 @@ function escapeCsvCell(value: string | number | null | undefined): string {
 }
 
 function laDongChanTrangHoacTieuDePhu(tenThietBi: string, allCellsJoined: string): boolean {
-  const normTen = boDauTiengViet(tenThietBi.trim());
-  const normAll = boDauTiengViet(allCellsJoined);
+  const normTen = boDauTiengViet(tenThietBi.trim()).replace(/\s+/g, ' ');
+  const normAll = boDauTiengViet(allCellsJoined).replace(/\s+/g, ' ');
+  const laDongNgayKy =
+    normAll.includes('can tho, ngay') ||
+    normAll.includes('can tho ngay') ||
+    (normAll.includes('ngay') && normAll.includes('thang') && normAll.includes('nam') && normAll.includes('...'));
   if (
     normTen.startsWith('truong/') ||
+    normTen.startsWith('truong /') ||
+    normTen.startsWith('truong phong') ||
+    normTen.startsWith('pho phong') ||
     normTen.startsWith('nguoi lap') ||
+    normTen.startsWith('(ky') ||
+    normTen.startsWith('ky, ghi ro') ||
+    normTen.startsWith('ky ghi ro') ||
     normTen.startsWith('can tho, ngay') ||
+    normTen.startsWith('can tho ngay') ||
     normTen.startsWith('tong cong') ||
     normTen === 'tong' ||
     normTen === 'ten thiet bi y te' ||
-    normTen === 'ten thiet bi'
+    normTen === 'ten thiet bi' ||
+    normTen.startsWith('phong qttb') ||
+    normTen.startsWith('don vi su dung nhap')
   ) {
     return true;
   }
   if (
     !tenThietBi.trim() &&
-    (normAll.includes('can tho, ngay') ||
+    (laDongNgayKy ||
       normAll.includes('nguoi lap') ||
       normAll.includes('truong/ pho') ||
+      normAll.includes('truong / pho') ||
+      normAll.includes('ghi ro ho ten') ||
       normAll.includes('tong cong'))
   ) {
     return true;
@@ -558,10 +573,6 @@ export class ThietBiCnttService {
     const filename = `phieu-bao-cao-tai-san-phong-cntt-${thangStr}-${nam}.${dinhDang}`;
 
     if (dinhDang === 'csv') {
-      const tongBanGiao = rows.reduce((s, r) => s + r.soLuongBanGiao, 0);
-      const tongThucTe = rows.reduce((s, r) => s + (r.soLuongThucTe ?? 0), 0);
-      const tongHong = rows.reduce((s, r) => s + r.soLuongHong, 0);
-
       const lines: string[] = [];
       lines.push(escapeCsvCell(TEN_BENH_VIEN));
       lines.push(escapeCsvCell(DIA_CHI_BENH_VIEN));
@@ -576,6 +587,8 @@ export class ThietBiCnttService {
 
       rows.forEach((row, index) => {
         const tanSuatNhan = row.tanSuatSuDung ? NHAN_TAN_SUAT_SU_DUNG[row.tanSuatSuDung] : '';
+        const soLuongHongHienThi =
+          row.soLuongThucTe === null && row.soLuongHong === 0 ? '' : row.soLuongHong;
         const cells = [
           index + 1,
           row.tenThietBi,
@@ -586,7 +599,7 @@ export class ThietBiCnttService {
           row.namSanXuat ?? '',
           row.soLuongBanGiao,
           row.soLuongThucTe ?? '',
-          row.soLuongHong,
+          soLuongHongHienThi,
           tanSuatNhan,
           row.nguoiPhuTrach ?? '',
           row.ghiChu ?? '',
@@ -594,9 +607,6 @@ export class ThietBiCnttService {
         lines.push(cells.map((cell) => escapeCsvCell(cell)).join(','));
       });
 
-      lines.push(
-        `,${escapeCsvCell('Tổng cộng')},,,,,,${tongBanGiao},${tongThucTe},${tongHong},,,`,
-      );
       lines.push(`,,,,,,,,,,${escapeCsvCell(`Cần Thơ, ngày ...... tháng ...... năm ${nam}`)},,`);
       lines.push('');
       lines.push(`,${escapeCsvCell('Trưởng/ Phó đơn vị')},,,,,,,,,${escapeCsvCell('Người lập')},,`);
@@ -620,16 +630,36 @@ export class ThietBiCnttService {
   }
 
   private async taoWorkbookPhieuBaoCao(
-    rows: ThietBiPhongCntt[],
+    rows: Array<
+      Pick<
+        ThietBiPhongCntt,
+        | 'tenThietBi'
+        | 'model'
+        | 'serialNumber'
+        | 'hangSanXuat'
+        | 'xuatXu'
+        | 'namSanXuat'
+        | 'soLuongBanGiao'
+        | 'soLuongThucTe'
+        | 'soLuongHong'
+        | 'tanSuatSuDung'
+        | 'nguoiPhuTrach'
+        | 'ghiChu'
+      >
+    >,
     thangStr: string,
     nam: number,
+    options?: {
+      themSheetHuongDan?: boolean;
+      soDongValidation?: number;
+    },
   ): Promise<Buffer> {
     const wb = new ExcelJS.Workbook();
-    wb.creator = 'QLTSBV - Phòng Công nghệ thông tin';
+    wb.creator = 'QLHT-IT - Phòng Công nghệ thông tin';
     wb.created = new Date();
 
-    const ws = wb.addWorksheet(`Phieu_T${thangStr}_${nam}`, {
-      views: [{ state: 'frozen', ySplit: 8 }],
+    const ws = wb.addWorksheet('Sheet1', {
+      views: [{ state: 'frozen', xSplit: 1, ySplit: 8 }],
       pageSetup: {
         paperSize: 9,
         orientation: 'landscape',
@@ -650,26 +680,26 @@ export class ThietBiCnttService {
 
     const fontName = 'Times New Roman';
     const thinBorder: Partial<ExcelJS.Borders> = {
-      top: { style: 'thin', color: { argb: 'FF94A3B8' } },
-      left: { style: 'thin', color: { argb: 'FF94A3B8' } },
-      bottom: { style: 'thin', color: { argb: 'FF94A3B8' } },
-      right: { style: 'thin', color: { argb: 'FF94A3B8' } },
+      top: { style: 'thin', color: { argb: 'FF000000' } },
+      left: { style: 'thin', color: { argb: 'FF000000' } },
+      bottom: { style: 'thin', color: { argb: 'FF000000' } },
+      right: { style: 'thin', color: { argb: 'FF000000' } },
     };
 
     ws.columns = [
       { key: 'stt', width: 6 },
-      { key: 'tenThietBi', width: 38 },
-      { key: 'model', width: 18 },
-      { key: 'serialNumber', width: 15 },
-      { key: 'hangSanXuat', width: 14 },
-      { key: 'xuatXu', width: 13 },
-      { key: 'namSanXuat', width: 10 },
-      { key: 'soLuongBanGiao', width: 12 },
-      { key: 'soLuongThucTe', width: 12 },
-      { key: 'soLuongHong', width: 11 },
-      { key: 'tanSuatSuDung', width: 17 },
+      { key: 'tenThietBi', width: 40 },
+      { key: 'model', width: 19 },
+      { key: 'serialNumber', width: 16 },
+      { key: 'hangSanXuat', width: 15 },
+      { key: 'xuatXu', width: 14 },
+      { key: 'namSanXuat', width: 12 },
+      { key: 'soLuongBanGiao', width: 13 },
+      { key: 'soLuongThucTe', width: 13 },
+      { key: 'soLuongHong', width: 12 },
+      { key: 'tanSuatSuDung', width: 18 },
       { key: 'nguoiPhuTrach', width: 22 },
-      { key: 'ghiChu', width: 28 },
+      { key: 'ghiChu', width: 30 },
     ];
 
     ws.mergeCells('A1:M1');
@@ -709,46 +739,44 @@ export class ThietBiCnttService {
 
     ws.getRow(6).height = 8;
 
-    // Row 7: 2-tier group header matching hospital template
+    // Hàng 7: Tiêu đề nhóm 2 tầng khớp đúng mẫu Phiếu báo cáo tình trạng tài sản bệnh viện
     ws.mergeCells('A7:H7');
     const g1 = ws.getCell('A7');
     g1.value = 'Phòng QTTB - VTYT nhập';
     g1.font = { name: fontName, size: 11, bold: true };
     g1.alignment = { vertical: 'middle', horizontal: 'center' };
-    g1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE7F4EE' } };
+    g1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF00' } };
 
     ws.mergeCells('I7:M7');
     const g2 = ws.getCell('I7');
     g2.value = 'Đơn vị sử dụng nhập';
     g2.font = { name: fontName, size: 11, bold: true };
     g2.alignment = { vertical: 'middle', horizontal: 'center' };
-    g2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEAF1FB' } };
+    g2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF00FF00' } };
 
     for (let col = 1; col <= 13; col += 1) {
       ws.getRow(7).getCell(col).border = thinBorder;
     }
     ws.getRow(7).height = 24;
 
-    // Row 8: Column headers
+    // Hàng 8: Tiêu đề 13 cột chính thức A→M nền trắng chữ đậm khớp mẫu
     const headerRow = ws.getRow(8);
     TIEU_DE_COT_PHIEU.forEach((title, idx) => {
       const cell = headerRow.getCell(idx + 1);
       cell.value = title;
       cell.font = { name: fontName, size: 11, bold: true };
       cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-      cell.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: idx < 8 ? 'FFF3FAF6' : 'FFF3F7FD' },
-      };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
       cell.border = thinBorder;
     });
     headerRow.height = 32;
 
-    // Data rows starting at row 9
+    // Các dòng dữ liệu bắt đầu từ hàng 9 (không chèn dòng Tổng cộng thừa để khớp 1:1 mẫu phiếu)
     rows.forEach((row, index) => {
       const excelRow = ws.getRow(9 + index);
       const tanSuatNhan = row.tanSuatSuDung ? NHAN_TAN_SUAT_SU_DUNG[row.tanSuatSuDung] : '';
+      const soLuongHongHienThi =
+        row.soLuongThucTe === null && row.soLuongHong === 0 ? '' : row.soLuongHong;
       const values: Array<string | number | null> = [
         index + 1,
         chongExcelFormulaInjection(row.tenThietBi),
@@ -759,7 +787,7 @@ export class ThietBiCnttService {
         row.namSanXuat ?? '',
         row.soLuongBanGiao,
         row.soLuongThucTe ?? '',
-        row.soLuongHong,
+        soLuongHongHienThi,
         tanSuatNhan,
         row.nguoiPhuTrach ? chongExcelFormulaInjection(row.nguoiPhuTrach) : '',
         row.ghiChu ? chongExcelFormulaInjection(row.ghiChu) : '',
@@ -777,16 +805,6 @@ export class ThietBiCnttService {
           horizontal: isCenter ? 'center' : 'left',
           wrapText: true,
         };
-
-        // Highlight damaged count or quantity discrepancy subtly
-        if (colIdx === 9 && row.soLuongHong > 0) {
-          cell.font = { name: fontName, size: 11, bold: true, color: { argb: 'FFB91C1C' } };
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEE2E2' } };
-        }
-        if (colIdx === 8 && coChenhLechSoLuong(row)) {
-          cell.font = { name: fontName, size: 11, bold: true, color: { argb: 'FFB45309' } };
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
-        }
       });
 
       const lineCount = Math.max(
@@ -797,31 +815,22 @@ export class ThietBiCnttService {
       excelRow.height = Math.max(22, lineCount * 16 + 6);
     });
 
-    // Dong Tong cong chuan phieu kiem ke
-    const totalRowIdx = 9 + rows.length;
-    const totalRow = ws.getRow(totalRowIdx);
-    const tongBanGiao = rows.reduce((s, r) => s + r.soLuongBanGiao, 0);
-    const tongThucTe = rows.reduce((s, r) => s + (r.soLuongThucTe ?? 0), 0);
-    const tongHong = rows.reduce((s, r) => s + r.soLuongHong, 0);
-    totalRow.getCell(2).value = 'Tổng cộng';
-    totalRow.getCell(8).value = tongBanGiao;
-    totalRow.getCell(9).value = tongThucTe;
-    totalRow.getCell(10).value = tongHong;
-    for (let col = 1; col <= 13; col += 1) {
-      const c = totalRow.getCell(col);
-      c.font = { name: fontName, size: 11, bold: true };
-      c.border = thinBorder;
-      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
-      c.alignment = {
-        vertical: 'middle',
-        horizontal: col >= 8 && col <= 10 ? 'center' : 'left',
+    const tanSuatFormula = `"${Object.values(NHAN_TAN_SUAT_SU_DUNG).join(',')}"`;
+    const endValidationRow = Math.max(
+      9 + rows.length - 1,
+      options?.soDongValidation ? 8 + options.soDongValidation : 0,
+    );
+    for (let r = 9; r <= endValidationRow; r += 1) {
+      ws.getCell(r, 11).dataValidation = {
+        type: 'list',
+        allowBlank: true,
+        formulae: [tanSuatFormula],
       };
     }
-    totalRow.height = 24;
 
-    // Footer & signatures
-    const dateRowIdx = totalRowIdx + 2;
-    ws.mergeCells(`K${dateRowIdx}:M${dateRowIdx}`);
+    // Dòng ngày tháng & chữ ký ngay dưới dòng dữ liệu cuối (khớp vị trí dòng 42 & 44 với 33 dòng mẫu)
+    const dateRowIdx = 9 + rows.length;
+    ws.mergeCells(`K${dateRowIdx}:L${dateRowIdx}`);
     const dateCell = ws.getCell(`K${dateRowIdx}`);
     dateCell.value = `Cần Thơ, ngày ...... tháng ...... năm ${nam}`;
     dateCell.font = { name: fontName, size: 11, italic: true };
@@ -835,120 +844,74 @@ export class ThietBiCnttService {
     leadSign.font = { name: fontName, size: 11, bold: true };
     leadSign.alignment = { vertical: 'middle', horizontal: 'center' };
 
-    ws.mergeCells(`K${signRowIdx}:M${signRowIdx}`);
+    ws.mergeCells(`K${signRowIdx}:L${signRowIdx}`);
     const creatorSign = ws.getCell(`K${signRowIdx}`);
     creatorSign.value = 'Người lập';
     creatorSign.font = { name: fontName, size: 11, bold: true };
     creatorSign.alignment = { vertical: 'middle', horizontal: 'center' };
     ws.getRow(signRowIdx).height = 22;
 
+    if (options?.themSheetHuongDan) {
+      const guide = wb.addWorksheet('HuongDan');
+      guide.columns = [
+        { header: 'Mục hướng dẫn', key: 'muc', width: 28 },
+        { header: 'Quy chuẩn dữ liệu Thiết bị Phòng CNTT', key: 'quyChuan', width: 82 },
+      ];
+      guide.getRow(1).font = { name: fontName, size: 11, bold: true };
+      guide.addRow({
+        muc: 'Tương thích khép kín',
+        quyChuan:
+          'File mẫu nhập và Phiếu báo cáo tháng đã xuất dùng chung 1 khuôn mẫu 13 cột (A→M). Bạn có thể điền trực tiếp từ hàng 9 rồi nhập ngược lại vào hệ thống (.xlsx hoặc .csv).',
+      });
+      guide.addRow({
+        muc: 'Cột bắt buộc',
+        quyChuan:
+          'Tên thiết bị y tế (tối thiểu 2 ký tự). Số lượng hỏng không được lớn hơn max(Số lượng bàn giao, Số lượng thực tế).',
+      });
+      guide.addRow({
+        muc: 'Tần suất sử dụng',
+        quyChuan: `${Object.values(NHAN_TAN_SUAT_SU_DUNG).join(' | ')} (chấp nhận cả "Ít sử dụng" hoặc để trống nếu chưa cập nhật).`,
+      });
+      guide.addRow({
+        muc: 'Phân nhóm tự động',
+        quyChuan:
+          'Khi nhập lại theo mẫu phiếu 13 cột, hệ thống tự bảo toàn nhóm cũ của thiết bị trùng tên hoặc tự phân nhóm theo tên thiết bị mới.',
+      });
+    }
+
     const arrayBuffer = await wb.xlsx.writeBuffer();
     return Buffer.from(arrayBuffer);
   }
 
   async taoFileMauNhap(): Promise<Buffer> {
-    const wb = new ExcelJS.Workbook();
-    wb.creator = 'QLTSBV - Phòng Công nghệ thông tin';
-    wb.created = new Date();
+    const now = new Date();
+    const thangStr = String(now.getMonth() + 1).padStart(2, '0');
+    const nam = now.getFullYear();
 
-    const ws = wb.addWorksheet('ThietBiCNTT', {
-      views: [{ state: 'frozen', ySplit: 1 }],
-      pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
-    });
-
-    const fontName = 'Times New Roman';
-    const thinBorder: Partial<ExcelJS.Borders> = {
-      top: { style: 'thin', color: { argb: 'FF94A3B8' } },
-      left: { style: 'thin', color: { argb: 'FF94A3B8' } },
-      bottom: { style: 'thin', color: { argb: 'FF94A3B8' } },
-      right: { style: 'thin', color: { argb: 'FF94A3B8' } },
-    };
-
-    const headers = [...TIEU_DE_COT_PHIEU, 'Nhóm thiết bị'];
-    const widths = [7, 38, 18, 16, 15, 13, 12, 14, 14, 12, 18, 22, 28, 22];
-    ws.columns = widths.map((w, idx) => ({ header: headers[idx]!, width: w }));
-
-    const hRow = ws.getRow(1);
-    hRow.height = 28;
-    headers.forEach((_, idx) => {
-      const cell = hRow.getCell(idx + 1);
-      cell.font = { name: fontName, size: 11, bold: true };
-      cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-      cell.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: idx === 1 ? 'FFDCFCE7' : 'FFEFF6FF' },
-      };
-      cell.border = thinBorder;
-    });
-
-    const sample = ws.addRow([
-      1,
-      'Thiết bị tường lửa bảo mật (Firewall)',
-      'FortiGate 100F',
-      'FG100FTK260001',
-      'Fortinet',
-      'Mỹ',
-      2025,
-      1,
-      1,
-      0,
-      NHAN_TAN_SUAT_SU_DUNG.THUONG_XUYEN,
-      'KS. Nguyễn Văn A',
-      'Đặt tại tủ Rack trung tâm Phòng CNTT',
-      NHAN_NHOM_THIET_BI_CNTT.HA_TANG_CNTT,
-    ]);
-    sample.height = 24;
-    sample.eachCell({ includeEmpty: true }, (cell, colIdx) => {
-      cell.font = { name: fontName, size: 11 };
-      cell.border = thinBorder;
-      cell.alignment = {
-        vertical: 'middle',
-        horizontal: colIdx === 1 || (colIdx >= 7 && colIdx <= 11) ? 'center' : 'left',
-      };
-    });
-
-    const tanSuatFormula = `"${Object.values(NHAN_TAN_SUAT_SU_DUNG).join(',')}"`;
-    const nhomFormula = `"${Object.values(NHAN_NHOM_THIET_BI_CNTT).join(',')}"`;
-    for (let r = 2; r <= 201; r += 1) {
-      ws.getCell(r, 11).dataValidation = {
-        type: 'list',
-        allowBlank: true,
-        formulae: [tanSuatFormula],
-      };
-      ws.getCell(r, 14).dataValidation = {
-        type: 'list',
-        allowBlank: true,
-        formulae: [nhomFormula],
-      };
-    }
-
-    const guide = wb.addWorksheet('HuongDan');
-    guide.columns = [
-      { header: 'Mục hướng dẫn', key: 'muc', width: 28 },
-      { header: 'Quy chuẩn dữ liệu Thiết bị Phòng CNTT', key: 'quyChuan', width: 82 },
-    ];
-    guide.getRow(1).font = { name: fontName, size: 11, bold: true };
-    guide.addRow({
-      muc: 'Tương thích khép kín',
-      quyChuan:
-        'Hệ thống nhận trực tiếp cả File mẫu này lẫn Phiếu báo cáo tháng đã xuất (.xlsx hoặc .csv) sau khi bạn cập nhật số lượng thực tế / hỏng / ghi chú.',
-    });
-    guide.addRow({
-      muc: 'Cột bắt buộc',
-      quyChuan: 'Tên thiết bị y tế (tối thiểu 2 ký tự). Số lượng hỏng không được lớn hơn max(Số lượng bàn giao, Số lượng thực tế).',
-    });
-    guide.addRow({
-      muc: 'Tần suất sử dụng',
-      quyChuan: Object.values(NHAN_TAN_SUAT_SU_DUNG).join(' | '),
-    });
-    guide.addRow({
-      muc: 'Nhóm thiết bị',
-      quyChuan: `${Object.values(NHAN_NHOM_THIET_BI_CNTT).join(' | ')} (để trống hệ thống sẽ giữ nguyên nhóm cũ hoặc tự nhận diện theo tên).`,
-    });
-
-    const out = await wb.xlsx.writeBuffer();
-    return Buffer.from(out);
+    return this.taoWorkbookPhieuBaoCao(
+      [
+        {
+          tenThietBi: 'Thiết bị tường lửa bảo mật (Firewall)',
+          model: 'FortiGate 100F',
+          serialNumber: 'FG100FTK260001',
+          hangSanXuat: 'Fortinet',
+          xuatXu: 'Mỹ',
+          namSanXuat: 2025,
+          soLuongBanGiao: 1,
+          soLuongThucTe: 1,
+          soLuongHong: 0,
+          tanSuatSuDung: TanSuatSuDung.THUONG_XUYEN,
+          nguoiPhuTrach: 'KS. Nguyễn Văn A',
+          ghiChu: 'Đặt tại tủ Rack trung tâm Phòng CNTT',
+        },
+      ],
+      thangStr,
+      nam,
+      {
+        themSheetHuongDan: true,
+        soDongValidation: 200,
+      },
+    );
   }
 
   async nhapFile(
@@ -990,7 +953,11 @@ export class ThietBiCnttService {
             'Không thể đọc tệp Excel. Vui lòng kiểm tra tệp đúng định dạng .xlsx và không đặt mật khẩu.',
         });
       }
-      const ws = wb.getWorksheet('ThietBiCNTT') ?? wb.worksheets[0];
+      const ws =
+        wb.getWorksheet('Sheet1') ??
+        wb.getWorksheet('ThietBiCNTT') ??
+        wb.worksheets.find((sheet) => chuanHoaKhoaCot(sheet.name) !== 'huongdan') ??
+        wb.worksheets[0];
       if (!ws) {
         throw new BadRequestException('Tệp Excel không có sheet dữ liệu.');
       }
@@ -1030,14 +997,14 @@ export class ThietBiCnttService {
     const colIdx = {
       stt: findColOpt(['stt', 'thutu']),
       tenThietBi: findColOpt(['tenthietbi']),
-      model: findColOpt(['chungloai', 'model']),
-      serialNumber: findColOpt(['serial', 'soserial']),
+      model: findColOpt(['chungloai', 'model', 'dongmay']),
+      serialNumber: findColOpt(['serial', 'soserial', 'seri', 'soseri']),
       hangSanXuat: findColOpt(['hangsanxuat', 'hangsx']),
       xuatXu: findColOpt(['xuatxu']),
       namSanXuat: findColOpt(['namsanxuat', 'namsx']),
-      soLuongBanGiao: findColOpt(['bangiao', 'sobangiao']),
-      soLuongThucTe: findColOpt(['thucte', 'kiemke']),
-      soLuongHong: findColOpt(['soluonghong', 'hong']),
+      soLuongBanGiao: findColOpt(['bangiao', 'sobangiao', 'slbangiao']),
+      soLuongThucTe: findColOpt(['thucte', 'kiemke', 'slthucte']),
+      soLuongHong: findColOpt(['soluonghong', 'slhong', 'hong']),
       tanSuatSuDung: findColOpt(['tansuat']),
       nguoiPhuTrach: findColOpt(['nguoiphutrach', 'phutrach']),
       ghiChu: findColOpt(['ghichu']),

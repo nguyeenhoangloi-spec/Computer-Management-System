@@ -45,7 +45,7 @@ export function BreakUiDevToggle() {
   if (collapsed) {
     return (
       <div
-        className="khong-in fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-[120] -translate-x-1/2"
+        className="khong-in fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-[var(--z-overlay-top)] -translate-x-1/2"
         style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}
       >
         <button
@@ -64,7 +64,7 @@ export function BreakUiDevToggle() {
     <div
       role="region"
       aria-label="Chuyển tập dữ liệu kiểm thử Break UI"
-      className="khong-in fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-[120] flex max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-1 rounded-full bg-neutral-200/95 p-1 text-[length:var(--text-caption)] shadow-md ring-1 ring-black/10 dark:bg-neutral-800/95 dark:ring-white/15"
+      className="khong-in fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-[var(--z-overlay-top)] flex max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-1 rounded-full bg-[var(--glass-popover-solid)] p-1 text-[length:var(--text-caption)] shadow-[var(--shadow-popover)] ring-1 ring-[var(--border-strong)]"
       style={{ fontFamily: 'system-ui, -apple-system, sans-serif' }}
     >
       <div
@@ -83,7 +83,7 @@ export function BreakUiDevToggle() {
               onClick={() => handleSelect(item.value)}
               className={
                 active
-                  ? 'shrink-0 whitespace-nowrap rounded-full bg-[var(--primary-solid)] px-2.5 py-1 font-medium text-[var(--text-on-primary)] shadow-xs cursor-pointer'
+                  ? 'shrink-0 whitespace-nowrap rounded-full bg-[var(--primary-solid)] px-2.5 py-1 font-medium text-[var(--text-on-primary)] shadow-[var(--shadow-subtle)] cursor-pointer'
                   : 'shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 font-medium text-[var(--text-primary)] opacity-75 cursor-pointer'
               }
             >

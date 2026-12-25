@@ -100,11 +100,13 @@ export interface MacViewStackProps<T> {
 }
 
 const DEFAULT_EASE_IN = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const DEFAULT_EASE_SLIDE_LAND = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+const DEFAULT_EASE_SOFT_FADE = 'cubic-bezier(0.33, 1, 0.68, 1)';
 const DEFAULT_EASE_OUT = 'cubic-bezier(0.32, 0, 0.24, 1)';
 const DEFAULT_PUSH_MS = 260;
-const DEFAULT_GLIDE_IN_MS = 245;
+const DEFAULT_GLIDE_SLIDE_MS = 180;
 const DEFAULT_GLIDE_IN_OPACITY_MS = 205;
-const DEFAULT_GLIDE_IN_DELAY_MS = 28;
+const DEFAULT_GLIDE_IN_DELAY_MS = 0;
 const DEFAULT_GLIDE_OUT_MS = 140;
 const DEFAULT_FLOOR_IN_MS = 200;
 const DEFAULT_FLOOR_OUT_MS = 95;
@@ -482,6 +484,8 @@ export function MacViewStack<T>({
 
     const isReduced = cheDo === 'reduced';
     const easeTab = docCssEasing('--ease-panel', DEFAULT_EASE_IN);
+    const easeSlideLand = docCssEasing('--ease-slide-land', DEFAULT_EASE_SLIDE_LAND);
+    const easeSoftFade = docCssEasing('--ease-soft-fade', DEFAULT_EASE_SOFT_FADE);
     const easeOut = docCssEasing('--ease-panel-out', DEFAULT_EASE_OUT);
     const reducedInMs = docCssMs('--duration-reduced-in', DEFAULT_REDUCED_IN_MS);
     const reducedOutMs = docCssMs('--duration-reduced', DEFAULT_REDUCED_OUT_MS);
@@ -528,10 +532,9 @@ export function MacViewStack<T>({
           void exitAnim.finished.then(finishExit).catch(() => undefined);
         }
 
-        curEl.style.willChange = 'opacity';
         const inAnim = curEl.animate([{ opacity: 0 }, { opacity: 1 }], {
           duration: reducedInMs,
-          easing: easeTab,
+          easing: easeSoftFade,
           fill: 'backwards',
         });
         let doneIn = false;
@@ -547,7 +550,6 @@ export function MacViewStack<T>({
             } catch {
               // Bỏ qua
             }
-            curEl.style.willChange = '';
           }
         };
         const inTimer = window.setTimeout(finishIn, reducedInMs + 85);
@@ -650,14 +652,7 @@ export function MacViewStack<T>({
         void exitAnim.finished.then(finishExit).catch(() => undefined);
       }
 
-      // 2. Pha vào cho lớp mới
-      curEl.style.willChange =
-        dir === 'forward'
-          ? 'transform'
-          : glassCurtain
-            ? 'transform, opacity, clip-path'
-            : 'transform, opacity';
-
+      // 2. Pha vào cho lớp mới (không gán will-change trên lớp giữ lại để tránh giật subpixel 1px trên DPI 125%/150%)
       const curAnim = curEl.animate(curFrames, {
         duration,
         easing: easeTab,
@@ -679,7 +674,6 @@ export function MacViewStack<T>({
           } catch {
             // Bỏ qua
           }
-          curEl.style.willChange = '';
         }
       };
 
@@ -702,7 +696,7 @@ export function MacViewStack<T>({
     // NHÁNH 2: GLIDE 2 LỚP (chuyển tầng dọc up/down, fade, hoặc variant="glide")
     // =========================================================================
     const vec = layVectorHuong(navState.activeDir);
-    const glideInMs = docCssMs('--duration-tab-in', DEFAULT_GLIDE_IN_MS);
+    const glideSlideMs = docCssMs('--duration-tab-slide', DEFAULT_GLIDE_SLIDE_MS);
     const glideInOpacityMs = docCssMs('--duration-tab-in-opacity', DEFAULT_GLIDE_IN_OPACITY_MS);
     const glideInDelayMs = docCssMs('--duration-tab-in-delay', DEFAULT_GLIDE_IN_DELAY_MS);
     const glideOutMs = docCssMs('--duration-tab-out', DEFAULT_GLIDE_OUT_MS);
@@ -766,16 +760,15 @@ export function MacViewStack<T>({
       ? reducedInMs
       : vec.isVertical
         ? floorInMs
-        : glideInMs;
+        : glideSlideMs;
     const inOpacityMs = isReduced
       ? reducedInMs
       : vec.isVertical
-        ? Math.min(175, floorInMs)
+        ? Math.max(floorInMs + 20, glideInOpacityMs)
         : glideInOpacityMs;
     const inDelay = liveGlidePose ? 0 : isReduced ? 16 : glideInDelayMs;
 
-    curEl.style.willChange = isReduced ? 'opacity' : 'transform, opacity';
-
+    // Không gán will-change trên lớp đang vào; cho transform đáp chuẩn 0px bằng --ease-slide-land trước khi opacity chốt bằng --ease-soft-fade
     const curAnims: Animation[] = [];
     let transformAnim: Animation | null = null;
     if (!isReduced && (vec.enterX !== 0 || vec.enterY !== 0)) {
@@ -787,7 +780,7 @@ export function MacViewStack<T>({
         {
           duration: inMs,
           delay: inDelay,
-          easing: easeTab,
+          easing: easeSlideLand,
           fill: 'backwards',
         },
       );
@@ -796,7 +789,7 @@ export function MacViewStack<T>({
     const opacityAnim = curEl.animate([{ opacity: 0 }, { opacity: 1 }], {
       duration: inOpacityMs,
       delay: inDelay,
-      easing: easeTab,
+      easing: easeSoftFade,
       fill: 'backwards',
     });
     curAnims.push(opacityAnim);
@@ -818,7 +811,6 @@ export function MacViewStack<T>({
             // Bỏ qua nếu đã hủy
           }
         }
-        curEl.style.willChange = '';
       }
     };
 
@@ -866,6 +858,7 @@ export function MacViewStack<T>({
   const laPushForward = !isGlide && pushExiting?.dir === 'forward';
   const laPopBack = !isGlide && pushExiting?.dir === 'back';
   const effectiveSurface = glassCurtain ? '' : surfaceClassName;
+  const effectiveShadow = glassCurtain ? '' : topSheetShadowClassName;
 
   return (
     <div
@@ -889,11 +882,12 @@ export function MacViewStack<T>({
           aria-hidden="true"
           inert
           className={cn(
-            'pointer-events-none absolute inset-0 flex min-h-0 min-w-0 flex-col overflow-hidden',
+            'flex min-h-0 min-w-0 flex-col overflow-hidden',
             layerClassName,
             exitingLayerClassName,
+            'pointer-events-none absolute inset-0',
             laPopBack
-              ? cn(effectiveSurface, 'z-20', topSheetShadowClassName)
+              ? cn(effectiveSurface, 'z-20', effectiveShadow)
               : 'z-0',
           )}
         >
@@ -923,7 +917,7 @@ export function MacViewStack<T>({
           layerClassName,
           currentLayerClassName,
           laPushForward
-            ? cn(effectiveSurface, 'z-20', topSheetShadowClassName)
+            ? cn(effectiveSurface, 'z-20', effectiveShadow)
             : laPopBack
               ? 'z-0'
               : 'z-10',

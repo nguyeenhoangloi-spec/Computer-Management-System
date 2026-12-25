@@ -6,6 +6,7 @@ import {
   Building2,
   ChevronRight,
   Edit,
+  Eye,
   FileSpreadsheet,
   Trash2,
   UserCheck,
@@ -28,6 +29,7 @@ import {
   dinhDangThoiGianConLai,
   dinhDangTienVnd,
   khopTimKiemHopDong,
+  layDichVuNhanVienThuocHopDong,
   tinhTrangThaiHopDongHieuLuc,
   type DichVuHeThong,
   type DinhNghiaDichVu,
@@ -48,8 +50,12 @@ export interface GoiYHopDongDropdownProps {
   ketQua: ReadonlyArray<HopDongDichVu>;
   activeIdx: number;
   listboxId: string;
+  /** Số lượng nhân viên đang sử dụng từng hợp đồng (nếu có sẽ hiển thị gọn bên phải mã hợp đồng) */
+  demNhanVienTheoHopDong?: ReadonlyMap<string, number>;
   onHoverIdx: (idx: number) => void;
   onChonHopDong: (hd: HopDongDichVu) => void;
+  /** Nút phụ xem nhanh chi tiết hợp đồng ngay trên dòng gợi ý (dùng khi bấm dòng để lọc danh sách) */
+  onXemChiTietHopDong?: (hd: HopDongDichVu) => void;
 }
 
 export function GoiYHopDongDropdown({
@@ -58,8 +64,10 @@ export function GoiYHopDongDropdown({
   ketQua,
   activeIdx,
   listboxId,
+  demNhanVienTheoHopDong,
   onHoverIdx,
   onChonHopDong,
+  onXemChiTietHopDong,
 }: GoiYHopDongDropdownProps) {
   const hienDropdown = open && tuKhoa.trim().length >= 2 && ketQua.length > 0;
   const ketQuaHienThi = useDialogValue(ketQua, hienDropdown);
@@ -76,37 +84,67 @@ export function GoiYHopDongDropdown({
       role="listbox"
       aria-label="Hợp đồng phù hợp từ khóa"
       onMouseDown={(e) => e.preventDefault()}
-      className="absolute left-0 right-0 top-[calc(100%+6px)] z-[var(--z-popover)] overflow-hidden p-2 sm:right-auto sm:w-[min(360px,calc(100vw-24px))]"
+      className="absolute left-0 right-0 top-[calc(100%+6px)] z-[var(--z-popover)] overflow-hidden p-2 sm:right-auto sm:w-[min(380px,calc(100vw-24px))]"
     >
       <div className="mac-scroll-clean max-h-[260px] overflow-y-auto overscroll-contain space-y-0.5">
         {ketQuaHienThi.map((hd, idx) => {
           const isActive = idx === safeActiveIdx;
+          const soNhanVien = demNhanVienTheoHopDong?.get(hd.id);
 
           return (
-            <button
+            <div
               key={hd.id}
-              type="button"
               role="option"
               aria-selected={isActive}
               onMouseEnter={() => onHoverIdx(idx)}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                onChonHopDong(hd);
-              }}
               className={cn(
-                'flex w-full cursor-pointer flex-col gap-0.5 rounded-[var(--radius-field)] px-3 py-2 text-left transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)] active:scale-[0.975] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                'flex w-full items-center gap-1 rounded-[var(--radius-item)] transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)]',
                 isActive
                   ? 'bg-[var(--bg-subtle)]'
                   : '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
               )}
             >
-              <span className="whitespace-nowrap font-mono text-[length:var(--text-caption)] font-medium text-[var(--primary)] tabular-nums">
-                {hd.maHopDong}
-              </span>
-              <span className="truncate text-[length:var(--text-body)] text-[var(--text-primary)]">
-                {hd.tenHopDong}
-              </span>
-            </button>
+              <button
+                type="button"
+                tabIndex={-1}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onChonHopDong(hd);
+                }}
+                className="flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 rounded-[var(--radius-item)] px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+              >
+                <div className="flex min-w-0 items-center justify-between gap-2">
+                  <span className="truncate font-mono text-[length:var(--text-caption)] font-medium text-[var(--primary)] tabular-nums">
+                    {hd.maHopDong}
+                  </span>
+                  {soNhanVien !== undefined ? (
+                    <span className="shrink-0 whitespace-nowrap text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75 tabular-nums">
+                      {dinhDangSo(soNhanVien)} nhân viên
+                    </span>
+                  ) : null}
+                </div>
+                <span className="truncate text-[length:var(--text-body)] text-[var(--text-primary)]">
+                  {hd.tenHopDong}
+                </span>
+              </button>
+
+              {onXemChiTietHopDong ? (
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  title="Xem chi tiết hợp đồng"
+                  aria-label={`Xem chi tiết hợp đồng ${hd.maHopDong}`}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onXemChiTietHopDong(hd);
+                  }}
+                  className="mr-1.5 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] opacity-60 transition-[background-color,opacity] duration-[var(--duration-fast)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--icon-ghost-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                >
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
           );
         })}
       </div>
@@ -117,10 +155,11 @@ export function GoiYHopDongDropdown({
 export function locHopDongTheoTuKhoa(
   hopDongList: ReadonlyArray<HopDongDichVu>,
   tuKhoa: string,
+  danhMucMap?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'tenDichVu' | 'maKhoa'>>,
 ): HopDongDichVu[] {
   const q = tuKhoa.trim();
   if (q.length < 2) return [];
-  return hopDongList.filter((hd) => khopTimKiemHopDong(hd, q));
+  return hopDongList.filter((hd) => khopTimKiemHopDong(hd, q, danhMucMap));
 }
 
 /* ============================================================================
@@ -137,6 +176,7 @@ export interface HopDongChiTietDialogProps {
   ngayHienTaiIso: string;
   coQuyenQuanLy?: boolean;
   onChonNhanVien: (nhanVienId: string) => void;
+  onLocTheoHopDong?: (hd: HopDongDichVu) => void;
   onChinhSua?: (hd: HopDongDichVu) => void;
   onXoa?: (hd: HopDongDichVu) => void;
 }
@@ -151,6 +191,7 @@ export function HopDongChiTietDialog({
   ngayHienTaiIso,
   coQuyenQuanLy = false,
   onChonNhanVien,
+  onLocTheoHopDong,
   onChinhSua,
   onXoa,
 }: HopDongChiTietDialogProps) {
@@ -164,20 +205,19 @@ export function HopDongChiTietDialog({
       tenDichVu: string;
       thongTinQuanLy: string;
       ngayHetHan: string | null;
+      daThuHoi: boolean;
     }> = [];
     for (const nv of nhanVienList) {
-      for (const [dvKey, dv] of Object.entries(nv.dichVu)) {
-        if (!dv.daCap) continue;
-        if (dv.hopDongId === hd.id) {
-          const danhMucId = dv.danhMucDichVuId || dvKey;
-          list.push({
-            nhanVien: nv,
-            dichVuId: danhMucId,
-            tenDichVu: danhMucMap.get(danhMucId)?.tenDichVu ?? danhMucId,
-            thongTinQuanLy: dv.thongTinQuanLy,
-            ngayHetHan: dv.ngayHetHan,
-          });
-        }
+      const dsKhop = layDichVuNhanVienThuocHopDong(nv, hd, { baoGomDaThuHoiTrucTiep: true });
+      for (const { dichVuId, dichVu: dv } of dsKhop) {
+        list.push({
+          nhanVien: nv,
+          dichVuId,
+          tenDichVu: danhMucMap.get(dichVuId)?.tenDichVu ?? dichVuId,
+          thongTinQuanLy: dv.thongTinQuanLy,
+          ngayHetHan: dv.ngayHetHan,
+          daThuHoi: dv.tinhTrangThuHoi === 'DA_THU_HOI',
+        });
       }
     }
     return list;
@@ -200,6 +240,7 @@ export function HopDongChiTietDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        cheDoMobile="full"
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           (e.currentTarget as HTMLElement).focus();
@@ -223,10 +264,10 @@ export function HopDongChiTietDialog({
               {/* Khối thông tin hợp đồng */}
               <div className="mac-inset space-y-3 p-4">
                 <div>
-                  <h3 className="text-[15px] font-semibold leading-snug text-[var(--text-primary)] text-balance">
+                  <h3 className="text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)] text-balance">
                     {hd.tenHopDong}
                   </h3>
-                  <p className="mt-1 flex items-center gap-1.5 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-70">
+                  <p className="mt-1 flex items-center gap-1.5 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
                     <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{hd.nhaCungCap}</span>
                   </p>
@@ -234,13 +275,13 @@ export function HopDongChiTietDialog({
 
                 <dl className="grid grid-cols-1 gap-x-4 gap-y-2.5 border-t border-[var(--border)] pt-3 text-[length:var(--text-caption)] sm:grid-cols-2">
                   <div>
-                    <dt className="text-[var(--text-primary)] opacity-60">Giá trị hợp đồng</dt>
+                    <dt className="text-[var(--text-primary)] opacity-75">Giá trị hợp đồng</dt>
                     <dd className="mt-0.5 font-medium text-[var(--text-primary)] tabular-nums">
                       {dinhDangTienVnd(hd.giaTriVnd)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[var(--text-primary)] opacity-60">Hiệu lực hợp đồng</dt>
+                    <dt className="text-[var(--text-primary)] opacity-75">Hiệu lực hợp đồng</dt>
                     <dd className="mt-0.5 font-medium text-[var(--text-primary)] tabular-nums">
                       {dinhDangNgayIso(hd.ngayBatDau)} – {dinhDangNgayIso(hd.ngayHetHan)}
                       {thoiHan ? (
@@ -259,14 +300,14 @@ export function HopDongChiTietDialog({
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[var(--text-primary)] opacity-60">Phụ trách nội bộ</dt>
+                    <dt className="text-[var(--text-primary)] opacity-75">Phụ trách nội bộ</dt>
                     <dd className="mt-0.5 flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
                       <UserCheck className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
                       <span>{hd.nguoiPhuTrach || '—'}</span>
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[var(--text-primary)] opacity-60">Email liên hệ</dt>
+                    <dt className="text-[var(--text-primary)] opacity-75">Email liên hệ</dt>
                     <dd className="mt-0.5 truncate font-mono text-[var(--text-primary)]">
                       {hd.emailLienHe || '—'}
                     </dd>
@@ -319,7 +360,7 @@ export function HopDongChiTietDialog({
                             <p className="truncate text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
                               {dm?.tenDichVu ?? dmId} · {ht.tenDoiTuong}
                             </p>
-                            <p className="truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
+                            <p className="truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
                               {ht.thongTinQuanLy} · {ht.donViSuDung}
                             </p>
                           </div>
@@ -335,14 +376,28 @@ export function HopDongChiTietDialog({
 
               {/* Danh sách nhân viên đang sử dụng dịch vụ theo hợp đồng */}
               <div className="mac-inset space-y-2 p-4">
-                <h4 className="text-[length:var(--text-caption)] font-semibold text-[var(--text-primary)]">
-                  Tài khoản / bản quyền đã cấp cho nhân viên (
-                  {dinhDangSo(dichVuNhanVienLienQuan.length)})
-                </h4>
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-[length:var(--text-caption)] font-semibold text-[var(--text-primary)]">
+                    Tài khoản / bản quyền đã cấp cho nhân viên (
+                    {dinhDangSo(dichVuNhanVienLienQuan.length)})
+                  </h4>
+                  {onLocTheoHopDong && dichVuNhanVienLienQuan.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onLocTheoHopDong(hd);
+                        onOpenChange(false);
+                      }}
+                      className="shrink-0 cursor-pointer text-[length:var(--text-caption)] font-medium text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                    >
+                      Lọc danh sách
+                    </button>
+                  ) : null}
+                </div>
 
                 {dichVuNhanVienLienQuan.length === 0 ? (
-                  <p className="py-2 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
-                    Chưa có nhân viên nào gắn trực tiếp hợp đồng này.
+                  <p className="py-2 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
+                    Chưa có nhân viên nào sử dụng dịch vụ thuộc hợp đồng này.
                   </p>
                 ) : (
                   <div className="divide-y divide-[var(--border)]">
@@ -354,17 +409,23 @@ export function HopDongChiTietDialog({
                           onChonNhanVien(item.nhanVien.id);
                           onOpenChange(false);
                         }}
-                        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] px-1.5 py-2 text-left transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[8px] px-1.5 py-2 text-left transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
                             {item.nhanVien.hoTen}{' '}
-                            <span className="font-mono text-[length:var(--text-caption)] opacity-60">
+                            <span className="font-mono text-[length:var(--text-caption)] opacity-75">
                               ({item.nhanVien.maNhanVien})
                             </span>
                           </p>
-                          <p className="truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
-                            {item.tenDichVu} · {item.thongTinQuanLy}
+                          <p className="truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
+                            {[
+                              item.tenDichVu,
+                              item.thongTinQuanLy || null,
+                              item.daThuHoi ? 'Đã thu hồi' : null,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
                           </p>
                         </div>
                         <ChevronRight
@@ -404,7 +465,7 @@ export function HopDongChiTietDialog({
                 <div className="flex items-center gap-2">
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="control"
                     onClick={() => onOpenChange(false)}
                     className="min-w-[84px] font-medium"
                   >

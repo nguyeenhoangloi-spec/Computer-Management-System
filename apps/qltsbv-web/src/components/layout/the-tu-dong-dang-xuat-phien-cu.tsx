@@ -124,13 +124,13 @@ export function TheTuDongDangXuatPhienCu({
       <div
         className={cn(
           laNgan
-            ? 'rounded-[18px] bg-[var(--bg-settings-cell)] p-1.5'
+            ? 'rounded-[var(--radius-card-sheet)] bg-[var(--bg-settings-cell)] p-1.5'
             : 'mac-card p-2 sm:p-2.5',
         )}
       >
         <p
           id={moTaId}
-          className="px-3 pb-1.5 pt-2.5 text-[length:var(--text-caption)] font-normal leading-snug text-[var(--text-primary)] opacity-60"
+          className="px-3 pb-1.5 pt-2.5 text-[length:var(--text-caption)] font-normal leading-snug text-[var(--text-primary)] opacity-75"
         >
           Nếu không hoạt động trong
         </p>
@@ -160,7 +160,7 @@ export function TheTuDongDangXuatPhienCu({
                 onClick={() => chonHan(soNgay)}
                 onKeyDown={(e) => xuLyPhim(idx, e)}
                 className={cn(
-                  'mac-btn-glass-press flex min-h-[44px] w-full items-center gap-3.5 rounded-[12px] px-3 py-2 text-left text-[length:var(--text-body)] text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-inset)] cursor-pointer',
+                  'mac-btn-glass-press flex min-h-[44px] w-full items-center gap-3.5 rounded-[var(--radius-6)] px-3 py-2 text-left text-[length:var(--text-body)] text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-inset)] cursor-pointer',
                   dangChon ? 'font-semibold' : 'font-normal',
                   laNgan
                     ? '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-settings-cell-hover)]'

@@ -9,9 +9,68 @@ import { OtpInput } from '@/components/ui/otp-input';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
+export interface DuLieuThietLapMfa {
+  secretThuCong: string;
+  qrDataUrl: string;
+}
+
+/**
+ * Bộ đệm trong RAM theo người dùng cho phiên thiết lập MFA đang chờ xác nhận:
+ * - Không lưu ra localStorage/sessionStorage và KHÔNG tự gọi trước khi người dùng bấm "Bật xác thực 2 lớp"
+ *   (vì endpoint POST /xac-thuc/mfa/thiet-lap ghi bí mật mới xuống DB).
+ * - Khi người dùng đã khởi tạo rồi bấm Hủy và mở lại (hoặc chuyển giữa Ngăn Cài đặt và /ho-so),
+ *   hiển thị lại ngay mã QR đã giải mã sẵn ở 0ms và không làm vô hiệu hóa mã vừa quét trên Authenticator.
+ */
+let cacheMfaDangCho: { nguoiDungId: string; duLieu: DuLieuThietLapMfa } | null = null;
+
+export function layMfaSetupDangCho(nguoiDungId: string): DuLieuThietLapMfa | null {
+  if (!cacheMfaDangCho || cacheMfaDangCho.nguoiDungId !== nguoiDungId) return null;
+  return cacheMfaDangCho.duLieu;
+}
+
+export function luuMfaSetupDangCho(nguoiDungId: string, duLieu: DuLieuThietLapMfa): void {
+  cacheMfaDangCho = { nguoiDungId, duLieu };
+}
+
+export function xoaMfaSetupDangCho(nguoiDungId?: string): void {
+  if (!nguoiDungId || cacheMfaDangCho?.nguoiDungId === nguoiDungId) {
+    cacheMfaDangCho = null;
+  }
+}
+
+async function giaiMaTruocAnhQr(dataUrl: string): Promise<void> {
+  if (typeof window === 'undefined' || typeof window.Image === 'undefined') return;
+  await new Promise<void>((resolve) => {
+    const img = new window.Image();
+    let xong = false;
+    const ketThuc = () => {
+      if (xong) return;
+      xong = true;
+      resolve();
+    };
+    const timer = window.setTimeout(ketThuc, 400);
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        void img.decode().catch(() => undefined).finally(() => {
+          window.clearTimeout(timer);
+          ketThuc();
+        });
+      } else {
+        window.clearTimeout(timer);
+        ketThuc();
+      }
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      ketThuc();
+    };
+    img.src = dataUrl;
+  });
+}
+
 // Mã QR luôn dùng mực đen #1d1d1f trên nền trắng thuần #ffffff (kể cả Dark Mode) để đảm bảo vùng yên tĩnh ISO/IEC 18004 giúp camera điện thoại quét ổn định
 export async function taoAnhQrMfa(otpauthUrl: string): Promise<string> {
-  return QRCode.toDataURL(otpauthUrl, {
+  const dataUrl = await QRCode.toDataURL(otpauthUrl, {
     width: 400,
     margin: 2,
     errorCorrectionLevel: 'M',
@@ -20,6 +79,8 @@ export async function taoAnhQrMfa(otpauthUrl: string): Promise<string> {
       light: '#ffffff',
     },
   });
+  await giaiMaTruocAnhQr(dataUrl);
+  return dataUrl;
 }
 
 function dinhDangKhoaThuCong(secret: string): string {
@@ -53,6 +114,8 @@ export function KhoiThietLapMfaQr({
   const autoId = useId();
   const inputId = otpInputId ?? `${autoId}-otp`;
   const errId = `${inputId}-err`;
+  const copyGradId = `${autoId}-copy-ok-grad`;
+  const copySheenId = `${autoId}-copy-ok-sheen`;
   const [daSaoChep, setDaSaoChep] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -101,21 +164,21 @@ export function KhoiThietLapMfaQr({
         'flex flex-col items-center gap-2.5',
         laNgan
           ? 'bg-[var(--bg-settings-cell)] px-3.5 py-4'
-          : 'rounded-[16px] bg-[var(--bg-canvas)] px-2 py-2.5 sm:p-3',
+          : 'rounded-[var(--radius-8)] bg-[var(--bg-canvas)] px-2 py-2.5 sm:p-3',
       )}
     >
       {/* Giữ vùng nền trắng tĩnh (bg-white) riêng quanh ảnh QR để không đảo ngược độ tương phản khi bật Dark Mode */}
-      <div className="rounded-[12px] bg-white p-2.5">
+      <div className="rounded-[var(--radius-6)] bg-white p-2.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={qrDataUrl}
           alt="Mã QR thiết lập xác thực 2 lớp"
           width={184}
           height={184}
-          className="block h-[184px] w-[184px] rounded-[6px]"
+          className="block h-[184px] w-[184px] rounded-[var(--radius-checkbox)]"
         />
       </div>
-      <p className="text-center text-[length:var(--text-caption)] font-normal leading-snug text-[var(--text-primary)] opacity-65 text-pretty">
+      <p className="text-center text-[length:var(--text-caption)] font-normal leading-snug text-[var(--text-primary)] opacity-75 text-pretty">
         Quét bằng Google hoặc Microsoft Authenticator
       </p>
     </div>
@@ -126,14 +189,7 @@ export function KhoiThietLapMfaQr({
       <p className="text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)] opacity-85">
         Hoặc nhập khóa thủ công
       </p>
-      <div
-        className={cn(
-          'flex min-h-[48px] items-center justify-between gap-2 rounded-[var(--radius-field)] bg-[var(--bg-surface)] dark:bg-[var(--bg-canvas)] py-1.5 pl-3.5 pr-1.5 transition-[box-shadow] duration-[var(--duration-normal)] ease-[var(--ease-out)] motion-reduce:transition-none',
-          daSaoChep
-            ? 'shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--primary)_28%,transparent)]'
-            : 'shadow-[inset_0_0_0_1px_transparent]',
-        )}
-      >
+      <div className="flex min-h-[48px] items-center justify-between gap-2 rounded-[var(--radius-field)] bg-[var(--bg-surface)] dark:bg-[var(--bg-canvas)] py-1.5 pl-3.5 pr-1.5">
         <code
           title={secretThuCong}
           className="min-w-0 flex-1 break-all font-mono text-[length:var(--text-control)] font-medium tracking-[0.06em] tabular-nums text-[var(--text-primary)] select-all"
@@ -149,10 +205,10 @@ export function KhoiThietLapMfaQr({
               onClick={() => void saoChepKhoa()}
               aria-label={daSaoChep ? 'Đã sao chép khóa bí mật' : 'Sao chép khóa bí mật'}
               className={cn(
-                "mac-copy-btn relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] after:absolute after:-inset-1 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer",
+                "mac-copy-btn relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full after:absolute after:-inset-1 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer",
                 daSaoChep
-                  ? 'bg-[var(--primary-soft)] text-[var(--primary)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--primary)_26%,transparent)]'
-                  : 'text-[var(--text-primary)] opacity-75 shadow-[inset_0_0_0_1px_transparent] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100',
+                  ? 'bg-transparent opacity-100'
+                  : 'text-[var(--text-primary)] opacity-75 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--icon-ghost-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100',
               )}
             >
               <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
@@ -164,15 +220,42 @@ export function KhoiThietLapMfaQr({
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.4}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="mac-check-glyph h-[17px] w-[17px]"
+                  className="mac-check-glyph h-[22px] w-[22px]"
                   aria-hidden="true"
                 >
+                  <defs>
+                    <linearGradient
+                      id={copyGradId}
+                      x1="3"
+                      y1="2"
+                      x2="21"
+                      y2="22"
+                      gradientUnits="userSpaceOnUse"
+                    >
+                      <stop offset="0%" stopColor="var(--toast-success-from)" />
+                      <stop offset="52%" stopColor="var(--toast-success-mid)" />
+                      <stop offset="100%" stopColor="var(--toast-success-to)" />
+                    </linearGradient>
+                    <linearGradient
+                      id={copySheenId}
+                      x1="12"
+                      y1="2.5"
+                      x2="12"
+                      y2="11"
+                      gradientUnits="userSpaceOnUse"
+                    >
+                      <stop offset="0%" stopColor="#ffffff" stopOpacity="0.44" />
+                      <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="12" cy="12" r="10.25" fill={`url(#${copyGradId})`} />
+                  <ellipse cx="12" cy="6.6" rx="6.4" ry="3.2" fill={`url(#${copySheenId})`} />
                   <path
-                    d="M5 12.5 9.5 17 19 7.5"
+                    d="M7.65 12.35L10.55 15.25L16.55 9.15"
+                    stroke="#ffffff"
+                    strokeWidth={2.35}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                     pathLength={1}
                     className="mac-check-stroke"
                   />
@@ -223,7 +306,7 @@ export function KhoiThietLapMfaQr({
           <p className="px-3 text-[length:var(--text-label)] font-semibold leading-snug text-[var(--primary)]">
             Thiết lập ứng dụng xác thực
           </p>
-          <div className="flex flex-col gap-[2px] [&>*]:rounded-[4px] [&>*:first-child]:rounded-t-[16px] [&>*:last-child]:rounded-b-[16px]">
+          <div className="flex flex-col gap-[2px] [&>*]:rounded-[var(--radius-seg-inner)] [&>*:first-child]:rounded-t-[var(--radius-8)] [&>*:last-child]:rounded-b-[var(--radius-8)]">
             {hopQr}
             <div className="bg-[var(--bg-settings-cell)] p-3.5">{hopKhoaThuCong}</div>
             <div className="bg-[var(--bg-settings-cell)] p-3.5">{oNhapOtp}</div>
@@ -237,7 +320,7 @@ export function KhoiThietLapMfaQr({
           {onHuy ? (
             <Button
               type="button"
-              variant="outline"
+              variant="control"
               size="lg"
               disabled={dangXacNhan}
               onClick={onHuy}
@@ -255,7 +338,7 @@ export function KhoiThietLapMfaQr({
     <form
       onSubmit={onSubmit}
       noValidate
-      className="relative z-10 grid grid-cols-1 gap-5 rounded-[18px] bg-[var(--bg-canvas)] p-4 sm:grid-cols-[232px_minmax(0,1fr)] sm:items-start sm:p-5"
+      className="relative z-10 grid grid-cols-1 gap-5 rounded-[var(--radius-card-sheet)] bg-[var(--bg-canvas)] p-4 sm:grid-cols-[232px_minmax(0,1fr)] sm:items-start sm:p-5"
     >
       {hopQr}
       <div className="min-w-0 space-y-4">
@@ -268,7 +351,7 @@ export function KhoiThietLapMfaQr({
           {onHuy ? (
             <Button
               type="button"
-              variant="outline"
+              variant="control"
               size="lg"
               disabled={dangXacNhan}
               onClick={onHuy}

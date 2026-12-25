@@ -56,6 +56,14 @@ export const ZBX_CLOCK_FMT = new Intl.DateTimeFormat('en-GB', {
   hour12: false,
 });
 
+export const ZBX_DATE_LONG_FMT = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: ZBX_TIMEZONE,
+  weekday: 'short',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
+
 const ZBX_DATETIME_PARTS_FMT = new Intl.DateTimeFormat('en-GB', {
   timeZone: ZBX_TIMEZONE,
   year: 'numeric',
@@ -265,6 +273,17 @@ export function thongTinTrangThaiHost(trangThai: TrangThaiHostZabbix): {
   }
 }
 
+export function layIconTrangThaiMayChu(
+  trangThai: TrangThaiHostZabbix,
+  soSuCo = 0,
+): 'may-chu-hoat-dong' | 'may-chu-ngoai-tuyen' | 'canh-bao-may-chu' {
+  if (trangThai === 'MAT_KET_NOI') return 'may-chu-ngoai-tuyen';
+  if (soSuCo > 0 || trangThai === 'CHUA_XAC_DINH' || trangThai === 'TAM_TAT') {
+    return 'canh-bao-may-chu';
+  }
+  return 'may-chu-hoat-dong';
+}
+
 export function timODiaTheoMa(host: ZabbixHostItem, ma: string): ZabbixDiskItem | null {
   const target = ma.toUpperCase();
   return (
@@ -297,13 +316,13 @@ export function ZabbixWidgetCard({
   return (
     <section
       className={cn(
-        'flex h-full min-w-0 flex-col overflow-hidden rounded-[var(--radius-12)] bg-[var(--bg-surface)]',
+        'relative flex h-full min-w-0 flex-col overflow-hidden rounded-[var(--radius-mobile-card)] bg-[var(--zbx-widget-bg)] shadow-none lg:rounded-[var(--radius-12)] lg:border lg:border-[var(--zbx-widget-border)]',
         className,
       )}
     >
       {title && (
-        <header className="flex min-h-[38px] items-center justify-between gap-2 px-3.5 py-2">
-          <h2 className="truncate text-[14px] font-semibold leading-snug tracking-[-0.01em] text-[var(--text-primary)]">
+        <header className="flex min-h-[42px] items-center justify-between gap-2 px-4 py-2.5">
+          <h2 className="truncate text-[length:var(--text-label)] font-semibold leading-snug tracking-[-0.01em] text-[var(--text-primary)]">
             {title}
           </h2>
           {headerAction ? <div className="shrink-0">{headerAction}</div> : null}
@@ -330,7 +349,7 @@ export function ZabbixLedBar({
   if (value === null || !Number.isFinite(value)) {
     return (
       <span
-        className="inline-block text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-45"
+        className="inline-block text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65"
         aria-label={ariaLabel}
       >
         —
@@ -343,7 +362,7 @@ export function ZabbixLedBar({
 
   const bar = (
     <div
-      className={cn('inline-flex w-full max-w-[146px] items-center gap-1', className)}
+      className={cn('inline-flex w-full max-w-[164px] items-center gap-1 2xl:gap-1.5', className)}
       role="meter"
       aria-label={ariaLabel}
       aria-valuemin={0}
@@ -352,7 +371,7 @@ export function ZabbixLedBar({
       aria-valuetext={dinhDangPhanTram2(clamped)}
     >
       <div
-        className="flex h-[16px] min-w-[56px] flex-1 items-center gap-[1px] rounded-[2px] border border-[var(--zbx-gauge-frame)] bg-[var(--bg-canvas)] px-[2px] py-[1.5px]"
+        className="flex h-[16px] min-w-[44px] flex-1 items-center gap-[1px] rounded-[2px] border border-[var(--zbx-gauge-frame)] bg-[var(--bg-canvas)] px-[2px] py-[1.5px] 2xl:min-w-[56px]"
         aria-hidden="true"
       >
         {Array.from({ length: LED_SEGMENT_COUNT }, (_, idx) => {
@@ -370,7 +389,7 @@ export function ZabbixLedBar({
         })}
       </div>
       {!anGiaTri && (
-        <span className="min-w-[46px] shrink-0 text-right text-[length:var(--text-caption)] font-normal tabular-nums text-[var(--text-primary)]">
+        <span className="min-w-[44px] shrink-0 text-right text-[13px] font-normal tabular-nums text-[var(--text-primary)] 2xl:min-w-[48px] 2xl:text-[length:var(--text-caption)]">
           {dinhDangPhanTram2(clamped)}
         </span>
       )}
@@ -393,7 +412,7 @@ export function ZabbixLedBar({
 
 export function ZabbixTagsCell({ tags }: { tags: ZabbixTagItem[] }) {
   if (!tags.length) {
-    return <span className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-50">—</span>;
+    return <span className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">—</span>;
   }
 
   const hienThi = tags.slice(0, 3);
@@ -407,7 +426,7 @@ export function ZabbixTagsCell({ tags }: { tags: ZabbixTagItem[] }) {
           <span
             key={`${t.tag}-${idx}`}
             title={text}
-            className="inline-block max-w-[140px] truncate rounded-[4px] bg-[var(--zbx-tag-bg)] px-1.5 py-[2px] text-[length:var(--text-caption)] font-normal leading-tight text-[var(--text-on-primary)] xl:max-w-[232px]"
+            className="inline-block max-w-[140px] truncate rounded-[var(--radius-seg-inner)] bg-[var(--zbx-tag-bg)] px-1.5 py-[2px] text-[length:var(--text-caption)] font-normal leading-tight text-[var(--text-on-primary)] xl:max-w-[232px]"
           >
             {text}
           </span>
@@ -440,7 +459,7 @@ export function ZabbixTagsCell({ tags }: { tags: ZabbixTagItem[] }) {
                 return (
                   <span
                     key={`all-${t.tag}-${idx}`}
-                    className="inline-block max-w-full break-words rounded-[4px] bg-[var(--zbx-tag-bg)] px-2 py-[3px] text-[length:var(--text-caption)] leading-snug text-[var(--text-on-primary)]"
+                    className="inline-block max-w-full break-words rounded-[var(--radius-seg-inner)] bg-[var(--zbx-tag-bg)] px-2 py-[3px] text-[length:var(--text-caption)] leading-snug text-[var(--text-on-primary)]"
                   >
                     {text}
                   </span>

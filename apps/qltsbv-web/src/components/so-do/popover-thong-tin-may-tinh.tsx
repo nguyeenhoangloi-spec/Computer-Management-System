@@ -32,9 +32,9 @@ const TRANG_THAI_ICON_SPEC: Record<
   DANG_SUA_CHUA: { Icon: Wrench, colorClass: 'text-[var(--warning)]' },
   DANG_BAO_TRI: { Icon: Wrench, colorClass: 'text-[var(--primary)]' },
   HU_HONG: { Icon: XCircle, colorClass: 'text-[var(--error)]' },
-  CHO_THANH_LY: { Icon: Clock, colorClass: 'text-[var(--text-primary)] opacity-70' },
-  DA_THANH_LY: { Icon: CircleMinus, colorClass: 'text-[var(--text-primary)] opacity-60' },
-  DA_THU_HOI: { Icon: CircleMinus, colorClass: 'text-[var(--text-primary)] opacity-60' },
+  CHO_THANH_LY: { Icon: Clock, colorClass: 'text-[var(--text-primary)] opacity-75' },
+  DA_THANH_LY: { Icon: CircleMinus, colorClass: 'text-[var(--text-primary)] opacity-75' },
+  DA_THU_HOI: { Icon: CircleMinus, colorClass: 'text-[var(--text-primary)] opacity-75' },
 };
 
 function BieuTuongTrangThaiMayPopover({ trangThai }: { trangThai: TrangThaiTaiSan }) {
@@ -98,12 +98,10 @@ export function PopoverThongTinMayTinh({
   onMoChiTiet?: () => void;
 }) {
   const shellRef = useRef<HTMLDivElement | null>(null);
-  const springRef = useRef({
+  const glideRef = useRef({
     initialized: false,
     x: 0,
     y: 0,
-    vx: 0,
-    vy: 0,
     targetX: 0,
     targetY: 0,
     rafId: 0,
@@ -121,24 +119,26 @@ export function PopoverThongTinMayTinh({
   let originX = Math.round(cardWidth / 2);
   if (anchorRect) {
     const center = anchorRect.left + anchorRect.width / 2;
-    targetLeft = Math.max(12, Math.min(center - cardWidth / 2, vw - cardWidth - 12));
+    targetLeft = Math.round(
+      Math.max(12, Math.min(center - cardWidth / 2, vw - cardWidth - 12)),
+    );
     originX = Math.round(Math.max(20, Math.min(cardWidth - 20, center - targetLeft)));
     const spaceBelow = vh - anchorRect.bottom - 12;
     const spaceAbove = anchorRect.top - 12;
     showAbove = spaceBelow < estimatedHeight && spaceAbove >= estimatedHeight;
-    targetTop = showAbove
-      ? Math.max(12, anchorRect.top - estimatedHeight - 10)
-      : Math.min(anchorRect.bottom + 10, Math.max(12, vh - estimatedHeight - 12));
+    targetTop = Math.round(
+      showAbove
+        ? Math.max(12, anchorRect.top - estimatedHeight - 10)
+        : Math.min(anchorRect.bottom + 10, Math.max(12, vh - estimatedHeight - 12)),
+    );
   }
 
   useLayoutEffect(() => {
-    const s = springRef.current;
+    const s = glideRef.current;
     if (!mayTinh || !anchorRect) {
       if (s.rafId) cancelAnimationFrame(s.rafId);
       s.rafId = 0;
       s.initialized = false;
-      s.vx = 0;
-      s.vy = 0;
       return;
     }
 
@@ -155,16 +155,14 @@ export function PopoverThongTinMayTinh({
       s.rafId = 0;
       s.x = targetLeft;
       s.y = targetTop;
-      s.vx = 0;
-      s.vy = 0;
       s.initialized = true;
       if (shellRef.current) {
-        shellRef.current.style.transform = `translate3d(${s.x}px, ${s.y}px, 0)`;
+        shellRef.current.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px)`;
       }
       return;
     }
 
-    // Giữ nguyên tọa độ lò xo hiện tại khi đổi sang máy tính kế bên (không để React nhảy vọt về tọa độ đích rồi giật ngược)
+    // Giữ nguyên tọa độ hiện tại khi đổi sang máy tính kế bên để thẻ lướt mượt một chiều tới vị trí mới
     if (shellRef.current) {
       shellRef.current.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, 0)`;
     }
@@ -172,19 +170,15 @@ export function PopoverThongTinMayTinh({
     if (s.rafId) return;
 
     s.lastTime = performance.now();
-    const stiffness = 220;
-    const damping = 29.6;
+    const speed = 16;
 
     const tick = (now: number) => {
       const dt = Math.min((now - s.lastTime) / 1000, 0.032);
       s.lastTime = now;
 
-      const ax = (s.targetX - s.x) * stiffness - s.vx * damping;
-      const ay = (s.targetY - s.y) * stiffness - s.vy * damping;
-      s.vx += ax * dt;
-      s.vy += ay * dt;
-      s.x += s.vx * dt;
-      s.y += s.vy * dt;
+      const alpha = 1 - Math.exp(-speed * dt);
+      s.x += (s.targetX - s.x) * alpha;
+      s.y += (s.targetY - s.y) * alpha;
 
       if (shellRef.current) {
         shellRef.current.style.transform = `translate3d(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px, 0)`;
@@ -192,17 +186,13 @@ export function PopoverThongTinMayTinh({
 
       const settled =
         Math.abs(s.targetX - s.x) < 0.35 &&
-        Math.abs(s.targetY - s.y) < 0.35 &&
-        Math.abs(s.vx) < 2 &&
-        Math.abs(s.vy) < 2;
+        Math.abs(s.targetY - s.y) < 0.35;
 
       if (settled) {
         s.x = s.targetX;
         s.y = s.targetY;
-        s.vx = 0;
-        s.vy = 0;
         if (shellRef.current) {
-          shellRef.current.style.transform = `translate3d(${s.x}px, ${s.y}px, 0)`;
+          shellRef.current.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px)`;
         }
         s.rafId = 0;
         return;
@@ -215,7 +205,7 @@ export function PopoverThongTinMayTinh({
   }, [mayTinh, anchorRect, targetLeft, targetTop]);
 
   useEffect(() => {
-    const s = springRef.current;
+    const s = glideRef.current;
     return () => {
       if (s.rafId) cancelAnimationFrame(s.rafId);
     };
@@ -255,13 +245,13 @@ export function PopoverThongTinMayTinh({
           <div className="min-w-0 flex-1">
             <h3
               title={boGhiChuNgoac(mayTinh.tenMay)}
-              className="truncate text-[15px] font-semibold leading-snug tracking-[-0.014em] text-[var(--text-primary)]"
+              className="truncate text-[length:var(--text-body)] font-semibold leading-snug tracking-[-0.014em] text-[var(--text-primary)]"
             >
               {boGhiChuNgoac(mayTinh.tenMay)}
             </h3>
             <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
               <BieuTuongTrangThaiMayPopover trangThai={mayTinh.trangThai} />
-              <span className="truncate font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-65">
+              <span className="truncate font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-75">
                 {mayTinh.maTaiSan}
               </span>
             </div>
@@ -275,7 +265,7 @@ export function PopoverThongTinMayTinh({
                     type="button"
                     aria-label="Chỉnh sửa"
                     onClick={() => onSua(mayTinh)}
-                    className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-primary)] opacity-75 transition-[background-color,opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.04] active:bg-[var(--bg-subtle-hover)] active:scale-[0.94] motion-reduce:transform-none cursor-pointer focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] after:absolute after:-inset-1.5 after:content-[''] md:after:hidden"
+                    className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-primary)] opacity-75 transition-[background-color,opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.04] active:bg-[var(--bg-subtle-hover)] motion-reduce:transform-none cursor-pointer focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] after:absolute after:-inset-1.5 after:content-[''] md:after:hidden"
                   >
                     <Edit className="h-[15px] w-[15px]" aria-hidden="true" />
                   </button>
@@ -290,7 +280,7 @@ export function PopoverThongTinMayTinh({
                     type="button"
                     aria-label="Xóa"
                     onClick={() => onXoa(mayTinh)}
-                    className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--error)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] [@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.04] active:bg-[var(--error-soft-hover)] active:scale-[0.94] motion-reduce:transform-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)] after:absolute after:-inset-1.5 after:content-[''] md:after:hidden"
+                    className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--error)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] [@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.04] active:bg-[var(--error-soft-hover)] motion-reduce:transform-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)] after:absolute after:-inset-1.5 after:content-[''] md:after:hidden"
                   >
                     <Trash2 className="h-[15px] w-[15px]" aria-hidden="true" />
                   </button>
@@ -312,9 +302,9 @@ export function PopoverThongTinMayTinh({
           </div>
         </div>
 
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-t-[var(--radius-field)] rounded-b-[calc(var(--radius-popover)-4px)] bg-[var(--bg-inset)] px-3.5 py-3">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-t-[var(--radius-item)] rounded-b-[calc(var(--radius-popover)-4px)] bg-[var(--bg-inset)] px-3.5 py-3">
           <div className="min-w-0">
-            <dt className="text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">
+            <dt className="text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-75">
               Hệ điều hành
             </dt>
             <dd
@@ -325,7 +315,7 @@ export function PopoverThongTinMayTinh({
             </dd>
           </div>
           <div className="min-w-0">
-            <dt className="text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">
+            <dt className="text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-75">
               Địa chỉ IP
             </dt>
             <dd
@@ -339,7 +329,7 @@ export function PopoverThongTinMayTinh({
             </dd>
           </div>
           <div className="col-span-2 min-w-0">
-            <dt className="text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">CPU</dt>
+            <dt className="text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-75">CPU</dt>
             <dd
               title={mayTinh.cpu ?? undefined}
               className="mt-1 truncate text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)]"
@@ -348,7 +338,7 @@ export function PopoverThongTinMayTinh({
             </dd>
           </div>
           <div className="col-span-2 min-w-0">
-            <dt className="text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">
+            <dt className="text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-75">
               RAM và ổ cứng
             </dt>
             <dd

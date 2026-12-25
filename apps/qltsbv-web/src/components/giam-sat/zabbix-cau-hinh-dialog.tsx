@@ -6,7 +6,7 @@ import type {
   ZabbixTestConnectionResponse,
 } from '@qltsbv/types';
 import { kiemTraZabbixUrlAnToan } from '@qltsbv/validation';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useCallback, useId, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import {
@@ -221,7 +221,7 @@ function ZabbixCauHinhForm({
         <FormSection
           tieuDe="Máy chủ Zabbix"
           hanhDong={
-            <span className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">{nguonNhan}</span>
+            <span className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">{nguonNhan}</span>
           }
         >
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-[minmax(0,1fr)_124px]">
@@ -379,7 +379,7 @@ function ZabbixCauHinhForm({
                 )}
               </button>
             </div>
-            <p className="flex items-start gap-1.5 text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-65">
+            <p className="flex items-start gap-1.5 text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-75">
               <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>
                 {coTheGiuBiMatCu
@@ -395,7 +395,7 @@ function ZabbixCauHinhForm({
             role="status"
             aria-live="polite"
             className={cn(
-              'flex items-start gap-2.5 rounded-[var(--radius-field)] px-3.5 py-2.5 text-[length:var(--text-label)] leading-snug',
+              'flex items-start gap-2.5 rounded-[var(--radius-item)] px-3.5 py-2.5 text-[length:var(--text-label)] leading-snug',
               ketQuaKiemTra.thanhCong
                 ? 'bg-[var(--success-soft)] text-[var(--success)]'
                 : 'bg-[var(--error-soft)] text-[var(--error)]',
@@ -438,7 +438,7 @@ function ZabbixCauHinhForm({
           <div className="flex items-center gap-2">
             <Button
               type="button"
-              variant="outline"
+              variant="control"
               onClick={onClose}
               disabled={luuMutation.isPending}
               className="min-w-[68px] font-medium sm:min-w-[80px]"
@@ -472,6 +472,7 @@ export function ZabbixCauHinhDialog({
     queryKey: ['giam-sat', 'zabbix', 'cau-hinh'],
     queryFn: () => goiApi<CauHinhZabbixTrangThai>('/giam-sat/zabbix/cau-hinh'),
     enabled: open,
+    placeholderData: keepPreviousData,
     staleTime: 0,
   });
 
@@ -495,11 +496,30 @@ export function ZabbixCauHinhDialog({
 
         {cauHinhQuery.isLoading && !cauHinhQuery.data ? (
           <div
-            className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto px-3.5 pb-6 pt-[54px] sm:px-4"
+            className="mac-skeleton-delayed mac-scroll-clean min-h-0 flex-1 space-y-4 overflow-y-auto px-3.5 pb-6 pt-[54px] sm:px-4"
             aria-busy="true"
           >
-            <Skeleton className="h-[112px] rounded-[var(--radius-12)]" />
-            <Skeleton className="h-[168px] rounded-[var(--radius-12)]" />
+            <div className="mac-card space-y-3 p-4">
+              <Skeleton className="h-4 w-36 rounded-[var(--radius-4)]" />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Skeleton className="h-3.5 w-28 rounded-[var(--radius-4)]" />
+                  <Skeleton className="h-10 w-full rounded-[var(--radius-field)]" />
+                </div>
+                <div className="space-y-1.5">
+                  <Skeleton className="h-3.5 w-24 rounded-[var(--radius-4)]" />
+                  <Skeleton className="h-10 w-full rounded-[var(--radius-field)]" />
+                </div>
+              </div>
+            </div>
+            <div className="mac-card space-y-3 p-4">
+              <Skeleton className="h-4 w-40 rounded-[var(--radius-4)]" />
+              <Skeleton className="h-9 w-full rounded-full" />
+              <div className="space-y-1.5">
+                <Skeleton className="h-3.5 w-32 rounded-[var(--radius-4)]" />
+                <Skeleton className="h-10 w-full rounded-[var(--radius-field)]" />
+              </div>
+            </div>
           </div>
         ) : (
           <ZabbixCauHinhForm

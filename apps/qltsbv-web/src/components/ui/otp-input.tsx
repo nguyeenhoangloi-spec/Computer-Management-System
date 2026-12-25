@@ -372,9 +372,9 @@ export const OtpInput = React.forwardRef<HTMLInputElement, OtpInputProps>(
           data-active={dangChonO ? 'true' : undefined}
           data-filled={kyTu ? 'true' : undefined}
           className={cn(
-            'relative flex h-[var(--control-h-field)] items-center justify-center rounded-[12px] font-mono text-[19px] font-medium tabular-nums text-[var(--text-primary)] select-none transition-[box-shadow,background-color] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none',
+            'relative flex h-[var(--control-h-field)] items-center justify-center rounded-[var(--radius-otp)] font-mono text-[length:var(--text-otp)] font-medium tabular-nums text-[var(--text-primary)] select-none transition-[box-shadow,background-color] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none',
             disabled || readOnly
-              ? 'border-[1.5px] border-dashed border-[var(--border-control-disabled)] bg-[var(--bg-control-disabled)] shadow-none opacity-70'
+              ? 'border-[1.5px] border-dashed border-[var(--border-control-disabled)] bg-[var(--bg-control-disabled)] shadow-none opacity-75'
               : cn(
                   dangChonO && coBoiDen ? 'bg-[var(--primary-soft)]' : 'bg-[var(--bg-input)]',
                   coLoi
@@ -434,7 +434,7 @@ export const OtpInput = React.forwardRef<HTMLInputElement, OtpInputProps>(
           onCompositionStart={xuLyCompositionStart}
           onCompositionEnd={xuLyCompositionEnd}
           className={cn(
-            'absolute inset-0 z-10 h-full w-full rounded-[12px] border-0 bg-transparent text-transparent caret-transparent opacity-0 outline-none select-none',
+            'absolute inset-0 z-10 h-full w-full rounded-[var(--radius-otp)] border-0 bg-transparent text-transparent caret-transparent opacity-0 outline-none select-none',
             disabled ? 'cursor-not-allowed' : readOnly ? 'cursor-default' : 'cursor-text',
           )}
         />

@@ -340,7 +340,7 @@ export const ThanhDieuKhienCamera3D = memo(function ThanhDieuKhienCamera3D({
           aria-label="Thu nhỏ"
           title="Thu nhỏ (−)"
           onClick={onZoomOut}
-          className="mac-btn-glass-press inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--nav-icon-color)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--nav-icon-bg-hover)] active:bg-[var(--nav-icon-bg-active)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+          className="mac-btn-glass-press inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--nav-icon-color)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--icon-ghost-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
         >
           <Minus className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -349,7 +349,7 @@ export const ThanhDieuKhienCamera3D = memo(function ThanhDieuKhienCamera3D({
           aria-label="Đặt tỷ lệ thu phóng về 100%"
           title="Đặt tỷ lệ thu phóng về 100%"
           onClick={onZoomReset}
-          className="inline-flex h-7 min-w-[42px] items-center justify-center whitespace-nowrap rounded-full px-1 text-[length:var(--text-caption)] font-medium tabular-nums tracking-tight text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.96] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+          className="inline-flex h-7 min-w-[42px] items-center justify-center whitespace-nowrap rounded-full px-1 text-[length:var(--text-caption)] font-medium tabular-nums tracking-tight text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
         >
           <span ref={zoomLabelRef}>100%</span>
         </button>
@@ -358,7 +358,7 @@ export const ThanhDieuKhienCamera3D = memo(function ThanhDieuKhienCamera3D({
           aria-label="Phóng to"
           title="Phóng to (+)"
           onClick={onZoomIn}
-          className="mac-btn-glass-press inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--nav-icon-color)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--nav-icon-bg-hover)] active:bg-[var(--nav-icon-bg-active)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+          className="mac-btn-glass-press inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--nav-icon-color)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--icon-ghost-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

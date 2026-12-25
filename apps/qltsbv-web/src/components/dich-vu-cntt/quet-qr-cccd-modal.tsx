@@ -501,7 +501,7 @@ function QuetQrCccdNoiDung({
             role="status"
             aria-live="polite"
             className={cn(
-              'inline-flex max-w-full items-center gap-2 justify-self-center rounded-full px-3.5 py-1.5 text-[length:var(--text-caption)] font-medium',
+              'inline-flex max-w-full items-center gap-2 justify-self-center rounded-full px-3.5 py-1.5 text-[length:var(--text-caption)] font-normal',
               cameraLoi && !dangDocAnh
                 ? 'bg-[var(--qr-error-bg)] text-[var(--qr-error-text)] backdrop-blur-xl'
                 : 'mac-qr-glass-dock text-[var(--qr-text)]',
@@ -535,7 +535,7 @@ function QuetQrCccdNoiDung({
                   aria-label={batDenPin ? 'Tắt đèn pin' : 'Bật đèn pin'}
                   aria-pressed={batDenPin}
                   className={cn(
-                    'mac-btn-glass-press inline-flex h-11 w-11 cursor-pointer items-center justify-center justify-self-end rounded-full transition-[background-color,color,transform] duration-[var(--duration-fast)] active:scale-[0.94] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--qr-beam)]',
+                    'mac-btn-glass-press inline-flex h-11 w-11 cursor-pointer items-center justify-center justify-self-end rounded-full transition-[background-color,color,transform] duration-[var(--duration-fast)] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--qr-beam)]',
                     batDenPin
                       ? 'bg-[var(--primary-solid)] text-[var(--text-on-primary)]'
                       : 'mac-qr-glass-dock text-[var(--qr-text)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--qr-glass-hover)]',
@@ -561,7 +561,7 @@ function QuetQrCccdNoiDung({
           >
             Quét mã QR CCCD
           </DialogTitle>
-          <DialogDescription className="relative z-20 mt-1.5 mb-6 max-w-[460px] text-center text-[length:var(--text-label)] leading-relaxed text-[var(--qr-text)] opacity-65 text-balance sm:mb-7 sm:text-[14px]">
+          <DialogDescription className="relative z-20 mt-1.5 mb-6 max-w-[460px] text-center text-[length:var(--text-label)] leading-relaxed text-[var(--qr-text)] opacity-75 text-balance sm:mb-7 sm:text-[14px]">
             Đặt mã QR góc phải mặt trước thẻ CCCD vào khung ngắm
           </DialogDescription>
 
@@ -647,7 +647,7 @@ function QuetQrCccdNoiDung({
           {/* Hướng dẫn thao tác tiếp theo ngắn gọn ngay dưới khung ngắm */}
           <div className="relative z-20 mt-5 flex min-h-[24px] w-full max-w-[420px] items-center justify-center">
             {cameraLoi ? (
-              <p className="text-center text-[length:var(--text-label)] leading-snug text-[var(--qr-text)] opacity-65 text-balance">
+              <p className="text-center text-[length:var(--text-label)] leading-snug text-[var(--qr-text)] opacity-75 text-balance">
                 {thongBaoLoi ?? 'Thử bật lại camera hoặc chọn ảnh QR bên dưới'}
               </p>
             ) : null}
@@ -694,7 +694,7 @@ function QuetQrCccdNoiDung({
             ) : null}
           </div>
 
-          <p className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-center text-[length:var(--text-caption)] text-[var(--qr-text)] opacity-70">
+          <p className="inline-flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-center text-[length:var(--text-caption)] text-[var(--qr-text)] opacity-75">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Xử lý trên máy</span>
@@ -735,6 +735,7 @@ export function QuetQrCccdModal({ open, onClose, onQuetThanhCong }: QuetQrCccdMo
     >
       <DialogContent
         khongTruotPhai
+        cheDoMobile="full"
         anNutDong
         style={DARK_QR_SURFACE_STYLE}
         className="h-[100dvh] max-h-none w-screen max-w-none overflow-hidden rounded-none p-0 text-[var(--qr-text)] shadow-none sm:w-screen md:max-h-none"

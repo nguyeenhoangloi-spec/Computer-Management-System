@@ -50,7 +50,7 @@ import {
 } from './may-tinh.service';
 
 const TEN_BENH_VIEN = 'BỆNH VIỆN ĐẠI HỌC NAM CẦN THƠ';
-const DON_VI_QUAN_LY = 'PHÒNG CÔNG NGHỆ THÔNG TIN — HỆ THỐNG QUẢN LÝ TÀI SẢN (QLTSBV)';
+const DON_VI_QUAN_LY = 'PHÒNG CÔNG NGHỆ THÔNG TIN — HỆ THỐNG QUẢN LÝ HẠ TẦNG CNTT (QLHT-IT)';
 
 interface DinhNghiaCotMayTinh {
   key: string;
@@ -397,7 +397,7 @@ export class MayTinhExcelService {
 
   async taoFileMau(user?: NguoiDungXacThuc): Promise<Buffer> {
     const wb = new ExcelJS.Workbook();
-    wb.creator = 'QLTSBV - Phòng Công nghệ thông tin';
+    wb.creator = 'QLHT-IT - Phòng Công nghệ thông tin';
     wb.created = new Date();
 
     const ws = wb.addWorksheet('MayTinh', {
@@ -439,10 +439,10 @@ export class MayTinhExcelService {
     });
 
     const sampleRow = ws.addRow({
-      maTaiSan: 'MT-BV-0901',
-      maMayTinh: 'PC-0901',
-      tenMay: 'PC-KKB-0901',
-      hostname: 'BV-KKB-0901',
+      maTaiSan: 'PC-KB-01',
+      maMayTinh: 'PC-KB-01',
+      tenMay: 'Máy tiếp nhận Khám bệnh 01',
+      hostname: 'PC-KB-01',
       serialNumber: 'SN20260901',
       maKhoaPhong: 'KKB',
       tenKhoaPhong: 'Khoa Khám bệnh',
@@ -1538,7 +1538,7 @@ export class MayTinhExcelService {
     }
 
     const wb = new ExcelJS.Workbook();
-    wb.creator = 'QLTSBV - Phòng Công nghệ thông tin';
+    wb.creator = 'QLHT-IT - Phòng Công nghệ thông tin';
     wb.created = new Date();
 
     const ws = wb.addWorksheet('DanhSachMayTinh', {

@@ -2,21 +2,28 @@
 
 import { MA_QUYEN, type NhatKyHoatDongItem, type PaginatedResponse } from '@qltsbv/types';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ArrowLeftRight, History } from '@/components/icons/qltsbv-icons';
-import { useState, type ReactNode } from 'react';
+import {
+  getCoreRowModel,
+  useReactTable,
+  type ColumnDef,
+} from '@tanstack/react-table';
+import { ArrowLeftRight, ChevronRight, Search } from '@/components/icons/qltsbv-icons';
+import { useMemo, useState, type ReactNode } from 'react';
+import {
+  MobileTopPillActions,
+  MobileTopPillButton,
+  useMobileHeaderSearch,
+} from '@/components/layout/mobile-header-slot';
 import { BaoVeTrang } from '@/components/phan-quyen/bao-ve-quyen';
 import { Button } from '@/components/ui/button';
+import { DataTablePagination } from '@/components/ui/data-table';
 import {
-  DataTable,
-  DataTableBody,
-  DataTableCard,
-  DataTableHead,
-  DataTablePagination,
-  DataTableRow,
-  DataTableScroll,
-  DataTableTd,
-  DataTableTh,
-} from '@/components/ui/data-table';
+  createNocoIndexColumn,
+  NOCO_INDEX_COLUMN_ID,
+  NocoDataGrid,
+  useNocoGridLayout,
+  type NocoColumnMeta,
+} from '@/components/ui/noco-data-grid';
 import {
   Dialog,
   DialogContent,
@@ -26,14 +33,21 @@ import {
   DialogTitle,
   useDialogValue,
 } from '@/components/ui/dialog';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { EmptyState, ErrorState } from '@/components/ui/empty-error-state';
+import {
+  DataTableSkeleton,
+  MobileListSkeleton,
+  type DataTableSkeletonColumn,
+} from '@/components/ui/skeleton-patterns';
 import { FormActions } from '@/components/ui/form-section';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { PageHeader } from '@/components/ui/page-header';
 import { TableActionIconButton } from '@/components/ui/table-action-button';
-import { TableToolbar } from '@/components/ui/table-toolbar';
+import { TableClearFilterButton, TableToolbar } from '@/components/ui/table-toolbar';
+import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
+import { useIsMobile } from '@/hooks/use-mobile-viewport';
 import { goiApi } from '@/lib/api-client';
-import { dinhDangNgayGio } from '@/lib/format';
+import { dinhDangNgayGio, dinhDangSo } from '@/lib/format';
 import {
   TEN_TRANG,
   chuanHoaTenNguoiDung,
@@ -97,7 +111,7 @@ function GiaTriNhatKy({
       <span className={daThayDoi ? 'font-semibold text-[var(--primary)]' : 'font-semibold text-[var(--text-primary)]'}>
         {giaTriChinh}
       </span>{' '}
-      <span className="font-normal text-[var(--text-primary)] opacity-65">{ghiChu}</span>
+      <span className="font-normal text-[var(--text-primary)] opacity-75">{ghiChu}</span>
     </>
   );
 }
@@ -117,7 +131,7 @@ function NhomTheNhatKy({
   children: ReactNode;
 }) {
   const lopKhung =
-    'flex flex-col gap-[2px] [&>*]:rounded-[4px] [&>*:first-child]:rounded-t-[16px] [&>*:last-child]:rounded-b-[16px]';
+    'flex flex-col gap-[2px] [&>*]:rounded-[var(--radius-seg-inner)] [&>*:first-child]:rounded-t-[var(--radius-8)] [&>*:last-child]:rounded-b-[var(--radius-8)]';
   return (
     <section className="space-y-1.5">
       <h3 className="px-3 text-[length:var(--text-label)] font-semibold leading-snug text-[var(--primary)]">
@@ -152,7 +166,7 @@ function DongTheNhatKy({
         'flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4',
       )}
     >
-      <dt className="shrink-0 text-[length:var(--text-label)] font-normal leading-snug text-[var(--text-primary)] opacity-70">
+      <dt className="shrink-0 text-[length:var(--text-label)] font-normal leading-snug text-[var(--text-primary)] opacity-75">
         {nhan}
       </dt>
       <dd
@@ -201,7 +215,10 @@ function BangDongChiTietNhatKy({
   );
 }
 
+const EMPTY_NHAT_KY: NhatKyHoatDongItem[] = [];
+
 function NhatKyHoatDongNoiDung() {
+  const isMobile = useIsMobile();
   const [trang, setTrang] = useState(1);
   const [kichThuocTrang, setKichThuocTrang] = useState(25);
   const [timKiem, setTimKiem] = useState('');
@@ -220,11 +237,230 @@ function NhatKyHoatDongNoiDung() {
     placeholderData: keepPreviousData,
   });
 
+  const canRevealSauTaiLanh = useHienSauTaiLanh(query.isLoading);
+
+  const danhSachNhatKy = query.data?.danhSach ?? EMPTY_NHAT_KY;
+  const trangHienThiNhatKy = query.data?.trang ?? trang;
+  const tongTrangNhatKy = query.data?.tongTrang ?? 1;
+  const sttBatDauNhatKy = (Math.max(1, trangHienThiNhatKy) - 1) * kichThuocTrang;
+
+  const gridLayout = useNocoGridLayout({
+    defaultPinning: {
+      left: [NOCO_INDEX_COLUMN_ID, 'ngayTao'],
+      right: ['chiTiet'],
+    },
+  });
+
+  const columnsNhatKy = useMemo<ColumnDef<NhatKyHoatDongItem>[]>(
+    () => [
+      createNocoIndexColumn<NhatKyHoatDongItem>({
+        selectable: false,
+        rowOffset: sttBatDauNhatKy,
+        getRowLabel: (nk) => `nhật ký ${layNhanHanhDongNhatKy(nk.hanhDong)}`,
+        onExpandRow: (nk) => setChiTiet(nk),
+        expandTooltip: 'Xem chi tiết nhật ký',
+      }),
+      {
+        accessorKey: 'ngayTao',
+        header: 'Thời gian',
+        size: 164,
+        minSize: 136,
+        meta: { noWrapOnPrint: true, headerLabel: 'Thời gian' } satisfies NocoColumnMeta,
+        cell: ({ row }) => (
+          <span className="block w-full min-w-0 truncate font-mono text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)]">
+            {dinhDangNgayGio(row.original.ngayTao)}
+          </span>
+        ),
+      },
+      {
+        accessorKey: 'tenNguoiThucHien',
+        header: 'Người thực hiện',
+        size: 172,
+        minSize: 124,
+        meta: { headerLabel: 'Người thực hiện' } satisfies NocoColumnMeta,
+        cell: ({ row }) => {
+          const ten = dinhDangNguoiThucHienNhatKy(row.original.tenNguoiThucHien);
+          return (
+            <p className="w-full min-w-0 line-clamp-2 font-medium [overflow-wrap:anywhere]" title={ten}>
+              {ten}
+            </p>
+          );
+        },
+      },
+      {
+        accessorKey: 'hanhDong',
+        header: 'Hành động',
+        size: 224,
+        minSize: 160,
+        meta: { headerLabel: 'Hành động' } satisfies NocoColumnMeta,
+        cell: ({ row }) => {
+          const nhanHanhDong = layNhanHanhDongNhatKy(row.original.hanhDong);
+          return (
+            <span
+              className="block w-full min-w-0 truncate text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]"
+              title={nhanHanhDong}
+            >
+              {nhanHanhDong}
+            </span>
+          );
+        },
+      },
+      {
+        accessorKey: 'doiTuong',
+        header: 'Đối tượng',
+        size: 204,
+        minSize: 140,
+        meta: { headerLabel: 'Đối tượng' } satisfies NocoColumnMeta,
+        cell: ({ row }) => {
+          const nhanDoiTuong = layNhanDoiTuongNhatKy(row.original.doiTuong);
+          return (
+            <p
+              className="w-full min-w-0 line-clamp-2 text-[length:var(--text-caption)] text-[var(--text-primary)] [overflow-wrap:anywhere]"
+              title={nhanDoiTuong}
+            >
+              {nhanDoiTuong}
+            </p>
+          );
+        },
+      },
+      {
+        accessorKey: 'ketQua',
+        header: 'Kết quả',
+        size: 136,
+        minSize: 120,
+        meta: { headerLabel: 'Kết quả' } satisfies NocoColumnMeta,
+        cell: ({ row }) => {
+          const nk = row.original;
+          return (
+            <span
+              className={
+                nk.ketQua === 'THANH_CONG'
+                  ? 'inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 text-[length:var(--text-caption)] font-normal text-[var(--success)]'
+                  : 'inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-[var(--error-soft)] px-2.5 py-0.5 text-[length:var(--text-caption)] font-normal text-[var(--error)]'
+              }
+            >
+              {NHAN_KET_QUA_NHAT_KY[nk.ketQua] ?? nk.ketQua}
+            </span>
+          );
+        },
+      },
+      {
+        id: 'diaChiIp',
+        header: 'Địa chỉ IP / Mã tra cứu',
+        size: 224,
+        minSize: 184,
+        meta: { headerLabel: 'Địa chỉ IP / Mã tra cứu' } satisfies NocoColumnMeta,
+        cell: ({ row }) => {
+          const nk = row.original;
+          const ipGon = dinhDangIpNhatKy(nk.diaChiIp);
+          const ipReqText = `${ipGon} · ${nk.requestId?.slice(0, 8) ?? '—'}`;
+          const ipReqTitle = `IP: ${dinhDangIpNhatKy(nk.diaChiIp, true)} · Mã tra cứu: ${nk.requestId ?? '—'}`;
+          return (
+            <span
+              className="block w-full min-w-0 truncate font-mono text-[length:var(--text-caption)] text-[var(--text-primary)]"
+              title={ipReqTitle}
+            >
+              {ipReqText}
+            </span>
+          );
+        },
+      },
+      {
+        id: 'chiTiet',
+        header: 'Chi tiết',
+        size: 108,
+        minSize: 100,
+        enableResizing: false,
+        enableHiding: false,
+        meta: {
+          align: 'right',
+          pinLocked: true,
+          hideOnPrint: true,
+          hideable: false,
+          headerLabel: 'Chi tiết',
+        } satisfies NocoColumnMeta,
+        cell: ({ row }) => {
+          const nk = row.original;
+          const nhanHanhDong = layNhanHanhDongNhatKy(nk.hanhDong);
+          return (
+            <TableActionIconButton
+              onClick={() => setChiTiet(nk)}
+              nhan={`Xem chi tiết nhật ký: ${nhanHanhDong}`}
+              tooltip="Xem chi tiết"
+              tone="primary"
+              icon={<ArrowLeftRight className="h-4 w-4" aria-hidden="true" />}
+            />
+          );
+        },
+      },
+    ],
+    [sttBatDauNhatKy],
+  );
+
+  const tableNhatKy = useReactTable({
+    data: danhSachNhatKy,
+    columns: columnsNhatKy,
+    getRowId: (row) => row.id,
+    columnResizeMode: 'onChange',
+    defaultColumn: { minSize: 76, maxSize: 520 },
+    state: {
+      columnPinning: gridLayout.columnPinning,
+      columnSizing: gridLayout.columnSizing,
+      columnVisibility: gridLayout.columnVisibility,
+    },
+    onColumnPinningChange: gridLayout.setColumnPinning,
+    onColumnSizingChange: gridLayout.setColumnSizing,
+    onColumnVisibilityChange: gridLayout.setColumnVisibility,
+    getCoreRowModel: getCoreRowModel(),
+    manualPagination: true,
+  });
+
+  const { openSearch: moTimKiemHeader } = useMobileHeaderSearch({
+    value: timKiem,
+    placeholder: 'Tìm người thực hiện, hành động, mã tra cứu...',
+    ariaLabel: 'Tìm kiếm nhật ký hoạt động',
+    onValueChange: (nextVal) => {
+      setTimKiem(nextVal);
+      setTrang(1);
+    },
+    onClear: () => {
+      setTimKiem('');
+      setTrang(1);
+    },
+  });
+
   return (
-    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]">
+    <div className="flex flex-col gap-3 md:gap-4 lg:h-[calc(100dvh-84px)] lg:min-h-[480px]">
+      <MobileTopPillActions>
+        <MobileTopPillButton ariaLabel="Tìm kiếm nhật ký" onClick={moTimKiemHeader}>
+          <Search className="h-[19px] w-[19px]" aria-hidden="true" />
+        </MobileTopPillButton>
+      </MobileTopPillActions>
+
+      <div className="flex items-center justify-between gap-2 px-1 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] md:hidden">
+        <span className="font-medium opacity-70">
+          {query.data
+            ? `${dinhDangSo(query.data.tongSo)} bản ghi`
+            : 'Nhật ký hoạt động'}
+        </span>
+        {timKiem.trim() ? (
+          <button
+            type="button"
+            onClick={() => {
+              setTimKiem('');
+              setTrang(1);
+            }}
+            className="cursor-pointer font-medium text-[var(--primary)]"
+          >
+            Xóa tìm kiếm
+          </button>
+        ) : null}
+      </div>
+
       <PageHeader title={TEN_TRANG.NHAT_KY} />
 
       <TableToolbar
+        className="hidden md:block"
         search={
           <MacSearchInput
             value={timKiem}
@@ -245,26 +481,28 @@ function NhatKyHoatDongNoiDung() {
 
       {query.isLoading ? (
         <>
-          <DataTableCard className="hidden min-h-0 md:flex md:flex-1 md:flex-col">
-            <div className="space-y-2 px-4 py-3 lg:px-6">
-              <Skeleton className="h-9 w-full rounded-[var(--radius-6)]" />
-              {Array.from({ length: 8 }).map((_, idx) => (
-                <Skeleton key={idx} className="h-11 w-full rounded-[var(--radius-6)]" />
-              ))}
-            </div>
-          </DataTableCard>
-          <div className="space-y-2.5 md:hidden">
-            {Array.from({ length: 4 }).map((_, idx) => (
-              <div key={idx} className="mac-card space-y-2 p-3.5">
-                <div className="flex items-center justify-between gap-2">
-                  <Skeleton className="h-4 w-36" />
-                  <Skeleton className="h-5 w-20 rounded-full" />
-                </div>
-                <Skeleton className="h-3.5 w-3/4" />
-                <Skeleton className="h-3.5 w-1/2" />
-              </div>
-            ))}
-          </div>
+          <DataTableSkeleton
+            columns={
+              [
+                { width: '16%', variant: 'date' },
+                { width: '20%', variant: 'primary-sub' },
+                { width: '15%', variant: 'badge' },
+                { width: '19%', variant: 'text' },
+                { width: '23%', variant: 'text' },
+                { width: '7%', variant: 'actions', align: 'right', actionCount: 1 },
+              ] satisfies DataTableSkeletonColumn[]
+            }
+            rows={12}
+            ariaLabel="Đang tải nhật ký hoạt động"
+            className="hidden md:flex"
+          />
+          <MobileListSkeleton
+            rows={5}
+            leading="none"
+            lines={3}
+            trailing="chevron"
+            className="md:hidden"
+          />
         </>
       ) : query.isError ? (
         <ErrorState
@@ -278,7 +516,7 @@ function NhatKyHoatDongNoiDung() {
         />
       ) : (query.data?.danhSach ?? []).length === 0 ? (
         <EmptyState
-          bieuTuong={History}
+          minhHoa={timKiem.trim() ? 'bo-loc/nhat-ky' : 'trang-thai/nhat-ky'}
           tieuDe={
             timKiem.trim()
               ? 'Không tìm thấy bản ghi nhật ký phù hợp'
@@ -291,166 +529,104 @@ function NhatKyHoatDongNoiDung() {
           }
           hanhDong={
             timKiem.trim() ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
+              <TableClearFilterButton
+                variant="control"
                 onClick={() => {
                   setTimKiem('');
                   setTrang(1);
                 }}
-              >
-                Đặt lại
-              </Button>
+              />
             ) : undefined
           }
         />
+      ) : !isMobile ? (
+        <NocoDataGrid
+          key="nhat-ky-ready"
+          table={tableNhatKy}
+          rowHeight={gridLayout.rowHeight}
+          onRowHeightChange={gridLayout.onRowHeightChange}
+          hasLayoutChanges={gridLayout.hasLayoutChanges}
+          onResetLayout={gridLayout.resetLayout}
+          isPlaceholderData={query.isPlaceholderData}
+          reveal={canRevealSauTaiLanh}
+          ariaLabel="Danh sách nhật ký hoạt động"
+          className="hidden min-h-0 md:flex md:flex-1 md:flex-col"
+          scrollClassName="max-h-[calc(100dvh-235px)] lg:max-h-none"
+          footer={
+            <DataTablePagination
+              trang={trangHienThiNhatKy}
+              tongTrang={tongTrangNhatKy}
+              onChuyenTrang={setTrang}
+              kichThuocTrang={kichThuocTrang}
+              onDoiKichThuocTrang={(size) => {
+                setKichThuocTrang(size);
+                setTrang(1);
+              }}
+            />
+          }
+        />
       ) : (
-        <>
-        <DataTableCard className="hidden min-h-0 md:flex md:flex-1 md:flex-col">
-          <DataTableScroll className="max-h-[calc(100dvh-195px)] min-h-0 flex-1 lg:max-h-none">
-            <DataTable>
-              <DataTableHead>
-                <tr>
-                  <DataTableTh className="w-[14%] min-w-[144px]">Thời gian</DataTableTh>
-                  <DataTableTh className="w-[12%] min-w-[124px]">Người thực hiện</DataTableTh>
-                  <DataTableTh className="w-[22%] min-w-[184px]">Hành động</DataTableTh>
-                  <DataTableTh className="w-[17%] min-w-[156px]">Đối tượng</DataTableTh>
-                  <DataTableTh className="w-[14%] min-w-[132px]">Kết quả</DataTableTh>
-                  <DataTableTh className="w-[14%] min-w-[136px]">Địa chỉ IP / Mã tra cứu</DataTableTh>
-                  <DataTableTh className="w-[7%] min-w-[84px] text-right">Chi tiết</DataTableTh>
-                </tr>
-              </DataTableHead>
-              <DataTableBody
-                className={
-                  query.isPlaceholderData ? 'opacity-65 transition-opacity duration-[var(--duration-fast)]' : undefined
-                }
-              >
-                {(query.data?.danhSach ?? []).map((nk) => {
-                  const nhanHanhDong = layNhanHanhDongNhatKy(nk.hanhDong);
-                  const nhanDoiTuong = layNhanDoiTuongNhatKy(nk.doiTuong);
-                  const ipGon = dinhDangIpNhatKy(nk.diaChiIp);
-                  const ipReqText = `${ipGon} · ${nk.requestId?.slice(0, 8) ?? '—'}`;
-                  const ipReqTitle = `IP: ${dinhDangIpNhatKy(nk.diaChiIp, true)} · Mã tra cứu: ${nk.requestId ?? '—'}`;
-                  return (
-                    <DataTableRow key={nk.id}>
-                      <DataTableTd className="font-mono text-[length:var(--text-caption)] tabular-nums whitespace-nowrap text-[var(--text-primary)]">
-                        {dinhDangNgayGio(nk.ngayTao)}
-                      </DataTableTd>
-                      <DataTableTd className="max-w-[200px] font-medium">
-                        <p
-                          className="line-clamp-2 [overflow-wrap:anywhere]"
-                          title={dinhDangNguoiThucHienNhatKy(nk.tenNguoiThucHien)}
-                        >
-                          {dinhDangNguoiThucHienNhatKy(nk.tenNguoiThucHien)}
-                        </p>
-                      </DataTableTd>
-                      <DataTableTd className="max-w-[230px] text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
-                        <span className="block truncate" title={nhanHanhDong}>
-                          {nhanHanhDong}
-                        </span>
-                      </DataTableTd>
-                      <DataTableTd className="max-w-[200px] text-[length:var(--text-caption)] text-[var(--text-primary)]">
-                        <p className="line-clamp-2 [overflow-wrap:anywhere]" title={nhanDoiTuong}>
-                          {nhanDoiTuong}
-                        </p>
-                      </DataTableTd>
-                      <DataTableTd className="whitespace-nowrap">
-                        <span
-                          className={
-                            nk.ketQua === 'THANH_CONG'
-                              ? 'inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--success)]'
-                              : 'inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-[var(--error-soft)] px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--error)]'
-                          }
-                        >
-                          {NHAN_KET_QUA_NHAT_KY[nk.ketQua] ?? nk.ketQua}
-                        </span>
-                      </DataTableTd>
-                      <DataTableTd className="max-w-[180px] font-mono text-[length:var(--text-caption)] text-[var(--text-primary)]">
-                        <span className="block truncate" title={ipReqTitle}>
-                          {ipReqText}
-                        </span>
-                      </DataTableTd>
-                      <DataTableTd className="text-right whitespace-nowrap">
-                        <TableActionIconButton
-                          onClick={() => setChiTiet(nk)}
-                          nhan={`Xem chi tiết nhật ký: ${nhanHanhDong}`}
-                          tooltip="Xem chi tiết"
-                          tone="primary"
-                          icon={<ArrowLeftRight className="h-4 w-4" aria-hidden="true" />}
-                        />
-                      </DataTableTd>
-                    </DataTableRow>
-                  );
-                })}
-              </DataTableBody>
-            </DataTable>
-          </DataTableScroll>
-          <DataTablePagination
-            trang={query.data?.trang ?? trang}
-            tongTrang={query.data?.tongTrang ?? 1}
-            onChuyenTrang={setTrang}
-            kichThuocTrang={kichThuocTrang}
-            onDoiKichThuocTrang={(size) => {
-              setKichThuocTrang(size);
-              setTrang(1);
-            }}
-          />
-        </DataTableCard>
-
-        {/* Thẻ nhật ký gọn trên Mobile (< 768px) */}
+        /* Danh sách nhật ký nguyên khối thẻ trắng bo 22px trên Mobile (< 768px) */
         <div
           className={cn(
-            'space-y-2.5 md:hidden transition-opacity duration-[var(--duration-fast)]',
-            query.isPlaceholderData && 'opacity-65',
+            'space-y-3 md:hidden transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]',
+            canRevealSauTaiLanh && 'mac-content-reveal',
+            query.isPlaceholderData && 'opacity-75',
           )}
         >
+          <div className="tg-list-card">
           {(query.data?.danhSach ?? []).map((nk) => {
             const nhanHanhDong = layNhanHanhDongNhatKy(nk.hanhDong);
             const nhanDoiTuong = layNhanDoiTuongNhatKy(nk.doiTuong);
+            const thanhCong = nk.ketQua === 'THANH_CONG';
             return (
-              <article key={nk.id} className="mac-card space-y-1.5 p-3.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
+              <button
+                key={nk.id}
+                type="button"
+                onClick={() => setChiTiet(nk)}
+                className="tg-list-row flex w-full cursor-pointer items-center gap-3 px-[var(--tg-row-px)] py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+              >
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'h-2 w-2 shrink-0 rounded-full',
+                        thanhCong ? 'bg-[var(--status-dot-ok)]' : 'bg-[var(--status-dot-error)]',
+                      )}
+                    />
                     <p
                       title={nhanHanhDong}
-                      className="truncate text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]"
+                      className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-snug text-[var(--text-primary)]"
                     >
                       {nhanHanhDong}
                     </p>
-                    <p
-                      title={nhanDoiTuong}
-                      className="mt-0.5 line-clamp-1 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-85 [overflow-wrap:anywhere]"
-                    >
-                      {nhanDoiTuong}
-                    </p>
+                    {!thanhCong ? (
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-[12px] font-medium leading-none text-[var(--error)]">
+                        {NHAN_KET_QUA_NHAT_KY[nk.ketQua] ?? nk.ketQua}
+                      </span>
+                    ) : null}
                   </div>
-                  <span
-                    className={
-                      nk.ketQua === 'THANH_CONG'
-                        ? 'inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-[var(--success-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--success)]'
-                        : 'inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--error)]'
-                    }
+                  <p
+                    title={nhanDoiTuong}
+                    className="line-clamp-1 pl-4 text-[13px] leading-snug text-[var(--text-primary)] opacity-70 [overflow-wrap:anywhere]"
                   >
-                    {NHAN_KET_QUA_NHAT_KY[nk.ketQua] ?? nk.ketQua}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <p className="min-w-0 truncate text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-75">
-                    <span className="font-medium">{dinhDangNguoiThucHienNhatKy(nk.tenNguoiThucHien)}</span> ·{' '}
-                    {dinhDangNgayGio(nk.ngayTao)}
+                    {nhanDoiTuong}
                   </p>
-                  <TableActionIconButton
-                    onClick={() => setChiTiet(nk)}
-                    nhan={`Xem chi tiết nhật ký: ${nhanHanhDong}`}
-                    tooltip="Xem chi tiết"
-                    tone="primary"
-                    icon={<ArrowLeftRight className="h-4 w-4" aria-hidden="true" />}
-                  />
+                  <p className="truncate pl-4 text-[12.5px] leading-snug tabular-nums text-[var(--text-primary)] opacity-65">
+                    <span className="font-medium">{dinhDangNguoiThucHienNhatKy(nk.tenNguoiThucHien)}</span>
+                    <span aria-hidden="true" className="mx-1.5 opacity-45">·</span>
+                    <span>{dinhDangNgayGio(nk.ngayTao)}</span>
+                  </p>
                 </div>
-              </article>
+                <ChevronRight
+                  className="h-4 w-4 shrink-0 text-[var(--text-primary)] opacity-30"
+                  aria-hidden="true"
+                />
+              </button>
             );
           })}
+          </div>
           <DataTablePagination
             trang={query.data?.trang ?? trang}
             tongTrang={query.data?.tongTrang ?? 1}
@@ -463,7 +639,6 @@ function NhatKyHoatDongNoiDung() {
             flush
           />
         </div>
-        </>
       )}
 
       <Dialog open={Boolean(chiTiet)} onOpenChange={(o) => !o && setChiTiet(null)}>
@@ -503,8 +678,8 @@ function NhatKyHoatDongNoiDung() {
                     <span
                       className={
                         chiTietHienThi.ketQua === 'THANH_CONG'
-                          ? 'inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--success)]'
-                          : 'inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-[var(--error-soft)] px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--error)]'
+                          ? 'inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 text-[length:var(--text-caption)] font-normal text-[var(--success)]'
+                          : 'inline-flex shrink-0 whitespace-nowrap items-center rounded-full bg-[var(--error-soft)] px-2.5 py-0.5 text-[length:var(--text-caption)] font-normal text-[var(--error)]'
                       }
                     >
                       {NHAN_KET_QUA_NHAT_KY[chiTietHienThi.ketQua] ?? chiTietHienThi.ketQua}
@@ -568,7 +743,7 @@ function NhatKyHoatDongNoiDung() {
               return (
                 <NhomTheNhatKy tieuDe="Chi tiết ghi nhận" laDanhSach={false}>
                   <div className={cn(LOP_THE_PHAN_DOAN, 'py-3.5')}>
-                    <p className="text-[length:var(--text-label)] leading-relaxed text-[var(--text-primary)] opacity-65 text-pretty">
+                    <p className="text-[length:var(--text-label)] leading-relaxed text-[var(--text-primary)] opacity-75 text-pretty">
                       Thao tác này không phát sinh dữ liệu thay đổi chi tiết kèm theo.
                     </p>
                   </div>
@@ -581,7 +756,7 @@ function NhatKyHoatDongNoiDung() {
             <FormActions className="pointer-events-auto gap-2 pt-0">
               <Button
                 type="button"
-                variant="outline"
+                variant="control"
                 onClick={() => setChiTiet(null)}
                 className="min-w-[80px] font-medium"
               >

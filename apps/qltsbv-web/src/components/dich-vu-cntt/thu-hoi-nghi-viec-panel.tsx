@@ -2,31 +2,28 @@
 
 import { useState } from 'react';
 import {
+  Calendar,
   CheckCircle2,
-  Hospital,
+  FileText,
+  KeyRound,
   Lock,
   RefreshCw,
   ShieldAlert,
 } from '@/components/icons/qltsbv-icons';
+import { MyDncAppIcon } from '@/components/ui/mydnc-icon';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
+import { AppDialogButton } from '@/components/ui/app-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
-  DialogScrollEdge,
   DialogTitle,
   useDialogSessionKey,
   useDialogValue,
 } from '@/components/ui/dialog';
-import {
-  AnimatedErrorBanner,
-  FormActions,
-  FormField,
-  FormSection,
-  Textarea,
-} from '@/components/ui/form-section';
+import { AnimatedErrorBanner } from '@/components/ui/form-section';
 import { MacDatePicker } from '@/components/ui/mac-date-picker';
 import {
   dinhDangNgayIso,
@@ -88,87 +85,122 @@ function DanhDauNghiViecNoiDung({
     }
   };
 
+  const tenDichVuChuaThuHoi = tienDo.danhSachChuaThuHoi
+    .map((loai) => danhMucMap.get(loai)?.tenDichVu ?? loai)
+    .join(', ');
+
   return (
     <form
       onSubmit={(e) => void xuLySubmit(e)}
-      className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
+      className="flex min-h-0 flex-1 flex-col gap-3"
     >
-      <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[54px] [scroll-padding-bottom:80px] [scroll-padding-top:62px] sm:px-4">
-        <AnimatedErrorBanner loi={loiServer} />
+      <AnimatedErrorBanner loi={loiServer} />
 
-        <div className="mac-inset flex flex-col gap-0.5 px-4 py-3">
-          <p className="truncate text-[14.5px] font-medium leading-snug text-[var(--text-primary)]">
-            {nhanVien.hoTen}
-          </p>
-          <div className="mt-0.5 flex min-w-0 items-center gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
-            <span className="shrink-0 font-mono tabular-nums">{nhanVien.maNhanVien}</span>
-            <span aria-hidden="true" className="h-3 w-px shrink-0 bg-[var(--border-strong)]" />
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <Hospital className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      {/* Thẻ 1: Thông tin nhân sự gắn liền dải cảnh báo thu hồi dịch vụ ở mép dưới */}
+      <section className="overflow-hidden rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] shadow-none">
+        <div className="flex items-center gap-3.5 p-4">
+          <MyDncAppIcon id="nhan-vien" size={44} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[length:var(--text-subheading)] font-semibold leading-snug text-[var(--text-primary)]">
+              {nhanVien.hoTen}
+            </p>
+            <div className="mt-0.5 flex min-w-0 items-center gap-2 text-[length:var(--text-label)] text-[var(--text-primary)] opacity-65">
+              <span className="shrink-0 font-mono tabular-nums">{nhanVien.maNhanVien}</span>
+              <span aria-hidden="true" className="h-3 w-px shrink-0 bg-[var(--border-strong)]" />
               <span className="truncate">{nhanVien.khoaPhong}</span>
-            </span>
+            </div>
           </div>
         </div>
 
         {tienDo.chuaThuHoi > 0 ? (
           <div
             role="status"
-            className="rounded-[var(--radius-field)] bg-[var(--error-soft)] px-3.5 py-2.5 text-[length:var(--text-caption)] leading-relaxed text-[var(--error)]"
+            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 bg-[var(--error-soft)] px-4 py-3 text-[length:var(--text-label)] leading-snug"
           >
-            <span className="font-medium">
-              Cần thu hồi {dinhDangSo(tienDo.chuaThuHoi)} dịch vụ:{' '}
+            <span className="inline-flex items-center gap-2 font-medium text-[var(--error)]">
+              <KeyRound className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+              <span>Cần thu hồi {dinhDangSo(tienDo.chuaThuHoi)} dịch vụ</span>
             </span>
-            <span>
-              {tienDo.danhSachChuaThuHoi
-                .map((loai) => danhMucMap.get(loai)?.tenDichVu ?? loai)
-                .join(', ')}
-              .
+            <span className="min-w-0 text-right font-semibold text-[var(--text-primary)] [overflow-wrap:anywhere]">
+              {tenDichVuChuaThuHoi}
             </span>
           </div>
         ) : null}
+      </section>
 
-        <FormSection>
-          <FormField nhan="Ngày nghỉ việc" htmlFor="nghi-viec-ngay">
-            <MacDatePicker
-              id="nghi-viec-ngay"
-              value={ngayNghi}
-              ariaLabel="Chọn ngày nghỉ việc"
-              onChange={setNgayNghi}
-            />
-          </FormField>
-
-          <FormField nhan="Lý do / Số quyết định" htmlFor="nghi-viec-ly-do">
-            <Textarea
-              id="nghi-viec-ly-do"
-              rows={2}
-              value={lyDo}
-              placeholder="Nhập lý do hoặc số quyết định (không bắt buộc)"
-              onChange={(e) => setLyDo(e.target.value)}
-            />
-          </FormField>
-        </FormSection>
-      </div>
-
-      <DialogScrollEdge viTri="bottom" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
-        <FormActions className="pointer-events-auto gap-2 pt-0">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={dangXuLy}
-            onClick={onDong}
-            className="min-w-[80px] font-medium"
+      {/* Thẻ 2: Khối gom nhóm Ngày nghỉ việc & Lý do / số quyết định chuẩn macOS Settings */}
+      <section className="overflow-hidden rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] shadow-none">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <label
+            htmlFor="nghi-viec-ngay"
+            className="inline-flex items-center gap-2.5 text-[length:var(--text-body)] font-medium text-[var(--text-primary)]"
           >
-            Hủy
-          </Button>
-          <Button
-            type="submit"
-            variant="destructive"
-            dangTai={dangXuLy}
-            className="min-w-[110px]">
-            Xác nhận
-          </Button>
-        </FormActions>
+            <Calendar
+              pop={false}
+              className="h-[18px] w-[18px] shrink-0 text-[var(--text-primary)] opacity-55"
+              aria-hidden="true"
+            />
+            <span>Ngày nghỉ việc</span>
+          </label>
+          <MacDatePicker
+            id="nghi-viec-ngay"
+            bienThe="compact"
+            align="end"
+            value={ngayNghi}
+            ariaLabel="Chọn ngày nghỉ việc"
+            onChange={setNgayNghi}
+          />
+        </div>
+
+        <div className="mx-4 h-px bg-[var(--border)]" aria-hidden="true" />
+
+        <div className="p-4 transition-colors duration-[var(--duration-fast)] focus-within:bg-[var(--hover-neutral)]/35">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="nghi-viec-ly-do"
+              className="inline-flex items-center gap-2.5 text-[length:var(--text-body)] font-medium text-[var(--text-primary)]"
+            >
+              <FileText
+                pop={false}
+                className="h-[18px] w-[18px] shrink-0 text-[var(--text-primary)] opacity-55"
+                aria-hidden="true"
+              />
+              <span>Lý do hoặc số quyết định</span>
+            </label>
+            <span className="shrink-0 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-55">
+              Không bắt buộc
+            </span>
+          </div>
+          <textarea
+            id="nghi-viec-ly-do"
+            data-inline-field="true"
+            rows={2}
+            value={lyDo}
+            placeholder="Nhập nội dung..."
+            onChange={(e) => setLyDo(e.target.value)}
+            className="mt-2 block w-full resize-none border-0 bg-transparent pl-[28px] pr-1 py-0.5 text-[length:var(--text-body)] font-medium leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-primary)]/45 focus:outline-none"
+          />
+        </div>
+      </section>
+
+      {/* Thanh hành động: trên Mobile dàn phẳng toàn chiều rộng khớp 2 mép thẻ, trên Desktop căn phải */}
+      <div className="flex items-center gap-2.5 pt-1.5 sm:justify-end">
+        <AppDialogButton
+          tone="cancel"
+          disabled={dangXuLy}
+          onClick={onDong}
+          className="!h-[46px] !min-h-[46px] flex-[0_1_116px] min-w-[92px] px-5 text-[length:var(--text-field)] sm:flex-none sm:!w-auto sm:min-w-[96px] sm:px-6 sm:text-[length:var(--text-subheading)]"
+        >
+          Hủy
+        </AppDialogButton>
+        <AppDialogButton
+          type="submit"
+          tone="danger"
+          loading={dangXuLy}
+          className="!h-[46px] !min-h-[46px] flex-1 px-5 text-[length:var(--text-field)] sm:flex-none sm:!w-auto sm:px-6 sm:text-[length:var(--text-subheading)]"
+        >
+          Đánh dấu nghỉ việc
+        </AppDialogButton>
       </div>
     </form>
   );
@@ -201,11 +233,12 @@ export function DanhDauNghiViecDialog({
           e.preventDefault();
           (e.currentTarget as HTMLElement).focus();
         }}
-        className="relative flex max-w-[460px] flex-col overflow-hidden p-0"
+        className="mac-grouped-modal relative flex max-w-[468px] flex-col gap-4 overflow-hidden p-5 sm:p-6"
       >
-        <DialogScrollEdge viTri="top" />
-        <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
-          <DialogTitle className="truncate">Đánh dấu nghỉ việc</DialogTitle>
+        <DialogHeader className="mb-0 pr-12">
+          <DialogTitle className="truncate text-[length:var(--text-alert-title)]">
+            Đánh dấu nghỉ việc
+          </DialogTitle>
           <DialogDescription className="sr-only">
             {latchedNv
               ? `Đánh dấu nghỉ việc cho ${latchedNv.hoTen} (${latchedNv.maNhanVien}) và theo dõi thu hồi dịch vụ.`
@@ -308,7 +341,7 @@ export function ThuHoiNghiViecPanel({
           </div>
 
           {coQuyenQuanLy ? (
-            <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
+            <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
               <Button
                 type="button"
                 variant="ghost"
@@ -322,34 +355,46 @@ export function ThuHoiNghiViecPanel({
               </Button>
 
               {!nhanVien.daHoanTatThuHoi && tienDo.chuaThuHoi > 0 ? (
-                <Button
-                  type="button"
-                  variant="destructive-ghost"
-                  size="sm"
-                  disabled={dangXuLy}
-                  onClick={() => setMoConfirmThuHoiTatCa(true)}
-                >
-                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Thu hồi tất cả</span>
-                </Button>
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="h-4 w-px shrink-0 bg-[var(--border-strong)]"
+                  />
+                  <Button
+                    type="button"
+                    variant="destructive-ghost"
+                    size="sm"
+                    disabled={dangXuLy}
+                    onClick={() => setMoConfirmThuHoiTatCa(true)}
+                  >
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Thu hồi tất cả</span>
+                  </Button>
+                </>
               ) : null}
 
               {!nhanVien.daHoanTatThuHoi ? (
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  disabled={dangXuLy || !tienDo.coTheXacNhanHoanTat}
-                  title={
-                    tienDo.coTheXacNhanHoanTat
-                      ? 'Xác nhận hoàn tất thu hồi toàn bộ dịch vụ'
-                      : `Cần thu hồi đủ ${tienDo.chuaThuHoi} dịch vụ còn lại bên dưới trước khi xác nhận`
-                  }
-                  onClick={() => setMoConfirmHoanTat(true)}
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Hoàn tất thu hồi</span>
-                </Button>
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="h-4 w-px shrink-0 bg-[var(--border-strong)]"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={dangXuLy || !tienDo.coTheXacNhanHoanTat}
+                    title={
+                      tienDo.coTheXacNhanHoanTat
+                        ? 'Xác nhận hoàn tất thu hồi toàn bộ dịch vụ'
+                        : `Cần thu hồi đủ ${tienDo.chuaThuHoi} dịch vụ còn lại bên dưới trước khi xác nhận`
+                    }
+                    onClick={() => setMoConfirmHoanTat(true)}
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Hoàn tất thu hồi</span>
+                  </Button>
+                </>
               ) : null}
             </div>
           ) : null}
@@ -386,9 +431,10 @@ export function ThuHoiNghiViecPanel({
       <ConfirmDestructiveDialog
         open={moConfirmThuHoiTatCa}
         onOpenChange={setMoConfirmThuHoiTatCa}
+        bieuTuong="thu-hoi-dich-vu"
         tieuDe={`Thu hồi ${dinhDangSo(tienDo.chuaThuHoi)} dịch vụ?`}
         moTa={`Khóa và thu hồi dịch vụ của ${nhanVien.hoTen}: ${tenDichVuChuaThuHoi}.`}
-        nhanXacNhan="Thu hồi hết"
+        nhanXacNhan="Thu hồi tất cả"
         bienThe="destructive"
         dangXuLy={dangXuLy}
         onConfirm={() => {
@@ -401,6 +447,7 @@ export function ThuHoiNghiViecPanel({
       <ConfirmDestructiveDialog
         open={moConfirmHoanTat}
         onOpenChange={setMoConfirmHoanTat}
+        bieuTuong="hoan-tat-thu-hoi"
         tieuDe={`Hoàn tất thu hồi cho "${nhanVien.hoTen}"?`}
         moTa={`Xác nhận đã thu hồi đủ ${dinhDangSo(tienDo.tongCanThuHoi)} dịch vụ.`}
         nhanXacNhan="Hoàn tất"
@@ -416,11 +463,12 @@ export function ThuHoiNghiViecPanel({
       <ConfirmDestructiveDialog
         open={moConfirmKhoiPhuc}
         onOpenChange={setMoConfirmKhoiPhuc}
+        bieuTuong="khoi-phuc-nhan-vien"
         tieuDe={`Chuyển "${nhanVien.hoTen}" về đang làm việc?`}
         moTa={
           tienDo.daThuHoi > 0
-            ? 'Gỡ trạng thái nghỉ việc; dịch vụ đã thu hồi sẽ giữ nguyên.'
-            : 'Gỡ trạng thái nghỉ việc; dịch vụ hiện có tiếp tục hoạt động.'
+            ? 'Gỡ trạng thái nghỉ việc cho nhân viên.\nCác dịch vụ đã thu hồi sẽ giữ nguyên.'
+            : 'Gỡ trạng thái nghỉ việc cho nhân viên.\nCác dịch vụ hiện có tiếp tục hoạt động.'
         }
         nhanXacNhan="Khôi phục"
         bienThe="primary"

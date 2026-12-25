@@ -26,10 +26,10 @@ export default function QuenMatKhauPage() {
               className="mx-auto h-auto w-full max-w-[296px] select-none object-contain"
             />
           </div>
-          <h1 className="mt-5 text-[22px] font-semibold leading-tight tracking-[-0.02em] text-[var(--text-primary)] text-balance">
+          <h1 className="mt-5 text-[length:var(--text-alert-title)] font-semibold leading-tight tracking-[-0.02em] text-[var(--text-primary)] text-balance">
             Khôi phục truy cập
           </h1>
-          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[var(--text-primary)] opacity-70 text-pretty [overflow-wrap:anywhere]">
+          <p className="mt-2 whitespace-pre-line text-[length:var(--text-label)] leading-relaxed text-[var(--text-primary)] opacity-75 text-pretty [overflow-wrap:anywhere]">
             {'Hệ thống không hỗ trợ tự đặt lại mật khẩu.\nVui lòng liên hệ quản trị viên để nhận mật khẩu tạm.'}
           </p>
           <div className="mt-7 w-full">

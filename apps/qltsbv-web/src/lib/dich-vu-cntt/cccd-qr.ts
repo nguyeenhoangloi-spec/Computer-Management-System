@@ -1,4 +1,9 @@
-import type { NhanVienDichVu } from './types';
+import {
+  layDichVuNhanVienThuocHopDong,
+  type DinhNghiaDichVu,
+  type HopDongDichVu,
+  type NhanVienDichVu,
+} from './types';
 
 export interface KetQuaPhanTichQrCccd {
   soCccd: string;
@@ -96,12 +101,50 @@ export function cheBotSoCccd(soCccd: string): string {
   return `${digits.slice(0, 4)}••••${digits.slice(-4)}`;
 }
 
-export type NguonKhopTimKiem = 'QR_CCCD' | 'MA_NV' | 'CCCD' | 'HO_TEN' | 'KHOA_PHONG';
+export type NguonKhopTimKiem =
+  | 'QR_CCCD'
+  | 'MA_NV'
+  | 'CCCD'
+  | 'HO_TEN'
+  | 'KHOA_PHONG'
+  | 'DICH_VU'
+  | 'HOP_DONG';
+
+export interface TuyChonTimKiemNhanVien {
+  danhMucMap?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'tenDichVu' | 'maKhoa'>>;
+  hopDongKhop?: ReadonlyArray<Pick<HopDongDichVu, 'id' | 'trangThai' | 'dichVuLienQuanIds'>>;
+}
+
+export interface KetQuaKhopTimKiemNhanVien {
+  khop: boolean;
+  nguonKhop?: NguonKhopTimKiem;
+  /** Các danh mục dịch vụ của nhân viên khớp trực tiếp với từ khóa dịch vụ / hợp đồng */
+  dichVuIdsKhop?: string[];
+}
+
+function khopTenHoacMaDichVu(vanBan: string, qNorm: string): boolean {
+  if (qNorm.length < 2) return false;
+  const norm = boDauTiengViet(vanBan);
+  if (!norm) return false;
+  const words = norm.split(/[^a-z0-9]+/).filter(Boolean);
+  if (qNorm.length === 2) {
+    return words.some((w) => w.startsWith(qNorm));
+  }
+  if (norm.includes(qNorm)) return true;
+  const qTokens = qNorm.split(/\s+/).filter(Boolean);
+  if (qTokens.length > 1) {
+    return qTokens.every((tk) =>
+      tk.length <= 2 ? words.some((w) => w.startsWith(tk)) : norm.includes(tk),
+    );
+  }
+  return false;
+}
 
 export function khopTimKiemNhanVien(
   nv: NhanVienDichVu,
   rawQuery: string,
-): { khop: boolean; nguonKhop?: NguonKhopTimKiem } {
+  options?: TuyChonTimKiemNhanVien,
+): KetQuaKhopTimKiemNhanVien {
   const trimmed = rawQuery.trim();
   if (!trimmed) return { khop: true };
 
@@ -120,20 +163,72 @@ export function khopTimKiemNhanVien(
   const qNorm = boDauTiengViet(trimmed);
   const qDigits = trimmed.replace(/\D/g, '');
 
+  let nguonCaNhan: NguonKhopTimKiem | undefined;
   if (boDauTiengViet(nv.maNhanVien).includes(qNorm)) {
-    return { khop: true, nguonKhop: 'MA_NV' };
-  }
-  if (qDigits.length >= 3 && nv.soCccd.includes(qDigits)) {
-    return { khop: true, nguonKhop: 'CCCD' };
-  }
-  if (boDauTiengViet(nv.hoTen).includes(qNorm)) {
-    return { khop: true, nguonKhop: 'HO_TEN' };
-  }
-  if (
+    nguonCaNhan = 'MA_NV';
+  } else if (qDigits.length >= 3 && nv.soCccd.includes(qDigits)) {
+    nguonCaNhan = 'CCCD';
+  } else if (boDauTiengViet(nv.hoTen).includes(qNorm)) {
+    nguonCaNhan = 'HO_TEN';
+  } else if (
     boDauTiengViet(nv.khoaPhong).includes(qNorm) ||
     boDauTiengViet(nv.chucDanh ?? '').includes(qNorm)
   ) {
-    return { khop: true, nguonKhop: 'KHOA_PHONG' };
+    nguonCaNhan = 'KHOA_PHONG';
+  }
+
+  const dichVuKhopSet = new Set<string>();
+  let coKhopDichVu = false;
+  let coKhopHopDong = false;
+
+  if (qNorm.length >= 2) {
+    for (const [dvKey, dv] of Object.entries(nv.dichVu)) {
+      if (!dv.daCap || dv.tinhTrangThuHoi === 'DA_THU_HOI') continue;
+      const danhMucId = dv.danhMucDichVuId || dvKey;
+      const dm = options?.danhMucMap?.get(danhMucId);
+
+      const khopTenDv = Boolean(
+        dm &&
+          (khopTenHoacMaDichVu(dm.tenDichVu, qNorm) ||
+            khopTenHoacMaDichVu(dm.maKhoa.replace(/_/g, ' '), qNorm)),
+      );
+
+      const khopThongTinDv =
+        qNorm.length >= 3 &&
+        (boDauTiengViet(dv.thongTinQuanLy).includes(qNorm) ||
+          Boolean(dv.chiTietPhu && boDauTiengViet(dv.chiTietPhu).includes(qNorm)) ||
+          Boolean(dv.nguoiPhuTrach && boDauTiengViet(dv.nguoiPhuTrach).includes(qNorm)) ||
+          Object.values(dv.giaTriTruong ?? {}).some((val) => boDauTiengViet(val).includes(qNorm)));
+
+      if (khopTenDv || khopThongTinDv) {
+        dichVuKhopSet.add(danhMucId);
+        coKhopDichVu = true;
+      }
+    }
+
+    if (options?.hopDongKhop && options.hopDongKhop.length > 0) {
+      for (const hd of options.hopDongKhop) {
+        const dsKhopHd = layDichVuNhanVienThuocHopDong(nv, hd);
+        if (dsKhopHd.length > 0) {
+          coKhopHopDong = true;
+          for (const item of dsKhopHd) {
+            dichVuKhopSet.add(item.dichVuId);
+          }
+        }
+      }
+    }
+  }
+
+  const dichVuIdsKhop = dichVuKhopSet.size > 0 ? Array.from(dichVuKhopSet) : undefined;
+
+  if (nguonCaNhan) {
+    return { khop: true, nguonKhop: nguonCaNhan, dichVuIdsKhop };
+  }
+  if (coKhopDichVu) {
+    return { khop: true, nguonKhop: 'DICH_VU', dichVuIdsKhop };
+  }
+  if (coKhopHopDong) {
+    return { khop: true, nguonKhop: 'HOP_DONG', dichVuIdsKhop };
   }
 
   return { khop: false };

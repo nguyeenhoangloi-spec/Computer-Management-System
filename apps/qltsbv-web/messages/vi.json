@@ -1,8 +1,8 @@
 {
   "heThong": {
-    "tenDayDu": "Quản lý Tài sản Bệnh viện",
-    "tenVietTat": "QLTSBV",
-    "khauHieu": "Nền tảng quản trị tập trung hạ tầng máy tính và vòng đời tài sản CNTT bệnh viện",
+    "tenDayDu": "Quản lý Hạ tầng CNTT",
+    "tenVietTat": "QLHT-IT",
+    "khauHieu": "Nền tảng quản trị tập trung hạ tầng máy tính, thiết bị và dịch vụ CNTT bệnh viện",
     "banQuyen": "Mạng nội bộ bệnh viện · Bảo mật dữ liệu nội bộ"
   },
   "xacThuc": {

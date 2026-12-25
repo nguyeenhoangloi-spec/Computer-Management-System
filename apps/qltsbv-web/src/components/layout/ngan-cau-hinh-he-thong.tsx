@@ -1,0 +1,1411 @@
+'use client';
+
+import {
+  CHE_DO_HIEN_THI_KHONG_CO_QUYEN,
+  KHOA_CAU_HINH_DICH_VU_CNTT,
+  KHOA_CAU_HINH_PHAN_QUYEN,
+  type CauHinhHeThongItem,
+} from '@qltsbv/types';
+import {
+  emailChuanSchema,
+  gioGuiHhmmSchema,
+  kiemTraZabbixUrlAnToan,
+  smtpHostSchema,
+} from '@qltsbv/validation';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { toast } from 'sonner';
+import {
+  ArrowLeft,
+  ChevronRight,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Save,
+  Settings2,
+  X,
+  type MacIconProps,
+} from '@/components/icons/qltsbv-icons';
+import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { EmptyStateDoodle } from '@/components/ui/empty-state-doodles';
+import { InlineFieldError } from '@/components/ui/form-section';
+import { Input } from '@/components/ui/input';
+import { MacSearchInput } from '@/components/ui/mac-search-input';
+import { MacSelect } from '@/components/ui/mac-select';
+import { MacViewStack } from '@/components/ui/mac-view-stack';
+import { InsideSheetProvider } from '@/components/ui/mobile-bottom-sheet';
+import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
+import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
+import { goiApi } from '@/lib/api-client';
+import { dinhDangSo } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { useGiaoDienStore, type ManCauHinhHeThong } from '@/stores/giao-dien.store';
+
+const ICON_NHOM_CAU_HINH = {
+  'bao-mat': {
+    light: '/brand/icon-cau-hinh/light/bao-mat-phan-quyen.svg',
+    dark: '/brand/icon-cau-hinh/dark/bao-mat-phan-quyen.svg',
+  },
+  'canh-bao': {
+    light: '/brand/icon-cau-hinh/light/canh-bao-nang-cap.svg',
+    dark: '/brand/icon-cau-hinh/dark/canh-bao-nang-cap.svg',
+  },
+  'dich-vu-cntt': {
+    light: '/brand/icon-cau-hinh/light/nhac-han-gmail-smtp.svg',
+    dark: '/brand/icon-cau-hinh/dark/nhac-han-gmail-smtp.svg',
+  },
+  'giam-sat': {
+    light: '/brand/icon-cau-hinh/light/giam-sat-zabbix.svg',
+    dark: '/brand/icon-cau-hinh/dark/giam-sat-zabbix.svg',
+  },
+} as const;
+
+const CAU_HINH_DANG_PHAT_TRIEN = new Set(['HEARTBEAT_MAT_LIEN_LAC_PHUT']);
+
+const CAU_HINH_CONG_TAC_BAT_TAT = new Set<string>([
+  KHOA_CAU_HINH_PHAN_QUYEN.BUOC_DOI_MAT_KHAU_LAN_DAU,
+  'ZABBIX_ENABLED',
+  KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_ENABLED,
+  KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_SECURE,
+]);
+
+const CAU_HINH_JSON_CHUYEN_BIET = new Set<string>([
+  KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_DEFAULT_EMAILS,
+  KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_MILESTONES_JSON,
+]);
+
+const CAU_HINH_SO_NGUYEN_DUONG: Record<
+  string,
+  { min: number; max: number; maxLength: number; donVi: string }
+> = {
+  KHOA_TAI_KHOAN_SO_LAN_SAI: { min: 3, max: 50, maxLength: 4, donVi: 'lần' },
+  CANH_BAO_BAO_HANH_NGAY: { min: 1, max: 3650, maxLength: 4, donVi: 'ngày' },
+  HEARTBEAT_MAT_LIEN_LAC_PHUT: { min: 1, max: 10080, maxLength: 5, donVi: 'phút' },
+  NANG_CAP_RAM_TOI_THIEU_GB: { min: 1, max: 1024, maxLength: 4, donVi: 'GB' },
+  NANG_CAP_TUOI_DOI_NAM: { min: 1, max: 50, maxLength: 3, donVi: 'năm' },
+  ZABBIX_DASHBOARD_ID: { min: 1, max: 999999999, maxLength: 9, donVi: 'ID' },
+  [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_PORT]: { min: 1, max: 65535, maxLength: 5, donVi: 'cổng' },
+};
+
+const CAU_HINH_NHAC_HAN_LICH = new Set<string>([
+  KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_ENABLED,
+  KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_TIME_HHMM,
+  KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_DEFAULT_EMAILS,
+  KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_MILESTONES_JSON,
+]);
+
+const THU_TU_KHOA_CAU_HINH: Readonly<Record<string, number>> = {
+  // Bảo mật & phân quyền
+  [KHOA_CAU_HINH_PHAN_QUYEN.MAT_KHAU_MAC_DINH_TAI_KHOAN]: 1,
+  [KHOA_CAU_HINH_PHAN_QUYEN.BUOC_DOI_MAT_KHAU_LAN_DAU]: 2,
+  KHOA_TAI_KHOAN_SO_LAN_SAI: 3,
+  [KHOA_CAU_HINH_PHAN_QUYEN.CHE_DO_HIEN_THI_KHONG_CO_QUYEN]: 4,
+  // Cảnh báo & nâng cấp
+  CANH_BAO_BAO_HANH_NGAY: 10,
+  NANG_CAP_RAM_TOI_THIEU_GB: 11,
+  NANG_CAP_TUOI_DOI_NAM: 12,
+  // Nhắc hạn & Gmail SMTP
+  [KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_ENABLED]: 20,
+  [KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_TIME_HHMM]: 21,
+  [KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_DEFAULT_EMAILS]: 22,
+  [KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_MILESTONES_JSON]: 23,
+  [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_HOST]: 30,
+  [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_PORT]: 31,
+  [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_SECURE]: 32,
+  [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_USER]: 33,
+  [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_FROM_NAME]: 34,
+  // Giám sát & Zabbix
+  ZABBIX_ENABLED: 40,
+  ZABBIX_URL: 41,
+  ZABBIX_AUTH_MODE: 42,
+  ZABBIX_USERNAME: 43,
+  ZABBIX_DASHBOARD_ID: 44,
+  HEARTBEAT_MAT_LIEN_LAC_PHUT: 45,
+};
+
+function sapXepCauHinh(items: CauHinhHeThongItem[]): CauHinhHeThongItem[] {
+  return [...items].sort((a, b) => {
+    const oa = THU_TU_KHOA_CAU_HINH[a.khoaCauHinh] ?? 999;
+    const ob = THU_TU_KHOA_CAU_HINH[b.khoaCauHinh] ?? 999;
+    if (oa !== ob) return oa - ob;
+    return a.khoaCauHinh.localeCompare(b.khoaCauHinh);
+  });
+}
+
+const THONG_TIN_HIEN_THI_CAU_HINH: Record<string, { tieuDe: string; moTa: string }> = {
+  [KHOA_CAU_HINH_PHAN_QUYEN.BUOC_DOI_MAT_KHAU_LAN_DAU]: {
+    tieuDe: 'Bắt buộc đổi mật khẩu lần đầu',
+    moTa: 'Yêu cầu tài khoản mới tạo hoặc đặt lại đổi sang mật khẩu mạnh (tối thiểu 12 ký tự) ở lần đăng nhập đầu tiên.',
+  },
+  KHOA_TAI_KHOAN_SO_LAN_SAI: {
+    tieuDe: 'Giới hạn đăng nhập sai (lần)',
+    moTa: 'Số lần nhập sai mật khẩu liên tiếp tối đa trước khi tạm khóa tài khoản (từ 3 đến 50 lần).',
+  },
+  [KHOA_CAU_HINH_PHAN_QUYEN.MAT_KHAU_MAC_DINH_TAI_KHOAN]: {
+    tieuDe: 'Mật khẩu mặc định',
+    moTa: 'Áp dụng khi tạo tài khoản mới hoặc đặt lại mật khẩu theo chế độ mặc định (từ 6 đến 64 ký tự).',
+  },
+  CANH_BAO_BAO_HANH_NGAY: {
+    tieuDe: 'Cảnh báo sắp hết bảo hành (ngày)',
+    moTa: 'Số ngày cảnh báo trước khi thiết bị hết hạn bảo hành.',
+  },
+  HEARTBEAT_MAT_LIEN_LAC_PHUT: {
+    tieuDe: 'Thời gian mất tín hiệu thiết bị (phút)',
+    moTa: 'Số phút không nhận tín hiệu trước khi đánh dấu thiết bị ngoại tuyến.',
+  },
+  NANG_CAP_RAM_TOI_THIEU_GB: {
+    tieuDe: 'Ngưỡng RAM tối thiểu (GB)',
+    moTa: 'Máy tính có dung lượng RAM thấp hơn mức này sẽ được đề xuất nâng cấp.',
+  },
+  NANG_CAP_TUOI_DOI_NAM: {
+    tieuDe: 'Ngưỡng tuổi thiết bị cần thay thế (năm)',
+    moTa: 'Số năm sử dụng trước khi đề xuất nâng cấp hoặc thay thế thiết bị.',
+  },
+  [KHOA_CAU_HINH_PHAN_QUYEN.CHE_DO_HIEN_THI_KHONG_CO_QUYEN]: {
+    tieuDe: 'Hiển thị chức năng chưa được cấp quyền',
+    moTa: 'Chọn ẩn hoàn toàn hoặc hiện kèm biểu tượng ổ khóa để người dùng biết và gửi yêu cầu cấp quyền.',
+  },
+  ZABBIX_ENABLED: {
+    tieuDe: 'Kết nối giám sát Zabbix',
+    moTa: 'Bật hoặc tạm dừng đồng bộ dữ liệu giám sát từ máy chủ Zabbix.',
+  },
+  ZABBIX_URL: {
+    tieuDe: 'Địa chỉ máy chủ Zabbix',
+    moTa: 'Đường dẫn máy chủ Zabbix dùng để lấy dữ liệu giám sát.',
+  },
+  ZABBIX_DASHBOARD_ID: {
+    tieuDe: 'Mã bảng giám sát Zabbix mặc định',
+    moTa: 'Mã bảng điều khiển hiển thị mặc định tại trang Giám sát.',
+  },
+  ZABBIX_AUTH_MODE: {
+    tieuDe: 'Phương thức xác thực Zabbix',
+    moTa: 'Cách thức xác thực khi kết nối tới máy chủ Zabbix (API token hoặc tài khoản chỉ đọc).',
+  },
+  ZABBIX_USERNAME: {
+    tieuDe: 'Tài khoản chỉ đọc Zabbix',
+    moTa: 'Tên đăng nhập tài khoản chỉ đọc dùng khi kết nối Zabbix bằng tài khoản và mật khẩu.',
+  },
+  [KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_ENABLED]: {
+    tieuDe: 'Tự động gửi Gmail nhắc gia hạn',
+    moTa: 'Bật hoặc tắt lịch quét và gửi email nhắc gia hạn tự động hằng ngày cho chữ ký số, tên miền, SSL và hợp đồng.',
+  },
+  [KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_TIME_HHMM]: {
+    tieuDe: 'Giờ quét nhắc gia hạn hằng ngày (HH:mm)',
+    moTa: 'Khung giờ hệ thống tự động quét thời hạn dịch vụ CNTT theo múi giờ Việt Nam (định dạng 24 giờ, ví dụ 08:00).',
+  },
+  [KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_DEFAULT_EMAILS]: {
+    tieuDe: 'Danh sách email mặc định nhận nhắc hạn',
+    moTa: 'Các hộp thư nhận cảnh báo mặc định khi dịch vụ sắp hết hạn. Chỉnh sửa trực quan tại trang Dịch vụ.',
+  },
+  [KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_MILESTONES_JSON]: {
+    tieuDe: 'Các mốc ngày cảnh báo thời hạn dịch vụ',
+    moTa: 'Danh sách mốc số ngày cảnh báo trước hạn (30, 15, 7, 3 ngày...). Chỉnh sửa trực quan tại trang Dịch vụ.',
+  },
+  [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_HOST]: {
+    tieuDe: 'Máy chủ SMTP gửi nhắc hạn',
+    moTa: 'Địa chỉ máy chủ SMTP dùng để gửi thư nhắc gia hạn dịch vụ CNTT (ví dụ smtp.gmail.com).',
+  },
+  [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_PORT]: {
+    tieuDe: 'Cổng máy chủ SMTP',
+    moTa: 'Cổng kết nối SMTP (thường là 465 cho TLS trực tiếp hoặc 587 cho STARTTLS).',
+  },
+  [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_SECURE]: {
+    tieuDe: 'Kết nối TLS trực tiếp cho SMTP',
+    moTa: 'Bật khi dùng cổng SMTPS 465; tắt khi dùng STARTTLS trên cổng 587.',
+  },
+  [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_USER]: {
+    tieuDe: 'Tài khoản Gmail gửi nhắc hạn',
+    moTa: 'Địa chỉ hộp thư dùng để gửi email cảnh báo gia hạn dịch vụ CNTT.',
+  },
+  [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_FROM_NAME]: {
+    tieuDe: 'Tên hiển thị người gửi email nhắc hạn',
+    moTa: 'Tên đơn vị hiển thị ở mục Người gửi trong email cảnh báo thời hạn dịch vụ CNTT.',
+  },
+};
+
+const TIEU_DE_MAN: Record<ManCauHinhHeThong, string> = {
+  goc: 'Cấu hình hệ thống',
+  'bao-mat': 'Bảo mật & phân quyền',
+  'canh-bao': 'Cảnh báo & nâng cấp',
+  'dich-vu-cntt': 'Nhắc hạn & Gmail SMTP',
+  'giam-sat': 'Giám sát & Zabbix',
+  khac: 'Cấu hình khác',
+};
+
+type NhomManChiTiet = Exclude<ManCauHinhHeThong, 'goc'>;
+
+function phanNhomCauHinh(item: CauHinhHeThongItem): NhomManChiTiet {
+  if (item.nhom === 'BAO_MAT' || item.nhom === 'PHAN_QUYEN') return 'bao-mat';
+  if (item.nhom === 'CANH_BAO' || item.nhom === 'KY_THUAT') return 'canh-bao';
+  if (item.nhom === 'DICH_VU_CNTT') return 'dich-vu-cntt';
+  if (item.nhom === 'GIAM_SAT') return 'giam-sat';
+  return 'khac';
+}
+
+function layThongTinHienThi(item: CauHinhHeThongItem) {
+  return (
+    THONG_TIN_HIEN_THI_CAU_HINH[item.khoaCauHinh] ?? {
+      tieuDe: item.moTa ?? item.khoaCauHinh,
+      moTa: '',
+    }
+  );
+}
+
+function chuanHoaTimKiem(raw: string): string {
+  return raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .trim();
+}
+
+function tomTatCauHinhJsonChuyenBiet(khoa: string, giaTri: string): string {
+  try {
+    const parsed = JSON.parse(giaTri) as unknown;
+    if (Array.isArray(parsed)) {
+      if (khoa === KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_DEFAULT_EMAILS) {
+        return parsed.length > 0
+          ? `${dinhDangSo(parsed.length)} hộp thư mặc định`
+          : 'Chưa khai báo email';
+      }
+      if (khoa === KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_MILESTONES_JSON) {
+        return `${dinhDangSo(parsed.length)} mốc cảnh báo`;
+      }
+    }
+  } catch {
+    // Ignore malformed legacy strings
+  }
+  return 'Cấu hình nâng cao';
+}
+
+function hienThiGiaTriXacNhan(khoa: string, giaTri: string): string {
+  if (CAU_HINH_CONG_TAC_BAT_TAT.has(khoa)) {
+    return giaTri === 'true' ? 'Bật' : 'Tắt';
+  }
+  if (khoa === KHOA_CAU_HINH_PHAN_QUYEN.CHE_DO_HIEN_THI_KHONG_CO_QUYEN) {
+    return giaTri === CHE_DO_HIEN_THI_KHONG_CO_QUYEN.HIEN_KHOA ? 'Hiện kèm ổ khóa' : 'Ẩn';
+  }
+  if (khoa === 'ZABBIX_AUTH_MODE') {
+    return giaTri === 'USER_PASSWORD' ? 'Tài khoản và mật khẩu' : 'Mã truy cập (API token)';
+  }
+  const cauHinhSo = CAU_HINH_SO_NGUYEN_DUONG[khoa];
+  if (cauHinhSo) {
+    const so = Number(giaTri);
+    if (Number.isFinite(so)) {
+      return `${dinhDangSo(so)} ${cauHinhSo.donVi}`;
+    }
+  }
+  return giaTri;
+}
+
+function taoMoTaXacNhanLuu(item: CauHinhHeThongItem, giaTriMoi: string): string {
+  if (item.khoaCauHinh === KHOA_CAU_HINH_PHAN_QUYEN.MAT_KHAU_MAC_DINH_TAI_KHOAN) {
+    return `Đặt mật khẩu mặc định mới (${dinhDangSo(giaTriMoi.length)} ký tự) cho các lần tạo hoặc đặt lại sau.`;
+  }
+  const giaTriCuHien = hienThiGiaTriXacNhan(item.khoaCauHinh, item.giaTri);
+  const giaTriMoiHien = hienThiGiaTriXacNhan(item.khoaCauHinh, giaTriMoi);
+  if (CAU_HINH_DANG_PHAT_TRIEN.has(item.khoaCauHinh)) {
+    return `Đổi từ "${giaTriCuHien}" sang "${giaTriMoiHien}".\nÁp dụng khi bật tính năng giám sát.`;
+  }
+  return `Đổi từ "${giaTriCuHien}" sang "${giaTriMoiHien}".\nÁp dụng ngay trên toàn hệ thống.`;
+}
+
+function kiemTraGiaTriCauHinh(khoa: string, giaTri: string): string | undefined {
+  const sach = giaTri.trim();
+  if (khoa === KHOA_CAU_HINH_PHAN_QUYEN.MAT_KHAU_MAC_DINH_TAI_KHOAN) {
+    if (sach.length < 6) return 'Mật khẩu mặc định tối thiểu 6 ký tự.';
+    if (sach.length > 64) return 'Mật khẩu mặc định tối đa 64 ký tự.';
+    return undefined;
+  }
+  const cauHinhSo = CAU_HINH_SO_NGUYEN_DUONG[khoa];
+  if (cauHinhSo) {
+    if (!sach) {
+      return `Vui lòng nhập số nguyên từ ${dinhDangSo(cauHinhSo.min)} đến ${dinhDangSo(cauHinhSo.max)}.`;
+    }
+    const so = Number(sach);
+    if (!Number.isInteger(so) || so < cauHinhSo.min || so > cauHinhSo.max) {
+      return `Chỉ chấp nhận số nguyên từ ${dinhDangSo(cauHinhSo.min)} đến ${dinhDangSo(cauHinhSo.max)}.`;
+    }
+    return undefined;
+  }
+  if (khoa === 'ZABBIX_URL') {
+    if (!sach) return 'Vui lòng nhập đường dẫn máy chủ Zabbix.';
+    if (!kiemTraZabbixUrlAnToan(sach)) {
+      return 'Đường dẫn Zabbix không hợp lệ hoặc trỏ tới địa chỉ/cổng nội bộ bị chặn.';
+    }
+    return undefined;
+  }
+  if (khoa === KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_TIME_HHMM) {
+    const parsed = gioGuiHhmmSchema.safeParse(sach);
+    return parsed.success ? undefined : 'Vui lòng nhập đúng định dạng giờ HH:mm (ví dụ 08:00).';
+  }
+  if (khoa === KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_HOST) {
+    const parsed = smtpHostSchema.safeParse(sach);
+    return parsed.success
+      ? undefined
+      : (parsed.error.issues[0]?.message ?? 'Địa chỉ máy chủ SMTP không hợp lệ.');
+  }
+  if (khoa === KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_USER) {
+    if (!sach) return undefined;
+    const parsed = emailChuanSchema.safeParse(sach);
+    return parsed.success ? undefined : 'Địa chỉ email SMTP không hợp lệ.';
+  }
+  if (!sach && khoa !== 'ZABBIX_USERNAME') return 'Giá trị không được để trống.';
+  return undefined;
+}
+
+function NhomTheCauHinh({
+  tieuDe,
+  children,
+}: {
+  tieuDe?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-label={tieuDe} className="space-y-1.5">
+      {tieuDe ? (
+        <p className="px-3.5 text-[length:var(--text-caption)] font-semibold leading-snug text-[var(--primary)]">
+          {tieuDe}
+        </p>
+      ) : null}
+      <div className="flex flex-col gap-[2px] [&>*]:rounded-[var(--radius-seg-inner)] [&>*:first-child]:rounded-t-[var(--radius-8)] [&>*:last-child]:rounded-b-[var(--radius-8)]">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function MucNhomBam({
+  icon: Icon,
+  iconAnh,
+  nhan,
+  moTa,
+  hauTo,
+  onClick,
+}: {
+  icon?: ComponentType<MacIconProps>;
+  iconAnh?: { readonly light: string; readonly dark: string };
+  nhan: string;
+  moTa: string;
+  hauTo?: ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex min-h-[60px] w-full cursor-pointer items-center gap-3 bg-[var(--right-sheet-card-bg)] px-3.5 py-3 text-left text-[var(--text-primary)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-settings-cell-hover)] active:bg-[var(--bg-settings-cell-hover)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+    >
+      {iconAnh ? (
+        <span
+          aria-hidden="true"
+          className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center"
+        >
+          <Image
+            src={iconAnh.light}
+            alt=""
+            width={36}
+            height={36}
+            unoptimized
+            className="mac-theme-img-light h-9 w-9 select-none object-contain"
+          />
+          <Image
+            src={iconAnh.dark}
+            alt=""
+            width={36}
+            height={36}
+            unoptimized
+            className="mac-theme-img-dark h-9 w-9 select-none object-contain"
+          />
+        </span>
+      ) : Icon ? (
+        <span
+          aria-hidden="true"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[var(--primary-soft)] text-[var(--primary)]"
+        >
+          <Icon className="h-[19px] w-[19px]" />
+        </span>
+      ) : null}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[length:var(--text-label)] font-medium leading-snug">
+          {nhan}
+        </span>
+        <span className="mt-0.5 block line-clamp-2 text-pretty text-[length:var(--text-caption)] leading-snug opacity-70">
+          {moTa}
+        </span>
+      </span>
+      <span className="inline-flex shrink-0 items-center gap-1.5">
+        {hauTo}
+        <ChevronRight
+          className="h-4 w-4 shrink-0 text-[var(--text-primary)] opacity-45"
+          aria-hidden="true"
+        />
+      </span>
+    </button>
+  );
+}
+
+interface TheThamSoProps {
+  item: CauHinhHeThongItem;
+  hienNhanNhom?: boolean;
+  nhapGiaTri: Record<string, string>;
+  loiCauHinh: Record<string, string>;
+  hienMatKhauMacDinh: boolean;
+  dangLuuKhoa: string | null;
+  onToggleHienMatKhau: () => void;
+  onDoiGiaTri: (khoa: string, val: string) => void;
+  onBlurGiaTri: (item: CauHinhHeThongItem, val: string) => void;
+  onYeuCauLuu: (item: CauHinhHeThongItem, val: string) => void;
+  onMoTrangDichVu: () => void;
+  onRegisterInput: (khoa: string, el: HTMLInputElement | null) => void;
+}
+
+function TheThamSoCauHinh({
+  item,
+  hienNhanNhom = false,
+  nhapGiaTri,
+  loiCauHinh,
+  hienMatKhauMacDinh,
+  dangLuuKhoa,
+  onToggleHienMatKhau,
+  onDoiGiaTri,
+  onBlurGiaTri,
+  onYeuCauLuu,
+  onMoTrangDichVu,
+  onRegisterInput,
+}: TheThamSoProps) {
+  const val = nhapGiaTri[item.khoaCauHinh] ?? item.giaTri;
+  const daThayDoi = val.trim() !== item.giaTri.trim();
+  const laMatKhau =
+    item.khoaCauHinh === KHOA_CAU_HINH_PHAN_QUYEN.MAT_KHAU_MAC_DINH_TAI_KHOAN;
+  const laCongTacBatTat = CAU_HINH_CONG_TAC_BAT_TAT.has(item.khoaCauHinh);
+  const laJsonChuyenBiet = CAU_HINH_JSON_CHUYEN_BIET.has(item.khoaCauHinh);
+  const laCheDoHienThi =
+    item.khoaCauHinh === KHOA_CAU_HINH_PHAN_QUYEN.CHE_DO_HIEN_THI_KHONG_CO_QUYEN;
+  const laXacThucZabbix = item.khoaCauHinh === 'ZABBIX_AUTH_MODE';
+  const cauHinhSo = CAU_HINH_SO_NGUYEN_DUONG[item.khoaCauHinh];
+  const laSoNguyenDuong = Boolean(cauHinhSo);
+  const laDangPhatTrien = CAU_HINH_DANG_PHAT_TRIEN.has(item.khoaCauHinh);
+  const thongTin = layThongTinHienThi(item);
+  const loiTruong = loiCauHinh[item.khoaCauHinh];
+  const loiId = `sheet-cau-hinh-loi-${item.khoaCauHinh}`;
+  const nhomChiTiet = phanNhomCauHinh(item);
+
+  return (
+    <div className="space-y-2.5 bg-[var(--right-sheet-card-bg)] px-3.5 py-3.5 [--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]">
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <p className="text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
+            {thongTin.tieuDe}
+          </p>
+          {hienNhanNhom ? (
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-primary)] opacity-80">
+              {TIEU_DE_MAN[nhomChiTiet]}
+            </span>
+          ) : null}
+          {laDangPhatTrien ? (
+            <span
+              title="Tính năng giám sát tín hiệu thiết bị đang phát triển; giá trị đã lưu sẽ tự động áp dụng khi tính năng ra mắt."
+              className="shrink-0 whitespace-nowrap rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--warning)]"
+            >
+              Đang phát triển
+            </span>
+          ) : null}
+        </div>
+        {thongTin.moTa ? (
+          <p className="text-[length:var(--text-caption)] leading-relaxed text-[var(--text-primary)] opacity-75 text-pretty [overflow-wrap:anywhere]">
+            {thongTin.moTa}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+          {laJsonChuyenBiet ? (
+            <>
+              <span className="inline-flex min-h-[38px] flex-1 items-center rounded-[var(--radius-field)] bg-[var(--bg-subtle)] px-3 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] tabular-nums">
+                {tomTatCauHinhJsonChuyenBiet(item.khoaCauHinh, item.giaTri)}
+              </span>
+              <Button type="button" size="sm" variant="outline" onClick={onMoTrangDichVu}>
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Mở Dịch vụ</span>
+              </Button>
+            </>
+          ) : laMatKhau ? (
+            <div className="relative min-w-0 flex-1">
+              <Input
+                ref={(el) => {
+                  onRegisterInput(item.khoaCauHinh, el);
+                }}
+                aria-label={thongTin.tieuDe}
+                aria-invalid={Boolean(loiTruong) || undefined}
+                aria-describedby={loiTruong ? loiId : undefined}
+                type={hienMatKhauMacDinh ? 'text' : 'password'}
+                maxLength={64}
+                className="pr-11 font-mono placeholder:font-sans"
+                value={val}
+                onChange={(e) => onDoiGiaTri(item.khoaCauHinh, e.target.value)}
+                onBlur={() => onBlurGiaTri(item, val)}
+                placeholder="Tối thiểu 6 ký tự"
+              />
+              <button
+                type="button"
+                onClick={onToggleHienMatKhau}
+                aria-label={hienMatKhauMacDinh ? 'Ẩn mật khẩu mặc định' : 'Hiện mật khẩu mặc định'}
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-primary)] transition-[background-color,color] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
+              >
+                {hienMatKhauMacDinh ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+          ) : laCongTacBatTat ? (
+            <MacSelect
+              ariaLabel={thongTin.tieuDe}
+              value={val === 'false' ? 'false' : 'true'}
+              onChange={(next) => onDoiGiaTri(item.khoaCauHinh, next)}
+              searchable={false}
+              className="min-w-0 flex-1"
+              options={[
+                { value: 'true', label: 'Bật' },
+                { value: 'false', label: 'Tắt' },
+              ]}
+            />
+          ) : laXacThucZabbix ? (
+            <MacSelect
+              ariaLabel={thongTin.tieuDe}
+              value={val === 'USER_PASSWORD' ? 'USER_PASSWORD' : 'API_TOKEN'}
+              onChange={(next) => onDoiGiaTri(item.khoaCauHinh, next)}
+              searchable={false}
+              className="min-w-0 flex-1"
+              options={[
+                { value: 'API_TOKEN', label: 'API token' },
+                { value: 'USER_PASSWORD', label: 'Tài khoản & mật khẩu' },
+              ]}
+            />
+          ) : laCheDoHienThi ? (
+            <MacSelect
+              ariaLabel={thongTin.tieuDe}
+              value={
+                val === CHE_DO_HIEN_THI_KHONG_CO_QUYEN.HIEN_KHOA
+                  ? CHE_DO_HIEN_THI_KHONG_CO_QUYEN.HIEN_KHOA
+                  : CHE_DO_HIEN_THI_KHONG_CO_QUYEN.AN
+              }
+              onChange={(next) => onDoiGiaTri(item.khoaCauHinh, next)}
+              searchable={false}
+              className="min-w-0 flex-1"
+              options={[
+                { value: CHE_DO_HIEN_THI_KHONG_CO_QUYEN.AN, label: 'Ẩn' },
+                {
+                  value: CHE_DO_HIEN_THI_KHONG_CO_QUYEN.HIEN_KHOA,
+                  label: 'Hiện (có khóa)',
+                },
+              ]}
+            />
+          ) : (
+            <Input
+              ref={(el) => {
+                onRegisterInput(item.khoaCauHinh, el);
+              }}
+              aria-label={thongTin.tieuDe}
+              aria-invalid={Boolean(loiTruong) || undefined}
+              aria-describedby={loiTruong ? loiId : undefined}
+              kieuNhap={laSoNguyenDuong ? 'so-nguyen-duong' : undefined}
+              maxLength={cauHinhSo?.maxLength}
+              placeholder={
+                cauHinhSo
+                  ? `${dinhDangSo(cauHinhSo.min)}–${dinhDangSo(cauHinhSo.max)}`
+                  : item.khoaCauHinh === KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_TIME_HHMM
+                    ? '08:00'
+                    : undefined
+              }
+              className="min-w-0 flex-1 font-mono tabular-nums placeholder:font-sans"
+              value={val}
+              onChange={(e) => onDoiGiaTri(item.khoaCauHinh, e.target.value)}
+              onBlur={() => onBlurGiaTri(item, val)}
+            />
+          )}
+
+          {!laJsonChuyenBiet ? (
+            <Button
+              type="button"
+              size="sm"
+              variant={daThayDoi ? 'primary' : 'outline'}
+              disabled={!daThayDoi}
+              dangTai={dangLuuKhoa === item.khoaCauHinh}
+              onClick={() => onYeuCauLuu(item, val)}
+              className="shrink-0"
+            >
+              <Save className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Lưu</span>
+            </Button>
+          ) : null}
+        </div>
+        <InlineFieldError id={loiId} loi={loiTruong} />
+      </div>
+    </div>
+  );
+}
+
+interface NganViewProps {
+  man: ManCauHinhHeThong;
+  danhSach: CauHinhHeThongItem[];
+  dangTai: boolean;
+  dangTaiLaiNhe: boolean;
+  canReveal: boolean;
+  coLoi: boolean;
+  thongDiepLoi: string;
+  onThuLai: () => void;
+  tuKhoa: string;
+  onDoiTuKhoa: (val: string) => void;
+  nhapGiaTri: Record<string, string>;
+  loiCauHinh: Record<string, string>;
+  hienMatKhauMacDinh: boolean;
+  dangLuuKhoa: string | null;
+  onToggleHienMatKhau: () => void;
+  onDoiGiaTri: (khoa: string, val: string) => void;
+  onBlurGiaTri: (item: CauHinhHeThongItem, val: string) => void;
+  onYeuCauLuu: (item: CauHinhHeThongItem, val: string) => void;
+  onChuyenMan: (man: ManCauHinhHeThong) => void;
+  onQuayLai: () => void;
+  onDong: () => void;
+  onMoTrangDichVu: () => void;
+  onMoTrangGiamSat: () => void;
+  onRegisterInput: (khoa: string, el: HTMLInputElement | null) => void;
+}
+
+function NganCauHinhHeThongView({
+  man,
+  danhSach,
+  dangTai,
+  dangTaiLaiNhe,
+  canReveal,
+  coLoi,
+  thongDiepLoi,
+  onThuLai,
+  tuKhoa,
+  onDoiTuKhoa,
+  nhapGiaTri,
+  loiCauHinh,
+  hienMatKhauMacDinh,
+  dangLuuKhoa,
+  onToggleHienMatKhau,
+  onDoiGiaTri,
+  onBlurGiaTri,
+  onYeuCauLuu,
+  onChuyenMan,
+  onQuayLai,
+  onDong,
+  onMoTrangDichVu,
+  onMoTrangGiamSat,
+  onRegisterInput,
+}: NganViewProps) {
+  const [daCuonDinh, setDaCuonDinh] = useState(false);
+
+  const nhomMap = useMemo(() => {
+    const map: Record<NhomManChiTiet, CauHinhHeThongItem[]> = {
+      'bao-mat': [],
+      'canh-bao': [],
+      'dich-vu-cntt': [],
+      'giam-sat': [],
+      khac: [],
+    };
+    for (const item of sapXepCauHinh(danhSach)) {
+      map[phanNhomCauHinh(item)].push(item);
+    }
+    return map;
+  }, [danhSach]);
+
+  const ketQuaTimKiem = useMemo(() => {
+    const q = chuanHoaTimKiem(tuKhoa);
+    if (!q) return [];
+    return sapXepCauHinh(danhSach).filter((item) => {
+      const tt = layThongTinHienThi(item);
+      const nhomTen = TIEU_DE_MAN[phanNhomCauHinh(item)];
+      const hay = chuanHoaTimKiem(`${tt.tieuDe} ${tt.moTa} ${item.khoaCauHinh} ${nhomTen}`);
+      return hay.includes(q);
+    });
+  }, [danhSach, tuKhoa]);
+
+  const trangThaiNhacHan = useMemo(() => {
+    const found = danhSach.find(
+      (i) => i.khoaCauHinh === KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_ENABLED,
+    );
+    return found?.giaTri === 'true';
+  }, [danhSach]);
+
+  const trangThaiZabbix = useMemo(() => {
+    const found = danhSach.find((i) => i.khoaCauHinh === 'ZABBIX_ENABLED');
+    return found ? found.giaTri !== 'false' : true;
+  }, [danhSach]);
+
+  const thePropsChung = {
+    nhapGiaTri,
+    loiCauHinh,
+    hienMatKhauMacDinh,
+    dangLuuKhoa,
+    onToggleHienMatKhau,
+    onDoiGiaTri,
+    onBlurGiaTri,
+    onYeuCauLuu,
+    onMoTrangDichVu,
+    onRegisterInput,
+  };
+
+  const renderTrangThai = (dangBat: boolean) => (
+    <span
+      className={cn(
+        'whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium',
+        dangBat
+          ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
+          : 'bg-[var(--bg-subtle)] text-[var(--text-primary)] opacity-75',
+      )}
+    >
+      {dangBat ? 'Đang bật' : 'Đang tắt'}
+    </span>
+  );
+
+  const renderSoMuc = (count: number) => (
+    <span className="whitespace-nowrap text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-70">
+      {`${dinhDangSo(count)}\u00a0mục`}
+    </span>
+  );
+
+  return (
+    <div
+      data-system-settings-view="true"
+      data-scrolled-top={daCuonDinh ? 'true' : 'false'}
+      className="relative flex h-full w-full flex-col overflow-hidden"
+    >
+      <div aria-hidden="true" className="mac-system-sheet-edge-top" />
+
+      {/* Thanh tiêu đề nổi đồng bộ 1:1 với Khung trượt phải (nút đóng/quay lại góc trên trái 10px, cân đối 10px phải) */}
+      <div className="mac-system-sheet-header pointer-events-none flex items-center justify-between gap-2 pl-[10px] pr-[10px] pt-[env(safe-area-inset-top)]">
+        <div className="pointer-events-auto flex min-w-0 items-center gap-2.5">
+          {man !== 'goc' ? (
+            <button
+              type="button"
+              onClick={onQuayLai}
+              aria-label="Quay lại Cấu hình hệ thống"
+              title="Quay lại (Esc)"
+              className="mac-header-icon-btn"
+            >
+              <ArrowLeft className="h-[20px] w-[20px]" aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onDong}
+              aria-label="Đóng cấu hình hệ thống"
+              title="Đóng (Esc)"
+              className="mac-close-btn"
+            >
+              <X aria-hidden="true" />
+            </button>
+          )}
+          <h2 className="truncate text-[length:var(--text-dialog-title)] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)]">
+            {TIEU_DE_MAN[man]}
+          </h2>
+        </div>
+
+        {man !== 'goc' ? (
+          <button
+            type="button"
+            onClick={onDong}
+            aria-label="Đóng cấu hình hệ thống"
+            title="Đóng (Esc)"
+            className="mac-close-btn pointer-events-auto"
+          >
+            <X aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+
+      {/* Vùng cuộn dọc nội dung — khóa lề trái/phải 16px cân đối tuyệt đối */}
+      <div
+        onScroll={(e) => {
+          const daCuon = e.currentTarget.scrollTop > 4;
+          setDaCuonDinh((prev) => (prev === daCuon ? prev : daCuon));
+        }}
+        className="mac-scroll-clean min-h-0 w-full flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[calc(64px+env(safe-area-inset-top))] [scroll-padding-top:70px]"
+      >
+        {dangTai ? (
+          <div className="mac-skeleton-delayed space-y-4" aria-busy="true">
+            {/* Ô tìm kiếm viên thuốc */}
+            <Skeleton className="h-[var(--control-h-toolbar)] w-full rounded-full" />
+            {/* 2 nhóm mục cấu hình ghép khe hở 2px khớp NhomTheCauHinh */}
+            {[
+              { groupW: 'w-36', rows: [44, 48] },
+              { groupW: 'w-40', rows: [52, 42] },
+            ].map((grp, gIdx) => (
+              <div key={gIdx} className="space-y-1.5">
+                <Skeleton className={cn('ml-3 h-3.5 rounded-[var(--radius-4)]', grp.groupW)} />
+                <div className="flex flex-col gap-[2px] [&>*]:rounded-[var(--radius-seg-inner)] [&>*:first-child]:rounded-t-[var(--radius-card-sheet)] [&>*:last-child]:rounded-b-[var(--radius-card-sheet)]">
+                  {grp.rows.map((titleW, rIdx) => (
+                    <div
+                      key={rIdx}
+                      className="flex items-center gap-3 bg-[var(--right-sheet-card-bg)] px-3.5 py-3 shadow-[var(--right-sheet-card-shadow)]"
+                    >
+                      <Skeleton className="h-9 w-9 shrink-0 rounded-[11px]" />
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <Skeleton
+                          className="h-4 rounded-[var(--radius-4)]"
+                          style={{ width: `${titleW}%` }}
+                        />
+                        <Skeleton className="h-3.5 w-3/4 rounded-[var(--radius-4)]" />
+                      </div>
+                      <Skeleton className="h-5 w-14 shrink-0 rounded-full" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : coLoi ? (
+          <ErrorState
+            tieuDe="Chưa tải được cấu hình hệ thống"
+            thongDiep={thongDiepLoi}
+            onThuLai={onThuLai}
+          />
+        ) : danhSach.length === 0 ? (
+          <EmptyState
+            minhHoa="trang-thai/cau-hinh"
+            tieuDe="Chưa có cấu hình hệ thống"
+            moTa={'Các tham số vận hành chưa được khởi tạo.\nKiểm tra dữ liệu khởi tạo hệ thống rồi thử lại.'}
+          />
+        ) : man === 'goc' ? (
+          <div
+            className={cn(
+              'space-y-4 transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]',
+              canReveal && 'mac-content-reveal',
+              dangTaiLaiNhe && 'opacity-75',
+            )}
+          >
+            {/* Ô tìm kiếm nhanh toàn bộ cấu hình — nền thẻ trắng không viền lúc nghỉ, giữ focus xanh khi nhập */}
+            <MacSearchInput
+              value={tuKhoa}
+              onValueChange={onDoiTuKhoa}
+              onClear={() => onDoiTuKhoa('')}
+              phimTatTimKiem={false}
+              clearAriaLabel="Xóa từ khóa tìm cấu hình"
+              placeholder="Tìm mật khẩu, bảo hành, RAM, Zabbix, SMTP..."
+              aria-label="Tìm kiếm cấu hình hệ thống"
+              className="w-full sm:w-full"
+              inputClassName="bg-[var(--right-sheet-card-bg)] shadow-none focus-visible:bg-[var(--right-sheet-card-bg)]"
+            />
+
+            {tuKhoa.trim() ? (
+              ketQuaTimKiem.length === 0 ? (
+                <div className="rounded-[var(--radius-8)] bg-[var(--right-sheet-card-bg)] px-4 py-8 text-center">
+                  <div className="mb-3 flex justify-center">
+                    <EmptyStateDoodle loai="bo-loc/tim-kiem" className="w-[128px] sm:w-[136px]" />
+                  </div>
+                  <p className="text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
+                    Không tìm thấy cấu hình phù hợp
+                  </p>
+                  <p className="mt-1 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-70">
+                    Thử từ khóa khác như &ldquo;mật khẩu&rdquo;, &ldquo;RAM&rdquo;, &ldquo;Zabbix&rdquo; hoặc &ldquo;SMTP&rdquo;.
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="mt-3"
+                    onClick={() => onDoiTuKhoa('')}
+                  >
+                    Xóa từ khóa
+                  </Button>
+                </div>
+              ) : (
+                <NhomTheCauHinh tieuDe={`Kết quả (${dinhDangSo(ketQuaTimKiem.length)})`}>
+                  {ketQuaTimKiem.map((item) => (
+                    <TheThamSoCauHinh
+                      key={item.id}
+                      item={item}
+                      hienNhanNhom
+                      {...thePropsChung}
+                    />
+                  ))}
+                </NhomTheCauHinh>
+              )
+            ) : (
+              <>
+                <NhomTheCauHinh tieuDe="Hệ thống & bảo mật">
+                  {nhomMap['bao-mat'].length > 0 ? (
+                    <MucNhomBam
+                      iconAnh={ICON_NHOM_CAU_HINH['bao-mat']}
+                      nhan="Bảo mật & phân quyền"
+                      moTa="Mật khẩu mặc định và khóa đăng nhập"
+                      hauTo={renderSoMuc(nhomMap['bao-mat'].length)}
+                      onClick={() => onChuyenMan('bao-mat')}
+                    />
+                  ) : null}
+                  {nhomMap['canh-bao'].length > 0 ? (
+                    <MucNhomBam
+                      iconAnh={ICON_NHOM_CAU_HINH['canh-bao']}
+                      nhan="Cảnh báo & nâng cấp"
+                      moTa="Hạn bảo hành, ngưỡng RAM và tuổi máy"
+                      hauTo={renderSoMuc(nhomMap['canh-bao'].length)}
+                      onClick={() => onChuyenMan('canh-bao')}
+                    />
+                  ) : null}
+                </NhomTheCauHinh>
+
+                <NhomTheCauHinh tieuDe="Tích hợp & tự động hóa">
+                  {nhomMap['dich-vu-cntt'].length > 0 ? (
+                    <MucNhomBam
+                      iconAnh={ICON_NHOM_CAU_HINH['dich-vu-cntt']}
+                      nhan="Nhắc hạn & Gmail SMTP"
+                      moTa="Lịch nhắc gia hạn và máy chủ SMTP"
+                      hauTo={renderTrangThai(trangThaiNhacHan)}
+                      onClick={() => onChuyenMan('dich-vu-cntt')}
+                    />
+                  ) : null}
+                  {nhomMap['giam-sat'].length > 0 ? (
+                    <MucNhomBam
+                      iconAnh={ICON_NHOM_CAU_HINH['giam-sat']}
+                      nhan="Giám sát & Zabbix"
+                      moTa="Kết nối Zabbix và tín hiệu thiết bị"
+                      hauTo={renderTrangThai(trangThaiZabbix)}
+                      onClick={() => onChuyenMan('giam-sat')}
+                    />
+                  ) : null}
+                </NhomTheCauHinh>
+
+                {nhomMap.khac.length > 0 ? (
+                  <NhomTheCauHinh tieuDe="Mở rộng">
+                    <MucNhomBam
+                      icon={Settings2}
+                      nhan="Cấu hình khác"
+                      moTa="Các tham số hệ thống bổ sung"
+                      hauTo={renderSoMuc(nhomMap.khac.length)}
+                      onClick={() => onChuyenMan('khac')}
+                    />
+                  </NhomTheCauHinh>
+                ) : null}
+              </>
+            )}
+          </div>
+        ) : man === 'dich-vu-cntt' ? (
+          <>
+            {(() => {
+              const allDv = nhomMap['dich-vu-cntt'];
+              const lichItems = allDv.filter((i) => CAU_HINH_NHAC_HAN_LICH.has(i.khoaCauHinh));
+              const smtpItems = allDv.filter((i) => !CAU_HINH_NHAC_HAN_LICH.has(i.khoaCauHinh));
+              return (
+                <>
+                  {lichItems.length > 0 ? (
+                    <NhomTheCauHinh tieuDe="Lịch nhắc gia hạn">
+                      {lichItems.map((item) => (
+                        <TheThamSoCauHinh key={item.id} item={item} {...thePropsChung} />
+                      ))}
+                    </NhomTheCauHinh>
+                  ) : null}
+                  {smtpItems.length > 0 ? (
+                    <NhomTheCauHinh tieuDe="Máy chủ Gmail SMTP">
+                      {smtpItems.map((item) => (
+                        <TheThamSoCauHinh key={item.id} item={item} {...thePropsChung} />
+                      ))}
+                    </NhomTheCauHinh>
+                  ) : null}
+                </>
+              );
+            })()}
+          </>
+        ) : (
+          <>
+            <NhomTheCauHinh tieuDe="Tham số áp dụng toàn hệ thống">
+              {nhomMap[man].map((item) => (
+                <TheThamSoCauHinh key={item.id} item={item} {...thePropsChung} />
+              ))}
+            </NhomTheCauHinh>
+
+            {man === 'giam-sat' ? (
+              <div className="flex items-center justify-between gap-3 rounded-[var(--radius-8)] bg-[var(--right-sheet-card-bg)] px-3.5 py-3">
+                <p className="min-w-0 text-[length:var(--text-caption)] leading-relaxed text-[var(--text-primary)] opacity-80">
+                  Kiểm thử kết nối và nhập mã truy cập Zabbix trực tiếp tại trang Giám sát.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="shrink-0"
+                  onClick={onMoTrangGiamSat}
+                >
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Mở Giám sát</span>
+                </Button>
+              </div>
+            ) : null}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function BangCauHinhHeThongSheet({
+  triggerRef,
+}: {
+  triggerRef?: RefObject<HTMLButtonElement | null>;
+}) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const isOpen = useGiaoDienStore((s) => s.cauHinhHeThongMo);
+  const man = useGiaoDienStore((s) => s.cauHinhHeThongMan);
+  const huong = useGiaoDienStore((s) => s.cauHinhHeThongHuong);
+  const chuyenMan = useGiaoDienStore((s) => s.chuyenManCauHinhHeThong);
+  const quayLai = useGiaoDienStore((s) => s.quayLaiCauHinhHeThong);
+  const dong = useGiaoDienStore((s) => s.dongCauHinhHeThong);
+
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  const [mounted, setMounted] = useState(isOpen);
+  const [phase, setPhase] = useState<'open' | 'closing'>('open');
+  const [tuKhoa, setTuKhoa] = useState('');
+  const [nhapGiaTri, setNhapGiaTri] = useState<Record<string, string>>({});
+  const [loiCauHinh, setLoiCauHinh] = useState<Record<string, string>>({});
+  const [hienMatKhauMacDinh, setHienMatKhauMacDinh] = useState(false);
+  const [cauHinhCanLuu, setCauHinhCanLuu] = useState<{
+    item: CauHinhHeThongItem;
+    giaTriMoi: string;
+  } | null>(null);
+
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+
+  const dangKyInput = useCallback((khoa: string, el: HTMLInputElement | null) => {
+    inputRefs.current[khoa] = el;
+  }, []);
+
+  // Đồng bộ vòng đời mở / đóng mượt từ store ngay trong nhịp render (không trễ frame, chuẩn React 19)
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
+    if (isOpen) {
+      setMounted(true);
+      setPhase('open');
+    } else if (mounted) {
+      setPhase('closing');
+    }
+  }
+
+  useEffect(() => {
+    if (!isOpen || !mounted) return;
+    const raf = requestAnimationFrame(() => {
+      panelRef.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [isOpen, mounted]);
+
+  useEffect(() => {
+    if (!mounted || phase !== 'closing') return;
+    const isLevel0 = document.documentElement.dataset.uiLevel === '0';
+    const isReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const panelEl = panelRef.current;
+    let daHoanTat = false;
+
+    const hoanTatDong = () => {
+      if (daHoanTat) return;
+      daHoanTat = true;
+      setMounted(false);
+      setTuKhoa('');
+      setNhapGiaTri({});
+      setLoiCauHinh({});
+      setHienMatKhauMacDinh(false);
+      setCauHinhCanLuu(null);
+      if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+        triggerRef?.current?.focus({ preventScroll: true });
+      }
+    };
+
+    const onTransitionEnd = (e: TransitionEvent) => {
+      if (e.target !== panelEl) return;
+      if (!isLevel0 && !isReduced && e.propertyName !== 'transform') return;
+      hoanTatDong();
+    };
+
+    if (panelEl && !isLevel0) {
+      panelEl.addEventListener('transitionend', onTransitionEnd);
+    }
+    const fallbackMs = isLevel0 ? 0 : isReduced ? 180 : 320;
+    const timer = window.setTimeout(hoanTatDong, fallbackMs);
+
+    return () => {
+      window.clearTimeout(timer);
+      if (panelEl && !isLevel0) {
+        panelEl.removeEventListener('transitionend', onTransitionEnd);
+      }
+    };
+  }, [mounted, phase, triggerRef]);
+
+  // Bàn phím WCAG 2.2 AA: bẫy tiêu điểm Tab / Shift+Tab bên trong ngăn modal và xử lý phím Esc theo cấp
+  useEffect(() => {
+    if (!mounted || phase !== 'open') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        document.querySelector(
+          '[role="alertdialog"]:not([data-state="closed"]), .mac-dialog-shell:not([data-state="closed"]), [data-radix-popper-content-wrapper]:has([data-state="open"])',
+        )
+      ) {
+        return;
+      }
+
+      if (e.key === 'Tab') {
+        const panel = panelRef.current;
+        if (!panel) return;
+        const focusables = Array.from(
+          panel.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => {
+          if (el.closest('[inert], [aria-hidden="true"], [data-exiting="true"]')) return false;
+          const style = window.getComputedStyle(el);
+          return style.display !== 'none' && style.visibility !== 'hidden';
+        });
+
+        if (focusables.length === 0) {
+          e.preventDefault();
+          panel.focus({ preventScroll: true });
+          return;
+        }
+
+        const first = focusables[0]!;
+        const last = focusables[focusables.length - 1]!;
+        const active = document.activeElement as HTMLElement | null;
+
+        if (e.shiftKey) {
+          if (!active || !panel.contains(active) || active === panel || active === first) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (!active || !panel.contains(active) || active === last) {
+          e.preventDefault();
+          first.focus();
+        }
+        return;
+      }
+
+      if (e.key !== 'Escape') return;
+      if (man === 'goc' && tuKhoa.trim().length > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        setTuKhoa('');
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      quayLai();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [man, mounted, phase, quayLai, tuKhoa]);
+
+  const query = useQuery<CauHinhHeThongItem[]>({
+    queryKey: ['cau-hinh', 'list'],
+    queryFn: () => goiApi<CauHinhHeThongItem[]>('/cau-hinh', { boQuaHopThoai403: true }),
+    placeholderData: keepPreviousData,
+    enabled: mounted,
+  });
+
+  const canRevealCauHinh = useHienSauTaiLanh(query.isLoading, mounted ? 'open' : null);
+
+  const luuMutation = useMutation({
+    mutationFn: ({ khoa, giaTri }: { khoa: string; giaTri: string; tieuDe: string }) =>
+      goiApi(`/cau-hinh/${encodeURIComponent(khoa)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ giaTri }),
+      }),
+    onSuccess: (_, vars) => {
+      toast.success(`Đã lưu cấu hình "${vars.tieuDe}".`);
+      setCauHinhCanLuu(null);
+      setNhapGiaTri((prev) => {
+        const next = { ...prev };
+        delete next[vars.khoa];
+        return next;
+      });
+      void queryClient.invalidateQueries({ queryKey: ['cau-hinh'] });
+      void queryClient.invalidateQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: ['nguoi-dung', 'tham-chieu'] });
+      void queryClient.invalidateQueries({ queryKey: ['giam-sat', 'zabbix'] });
+      void queryClient.invalidateQueries({ queryKey: ['dich-vu-cntt'] });
+    },
+    onError: (err) => {
+      setCauHinhCanLuu(null);
+      toast.error(err instanceof Error ? err.message : 'Không thể lưu cấu hình. Vui lòng thử lại.');
+    },
+  });
+
+  const xuLyDoiGiaTri = useCallback((khoa: string, nextVal: string) => {
+    setLoiCauHinh((prev) => {
+      if (!prev[khoa]) return prev;
+      const next = { ...prev };
+      delete next[khoa];
+      return next;
+    });
+    setNhapGiaTri((prev) => ({ ...prev, [khoa]: nextVal }));
+  }, []);
+
+  const xuLyBlurGiaTri = useCallback((item: CauHinhHeThongItem, val: string) => {
+    const khoa = item.khoaCauHinh;
+    if (val.trim() === item.giaTri.trim()) {
+      setLoiCauHinh((prev) => {
+        if (!prev[khoa]) return prev;
+        const next = { ...prev };
+        delete next[khoa];
+        return next;
+      });
+      return;
+    }
+    const loi = kiemTraGiaTriCauHinh(khoa, val);
+    setLoiCauHinh((prev) => {
+      if (!loi) {
+        if (!prev[khoa]) return prev;
+        const next = { ...prev };
+        delete next[khoa];
+        return next;
+      }
+      return { ...prev, [khoa]: loi };
+    });
+  }, []);
+
+  const xuLyYeuCauLuu = useCallback((item: CauHinhHeThongItem, val: string) => {
+    const khoa = item.khoaCauHinh;
+    const loi = kiemTraGiaTriCauHinh(khoa, val);
+    if (loi) {
+      setLoiCauHinh((prev) => ({ ...prev, [khoa]: loi }));
+      inputRefs.current[khoa]?.focus();
+      return;
+    }
+    setLoiCauHinh((prev) => {
+      if (!prev[khoa]) return prev;
+      const next = { ...prev };
+      delete next[khoa];
+      return next;
+    });
+    setCauHinhCanLuu({ item, giaTriMoi: val.trim() });
+  }, []);
+
+  const moTrangDichVu = useCallback(() => {
+    dong();
+    router.push('/dich-vu-cntt');
+  }, [dong, router]);
+
+  const moTrangGiamSat = useCallback(() => {
+    dong();
+    router.push('/giam-sat');
+  }, [dong, router]);
+
+  if (!mounted) return null;
+
+  const danhSach = query.data ?? [];
+  const thongDiepLoi =
+    query.error instanceof Error
+      ? query.error.message
+      : 'Hệ thống tạm thời chưa phản hồi.\nNhấn "Thử lại" để tải lại dữ liệu.';
+
+  return (
+    <>
+      <div
+        data-system-settings-sheet="true"
+        data-state={phase === 'open' ? 'open' : 'closed'}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Cấu hình hệ thống"
+        className={cn(
+          'fixed inset-0 z-[47] khong-in',
+          phase === 'open' ? 'pointer-events-auto' : 'pointer-events-none',
+        )}
+      >
+        <div
+          data-state={phase}
+          className="mac-system-sheet-overlay fixed inset-0"
+          onClick={dong}
+          aria-hidden="true"
+        />
+
+        <div
+          ref={panelRef}
+          tabIndex={-1}
+          data-state={phase}
+          className="mac-system-sheet-panel z-10 flex flex-col outline-none"
+        >
+          <InsideSheetProvider>
+            <MacViewStack<ManCauHinhHeThong>
+              activeKey={man}
+              direction={huong}
+              snapshot={man}
+              snapshotSignature={man}
+              open={phase === 'open'}
+              glassCurtain
+              className="h-full w-full overflow-hidden"
+              renderView={(viewMan) => (
+                <NganCauHinhHeThongView
+                  man={viewMan}
+                  danhSach={danhSach}
+                  dangTai={query.isLoading}
+                  dangTaiLaiNhe={query.isPlaceholderData}
+                  canReveal={canRevealCauHinh}
+                  coLoi={query.isError}
+                  thongDiepLoi={thongDiepLoi}
+                  onThuLai={() => void query.refetch()}
+                  tuKhoa={tuKhoa}
+                  onDoiTuKhoa={setTuKhoa}
+                  nhapGiaTri={nhapGiaTri}
+                  loiCauHinh={loiCauHinh}
+                  hienMatKhauMacDinh={hienMatKhauMacDinh}
+                  dangLuuKhoa={
+                    luuMutation.isPending ? (cauHinhCanLuu?.item.khoaCauHinh ?? null) : null
+                  }
+                  onToggleHienMatKhau={() => setHienMatKhauMacDinh((v) => !v)}
+                  onDoiGiaTri={xuLyDoiGiaTri}
+                  onBlurGiaTri={xuLyBlurGiaTri}
+                  onYeuCauLuu={xuLyYeuCauLuu}
+                  onChuyenMan={chuyenMan}
+                  onQuayLai={quayLai}
+                  onDong={dong}
+                  onMoTrangDichVu={moTrangDichVu}
+                  onMoTrangGiamSat={moTrangGiamSat}
+                  onRegisterInput={dangKyInput}
+                />
+              )}
+            />
+          </InsideSheetProvider>
+        </div>
+      </div>
+
+      <ConfirmDestructiveDialog
+        open={Boolean(cauHinhCanLuu)}
+        onOpenChange={(open) => !open && setCauHinhCanLuu(null)}
+        tieuDe={`Lưu "${cauHinhCanLuu ? layThongTinHienThi(cauHinhCanLuu.item).tieuDe : ''}"?`}
+        moTa={
+          cauHinhCanLuu
+            ? taoMoTaXacNhanLuu(cauHinhCanLuu.item, cauHinhCanLuu.giaTriMoi)
+            : ''
+        }
+        nhanXacNhan="Lưu cấu hình"
+        bienThe="primary"
+        dangXuLy={luuMutation.isPending}
+        onConfirm={() => {
+          if (cauHinhCanLuu && !luuMutation.isPending) {
+            luuMutation.mutate({
+              khoa: cauHinhCanLuu.item.khoaCauHinh,
+              giaTri: cauHinhCanLuu.giaTriMoi,
+              tieuDe: layThongTinHienThi(cauHinhCanLuu.item).tieuDe,
+            });
+          }
+        }}
+      />
+    </>
+  );
+}

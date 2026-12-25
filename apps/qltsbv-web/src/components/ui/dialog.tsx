@@ -3,6 +3,8 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import * as React from 'react';
 import { X } from '@/components/icons/qltsbv-icons';
+import { InsideSheetProvider, useBottomSheetDrag } from '@/components/ui/mobile-bottom-sheet';
+import { useIsMobile } from '@/hooks/use-mobile-viewport';
 import { cn } from '@/lib/utils';
 import { useGiaoDienStore } from '@/stores/giao-dien.store';
 
@@ -67,28 +69,130 @@ function timVungCuonChinh(root: HTMLElement): HTMLElement {
   );
 }
 
+function laPhanTuAn(el: HTMLElement): boolean {
+  if (el.hidden || el.getAttribute('aria-hidden') === 'true') return true;
+  if (el.dataset.macRippleLayer === 'true' || el.classList.contains('mac-ripple-wave')) return true;
+  if (el.dataset.exiting === 'true' || el.dataset.tabExiting === 'true') return true;
+  if (el.dataset.open === 'false') return true;
+  const style = window.getComputedStyle(el);
+  if (style.display === 'none' || style.visibility === 'hidden') return true;
+  return false;
+}
+
+function doDayThucPhanTu(el: HTMLElement): number | null {
+  if (laPhanTuAn(el)) return null;
+  // Khi gặp vỏ bọc chứa bộ tab (thường đặt min-h để giữ thanh tab bám đỉnh),
+  // đi vào các nhánh con để đo đúng đáy nội dung thật đang hiển thị thay vì phần đệm rỗng.
+  if (el.getAttribute('role') !== 'tabpanel' && el.querySelector('[role="tabpanel"]')) {
+    let maxBottom: number | null = null;
+    for (let i = 0; i < el.children.length; i += 1) {
+      const sub = el.children[i];
+      if (!(sub instanceof HTMLElement)) continue;
+      const b = doDayThucPhanTu(sub);
+      if (b !== null && (maxBottom === null || b > maxBottom)) maxBottom = b;
+    }
+    return maxBottom;
+  }
+  const rect = el.getBoundingClientRect();
+  return rect.height > 0 ? rect.bottom : null;
+}
+
+function tinhDayNoiDungThuc(scroller: HTMLElement): number | null {
+  let maxBottom: number | null = null;
+  for (let i = 0; i < scroller.children.length; i += 1) {
+    const child = scroller.children[i];
+    if (!(child instanceof HTMLElement)) continue;
+    const b = doDayThucPhanTu(child);
+    if (b !== null && (maxBottom === null || b > maxBottom)) {
+      maxBottom = b;
+    }
+  }
+  return maxBottom;
+}
+
 export function DialogContent({
   className,
   children,
   khongHieuUng = false,
   anNutDong = false,
   khongTruotPhai = false,
+  khongSheetMobile = false,
+  chanBamNgoai = false,
+  tuDongFocusNoiDung = false,
+  cheDoMobile,
+  onOpenAutoFocus,
+  onPointerDownOutside,
+  onInteractOutside,
+  onFocusOutside,
+  onInputCapture,
+  onChangeCapture,
   ...props
 }: React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
   khongHieuUng?: boolean;
   anNutDong?: boolean;
   /** Luôn hiển thị giữa màn hình ngay cả khi người dùng bật chế độ Khung trượt phải */
   khongTruotPhai?: boolean;
+  /** Giữ hộp thoại căn giữa trên mobile thay vì chuyển thành Bottom Sheet vuốt đóng */
+  khongSheetMobile?: boolean;
+  /** Chặn bấm ra ngoài làm đóng hộp thoại để tránh mất dữ liệu đang nhập */
+  chanBamNgoai?: boolean;
+  /** Cho phép Radix tự focus phần tử đầu tiên bên trong khi mở (mặc định tắt để không chọn sẵn ô nhập đầu tiên) */
+  tuDongFocusNoiDung?: boolean;
+  /** Chế độ hiển thị riêng trên mobile (< 768px): 'sheet' (mặc định), 'full' (toàn màn hình đẩy ngang), hoặc 'center' */
+  cheDoMobile?: 'sheet' | 'full' | 'center';
 }) {
   const bangTruotPhai = useGiaoDienStore((s) => s.bangTruotPhai);
+  const isMobile = useIsMobile();
   const kichHoatThanhCuon = bangTruotPhai && !khongTruotPhai;
   const contentRef = React.useRef<HTMLDivElement | null>(null);
+  const overlayRef = React.useRef<HTMLDivElement | null>(null);
+  const closeTriggerRef = React.useRef<HTMLButtonElement | null>(null);
+  const daSuaFormRef = React.useRef(false);
   const [mountSeq, setMountSeq] = React.useState(0);
+
+  const laSpotlight = Boolean(className && /\bmac-cmd-surface\b/.test(className));
+  const modeMobileThucTe: 'sheet' | 'full' | 'center' =
+    cheDoMobile ?? (khongSheetMobile ? 'center' : 'sheet');
+  const laBottomSheetMobile = isMobile && !laSpotlight && modeMobileThucTe === 'sheet';
+
+  const { dragHandlers, resetVisuals } = useBottomSheetDrag({
+    sheetRef: contentRef,
+    overlayRef,
+    enabled: laBottomSheetMobile,
+    onDismiss: () => {
+      closeTriggerRef.current?.click();
+    },
+  });
+
+  React.useEffect(() => {
+    if (!laBottomSheetMobile) {
+      resetVisuals();
+    }
+  }, [laBottomSheetMobile, resetVisuals]);
 
   const ganRefNoiDung = React.useCallback((node: HTMLDivElement | null) => {
     if (contentRef.current !== node) {
       contentRef.current = node;
+      daSuaFormRef.current = false;
       setMountSeq((n) => n + 1);
+    }
+  }, []);
+
+  const danhDauDaSuaForm = React.useCallback((target: EventTarget | null) => {
+    if (!(target instanceof HTMLElement)) return;
+    const isField =
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement;
+    if (!isField) return;
+    if (
+      target instanceof HTMLInputElement &&
+      (target.type === 'search' || target.inputMode === 'search')
+    ) {
+      return;
+    }
+    if (target.closest('form')) {
+      daSuaFormRef.current = true;
     }
   }, []);
 
@@ -101,39 +205,93 @@ export function DialogContent({
       return;
     }
 
+    let cachedScroller: HTMLElement = timVungCuonChinh(el);
+    let lastTop: boolean | null = null;
+    let lastBottom: boolean | null = null;
+    let pendingRaf: number | null = null;
+
     const dongBo = () => {
-      const scroller = timVungCuonChinh(el);
-      const daCuonDinh = scroller.scrollTop > 4;
-      const conNoiDungDuoi = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop > 4;
-      el.setAttribute('data-scrolled-top', daCuonDinh ? 'true' : 'false');
-      el.setAttribute('data-scrolled-bottom', conNoiDungDuoi ? 'true' : 'false');
+      pendingRaf = null;
+      if (!cachedScroller.isConnected) {
+        cachedScroller = timVungCuonChinh(el);
+      }
+      const daCuonDinh = cachedScroller.scrollTop > 4;
+      const bottomEdge = el.querySelector<HTMLElement>('.mac-sheet-edge-bottom');
+      const bottomEdgeRect = bottomEdge?.getBoundingClientRect();
+      let conNoiDungDuoi: boolean;
+      if (bottomEdgeRect && bottomEdgeRect.height > 0) {
+        const dayNoiDung = tinhDayNoiDungThuc(cachedScroller);
+        conNoiDungDuoi = dayNoiDung !== null && dayNoiDung > bottomEdgeRect.top + 2;
+      } else {
+        conNoiDungDuoi =
+          cachedScroller.scrollHeight - cachedScroller.clientHeight - cachedScroller.scrollTop > 4;
+      }
+      if (daCuonDinh !== lastTop) {
+        lastTop = daCuonDinh;
+        el.setAttribute('data-scrolled-top', daCuonDinh ? 'true' : 'false');
+      }
+      if (conNoiDungDuoi !== lastBottom) {
+        lastBottom = conNoiDungDuoi;
+        el.setAttribute('data-scrolled-bottom', conNoiDungDuoi ? 'true' : 'false');
+      }
     };
 
+    const lenLichDongBo = () => {
+      if (pendingRaf !== null) return;
+      pendingRaf = requestAnimationFrame(dongBo);
+    };
+
+    const laNodeRipple = (node: Node): boolean =>
+      node instanceof HTMLElement &&
+      (node.dataset.macRippleLayer === 'true' || node.classList.contains('mac-ripple-wave'));
+
     dongBo();
-    const raf = requestAnimationFrame(dongBo);
+    const initialRaf = requestAnimationFrame(dongBo);
 
     const onScroll = (ev: Event) => {
-      const scroller = timVungCuonChinh(el);
-      if (ev.target === scroller || ev.target === el) {
-        dongBo();
+      if (ev.target === cachedScroller || ev.target === el) {
+        lenLichDongBo();
       }
     };
     el.addEventListener('scroll', onScroll, { capture: true, passive: true });
 
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(dongBo) : null;
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(lenLichDongBo) : null;
     ro?.observe(el);
-    const initialScroller = timVungCuonChinh(el);
-    if (initialScroller !== el) ro?.observe(initialScroller);
+    if (cachedScroller !== el) ro?.observe(cachedScroller);
 
-    const mo = new MutationObserver(() => {
+    const mo = new MutationObserver((records) => {
+      // Bỏ qua hoàn toàn các thẻ sóng ripple tạm để cú chạm trong hộp thoại không kích reflow thừa
+      const coThayDoiNoiDung = records.some((rec) => {
+        if (rec.type === 'attributes') {
+          return !(rec.target instanceof HTMLElement && laNodeRipple(rec.target));
+        }
+        for (let i = 0; i < rec.addedNodes.length; i += 1) {
+          if (!laNodeRipple(rec.addedNodes[i]!)) return true;
+        }
+        for (let i = 0; i < rec.removedNodes.length; i += 1) {
+          if (!laNodeRipple(rec.removedNodes[i]!)) return true;
+        }
+        return false;
+      });
+      if (!coThayDoiNoiDung) return;
       const nextScroller = timVungCuonChinh(el);
-      if (ro && nextScroller !== el) ro.observe(nextScroller);
-      dongBo();
+      if (nextScroller !== cachedScroller) {
+        if (ro && cachedScroller !== el) ro.unobserve(cachedScroller);
+        cachedScroller = nextScroller;
+        if (ro && cachedScroller !== el) ro.observe(cachedScroller);
+      }
+      lenLichDongBo();
     });
-    mo.observe(el, { childList: true, subtree: true });
+    mo.observe(el, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['hidden', 'data-state', 'data-exiting'],
+    });
 
     return () => {
-      cancelAnimationFrame(raf);
+      cancelAnimationFrame(initialRaf);
+      if (pendingRaf !== null) cancelAnimationFrame(pendingRaf);
       el.removeEventListener('scroll', onScroll, true);
       ro?.disconnect();
       mo.disconnect();
@@ -145,6 +303,7 @@ export function DialogContent({
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay
+        ref={overlayRef}
         data-panel-mode={panelMode}
         className={cn(
           'mac-dialog-overlay-el mac-overlay-backdrop fixed inset-0 z-[var(--z-dialog)]',
@@ -153,18 +312,66 @@ export function DialogContent({
       />
       <DialogPrimitive.Content
         ref={ganRefNoiDung}
+        tabIndex={-1}
         data-panel-mode={panelMode}
+        data-mobile-mode={modeMobileThucTe !== 'sheet' ? modeMobileThucTe : undefined}
         className={cn(
-          'mac-dialog-shell mac-glass-surface mac-scroll-clean pointer-events-auto w-[calc(100vw-1.5rem)] sm:w-[calc(100vw-2.5rem)] max-w-[var(--dialog-max-w)] max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] md:max-h-[var(--dialog-max-h)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--radius-sheet)] text-[var(--text-primary)] focus:outline-none',
-          !khongDem && 'p-5 sm:p-6',
+          'mac-dialog-shell mac-glass-surface mac-scroll-clean pointer-events-auto w-[calc(100vw-1.5rem)] sm:w-[calc(100vw-2.5rem)] max-w-[var(--dialog-max-w)] max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] md:max-h-[var(--dialog-max-h)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--popup-radius)] text-[var(--text-primary)] focus:outline-none',
+          !khongDem && (modeMobileThucTe === 'sheet' ? 'p-5 pt-6 md:pt-5 sm:p-6' : 'p-5 sm:p-6'),
           !khongHieuUng && 'mac-dialog-content',
           className,
         )}
+        onOpenAutoFocus={(e) => {
+          onOpenAutoFocus?.(e);
+          if (e.defaultPrevented || laSpotlight || tuDongFocusNoiDung) return;
+          e.preventDefault();
+          (e.currentTarget as HTMLElement).focus({ preventScroll: true });
+        }}
+        onInputCapture={(e) => {
+          danhDauDaSuaForm(e.target);
+          onInputCapture?.(e);
+        }}
+        onChangeCapture={(e) => {
+          danhDauDaSuaForm(e.target);
+          onChangeCapture?.(e);
+        }}
+        onPointerDownOutside={(e) => {
+          const target = e.target instanceof Element ? e.target : null;
+          if (chanBamNgoai || daSuaFormRef.current || target?.closest('[data-tg-bottom-sheet="true"]')) {
+            e.preventDefault();
+          }
+          onPointerDownOutside?.(e);
+        }}
+        onInteractOutside={(e) => {
+          const target = e.target instanceof Element ? e.target : null;
+          if (chanBamNgoai || daSuaFormRef.current || target?.closest('[data-tg-bottom-sheet="true"]')) {
+            e.preventDefault();
+          }
+          onInteractOutside?.(e);
+        }}
+        onFocusOutside={(e) => {
+          const target = e.target instanceof Element ? e.target : null;
+          if (target?.closest('[data-tg-bottom-sheet="true"]')) {
+            e.preventDefault();
+          }
+          onFocusOutside?.(e);
+        }}
+        {...dragHandlers}
         {...props}
       >
-        {children}
+        {laBottomSheetMobile ? (
+          <div
+            data-sheet-drag-handle="true"
+            aria-hidden="true"
+            className="khong-in pointer-events-auto absolute inset-x-0 top-0 z-[var(--z-close)] flex h-6 items-start justify-center pt-2 md:hidden [touch-action:pan-x]"
+          >
+            <span className="tg-sheet-grabber" />
+          </div>
+        ) : null}
+        <InsideSheetProvider>{children}</InsideSheetProvider>
         {!anNutDong ? (
           <DialogPrimitive.Close
+            ref={closeTriggerRef}
             aria-label="Đóng hộp thoại"
             className={cn(
               'khong-in mac-close-btn absolute z-[var(--z-close)]',
@@ -175,6 +382,13 @@ export function DialogContent({
           >
             <X aria-hidden="true" />
           </DialogPrimitive.Close>
+        ) : laBottomSheetMobile ? (
+          <DialogPrimitive.Close
+            ref={closeTriggerRef}
+            tabIndex={-1}
+            aria-hidden="true"
+            className="sr-only"
+          />
         ) : null}
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
@@ -219,7 +433,7 @@ export const DialogTitle = React.forwardRef<
   <DialogPrimitive.Title
     ref={ref}
     className={cn(
-      'min-w-0 text-[length:var(--text-dialog-title)] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)] [overflow-wrap:anywhere]',
+      'min-w-0 text-[length:var(--text-dialog-title)] font-semibold leading-snug tracking-[-0.02em] text-[var(--popup-title-color)] text-balance [overflow-wrap:anywhere]',
       className,
     )}
     {...props}
@@ -234,7 +448,7 @@ export const DialogDescription = React.forwardRef<
   <DialogPrimitive.Description
     ref={ref}
     className={cn(
-      'text-[length:var(--text-label)] font-normal leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]',
+      'text-[length:var(--text-body)] font-medium leading-[1.5] text-[var(--popup-body-color)] text-pretty [overflow-wrap:anywhere]',
       className,
     )}
     {...props}

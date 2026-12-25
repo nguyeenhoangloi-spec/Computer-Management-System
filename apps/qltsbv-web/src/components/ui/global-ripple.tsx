@@ -23,8 +23,19 @@ const EXPLICIT_SURFACE_SELECTOR =
 const DISABLED_SELECTOR =
   ':disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])';
 
+const CLOSING_CONTAINER_SELECTOR = [
+  '[data-state="closing"]',
+  '[role="dialog"][data-state="closed"]',
+  '[role="alertdialog"][data-state="closed"]',
+  '[role="menu"][data-state="closed"]',
+  '[role="listbox"][data-state="closed"]',
+  '.mac-popover-content[data-state="closed"]',
+  '.mac-dialog-shell[data-state="closed"]',
+  '.mac-left-sheet-panel[data-state="closed"]',
+].join(', ');
+
 const MAX_WAVES_PER_TARGET = 6;
-const DEFAULT_DURATION_MIN_MS = 520;
+const DEFAULT_DURATION_MIN_MS = 620;
 const DEFAULT_DURATION_MAX_MS = 700;
 const REDUCED_FADE_DURATION_MS = 150;
 const TOUCH_SCROLL_CANCEL_PX = 8;
@@ -102,7 +113,12 @@ function resolveRippleTarget(event: PointerEvent): ResolvedTarget | null {
 
   const host = originEl.closest<HTMLElement>(RIPPLE_TARGET_SELECTOR);
   if (!host) return null;
-  if (host.closest('[data-no-ripple], [data-ripple="false"]')) return null;
+  if (host.closest('[data-no-ripple], [data-ripple="false"]')) {
+    return null;
+  }
+  if (host.parentElement?.closest(CLOSING_CONTAINER_SELECTOR)) {
+    return null;
+  }
   if (host.matches(EXCLUDED_TARGET_SELECTOR)) return null;
   if (isElementDisabled(host)) return null;
 
@@ -126,9 +142,9 @@ function resolveRippleTarget(event: PointerEvent): ResolvedTarget | null {
 /**
  * Fluid pointer ripple delegate mounted once in Providers.
  * - Pointer-only (mouse primary / touch / pen); never triggers on keyboard shortcuts.
- * - Fluid 520–700ms continuous wave (scale 0 → 2, full opacity
- *   through 50% sweep then seamless melt to 0), clipped inside a self-cleaning overlay layer
- *   so focus rings and expanded ::after touch targets remain untouched.
+ * - Telegram Web A-style 620–700ms wave (base diameter ~52% of major axis, scale 0 → 2,
+ *   full opacity through 50% sweep then seamless fade to 0), clipped inside a self-cleaning
+ *   overlay layer so focus rings and expanded ::after touch targets remain untouched.
  * - Supports rapid multi-click overlapping waves, touch-scroll cancellation, and reduced motion.
  */
 export function GlobalRipple() {
@@ -138,6 +154,10 @@ export function GlobalRipple() {
     const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     const cachedDurationMin = readDurationTokenMs('--ripple-duration-min', DEFAULT_DURATION_MIN_MS);
     const cachedDurationMax = readDurationTokenMs('--ripple-duration-max', DEFAULT_DURATION_MAX_MS);
+    const cachedReducedFadeMs = readDurationTokenMs(
+      '--ripple-duration-reduced-fade',
+      REDUCED_FADE_DURATION_MS,
+    );
 
     const spawnRipple = (event: PointerEvent) => {
       if (document.documentElement.dataset.uiLevel === '0') return;
@@ -269,7 +289,7 @@ export function GlobalRipple() {
           wave.addEventListener('transitionend', onTransitionEnd);
           wave.dataset.phase = 'releasing';
           if (fallbackTimer !== null) clearTimeout(fallbackTimer);
-          fallbackTimer = setTimeout(cleanup, REDUCED_FADE_DURATION_MS + 120);
+          fallbackTimer = setTimeout(cleanup, cachedReducedFadeMs + 120);
         };
         if (waitMs <= 4) {
           startFade();
@@ -290,13 +310,12 @@ export function GlobalRipple() {
       } else {
         const x = Math.min(Math.max(event.clientX - rect.left, 0), rect.width);
         const y = Math.min(Math.max(event.clientY - rect.top, 0), rect.height);
-        const maxX = Math.max(x, rect.width - x);
-        const maxY = Math.max(y, rect.height - y);
-        const radius = Math.hypot(maxX, maxY);
-        // Kích thước gốc bằng ~1.12× bán kính xa nhất; khi scale(0 → 2) phủ trọn tới góc xa nhất
-        const baseSize = Math.max(Math.ceil(radius * 1.12), 28);
+        // Chuẩn Telegram Web A: đường kính gốc ~52% cạnh dài nhất (tối thiểu 24px cho nút nhỏ);
+        // khi scale(0 → 2) trong 620–700ms, viền sóng tròn loang rõ từ điểm chạm rồi tan êm.
+        const majorAxis = Math.max(rect.width, rect.height);
+        const baseSize = Math.max(Math.round(majorAxis * 0.52), 24);
         const durationMs = Math.round(
-          Math.min(cachedDurationMax, Math.max(cachedDurationMin, 480 + radius * 0.72)),
+          Math.min(cachedDurationMax, Math.max(cachedDurationMin, 600 + majorAxis * 0.35)),
         );
 
         wave.className = 'mac-ripple-wave';

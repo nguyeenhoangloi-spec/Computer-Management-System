@@ -176,6 +176,7 @@ export function InlineFieldError({
 
 export function FormField({
   nhan,
+  phuNhan,
   htmlFor,
   batBuoc = false,
   loi,
@@ -184,6 +185,8 @@ export function FormField({
   children,
 }: {
   nhan: string;
+  /** Nhãn phụ nhỏ căn phải cùng hàng nhãn chính (VD: "Không bắt buộc") */
+  phuNhan?: React.ReactNode;
   htmlFor?: string;
   batBuoc?: boolean;
   loi?: string;
@@ -198,14 +201,30 @@ export function FormField({
     </>
   );
 
+  const labelEl = htmlFor ? (
+    <label
+      htmlFor={htmlFor}
+      className="mac-field-label block text-[length:var(--text-label)] font-medium text-[var(--text-primary)]"
+    >
+      {labelContent}
+    </label>
+  ) : (
+    <span className="mac-field-label block text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
+      {labelContent}
+    </span>
+  );
+
   return (
     <div className={cn('space-y-2', className)}>
-      {htmlFor ? (
-        <label htmlFor={htmlFor} className="mac-field-label block text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
-          {labelContent}
-        </label>
+      {phuNhan ? (
+        <div className="flex items-baseline justify-between gap-2">
+          {labelEl}
+          <span className="shrink-0 text-[length:var(--text-caption)] font-normal text-[var(--text-primary)] opacity-60">
+            {phuNhan}
+          </span>
+        </div>
       ) : (
-        <span className="mac-field-label block text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">{labelContent}</span>
+        labelEl
       )}
       {children}
       <InlineFieldError id={loiId} loi={loi} />
@@ -221,25 +240,6 @@ export function FormActions({
   return (
     <div
       className={cn('mac-form-actions flex flex-wrap justify-end gap-2 pt-1', className)}
-      {...props}
-    >
-      {children}
-    </div>
-  );
-}
-
-export function FormErrorBanner({
-  className,
-  children,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      role="alert"
-      className={cn(
-        'mac-error-banner-enter whitespace-pre-line rounded-[var(--radius-field)] bg-[var(--error-soft)] px-3.5 py-2.5 text-[length:var(--text-caption)] font-medium leading-relaxed text-[var(--error)] text-pretty',
-        className,
-      )}
       {...props}
     >
       {children}
@@ -264,7 +264,7 @@ export function AnimatedErrorBanner({
   });
 
   const bannerStyle = cn(
-    'whitespace-pre-line rounded-[var(--radius-field)] bg-[var(--error-soft)] px-3.5 py-2.5 text-[length:var(--text-caption)] font-medium leading-relaxed text-[var(--error)] text-pretty',
+    'whitespace-pre-line rounded-[var(--radius-item)] bg-[var(--error-soft)] px-3.5 py-2.5 text-[length:var(--text-caption)] font-medium leading-relaxed text-[var(--error)] text-pretty',
     bannerClassName,
   );
 

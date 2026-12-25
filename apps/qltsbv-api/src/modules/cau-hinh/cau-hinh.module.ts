@@ -61,10 +61,46 @@ const CAU_HINH_BAT_BUOC: Array<{
     nhom: 'BAO_MAT',
   },
   {
+    khoaCauHinh: 'KHOA_TAI_KHOAN_SO_LAN_SAI',
+    giaTri: '5',
+    moTa: 'Số lần nhập sai mật khẩu liên tiếp tối đa trước khi tạm khóa tài khoản (từ 3 đến 50 lần)',
+    nhom: 'BAO_MAT',
+  },
+  {
     khoaCauHinh: KHOA_CAU_HINH_PHAN_QUYEN.CHE_DO_HIEN_THI_KHONG_CO_QUYEN,
     giaTri: CHE_DO_HIEN_THI_KHONG_CO_QUYEN.AN,
     moTa: 'Chế độ hiển thị chức năng chưa được cấp phép: AN (ẩn hoàn toàn) hoặc HIEN_KHOA (hiện kèm ổ khóa)',
     nhom: 'PHAN_QUYEN',
+  },
+  {
+    khoaCauHinh: 'CANH_BAO_BAO_HANH_NGAY',
+    giaTri: '60',
+    moTa: 'Số ngày cảnh báo trước khi thiết bị hết hạn bảo hành',
+    nhom: 'CANH_BAO',
+  },
+  {
+    khoaCauHinh: 'NANG_CAP_RAM_TOI_THIEU_GB',
+    giaTri: '8',
+    moTa: 'Máy tính có dung lượng RAM thấp hơn mức này sẽ được đề xuất nâng cấp',
+    nhom: 'KY_THUAT',
+  },
+  {
+    khoaCauHinh: 'NANG_CAP_TUOI_DOI_NAM',
+    giaTri: '5',
+    moTa: 'Số năm sử dụng trước khi đề xuất nâng cấp hoặc thay thế thiết bị',
+    nhom: 'KY_THUAT',
+  },
+  {
+    khoaCauHinh: 'HEARTBEAT_MAT_LIEN_LAC_PHUT',
+    giaTri: '30',
+    moTa: 'Số phút không nhận tín hiệu trước khi đánh dấu thiết bị ngoại tuyến',
+    nhom: 'GIAM_SAT',
+  },
+  {
+    khoaCauHinh: KHOA_ZABBIX.ENABLED,
+    giaTri: 'true',
+    moTa: 'Bật hoặc tạm dừng đồng bộ dữ liệu giám sát từ máy chủ Zabbix',
+    nhom: 'GIAM_SAT',
   },
 ];
 
@@ -165,8 +201,16 @@ export class CauHinhService {
         throw new BadRequestException('Chế độ xác thực Zabbix chỉ chấp nhận "API_TOKEN" hoặc "USER_PASSWORD".');
       }
     } else if (khoa === KHOA_ZABBIX.DASHBOARD_ID) {
-      if (!/^\d{1,12}$/.test(giaTriSach) || Number(giaTriSach) < 1) {
-        throw new BadRequestException('Dashboard ID Zabbix phải là số nguyên dương (tối đa 12 chữ số).');
+      const dashNum = Number(giaTriSach);
+      if (
+        !/^\d{1,9}$/.test(giaTriSach) ||
+        !Number.isInteger(dashNum) ||
+        dashNum < 1 ||
+        dashNum > 999_999_999
+      ) {
+        throw new BadRequestException(
+          'Dashboard ID Zabbix phải là số nguyên dương từ 1 đến 999.999.999.',
+        );
       }
     } else if (khoa === KHOA_ZABBIX.URL) {
       if (giaTriSach) {

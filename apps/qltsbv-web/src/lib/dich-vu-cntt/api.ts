@@ -19,7 +19,9 @@ import type {
   GuiNhacGmailDto,
   HopDongDichVuDto,
   KetQuaGuiNhacGmailDto,
+  KetQuaKiemTraNhapDichVuHeThongDto,
   KetQuaKiemTraSmtpDto,
+  KetQuaThucHienNhapDichVuHeThongDto,
   KhoaPhongNode,
   KiemTraSmtpDto,
   LuuDichVuNhanVienDto,
@@ -32,7 +34,7 @@ import type {
 } from '@qltsbv/types';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ApiClientError, goiApi } from '@/lib/api-client';
+import { ApiClientError, goiApi, taiXuongFile } from '@/lib/api-client';
 
 /* ============================================================================
  * Query Keys & Kiểu kết quả cho phân hệ Dịch vụ CNTT
@@ -323,6 +325,78 @@ export function xoaDichVuHeThong(id: string): Promise<IdKetQuaDto> {
   });
 }
 
+export function taiMauNhapExcelDichVuHeThong(): Promise<string> {
+  return taiXuongFile(
+    '/dich-vu-cntt/he-thong/nhap-excel/mau',
+    'mau-nhap-tai-khoan-dich-vu-khoa-qlht-it.xlsx',
+  );
+}
+
+export function xuatExcelDichVuHeThong(danhMucDichVuId?: string): Promise<string> {
+  const query = danhMucDichVuId
+    ? `?danhMucDichVuId=${encodeURIComponent(danhMucDichVuId)}`
+    : '';
+  return taiXuongFile(
+    `/dich-vu-cntt/he-thong/xuat-excel${query}`,
+    'dich-vu-khoa-phong-qlht-it.xlsx',
+  );
+}
+
+export function kiemTraNhapExcelDichVuHeThong(
+  file: File,
+  danhMucDichVuId?: string,
+): Promise<KetQuaKiemTraNhapDichVuHeThongDto> {
+  const formData = new FormData();
+  formData.append('file', file);
+  if (danhMucDichVuId) {
+    formData.append('danhMucDichVuId', danhMucDichVuId);
+  }
+  return goiApi<KetQuaKiemTraNhapDichVuHeThongDto>('/dich-vu-cntt/he-thong/nhap-excel/kiem-tra', {
+    method: 'POST',
+    body: formData,
+  });
+}
+
+export function thucHienNhapExcelDichVuHeThong(params: {
+  file: File;
+  danhMucDichVuId?: string;
+  ghiDeTrungLap: boolean;
+}): Promise<KetQuaThucHienNhapDichVuHeThongDto> {
+  const formData = new FormData();
+  formData.append('file', params.file);
+  if (params.danhMucDichVuId) {
+    formData.append('danhMucDichVuId', params.danhMucDichVuId);
+  }
+  formData.append('ghiDeTrungLap', params.ghiDeTrungLap ? 'true' : 'false');
+  return goiApi<KetQuaThucHienNhapDichVuHeThongDto>('/dich-vu-cntt/he-thong/nhap-excel/thuc-hien', {
+    method: 'POST',
+    body: formData,
+  });
+}
+
+export interface MayTinhGoiYDto {
+  id: string;
+  maMayTinh: string;
+  tenMay: string;
+  hostname?: string | null;
+  khoaPhongId?: string | null;
+}
+
+export async function taiMayTinhGoiYTheoKhoa(
+  khoaPhongId?: string | null,
+): Promise<MayTinhGoiYDto[]> {
+  try {
+    const query = new URLSearchParams({ trang: '1', kichThuocTrang: '150' });
+    if (khoaPhongId) query.set('khoaPhongId', khoaPhongId);
+    const res = await goiApi<{ danhSach?: MayTinhGoiYDto[] }>(`/may-tinh?${query.toString()}`, {
+      boQuaHopThoai403: true,
+    });
+    return Array.isArray(res?.danhSach) ? res.danhSach : [];
+  } catch {
+    return [];
+  }
+}
+
 export function giaHanDichVuHeThong(
   id: string,
   body: GiaHanDichVuDto = { soNam: 1 },
@@ -393,6 +467,7 @@ export function useKhoaPhongListQuery(options?: { enabled?: boolean }) {
   return useQuery<KhoaPhongNode[]>({
     queryKey: KHOA_PHONG_LIST_QUERY_KEY,
     queryFn: taiDanhSachKhoaPhong,
+    placeholderData: keepPreviousData,
     staleTime: 60_000,
     retry: 1,
     enabled: options?.enabled ?? true,
@@ -403,7 +478,8 @@ export function useCauHinhNhacHanQuery(options?: { enabled?: boolean }) {
   return useQuery<CauHinhNhacHanDayDuDto>({
     queryKey: DICH_VU_CNTT_CAU_HINH_NHAC_HAN_QUERY_KEY,
     queryFn: taiCauHinhNhacHan,
-    staleTime: 0,
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
     retry: 1,
     enabled: options?.enabled ?? true,
   });
@@ -413,6 +489,7 @@ export function useLichSuGuiGmailQuery(options?: { enabled?: boolean }) {
   return useQuery<BanGhiGuiGmailDto[]>({
     queryKey: DICH_VU_CNTT_LICH_SU_GMAIL_QUERY_KEY,
     queryFn: taiLichSuGuiGmail,
+    placeholderData: keepPreviousData,
     staleTime: 15_000,
     retry: 1,
     enabled: options?.enabled ?? true,
@@ -708,6 +785,31 @@ export function useGiaHanDichVuHeThongMutation(options?: MutationHookOptions) {
       void queryClient.invalidateQueries({ queryKey: DICH_VU_CNTT_QUERY_KEY });
     },
     onError: (err) => baoLoiNeuCan(err, 'Không thể gia hạn dịch vụ hệ thống.', options),
+  });
+}
+
+export function useKiemTraNhapExcelHeThongMutation(options?: MutationHookOptions) {
+  return useMutation({
+    mutationFn: ({ file, danhMucDichVuId }: { file: File; danhMucDichVuId?: string }) =>
+      kiemTraNhapExcelDichVuHeThong(file, danhMucDichVuId),
+    onError: (err) =>
+      baoLoiNeuCan(
+        err,
+        'Không thể kiểm tra tệp Excel. Vui lòng kiểm tra định dạng .xlsx hoặc .csv.',
+        options,
+      ),
+  });
+}
+
+export function useThucHienNhapExcelHeThongMutation(options?: MutationHookOptions) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (params: { file: File; danhMucDichVuId?: string; ghiDeTrungLap: boolean }) =>
+      thucHienNhapExcelDichVuHeThong(params),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: DICH_VU_CNTT_QUERY_KEY });
+    },
+    onError: (err) => baoLoiNeuCan(err, 'Không thể nhập dữ liệu từ tệp Excel.', options),
   });
 }
 

@@ -32,12 +32,27 @@ export function hoTroConTroVungChon(el: HTMLInputElement): boolean {
 }
 
 /**
- * Suy dien kieu nhap nghiem ngat tu thuoc tinh HTML san co (type="number", type="email")
+ * Cac kieu truong thuan so khong bao gio can to hop dau tieng Viet (IME),
+ * nen can loc ngay ca khi bo go dang mo composition de tranh ky tu la nhu `` ` `` hoac chu cai.
+ */
+export function laKieuNhapChiSo(kieu: KieuNhapLieu): boolean {
+  return (
+    kieu === 'chu-so' ||
+    kieu === 'so-nguyen' ||
+    kieu === 'so-nguyen-duong' ||
+    kieu === 'so-thap-phan' ||
+    kieu === 'dia-chi-ipv4'
+  );
+}
+
+/**
+ * Suy dien kieu nhap nghiem ngat tu thuoc tinh HTML san co (type="number", type="tel", type="email", inputMode)
  * khi khong truyen prop kieuNhap tuong minh.
  */
 export function suyDienKieuNhapTuThuocTinh(props: {
   kieuNhap?: KieuNhapLieu;
   type?: React.HTMLInputTypeAttribute;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
   min?: number | string;
   step?: number | string;
 }): KieuNhapLieu {
@@ -57,7 +72,10 @@ export function suyDienKieuNhapTuThuocTinh(props: {
     return 'so-nguyen';
   }
 
+  if (props.type === 'tel') return 'chu-so';
   if (props.type === 'email') return 'email';
+  if (props.inputMode === 'numeric') return 'chu-so';
+  if (props.inputMode === 'decimal') return 'so-thap-phan';
 
   return 'tu-do';
 }

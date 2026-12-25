@@ -1,12 +1,12 @@
-import type { ComponentType, ReactNode } from 'react';
-import type { MacIconProps } from '@/components/icons/qltsbv-icons';
+import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { AnhMinhHoaLoi } from './anh-minh-hoa-loi';
 import { Button } from './button';
-import { EmptyStateDoodle, type LoaiDoodleEmptyState } from './empty-state-doodles';
+import {
+  EmptyStateDoodle,
+  type MinhHoaTrangThaiTrong,
+} from './empty-state-doodles';
 import { RefreshSpinIcon } from './refresh-spin-icon';
-
-export type EmptyStateTone = 'emerald' | 'blue' | 'amber' | 'red' | 'neutral';
 
 function chuanHoaVanBan(text: string): string {
   return text
@@ -17,57 +17,36 @@ function chuanHoaVanBan(text: string): string {
     .toLowerCase();
 }
 
-function chonLoaiDoodle(tieuDe: string, moTa: string): LoaiDoodleEmptyState {
+/** Dự phòng chỉ dùng khi nơi gọi chưa truyền `minhHoa` tường minh */
+function chonMinhHoaDuPhong(tieuDe: string): MinhHoaTrangThaiTrong {
   const tieuDeNorm = chuanHoaVanBan(tieuDe);
-  const moTaNorm = chuanHoaVanBan(moTa);
-  const vanBan = `${tieuDeNorm} ${moTaNorm}`;
-
-  const laKetQuaLoc =
+  if (
     tieuDeNorm.includes('khong tim thay') ||
     tieuDeNorm.includes('khop') ||
-    tieuDeNorm.includes('phu hop') ||
-    moTaNorm.includes('bo loc') ||
-    moTaNorm.includes('tu khoa');
-
-  if (laKetQuaLoc) return 'tim-kiem';
-  if (vanBan.includes('phien') || vanBan.includes('may tinh')) return 'may-tinh';
-  if (
-    vanBan.includes('phan quyen') ||
-    vanBan.includes('cap quyen') ||
-    vanBan.includes('vai tro') ||
-    vanBan.includes('quyen')
+    tieuDeNorm.includes('phu hop')
   ) {
-    return 'bao-mat';
+    return 'bo-loc/tim-kiem';
   }
-  if (vanBan.includes('tai khoan') || vanBan.includes('nguoi dung')) return 'nguoi-dung';
-  if (
-    vanBan.includes('khoa phong') ||
-    vanBan.includes('don vi') ||
-    vanBan.includes('vi tri') ||
-    vanBan.includes('phong lam viec') ||
-    vanBan.includes('tang') ||
-    vanBan.includes('so do')
-  ) {
-    return 'toa-nha';
-  }
-  if (vanBan.includes('nhat ky') || vanBan.includes('cau hinh')) return 'nhat-ky';
-  return 'thiet-bi';
+  return 'trang-thai/thiet-bi';
 }
 
 export function Skeleton({
   className,
+  style,
   treHienThi = true,
 }: {
   className?: string;
+  style?: React.CSSProperties;
   /** Trì hoãn hiện 160ms mặc định để tránh chớp khung xám khi API phản hồi nhanh */
   treHienThi?: boolean;
 }) {
   return (
     <div
       data-skeleton="true"
+      style={style}
       className={cn(
         treHienThi ? 'mac-skeleton' : 'mac-skeleton-instant',
-        'rounded-[var(--radius-8)] bg-[var(--bg-subtle)]',
+        'rounded-[var(--radius-8)]',
         className,
       )}
       aria-hidden="true"
@@ -79,17 +58,17 @@ export function EmptyState({
   tieuDe,
   moTa,
   hanhDong,
+  minhHoa,
   className,
 }: {
   tieuDe: string;
   moTa: string;
   hanhDong?: ReactNode;
-  /** Giữ tương thích chữ ký cũ với các trang gọi EmptyState */
-  bieuTuong?: ComponentType<MacIconProps>;
-  tone?: EmptyStateTone;
+  /** Khóa minh họa tường minh theo bảng đối chiếu 30 hình MyDNC (`bo-loc/*`, `trang-thai/*`, `bo-sung/*`) */
+  minhHoa?: MinhHoaTrangThaiTrong;
   className?: string;
 }) {
-  const loaiDoodle = chonLoaiDoodle(tieuDe, moTa);
+  const khoaMinhHoa = minhHoa ?? chonMinhHoaDuPhong(tieuDe);
   // Bỏ .mac-card khi người gọi dùng nền trong suốt / nền trắng --bg-canvas để tránh
   // override --bg-control: var(--bg-control-surface) (#FFFFFF) làm nút outline bị trắng trên nền trắng.
   const laNenTrongSuot = Boolean(
@@ -106,7 +85,7 @@ export function EmptyState({
     >
       <div className="relative z-[var(--z-sticky)] flex flex-col items-center">
         <div className="mb-4 flex items-center justify-center">
-          <EmptyStateDoodle loai={loaiDoodle} />
+          <EmptyStateDoodle loai={khoaMinhHoa} />
         </div>
 
         <p className="max-w-full text-[length:var(--text-subheading)] font-semibold tracking-[-0.014em] text-[var(--text-primary)] text-balance [overflow-wrap:anywhere]">
@@ -152,7 +131,7 @@ export function ErrorState({
             {thongDiep}
           </p>
           {huongDan ? (
-            <p className="whitespace-pre-line text-[length:var(--text-label)] font-normal leading-relaxed text-[var(--text-primary)] opacity-70 text-pretty [overflow-wrap:anywhere]">
+            <p className="whitespace-pre-line text-[length:var(--text-label)] font-normal leading-relaxed text-[var(--text-primary)] opacity-75 text-pretty [overflow-wrap:anywhere]">
               {huongDan}
             </p>
           ) : null}

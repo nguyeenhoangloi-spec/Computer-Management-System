@@ -22,8 +22,8 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
   interactiveWidget: 'resizes-content',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#e6e6e6' },
-    { media: '(prefers-color-scheme: dark)', color: '#181818' },
+    { media: '(prefers-color-scheme: light)', color: '#f1f2f5' },
+    { media: '(prefers-color-scheme: dark)', color: '#171d27' },
   ],
 };
 
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     template: `%s | ${TEN_HE_THONG_NGAN}`,
   },
   description:
-    'Hệ thống Quản lý Tài sản và Hạ tầng CNTT Bệnh viện — Quản trị tập trung thiết bị, cấu hình và vòng đời tài sản.',
+    'Hệ thống Quản lý Hạ tầng CNTT Bệnh viện (QLHT-IT) — Quản trị tập trung máy tính, thiết bị, dịch vụ và giám sát hạ tầng.',
   icons: {
     icon: [{ url: '/brand/logo-bvdnc.png', type: 'image/png', sizes: '180x180' }],
     shortcut: '/brand/logo-bvdnc.png',
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
   },
 };
 
-const UI_LEVEL_INIT_SCRIPT = `(function(){try{var v=localStorage.getItem('qltsbv-ui-level-v1');if(v!=='0'&&v!=='1'&&v!=='2'){if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){v='0';}else if(window.matchMedia&&window.matchMedia('(prefers-reduced-transparency: reduce)').matches){v='1';}else{v='2';}}document.documentElement.dataset.uiLevel=v;document.documentElement.dataset.uiPanelMode=localStorage.getItem('qltsbv-right-sheet-v1')==='1'?'right':'center';}catch(e){}})();`;
+const UI_LEVEL_INIT_SCRIPT = `(function(){try{var v=localStorage.getItem('qltsbv-ui-level-v1');if(v!=='0'&&v!=='1'&&v!=='2'){if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){v='0';}else if(window.matchMedia&&window.matchMedia('(prefers-reduced-transparency: reduce)').matches){v='1';}else{v='2';}}document.documentElement.dataset.uiLevel=v;document.documentElement.dataset.uiPanelMode=localStorage.getItem('qltsbv-right-sheet-v1')==='1'?'right':'center';var ip=localStorage.getItem('qltsbv-icon-pack-v1');document.documentElement.dataset.uiIconPack=ip==='toi-gian'?'toi-gian':'kinh-mo';}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

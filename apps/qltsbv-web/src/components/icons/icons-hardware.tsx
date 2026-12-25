@@ -5,6 +5,7 @@ import {
   LucideCable,
   LucideCpu,
   LucideFileSpreadsheet,
+  LucideFileText,
   LucideGlobe,
   LucideHardDrive,
   LucideKeyboard,
@@ -64,6 +65,11 @@ export const ScanQrCode = createLucideMacIcon(LucideScanQrCode, {
 /** Bảng tính Excel / Báo cáo (Lucide: file-spreadsheet) */
 export const FileSpreadsheet = createLucideMacIcon(LucideFileSpreadsheet, {
   displayName: 'FileSpreadsheet',
+});
+
+/** Văn bản / Quyết định / Ghi chú (Lucide: file-text) */
+export const FileText = createLucideMacIcon(LucideFileText, {
+  displayName: 'FileText',
 });
 
 /** Phiên đăng nhập đa thiết bị — Màn hình + Di động (Lucide: monitor-smartphone) */

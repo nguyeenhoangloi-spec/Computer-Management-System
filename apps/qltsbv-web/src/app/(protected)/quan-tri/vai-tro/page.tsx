@@ -1,18 +1,19 @@
 'use client';
 
 import { MA_QUYEN, MA_VAI_TRO } from '@qltsbv/types';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  IconChimNen,
+  KeyRound,
   Plus,
-  ShieldCheck,
   Trash2,
-  UserCheck,
-  type MacIconProps,
 } from '@/components/icons/qltsbv-icons';
 import Link from 'next/link';
-import { useState, type ComponentType, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
+import {
+  MobileFloatingFab,
+  MobileTopPillActions,
+} from '@/components/layout/mobile-header-slot';
 import { BaoVeTrang } from '@/components/phan-quyen/bao-ve-quyen';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
@@ -28,9 +29,12 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-st
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
+import { RoleCustomIcon, RoleSystemIcon } from '@/components/ui/status-badge';
+import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
 import { TEN_TRANG, chuanHoaTenVaiTro } from '@/lib/thuat-ngu';
+import { cn } from '@/lib/utils';
 
 interface VaiTroRow {
   id: string;
@@ -42,13 +46,8 @@ interface VaiTroRow {
   quyen: Array<{ id: string; maQuyen: string; tenQuyen: string }>;
 }
 
-const ICON_THEO_MA_VAI_TRO: Record<string, ComponentType<MacIconProps>> = {
-  [MA_VAI_TRO.ROOT]: ShieldCheck,
-  [MA_VAI_TRO.QUAN_TRI_CO_BAN]: UserCheck,
-};
-
-function layIconVaiTro(vt: VaiTroRow): ComponentType<MacIconProps> {
-  return ICON_THEO_MA_VAI_TRO[vt.maVaiTro] ?? (vt.laHeThong ? ShieldCheck : UserCheck);
+function laVaiTroHeThong(vt: VaiTroRow): boolean {
+  return vt.laHeThong || vt.maVaiTro === MA_VAI_TRO.ROOT;
 }
 
 function QuanTriVaiTroNoiDung() {
@@ -62,7 +61,10 @@ function QuanTriVaiTroNoiDung() {
   const rolesQuery = useQuery<VaiTroRow[]>({
     queryKey: ['vai-tro', 'list'],
     queryFn: () => goiApi<VaiTroRow[]>('/vai-tro'),
+    placeholderData: keepPreviousData,
   });
+
+  const canRevealSauTaiLanh = useHienSauTaiLanh(rolesQuery.isLoading);
 
   const taoMutation = useMutation({
     mutationFn: () =>
@@ -96,10 +98,39 @@ function QuanTriVaiTroNoiDung() {
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 md:space-y-4">
+      {/* Mobile (< 768px): Đưa lối tắt Phân quyền lên viên thuốc góc trên phải & nút + Tạo vai trò xuống FAB góc dưới phải */}
+      <MobileTopPillActions>
+        <Link
+          href="/quan-tri/phan-quyen"
+          aria-label="Mở ma trận phân quyền"
+          title="Ma trận phân quyền"
+          className="relative inline-flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full bg-transparent text-[var(--text-primary)] transition-transform duration-[110ms] ease-[var(--ease-out)] active:scale-[0.9] after:absolute after:-inset-0.5 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+        >
+          <KeyRound className="h-[19px] w-[19px]" aria-hidden="true" />
+        </Link>
+      </MobileTopPillActions>
+
+      <MobileFloatingFab>
+        <button
+          type="button"
+          aria-label="Tạo vai trò mới"
+          onClick={() => setMoTao(true)}
+          className="tg-primary-fab inline-flex h-[52px] w-[52px] cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+        >
+          <Plus className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
+        </button>
+      </MobileFloatingFab>
+
+      <div className="flex items-center justify-between gap-2 px-1 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] md:hidden">
+        <span className="font-medium opacity-70">
+          {rolesQuery.data ? `${dinhDangSo(rolesQuery.data.length)} vai trò` : 'Danh sách vai trò'}
+        </span>
+      </div>
+
       <PageHeader
         title={TEN_TRANG.VAI_TRO}
-        className="gap-3"
+        className="hidden gap-3 md:flex"
         actionsClassName="w-auto"
         actions={
           <>
@@ -114,15 +145,27 @@ function QuanTriVaiTroNoiDung() {
       />
 
       {rolesQuery.isLoading ? (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, idx) => (
-            <div key={idx} className="mac-card space-y-3 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <Skeleton className="h-4 w-32" />
-                <Skeleton className="h-5 w-16 rounded-full" />
+        <div
+          className="mac-skeleton-delayed grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
+          aria-busy="true"
+        >
+          {Array.from({ length: 3 }).map((_, idx) => (
+            <div key={idx} className="mac-card flex flex-col justify-between p-5">
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <Skeleton className="h-7 w-7 rounded-lg" />
+                    <Skeleton className="h-5 w-36" />
+                  </div>
+                  <Skeleton className="h-6 w-20 rounded-full" />
+                </div>
+                <Skeleton className="mt-3.5 h-4 w-full" />
+                <Skeleton className="mt-1.5 h-4 w-2/3" />
               </div>
-              <Skeleton className="h-3.5 w-full" />
-              <Skeleton className="h-3.5 w-2/3" />
+              <div className="mt-5 flex items-center justify-between border-t border-[var(--tg-mobile-hairline)] pt-3.5 md:border-[var(--border)]">
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-4 w-12" />
+              </div>
             </div>
           ))}
         </div>
@@ -138,7 +181,7 @@ function QuanTriVaiTroNoiDung() {
         />
       ) : (rolesQuery.data ?? []).length === 0 ? (
         <EmptyState
-          bieuTuong={ShieldCheck}
+          minhHoa="trang-thai/bao-mat"
           tieuDe="Chưa có vai trò"
           moTa="Tạo vai trò để gán tập quyền truy cập phù hợp cho các tài khoản trong bệnh viện."
           hanhDong={
@@ -148,46 +191,63 @@ function QuanTriVaiTroNoiDung() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {(rolesQuery.data ?? []).map((vt, idx) => {
-            const RoleIcon = layIconVaiTro(vt);
+        <div
+          className={cn(
+            'grid grid-cols-1 gap-4 md:grid-cols-2 transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]',
+            (rolesQuery.data?.length ?? 0) >= 3 && 'lg:grid-cols-3',
+            canRevealSauTaiLanh && 'mac-content-reveal',
+            rolesQuery.isPlaceholderData && 'opacity-75',
+          )}
+        >
+          {(rolesQuery.data ?? []).map((vt) => {
+            const heThong = laVaiTroHeThong(vt);
             return (
-              <div
+              <article
                 key={vt.id}
-                style={{ '--stagger-i': idx } as CSSProperties}
-                className="mac-card mac-stagger-item relative min-w-0 overflow-hidden flex flex-col justify-between space-y-3 p-4"
+                className="mac-card flex min-w-0 flex-col justify-between p-5"
               >
-                <IconChimNen
-                  tone={vt.laHeThong ? 'emerald' : 'blue'}
-                  className="-bottom-4 -right-3 opacity-[0.07] dark:opacity-[0.09]"
-                >
-                  <RoleIcon className="h-24 w-24" strokeWidth={1.15} />
-                </IconChimNen>
-                <div className="relative z-10 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="min-w-0 text-sm font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                      {chuanHoaTenVaiTro(vt.tenVaiTro, vt.maVaiTro)}
-                    </p>
+                <div className="min-w-0">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      {heThong ? (
+                        <RoleSystemIcon className="h-7 w-7" />
+                      ) : (
+                        <RoleCustomIcon className="h-7 w-7" />
+                      )}
+                      <h2 className="min-w-0 text-[length:var(--text-section-title)] font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                        {chuanHoaTenVaiTro(vt.tenVaiTro, vt.maVaiTro)}
+                      </h2>
+                    </div>
                     {vt.laHeThong ? (
-                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-80">
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-80">
                         Hệ thống
                       </span>
                     ) : (
-                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--info-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--info)]">
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--primary-soft)] px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--primary)]">
                         Tùy chỉnh
                       </span>
                     )}
                   </div>
                   {vt.moTa ? (
-                    <p className="mt-1.5 text-[length:var(--text-caption)] leading-relaxed text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                    <p className="mt-3 text-[length:var(--text-label)] leading-relaxed text-[var(--text-primary)] opacity-80 [overflow-wrap:anywhere]">
                       {vt.moTa}
                     </p>
                   ) : null}
                 </div>
-                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 pt-2 text-[length:var(--text-caption)]">
-                  <span className="min-w-0 tabular-nums text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                    {dinhDangSo(vt.quyen.length)} quyền · {dinhDangSo(vt.soNguoiDung)} tài khoản
-                  </span>
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--tg-mobile-hairline)] pt-3.5 text-[length:var(--text-label)] md:border-[var(--border)]">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5 tabular-nums text-[var(--text-primary)]">
+                    <span>
+                      <strong className="font-semibold">{dinhDangSo(vt.quyen.length)}</strong>{' '}
+                      <span className="opacity-80">quyền</span>
+                    </span>
+                    <span aria-hidden="true" className="opacity-35">
+                      │
+                    </span>
+                    <span>
+                      <strong className="font-semibold">{dinhDangSo(vt.soNguoiDung)}</strong>{' '}
+                      <span className="opacity-80">tài khoản</span>
+                    </span>
+                  </div>
                   {!vt.laHeThong ? (
                     <button
                       type="button"
@@ -198,13 +258,14 @@ function QuanTriVaiTroNoiDung() {
                           : `Xóa vai trò ${chuanHoaTenVaiTro(vt.tenVaiTro, vt.maVaiTro)}`
                       }
                       onClick={() => setVaiTroCanXoa(vt)}
-                      className="shrink-0 inline-flex min-h-[44px] md:min-h-0 items-center gap-1 rounded-full px-3 md:px-2 py-1 text-[var(--error)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] active:scale-[0.97] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)]"
+                      className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 font-medium text-[var(--error)] transition-[background-color,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] md:min-h-0 md:px-2.5 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)]"
                     >
-                      <Trash2 className="h-3.5 w-3.5" /> Xóa
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      <span>Xóa</span>
                     </button>
                   ) : null}
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
@@ -272,7 +333,7 @@ function QuanTriVaiTroNoiDung() {
               <FormActions className="pointer-events-auto gap-2 pt-0">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="control"
                   disabled={taoMutation.isPending}
                   onClick={() => setMoTao(false)}
                   className="min-w-[80px] font-medium"
@@ -296,7 +357,7 @@ function QuanTriVaiTroNoiDung() {
         tieuDe={`Xóa vai trò "${chuanHoaTenVaiTro(vaiTroCanXoa?.tenVaiTro, vaiTroCanXoa?.maVaiTro)}"?`}
         moTa={
           (vaiTroCanXoa?.soNguoiDung ?? 0) > 0
-            ? `Đang gán cho ${dinhDangSo(vaiTroCanXoa?.soNguoiDung ?? 0)} tài khoản. Hãy gỡ khỏi các tài khoản trước.`
+            ? `Đang gán cho ${dinhDangSo(vaiTroCanXoa?.soNguoiDung ?? 0)} tài khoản.\nHãy gỡ khỏi các tài khoản trước khi xóa.`
             : 'Thao tác này không thể hoàn tác.'
         }
         nhanXacNhan="Xóa vai trò"

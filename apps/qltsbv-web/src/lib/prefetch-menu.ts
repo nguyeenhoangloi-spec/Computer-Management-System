@@ -4,7 +4,7 @@ import { MA_QUYEN } from '@qltsbv/types';
 import type { QueryClient } from '@tanstack/react-query';
 import { goiApi } from '@/lib/api-client';
 
-const PREFETCH_STALE_MS = 30_000;
+const PREFETCH_STALE_MS = 60_000;
 
 type KiemTraQuyen = (quyen?: string) => boolean;
 
@@ -56,6 +56,11 @@ const BANG_PREFETCH_THEO_ROUTE: Record<string, MucPrefetch[]> = {
       queryKey: ['tai-san', 'list', 'trang=1&kichThuocTrang=25'],
       endpoint: '/tai-san?trang=1&kichThuocTrang=25',
       quyen: MA_QUYEN.TAI_SAN_XEM,
+    },
+    {
+      queryKey: ['khoa-phong', 'list'],
+      endpoint: '/khoa-phong',
+      quyen: MA_QUYEN.KHOA_PHONG_XEM,
     },
   ],
   '/may-tinh': [

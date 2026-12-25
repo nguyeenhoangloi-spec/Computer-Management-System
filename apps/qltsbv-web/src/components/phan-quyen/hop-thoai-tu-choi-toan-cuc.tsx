@@ -1,38 +1,42 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
-import { IconChimNen, ShieldAlert } from '@/components/icons/qltsbv-icons';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  useDialogValue,
-} from '@/components/ui/dialog';
+import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { AppAlertDialog, AppDialogButton } from '@/components/ui/app-dialog';
+import { useDialogValue } from '@/components/ui/dialog';
 import { NGUOI_DUNG_QUERY_KEY, useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { dangKyLangNgheLoi403 } from '@/lib/api-client';
 import {
   dangKySuKienTuChoiQuyen,
+  taoNoiDungGuiAdmin,
+  taoThanhPhanThongBaoNgan,
   taoThongTinTuChoiTuApiError,
   type ThongTinTuChoiHienThi,
 } from '@/lib/phan-quyen';
-import { KhongCoQuyenPanel } from './khong-co-quyen-panel';
 
 export function HopThoaiTuChoiToanCuc() {
   const queryClient = useQueryClient();
   const { nguoiDung } = useNguoiDungHienTai();
   const [thongTin, setThongTin] = useState<ThongTinTuChoiHienThi | null>(null);
+  const [daSaoChep, setDaSaoChep] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const thongTinHienThi = useDialogValue(thongTin, Boolean(thongTin));
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     const huyClient = dangKySuKienTuChoiQuyen((info) => {
+      setDaSaoChep(false);
       setThongTin(info);
     });
 
     const huyApi = dangKyLangNgheLoi403((err) => {
-      // Dong bo lai quyen moi nhat tu server ngay lap tuc khi phat hien 403 (vi du: Admin vua thu hoi quyen)
       void queryClient.invalidateQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
 
       if (err.maLoi === 'BUOC_DOI_MAT_KHAU') {
@@ -40,6 +44,7 @@ export function HopThoaiTuChoiToanCuc() {
       }
 
       const info = taoThongTinTuChoiTuApiError(err, nguoiDung);
+      setDaSaoChep(false);
       setThongTin(info);
     });
 
@@ -49,41 +54,54 @@ export function HopThoaiTuChoiToanCuc() {
     };
   }, [nguoiDung, queryClient]);
 
+  async function xuLySaoChep() {
+    if (!thongTinHienThi) return;
+    const noiDung = taoNoiDungGuiAdmin(thongTinHienThi);
+    try {
+      await navigator.clipboard.writeText(noiDung);
+      setDaSaoChep(true);
+      toast.success('Đã sao chép thông tin gửi quản trị viên.');
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => {
+        setDaSaoChep(false);
+        copyTimerRef.current = null;
+      }, 2400);
+    } catch {
+      toast.error('Không thể sao chép tự động.', {
+        description: 'Vui lòng chụp màn hình này gửi quản trị viên.',
+      });
+    }
+  }
+
+  const laPhamVi = thongTinHienThi?.loaiTuChoi === 'PHAM_VI_DU_LIEU';
+  const tomTat = thongTinHienThi ? taoThanhPhanThongBaoNgan(thongTinHienThi) : null;
+
   return (
-    <Dialog open={Boolean(thongTin)} onOpenChange={(open) => !open && setThongTin(null)}>
-      <DialogContent khongTruotPhai className="max-w-lg">
-        {thongTinHienThi ? (
-          <div
-            aria-hidden="true"
-            className="khong-in pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
-          >
-            <IconChimNen
-              tone={thongTinHienThi.loaiTuChoi === 'PHAM_VI_DU_LIEU' ? 'amber' : 'red'}
-              className="-bottom-6 -right-4"
-            >
-              <ShieldAlert className="h-36 w-36" strokeWidth={1.15} />
-            </IconChimNen>
-          </div>
-        ) : null}
-        <DialogHeader className="sr-only">
-          <DialogTitle>Thông báo giới hạn phân quyền</DialogTitle>
-          <DialogDescription>
-            Chi tiết quyền truy cập còn thiếu và thông tin hỗ trợ Quản trị viên cấp quyền.
-          </DialogDescription>
-        </DialogHeader>
-        {thongTinHienThi ? (
-          <div className="relative z-10">
-            <KhongCoQuyenPanel
-              thongTin={thongTinHienThi}
-              cheDo="hop-thoai"
-              onDong={() => setThongTin(null)}
-              onDaKiemTraQuyen={() => {
-                void queryClient.invalidateQueries();
-              }}
-            />
-          </div>
-        ) : null}
-      </DialogContent>
-    </Dialog>
+    <AppAlertDialog
+      open={Boolean(thongTin)}
+      onOpenChange={(open) => {
+        if (!open) {
+          setThongTin(null);
+          setDaSaoChep(false);
+        }
+      }}
+      icon={laPhamVi ? 'warning' : 'error'}
+      tieuDe={laPhamVi ? 'Ngoài phạm vi dữ liệu được phép' : 'Chưa có quyền truy cập'}
+      moTa={
+        tomTat
+          ? `${tomTat.cauDayDu}\n${
+              laPhamVi
+                ? 'Sao chép thông tin để gửi quản trị viên khi cần mở rộng phạm vi.'
+                : 'Sao chép thông tin để gửi quản trị viên hỗ trợ cấp quyền.'
+            }`
+          : undefined
+      }
+      nhanDong="Đóng"
+      hanhDongPhu={
+        <AppDialogButton tone="cancel" onClick={() => void xuLySaoChep()}>
+          {daSaoChep ? 'Đã sao chép' : 'Sao chép'}
+        </AppDialogButton>
+      }
+    />
   );
 }

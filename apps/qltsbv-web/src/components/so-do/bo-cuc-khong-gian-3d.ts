@@ -372,7 +372,7 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 19,
     h: 20,
     khuVuc: 'canh-trai',
-    nhanViTri: 'Góc trước Cánh Trái | Khoa Khám bệnh Khu 1 (P. Khám 1–8 & P. Tiếp nhận ngoại trú)',
+    nhanViTri: 'Góc trước Cánh Trái | Khu Khám 1 (P. Khám 1–8 & P. Tiếp nhận ngoại trú)',
     trucCad: 'Trục 1–5 | B–A',
     nhomMau: 'lam-sang',
     chieuCaoKhoi: 28,

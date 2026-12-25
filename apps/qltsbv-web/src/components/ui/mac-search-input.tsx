@@ -125,7 +125,7 @@ export const MacSearchInput = React.forwardRef<HTMLInputElement, MacSearchInputP
           tabIndex={value ? 0 : -1}
           onClick={xuLyXoa}
           className={cn(
-            "absolute right-2 md:right-1.5 top-1/2 inline-flex h-7 w-7 md:h-6 md:w-6 -translate-y-1/2 items-center justify-center rounded-[var(--radius-pill)] bg-transparent text-[var(--text-primary)] transition-[background-color,transform,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--nav-icon-bg-hover)] active:scale-[0.94] after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden focus-visible:bg-[var(--nav-icon-bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] motion-reduce:transition-opacity",
+            "absolute right-2 md:right-1.5 top-1/2 inline-flex h-7 w-7 md:h-6 md:w-6 -translate-y-1/2 items-center justify-center rounded-[var(--radius-pill)] bg-transparent text-[var(--text-primary)] transition-[background-color,transform,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--icon-ghost-hover)] after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden focus-visible:outline-2 focus-visible:outline-[var(--primary)] motion-reduce:transition-opacity",
             value
               ? 'opacity-100 scale-100 cursor-pointer'
               : 'pointer-events-none opacity-0 scale-90',

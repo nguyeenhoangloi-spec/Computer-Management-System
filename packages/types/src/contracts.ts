@@ -976,3 +976,47 @@ export interface DichVuCnttTongHopDto {
   trangThaiSmtp: TrangThaiSmtpDto;
   lichSuGuiGmail: BanGhiGuiGmailDto[];
 }
+
+export type TrangThaiDongNhapDichVuHeThong = 'TAO_MOI' | 'CAP_NHAT' | 'LOI';
+
+export interface DongKiemTraNhapDichVuHeThongDto {
+  soDong: number;
+  tenKhoaGoc: string;
+  khoaPhongId: string | null;
+  donViSuDung: string;
+  daKhopKhoa: boolean;
+  tenDoiTuong: string;
+  thongTinQuanLy: string;
+  goiBanQuyen: string | null;
+  mayDangNhap: string | null;
+  daKichHoat: boolean;
+  ngayHetHan: string | null;
+  ghiChu: string | null;
+  trangThai: TrangThaiDongNhapDichVuHeThong;
+  canhBao: string[];
+  loi: string[];
+  banGhiHienCoId: string | null;
+}
+
+export interface KetQuaKiemTraNhapDichVuHeThongDto {
+  danhMucDichVuId: string;
+  tenDichVu: string;
+  tongDong: number;
+  soTaoMoi: number;
+  soCapNhat: number;
+  soLoi: number;
+  soChuaKhopKhoa: number;
+  daBoQuaCotMatKhau: boolean;
+  danhSachXemTruoc: DongKiemTraNhapDichVuHeThongDto[];
+}
+
+export interface KetQuaThucHienNhapDichVuHeThongDto {
+  danhMucDichVuId: string;
+  tenDichVu: string;
+  daTaoMoi: number;
+  daCapNhat: number;
+  boQua: number;
+  thatBai: number;
+  daBoQuaCotMatKhau: boolean;
+  chiTietLoi: Array<{ soDong: number; thongTinQuanLy: string; lyDo: string }>;
+}

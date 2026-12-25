@@ -1,10 +1,16 @@
 'use client';
 
 import { MA_QUYEN, type KhoaPhongNode } from '@qltsbv/types';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Hospital, Lock, Plus, Trash2 } from '@/components/icons/qltsbv-icons';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  getCoreRowModel,
+  useReactTable,
+  type ColumnDef,
+} from '@tanstack/react-table';
+import { Lock, Plus, Trash2 } from '@/components/icons/qltsbv-icons';
+import { MobileFloatingFab } from '@/components/layout/mobile-header-slot';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
   BaoVeTrang,
@@ -19,17 +25,14 @@ import {
 } from '@/components/so-do/so-do-cay-benh-vien';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { DataTablePagination } from '@/components/ui/data-table';
 import {
-  DataTable,
-  DataTableBody,
-  DataTableCard,
-  DataTableHead,
-  DataTablePagination,
-  DataTableRow,
-  DataTableScroll,
-  DataTableTd,
-  DataTableTh,
-} from '@/components/ui/data-table';
+  createNocoIndexColumn,
+  NOCO_INDEX_COLUMN_ID,
+  NocoDataGrid,
+  useNocoGridLayout,
+  type NocoColumnMeta,
+} from '@/components/ui/noco-data-grid';
 import {
   Dialog,
   DialogContent,
@@ -38,8 +41,15 @@ import {
   DialogScrollEdge,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { EmptyState, ErrorState } from '@/components/ui/empty-error-state';
+import {
+  DataTableSkeleton,
+  MobileListSkeleton,
+  PageSuspenseSkeleton,
+  type DataTableSkeletonColumn,
+} from '@/components/ui/skeleton-patterns';
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
+import { IconKhoaPhong } from '@/components/ui/icon-khoa-phong';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import {
@@ -48,6 +58,8 @@ import {
 } from '@/components/ui/segmented-control';
 import { TableActionIconButton } from '@/components/ui/table-action-button';
 import { useDongBoUrlLacQuan } from '@/hooks/use-dong-bo-url-lac-quan';
+import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
+import { useIsMobile } from '@/hooks/use-mobile-viewport';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { boGhiChuNgoac, dinhDangSo } from '@/lib/format';
@@ -62,6 +74,7 @@ const THU_TU_CHE_DO_KHOA_PHONG: readonly CheDoXemKhoaPhong[] = ['mo-hinh-3d', 'c
 
 function KhoaPhongNoiDung() {
   const { coQuyen, laCheDoHienKhoa } = useNguoiDungHienTai();
+  const isMobile = useIsMobile();
   const baoCaoThieuQuyen = useBaoCaoThieuQuyen();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -190,6 +203,213 @@ function KhoaPhongNoiDung() {
   const bangQuery = useQuery<KhoaPhongNode[]>({
     queryKey: ['khoa-phong', 'list'],
     queryFn: () => goiApi<KhoaPhongNode[]>('/khoa-phong'),
+    placeholderData: keepPreviousData,
+  });
+
+  const canRevealBangSauTaiLanh = useHienSauTaiLanh(bangQuery.isLoading);
+
+  const tatCaKhoaBang = useMemo(() => bangQuery.data ?? [], [bangQuery.data]);
+  const tongTrangBang = Math.max(1, Math.ceil(tatCaKhoaBang.length / kichThuocTrang));
+  const trangBangHienTai = Math.min(trangBang, tongTrangBang);
+  const sttBatDauKhoa = (Math.max(1, trangBangHienTai) - 1) * kichThuocTrang;
+  const dsKhoaTrang = useMemo(
+    () =>
+      tatCaKhoaBang.slice(
+        (trangBangHienTai - 1) * kichThuocTrang,
+        trangBangHienTai * kichThuocTrang,
+      ),
+    [kichThuocTrang, tatCaKhoaBang, trangBangHienTai],
+  );
+
+  const gridLayout = useNocoGridLayout({
+    defaultPinning: {
+      left: [NOCO_INDEX_COLUMN_ID, 'maKhoaPhong'],
+      right: ['thaoTac'],
+    },
+  });
+
+  const columnsKhoaPhong = useMemo<ColumnDef<KhoaPhongNode>[]>(
+    () => [
+      createNocoIndexColumn<KhoaPhongNode>({
+        selectable: false,
+        rowOffset: sttBatDauKhoa,
+        getRowLabel: (kp) => `khoa phòng ${boGhiChuNgoac(kp.tenKhoaPhong)}`,
+      }),
+      {
+        accessorKey: 'maKhoaPhong',
+        header: 'Mã khoa phòng',
+        size: 184,
+        minSize: 164,
+        meta: { noWrapOnPrint: true, headerLabel: 'Mã khoa phòng' } satisfies NocoColumnMeta,
+        cell: ({ row }) => (
+          <span
+            className="block w-full min-w-0 truncate font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]"
+            title={row.original.maKhoaPhong}
+          >
+            {row.original.maKhoaPhong}
+          </span>
+        ),
+      },
+      {
+        accessorKey: 'tenKhoaPhong',
+        header: 'Tên khoa phòng',
+        size: 248,
+        minSize: 180,
+        meta: { headerLabel: 'Tên khoa phòng' } satisfies NocoColumnMeta,
+        cell: ({ row }) => {
+          const kp = row.original;
+          const tenKhoaHienThi = boGhiChuNgoac(kp.tenKhoaPhong);
+          return (
+            <div className="flex w-full min-w-0 items-center gap-2.5 font-medium">
+              <IconKhoaPhong
+                maKhoaPhong={kp.maKhoaPhong}
+                tenKhoaPhong={kp.tenKhoaPhong}
+                size={20}
+                fallbackClassName="text-[var(--text-primary)] opacity-70"
+              />
+              <p
+                className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]"
+                title={tenKhoaHienThi}
+              >
+                {tenKhoaHienThi}
+              </p>
+            </div>
+          );
+        },
+      },
+      {
+        id: 'tangToaNha',
+        header: 'Tầng / Tòa nhà',
+        size: 204,
+        minSize: 148,
+        meta: { headerLabel: 'Tầng / Tòa nhà' } satisfies NocoColumnMeta,
+        cell: ({ row }) => {
+          const kp = row.original;
+          const tenToaNhaGon = kp.tenToaNha?.split('—')[0]?.trim() || null;
+          const tenTangChuan = layTenTangChuan(kp.maKhoaPhong, kp.tenTang);
+          return (
+            <p
+              title={[tenTangChuan, tenToaNhaGon].filter(Boolean).join(' · ') || undefined}
+              className="w-full min-w-0 line-clamp-2 text-[length:var(--text-caption)] text-[var(--text-primary)] [overflow-wrap:anywhere]"
+            >
+              {tenTangChuan ? (
+                <span className="font-medium text-[var(--text-primary)]">{tenTangChuan}</span>
+              ) : null}
+              {tenTangChuan && tenToaNhaGon ? ' · ' : ''}
+              {tenToaNhaGon ?? (!tenTangChuan ? '—' : '')}
+            </p>
+          );
+        },
+      },
+      {
+        accessorKey: 'truongKhoa',
+        header: 'Người phụ trách',
+        size: 184,
+        minSize: 140,
+        meta: { headerLabel: 'Người phụ trách' } satisfies NocoColumnMeta,
+        cell: ({ row }) => (
+          <p
+            className="w-full min-w-0 line-clamp-2 text-[length:var(--text-caption)] text-[var(--text-primary)] [overflow-wrap:anywhere]"
+            title={row.original.truongKhoa ?? undefined}
+          >
+            {row.original.truongKhoa ?? '—'}
+          </p>
+        ),
+      },
+      {
+        id: 'mayTinhTaiSan',
+        header: 'Máy tính / Tổng tài sản',
+        size: 228,
+        minSize: 196,
+        meta: { align: 'center', headerLabel: 'Máy tính / Tổng tài sản' } satisfies NocoColumnMeta,
+        cell: ({ row }) => (
+          <span className="font-mono text-[length:var(--text-caption)] tabular-nums whitespace-nowrap">
+            {dinhDangSo(row.original.tongMayTinh)} / {dinhDangSo(row.original.tongTaiSan)}
+          </span>
+        ),
+      },
+      {
+        id: 'tinhTrangTaiSan',
+        header: 'Đang dùng / Đang sửa / Hư hỏng',
+        size: 276,
+        minSize: 230,
+        meta: {
+          align: 'center',
+          headerLabel: 'Đang dùng / Đang sửa / Hư hỏng',
+        } satisfies NocoColumnMeta,
+        cell: ({ row }) => (
+          <span className="font-mono text-[length:var(--text-caption)] tabular-nums whitespace-nowrap">
+            <span className="font-medium text-[var(--text-primary)]">
+              {dinhDangSo(row.original.dangSuDung)}
+            </span>{' '}
+            /{' '}
+            <span className="text-[var(--warning)]">{dinhDangSo(row.original.dangSuaChua)}</span> /{' '}
+            <span className="text-[var(--error)]">{dinhDangSo(row.original.huHong)}</span>
+          </span>
+        ),
+      },
+      {
+        id: 'thaoTac',
+        header: 'Thao tác',
+        size: 112,
+        minSize: 104,
+        enableResizing: false,
+        enableHiding: false,
+        meta: {
+          align: 'right',
+          pinLocked: true,
+          hideOnPrint: true,
+          hideable: false,
+          headerLabel: 'Thao tác',
+        } satisfies NocoColumnMeta,
+        cell: ({ row }) => {
+          const kp = row.original;
+          const tenKhoaHienThi = boGhiChuNgoac(kp.tenKhoaPhong);
+          return (
+            <ChucNangTheoQuyen
+              quyen={MA_QUYEN.KHOA_PHONG_QUAN_LY}
+              tenChucNang={`Xóa khoa phòng ${tenKhoaHienThi}`}
+              renderKhiKhoa={(mo) => (
+                <TableActionIconButton
+                  onClick={mo}
+                  nhan={`Xóa ${tenKhoaHienThi} (Chưa được cấp quyền)`}
+                  tooltip="Chưa được cấp quyền xóa khoa phòng"
+                  tone="muted"
+                  icon={<Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+                />
+              )}
+            >
+              <TableActionIconButton
+                onClick={() => setKhoaCanXoa(kp)}
+                nhan={`Xóa ${tenKhoaHienThi}`}
+                tooltip="Xóa khoa phòng"
+                tone="danger"
+                icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
+              />
+            </ChucNangTheoQuyen>
+          );
+        },
+      },
+    ],
+    [sttBatDauKhoa],
+  );
+
+  const tableKhoaPhong = useReactTable({
+    data: dsKhoaTrang,
+    columns: columnsKhoaPhong,
+    getRowId: (row) => row.id,
+    columnResizeMode: 'onChange',
+    defaultColumn: { minSize: 76, maxSize: 520 },
+    state: {
+      columnPinning: gridLayout.columnPinning,
+      columnSizing: gridLayout.columnSizing,
+      columnVisibility: gridLayout.columnVisibility,
+    },
+    onColumnPinningChange: gridLayout.setColumnPinning,
+    onColumnSizingChange: gridLayout.setColumnSizing,
+    onColumnVisibilityChange: gridLayout.setColumnVisibility,
+    getCoreRowModel: getCoreRowModel(),
+    manualPagination: true,
   });
 
   const taoMutation = useMutation({
@@ -264,15 +484,31 @@ function KhoaPhongNoiDung() {
             : 'relative z-0',
         )}
       >
+      {/* Mobile: Nút FAB (+) tròn nổi góc dưới phải khi ở chế độ Sơ đồ tầng gốc / Danh sách (ẩn trên Mô hình 3D để không đè HUD camera và ẩn khi đang xem chi tiết khoa) */}
+      {coQuyen(MA_QUYEN.KHOA_PHONG_QUAN_LY) && !dangXemChiTietKhoa && cheDo !== 'mo-hinh-3d' ? (
+        <MobileFloatingFab>
+          <button
+            type="button"
+            aria-label="Thêm khoa phòng mới"
+            onClick={() => setMoThem(true)}
+            className="tg-primary-fab inline-flex h-[52px] w-[52px] cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+          >
+            <Plus className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
+          </button>
+        </MobileFloatingFab>
+      ) : null}
+
       <PageHeader
         title={TEN_TRANG.KHOA_PHONG}
-        className="gap-3"
-        actionsClassName="w-auto max-w-full"
+        className="gap-2.5"
+        actionsClassName="w-full sm:w-auto max-w-full"
         actions={
           <>
             <MacSegmentedControl
               vaiTro="tablist"
               cuonNgang
+              fullWidth
+              className="w-full sm:w-fit max-w-full"
               nhanAria="Chế độ xem khoa phòng"
               giaTri={cheDo}
               onChange={chuyenCheDo}
@@ -296,16 +532,19 @@ function KhoaPhongNoiDung() {
               ]}
             />
 
-            <ChucNangTheoQuyen
-              quyen={MA_QUYEN.KHOA_PHONG_QUAN_LY}
-              tenChucNang="Thêm khoa phòng mới"
-              nhanKhiKhoa="Thêm khoa phòng"
-              classNameNutKhoa="rounded-full"
-            >
-              <Button type="button" size="sm" onClick={() => setMoThem(true)} className="rounded-full">
-                <Plus className="h-3.5 w-3.5" /> Thêm khoa phòng
-              </Button>
-            </ChucNangTheoQuyen>
+            <div className="hidden md:block">
+              <ChucNangTheoQuyen
+                quyen={MA_QUYEN.KHOA_PHONG_QUAN_LY}
+                tenChucNang="Thêm khoa phòng mới"
+                nhanKhiKhoa="Thêm khoa phòng"
+                classNameNutKhoa="shrink-0 rounded-full"
+              >
+                <Button type="button" size="sm" onClick={() => setMoThem(true)} className="shrink-0 rounded-full">
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Thêm khoa phòng</span>
+                </Button>
+              </ChucNangTheoQuyen>
+            </div>
           </>
         }
       />
@@ -313,7 +552,7 @@ function KhoaPhongNoiDung() {
       <MacTabStage<CheDoXemKhoaPhong>
         activeKey={cheDo}
         order={THU_TU_CHE_DO_KHOA_PHONG}
-        keepAliveKeys={['mo-hinh-3d', 'cay']}
+        keepAliveKeys={THU_TU_CHE_DO_KHOA_PHONG}
         className={cn(cheDo === 'bang' && 'flex min-h-0 flex-1 flex-col')}
         panelClassName={(k) => (k === 'bang' ? 'flex min-h-0 flex-1 flex-col' : undefined)}
         renderPanel={(panelCheDo) => {
@@ -343,26 +582,28 @@ function KhoaPhongNoiDung() {
             <>
               {bangQuery.isLoading ? (
             <>
-              <DataTableCard className="hidden min-h-0 md:flex md:flex-1 md:flex-col">
-                <div className="space-y-2 px-4 py-3 lg:px-6">
-                  <Skeleton className="h-9 w-full rounded-[var(--radius-6)]" />
-                  {Array.from({ length: 8 }).map((_, idx) => (
-                    <Skeleton key={idx} className="h-11 w-full rounded-[var(--radius-6)]" />
-                  ))}
-                </div>
-              </DataTableCard>
-              <div className="space-y-2.5 md:hidden">
-                {Array.from({ length: 4 }).map((_, idx) => (
-                  <div key={idx} className="mac-card space-y-2 p-3.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <Skeleton className="h-4 w-20" />
-                      <Skeleton className="h-4 w-16" />
-                    </div>
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-3.5 w-1/2" />
-                  </div>
-                ))}
-              </div>
+              <DataTableSkeleton
+                columns={
+                  [
+                    { width: '12%', variant: 'code' },
+                    { width: '30%', variant: 'icon-text' },
+                    { width: '13%', variant: 'badge' },
+                    { width: '11%', variant: 'number', align: 'right' },
+                    { width: '12%', variant: 'number', align: 'right' },
+                    { width: '13%', variant: 'badge' },
+                    { width: '9%', variant: 'actions', align: 'right' },
+                  ] satisfies DataTableSkeletonColumn[]
+                }
+                rows={12}
+                ariaLabel="Đang tải danh sách khoa phòng"
+                className="hidden md:flex"
+              />
+              <MobileListSkeleton
+                rows={5}
+                leading="sm-circle"
+                trailing="none"
+                className="md:hidden"
+              />
             </>
           ) : bangQuery.isError ? (
             <ErrorState
@@ -376,7 +617,7 @@ function KhoaPhongNoiDung() {
             />
           ) : (bangQuery.data ?? []).length === 0 ? (
             <EmptyState
-              bieuTuong={Hospital}
+              minhHoa="trang-thai/toa-nha"
               tieuDe="Chưa có khoa phòng"
               moTa="Thêm khoa phòng đầu tiên để bắt đầu quản lý tài sản."
               hanhDong={
@@ -393,199 +634,101 @@ function KhoaPhongNoiDung() {
               }
             />
           ) : (() => {
-            const tatCaKhoa = bangQuery.data ?? [];
-            const tongTrang = Math.max(1, Math.ceil(tatCaKhoa.length / kichThuocTrang));
-            const trangHienTai = Math.min(trangBang, tongTrang);
-            const dsTrang = tatCaKhoa.slice(
-              (trangHienTai - 1) * kichThuocTrang,
-              trangHienTai * kichThuocTrang,
-            );
-            return (
-            <>
-            <DataTableCard className="hidden min-h-0 md:flex md:flex-1 md:flex-col">
-              <DataTableScroll className="max-h-[calc(100dvh-185px)] min-h-0 flex-1 lg:max-h-none">
-                <DataTable>
-                  <DataTableHead>
-                    <tr>
-                      <DataTableTh className="w-[10%] min-w-[116px]">Mã khoa phòng</DataTableTh>
-                      <DataTableTh className="w-[23%] min-w-[200px]">Tên khoa phòng</DataTableTh>
-                      <DataTableTh className="w-[18%] min-w-[160px]">Tầng / Tòa nhà</DataTableTh>
-                      <DataTableTh className="w-[17%] min-w-[150px]">Người phụ trách</DataTableTh>
-                      <DataTableTh className="w-[12%] min-w-[144px] text-center">
-                        Máy tính / Tổng tài sản
-                      </DataTableTh>
-                      <DataTableTh className="w-[13%] min-w-[176px] text-center">
-                        Đang dùng / Đang sửa / Hư hỏng
-                      </DataTableTh>
-                      <DataTableTh className="w-[7%] min-w-[84px] text-right">Thao tác</DataTableTh>
-                    </tr>
-                  </DataTableHead>
-                  <DataTableBody>
-                    {dsTrang.map((kp) => {
-                      const tenToaNhaGon = kp.tenToaNha?.split('—')[0]?.trim() || null;
-                      const tenTangChuan = layTenTangChuan(kp.maKhoaPhong, kp.tenTang);
-                      const tenKhoaHienThi = boGhiChuNgoac(kp.tenKhoaPhong);
-                      return (
-                        <DataTableRow key={kp.id}>
-                          <DataTableTd className="max-w-[170px] font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
-                            <span className="block truncate" title={kp.maKhoaPhong}>
-                              {kp.maKhoaPhong}
-                            </span>
-                          </DataTableTd>
-                          <DataTableTd className="max-w-[260px] font-medium">
-                            <p className="line-clamp-2 [overflow-wrap:anywhere]" title={tenKhoaHienThi}>
-                              {tenKhoaHienThi}
-                            </p>
-                          </DataTableTd>
-                          <DataTableTd className="max-w-[200px] text-[length:var(--text-caption)] text-[var(--text-primary)]">
-                            <p
-                              title={
-                                [tenTangChuan, tenToaNhaGon].filter(Boolean).join(' · ') || undefined
-                              }
-                              className="line-clamp-2 [overflow-wrap:anywhere]"
-                            >
-                              {tenTangChuan ? (
-                                <span className="font-medium text-[var(--text-primary)]">{tenTangChuan}</span>
-                              ) : null}
-                              {tenTangChuan && tenToaNhaGon ? ' · ' : ''}
-                              {tenToaNhaGon ?? (!tenTangChuan ? '—' : '')}
-                            </p>
-                          </DataTableTd>
-                          <DataTableTd className="max-w-[180px] text-[length:var(--text-caption)] text-[var(--text-primary)]">
-                            <p className="line-clamp-2 [overflow-wrap:anywhere]" title={kp.truongKhoa ?? undefined}>
-                              {kp.truongKhoa ?? '—'}
-                            </p>
-                          </DataTableTd>
-                          <DataTableTd className="text-center font-mono text-[length:var(--text-caption)] tabular-nums whitespace-nowrap">
-                            {dinhDangSo(kp.tongMayTinh)} / {dinhDangSo(kp.tongTaiSan)}
-                          </DataTableTd>
-                          <DataTableTd className="text-center font-mono text-[length:var(--text-caption)] tabular-nums whitespace-nowrap">
-                            <span className="font-medium text-[var(--text-primary)]">{dinhDangSo(kp.dangSuDung)}</span> /{' '}
-                            <span className="text-[var(--warning)]">{dinhDangSo(kp.dangSuaChua)}</span> /{' '}
-                            <span className="text-[var(--error)]">{dinhDangSo(kp.huHong)}</span>
-                          </DataTableTd>
-                          <DataTableTd className="text-right whitespace-nowrap">
-                            <ChucNangTheoQuyen
-                              quyen={MA_QUYEN.KHOA_PHONG_QUAN_LY}
-                              tenChucNang={`Xóa khoa phòng ${tenKhoaHienThi}`}
-                              renderKhiKhoa={(mo) => (
-                                <TableActionIconButton
-                                  onClick={mo}
-                                  nhan={`Xóa ${tenKhoaHienThi} (Chưa được cấp quyền)`}
-                                  tooltip="Chưa được cấp quyền xóa khoa phòng"
-                                  tone="muted"
-                                  icon={<Lock className="h-3.5 w-3.5" aria-hidden="true" />}
-                                />
-                              )}
-                            >
-                              <TableActionIconButton
-                                onClick={() => setKhoaCanXoa(kp)}
-                                nhan={`Xóa ${tenKhoaHienThi}`}
-                                tooltip="Xóa khoa phòng"
-                                tone="danger"
-                                icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
-                              />
-                            </ChucNangTheoQuyen>
-                          </DataTableTd>
-                        </DataTableRow>
-                      );
-                    })}
-                  </DataTableBody>
-                </DataTable>
-              </DataTableScroll>
-              <DataTablePagination
-                trang={trangHienTai}
-                tongTrang={tongTrang}
-                onChuyenTrang={setTrangBang}
-                kichThuocTrang={kichThuocTrang}
-                onDoiKichThuocTrang={(size) => {
-                  setKichThuocTrang(size);
-                  setTrangBang(1);
-                }}
+            const tongTrang = tongTrangBang;
+            const trangHienTai = trangBangHienTai;
+            const dsTrang = dsKhoaTrang;
+            return !isMobile ? (
+              <NocoDataGrid
+                key="khoa-phong-ready"
+                table={tableKhoaPhong}
+                rowHeight={gridLayout.rowHeight}
+                onRowHeightChange={gridLayout.onRowHeightChange}
+                hasLayoutChanges={gridLayout.hasLayoutChanges}
+                onResetLayout={gridLayout.resetLayout}
+                isPlaceholderData={bangQuery.isPlaceholderData}
+                reveal={canRevealBangSauTaiLanh}
+                ariaLabel="Danh sách khoa phòng"
+                className="hidden min-h-0 md:flex md:flex-1 md:flex-col"
+                scrollClassName="max-h-[calc(100dvh-225px)] lg:max-h-none"
+                footer={
+                  <DataTablePagination
+                    trang={trangHienTai}
+                    tongTrang={tongTrang}
+                    onChuyenTrang={setTrangBang}
+                    kichThuocTrang={kichThuocTrang}
+                    onDoiKichThuocTrang={(size) => {
+                      setKichThuocTrang(size);
+                      setTrangBang(1);
+                    }}
+                  />
+                }
               />
-            </DataTableCard>
+            ) : (
+              /* Danh sách gọn đúng 2 dòng cốt lõi chuẩn Telegram (< 768px) */
+              <div
+                className={cn(
+                  'space-y-3 md:hidden transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]',
+                  canRevealBangSauTaiLanh && 'mac-content-reveal',
+                  bangQuery.isPlaceholderData && 'opacity-75',
+                )}
+              >
+              <div className="tg-list-card">
+                {dsTrang.map((kp) => {
+                  const tenTangChuan = layTenTangChuan(kp.maKhoaPhong, kp.tenTang);
+                  const tenKhoaHienThi = boGhiChuNgoac(kp.tenKhoaPhong);
 
-            {/* Thẻ gọn trên Mobile (< 768px) — tránh bảng cuộn ngang */}
-            <div className="space-y-2.5 md:hidden">
-              {dsTrang.map((kp) => {
-                const tenTangChuan = layTenTangChuan(kp.maKhoaPhong, kp.tenTang);
-                const tenKhoaHienThi = boGhiChuNgoac(kp.tenKhoaPhong);
-                return (
-                  <article key={kp.id} className="mac-card space-y-1.5 p-3.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-1.5 text-[length:var(--text-caption)]">
-                          <span
-                            title={kp.maKhoaPhong}
-                            className="font-mono font-medium text-[var(--text-primary)]"
-                          >
-                            {kp.maKhoaPhong}
-                          </span>
-                          {tenTangChuan ? (
-                            <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[length:var(--text-caption)] text-[var(--text-primary)]">
-                              {tenTangChuan}
-                            </span>
-                          ) : null}
-                        </div>
+                  return (
+                    <article
+                      key={kp.id}
+                      className="tg-list-row flex items-center gap-3 px-[var(--tg-row-px)] py-[var(--tg-row-py)]"
+                    >
+                      <IconKhoaPhong
+                        maKhoaPhong={kp.maKhoaPhong}
+                        tenKhoaPhong={kp.tenKhoaPhong}
+                        size={22}
+                        fallbackClassName="text-[var(--text-primary)] opacity-70"
+                      />
+                      <div className="min-w-0 flex-1 space-y-1.5">
                         <p
                           title={tenKhoaHienThi}
-                          className="mt-1 line-clamp-2 text-sm font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                          className="truncate text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)]"
                         >
                           {tenKhoaHienThi}
                         </p>
+                        <p className="truncate text-[length:var(--text-label)] leading-snug tabular-nums text-[var(--text-primary)] opacity-75">
+                          <span className="font-mono font-medium">{kp.maKhoaPhong}</span>
+                          {tenTangChuan ? ` · ${tenTangChuan}` : ''}
+                          {` · ${dinhDangSo(kp.tongMayTinh)} máy tính`}
+                        </p>
                       </div>
-                      <ChucNangTheoQuyen
-                        quyen={MA_QUYEN.KHOA_PHONG_QUAN_LY}
-                        tenChucNang={`Xóa khoa phòng ${tenKhoaHienThi}`}
-                        renderKhiKhoa={(mo) => (
+
+                      <div className="-mr-1.5 shrink-0">
+                        <ChucNangTheoQuyen
+                          quyen={MA_QUYEN.KHOA_PHONG_QUAN_LY}
+                          tenChucNang={`Xóa khoa phòng ${tenKhoaHienThi}`}
+                          renderKhiKhoa={(mo) => (
+                            <TableActionIconButton
+                              onClick={mo}
+                              nhan={`Xóa ${tenKhoaHienThi} (Chưa được cấp quyền)`}
+                              tooltip="Chưa được cấp quyền xóa khoa phòng"
+                              tone="muted"
+                              icon={<Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+                            />
+                          )}
+                        >
                           <TableActionIconButton
-                            onClick={mo}
-                            nhan={`Xóa ${tenKhoaHienThi} (Chưa được cấp quyền)`}
-                            tooltip="Chưa được cấp quyền xóa khoa phòng"
-                            tone="muted"
-                            icon={<Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+                            onClick={() => setKhoaCanXoa(kp)}
+                            nhan={`Xóa ${tenKhoaHienThi}`}
+                            tooltip="Xóa khoa phòng"
+                            tone="danger"
+                            icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
                           />
-                        )}
-                      >
-                        <TableActionIconButton
-                          onClick={() => setKhoaCanXoa(kp)}
-                          nhan={`Xóa ${tenKhoaHienThi}`}
-                          tooltip="Xóa khoa phòng"
-                          tone="danger"
-                          icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
-                        />
-                      </ChucNangTheoQuyen>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-85">
-                      <span>{dinhDangSo(kp.tongMayTinh)} máy tính</span>
-                      {kp.tongTaiSan > kp.tongMayTinh ? (
-                        <>
-                          <span aria-hidden="true" className="opacity-40">·</span>
-                          <span>{dinhDangSo(kp.tongTaiSan)} tài sản</span>
-                        </>
-                      ) : null}
-                      <span aria-hidden="true" className="opacity-40">·</span>
-                      <span>{dinhDangSo(kp.dangSuDung)} đang dùng</span>
-                      {kp.dangSuaChua > 0 ? (
-                        <>
-                          <span aria-hidden="true" className="opacity-40">·</span>
-                          <span className="font-medium text-[var(--warning)]">
-                            {dinhDangSo(kp.dangSuaChua)} đang sửa
-                          </span>
-                        </>
-                      ) : null}
-                      {kp.huHong > 0 ? (
-                        <>
-                          <span aria-hidden="true" className="opacity-40">·</span>
-                          <span className="font-medium text-[var(--error)]">
-                            {dinhDangSo(kp.huHong)} hư hỏng
-                          </span>
-                        </>
-                      ) : null}
-                    </div>
-                  </article>
-                );
-              })}
+                        </ChucNangTheoQuyen>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
               <DataTablePagination
                 trang={trangHienTai}
                 tongTrang={tongTrang}
@@ -598,7 +741,6 @@ function KhoaPhongNoiDung() {
                 flush
               />
             </div>
-            </>
             );
           })()}
             </>
@@ -668,7 +810,7 @@ function KhoaPhongNoiDung() {
               <FormActions className="pointer-events-auto gap-2 pt-0">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="control"
                   disabled={taoMutation.isPending}
                   onClick={() => setMoThem(false)}
                   className="min-w-[80px] font-medium"
@@ -693,7 +835,7 @@ function KhoaPhongNoiDung() {
         tieuDe={`Xóa "${boGhiChuNgoac(khoaCanXoa?.tenKhoaPhong)}"?`}
         moTa={
           khoaCanXoa && khoaCanXoa.tongTaiSan > 0
-            ? `Còn ${dinhDangSo(khoaCanXoa.tongTaiSan)} tài sản liên kết. Hãy chuyển hoặc gỡ trước khi xóa.`
+            ? `Còn ${dinhDangSo(khoaCanXoa.tongTaiSan)} tài sản liên kết.\nHãy chuyển hoặc gỡ trước khi xóa.`
             : 'Thao tác này không thể hoàn tác.'
         }
         nhanXacNhan="Xóa"
@@ -715,7 +857,7 @@ function KhoaPhongNoiDung() {
 export default function KhoaPhongPage() {
   return (
     <BaoVeTrang quyenYeuCau={MA_QUYEN.KHOA_PHONG_XEM} tenChucNang="Xem cơ cấu khoa phòng">
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<PageSuspenseSkeleton variant="table" />}>
         <KhoaPhongNoiDung />
       </Suspense>
     </BaoVeTrang>

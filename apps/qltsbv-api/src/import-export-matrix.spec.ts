@@ -432,8 +432,19 @@ describe('Ma trận biến số Xuất & Nhập tệp (Excel .xlsx & CSV/TSV đa
 
     const cnttSvc = new ThietBiCnttService(mockPrisma as never, { ghi: vi.fn() } as never);
 
-    // 5a. File mau nhap doc va tao moi thanh cong 100%
+    // 5a. File mau nhap dung chung khuon mau phieu bao cao 13 cot (A->M, dong bang A1:M8, khong cot 14) va doc/tao moi thanh cong 100%
     const sampleBuf = await cnttSvc.taoFileMauNhap();
+    const sampleWb = new ExcelJS.Workbook();
+    await sampleWb.xlsx.load(sampleBuf as unknown as Parameters<typeof sampleWb.xlsx.load>[0]);
+    const sampleSheet = sampleWb.getWorksheet('Sheet1');
+    expect(sampleSheet).toBeDefined();
+    expect(sampleSheet?.views[0]).toMatchObject({ state: 'frozen', xSplit: 1, ySplit: 8 });
+    expect(sampleSheet?.getCell('A7').value).toBe('Phòng QTTB - VTYT nhập');
+    expect(sampleSheet?.getCell('I7').value).toBe('Đơn vị sử dụng nhập');
+    expect(sampleSheet?.getRow(8).getCell(2).value).toBe('Tên thiết bị y tế');
+    expect(sampleSheet?.getRow(8).getCell(13).value).toBe('Ghi chú');
+    expect(sampleSheet?.getRow(8).getCell(14).value).toBeNull();
+
     const sampleImportRes = await cnttSvc.nhapFile(
       sampleBuf,
       'mau-nhap-thiet-bi-cntt.xlsx',
@@ -445,19 +456,29 @@ describe('Ma trận biến số Xuất & Nhập tệp (Excel .xlsx & CSV/TSV đa
     expect(sampleImportRes.daTaoMoi).toBe(1);
     expect(sampleImportRes.loi).toHaveLength(0);
 
-    // 5b. Xuat phieu bao cao thang .xlsx (co dong Tong cong + Chu ky) -> Nhap nguoc lai voi ghiDeTrungTen=true
-    const { buffer: phieuXlsx } = await cnttSvc.xuatPhieu('xlsx', 12, 2026, actor, {
+    // 5b. Xuat phieu bao cao thang .xlsx (dung mau 13 cot, khong chen dong Tong cong, co Chu ky) -> Nhap nguoc lai voi ghiDeTrungTen=true
+    const { buffer: phieuXlsx } = await cnttSvc.xuatPhieu('xlsx', 10, 2026, actor, {
       ip: null,
       requestId: null,
     });
+    const exportWb = new ExcelJS.Workbook();
+    await exportWb.xlsx.load(phieuXlsx as unknown as Parameters<typeof exportWb.xlsx.load>[0]);
+    const exportSheet = exportWb.getWorksheet('Sheet1');
+    expect(exportSheet?.getCell('A3').value).toBe(
+      'PHIẾU BÁO CÁO TÌNH TRẠNG TÀI SẢN THÁNG 10/2026',
+    );
+    expect(exportSheet?.getCell('K10').value).toBe('Cần Thơ, ngày ...... tháng ...... năm 2026');
+    expect(exportSheet?.getCell('B12').value).toBe('Trưởng/ Phó đơn vị');
+    expect(exportSheet?.getCell('K12').value).toBe('Người lập');
+
     const roundTripRes = await cnttSvc.nhapFile(
       phieuXlsx,
-      'phieu-bao-cao-12-2026.xlsx',
+      'phieu-bao-cao-10-2026.xlsx',
       true,
       actor,
       { ip: null, requestId: null },
     );
-    // Phai bo qua dong "Tổng cộng" va dong chu ky, chi xu ly dung 1 dong thiet bi!
+    // Phai bo qua dong ngay thang va dong chu ky, chi xu ly dung 1 dong thiet bi!
     expect(roundTripRes.tongDong).toBe(1);
     expect(roundTripRes.daCapNhat).toBe(1);
     expect(roundTripRes.loi).toHaveLength(0);
@@ -469,6 +490,26 @@ describe('Ma trận biến số Xuất & Nhập tệp (Excel .xlsx & CSV/TSV đa
         }),
       }),
     );
+
+    // 5b2. Kiem tra nhap dong chua kiem ke (bo trong SL thuc te, SL hong, Tan suat, Nguoi phu trach) & chan trang bien the "Trưởng / Phó đơn vị"
+    const hospitalSampleCsv = Buffer.from(
+      '\uFEFFSTT,Tên thiết bị y tế,Chủng loại (Model),Số Serial,Hãng sản xuất,Xuất xứ,Năm sản xuất,Số lượng bàn giao,Số lượng thực tế,Số lượng hỏng,Tần suất sử dụng,Người phụ trách quản lý,Ghi chú\r\n' +
+        '31,Đầu đọc vân tay,ZK9500,,ZKT,Trung Quốc,,52,,,,,51 cái trên biên bản\r\n' +
+        ',,,,,,,,,,"Cần Thơ, ngày ...... tháng ......năm 2026",,\r\n' +
+        ',Trưởng / Phó đơn vị,,,,,,,,,Người lập,,\r\n' +
+        ',"(Ký, ghi rõ họ tên)",,,,,,,,,"(Ký, ghi rõ họ tên)",,',
+      'utf8',
+    );
+    const hospitalSampleRes = await cnttSvc.nhapFile(
+      hospitalSampleCsv,
+      'phieu-benh-vien.csv',
+      true,
+      actor,
+      { ip: null, requestId: null },
+    );
+    expect(hospitalSampleRes.tongDong).toBe(1);
+    expect(hospitalSampleRes.daTaoMoi).toBe(1);
+    expect(hospitalSampleRes.loi).toHaveLength(0);
 
     // 5c. Kiem tra bat loi soLuongHong > max(banGiao, thucTe), namSanXuat sai va tanSuat la qua CSV dau cham phay
     const badCsv = Buffer.from(

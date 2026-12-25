@@ -598,8 +598,8 @@ export function ThanhTimKiemThuGon3D({
           title="Tìm kiếm (phím /)"
           onClick={moVaFocusOTimKiem}
           className={cn(
-            'bv3d-search-trigger absolute inset-y-0 left-0 z-10 inline-flex w-[var(--control-h-touch)] md:w-[var(--control-h-toolbar)] items-center justify-center rounded-[var(--radius-pill)] bg-transparent transition-transform duration-[var(--duration-press)] ease-[var(--ease-out)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]',
-            expanded ? 'pointer-events-none' : 'cursor-pointer active:scale-[0.94]',
+            'bv3d-search-trigger absolute inset-y-0 left-0 z-10 inline-flex w-[var(--control-h-touch)] md:w-[var(--control-h-toolbar)] items-center justify-center rounded-[var(--radius-pill)] bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]',
+            expanded ? 'pointer-events-none' : 'cursor-pointer',
           )}
         />
 
@@ -657,7 +657,7 @@ export function ThanhTimKiemThuGon3D({
             onMouseDown={(e) => e.preventDefault()}
             onClick={xuLyXoa}
             className={cn(
-              "absolute right-2 md:right-1.5 top-1/2 inline-flex h-7 w-7 md:h-6 md:w-6 -translate-y-1/2 items-center justify-center rounded-full bg-transparent text-[var(--text-primary)] transition-[background-color,transform,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--nav-icon-bg-hover)] active:scale-[0.94] after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden focus-visible:bg-[var(--nav-icon-bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] motion-reduce:transition-opacity",
+              "absolute right-2 md:right-1.5 top-1/2 inline-flex h-7 w-7 md:h-6 md:w-6 -translate-y-1/2 items-center justify-center rounded-full bg-transparent text-[var(--text-primary)] transition-[background-color,transform,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--icon-ghost-hover)] after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden focus-visible:outline-2 focus-visible:outline-[var(--primary)] motion-reduce:transition-opacity",
               expanded && value
                 ? 'opacity-100 scale-100 cursor-pointer'
                 : 'pointer-events-none opacity-0 scale-90',

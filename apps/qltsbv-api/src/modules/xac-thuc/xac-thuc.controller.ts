@@ -113,14 +113,22 @@ export class XacThucController {
   ) {
     const rt = req.cookies?.['qltsbv_rt'];
     if (!rt) {
+      this.xoaCookies(res);
       throw new UnauthorizedException('Không tìm thấy refresh token.');
     }
-    const result = await this.service.lamMoiPhien(rt, {
-      ip: req.ip ?? null,
-      requestId: req.requestId ?? null,
-    });
-    this.ganCookies(res, result);
-    return { nguoiDung: result.nguoiDung };
+    try {
+      const result = await this.service.lamMoiPhien(rt, {
+        ip: req.ip ?? null,
+        requestId: req.requestId ?? null,
+      });
+      this.ganCookies(res, result);
+      return { nguoiDung: result.nguoiDung };
+    } catch (err) {
+      if (err instanceof UnauthorizedException) {
+        this.xoaCookies(res);
+      }
+      throw err;
+    }
   }
 
   @AllowAuthenticatedOnly()

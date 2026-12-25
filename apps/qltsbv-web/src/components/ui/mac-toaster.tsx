@@ -28,7 +28,7 @@ export function MacToaster() {
       position="top-center"
       closeButton={false}
       visibleToasts={3}
-      gap={8}
+      gap={10}
       duration={2500}
       swipeDirections={['top']}
       containerAriaLabel="Thông báo hệ thống"

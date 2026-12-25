@@ -156,7 +156,6 @@ export function layDanhSachPhimTat(phimDieuKhien: string): NhomPhimTat[] {
       muc: [
         { phim: ['N'], moTa: 'Thêm máy tính mới', quyen: MA_QUYEN.TAI_SAN_THEM },
         { phim: ['F'], moTa: 'Mở hoặc đóng Bộ lọc nâng cao', quyen: MA_QUYEN.MAY_TINH_XEM },
-        { phim: ['V'], moTa: 'Chuyển đổi giữa dạng Bảng và dạng Lưới', quyen: MA_QUYEN.MAY_TINH_XEM },
         { phim: ['Q'], moTa: 'Mở hộp thoại In tem QR', quyen: MA_QUYEN.TAI_SAN_XUAT_DU_LIEU },
         { phim: ['['], moTa: 'Chuyển về trang trước', quyen: MA_QUYEN.MAY_TINH_XEM },
         { phim: [']'], moTa: 'Chuyển sang trang sau', quyen: MA_QUYEN.MAY_TINH_XEM },

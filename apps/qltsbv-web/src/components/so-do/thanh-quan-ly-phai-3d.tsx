@@ -24,6 +24,7 @@ import {
   Clock,
   InfoCircle,
   MapPinOff,
+  Monitor,
   Move,
   Wrench,
   X,
@@ -45,27 +46,67 @@ import {
   layMauTrangThaiMay,
 } from '@/components/ui/status-badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { boGhiChuNgoac, dinhDangRamVaOCung, dinhDangSo } from '@/lib/format';
+import {
+  boGhiChuNgoac,
+  chuanHoaDonViDungLuong,
+  dinhDangSo,
+} from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const TRANG_THAI_ICON_SPEC: Record<
   TrangThaiTaiSan,
-  { Icon: typeof CheckCircle2; colorClass: string }
+  {
+    Icon: typeof CheckCircle2;
+    badgeBgClass: string;
+    glyphClass: string;
+  }
 > = {
-  DANG_SU_DUNG: { Icon: CheckCircle2, colorClass: 'text-[var(--success)]' },
-  DU_PHONG: { Icon: InfoCircle, colorClass: 'text-[var(--info)]' },
-  DANG_SUA_CHUA: { Icon: Wrench, colorClass: 'text-[var(--warning)]' },
-  DANG_BAO_TRI: { Icon: Wrench, colorClass: 'text-[var(--primary)]' },
-  HU_HONG: { Icon: XCircle, colorClass: 'text-[var(--error)]' },
-  CHO_THANH_LY: { Icon: Clock, colorClass: 'text-[var(--text-primary)] opacity-70' },
-  DA_THANH_LY: { Icon: CircleMinus, colorClass: 'text-[var(--text-primary)] opacity-60' },
-  DA_THU_HOI: { Icon: CircleMinus, colorClass: 'text-[var(--text-primary)] opacity-60' },
+  DANG_SU_DUNG: {
+    Icon: CheckCircle2,
+    badgeBgClass: 'bg-[var(--success)]',
+    glyphClass: 'text-[var(--text-on-primary)]',
+  },
+  DU_PHONG: {
+    Icon: InfoCircle,
+    badgeBgClass: 'bg-[var(--info)]',
+    glyphClass: 'text-[var(--text-on-primary)]',
+  },
+  DANG_SUA_CHUA: {
+    Icon: Wrench,
+    badgeBgClass: 'bg-[var(--warning)]',
+    glyphClass: 'text-[var(--text-on-primary)]',
+  },
+  DANG_BAO_TRI: {
+    Icon: Wrench,
+    badgeBgClass: 'bg-[var(--primary)]',
+    glyphClass: 'text-[var(--text-on-primary)]',
+  },
+  HU_HONG: {
+    Icon: XCircle,
+    badgeBgClass: 'bg-[var(--error)]',
+    glyphClass: 'text-[var(--text-on-primary)]',
+  },
+  CHO_THANH_LY: {
+    Icon: Clock,
+    badgeBgClass: 'bg-[var(--status-dot-idle)]',
+    glyphClass: 'text-[var(--text-on-primary)]',
+  },
+  DA_THANH_LY: {
+    Icon: CircleMinus,
+    badgeBgClass: 'bg-[var(--status-dot-idle)]',
+    glyphClass: 'text-[var(--text-on-primary)]',
+  },
+  DA_THU_HOI: {
+    Icon: CircleMinus,
+    badgeBgClass: 'bg-[var(--status-dot-idle)]',
+    glyphClass: 'text-[var(--text-on-primary)]',
+  },
 };
 
 function BieuTuongTrangThaiMay3D({ trangThai }: { trangThai: TrangThaiTaiSan }) {
   const spec = TRANG_THAI_ICON_SPEC[trangThai] ?? TRANG_THAI_ICON_SPEC.DU_PHONG;
   const nhan = NHAN_TRANG_THAI_TAI_SAN[trangThai] ?? trangThai;
-  const Icon = spec.Icon;
+  const BadgeIcon = spec.Icon;
 
   return (
     <Tooltip>
@@ -75,12 +116,40 @@ function BieuTuongTrangThaiMay3D({ trangThai }: { trangThai: TrangThaiTaiSan }) 
           tabIndex={0}
           aria-label={`Trạng thái: ${nhan}`}
           data-bv3d-status-icon={trangThai}
-          className={cn(
-            'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]',
-            spec.colorClass,
-          )}
+          className="relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-8)] text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
         >
-          <Icon className="h-[15px] w-[15px]" aria-hidden="true" />
+          <Monitor
+            className="h-[34px] w-[34px] opacity-80"
+            strokeWidth={1.6}
+            aria-hidden="true"
+          />
+          <span
+            aria-hidden="true"
+            className={cn(
+              'absolute bottom-0 right-0 inline-flex h-[17px] w-[17px] items-center justify-center rounded-full ring-2 ring-[var(--right-sheet-card-bg)]',
+              spec.badgeBgClass,
+              spec.glyphClass,
+            )}
+          >
+            {trangThai === TRANG_THAI_TAI_SAN.DANG_SU_DUNG ? (
+              <svg
+                viewBox="0 0 12 12"
+                fill="none"
+                className="h-2.5 w-2.5"
+                aria-hidden="true"
+              >
+                <path
+                  d="M2.6 6.2 4.9 8.5 9.4 3.7"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            ) : (
+              <BadgeIcon className="h-[11px] w-[11px]" strokeWidth={2.2} aria-hidden="true" />
+            )}
+          </span>
         </span>
       </TooltipTrigger>
       <TooltipContent side="top" align="start">
@@ -193,55 +262,34 @@ export type XacNhanBoTri3D =
 
 interface HangTangAccordionProps {
   tg: TangTrongMoHinh;
-  vungLienKetTang: VungLienKetTang3D[];
+  coVachNganTren: boolean;
   dangMo: boolean;
   dangHover: boolean;
   mucTangAccordionRefs: MutableRefObject<Map<number, HTMLDivElement>>;
   registerRow: (key: number, el: HTMLElement | null) => void;
-  registerBody: (key: number, el: HTMLElement | null) => void;
   onHoverTang: (thuTu: number | null) => void;
-  onToggleTang: (thuTu: number) => void;
   onVaoSanTang: (thuTu: number) => void;
-  onVaoGocPhong: (
-    khoa: KhoaTrongMoHinh,
-    phongId?: string | null,
-    mayId?: string | null,
-    tangNguon?: number | null,
-  ) => void;
-  onPrefetchKhoa: (khoaId: string) => void;
 }
 
 /**
- * Một hàng tầng độc lập được memo hóa riêng: khi hover hoặc mở/đóng 1 tầng,
- * 10 tầng còn lại không phải re-render; danh sách phòng con chỉ dựng khi tầng từng được mở
- * nhưng vẫn giữ nguyên DOM sau khi mở để useFlipAccordion trượt thoát GPU mượt 100%.
+ * Một hàng tầng độc lập được memo hóa riêng: khi hover hoặc chọn 1 tầng trên mô hình 3D,
+ * các tầng còn lại không phải re-render; bấm trực tiếp vào hàng để đi sâu vào mặt bằng tầng.
  */
 const HangTangAccordion3D = memo(function HangTangAccordion3D({
   tg,
-  vungLienKetTang,
+  coVachNganTren,
   dangMo,
   dangHover,
   mucTangAccordionRefs,
   registerRow,
-  registerBody,
   onHoverTang,
-  onToggleTang,
   onVaoSanTang,
-  onVaoGocPhong,
-  onPrefetchKhoa,
 }: HangTangAccordionProps) {
-  const [daTungMo, setDaTungMo] = useState(dangMo);
-  if (dangMo && !daTungMo) {
-    setDaTungMo(true);
-  }
-
   const meta = MO_TA_TANG_3D[tg.thuTu];
+  const nhanNgan = meta?.nhanNgan ?? tg.tenTang;
+  const moTaTang = meta?.nhanCallout ?? tg.tenTang;
   const coCanhBao = tg.huHong > 0 || tg.dangSuaChua > 0;
-  const khongGianThem = meta?.khongGianThem ?? [];
-  const soDonViTang = tg.khoaList.length + vungLienKetTang.length;
-  const tongMucTang = soDonViTang + khongGianThem.length;
   const triggerId = `bv3d-tang-trigger-${tg.thuTu}`;
-  const panelId = `bv3d-tang-panel-${tg.thuTu}`;
 
   return (
     <div
@@ -250,159 +298,76 @@ const HangTangAccordion3D = memo(function HangTangAccordion3D({
         else mucTangAccordionRefs.current.delete(tg.thuTu);
         registerRow(tg.thuTu, el);
       }}
-      className="relative rounded-[var(--radius-4)] has-[>.mac-floor-row-header>.mac-floor-trigger:focus-visible]:outline-2 has-[>.mac-floor-row-header>.mac-floor-trigger:focus-visible]:outline-offset-[-2px] has-[>.mac-floor-row-header>.mac-floor-trigger:focus-visible]:outline-[var(--primary)]"
+      data-row-active={dangMo || dangHover ? 'true' : undefined}
+      className="mac-grouped-row relative"
     >
-      <div className="mac-floor-row-header relative flex items-center">
-        <button
-          id={triggerId}
-          type="button"
-          aria-expanded={dangMo}
-          aria-controls={panelId}
-          title={meta?.nhanCallout ?? tg.tenTang}
-          onMouseEnter={() => onHoverTang(tg.thuTu)}
-          onMouseLeave={() => onHoverTang(null)}
-          onClick={() => onToggleTang(tg.thuTu)}
-          className="mac-floor-trigger group/row relative flex h-11 md:h-10 xl:h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-[var(--radius-4)] px-2.5 text-left text-[length:var(--text-button-lg)] cursor-pointer focus-visible:outline-none"
+      {coVachNganTren ? (
+        <div aria-hidden="true" className="mac-grouped-divider mx-2 my-[1px] h-px bg-[var(--border)]" />
+      ) : null}
+      <button
+        id={triggerId}
+        type="button"
+        title={`${tg.tenTang} — ${moTaTang}`}
+        aria-current={dangMo ? 'true' : undefined}
+        onMouseEnter={() => onHoverTang(tg.thuTu)}
+        onMouseLeave={() => onHoverTang(null)}
+        onClick={() => onVaoSanTang(tg.thuTu)}
+        className={cn(
+          'mac-btn-glass-press group/row flex min-h-[44px] xl:min-h-[42px] w-full items-center gap-2.5 rounded-[10px] px-2 py-2 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+          dangMo
+            ? 'bg-[var(--primary-soft)]'
+            : dangHover
+              ? 'bg-[var(--bg-subtle)]'
+              : 'bg-transparent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)]',
+        )}
+      >
+        <span
+          className={cn(
+            'w-9 shrink-0 whitespace-nowrap text-center text-[length:var(--text-field)] tabular-nums transition-colors',
+            dangMo
+              ? 'font-semibold text-[var(--primary)]'
+              : 'font-medium text-[var(--text-primary)]',
+          )}
         >
-          <span
-            aria-hidden="true"
-            className={cn(
-              'mac-floor-row-pill pointer-events-none absolute inset-0 rounded-[var(--radius-4)]',
-              dangMo
-                ? 'mac-floor-row-pill--open bg-[var(--primary-soft)] opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover/row:opacity-100 group-active/row:opacity-100'
-                : dangHover
-                  ? 'bg-[var(--bg-subtle)] opacity-100'
-                  : 'bg-[var(--bg-subtle)] opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover/row:opacity-100 group-active/row:bg-[var(--bg-subtle-hover)] group-active/row:opacity-100',
-            )}
-          />
-          <span className="relative z-10 flex min-w-0 items-center gap-2.5">
-            <ChevronRight
-              aria-hidden="true"
-              className={cn(
-                'mac-floor-chevron h-[17px] w-[17px] shrink-0 transition-[transform,color] duration-[var(--duration-accordion)] ease-[var(--ease-panel)]',
-                dangMo ? 'rotate-90 text-[var(--primary)]' : 'text-[var(--text-primary)] opacity-75',
-              )}
-            />
-            <span
-              className={cn(
-                'truncate text-[length:var(--text-button-lg)] font-medium transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]',
-                dangMo ? 'text-[var(--primary)]' : 'text-[var(--text-primary)]',
-              )}
-            >
-              {tg.tenTang}
-            </span>
-          </span>
+          {nhanNgan}
+        </span>
+        <span
+          className={cn(
+            'min-w-0 flex-1 truncate text-[length:var(--text-field)] font-medium transition-colors',
+            dangMo ? 'text-[var(--primary)]' : 'text-[var(--text-primary)]',
+          )}
+        >
+          {moTaTang}
+        </span>
+        <span className="flex shrink-0 items-center gap-1.5">
           {coCanhBao ? (
             <span
-              className={cn(
-                'mac-floor-row-summary relative z-10 flex shrink-0 items-center',
-                dangMo && 'mac-floor-row-summary--open',
-              )}
-            >
-              <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{
-                  backgroundColor: tg.huHong > 0 ? 'var(--error)' : 'var(--warning)',
-                }}
-              />
-            </span>
+              aria-hidden="true"
+              className="h-1.5 w-1.5 shrink-0 rounded-full"
+              style={{
+                backgroundColor: tg.huHong > 0 ? 'var(--error)' : 'var(--warning)',
+              }}
+            />
           ) : null}
-        </button>
-
-        <div
-          data-open={dangMo ? 'true' : 'false'}
-          aria-hidden={!dangMo}
-          inert={!dangMo}
-          className="mac-floor-row-action absolute right-0 top-1/2 z-20"
-        >
-          <NavIconButton
-            huong="tien"
-            nhan={`Mở mặt bằng ${tg.tenTang}`}
-            onClick={() => onVaoSanTang(tg.thuTu)}
-            variant="ghost"
-            size="md"
-            tooltipSide="left"
-            className="h-11 w-11 md:h-9 md:w-9 xl:h-9 xl:w-9"
-          />
-        </div>
-      </div>
-
-      <div
-        id={panelId}
-        ref={(el) => registerBody(tg.thuTu, el)}
-        role="region"
-        aria-labelledby={triggerId}
-        aria-hidden={!dangMo}
-        inert={!dangMo}
-        className={cn(dangMo ? 'relative' : 'hidden')}
-      >
-        {daTungMo ? (
-          <div className="pb-1.5 pt-0.5">
-            {tongMucTang > 0 ? (
-              <div className="relative ml-[18px] space-y-0.5 pl-2.5 before:pointer-events-none before:absolute before:bottom-1.5 before:left-0 before:top-1.5 before:w-[1.5px] before:rounded-full before:bg-[color-mix(in_srgb,var(--primary)_34%,transparent)] before:content-['']">
-                {tg.khoaList.map((kp) => (
-                  <button
-                    key={kp.id}
-                    type="button"
-                    title={boGhiChuNgoac(kp.tenKhoaPhong)}
-                    onMouseEnter={() => onPrefetchKhoa(kp.id)}
-                    onPointerDown={() => onPrefetchKhoa(kp.id)}
-                    onClick={() => onVaoGocPhong(kp)}
-                    className="mac-btn-glass-press flex min-h-[44px] md:min-h-[40px] xl:min-h-[38px] w-full items-center justify-between gap-2 rounded-[var(--radius-4)] pl-2 pr-2.5 py-1.5 text-left text-[length:var(--text-field)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
-                  >
-                    <span className="flex min-w-0 flex-1 items-center gap-1.5 font-medium text-[var(--text-primary)]">
-                      {kp.huHong > 0 || kp.dangSuaChua > 0 ? (
-                        <StatusDot color={layMauTrangThaiDonVi(kp)} />
-                      ) : null}
-                      <span className="truncate">{rutGonTenKhoa(kp.tenKhoaPhong)}</span>
-                    </span>
-                    <span className="shrink-0 font-mono text-[length:var(--text-body)] font-medium tabular-nums text-[var(--text-primary)] opacity-75">
-                      {dinhDangSo(kp.tongMayTinh)}
-                    </span>
-                  </button>
-                ))}
-                {vungLienKetTang.map((lk) => (
-                  <button
-                    key={lk.id}
-                    type="button"
-                    title={lk.tenHienThi}
-                    onMouseEnter={() => onPrefetchKhoa(lk.khoaGoc.id)}
-                    onPointerDown={() => onPrefetchKhoa(lk.khoaGoc.id)}
-                    onClick={() => onVaoGocPhong(lk.khoaGoc, lk.phongGocId, null, tg.thuTu)}
-                    className="mac-btn-glass-press flex min-h-[44px] md:min-h-[40px] xl:min-h-[38px] w-full items-center justify-between gap-2 rounded-[var(--radius-4)] pl-2 pr-2.5 py-1.5 text-left text-[length:var(--text-field)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
-                  >
-                    <span className="flex min-w-0 flex-1 items-center gap-1.5 font-medium text-[var(--text-primary)]">
-                      {lk.khoaGoc.huHong > 0 || lk.khoaGoc.dangSuaChua > 0 ? (
-                        <StatusDot color={layMauTrangThaiDonVi(lk.khoaGoc)} />
-                      ) : null}
-                      <span className="truncate">{lk.tenHienThi}</span>
-                    </span>
-                    <span className="shrink-0 font-mono text-[length:var(--text-body)] font-medium tabular-nums text-[var(--text-primary)] opacity-75">
-                      {dinhDangSo(lk.soMay)}
-                    </span>
-                  </button>
-                ))}
-                {khongGianThem.map((kg) => (
-                  <div
-                    key={kg.ten}
-                    title={kg.ten}
-                    className="flex min-h-[44px] md:min-h-[40px] xl:min-h-[38px] items-center justify-between gap-2 rounded-[var(--radius-4)] pl-2 pr-2.5 py-1.5 text-[length:var(--text-field)] font-normal text-[var(--text-primary)] opacity-65"
-                  >
-                    <span className="truncate">{kg.ten}</span>
-                    <span className="shrink-0 font-mono text-[length:var(--text-body)] font-medium tabular-nums text-[var(--text-primary)] opacity-45">
-                      —
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="ml-[18px] pl-4.5 py-1.5 text-[length:var(--text-body)] text-[var(--text-primary)] opacity-65">
-                Chưa có khoa phòng
-              </p>
+          <span
+            className={cn(
+              'font-mono text-[length:var(--text-body)] font-medium tabular-nums transition-colors',
+              dangMo ? 'text-[var(--primary)]' : 'text-[var(--text-primary)] opacity-65',
             )}
-          </div>
-        ) : null}
-      </div>
+          >
+            {dinhDangSo(tg.tongMayTinh)}
+          </span>
+          <ChevronRight
+            aria-hidden="true"
+            className={cn(
+              'h-3.5 w-3.5 shrink-0 transition-[transform,color,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)]',
+              dangMo
+                ? 'text-[var(--primary)] opacity-85'
+                : 'text-[var(--text-primary)] opacity-40 [@media(hover:hover)_and_(pointer:fine)]:group-hover/row:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover/row:opacity-70',
+            )}
+          />
+        </span>
+      </button>
     </div>
   );
 });
@@ -695,7 +660,6 @@ function KhayChonDonVi3D({
       const duration = Math.round(baseInMs * ratio);
       const easeIn = docCssEasingKhay('--ease-panel', TRAY_EASE_IN);
 
-      el.style.willChange = isReduced ? 'opacity' : 'transform, opacity';
       const frames: Keyframe[] = isReduced
         ? [{ opacity: startOpacity }, { opacity: 1 }]
         : [
@@ -721,7 +685,6 @@ function KhayChonDonVi3D({
         } catch {
           // Bỏ qua
         }
-        el.style.willChange = '';
       };
       exitTimerRef.current = window.setTimeout(finishIn, duration + 90);
       void anim.finished.then(finishIn).catch(() => undefined);
@@ -841,19 +804,19 @@ function KhayChonDonVi3D({
       aria-hidden={dangDong || undefined}
       inert={dangDong || tatTuongTac || undefined}
       className={cn(
-        'z-20 origin-top rounded-[var(--radius-8)] bg-[var(--glass-drawer-solid)] shadow-[var(--shadow-popover)]',
+        'z-20 origin-top rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-4 shadow-none',
         dangDong
           ? 'pointer-events-none absolute inset-x-0 top-0'
-          : 'relative mb-2.5 shrink-0',
+          : 'relative mb-3 shrink-0',
         tatTuongTac && 'pointer-events-none',
       )}
     >
-      <div className="space-y-3 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
-        <div className="flex items-start justify-between gap-2">
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
           <h3
             ref={titleRef}
             title={item.tenHienThi}
-            className="min-w-0 flex-1 line-clamp-2 text-[length:var(--text-field)] font-semibold leading-snug text-[var(--text-primary)]"
+            className="min-w-0 flex-1 truncate text-[length:var(--text-field)] font-semibold leading-snug text-[var(--text-primary)]"
           >
             {item.tenHienThi}
           </h3>
@@ -862,7 +825,7 @@ function KhayChonDonVi3D({
             aria-label="Bỏ chọn"
             title="Bỏ chọn (Esc)"
             onClick={tatTuongTac || dangDong ? NOOP : onDong}
-            className="mac-close-btn -mb-1 -mr-1.5 -mt-1.5"
+            className="mac-close-btn -my-1 -mr-1.5 shrink-0"
           >
             <X aria-hidden="true" />
           </button>
@@ -879,6 +842,95 @@ function KhayChonDonVi3D({
         </Button>
       </div>
     </div>
+  );
+}
+
+/**
+ * Tiêu đề tầng ở Cấp 2 lướt dọc đồng bộ 1:1 với danh sách khoa phòng khi bấm ↑ / ↓,
+ * ngắt tiếp đà bằng WAAPI và tôn trọng `prefers-reduced-motion` / `data-ui-level="0"`.
+ */
+function TieuDeTangTruot3D({
+  thuTu,
+  tenTang,
+  huong,
+  tatTuongTac,
+}: {
+  thuTu: number;
+  tenTang: string;
+  huong: HuongChuyenPanel3D;
+  tatTuongTac: boolean;
+}) {
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
+  const animRef = useRef<Animation | null>(null);
+  const prevThuTuRef = useRef<number>(thuTu);
+
+  useEffect(() => {
+    return () => {
+      if (animRef.current) {
+        try {
+          animRef.current.cancel();
+        } catch {
+          // Bỏ qua
+        }
+        animRef.current = null;
+      }
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const prev = prevThuTuRef.current;
+    prevThuTuRef.current = thuTu;
+    if (tatTuongTac || prev === thuTu) return;
+
+    const el = titleRef.current;
+    const cheDo = layCheDoChuyenDongKhay();
+    if (!el || cheDo === 'none' || typeof el.animate !== 'function') return;
+
+    if (animRef.current) {
+      try {
+        animRef.current.cancel();
+      } catch {
+        // Bỏ qua
+      }
+      animRef.current = null;
+    }
+
+    const isReduced = cheDo === 'reduced';
+    const dirY = huong === 'up' ? -8 : huong === 'down' ? 8 : thuTu > prev ? -8 : 8;
+    const duration = isReduced
+      ? docCssMsKhay('--duration-reduced-in', TRAY_REDUCED_IN_FALLBACK_MS)
+      : docCssMsKhay('--duration-floor-in', 200);
+    const easing = docCssEasingKhay('--ease-slide-land', TRAY_EASE_IN);
+    const frames: Keyframe[] = isReduced
+      ? [{ opacity: 0.3 }, { opacity: 1 }]
+      : [
+          { opacity: 0.15, transform: `translate3d(0, ${dirY}px, 0)` },
+          { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+        ];
+    const anim = el.animate(frames, { duration, easing, fill: 'backwards' });
+    animRef.current = anim;
+    void anim.finished
+      .then(() => {
+        if (animRef.current === anim) {
+          animRef.current = null;
+          try {
+            anim.cancel();
+          } catch {
+            // Bỏ qua
+          }
+        }
+      })
+      .catch(() => undefined);
+  }, [huong, tatTuongTac, thuTu]);
+
+  return (
+    <h2
+      ref={titleRef}
+      title={tenTang}
+      className="min-w-0 flex-1 truncate text-[18px] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)]"
+    >
+      {tenTang}
+    </h2>
   );
 }
 
@@ -1081,174 +1133,227 @@ function NoiDungSanTang3D({
       <div
         ref={listScrollRef}
         data-bv3d-floor-list="true"
-        className="relative z-10 -ml-1 -mr-2 max-h-[500px] min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain py-0.5 pl-1 pr-2 xl:max-h-none"
+        className="no-scrollbar relative z-10 flex max-h-[500px] min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain py-0.5 xl:max-h-none"
       >
-        {khoaHienThi.map((kp) => {
-          const isHover = !tatTuongTac && fp.khoaHoverId === kp.id;
-          const isFocused = fp.khoaDinhViId === kp.id;
-          const soMayHienThi =
-            fp.maKhoaLocSet && kp.maKhoaPhong === 'PCNTT' && tangView.thuTu === 2
-              ? (fp.tomTatLocTheoTangMap
-                  .get(2)
-                  ?.donVi.find((d) => d.id === kp.id)?.soMay ??
-                Math.max(1, kp.tongMayTinh - 3))
-              : fp.maKhoaLocSet && kp.maKhoaPhong === 'QTM' && tangView.thuTu === 7
-                ? (fp.tomTatLocTheoTangMap.get(7)?.soMay ?? kp.tongMayTinh)
-                : kp.maKhoaPhong === 'PTCKT' && tangView.thuTu === 2
-                  ? Math.max(
-                      1,
-                      kp.tongMayTinh -
-                        kp.phongLamViec
-                          .filter((p) => p.tenPhong.toLowerCase().includes('quầy thu'))
-                          .reduce((acc, p) => acc + p.soMayTheoCay, 0),
-                    )
-                  : kp.tongMayTinh;
-          return (
-            <button
-              key={kp.id}
-              ref={(el) => {
-                if (el) rowRefs.current.set(kp.id, el);
-                else rowRefs.current.delete(kp.id);
-              }}
-              type="button"
-              data-bv3d-floor-row={kp.id}
-              onMouseEnter={() => {
-                if (tatTuongTac) return;
-                fp.onHoverKhoa(kp.id);
-                fp.onPrefetchKhoa(kp.id);
-              }}
-              onMouseLeave={() => !tatTuongTac && fp.onHoverKhoa(null)}
-              onPointerDown={() => !tatTuongTac && fp.onPrefetchKhoa(kp.id)}
-              onClick={() =>
-                !tatTuongTac &&
-                fp.onChonPhongTrenTang(
-                  fp.taoMucTieuTuKhoa(kp, tangView.thuTu, tangView.tenTang),
-                )
-              }
-              className={cn(
-                'mac-btn-glass-press flex min-h-[44px] xl:min-h-[42px] w-full items-center justify-between gap-2.5 rounded-[var(--radius-4)] px-3 py-2 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
-                isFocused
-                  ? 'bg-[var(--primary-soft)]'
-                  : isHover
-                    ? 'bg-[var(--bg-subtle)]'
-                    : 'bg-transparent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)]',
-              )}
-            >
-              <div className="flex min-w-0 items-center gap-2">
-                {kp.huHong > 0 || kp.dangSuaChua > 0 ? (
-                  <StatusDot color={layMauTrangThaiDonVi(kp)} />
-                ) : null}
-                <p
-                  className={cn(
-                    'truncate text-[length:var(--text-field)] font-medium',
-                    isFocused ? 'text-[var(--primary)]' : 'text-[var(--text-primary)]',
-                  )}
+        {coDonViTrenTang ? (
+          <div className="mac-grouped-list shrink-0 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-2 shadow-none">
+            {khoaHienThi.map((kp, idx) => {
+              const isHover = !tatTuongTac && fp.khoaHoverId === kp.id;
+              const isFocused = fp.khoaDinhViId === kp.id;
+              const soMayHienThi =
+                fp.maKhoaLocSet && kp.maKhoaPhong === 'PCNTT' && tangView.thuTu === 2
+                  ? (fp.tomTatLocTheoTangMap
+                      .get(2)
+                      ?.donVi.find((d) => d.id === kp.id)?.soMay ??
+                    Math.max(1, kp.tongMayTinh - 3))
+                  : fp.maKhoaLocSet && kp.maKhoaPhong === 'QTM' && tangView.thuTu === 7
+                    ? (fp.tomTatLocTheoTangMap.get(7)?.soMay ?? kp.tongMayTinh)
+                    : kp.maKhoaPhong === 'PTCKT' && tangView.thuTu === 2
+                      ? Math.max(
+                          1,
+                          kp.tongMayTinh -
+                            kp.phongLamViec
+                              .filter((p) => p.tenPhong.toLowerCase().includes('quầy thu'))
+                              .reduce((acc, p) => acc + p.soMayTheoCay, 0),
+                        )
+                      : kp.tongMayTinh;
+              return (
+                <div
+                  key={kp.id}
+                  data-row-active={isFocused || isHover ? 'true' : undefined}
+                  className="mac-grouped-row"
                 >
-                  {rutGonTenKhoa(kp.tenKhoaPhong)}
-                </p>
-              </div>
-              <span
-                className={cn(
-                  'shrink-0 font-mono text-[length:var(--text-body)] font-medium tabular-nums transition-colors',
-                  isFocused ? 'text-[var(--primary)]' : 'text-[var(--text-primary)] opacity-75',
-                )}
-              >
-                {dinhDangSo(soMayHienThi)}
-              </span>
-            </button>
-          );
-        })}
+                  {idx > 0 ? (
+                    <div aria-hidden="true" className="mac-grouped-divider mx-2 my-[1px] h-px bg-[var(--border)]" />
+                  ) : null}
+                  <button
+                    ref={(el) => {
+                      if (el) rowRefs.current.set(kp.id, el);
+                      else rowRefs.current.delete(kp.id);
+                    }}
+                    type="button"
+                    data-bv3d-floor-row={kp.id}
+                    onMouseEnter={() => {
+                      if (tatTuongTac) return;
+                      fp.onHoverKhoa(kp.id);
+                      fp.onPrefetchKhoa(kp.id);
+                    }}
+                    onMouseLeave={() => !tatTuongTac && fp.onHoverKhoa(null)}
+                    onPointerDown={() => !tatTuongTac && fp.onPrefetchKhoa(kp.id)}
+                    onClick={() =>
+                      !tatTuongTac &&
+                      fp.onChonPhongTrenTang(
+                        fp.taoMucTieuTuKhoa(kp, tangView.thuTu, tangView.tenTang),
+                      )
+                    }
+                    className={cn(
+                      'mac-btn-glass-press group/row flex min-h-[44px] xl:min-h-[42px] w-full items-center justify-between gap-2.5 rounded-[10px] px-2 py-2 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                      isFocused
+                        ? 'bg-[var(--primary-soft)]'
+                        : isHover
+                          ? 'bg-[var(--bg-subtle)]'
+                          : 'bg-transparent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)]',
+                    )}
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      {kp.huHong > 0 || kp.dangSuaChua > 0 ? (
+                        <StatusDot color={layMauTrangThaiDonVi(kp)} />
+                      ) : null}
+                      <p
+                        className={cn(
+                          'truncate text-[length:var(--text-field)] font-medium',
+                          isFocused ? 'text-[var(--primary)]' : 'text-[var(--text-primary)]',
+                        )}
+                      >
+                        {rutGonTenKhoa(kp.tenKhoaPhong)}
+                      </p>
+                    </div>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      <span
+                        className={cn(
+                          'font-mono text-[length:var(--text-body)] font-medium tabular-nums transition-colors',
+                          isFocused ? 'text-[var(--primary)]' : 'text-[var(--text-primary)] opacity-65',
+                        )}
+                      >
+                        {dinhDangSo(soMayHienThi)}
+                      </span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className={cn(
+                          'h-3.5 w-3.5 shrink-0 transition-[transform,color,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)]',
+                          isFocused
+                            ? 'text-[var(--primary)] opacity-85'
+                            : 'text-[var(--text-primary)] opacity-40 [@media(hover:hover)_and_(pointer:fine)]:group-hover/row:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover/row:opacity-70',
+                        )}
+                      />
+                    </span>
+                  </button>
+                </div>
+              );
+            })}
 
-        {lienKetHienThi.map((lk) => {
-          const isHover = !tatTuongTac && fp.khoaHoverId === lk.id;
-          const isFocused = fp.khoaDinhViId === lk.id;
-          return (
-            <button
-              key={lk.id}
-              ref={(el) => {
-                if (el) rowRefs.current.set(lk.id, el);
-                else rowRefs.current.delete(lk.id);
-              }}
-              type="button"
-              data-bv3d-floor-row={lk.id}
-              onMouseEnter={() => {
-                if (tatTuongTac) return;
-                fp.onHoverKhoa(lk.id);
-                fp.onPrefetchKhoa(lk.khoaGoc.id);
-              }}
-              onMouseLeave={() => !tatTuongTac && fp.onHoverKhoa(null)}
-              onPointerDown={() => !tatTuongTac && fp.onPrefetchKhoa(lk.khoaGoc.id)}
-              onClick={() =>
-                !tatTuongTac &&
-                fp.onChonPhongTrenTang(fp.taoMucTieuTuLienKet(lk, tangView))
-              }
-              className={cn(
-                'mac-btn-glass-press flex min-h-[44px] xl:min-h-[42px] w-full items-center justify-between gap-2.5 rounded-[var(--radius-4)] px-3 py-2 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
-                isFocused
-                  ? 'bg-[var(--primary-soft)]'
-                  : isHover
-                    ? 'bg-[var(--bg-subtle)]'
-                    : 'bg-transparent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)]',
-              )}
-            >
-              <div className="flex min-w-0 items-center gap-2">
-                {lk.khoaGoc.huHong > 0 || lk.khoaGoc.dangSuaChua > 0 ? (
-                  <StatusDot color={layMauTrangThaiDonVi(lk.khoaGoc)} />
-                ) : null}
-                <p
-                  className={cn(
-                    'truncate text-[length:var(--text-field)] font-medium',
-                    isFocused ? 'text-[var(--primary)]' : 'text-[var(--text-primary)]',
-                  )}
+            {lienKetHienThi.map((lk, idx) => {
+              const isHover = !tatTuongTac && fp.khoaHoverId === lk.id;
+              const isFocused = fp.khoaDinhViId === lk.id;
+              const coVachTren = khoaHienThi.length > 0 || idx > 0;
+              return (
+                <div
+                  key={lk.id}
+                  data-row-active={isFocused || isHover ? 'true' : undefined}
+                  className="mac-grouped-row"
                 >
-                  {lk.tenHienThi}
-                </p>
-              </div>
-              <span
-                className={cn(
-                  'shrink-0 font-mono text-[length:var(--text-body)] font-medium tabular-nums transition-colors',
-                  isFocused ? 'text-[var(--primary)]' : 'text-[var(--text-primary)] opacity-75',
-                )}
-              >
-                {dinhDangSo(lk.soMay)}
-              </span>
-            </button>
-          );
-        })}
+                  {coVachTren ? (
+                    <div aria-hidden="true" className="mac-grouped-divider mx-2 my-[1px] h-px bg-[var(--border)]" />
+                  ) : null}
+                  <button
+                    ref={(el) => {
+                      if (el) rowRefs.current.set(lk.id, el);
+                      else rowRefs.current.delete(lk.id);
+                    }}
+                    type="button"
+                    data-bv3d-floor-row={lk.id}
+                    onMouseEnter={() => {
+                      if (tatTuongTac) return;
+                      fp.onHoverKhoa(lk.id);
+                      fp.onPrefetchKhoa(lk.khoaGoc.id);
+                    }}
+                    onMouseLeave={() => !tatTuongTac && fp.onHoverKhoa(null)}
+                    onPointerDown={() => !tatTuongTac && fp.onPrefetchKhoa(lk.khoaGoc.id)}
+                    onClick={() =>
+                      !tatTuongTac &&
+                      fp.onChonPhongTrenTang(fp.taoMucTieuTuLienKet(lk, tangView))
+                    }
+                    className={cn(
+                      'mac-btn-glass-press group/row flex min-h-[44px] xl:min-h-[42px] w-full items-center justify-between gap-2.5 rounded-[10px] px-2 py-2 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                      isFocused
+                        ? 'bg-[var(--primary-soft)]'
+                        : isHover
+                          ? 'bg-[var(--bg-subtle)]'
+                          : 'bg-transparent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)]',
+                    )}
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      {lk.khoaGoc.huHong > 0 || lk.khoaGoc.dangSuaChua > 0 ? (
+                        <StatusDot color={layMauTrangThaiDonVi(lk.khoaGoc)} />
+                      ) : null}
+                      <p
+                        className={cn(
+                          'truncate text-[length:var(--text-field)] font-medium',
+                          isFocused ? 'text-[var(--primary)]' : 'text-[var(--text-primary)]',
+                        )}
+                      >
+                        {lk.tenHienThi}
+                      </p>
+                    </div>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      <span
+                        className={cn(
+                          'font-mono text-[length:var(--text-body)] font-medium tabular-nums transition-colors',
+                          isFocused ? 'text-[var(--primary)]' : 'text-[var(--text-primary)] opacity-65',
+                        )}
+                      >
+                        {dinhDangSo(lk.soMay)}
+                      </span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className={cn(
+                          'h-3.5 w-3.5 shrink-0 transition-[transform,color,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)]',
+                          isFocused
+                            ? 'text-[var(--primary)] opacity-85'
+                            : 'text-[var(--text-primary)] opacity-40 [@media(hover:hover)_and_(pointer:fine)]:group-hover/row:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover/row:opacity-70',
+                        )}
+                      />
+                    </span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
 
         {fp.maKhoaLocSet ? (
           !coDonViTrenTang ? (
             fp.nhomLocTrenTangDangChon && fp.nhomLocTrenTangDangChon.mayTinh.length > 0 ? (
-              <div className="space-y-0.5 pt-1">
-                <p className="px-3 pb-1 text-[length:var(--text-body)] font-medium text-[var(--text-primary)]">
+              <div className="shrink-0 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-2 shadow-none">
+                <p className="px-2 pb-1.5 pt-2 text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-65">
                   Máy tính tại {tangView.tenTang}
                 </p>
-                {fp.nhomLocTrenTangDangChon.mayTinh.map(({ may, viTriNgan }) => (
-                  <button
-                    key={may.id}
-                    type="button"
-                    title={
-                      viTriNgan
-                        ? `${boGhiChuNgoac(may.tenMay)} — ${viTriNgan}`
-                        : boGhiChuNgoac(may.tenMay)
-                    }
-                    onMouseEnter={() => !tatTuongTac && fp.onPrefetchKhoa(may.khoaPhongId)}
-                    onPointerDown={() => !tatTuongTac && fp.onPrefetchKhoa(may.khoaPhongId)}
-                    onClick={() => !tatTuongTac && fp.onNhayToiMay(may)}
-                    className="mac-btn-glass-press flex min-h-[44px] xl:min-h-[40px] w-full items-center justify-between gap-2 rounded-[var(--radius-4)] bg-transparent px-3 py-1.5 text-left text-[length:var(--text-field)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
-                  >
-                    <span className="flex min-w-0 flex-1 items-center gap-2 font-medium text-[var(--text-primary)]">
-                      {may.trangThai === TRANG_THAI_TAI_SAN.HU_HONG ||
-                      may.trangThai === TRANG_THAI_TAI_SAN.DANG_SUA_CHUA ? (
-                        <StatusDot color={layMauTrangThaiMay(may.trangThai)} />
+                <div className="mac-grouped-list">
+                  {fp.nhomLocTrenTangDangChon.mayTinh.map(({ may, viTriNgan }, idx) => (
+                    <div key={may.id} className="mac-grouped-row">
+                      {idx > 0 ? (
+                        <div aria-hidden="true" className="mac-grouped-divider mx-2 my-[1px] h-px bg-[var(--border)]" />
                       ) : null}
-                      <span className="truncate">{boGhiChuNgoac(may.tenMay)}</span>
-                    </span>
-                  </button>
-                ))}
+                      <button
+                        type="button"
+                        title={
+                          viTriNgan
+                            ? `${boGhiChuNgoac(may.tenMay)} — ${viTriNgan}`
+                            : boGhiChuNgoac(may.tenMay)
+                        }
+                        onMouseEnter={() => !tatTuongTac && fp.onPrefetchKhoa(may.khoaPhongId)}
+                        onPointerDown={() => !tatTuongTac && fp.onPrefetchKhoa(may.khoaPhongId)}
+                        onClick={() => !tatTuongTac && fp.onNhayToiMay(may)}
+                        className="mac-btn-glass-press group/row flex min-h-[44px] xl:min-h-[42px] w-full items-center justify-between gap-2.5 rounded-[10px] bg-transparent px-2 py-2 text-left text-[length:var(--text-field)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+                      >
+                        <span className="flex min-w-0 flex-1 items-center gap-2 font-medium text-[var(--text-primary)]">
+                          {may.trangThai === TRANG_THAI_TAI_SAN.HU_HONG ||
+                          may.trangThai === TRANG_THAI_TAI_SAN.DANG_SUA_CHUA ? (
+                            <StatusDot color={layMauTrangThaiMay(may.trangThai)} />
+                          ) : null}
+                          <span className="truncate">{boGhiChuNgoac(may.tenMay)}</span>
+                        </span>
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 shrink-0 text-[var(--text-primary)] opacity-40 transition-[transform,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:group-hover/row:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover/row:opacity-70"
+                        />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             ) : !fp.nhomLocTrenTangDangChon ? (
-              <div className="space-y-2.5 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5 text-[length:var(--text-body)] text-[var(--text-primary)]">
+              <div className="shrink-0 space-y-2.5 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-4 shadow-none text-[length:var(--text-body)] text-[var(--text-primary)]">
                 <p>Không có máy tính tại {tangView.tenTang}.</p>
                 {fp.phanBoLocTheoTang.some((g) => g.thuTu >= 0) ? (
                   <div className="flex flex-wrap gap-1.5">
@@ -1261,7 +1366,7 @@ function NoiDungSanTang3D({
                           onClick={() =>
                             !tatTuongTac && fp.onVaoSanTang(g.thuTu, { thayThe: true })
                           }
-                          className="mac-btn-glass-press inline-flex min-h-[32px] items-center rounded-full bg-[var(--bg-surface)] px-3 text-[length:var(--text-label)] font-medium text-[var(--text-primary)] shadow-[var(--shadow-subtle)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-surface-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                          className="mac-btn-glass-press inline-flex min-h-[32px] items-center rounded-full bg-[var(--bg-subtle)] px-3 text-[length:var(--text-label)] font-medium text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
                         >
                           {g.tenTang} · {dinhDangSo(g.soMay)} máy
                         </button>
@@ -1271,22 +1376,26 @@ function NoiDungSanTang3D({
               </div>
             ) : null
           ) : null
-        ) : (
-          fp.khongGianThemTangHienTai.map((kg) => (
-            <div
-              key={kg.ten}
-              title={kg.ten}
-              className="flex min-h-[44px] xl:min-h-[42px] items-center justify-between gap-2.5 rounded-[var(--radius-4)] px-3 py-2 text-left"
-            >
-              <p className="truncate text-[length:var(--text-field)] font-normal text-[var(--text-primary)] opacity-65">
-                {kg.ten}
-              </p>
-              <span className="shrink-0 font-mono text-[length:var(--text-body)] font-medium tabular-nums text-[var(--text-primary)] opacity-45">
-                —
-              </span>
-            </div>
-          ))
-        )}
+        ) : fp.khongGianThemTangHienTai.length > 0 ? (
+          <div className="shrink-0 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-2 shadow-none">
+            {fp.khongGianThemTangHienTai.map((kg, idx) => (
+              <div key={kg.ten}>
+                {idx > 0 ? <div aria-hidden="true" className="mx-2 my-[1px] h-px bg-[var(--border)]" /> : null}
+                <div
+                  title={kg.ten}
+                  className="flex min-h-[44px] xl:min-h-[42px] items-center justify-between gap-2.5 rounded-[10px] px-2 py-2 text-left"
+                >
+                  <p className="truncate text-[length:var(--text-field)] font-medium text-[var(--text-primary)] opacity-70">
+                    {kg.ten}
+                  </p>
+                  <span className="shrink-0 font-mono text-[length:var(--text-body)] font-medium tabular-nums text-[var(--text-primary)] opacity-55">
+                    —
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -1307,7 +1416,6 @@ function NoiDungPanelPhai3D({
     phanBoLocTheoTang,
     mayTinhLocKhoaLoading,
     danhSachTangDaoNguoc,
-    vungLienKetTheoTangMap,
     khoaNgoaiList,
     tangDangChon,
     tangDuoi,
@@ -1331,9 +1439,7 @@ function NoiDungPanelPhai3D({
     mucTangAccordionRefs,
     accordionSetListRef,
     accordionRegisterRow,
-    accordionRegisterBody,
     onDongPanelCap1,
-    onToggleTangCap1,
     onHoverTang,
     onHoverKhuNgoai,
     onHoverMay,
@@ -1353,7 +1459,6 @@ function NoiDungPanelPhai3D({
   const activeAccordionRefs = isExiting ? dummyAccordionRefs : mucTangAccordionRefs;
   const activeSetListRef = isExiting ? NOOP : accordionSetListRef;
   const activeRegisterRow = isExiting ? NOOP : accordionRegisterRow;
-  const activeRegisterBody = isExiting ? NOOP : accordionRegisterBody;
   const handleDanhSachTangScrollRef = useCallback(
     (el: HTMLDivElement | null) => {
       if (!isExiting) {
@@ -1391,17 +1496,20 @@ function NoiDungPanelPhai3D({
                     </h2>
                   </div>
 
-                  <div className="-ml-1 -mr-2 max-h-[500px] min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain py-0.5 pl-1 pr-2 xl:max-h-none">
+                  <div className="no-scrollbar flex max-h-[500px] min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain py-0.5 xl:max-h-none">
                     {phanBoLocTheoTang.map((nhomTang) => (
-                      <div key={nhomTang.thuTu} className="space-y-1">
+                      <div
+                        key={nhomTang.thuTu}
+                        className="shrink-0 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-2 shadow-none"
+                      >
                         <div
                           onMouseEnter={() => {
                             if (nhomTang.thuTu >= 0) onHoverTang(nhomTang.thuTu);
                           }}
                           onMouseLeave={() => onHoverTang(null)}
-                          className="flex items-center justify-between gap-2 px-3 pb-0.5 pt-1"
+                          className="flex items-center justify-between gap-2 px-2 pb-1.5 pt-2"
                         >
-                          <span className="min-w-0 truncate text-[length:var(--text-body)] font-medium text-[var(--text-primary)]">
+                          <span className="min-w-0 truncate text-[length:var(--text-label)] font-semibold text-[var(--text-primary)] opacity-70">
                             {nhomTang.tenTang}
                           </span>
                           {nhomTang.thuTu >= 0 ? (
@@ -1412,84 +1520,102 @@ function NoiDungPanelPhai3D({
                               variant="subtle"
                               size="sm"
                               tooltipSide="left"
-                              className="h-8 w-8 md:h-8 md:w-8"
+                              className="h-7 w-7 md:h-7 md:w-7"
                             />
                           ) : null}
                         </div>
 
                         {mayTinhLocKhoaLoading ? (
-                          <div className="space-y-1 px-1">
-                            <Skeleton className="h-10 w-full" />
-                            <Skeleton className="h-10 w-full" />
+                          <div className="mac-skeleton-delayed space-y-2 px-2 pb-2 pt-1">
+                            <Skeleton className="h-9 w-full rounded-[10px]" />
+                            <Skeleton className="h-9 w-full rounded-[10px]" />
                           </div>
                         ) : nhomTang.mayTinh.length > 0 ? (
-                          <div className="space-y-0.5">
-                            {nhomTang.mayTinh.map(({ may, viTriNgan }) => (
-                              <button
-                                key={may.id}
-                                type="button"
-                                title={
-                                  viTriNgan
-                                    ? `${boGhiChuNgoac(may.tenMay)} — ${viTriNgan}`
-                                    : boGhiChuNgoac(may.tenMay)
-                                }
-                                onMouseEnter={() => {
-                                  if (nhomTang.thuTu >= 0) onHoverTang(nhomTang.thuTu);
-                                  onPrefetchKhoa(may.khoaPhongId);
-                                }}
-                                onMouseLeave={() => onHoverTang(null)}
-                                onPointerDown={() => onPrefetchKhoa(may.khoaPhongId)}
-                                onClick={() => onNhayToiMay(may)}
-                                className="mac-btn-glass-press flex min-h-[44px] xl:min-h-[40px] w-full items-center justify-between gap-2 rounded-[var(--radius-4)] bg-transparent px-3 py-1.5 text-left text-[length:var(--text-field)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
-                              >
-                                <span className="flex min-w-0 flex-1 items-center gap-2 font-medium text-[var(--text-primary)]">
-                                  {may.trangThai === TRANG_THAI_TAI_SAN.HU_HONG ||
-                                  may.trangThai === TRANG_THAI_TAI_SAN.DANG_SUA_CHUA ? (
-                                    <StatusDot color={layMauTrangThaiMay(may.trangThai)} />
-                                  ) : null}
-                                  <span className="truncate">{boGhiChuNgoac(may.tenMay)}</span>
-                                </span>
-                              </button>
+                          <div className="mac-grouped-list">
+                            {nhomTang.mayTinh.map(({ may, viTriNgan }, idx) => (
+                              <div key={may.id} className="mac-grouped-row">
+                                {idx > 0 ? (
+                                  <div aria-hidden="true" className="mac-grouped-divider mx-2 my-[1px] h-px bg-[var(--border)]" />
+                                ) : null}
+                                <button
+                                  type="button"
+                                  title={
+                                    viTriNgan
+                                      ? `${boGhiChuNgoac(may.tenMay)} — ${viTriNgan}`
+                                      : boGhiChuNgoac(may.tenMay)
+                                  }
+                                  onMouseEnter={() => {
+                                    if (nhomTang.thuTu >= 0) onHoverTang(nhomTang.thuTu);
+                                    onPrefetchKhoa(may.khoaPhongId);
+                                  }}
+                                  onMouseLeave={() => onHoverTang(null)}
+                                  onPointerDown={() => onPrefetchKhoa(may.khoaPhongId)}
+                                  onClick={() => onNhayToiMay(may)}
+                                  className="mac-btn-glass-press group/row flex min-h-[44px] xl:min-h-[42px] w-full items-center justify-between gap-2.5 rounded-[10px] bg-transparent px-2 py-2 text-left text-[length:var(--text-field)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+                                >
+                                  <span className="flex min-w-0 flex-1 items-center gap-2 font-medium text-[var(--text-primary)]">
+                                    {may.trangThai === TRANG_THAI_TAI_SAN.HU_HONG ||
+                                    may.trangThai === TRANG_THAI_TAI_SAN.DANG_SUA_CHUA ? (
+                                      <StatusDot color={layMauTrangThaiMay(may.trangThai)} />
+                                    ) : null}
+                                    <span className="truncate">{boGhiChuNgoac(may.tenMay)}</span>
+                                  </span>
+                                  <ChevronRight
+                                    aria-hidden="true"
+                                    className="h-3.5 w-3.5 shrink-0 text-[var(--text-primary)] opacity-40 transition-[transform,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:group-hover/row:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover/row:opacity-70"
+                                  />
+                                </button>
+                              </div>
                             ))}
                           </div>
                         ) : (
-                          <div className="space-y-0.5">
-                            {nhomTang.donVi.map((item) => (
-                              <button
-                                key={item.id}
-                                type="button"
-                                disabled={!item.kp3D}
-                                onMouseEnter={() => {
-                                  if (nhomTang.thuTu >= 0) onHoverTang(nhomTang.thuTu);
-                                  else onHoverKhuNgoai(item.dv.maKhoaPhong);
-                                  if (item.kp3D) onPrefetchKhoa(item.kp3D.id);
-                                }}
-                                onMouseLeave={() => {
-                                  onHoverTang(null);
-                                  onHoverKhuNgoai(null);
-                                }}
-                                onPointerDown={() => {
-                                  if (item.kp3D) onPrefetchKhoa(item.kp3D.id);
-                                }}
-                                onClick={() => {
-                                  if (item.kp3D) {
-                                    onVaoGocPhong(
-                                      item.kp3D,
-                                      item.phongMacDinhId,
-                                      null,
-                                      nhomTang.thuTu >= 0 ? nhomTang.thuTu : null,
-                                    );
-                                  }
-                                }}
-                                className="mac-btn-glass-press flex min-h-[44px] xl:min-h-[40px] w-full items-center justify-between gap-2 rounded-[var(--radius-4)] bg-transparent px-3 py-1.5 text-left text-[length:var(--text-field)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
-                              >
-                                <span className="truncate font-medium text-[var(--text-primary)]">
-                                  {item.tenHienThi}
-                                </span>
-                                <span className="shrink-0 font-mono text-[length:var(--text-body)] font-medium tabular-nums text-[var(--text-primary)] opacity-75">
-                                  {dinhDangSo(item.soMay)}
-                                </span>
-                              </button>
+                          <div className="mac-grouped-list">
+                            {nhomTang.donVi.map((item, idx) => (
+                              <div key={item.id} className="mac-grouped-row">
+                                {idx > 0 ? (
+                                  <div aria-hidden="true" className="mac-grouped-divider mx-2 my-[1px] h-px bg-[var(--border)]" />
+                                ) : null}
+                                <button
+                                  type="button"
+                                  disabled={!item.kp3D}
+                                  onMouseEnter={() => {
+                                    if (nhomTang.thuTu >= 0) onHoverTang(nhomTang.thuTu);
+                                    else onHoverKhuNgoai(item.dv.maKhoaPhong);
+                                    if (item.kp3D) onPrefetchKhoa(item.kp3D.id);
+                                  }}
+                                  onMouseLeave={() => {
+                                    onHoverTang(null);
+                                    onHoverKhuNgoai(null);
+                                  }}
+                                  onPointerDown={() => {
+                                    if (item.kp3D) onPrefetchKhoa(item.kp3D.id);
+                                  }}
+                                  onClick={() => {
+                                    if (item.kp3D) {
+                                      onVaoGocPhong(
+                                        item.kp3D,
+                                        item.phongMacDinhId,
+                                        null,
+                                        nhomTang.thuTu >= 0 ? nhomTang.thuTu : null,
+                                      );
+                                    }
+                                  }}
+                                  className="mac-btn-glass-press group/row flex min-h-[44px] xl:min-h-[42px] w-full items-center justify-between gap-2.5 rounded-[10px] bg-transparent px-2 py-2 text-left text-[length:var(--text-field)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)] disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+                                >
+                                  <span className="truncate font-medium text-[var(--text-primary)]">
+                                    {item.tenHienThi}
+                                  </span>
+                                  <span className="flex shrink-0 items-center gap-1.5">
+                                    <span className="font-mono text-[length:var(--text-body)] font-medium tabular-nums text-[var(--text-primary)] opacity-65">
+                                      {dinhDangSo(item.soMay)}
+                                    </span>
+                                    <ChevronRight
+                                      aria-hidden="true"
+                                      className="h-3.5 w-3.5 shrink-0 text-[var(--text-primary)] opacity-40 transition-[transform,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:group-hover/row:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover/row:opacity-70"
+                                    />
+                                  </span>
+                                </button>
+                              </div>
                             ))}
                           </div>
                         )}
@@ -1507,9 +1633,9 @@ function NoiDungPanelPhai3D({
                 </div>
               ) : null}
 
-              {/* --- Cấp 1: Danh sách tầng accordion FLIP GPU mượt chuẩn macOS --- */}
+              {/* --- Cấp 1: Danh sách tầng gom nhóm thẻ trắng 18px chuẩn Liquid Glass --- */}
               {capXem === 'toa-nha' && !hienPanelLocKhoaCap1 ? (
-                <div className="flex min-h-0 flex-1 flex-col gap-2">
+                <div className="flex min-h-0 flex-1 flex-col gap-3">
                   <div className="-mx-1 flex h-10 shrink-0 items-center gap-2.5">
                     <button
                       type="button"
@@ -1530,67 +1656,86 @@ function NoiDungPanelPhai3D({
                     ) : null}
                   </div>
 
-                  <div className="flex min-h-0 flex-1 flex-col gap-1">
+                  <div
+                    ref={handleDanhSachTangScrollRef}
+                    className="no-scrollbar flex max-h-[540px] min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto overscroll-contain py-0.5 xl:max-h-none"
+                  >
                     <div
-                      ref={handleDanhSachTangScrollRef}
-                      className="mac-scroll-clean relative -ml-1 -mr-2 max-h-[460px] min-h-0 flex-1 space-y-0.5 overflow-x-hidden overflow-y-auto overscroll-contain pb-1 pt-0.5 pl-1 pr-2 xl:max-h-none"
+                      data-bv3d-cap1-floors-card="true"
+                      className="mac-grouped-list shrink-0 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-2 shadow-none"
                     >
-                      {danhSachTangDaoNguoc.map((tg) => (
+                      {danhSachTangDaoNguoc.map((tg, idx) => (
                         <HangTangAccordion3D
                           key={tg.id}
                           tg={tg}
-                          vungLienKetTang={vungLienKetTheoTangMap.get(tg.thuTu) ?? EMPTY_LIEN_KET}
+                          coVachNganTren={idx > 0}
                           dangMo={tangDangChon?.thuTu === tg.thuTu}
                           dangHover={!isExiting && tangHoverThuTu === tg.thuTu}
                           mucTangAccordionRefs={activeAccordionRefs}
                           registerRow={activeRegisterRow}
-                          registerBody={activeRegisterBody}
                           onHoverTang={isExiting ? NOOP : onHoverTang}
-                          onToggleTang={isExiting ? NOOP : onToggleTangCap1}
                           onVaoSanTang={isExiting ? NOOP : onVaoSanTang}
-                          onVaoGocPhong={isExiting ? NOOP : onVaoGocPhong}
-                          onPrefetchKhoa={isExiting ? NOOP : onPrefetchKhoa}
                         />
                       ))}
                     </div>
-                  </div>
 
-                  {khoaNgoaiList.length > 0 ? (
-                    <div className="shrink-0 space-y-0.5 border-t border-[var(--border)] pt-2.5">
-                      <p className="px-2.5 text-[length:var(--text-label)] font-normal text-[var(--text-primary)] opacity-60">
-                        Khu ngoài trời
-                      </p>
-                      {khoaNgoaiList.map((kp) => (
-                        <button
-                          key={kp.id}
-                          type="button"
-                          onMouseEnter={() => {
-                            onHoverKhuNgoai(kp.maKhoaPhong);
-                            onPrefetchKhoa(kp.id);
-                          }}
-                          onMouseLeave={() => onHoverKhuNgoai(null)}
-                          onPointerDown={() => onPrefetchKhoa(kp.id)}
-                          onClick={() => onVaoGocPhong(kp)}
-                          className={cn(
-                            'mac-btn-glass-press flex min-h-[44px] md:min-h-[40px] xl:min-h-[40px] w-full items-center justify-between gap-2 rounded-[var(--radius-4)] px-2.5 py-1.5 text-left text-[length:var(--text-field)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
-                            khuNgoaiHoverMa === kp.maKhoaPhong
-                              ? 'bg-[var(--primary-soft)]'
-                              : '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
-                          )}
-                        >
-                          <span className="flex min-w-0 items-center gap-1.5 font-medium text-[var(--text-primary)]">
-                            {kp.huHong > 0 || kp.dangSuaChua > 0 ? (
-                              <StatusDot color={layMauTrangThaiDonVi(kp)} />
-                            ) : null}
-                            <span className="truncate">{rutGonTenKhoa(kp.tenKhoaPhong)}</span>
-                          </span>
-                          <span className="shrink-0 font-mono text-[length:var(--text-body)] font-medium tabular-nums text-[var(--text-primary)] opacity-75">
-                            {dinhDangSo(kp.tongMayTinh)}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
+                    {khoaNgoaiList.length > 0 ? (
+                      <div
+                        data-bv3d-cap1-outdoor-card="true"
+                        className="shrink-0 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-2 shadow-none"
+                      >
+                        <p className="px-2 pb-1.5 pt-2 text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-60">
+                          Khu ngoài trời
+                        </p>
+                        <div className="mac-grouped-list">
+                          {khoaNgoaiList.map((kp, idx) => (
+                            <div
+                              key={kp.id}
+                              data-row-active={khuNgoaiHoverMa === kp.maKhoaPhong ? 'true' : undefined}
+                              className="mac-grouped-row"
+                            >
+                              {idx > 0 ? (
+                                <div aria-hidden="true" className="mac-grouped-divider mx-2 my-[1px] h-px bg-[var(--border)]" />
+                              ) : null}
+                              <button
+                                type="button"
+                                title={boGhiChuNgoac(kp.tenKhoaPhong)}
+                                onMouseEnter={() => {
+                                  onHoverKhuNgoai(kp.maKhoaPhong);
+                                  onPrefetchKhoa(kp.id);
+                                }}
+                                onMouseLeave={() => onHoverKhuNgoai(null)}
+                                onPointerDown={() => onPrefetchKhoa(kp.id)}
+                                onClick={() => onVaoGocPhong(kp)}
+                                className={cn(
+                                  'mac-btn-glass-press group/row flex min-h-[44px] xl:min-h-[42px] w-full items-center justify-between gap-2.5 rounded-[10px] px-2 py-2 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                                  khuNgoaiHoverMa === kp.maKhoaPhong
+                                    ? 'bg-[var(--primary-soft)]'
+                                    : 'bg-transparent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)]',
+                                )}
+                              >
+                                <span className="flex min-w-0 flex-1 items-center gap-2 text-[length:var(--text-field)] font-medium text-[var(--text-primary)]">
+                                  {kp.huHong > 0 || kp.dangSuaChua > 0 ? (
+                                    <StatusDot color={layMauTrangThaiDonVi(kp)} />
+                                  ) : null}
+                                  <span className="truncate">{rutGonTenKhoa(kp.tenKhoaPhong)}</span>
+                                </span>
+                                <span className="flex shrink-0 items-center gap-1.5">
+                                  <span className="font-mono text-[length:var(--text-body)] font-medium tabular-nums text-[var(--text-primary)] opacity-65">
+                                    {dinhDangSo(kp.tongMayTinh)}
+                                  </span>
+                                  <ChevronRight
+                                    aria-hidden="true"
+                                    className="h-3.5 w-3.5 shrink-0 text-[var(--text-primary)] opacity-40 transition-[transform,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:group-hover/row:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover/row:opacity-70"
+                                  />
+                                </span>
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
                 </div>
               ) : null}
 
@@ -1612,12 +1757,12 @@ function NoiDungPanelPhai3D({
                       tooltipSide="top"
                       className="h-10 w-10 md:h-10 md:w-10 after:absolute after:-inset-0.5 after:content-[''] md:after:hidden"
                     />
-                    <h2
-                      title={tangDangChon.tenTang}
-                      className="min-w-0 flex-1 truncate text-[18px] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)]"
-                    >
-                      {tangDangChon.tenTang}
-                    </h2>
+                    <TieuDeTangTruot3D
+                      thuTu={tangDangChon.thuTu}
+                      tenTang={tangDangChon.tenTang}
+                      huong={props.huongPanelPhai}
+                      tatTuongTac={isExiting}
+                    />
                     <div className="flex shrink-0 items-center gap-0.5">
                       <NavIconButton
                         huong="xuong"
@@ -1655,8 +1800,8 @@ function NoiDungPanelPhai3D({
                     open={!isExiting}
                     surfaceClassName=""
                     topSheetShadowClassName=""
-                    className="-mx-3.5 -mt-2 -mb-4 min-h-0 flex-1"
-                    layerClassName="relative gap-3 px-3.5 pt-2 pb-4"
+                    className="-mx-4 -mt-2 -mb-4 min-h-0 flex-1"
+                    layerClassName="gap-3 px-4 pt-2 pb-4"
                     safetyTimeoutMs={280}
                     renderView={(fp, { isExiting: isFloorExiting }) => (
                       <NoiDungSanTang3D fp={fp} tatTuongTac={isExiting || isFloorExiting} />
@@ -1686,7 +1831,7 @@ function NoiDungPanelPhai3D({
                         : tenPhongGoc;
 
                     return (
-                      <div className="-mx-1 flex h-10 shrink-0 items-center gap-2.5">
+                      <div className="-mx-2 flex h-10 shrink-0 items-center gap-1">
                         <NavIconButton
                           huong="lui"
                           nhan={
@@ -1730,160 +1875,211 @@ function NoiDungPanelPhai3D({
                     );
                   })()}
 
-                  <div className="-ml-1 -mr-2 flex min-h-0 flex-1 flex-col gap-3.5 py-0.5 pl-1 pr-2 xl:overflow-y-auto overscroll-contain [&::-webkit-scrollbar-track]:mb-1.5">
+                  <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-3 py-0.5 xl:overflow-y-auto overscroll-contain">
                     {mayTinhKhoaLoading ? (
-                      <div className="shrink-0 space-y-3">
-                        <Skeleton className="h-[288px] w-full rounded-[var(--radius-8)]" />
-                        <div className="space-y-1.5 pt-1">
+                      <div className="mac-skeleton-delayed shrink-0 space-y-3" aria-busy="true">
+                        <div className="space-y-3.5 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-4 shadow-none">
+                          <div className="flex items-center gap-3">
+                            <Skeleton className="h-10 w-10 shrink-0 rounded-[var(--radius-8)]" />
+                            <div className="min-w-0 flex-1 space-y-1.5">
+                              <Skeleton className="h-4 w-36 rounded-[var(--radius-4)]" />
+                              <Skeleton className="h-3.5 w-24 rounded-[var(--radius-4)]" />
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[var(--border)] pt-3.5">
+                            {[76, 68, 86, 62, 72, 80].map((w, idx) => (
+                              <div key={idx} className="space-y-1">
+                                <Skeleton className="h-3 w-16 rounded-[var(--radius-4)]" />
+                                <Skeleton
+                                  className="h-3.5 rounded-[var(--radius-4)]"
+                                  style={{ width: `${w}%` }}
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="space-y-2 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-4 shadow-none">
                           <Skeleton className="h-4 w-40 rounded-full" />
-                          <Skeleton className="h-12 w-full rounded-[var(--radius-6)]" />
-                          <Skeleton className="h-12 w-full rounded-[var(--radius-6)]" />
-                          <Skeleton className="h-12 w-full rounded-[var(--radius-6)]" />
+                          {Array.from({ length: 3 }).map((_, idx) => (
+                            <div
+                              key={idx}
+                              className="flex items-center gap-2.5 rounded-[var(--radius-6)] px-1 py-1.5"
+                            >
+                              <Skeleton className="h-7 w-7 shrink-0 rounded-full" />
+                              <div className="min-w-0 flex-1 space-y-1.5">
+                                <Skeleton className="h-3.5 w-3/4 rounded-[var(--radius-4)]" />
+                                <Skeleton className="h-3 w-1/2 rounded-[var(--radius-4)]" />
+                              </div>
+                            </div>
+                          ))}
                         </div>
                       </div>
                     ) : banDangChon ? (
-                      <div className="shrink-0 space-y-3 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <h3
-                              title={boGhiChuNgoac(banDangChon.tenHienThi ?? banDangChon.may.tenMay)}
-                              className="truncate text-[length:var(--text-button-lg)] font-semibold leading-snug tracking-[-0.014em] text-[var(--text-primary)]"
-                            >
-                              {banDangChon.tenHienThi ??
-                                rutGonTenQuayTrongPhong(banDangChon.may.tenMay)}
-                            </h3>
-                            <div className="mt-1 flex min-w-0 items-center gap-1.5">
-                              <BieuTuongTrangThaiMay3D trangThai={banDangChon.may.trangThai} />
-                              <p className="truncate font-mono text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-65">
-                                {banDangChon.may.maTaiSan}
-                              </p>
-                            </div>
-                          </div>
-
-                          {coTheQuanLyBoTri ? (
-                            <div className="-mr-1 flex shrink-0 items-center gap-0.5">
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <button
-                                    type="button"
-                                    disabled={capNhatBoTriPending}
-                                    aria-label="Đổi vị trí"
-                                    onClick={() =>
-                                      onBatDauDatViTriMay(banDangChon.may, banDangChon.huongQuay)
-                                    }
-                                    className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] [@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.04] active:bg-[var(--primary-soft-hover)] active:scale-[0.94] motion-reduce:transform-none cursor-pointer disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] after:absolute after:-inset-1 after:content-[''] md:after:hidden"
+                      (() => {
+                        const ramHienThi = banDangChon.may.ramGb
+                          ? `${dinhDangSo(banDangChon.may.ramGb)} GB`
+                          : '—';
+                        const oCungHienThi =
+                          chuanHoaDonViDungLuong(banDangChon.may.tomTatOCung) ??
+                          (banDangChon.may.tongDungLuongLuuTruGb
+                            ? `${dinhDangSo(banDangChon.may.tongDungLuongLuuTruGb)} GB`
+                            : '—');
+                        return (
+                          <div className="shrink-0 space-y-3.5 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-4 shadow-none">
+                            <div className="flex items-center justify-between gap-2.5">
+                              <div className="flex min-w-0 flex-1 items-center gap-3">
+                                <BieuTuongTrangThaiMay3D trangThai={banDangChon.may.trangThai} />
+                                <div className="min-w-0 flex-1">
+                                  <h3
+                                    title={boGhiChuNgoac(
+                                      banDangChon.tenHienThi ?? banDangChon.may.tenMay,
+                                    )}
+                                    className="truncate text-[length:var(--text-button-lg)] font-semibold leading-snug tracking-[-0.014em] text-[var(--text-primary)]"
                                   >
-                                    <Move className="h-[17px] w-[17px]" aria-hidden="true" />
-                                  </button>
-                                </TooltipTrigger>
-                                <TooltipContent side="top">Đổi vị trí</TooltipContent>
-                              </Tooltip>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <button
-                                    type="button"
-                                    disabled={capNhatBoTriPending}
-                                    aria-label="Gỡ khỏi sơ đồ"
-                                    onClick={() =>
-                                      onMoXacNhanBoTri({
-                                        loai: 'go-bo',
-                                        may: banDangChon.may,
-                                        tenHienThi:
-                                          banDangChon.tenHienThi ??
-                                          rutGonTenQuayTrongPhong(banDangChon.may.tenMay),
-                                        viTriCu: {
-                                          x: banDangChon.x,
-                                          y: banDangChon.y,
-                                          huongQuay: banDangChon.huongQuay,
-                                          daThietLapHuong: banDangChon.daThietLapHuong,
-                                          kieuBan: banDangChon.kieuBan,
-                                        },
-                                      })
-                                    }
-                                    className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--error)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] [@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.04] active:bg-[var(--error-soft-hover)] active:scale-[0.94] motion-reduce:transform-none cursor-pointer disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)] after:absolute after:-inset-1 after:content-[''] md:after:hidden"
-                                  >
-                                    <MapPinOff className="h-[17px] w-[17px]" aria-hidden="true" />
-                                  </button>
-                                </TooltipTrigger>
-                                <TooltipContent side="top" align="end">
-                                  Gỡ khỏi sơ đồ
-                                </TooltipContent>
-                              </Tooltip>
-                            </div>
-                          ) : null}
-                        </div>
+                                    {banDangChon.tenHienThi ??
+                                      rutGonTenQuayTrongPhong(banDangChon.may.tenMay)}
+                                  </h3>
+                                  <p className="mt-0.5 truncate font-mono text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-65">
+                                    {banDangChon.may.maTaiSan}
+                                  </p>
+                                </div>
+                              </div>
 
-                        <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 border-t border-[var(--border)] pt-3">
-                          <div className="min-w-0">
-                            <dt className="text-[length:var(--text-label)] leading-tight text-[var(--text-primary)] opacity-65">
-                              Tên mạng
-                            </dt>
-                            <dd
-                              title={banDangChon.may.hostname}
-                              className="mt-1 truncate font-mono text-[length:var(--text-body)] font-medium leading-snug text-[var(--text-primary)]"
-                            >
-                              {banDangChon.may.hostname}
-                            </dd>
+                              {coTheQuanLyBoTri ? (
+                                <div className="-mr-1 flex shrink-0 items-center gap-0.5">
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <button
+                                        type="button"
+                                        disabled={capNhatBoTriPending}
+                                        aria-label="Đổi vị trí"
+                                        onClick={() =>
+                                          onBatDauDatViTriMay(
+                                            banDangChon.may,
+                                            banDangChon.huongQuay,
+                                          )
+                                        }
+                                        className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] [@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.04] active:bg-[var(--primary-soft-hover)] motion-reduce:transform-none cursor-pointer disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] after:absolute after:-inset-1 after:content-[''] md:after:hidden"
+                                      >
+                                        <Move className="h-[17px] w-[17px]" aria-hidden="true" />
+                                      </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="top">Đổi vị trí</TooltipContent>
+                                  </Tooltip>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <button
+                                        type="button"
+                                        disabled={capNhatBoTriPending}
+                                        aria-label="Gỡ khỏi sơ đồ"
+                                        onClick={() =>
+                                          onMoXacNhanBoTri({
+                                            loai: 'go-bo',
+                                            may: banDangChon.may,
+                                            tenHienThi:
+                                              banDangChon.tenHienThi ??
+                                              rutGonTenQuayTrongPhong(banDangChon.may.tenMay),
+                                            viTriCu: {
+                                              x: banDangChon.x,
+                                              y: banDangChon.y,
+                                              huongQuay: banDangChon.huongQuay,
+                                              daThietLapHuong: banDangChon.daThietLapHuong,
+                                              kieuBan: banDangChon.kieuBan,
+                                            },
+                                          })
+                                        }
+                                        className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--error)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] [@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.04] active:bg-[var(--error-soft-hover)] motion-reduce:transform-none cursor-pointer disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)] after:absolute after:-inset-1 after:content-[''] md:after:hidden"
+                                      >
+                                        <MapPinOff
+                                          className="h-[17px] w-[17px]"
+                                          aria-hidden="true"
+                                        />
+                                      </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent side="top" align="end">
+                                      Gỡ khỏi sơ đồ
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </div>
+                              ) : null}
+                            </div>
+
+                            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[var(--border)] pt-3.5">
+                              <div className="min-w-0">
+                                <dt className="text-[length:var(--text-caption)] font-medium leading-tight text-[var(--text-primary)] opacity-60">
+                                  Tên mạng
+                                </dt>
+                                <dd
+                                  title={banDangChon.may.hostname}
+                                  className="mt-1 truncate font-mono text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)]"
+                                >
+                                  {banDangChon.may.hostname}
+                                </dd>
+                              </div>
+                              <div className="min-w-0">
+                                <dt className="text-[length:var(--text-caption)] font-medium leading-tight text-[var(--text-primary)] opacity-60">
+                                  Địa chỉ IP
+                                </dt>
+                                <dd
+                                  title={banDangChon.may.ipChinh ?? 'Tự động (DHCP)'}
+                                  className={cn(
+                                    'mt-1 truncate text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)]',
+                                    banDangChon.may.ipChinh && 'font-mono',
+                                  )}
+                                >
+                                  {banDangChon.may.ipChinh ?? 'Tự động (DHCP)'}
+                                </dd>
+                              </div>
+                              <div className="col-span-2 min-w-0">
+                                <dt className="text-[length:var(--text-caption)] font-medium leading-tight text-[var(--text-primary)] opacity-60">
+                                  CPU
+                                </dt>
+                                <dd
+                                  title={banDangChon.may.cpu ?? undefined}
+                                  className="mt-1 text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                                >
+                                  {banDangChon.may.cpu ?? '—'}
+                                </dd>
+                              </div>
+                              <div className="min-w-0">
+                                <dt className="text-[length:var(--text-caption)] font-medium leading-tight text-[var(--text-primary)] opacity-60">
+                                  RAM
+                                </dt>
+                                <dd
+                                  title={ramHienThi}
+                                  className="mt-1 truncate text-[length:var(--text-body)] font-semibold leading-snug tabular-nums text-[var(--text-primary)]"
+                                >
+                                  {ramHienThi}
+                                </dd>
+                              </div>
+                              <div className="min-w-0">
+                                <dt className="text-[length:var(--text-caption)] font-medium leading-tight text-[var(--text-primary)] opacity-60">
+                                  Ổ cứng
+                                </dt>
+                                <dd
+                                  title={oCungHienThi}
+                                  className="mt-1 text-[length:var(--text-body)] font-semibold leading-snug tabular-nums text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                                >
+                                  {oCungHienThi}
+                                </dd>
+                              </div>
+                              <div className="col-span-2 min-w-0">
+                                <dt className="text-[length:var(--text-caption)] font-medium leading-tight text-[var(--text-primary)] opacity-60">
+                                  Hệ điều hành
+                                </dt>
+                                <dd
+                                  title={banDangChon.may.heDieuHanh ?? undefined}
+                                  className="mt-1 truncate text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)]"
+                                >
+                                  {banDangChon.may.heDieuHanh ?? '—'}
+                                </dd>
+                              </div>
+                            </dl>
                           </div>
-                          <div className="min-w-0">
-                            <dt className="text-[length:var(--text-label)] leading-tight text-[var(--text-primary)] opacity-65">
-                              Địa chỉ IP
-                            </dt>
-                            <dd
-                              title={banDangChon.may.ipChinh ?? 'Tự động (DHCP)'}
-                              className={cn(
-                                'mt-1 truncate text-[length:var(--text-body)] font-medium leading-snug text-[var(--text-primary)]',
-                                banDangChon.may.ipChinh && 'font-mono',
-                              )}
-                            >
-                              {banDangChon.may.ipChinh ?? 'Tự động (DHCP)'}
-                            </dd>
-                          </div>
-                          <div className="col-span-2 min-w-0">
-                            <dt className="text-[length:var(--text-label)] leading-tight text-[var(--text-primary)] opacity-65">
-                              CPU
-                            </dt>
-                            <dd
-                              title={banDangChon.may.cpu ?? undefined}
-                              className="mt-1 text-[length:var(--text-body)] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
-                            >
-                              {banDangChon.may.cpu ?? '—'}
-                            </dd>
-                          </div>
-                          <div className="col-span-2 min-w-0">
-                            <dt className="text-[length:var(--text-label)] leading-tight text-[var(--text-primary)] opacity-65">
-                              RAM và ổ cứng
-                            </dt>
-                            <dd
-                              title={dinhDangRamVaOCung(
-                                banDangChon.may.ramGb,
-                                banDangChon.may.tomTatOCung,
-                                banDangChon.may.tongDungLuongLuuTruGb,
-                              )}
-                              className="mt-1 text-[length:var(--text-body)] font-medium leading-snug tabular-nums text-[var(--text-primary)] [overflow-wrap:anywhere]"
-                            >
-                              {dinhDangRamVaOCung(
-                                banDangChon.may.ramGb,
-                                banDangChon.may.tomTatOCung,
-                                banDangChon.may.tongDungLuongLuuTruGb,
-                              )}
-                            </dd>
-                          </div>
-                          <div className="col-span-2 min-w-0">
-                            <dt className="text-[length:var(--text-label)] leading-tight text-[var(--text-primary)] opacity-65">
-                              Hệ điều hành
-                            </dt>
-                            <dd
-                              title={banDangChon.may.heDieuHanh ?? undefined}
-                              className="mt-1 truncate text-[length:var(--text-body)] font-medium leading-snug text-[var(--text-primary)]"
-                            >
-                              {banDangChon.may.heDieuHanh ?? '—'}
-                            </dd>
-                          </div>
-                        </dl>
-                      </div>
+                        );
+                      })()
                     ) : chuaXacDinhViTri.length > 0 ? (
-                      <p className="rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5 text-[length:var(--text-body)] leading-relaxed text-[var(--text-primary)]">
+                      <p className="rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-4 shadow-none text-[length:var(--text-body)] leading-relaxed text-[var(--text-primary)]">
                         Chưa có máy tính nào trên sơ đồ — các máy tính vẫn được lưu ở mục{' '}
                         <span className="font-medium">Chưa định vị</span> bên dưới.
                       </p>
@@ -1943,9 +2139,9 @@ function NoiDungPanelPhai3D({
 
                     {/* Kho lưu máy tạm gỡ khỏi sơ đồ — đặt ngay đầu danh sách để luôn thấy rõ, tránh cảm giác mất máy */}
                     {chuaXacDinhViTri.length > 0 ? (
-                      <div className="shrink-0 space-y-2 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3">
-                        <div className="flex items-center justify-between gap-2 px-0.5">
-                          <p className="text-[length:var(--text-body)] font-medium text-[var(--text-primary)] tabular-nums">
+                      <div className="shrink-0 space-y-2.5 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-4 shadow-none">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[length:var(--text-body)] font-semibold text-[var(--text-primary)] tabular-nums">
                             Chưa định vị ({dinhDangSo(chuaXacDinhViTri.length)})
                           </p>
                           {coTheQuanLyBoTri && soTuyChinhPhongHienTai > 0 ? (
@@ -1959,7 +2155,7 @@ function NoiDungPanelPhai3D({
                                   soThayDoi: soTuyChinhPhongHienTai,
                                 })
                               }
-                              className="-mr-1.5 inline-flex min-h-[32px] items-center rounded-full px-2.5 py-1 text-[length:var(--text-label)] font-medium text-[var(--primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] active:scale-[0.97] cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                              className="-mr-1.5 inline-flex min-h-[32px] items-center rounded-full px-2.5 py-1 text-[length:var(--text-label)] font-medium text-[var(--primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
                             >
                               <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
                                 <span className={datLaiBoTriPending ? 'invisible' : undefined}>
@@ -1972,26 +2168,26 @@ function NoiDungPanelPhai3D({
                             </button>
                           ) : null}
                         </div>
-                        <p className="px-0.5 text-[length:var(--text-label)] leading-snug text-[var(--text-primary)] opacity-70">
+                        <p className="text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-65">
                           Các máy tính chưa gắn tọa độ hoặc tạm gỡ khỏi sơ đồ — hồ sơ dữ liệu vẫn
                           giữ nguyên.
                         </p>
-                        <div className="max-h-[200px] space-y-1.5 overflow-y-auto overscroll-contain pr-0.5 xl:max-h-[240px]">
+                        <div className="no-scrollbar max-h-[200px] space-y-1.5 overflow-y-auto overscroll-contain pr-0.5 xl:max-h-[240px]">
                           {chuaXacDinhViTri.map((may) => {
                             const dangDat = mayDangDatViTri?.id === may.id;
                             return (
                               <div
                                 key={may.id}
                                 className={cn(
-                                  'flex items-center justify-between gap-2 rounded-[var(--radius-6)] px-3 py-2 transition-colors',
-                                  dangDat ? 'bg-[var(--primary-soft)]' : 'bg-[var(--bg-surface)]',
+                                  'flex items-center justify-between gap-2 rounded-[12px] px-3 py-2 transition-colors',
+                                  dangDat ? 'bg-[var(--primary-soft)]' : 'bg-[var(--bg-subtle)]',
                                 )}
                               >
                                 <div className="min-w-0">
                                   <p className="truncate text-[length:var(--text-body)] font-medium text-[var(--text-primary)]">
                                     {rutGonTenQuayTrongPhong(may.tenMay)}
                                   </p>
-                                  <p className="mt-0.5 truncate font-mono text-[length:var(--text-label)] text-[var(--text-primary)] opacity-65">
+                                  <p className="mt-0.5 truncate font-mono text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75">
                                     {may.maTaiSan}
                                   </p>
                                 </div>
@@ -2023,57 +2219,59 @@ function NoiDungPanelPhai3D({
                     ) : null}
 
                     {danhSachBan.length > 0 ? (
-                      <div className="shrink-0 space-y-1 pt-0.5">
-                        <div className="flex items-center justify-between gap-2 px-2.5 pb-1">
-                          <p className="text-[length:var(--text-body)] font-medium text-[var(--text-primary)]">
+                      <div className="shrink-0 space-y-2 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-4 shadow-none">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="truncate text-[length:var(--text-body)] font-semibold text-[var(--text-primary)]">
                             Máy tính trong phòng
                           </p>
-                          <span className="shrink-0 text-[length:var(--text-label)] font-medium tabular-nums text-[var(--text-primary)] opacity-65">
-                            {dinhDangSo(danhSachBan.length)} máy trên sơ đồ
+                          <span className="shrink-0 whitespace-nowrap text-[length:var(--text-caption)] font-medium tabular-nums text-[var(--text-primary)] opacity-60">
+                            {dinhDangSo(danhSachBan.length)} máy
                           </span>
                         </div>
-                        {danhSachBan.map((ban, idx) => {
-                          const active = banDangChon?.may.id === ban.may.id;
-                          const dotColor = layMauTrangThaiMay(ban.may.trangThai);
-                          return (
-                            <button
-                              key={ban.may.id}
-                              type="button"
-                              onMouseEnter={() => onHoverMay(ban.may.id)}
-                              onMouseLeave={() => onHoverMay(null)}
-                              onClick={() => onChonMayTrongPhong(ban.may.id)}
-                              className={cn(
-                                'mac-btn-glass-press flex min-h-[54px] w-full items-center justify-between gap-2.5 rounded-[var(--radius-6)] px-2.5 py-2 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
-                                active
-                                  ? 'bg-[var(--primary-soft)]'
-                                  : 'bg-transparent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)]',
-                              )}
-                            >
-                              <div className="flex min-w-0 items-center gap-3">
-                                <span
-                                  className="inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full border-2 bg-[var(--bg-canvas)] px-1.5 text-[length:var(--text-label)] font-medium tabular-nums text-[var(--text-primary)]"
-                                  style={{ borderColor: dotColor }}
-                                >
-                                  {idx + 1}
-                                </span>
-                                <div className="min-w-0">
-                                  <p
-                                    title={boGhiChuNgoac(ban.tenHienThi ?? ban.may.tenMay)}
-                                    className={cn(
-                                      'truncate text-[length:var(--text-field)] font-medium leading-snug',
-                                      active ? 'text-[var(--primary)]' : 'text-[var(--text-primary)]',
-                                    )}
+                        <div className="-mx-1.5 space-y-0.5">
+                          {danhSachBan.map((ban, idx) => {
+                            const active = banDangChon?.may.id === ban.may.id;
+                            const dotColor = layMauTrangThaiMay(ban.may.trangThai);
+                            return (
+                              <button
+                                key={ban.may.id}
+                                type="button"
+                                onMouseEnter={() => onHoverMay(ban.may.id)}
+                                onMouseLeave={() => onHoverMay(null)}
+                                onClick={() => onChonMayTrongPhong(ban.may.id)}
+                                className={cn(
+                                  'mac-btn-glass-press flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                                  active
+                                    ? 'bg-[var(--primary-soft)]'
+                                    : 'bg-transparent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)]',
+                                )}
+                              >
+                                <div className="flex min-w-0 items-center gap-3">
+                                  <span
+                                    className="inline-flex h-7 min-w-7 shrink-0 items-center justify-center rounded-full border-2 bg-[var(--right-sheet-card-bg)] px-1.5 text-[length:var(--text-label)] font-medium tabular-nums text-[var(--text-primary)]"
+                                    style={{ borderColor: dotColor }}
                                   >
-                                    {ban.tenHienThi ?? rutGonTenQuayTrongPhong(ban.may.tenMay)}
-                                  </p>
-                                  <p className="mt-0.5 truncate font-mono text-[length:var(--text-label)] leading-tight text-[var(--text-primary)] opacity-65">
-                                    {ban.may.maTaiSan}
-                                  </p>
+                                    {idx + 1}
+                                  </span>
+                                  <div className="min-w-0">
+                                    <p
+                                      title={boGhiChuNgoac(ban.tenHienThi ?? ban.may.tenMay)}
+                                      className={cn(
+                                        'truncate text-[length:var(--text-field)] font-medium leading-snug',
+                                        active ? 'text-[var(--primary)]' : 'text-[var(--text-primary)]',
+                                      )}
+                                    >
+                                      {ban.tenHienThi ?? rutGonTenQuayTrongPhong(ban.may.tenMay)}
+                                    </p>
+                                    <p className="mt-0.5 truncate font-mono text-[length:var(--text-label)] leading-tight text-[var(--text-primary)] opacity-65">
+                                      {ban.may.maTaiSan}
+                                    </p>
+                                  </div>
                                 </div>
-                              </div>
-                            </button>
-                          );
-                        })}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
                     ) : null}
 
@@ -2089,7 +2287,7 @@ function NoiDungPanelPhai3D({
                             })
                           }
                           title="Khôi phục bố trí mặc định của phòng"
-                          className="-mr-2 inline-flex min-h-[36px] items-center rounded-full px-3 py-1.5 text-[length:var(--text-body)] font-medium text-[var(--primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] active:scale-[0.97] cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                          className="-mr-2 inline-flex min-h-[36px] items-center rounded-full px-3 py-1.5 text-[length:var(--text-body)] font-medium text-[var(--primary)] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
                         >
                           <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
                             <span className={datLaiBoTriPending ? 'invisible' : undefined}>
@@ -2146,19 +2344,20 @@ export const ThanhQuanLyPhai3D = memo(function ThanhQuanLyPhai3D(props: ThanhQua
       className="mac-right-drawer-shell"
     >
       <div className="mac-right-drawer-inner min-w-0 pt-3.5 xl:pt-0">
-        <aside className="mac-drawer-sheet flex w-full min-w-0 flex-col overflow-hidden rounded-[var(--radius-12)] xl:h-full xl:rounded-[var(--radius-8)] xl:shadow-[var(--shadow-drawer-glass)]">
+        <aside className="mac-drawer-sheet flex w-full min-w-0 flex-col overflow-hidden rounded-[24px] xl:h-full">
           {daTungMoPanel ? (
             <MacViewStack
               variant="push"
               glassCurtain
               surfaceClassName=""
+              topSheetShadowClassName=""
               activeKey={incomingKey}
               direction={huongPanelPhai}
               snapshot={props}
               snapshotSignature={incomingSig}
               open={hienThanhPhai}
-              layerClassName="gap-2.5 px-3.5 pb-4 pt-2.5"
-              currentLayerClassName="overflow-x-hidden xl:overflow-y-auto overscroll-contain [&::-webkit-scrollbar-track]:my-2"
+              layerClassName="gap-3 px-4 pb-4 pt-3"
+              currentLayerClassName="no-scrollbar overflow-x-hidden xl:overflow-y-auto overscroll-contain"
               renderView={(viewProps, { isExiting }) => (
                 <NoiDungPanelPhai3D props={viewProps} isExiting={isExiting} />
               )}
@@ -2169,5 +2368,3 @@ export const ThanhQuanLyPhai3D = memo(function ThanhQuanLyPhai3D(props: ThanhQua
     </div>
   );
 });
-
-const EMPTY_LIEN_KET: VungLienKetTang3D[] = [];

@@ -173,13 +173,13 @@ export function taoNoiDungEmailNhacHan(params: ThamSoEmailNhacHan): NoiDungEmail
           <tr>
             <td style="padding:0 24px 20px 24px;">
               <div style="padding:12px 16px;background-color:#F8FAFC;border-left:4px solid #0F3D6E;font-size:13px;line-height:1.6;color:#334155;">
-                Vui lòng kiểm tra nhu cầu sử dụng thực tế và thực hiện thủ tục gia hạn hoặc thu hồi dịch vụ kịp thời trên Hệ thống Quản lý Tài sản &amp; Dịch vụ CNTT để tránh gián đoạn công tác chuyên môn.
+                Vui lòng kiểm tra nhu cầu sử dụng thực tế và thực hiện thủ tục gia hạn hoặc thu hồi dịch vụ kịp thời trên Hệ thống Quản lý Hạ tầng CNTT (QLHT-IT) để tránh gián đoạn công tác chuyên môn.
               </div>
             </td>
           </tr>
           <tr>
             <td style="padding:14px 24px;background-color:#F8FAFC;border-top:1px solid #E2E8F0;font-size:12px;line-height:1.5;color:#64748B;">
-              Email được gửi tự động từ Hệ thống Quản lý Tài sản &amp; Dịch vụ CNTT Bệnh viện.<br />
+              Email được gửi tự động từ Hệ thống Quản lý Hạ tầng CNTT Bệnh viện (QLHT-IT).<br />
               Đơn vị phát hành: ${escapeHtml(tenDonViGui)}.
             </td>
           </tr>
@@ -204,9 +204,9 @@ export function taoNoiDungEmailNhacHan(params: ThamSoEmailNhacHan): NoiDungEmail
     '------------------------------------------------------------',
     'Vui lòng kiểm tra nhu cầu sử dụng thực tế và thực hiện thủ tục',
     'gia hạn hoặc thu hồi dịch vụ kịp thời trên Hệ thống Quản lý',
-    'Tài sản & Dịch vụ CNTT để tránh gián đoạn công tác chuyên môn.',
+    'Hạ tầng CNTT (QLHT-IT) để tránh gián đoạn công tác chuyên môn.',
     '',
-    'Email được gửi tự động từ Hệ thống Quản lý Tài sản & Dịch vụ CNTT Bệnh viện.',
+    'Email được gửi tự động từ Hệ thống Quản lý Hạ tầng CNTT Bệnh viện (QLHT-IT).',
   ].join('\r\n');
 
   return { subject, html, text };
@@ -266,7 +266,7 @@ export function taoNoiDungEmailKiemTra(params: ThamSoEmailKiemTra): NoiDungEmail
           </tr>
           <tr>
             <td style="padding:14px 24px;background-color:#F8FAFC;border-top:1px solid #E2E8F0;font-size:12px;line-height:1.5;color:#64748B;">
-              Đây là thư kiểm tra cấu hình từ Hệ thống Quản lý Tài sản &amp; Dịch vụ CNTT Bệnh viện.<br />
+              Đây là thư kiểm tra cấu hình từ Hệ thống Quản lý Hạ tầng CNTT Bệnh viện (QLHT-IT).<br />
               Bạn không cần phản hồi lại email này.
             </td>
           </tr>
@@ -289,7 +289,7 @@ export function taoNoiDungEmailKiemTra(params: ThamSoEmailKiemTra): NoiDungEmail
     `Đơn vị gửi          : ${tenDonViGui}`,
     'Trạng thái          : Xác thực và gửi thư thành công',
     '',
-    'Đây là thư kiểm tra cấu hình từ Hệ thống Quản lý Tài sản & Dịch vụ CNTT Bệnh viện.',
+    'Đây là thư kiểm tra cấu hình từ Hệ thống Quản lý Hạ tầng CNTT Bệnh viện (QLHT-IT).',
   ].join('\r\n');
 
   return { subject, html, text };

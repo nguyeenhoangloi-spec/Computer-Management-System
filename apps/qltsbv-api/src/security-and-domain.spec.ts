@@ -240,6 +240,81 @@ describe('QLTSBV Security & Domain Unit/Integration Suite', () => {
     );
   });
 
+  it('XacThucService.capNhatHoSoCaNhan chuan hoa email, cap nhat ho so va chan trung email 409', async () => {
+    const existingUser = {
+      id: 'u-email',
+      tenDangNhap: 'nhanvien.it',
+      hoTen: 'Nguyễn Văn A',
+      email: 'cu@qltsbv.test',
+      chucDanh: 'Kỹ sư CNTT',
+      soDienThoai: '0912345678',
+      anhDaiDien: null,
+      hanKhongHoatDongPhienNgay: 30,
+      mfaDaBat: false,
+      buocDoiMatKhau: false,
+      dangHoatDong: true,
+      ngayLuuTru: null,
+      phamViDuLieu: PHAM_VI_DU_LIEU.TOAN_BENH_VIEN,
+      vaiTro: [],
+      quyenRieng: [],
+      phamViKhoaPhong: [],
+    };
+    const mockRepo = {
+      timNguoiDungTheoId: vi.fn().mockResolvedValue(existingUser),
+      timNguoiDungTheoEmail: vi.fn().mockResolvedValue(null),
+      capNhatHoSoCaNhan: vi.fn().mockImplementation(async (_id: string, data: { hoTen: string; email?: string }) => ({
+        ...existingUser,
+        hoTen: data.hoTen,
+        email: data.email ?? existingUser.email,
+      })),
+      layGiaTriCauHinhChuoi: vi.fn().mockResolvedValue(CHE_DO_HIEN_THI_KHONG_CO_QUYEN.AN),
+    };
+    const mockAudit = { ghi: vi.fn().mockResolvedValue(undefined) };
+    const cfg = new ConfigService({
+      JWT_ACCESS_SECRET: 'A'.repeat(40),
+      JWT_REFRESH_SECRET: 'B'.repeat(40),
+      APP_ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+    });
+    const svc = new XacThucService(
+      mockRepo as never,
+      new PasswordService(),
+      new EncryptionService(cfg),
+      new JwtService(),
+      cfg,
+      mockAudit as never,
+    );
+
+    const updated = await svc.capNhatHoSoCaNhan(
+      'u-email',
+      'nhanvien.it',
+      { hoTen: 'Nguyễn Văn A', email: '  Moi.User@Gmail.com  ' },
+      { ip: '127.0.0.1', requestId: 'req-email-ok' },
+    );
+    expect(updated.email).toBe('moi.user@gmail.com');
+    expect(mockRepo.timNguoiDungTheoEmail).toHaveBeenCalledWith('moi.user@gmail.com', 'u-email');
+    expect(mockRepo.capNhatHoSoCaNhan).toHaveBeenCalledWith(
+      'u-email',
+      expect.objectContaining({ email: 'moi.user@gmail.com' }),
+    );
+    expect(mockAudit.ghi).toHaveBeenCalledWith(
+      expect.objectContaining({
+        hanhDong: 'CAP_NHAT_HO_SO_CA_NHAN',
+        duLieuTruoc: expect.objectContaining({ email: 'cu@qltsbv.test' }),
+        duLieuSau: expect.objectContaining({ email: 'moi.user@gmail.com' }),
+      }),
+    );
+
+    mockRepo.timNguoiDungTheoEmail.mockResolvedValueOnce({ id: 'u-other', email: 'trung@gmail.com' });
+    await expect(
+      svc.capNhatHoSoCaNhan(
+        'u-email',
+        'nhanvien.it',
+        { hoTen: 'Nguyễn Văn A', email: 'TRUNG@gmail.com' },
+        { ip: '127.0.0.1', requestId: 'req-email-dup' },
+      ),
+    ).rejects.toThrow(ConflictException);
+  });
+
   it('XacThucService & XacThucController phan biet ro phien Ghi nho (30 ngay, persistent cookie) va phien thuong (1 ngay, session cookie)', async () => {
     const pw = new PasswordService();
     const realHash = await pw.bamMatKhau('MatKhauDung@2026!');
@@ -329,6 +404,61 @@ describe('QLTSBV Security & Domain Unit/Integration Suite', () => {
     expect(byName['qltsbv_at']?.['maxAge']).toBe(15 * 60 * 1000);
     expect(byName['qltsbv_rt']?.['maxAge']).toBe(30 * 24 * 60 * 60 * 1000);
     expect(byName['qltsbv_csrf']?.['maxAge']).toBe(30 * 24 * 60 * 60 * 1000);
+  });
+
+  it('XacThucController.lamMoi xoa sach cookie phien khi bi 401 va giu nguyen cookie khi loi 5xx tam thoi', async () => {
+    const cfg = new ConfigService({
+      COOKIE_SECURE: 'false',
+      COOKIE_SAME_SITE: 'lax',
+    });
+    const lamMoiPhienMock = vi.fn();
+    const ctrl = new XacThucController({ lamMoiPhien: lamMoiPhienMock } as never, cfg);
+
+    // 1. Thieu refresh cookie -> xoa sach 3 cookie va nem 401
+    const resNoRt = { clearCookie: vi.fn() };
+    await expect(
+      ctrl.lamMoi({ cookies: {}, ip: '127.0.0.1' } as never, resNoRt as never),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(resNoRt.clearCookie).toHaveBeenCalledWith('qltsbv_at', {
+      path: '/',
+      httpOnly: true,
+      secure: false,
+      sameSite: 'lax',
+    });
+    expect(resNoRt.clearCookie).toHaveBeenCalledWith('qltsbv_rt', {
+      path: '/api/v1/xac-thuc',
+      httpOnly: true,
+      secure: false,
+      sameSite: 'lax',
+    });
+    expect(resNoRt.clearCookie).toHaveBeenCalledWith('qltsbv_csrf', {
+      path: '/',
+      httpOnly: false,
+      secure: false,
+      sameSite: 'lax',
+    });
+
+    // 2. Refresh token bi thu hoi / het han (401) -> xoa sach 3 cookie va nem 401
+    lamMoiPhienMock.mockRejectedValueOnce(new UnauthorizedException('Phiên đã bị thu hồi.'));
+    const res401 = { clearCookie: vi.fn() };
+    await expect(
+      ctrl.lamMoi(
+        { cookies: { qltsbv_rt: 'revoked-rt' }, ip: '127.0.0.1', requestId: 'req-401' } as never,
+        res401 as never,
+      ),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(res401.clearCookie).toHaveBeenCalledTimes(3);
+
+    // 3. Loi tam thoi khong phai 401 (vi du DB gian doan) -> KHONG xoa cookie
+    lamMoiPhienMock.mockRejectedValueOnce(new Error('DB transient error'));
+    const res500 = { clearCookie: vi.fn() };
+    await expect(
+      ctrl.lamMoi(
+        { cookies: { qltsbv_rt: 'valid-rt' }, ip: '127.0.0.1', requestId: 'req-500' } as never,
+        res500 as never,
+      ),
+    ).rejects.toThrow('DB transient error');
+    expect(res500.clearCookie).not.toHaveBeenCalled();
   });
 
   it('XacThucService cap nhat han khong hoat dong phien (7/30/90/180 ngay), tu thu hoi phien cu va chan lamMoiPhien qua han', async () => {
@@ -529,7 +659,7 @@ describe('QLTSBV Security & Domain Unit/Integration Suite', () => {
         ]),
       },
       taiSan: {
-        findMany: vi.fn().mockResolvedValue([{ maTaiSan: 'MT-BV-0901' }]),
+        findMany: vi.fn().mockResolvedValue([{ maTaiSan: 'PC-KB-01' }]),
         findUnique: vi.fn().mockResolvedValue({ id: 'ts-old', mayTinh: { id: 'mt-old' } }),
         update: vi.fn(),
         create: vi.fn(),

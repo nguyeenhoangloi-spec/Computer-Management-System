@@ -46,7 +46,7 @@ export function KhongCoQuyenPanel({
     try {
       await navigator.clipboard.writeText(noiDung);
       setDaSaoChep(true);
-      toast.success('Đã sao chép thông tin gửi Quản trị viên.');
+      toast.success('Đã sao chép thông tin gửi quản trị viên.');
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = setTimeout(() => {
         setDaSaoChep(false);
@@ -54,7 +54,7 @@ export function KhongCoQuyenPanel({
       }, 2400);
     } catch {
       toast.error('Không thể sao chép tự động.', {
-        description: 'Vui lòng chụp màn hình này gửi Quản trị viên.',
+        description: 'Vui lòng chụp màn hình này gửi quản trị viên.',
       });
     }
   }
@@ -91,16 +91,16 @@ export function KhongCoQuyenPanel({
 
       <div className="relative z-10 space-y-4">
         <div className="space-y-2 pr-6">
-          <h2 className="text-base font-semibold leading-snug text-[var(--text-primary)] text-balance">
+          <h2 className="text-[length:var(--text-subheading)] font-semibold leading-snug text-[var(--text-primary)] text-balance">
             {laPhamVi ? 'Ngoài phạm vi dữ liệu được phép' : 'Chưa có quyền truy cập'}
           </h2>
-          <p className="text-sm leading-relaxed text-[var(--text-primary)] text-pretty select-text [overflow-wrap:anywhere]">
+          <p className="text-[length:var(--text-body)] leading-relaxed text-[var(--text-primary)] text-pretty select-text [overflow-wrap:anywhere]">
             {tomTat.cauDayDu}
           </p>
           <p className="text-[length:var(--text-caption)] leading-relaxed text-[var(--text-primary)] opacity-75 text-pretty">
             {laPhamVi
-              ? 'Sao chép thông tin bên dưới để gửi Quản trị viên khi cần mở rộng phạm vi truy cập.'
-              : 'Sao chép thông tin bên dưới để gửi Quản trị viên hỗ trợ cấp quyền.'}
+              ? 'Sao chép thông tin bên dưới để gửi quản trị viên khi cần mở rộng phạm vi truy cập.'
+              : 'Sao chép thông tin bên dưới để gửi quản trị viên hỗ trợ cấp quyền.'}
           </p>
         </div>
 
@@ -114,8 +114,8 @@ export function KhongCoQuyenPanel({
                 className="rounded-full"
                 aria-label={
                   daSaoChep
-                    ? 'Đã sao chép gửi Quản trị viên'
-                    : 'Sao chép thông báo gửi Quản trị viên'
+                    ? 'Đã sao chép gửi quản trị viên'
+                    : 'Sao chép thông báo gửi quản trị viên'
                 }
                 onClick={() => void xuLySaoChep()}
               >
@@ -138,10 +138,10 @@ export function KhongCoQuyenPanel({
               </Button>
             </TooltipTrigger>
             <TooltipContent side="top">
-              {daSaoChep ? 'Đã sao chép' : 'Sao chép gửi Quản trị viên'}
+              {daSaoChep ? 'Đã sao chép' : 'Sao chép gửi quản trị viên'}
             </TooltipContent>
           </Tooltip>
-          <Button type="button" variant="outline" size="sm" onClick={xuLyDongY}>
+          <Button type="button" variant="control" size="sm" onClick={xuLyDongY}>
             {cheDo === 'hop-thoai' ? 'Đóng' : 'Quay lại'}
           </Button>
         </div>

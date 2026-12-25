@@ -60,8 +60,8 @@ async function bootstrap() {
 
   if (config.get<string>('ENABLE_SWAGGER') === 'true') {
     const docConfig = new DocumentBuilder()
-      .setTitle('QLTSBV API — Quản lý Tài sản Bệnh viện')
-      .setDescription('API Enterprise quản trị tài sản và hạ tầng CNTT bệnh viện')
+      .setTitle('QLHT-IT API — Quản lý Hạ tầng CNTT')
+      .setDescription('API Enterprise quản trị hạ tầng, máy tính, thiết bị và dịch vụ CNTT bệnh viện')
       .setVersion('1.0.0')
       .build();
     const document = SwaggerModule.createDocument(app, docConfig);

@@ -1693,22 +1693,22 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
   if (maKhoaPhong === 'KK2') {
     if (p.includes('vip')) {
       return {
-        rw: 26.2,
-        rd: 18.6,
+        rw: 24.0,
+        rd: 18.4,
         // Biên dạng vát góc 45° Đông-Nam chuẩn 1:1 DWG Tầng 2 (`KHUVIP` trong kien-truc-tang-cad.ts & tang-2.webp)
         daGiacSan: [
           [0, 0],
-          [26.2, 0],
-          [26.2, 12.4],
-          [20.0, 18.6],
-          [0, 18.6],
+          [24.0, 0],
+          [24.0, 14.4],
+          [20.0, 18.4],
+          [0, 18.4],
         ],
         tuongNgoaiBoSung: [
           {
-            x1: 26.2,
-            y1: 12.4,
+            x1: 24.0,
+            y1: 14.4,
             x2: 20.0,
-            y2: 18.6,
+            y2: 18.4,
             canh: 'dong',
             loai: 'kinh',
             nhanLoi: 'Mặt kính vát 45°',
@@ -1716,105 +1716,107 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
         ],
         trucCadPhong: 'Trục 10–13.1 | B–D (Tầng 2 | Khu Khám Bệnh VIP — Cạnh vát 45° & Thông tầng)',
         huongHanhLang:
-          'Khớp 1:1 tang-2.webp | Dãy Bắc: P. Lấy mẫu XN, VIP 1–4 | Cạnh Đông vát kính 45°: P. Tư vấn, VIP 5–6 | Mặt Nam: lan can kính Thông tầng | Lối mở Tây từ Hành lang · Thang 5',
+          'Khớp 1:1 tang-2.webp | Dãy ngang Bắc: P. Lấy mẫu XN, VIP 1–3 | Dãy dọc Đông vát kính 45°: VIP 4 (góc Đông-Bắc mở cửa ra Sảnh), P. Tư vấn, VIP 5–6 | Mặt Nam: lan can kính Thông tầng | Lối mở Tây từ Hành lang · Thang 5',
         loaiSan: 'go-lanh-dao',
         vachNoiBo: [
-          // Dãy ngang Bắc (Y = 0.2..4.6): P. Lấy mẫu XN | VIP 1 | VIP 2 | VIP 3 | VIP 4
-          { x1: 4.4, y1: 0.2, x2: 4.4, y2: 4.6, cao: 1.75, loai: 'vach' },
+          // Dãy ngang Bắc (X = 0.2..18.6, Y = 0.2..4.6): P. Lấy mẫu XN (4.0m) | VIP 1 (4.8m) | VIP 2 (4.8m) | VIP 3 (4.8m)
+          { x1: 4.2, y1: 0.2, x2: 4.2, y2: 4.6, cao: 1.75, loai: 'vach' },
           { x1: 9.0, y1: 0.2, x2: 9.0, y2: 4.6, cao: 1.75, loai: 'vach' },
-          { x1: 13.6, y1: 0.2, x2: 13.6, y2: 4.6, cao: 1.75, loai: 'vach' },
-          { x1: 18.2, y1: 0.2, x2: 18.2, y2: 4.6, cao: 1.75, loai: 'vach' },
-          // Mặt hành lang Nam của dãy Bắc (khe cửa 1.0m vào P. Lấy mẫu & VIP 1–4)
+          { x1: 13.8, y1: 0.2, x2: 13.8, y2: 4.6, cao: 1.75, loai: 'vach' },
+          { x1: 18.6, y1: 0.2, x2: 18.6, y2: 4.75, cao: 1.75, loai: 'vach' },
+          // Mặt hành lang Nam của dãy ngang Bắc (khe cửa 1.0m vào P. Lấy mẫu XN & VIP 1–3)
           { x1: 0.2, y1: 4.6, x2: 2.8, y2: 4.6, cao: 1.75, loai: 'vach' },
-          { x1: 3.8, y1: 4.6, x2: 7.4, y2: 4.6, cao: 1.75, loai: 'vach' },
-          { x1: 8.4, y1: 4.6, x2: 12.0, y2: 4.6, cao: 1.75, loai: 'vach' },
-          { x1: 13.0, y1: 4.6, x2: 16.6, y2: 4.6, cao: 1.75, loai: 'vach' },
-          { x1: 17.6, y1: 4.6, x2: 20.6, y2: 4.6, cao: 1.75, loai: 'vach' },
-          { x1: 21.6, y1: 4.6, x2: 26.0, y2: 4.6, cao: 1.75, loai: 'vach' },
+          { x1: 3.8, y1: 4.6, x2: 7.6, y2: 4.6, cao: 1.75, loai: 'vach' },
+          { x1: 8.6, y1: 4.6, x2: 9.4, y2: 4.6, cao: 1.75, loai: 'vach' },
+          { x1: 10.4, y1: 4.6, x2: 17.2, y2: 4.6, cao: 1.75, loai: 'vach' },
+          { x1: 18.2, y1: 4.6, x2: 18.6, y2: 4.6, cao: 1.75, loai: 'vach' },
 
-          // Dãy cạnh Đông vát 45° (X = 18.6..26.0 → thu gọn dần tới 20.0): P. Tư vấn | Phòng VIP 5 | Phòng VIP 6
-          { x1: 18.6, y1: 8.8, x2: 26.0, y2: 8.8, cao: 1.75, loai: 'vach' },
-          { x1: 18.6, y1: 13.6, x2: 24.9, y2: 13.6, cao: 1.75, loai: 'vach' },
-          // Mặt hành lang Tây của dãy Đông (khe cửa 1.0m mở ra Sảnh chờ VIP)
-          { x1: 18.6, y1: 4.6, x2: 18.6, y2: 6.2, cao: 1.75, loai: 'vach' },
-          { x1: 18.6, y1: 7.2, x2: 18.6, y2: 11.4, cao: 1.75, loai: 'vach' },
-          { x1: 18.6, y1: 12.4, x2: 18.6, y2: 16.2, cao: 1.75, loai: 'vach' },
-          { x1: 18.6, y1: 17.2, x2: 18.6, y2: 18.4, cao: 1.75, loai: 'vach' },
+          // Dãy dọc cạnh Đông gọn 5.2m (X = 18.6..23.8): VIP 4 (0.2..6.0) | P. Tư vấn (6.0..9.8) | VIP 5 (9.8..14.0) | VIP 6 (14.0..18.2)
+          { x1: 18.6, y1: 6.0, x2: 23.8, y2: 6.0, cao: 1.75, loai: 'vach' },
+          { x1: 18.6, y1: 9.8, x2: 23.8, y2: 9.8, cao: 1.75, loai: 'vach' },
+          { x1: 18.6, y1: 14.0, x2: 23.8, y2: 14.0, cao: 1.75, loai: 'vach' },
+          // Mặt hành lang Tây của dãy dọc Đông (khe cửa 1.0m mở trực tiếp ra Sảnh chờ VIP cho VIP 4, P. Tư vấn, VIP 5 & VIP 6)
+          { x1: 18.6, y1: 5.75, x2: 18.6, y2: 7.4, cao: 1.75, loai: 'vach' },
+          { x1: 18.6, y1: 8.4, x2: 18.6, y2: 11.4, cao: 1.75, loai: 'vach' },
+          { x1: 18.6, y1: 12.4, x2: 18.6, y2: 16.5, cao: 1.75, loai: 'vach' },
+          { x1: 18.6, y1: 17.5, x2: 18.6, y2: 18.2, cao: 1.75, loai: 'vach' },
 
           // Quầy Tiếp nhận Khu VIP dọc mép trái sát Thông tầng
-          { x1: 4.1, y1: 12.6, x2: 4.1, y2: 17.4, cao: 1.12, loai: 'quay' },
+          { x1: 3.9, y1: 12.4, x2: 3.9, y2: 17.2, cao: 1.12, loai: 'quay' },
         ],
         cuaSo: [
-          { canh: 'bac', tu: 0.6, den: 3.8 },
-          { canh: 'bac', tu: 5.0, den: 8.4 },
-          { canh: 'bac', tu: 9.6, den: 13.0 },
-          { canh: 'bac', tu: 14.2, den: 17.6 },
-          { canh: 'bac', tu: 18.8, den: 25.4 },
-          { canh: 'dong', tu: 0.8, den: 4.0 },
-          { canh: 'dong', tu: 5.2, den: 8.2 },
-          { canh: 'dong', tu: 9.4, den: 11.8 },
+          { canh: 'bac', tu: 0.6, den: 3.6 },
+          { canh: 'bac', tu: 4.8, den: 8.4 },
+          { canh: 'bac', tu: 9.6, den: 13.2 },
+          { canh: 'bac', tu: 14.4, den: 18.0 },
+          { canh: 'bac', tu: 19.2, den: 23.4 },
+          { canh: 'dong', tu: 0.8, den: 5.2 },
+          { canh: 'dong', tu: 6.6, den: 9.2 },
+          { canh: 'dong', tu: 10.4, den: 13.6 },
         ],
         cuaRaVao: [],
         khoangMoTuongBao: [
           // Lối vào Khu VIP mở từ Hành lang chính bên trái, mặt Nam là lan can kính Thông tầng, phần ngoài vát 45° ẩn
-          { canh: 'tay', tu: 4.6, den: 18.6, kieu: 'mo', nhanLoi: '← Hành lang · Thang 5' },
+          { canh: 'tay', tu: 4.6, den: 18.4, kieu: 'mo', nhanLoi: '← Hành lang · Thang 5' },
           { canh: 'nam', tu: 0, den: 18.6, kieu: 'lan-can', nhanLoi: 'Thông tầng' },
-          { canh: 'nam', tu: 20.0, den: 26.2, kieu: 'an' },
-          { canh: 'dong', tu: 12.4, den: 18.6, kieu: 'an' },
+          { canh: 'nam', tu: 20.0, den: 24.0, kieu: 'an' },
+          { canh: 'dong', tu: 14.4, den: 18.4, kieu: 'an' },
         ],
         cuaNoiBo: [
+          // Cửa dãy ngang Bắc (Lấy mẫu XN & VIP 1–3)
           { x1: 2.8, y1: 4.6, x2: 3.8, y2: 4.6, huongMo: 'bac', cao: 1.65 },
-          { x1: 7.4, y1: 4.6, x2: 8.4, y2: 4.6, huongMo: 'bac', cao: 1.65 },
-          { x1: 12.0, y1: 4.6, x2: 13.0, y2: 4.6, huongMo: 'bac', cao: 1.65 },
-          { x1: 16.6, y1: 4.6, x2: 17.6, y2: 4.6, huongMo: 'bac', cao: 1.65 },
-          { x1: 20.6, y1: 4.6, x2: 21.6, y2: 4.6, huongMo: 'bac', cao: 1.65 },
-          { x1: 18.6, y1: 6.2, x2: 18.6, y2: 7.2, huongMo: 'dong', cao: 1.65 },
+          { x1: 7.6, y1: 4.6, x2: 8.6, y2: 4.6, huongMo: 'bac', cao: 1.65 },
+          { x1: 9.4, y1: 4.6, x2: 10.4, y2: 4.6, huongMo: 'bac', cao: 1.65 },
+          { x1: 17.2, y1: 4.6, x2: 18.2, y2: 4.6, huongMo: 'bac', cao: 1.65 },
+          // Cửa dãy dọc Đông (VIP 4, P. Tư vấn, VIP 5 & VIP 6 — tất cả mở trực tiếp từ Sảnh chờ VIP)
+          { x1: 18.6, y1: 4.75, x2: 18.6, y2: 5.75, huongMo: 'dong', cao: 1.65 },
+          { x1: 18.6, y1: 7.4, x2: 18.6, y2: 8.4, huongMo: 'dong', cao: 1.65 },
           { x1: 18.6, y1: 11.4, x2: 18.6, y2: 12.4, huongMo: 'dong', cao: 1.65 },
-          { x1: 18.6, y1: 16.2, x2: 18.6, y2: 17.2, huongMo: 'dong', cao: 1.65 },
+          { x1: 18.6, y1: 16.5, x2: 18.6, y2: 17.5, huongMo: 'dong', cao: 1.65 },
         ],
         noiThat: [
-          // Bàn lấy mẫu XN & Giường khám VIP 1–4 (dãy Bắc)
-          { loai: 'ban-lab', cx: 2.3, cy: 1.5, w: 2.4, d: 1.0 },
-          { loai: 'giuong-benh', cx: 7.85, cy: 1.15, w: 1.55, d: 0.78 },
-          { loai: 'giuong-benh', cx: 12.45, cy: 1.15, w: 1.55, d: 0.78 },
-          { loai: 'giuong-benh', cx: 17.05, cy: 1.15, w: 1.55, d: 0.78 },
-          { loai: 'giuong-benh', cx: 23.6, cy: 1.15, w: 1.65, d: 0.78 },
-          // P. Tư vấn + Giường khám VIP 5–6 (giường VIP 6 xoay song song vách kính vát 45°!)
-          { loai: 'ban-hop', cx: 22.2, cy: 6.2, w: 2.4, d: 1.15 },
-          { loai: 'giuong-benh', cx: 23.4, cy: 11.8, w: 1.55, d: 0.8 },
-          { loai: 'giuong-benh', cx: 21.8, cy: 15.2, w: 1.55, d: 0.8, goc: -45 },
+          // Bàn lấy mẫu XN & Giường khám VIP 1–3 (dãy ngang Bắc)
+          { loai: 'ban-lab', cx: 2.2, cy: 1.5, w: 2.3, d: 0.95 },
+          { loai: 'giuong-benh', cx: 7.8, cy: 1.15, w: 1.55, d: 0.78 },
+          { loai: 'giuong-benh', cx: 12.6, cy: 1.15, w: 1.55, d: 0.78 },
+          { loai: 'giuong-benh', cx: 17.4, cy: 1.15, w: 1.55, d: 0.78 },
+          // Dãy dọc Đông: Giường VIP 4 | Bàn P. Tư vấn | Giường VIP 5 | Giường VIP 6 (song song mặt kính vát 45°)
+          { loai: 'giuong-benh', cx: 21.85, cy: 1.15, w: 1.6, d: 0.78 },
+          { loai: 'ban-hop', cx: 21.5, cy: 7.85, w: 2.1, d: 1.1 },
+          { loai: 'giuong-benh', cx: 22.35, cy: 12.85, w: 1.55, d: 0.78 },
+          { loai: 'giuong-benh', cx: 21.55, cy: 15.65, w: 1.48, d: 0.76, goc: -45 },
           // Sảnh chờ Khám VIP trung tâm
-          { loai: 'sofa', cx: 8.6, cy: 15.8, w: 4.0, d: 1.1 },
-          { loai: 'sofa', cx: 14.0, cy: 15.8, w: 4.0, d: 1.1 },
-          { loai: 'ban-hop', cx: 11.3, cy: 12.4, w: 3.4, d: 1.5 },
-          { loai: 'cay-xanh', cx: 5.2, cy: 17.3, w: 1.0, d: 1.0 },
-          { loai: 'cay-xanh', cx: 17.3, cy: 17.3, w: 1.0, d: 1.0 },
+          { loai: 'sofa', cx: 8.4, cy: 15.6, w: 3.8, d: 1.08 },
+          { loai: 'sofa', cx: 13.7, cy: 15.6, w: 3.8, d: 1.08 },
+          { loai: 'ban-hop', cx: 11.05, cy: 12.2, w: 3.2, d: 1.45 },
+          { loai: 'cay-xanh', cx: 5.0, cy: 17.1, w: 0.95, d: 0.95 },
+          { loai: 'cay-xanh', cx: 17.2, cy: 17.1, w: 0.95, d: 0.95 },
         ],
         nhanKhu: [],
         nhanBuongSan: [
-          // Dãy Bắc: P. Lấy mẫu XN | VIP 1 | VIP 2 | VIP 3 | VIP 4
-          { nhan: 'Lấy mẫu XN', x: 2.3, y: 3.4, laPhongTrong: true },
-          { nhan: 'Phòng VIP 1', x: 6.3, y: 3.85 },
-          { nhan: 'Phòng VIP 2', x: 10.9, y: 3.85 },
-          { nhan: 'Phòng VIP 3', x: 15.5, y: 3.85 },
-          { nhan: 'Phòng VIP 4', x: 20.6, y: 3.85 },
-          // Cạnh Đông: P. Tư vấn | VIP 5 | VIP 6
-          { nhan: 'P. Tư vấn', x: 22.0, y: 8.15, laPhongTrong: true },
-          { nhan: 'Phòng VIP 5', x: 20.5, y: 12.85 },
-          { nhan: 'Phòng VIP 6', x: 19.8, y: 17.65 },
+          // Dãy ngang Bắc: P. Lấy mẫu XN | VIP 1 | VIP 2 | VIP 3
+          { nhan: 'Lấy mẫu XN', x: 2.2, y: 3.4, laPhongTrong: true },
+          { nhan: 'Phòng VIP 1', x: 6.4, y: 3.85 },
+          { nhan: 'Phòng VIP 2', x: 11.5, y: 3.85 },
+          { nhan: 'Phòng VIP 3', x: 16.0, y: 3.85 },
+          // Dãy dọc Đông: VIP 4 | P. Tư vấn | VIP 5 | VIP 6
+          { nhan: 'Phòng VIP 4', x: 21.3, y: 5.35 },
+          { nhan: 'P. Tư vấn', x: 22.1, y: 6.75, laPhongTrong: true },
+          { nhan: 'Phòng VIP 5', x: 20.4, y: 13.3 },
+          { nhan: 'Phòng VIP 6', x: 19.8, y: 16.95 },
           // Phụ trợ & sảnh
-          { nhan: 'Quầy Tiếp nhận', x: 2.1, y: 15.0 },
-          { nhan: 'Khu chờ Khám VIP', x: 11.3, y: 9.2 },
+          { nhan: 'Quầy Tiếp nhận', x: 2.0, y: 14.8 },
+          { nhan: 'Khu chờ Khám VIP', x: 11.05, y: 9.1 },
         ],
         viTriMay: [
-          // Dãy Bắc: VIP 1 → VIP 2 → VIP 3 → VIP 4
-          { khopTen: ['vip 1'], nhanHienThi: 'Phòng VIP 1', x: 5.75, y: 2.1, w: 1.5, d: 0.88, huongQuay: 0, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.01', moTaGocCad: 'Phòng VIP 1 | Dãy Bắc Khu Khám VIP (kế P. Lấy mẫu XN)' },
-          { khopTen: ['vip 2'], nhanHienThi: 'Phòng VIP 2', x: 10.35, y: 2.1, w: 1.5, d: 0.88, huongQuay: 0, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.02', moTaGocCad: 'Phòng VIP 2 | Dãy Bắc Khu Khám VIP' },
-          { khopTen: ['vip 3'], nhanHienThi: 'Phòng VIP 3', x: 14.95, y: 2.1, w: 1.5, d: 0.88, huongQuay: 0, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.04', moTaGocCad: 'Phòng VIP 3 | Dãy Bắc Khu Khám VIP' },
-          { khopTen: ['vip 4'], nhanHienThi: 'Phòng VIP 4', x: 20.1, y: 2.1, w: 1.55, d: 0.88, huongQuay: 0, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.05', moTaGocCad: 'Phòng VIP 4 | Cuối dãy Bắc góc Đông-Bắc Khu VIP' },
-          // Cạnh Đông vát: VIP 5 → VIP 6 (dưới P. Tư vấn)
-          { khopTen: ['vip 5'], nhanHienThi: 'Phòng VIP 5', x: 20.6, y: 10.55, w: 1.55, d: 0.88, huongQuay: -90, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.08', moTaGocCad: 'Phòng VIP 5 | Dãy cạnh Đông-Nam Khu VIP (dưới P. Tư vấn)' },
-          { khopTen: ['vip 6'], nhanHienThi: 'Phòng VIP 6', x: 19.9, y: 15.2, w: 1.5, d: 0.86, huongQuay: -90, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.09', moTaGocCad: 'Phòng VIP 6 | Góc Nam cạnh vát 45° Khu VIP' },
+          // Dãy ngang Bắc: VIP 1 → VIP 2 → VIP 3
+          { khopTen: ['vip 1'], nhanHienThi: 'Phòng VIP 1', x: 5.65, y: 2.15, w: 1.5, d: 0.88, huongQuay: 0, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.01', moTaGocCad: 'Phòng VIP 1 | Dãy ngang Bắc Khu Khám VIP (kế P. Lấy mẫu XN)' },
+          { khopTen: ['vip 2'], nhanHienThi: 'Phòng VIP 2', x: 10.45, y: 2.15, w: 1.5, d: 0.88, huongQuay: 0, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.02', moTaGocCad: 'Phòng VIP 2 | Dãy ngang Bắc Khu Khám VIP' },
+          { khopTen: ['vip 3'], nhanHienThi: 'Phòng VIP 3', x: 15.25, y: 2.15, w: 1.5, d: 0.88, huongQuay: 0, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.04', moTaGocCad: 'Phòng VIP 3 | Cuối dãy ngang Bắc Khu Khám VIP' },
+          // Dãy dọc Đông vát 45°: VIP 4 (góc Đông-Bắc) → P. Tư vấn → VIP 5 → VIP 6
+          { khopTen: ['vip 4'], nhanHienThi: 'Phòng VIP 4', x: 21.15, y: 3.45, w: 1.5, d: 0.88, huongQuay: -90, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.05', moTaGocCad: 'Phòng VIP 4 | Đầu dãy dọc Đông góc Đông-Bắc Khu VIP (cửa mở ra Sảnh)' },
+          { khopTen: ['vip 5'], nhanHienThi: 'Phòng VIP 5', x: 20.4, y: 11.15, w: 1.5, d: 0.86, huongQuay: -90, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.09', moTaGocCad: 'Phòng VIP 5 | Dãy dọc Đông Khu VIP (dưới P. Tư vấn)' },
+          { khopTen: ['vip 6'], nhanHienThi: 'Phòng VIP 6', x: 19.7, y: 15.15, w: 1.42, d: 0.84, huongQuay: -90, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.10', moTaGocCad: 'Phòng VIP 6 | Góc Nam cạnh vát 45° Khu VIP' },
         ],
       };
     }

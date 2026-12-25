@@ -9,6 +9,10 @@ import { CheckCircle2, Download, FileSpreadsheet, IconChimNen, Upload, XCircle }
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import {
+  MobileTopPillActions,
+  MobileTopPillButton,
+} from '@/components/layout/mobile-header-slot';
 import { BaoVeTrang } from '@/components/phan-quyen/bao-ve-quyen';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { BackLink } from '@/components/ui/back-link';
@@ -171,18 +175,29 @@ function NhapExcelMayTinhNoiDung() {
     : 0;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
-      <div className="space-y-3">
-        <div>
+    <div className="mx-auto max-w-5xl space-y-3 md:space-y-4">
+      <MobileTopPillActions>
+        <MobileTopPillButton
+          ariaLabel="Tải tệp mẫu Excel"
+          title="Tải tệp mẫu"
+          disabled={dangTaiMau}
+          onClick={() => void xuLyTaiMau()}
+        >
+          <Download className="h-[19px] w-[19px]" aria-hidden="true" />
+        </MobileTopPillButton>
+      </MobileTopPillActions>
+
+      <div className="space-y-2 md:space-y-3">
+        <div className="hidden lg:block">
           <BackLink quayLaiThongMinh href="/may-tinh" nhan={TEN_TRANG.MAY_TINH} />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
-            <h1 className="text-2xl font-semibold leading-snug tracking-tight text-[var(--text-primary)]">
+            <h1 className="sr-only text-[length:var(--text-page-title)] font-semibold leading-snug tracking-tight text-[var(--text-primary)] text-balance lg:not-sr-only">
               {TEN_TRANG.MAY_TINH_NHAP_EXCEL}
             </h1>
-            <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
+            <p className="px-1 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75 text-pretty lg:px-0">
               Bước 1: Tải tệp mẫu → Bước 2: Chọn tệp để kiểm tra lỗi → Bước 3: Xác nhận nhập vào hệ thống.
             </p>
           </div>
@@ -191,6 +206,7 @@ function NhapExcelMayTinhNoiDung() {
             type="button"
             variant="outline"
             dangTai={dangTaiMau}
+            className="hidden md:inline-flex"
             onClick={() => void xuLyTaiMau()}
           >
             <Download className="h-4 w-4" aria-hidden="true" />
@@ -256,23 +272,23 @@ function NhapExcelMayTinhNoiDung() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-[length:var(--text-caption)]">
               <div className="min-w-0 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
                 <p className="text-[var(--text-primary)]">Tổng số dòng</p>
-                <p className="font-mono text-lg font-semibold tabular-nums [overflow-wrap:anywhere]">{dinhDangSo(ketQuaKiemTra.tongDong)}</p>
+                <p className="font-mono text-[length:var(--text-section-title)] font-semibold tabular-nums [overflow-wrap:anywhere]">{dinhDangSo(ketQuaKiemTra.tongDong)}</p>
               </div>
               <div className="min-w-0 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
                 <p className="text-[var(--text-primary)]">Hợp lệ (thêm mới)</p>
-                <p className="font-mono text-lg font-semibold tabular-nums text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                <p className="font-mono text-[length:var(--text-section-title)] font-semibold tabular-nums text-[var(--text-primary)] [overflow-wrap:anywhere]">
                   {dinhDangSo(soDongThemMoi)}
                 </p>
               </div>
               <div className="min-w-0 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
                 <p className="text-[var(--text-primary)]">Trùng mã hiện có</p>
-                <p className="font-mono text-lg font-semibold tabular-nums text-[var(--warning)] [overflow-wrap:anywhere]">
+                <p className="font-mono text-[length:var(--text-section-title)] font-semibold tabular-nums text-[var(--warning)] [overflow-wrap:anywhere]">
                   {dinhDangSo(ketQuaKiemTra.soDongTrungDb)}
                 </p>
               </div>
               <div className="min-w-0 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
                 <p className="text-[var(--text-primary)]">Lỗi cần sửa</p>
-                <p className="font-mono text-lg font-semibold tabular-nums text-[var(--error)] [overflow-wrap:anywhere]">
+                <p className="font-mono text-[length:var(--text-section-title)] font-semibold tabular-nums text-[var(--error)] [overflow-wrap:anywhere]">
                   {dinhDangSo(ketQuaKiemTra.soDongLoi)}
                 </p>
               </div>
@@ -340,7 +356,7 @@ function NhapExcelMayTinhNoiDung() {
                               {row.canhBao.join('; ')}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 font-medium text-[var(--success)] whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 font-normal text-[var(--success)] whitespace-nowrap">
                               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Hợp lệ
                             </span>
                           )}
@@ -352,14 +368,14 @@ function NhapExcelMayTinhNoiDung() {
               </DataTableScroll>
             </div>
 
-            {/* Danh sách thẻ dọc trên Mobile (< 768px) — thấy ngay lỗi mà không phải cuộn ngang 7 cột */}
-            <div className="mac-scroll-clean max-h-96 space-y-2.5 overflow-y-auto overscroll-contain md:hidden">
+            {/* Danh sách thẻ dọc trên Mobile (< 768px) — gộp 1 thẻ nguyên khối chuẩn Telegram, thấy ngay lỗi không cần cuộn ngang */}
+            <div className="mac-scroll-clean tg-list-card max-h-96 overflow-y-auto overscroll-contain md:hidden">
               {danhSachXemTruocTrang.map((row) => (
                 <article
                   key={row.soDong}
                   className={cn(
-                    'rounded-[var(--radius-8)] p-3 text-[length:var(--text-caption)] space-y-2',
-                    !row.hopLe ? 'bg-[var(--error-soft)]/55' : 'bg-[var(--bg-inset)]',
+                    'tg-list-row space-y-2 px-[var(--tg-row-px)] py-3 text-[length:var(--text-caption)]',
+                    !row.hopLe && 'bg-[var(--error-soft)]/45',
                   )}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -389,7 +405,7 @@ function NhapExcelMayTinhNoiDung() {
                       {row.canhBao.join('; ')}
                     </p>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 font-medium text-[var(--success)] whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-soft)] px-2.5 py-0.5 font-normal text-[var(--success)] whitespace-nowrap">
                       <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Hợp lệ
                     </span>
                   )}
@@ -420,7 +436,7 @@ function NhapExcelMayTinhNoiDung() {
                   />
                   <span>Ghi đè thông tin các máy tính trùng mã tài sản đã có</span>
                 </label>
-                <p className="pl-6 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-70">
+                <p className="pl-6 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
                   Nếu không chọn, các dòng trùng mã hiện có sẽ được bỏ qua.
                 </p>
               </div>
@@ -459,7 +475,7 @@ function NhapExcelMayTinhNoiDung() {
           >
             <p className="font-medium text-[var(--text-primary)]">Kết quả nhập dữ liệu</p>
             <p className="tabular-nums">
-              Tạo mới: <strong>{dinhDangSo(ketQuaNhap.daTaoMoi)}</strong> · Cập nhật:{' '}
+              Thêm mới: <strong>{dinhDangSo(ketQuaNhap.daTaoMoi)}</strong> · Cập nhật:{' '}
               <strong>{dinhDangSo(ketQuaNhap.daCapNhatGhiDe)}</strong> · Bỏ qua:{' '}
               <strong>{dinhDangSo(ketQuaNhap.boQua)}</strong> · Thất bại:{' '}
               <strong>{dinhDangSo(ketQuaNhap.thatBai)}</strong>
@@ -484,7 +500,7 @@ function NhapExcelMayTinhNoiDung() {
         tieuDe={`Nhập ${dinhDangSo(soDongThucNhap)} dòng từ "${file?.name ?? ''}"?`}
         moTa={
           ghiDeTrungLap
-            ? `Thêm ${dinhDangSo(soDongThemMoi)} máy mới và ghi đè ${dinhDangSo(ketQuaKiemTra?.soDongTrungDb ?? 0)} máy trùng mã. Không thể hoàn tác.`
+            ? `Thêm ${dinhDangSo(soDongThemMoi)} máy mới và ghi đè ${dinhDangSo(ketQuaKiemTra?.soDongTrungDb ?? 0)} máy trùng mã.\nThao tác này không thể hoàn tác.`
             : `Thêm ${dinhDangSo(soDongThemMoi)} máy mới, bỏ qua dòng trùng mã.`
         }
         nhanXacNhan={ghiDeTrungLap ? 'Ghi đè & nhập' : 'Nhập dữ liệu'}

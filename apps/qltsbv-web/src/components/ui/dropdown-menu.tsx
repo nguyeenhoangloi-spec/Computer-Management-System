@@ -44,7 +44,7 @@ export const DropdownMenuSubTrigger = React.forwardRef<
   <DropdownMenuPrimitive.SubTrigger
     ref={ref}
     className={cn(
-      'group relative flex min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-item)] cursor-pointer select-none items-center gap-2.5 rounded-[var(--radius-field)] px-3 py-2 text-[length:var(--text-body)] font-medium text-[var(--text-primary)] outline-none transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)] active:scale-[0.975] focus:bg-[var(--bg-subtle)] data-[state=open]:bg-[var(--bg-subtle)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&>svg]:shrink-0',
+      'group relative flex min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-item)] cursor-pointer select-none items-center gap-2.5 rounded-[var(--radius-item)] px-3 py-2 text-[length:var(--text-body)] font-medium text-[var(--text-primary)] outline-none transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)] focus:bg-[var(--bg-subtle)] data-[state=open]:bg-[var(--bg-subtle)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&>svg]:shrink-0',
       className,
     )}
     {...props}
@@ -89,7 +89,7 @@ export const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-item)] cursor-pointer select-none items-center gap-2.5 rounded-[var(--radius-field)] px-3 py-2 text-[length:var(--text-body)] font-medium text-[var(--text-primary)] outline-none transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)] active:scale-[0.975] focus:bg-[var(--bg-subtle)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&>svg]:shrink-0',
+      'relative flex min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-item)] cursor-pointer select-none items-center gap-2.5 rounded-[var(--radius-item)] px-3 py-2 text-[length:var(--text-body)] font-medium text-[var(--text-primary)] outline-none transition-[background-color,transform] duration-[var(--duration-item)] ease-[var(--ease-out)] focus:bg-[var(--bg-subtle)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&>svg]:shrink-0',
       className,
     )}
     {...props}

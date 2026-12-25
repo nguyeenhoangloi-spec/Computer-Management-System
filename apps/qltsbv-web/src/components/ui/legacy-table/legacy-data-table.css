@@ -1,0 +1,82 @@
+/* ============================================================================
+ * Bản lưu trữ độc lập CSS của hệ thống bảng cũ (macOS Finder Zebra — `.mac-table-full`)
+ * Lưu ý: `.mac-table-full` vẫn được giữ nguyên trong `apps/qltsbv-web/src/app/globals.css`.
+ * File này dùng làm bản dự phòng độc lập nếu sau này `.mac-table-full` bị gỡ khỏi `globals.css`.
+ * ============================================================================ */
+
+.mac-table-full {
+  margin-left: -0.875rem;
+  margin-right: -0.875rem;
+  background-color: var(--bg-canvas);
+}
+
+.mac-table-full thead th:first-child,
+.mac-table-full tbody tr:not([data-group-row="true"]) td:first-child {
+  padding-left: 0.875rem;
+}
+
+.mac-table-full thead th:last-child,
+.mac-table-full tbody tr:not([data-group-row="true"]) td:last-child {
+  padding-right: 0.875rem;
+}
+
+.mac-table-full tbody tr:not([data-group-row="true"]):nth-child(odd) {
+  background-color: var(--bg-canvas);
+}
+
+.mac-table-full tbody tr:not([data-group-row="true"]):nth-child(even) {
+  background-color: var(--bg-row-alt);
+}
+
+.mac-table-full tbody[data-group-body="true"] tr:not([data-group-row="true"]):nth-child(even) {
+  background-color: var(--bg-canvas);
+}
+
+.mac-table-full tbody[data-group-body="true"] tr:not([data-group-row="true"]):nth-child(odd) {
+  background-color: var(--bg-row-alt);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mac-table-full tbody tr:not([data-group-row="true"]):hover,
+  .mac-table-full tbody[data-group-body="true"] tr:not([data-group-row="true"]):hover {
+    background-color: var(--bg-row-hover);
+  }
+}
+
+.mac-table-full tbody tr td.mac-table-sticky-cell {
+  background-color: inherit;
+}
+
+@media (min-width: 640px) {
+  .mac-table-full {
+    margin-left: -1rem;
+    margin-right: -1rem;
+  }
+
+  .mac-table-full thead th:first-child,
+  .mac-table-full tbody tr:not([data-group-row="true"]) td:first-child {
+    padding-left: 1rem;
+  }
+
+  .mac-table-full thead th:last-child,
+  .mac-table-full tbody tr:not([data-group-row="true"]) td:last-child {
+    padding-right: 1rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mac-table-full {
+    margin-left: -1.5rem;
+    margin-right: -1.5rem;
+  }
+
+  .mac-table-full thead th:first-child,
+  .mac-table-full tbody tr:not([data-group-row="true"]) td:first-child {
+    padding-left: 1.5rem;
+  }
+
+  .mac-table-full thead th:last-child,
+  .mac-table-full tbody tr:not([data-group-row="true"]) td:last-child {
+    padding-right: 1.5rem;
+  }
+}

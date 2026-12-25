@@ -5,14 +5,17 @@ import type {
   ZabbixHostItem,
   ZabbixSuCoItem,
 } from '@qltsbv/types';
-import { Fragment, useCallback, useMemo, useState } from 'react';
+import { Fragment, memo, useCallback, useMemo, useState } from 'react';
 import { CheckCircle2 } from '@/components/icons/qltsbv-icons';
+import { RefreshSpinIcon } from '@/components/ui/refresh-spin-icon';
 import { TableClearFilterButton } from '@/components/ui/table-toolbar';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { dinhDangSo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import {
   DISK_COLUMNS,
   SEVERITY_TILES,
+  ZBX_DATE_LONG_FMT,
   ZabbixLedBar,
   ZabbixTagsCell,
   ZabbixWidgetCard,
@@ -26,32 +29,87 @@ import {
   type MucDoSuCo,
 } from './zabbix-shared';
 
-function ZabbixClockWidget({ gioHienTai }: { gioHienTai: string }) {
+function ZabbixClockWidget({
+  gioHienTai,
+  nowMs,
+  onLamMoi,
+  dangLamMoi = false,
+}: {
+  gioHienTai: string;
+  nowMs: number | null;
+  onLamMoi?: () => void;
+  dangLamMoi?: boolean;
+}) {
+  const ngayHienTai = useMemo(() => {
+    if (nowMs === null) return null;
+    const raw = ZBX_DATE_LONG_FMT.format(new Date(nowMs));
+    return raw ? `${raw.charAt(0).toUpperCase()}${raw.slice(1)}` : null;
+  }, [nowMs]);
+
   return (
     <ZabbixWidgetCard
-      className="min-h-[164px]"
-      bodyClassName="items-center justify-center px-3 py-6 text-center"
+      className="zbx-clock-card min-h-[152px] lg:min-h-[248px] xl:min-h-[288px] 2xl:min-h-[336px]"
+      bodyClassName="relative items-center justify-center px-4 py-8 text-center"
     >
+      {/* Thanh tiêu đề nền xám xổ từ mép trên — phủ êm vào vùng trống trên cùng, không xê dịch khung giờ */}
+      <header className="zbx-clock-head absolute inset-x-0 top-0 z-10 flex min-h-[42px] items-center justify-between gap-2 bg-[var(--zbx-clock-head-bg)] px-4 py-2">
+        <h2 className="truncate text-[length:var(--text-label)] font-semibold leading-snug tracking-[-0.01em] text-[var(--text-primary)]">
+          Đồng hồ
+        </h2>
+        {onLamMoi ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={onLamMoi}
+                disabled={dangLamMoi}
+                aria-busy={dangLamMoi || undefined}
+                aria-label="Làm mới dữ liệu giám sát"
+                className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-checkbox)] text-[var(--text-primary)] opacity-75 transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--icon-ghost-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <RefreshSpinIcon dangTai={dangLamMoi} className="h-3.5 w-3.5" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Làm mới dữ liệu</TooltipContent>
+          </Tooltip>
+        ) : (
+          <span className="shrink-0 text-[12px] font-normal tabular-nums text-[var(--text-primary)] opacity-70">
+            UTC+7
+          </span>
+        )}
+      </header>
+
       <div
-        className="text-[clamp(2.25rem,3.05vw,3.35rem)] font-medium leading-none tracking-[-0.03em] tabular-nums text-[var(--text-primary)]"
+        className="text-[clamp(2.5rem,3.6vw,4.25rem)] font-semibold leading-none tracking-[-0.03em] tabular-nums text-[var(--text-primary)]"
         aria-label={`Giờ hiện tại tại TP. Hồ Chí Minh: ${gioHienTai}`}
       >
         {gioHienTai}
       </div>
-      <div className="mt-2.5 text-[14px] font-normal leading-snug text-[var(--text-primary)] opacity-75">
+      <div className="mt-3 text-[14px] font-normal leading-snug text-[var(--text-primary)] opacity-75 xl:text-[15px]">
         TP. Hồ Chí Minh
       </div>
+
+      {ngayHienTai && (
+        <div
+          aria-hidden="true"
+          className="zbx-clock-meta pointer-events-none absolute inset-x-3 bottom-3.5 truncate text-[12px] font-normal leading-snug tabular-nums text-[var(--text-primary)]"
+        >
+          {ngayHienTai}
+        </div>
+      )}
     </ZabbixWidgetCard>
   );
 }
 
-export function ZabbixGlobalView({
+export const ZabbixGlobalView = memo(function ZabbixGlobalView({
   chiSo,
   danhSachHost,
   danhSachSuCo,
   gioHienTai,
   nowMs,
   onChonHost,
+  onLamMoi,
+  dangLamMoi = false,
 }: {
   chiSo: ChiSoZabbixTongQuan;
   danhSachHost: ZabbixHostItem[];
@@ -59,6 +117,8 @@ export function ZabbixGlobalView({
   gioHienTai: string;
   nowMs: number | null;
   onChonHost: (host: ZabbixHostItem) => void;
+  onLamMoi?: () => void;
+  dangLamMoi?: boolean;
 }) {
   const [locMucDo, setLocMucDo] = useState<MucDoSuCo | null>(null);
 
@@ -78,19 +138,25 @@ export function ZabbixGlobalView({
   }, [danhSachSuCo, locMucDo]);
 
   return (
-    <div className="space-y-3" data-zabbix-board="original">
+    <div
+      className="flex min-h-0 flex-1 flex-col gap-3.5 xl:gap-4"
+      data-zabbix-board="original"
+    >
       {/* Hàng 1: Mức sử dụng hệ thống | Dung lượng đĩa | Đồng hồ Ho Chi Minh */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 xl:grid-cols-[minmax(0,4.35fr)_minmax(0,5.95fr)_minmax(0,1.7fr)]">
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12 xl:grid-cols-[minmax(0,4.25fr)_minmax(0,5.85fr)_minmax(0,1.9fr)] xl:gap-4 2xl:grid-cols-[minmax(0,4.1fr)_minmax(0,5.8fr)_minmax(0,2.1fr)]">
         {/* Widget 1: Mức sử dụng hệ thống */}
         <div className="min-w-0 lg:col-span-8 xl:col-span-1">
-          <ZabbixWidgetCard title="Mức sử dụng hệ thống" className="min-h-[186px]">
-            <div className="hidden sm:block">
+          <ZabbixWidgetCard
+            title="Mức sử dụng hệ thống"
+            className="lg:min-h-[248px] xl:min-h-[288px] 2xl:min-h-[336px]"
+          >
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[var(--zbx-widget-divider)] text-[length:var(--text-caption)] font-normal text-[var(--text-primary)] opacity-65">
-                    <th className="py-1.5 pl-3 pr-1.5 font-normal">Máy chủ</th>
-                    <th className="px-1.5 py-1.5 font-normal">CPU</th>
-                    <th className="py-1.5 pl-1.5 pr-3 font-normal">RAM</th>
+                  <tr className="border-b border-[var(--zbx-widget-divider)] text-[13px] font-normal text-[var(--text-primary)] opacity-65 2xl:text-[length:var(--text-caption)]">
+                    <th className="py-2 pl-3.5 pr-1.5 font-normal 2xl:pl-4 2xl:pr-2.5">Máy chủ</th>
+                    <th className="px-1.5 py-2 font-normal 2xl:px-2.5">CPU</th>
+                    <th className="py-2 pl-1.5 pr-3.5 font-normal 2xl:pl-2.5 2xl:pr-4">RAM</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -104,13 +170,13 @@ export function ZabbixGlobalView({
                     return (
                       <tr
                         key={host.id}
-                        className="border-b border-[var(--zbx-widget-divider)] last:border-b-0 transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-surface-hover)]"
+                        className="border-b border-[var(--zbx-widget-divider)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--zbx-widget-row-hover)]"
                       >
-                        <td className="py-2 pl-3 pr-1.5 align-middle">
+                        <td className="py-2.5 pl-3.5 pr-1.5 align-middle 2xl:pl-4 2xl:pr-2.5">
                           <button
                             type="button"
                             onClick={() => onChonHost(host)}
-                            className="max-w-[118px] cursor-pointer truncate text-left text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] underline decoration-[var(--border-strong)] decoration-dotted underline-offset-[3px] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--info)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                            className="max-w-[116px] cursor-pointer truncate text-left text-[13px] leading-snug text-[var(--text-primary)] underline decoration-[var(--border-strong)] decoration-dotted underline-offset-[3px] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--info)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] 2xl:max-w-[172px] 2xl:text-[length:var(--text-caption)]"
                             title={
                               host.ip
                                 ? `Xem chi tiết ${host.ten} (${host.ip})`
@@ -120,10 +186,10 @@ export function ZabbixGlobalView({
                             {host.ten}
                           </button>
                         </td>
-                        <td className="px-1.5 py-2 align-middle">
+                        <td className="px-1.5 py-2.5 align-middle 2xl:px-2.5">
                           <ZabbixLedBar value={host.cpuPhanTram} ariaLabel={`CPU ${host.ten}`} />
                         </td>
-                        <td className="py-2 pl-1.5 pr-3 align-middle">
+                        <td className="py-2.5 pl-1.5 pr-3.5 align-middle 2xl:pl-2.5 2xl:pr-4">
                           <ZabbixLedBar
                             value={host.ramPhanTram}
                             ariaLabel={`RAM ${host.ten}`}
@@ -137,7 +203,7 @@ export function ZabbixGlobalView({
                     <tr>
                       <td
                         colSpan={3}
-                        className="px-3.5 py-6 text-center text-[length:var(--text-label)] text-[var(--text-primary)] opacity-65"
+                        className="px-3.5 py-6 text-center text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75"
                       >
                         Không có máy chủ nào được giám sát.
                       </td>
@@ -158,13 +224,13 @@ export function ZabbixGlobalView({
                     {host.ten}
                   </button>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="w-10 shrink-0 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
+                    <span className="w-10 shrink-0 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
                       CPU
                     </span>
                     <ZabbixLedBar value={host.cpuPhanTram} ariaLabel={`CPU ${host.ten}`} />
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="w-10 shrink-0 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
+                    <span className="w-10 shrink-0 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
                       RAM
                     </span>
                     <ZabbixLedBar value={host.ramPhanTram} ariaLabel={`RAM ${host.ten}`} />
@@ -177,18 +243,23 @@ export function ZabbixGlobalView({
 
         {/* Widget 2: Dung lượng đĩa */}
         <div className="min-w-0 lg:col-span-12 lg:order-3 xl:order-2 xl:col-span-1">
-          <ZabbixWidgetCard title="Dung lượng đĩa" className="min-h-[186px]">
-            <div className="hidden md:block">
+          <ZabbixWidgetCard
+            title="Dung lượng đĩa"
+            className="lg:min-h-[220px] xl:min-h-[288px] 2xl:min-h-[336px]"
+          >
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[var(--zbx-widget-divider)] text-[length:var(--text-caption)] font-normal text-[var(--text-primary)] opacity-65">
-                    <th className="py-1.5 pl-3 pr-1.5 font-normal">Máy chủ</th>
+                  <tr className="border-b border-[var(--zbx-widget-divider)] text-[13px] font-normal text-[var(--text-primary)] opacity-65 2xl:text-[length:var(--text-caption)]">
+                    <th className="py-2 pl-3.5 pr-1.5 font-normal 2xl:pl-4 2xl:pr-2.5">Máy chủ</th>
                     {DISK_COLUMNS.map((col, idx) => (
                       <th
                         key={col.ma}
                         className={cn(
-                          'py-1.5 font-normal',
-                          idx === DISK_COLUMNS.length - 1 ? 'pl-1.5 pr-3' : 'px-1.5',
+                          'py-2 font-normal',
+                          idx === DISK_COLUMNS.length - 1
+                            ? 'pl-1.5 pr-3.5 2xl:pl-2.5 2xl:pr-4'
+                            : 'px-1.5 2xl:px-2.5',
                         )}
                       >
                         {col.nhan}
@@ -200,13 +271,13 @@ export function ZabbixGlobalView({
                   {danhSachHost.map((host) => (
                     <tr
                       key={`disk-${host.id}`}
-                      className="border-b border-[var(--zbx-widget-divider)] last:border-b-0 transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-surface-hover)]"
+                      className="border-b border-[var(--zbx-widget-divider)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--zbx-widget-row-hover)]"
                     >
-                      <td className="py-2 pl-3 pr-1.5 align-middle">
+                      <td className="py-2.5 pl-3.5 pr-1.5 align-middle 2xl:pl-4 2xl:pr-2.5">
                         <button
                           type="button"
                           onClick={() => onChonHost(host)}
-                          className="max-w-[118px] cursor-pointer truncate text-left text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] underline decoration-[var(--border-strong)] decoration-dotted underline-offset-[3px] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--info)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                          className="max-w-[112px] cursor-pointer truncate text-left text-[13px] leading-snug text-[var(--text-primary)] underline decoration-[var(--border-strong)] decoration-dotted underline-offset-[3px] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--info)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] 2xl:max-w-[172px] 2xl:text-[length:var(--text-caption)]"
                         >
                           {host.ten}
                         </button>
@@ -224,8 +295,10 @@ export function ZabbixGlobalView({
                           <td
                             key={`${host.id}-${col.ma}`}
                             className={cn(
-                              'py-2 align-middle',
-                              idx === DISK_COLUMNS.length - 1 ? 'pl-1.5 pr-3' : 'px-1.5',
+                              'py-2.5 align-middle',
+                              idx === DISK_COLUMNS.length - 1
+                                ? 'pl-1.5 pr-3.5 2xl:pl-2.5 2xl:pr-4'
+                                : 'px-1.5 2xl:px-2.5',
                             )}
                           >
                             {disk ? (
@@ -264,7 +337,7 @@ export function ZabbixGlobalView({
                         key={`m-${host.id}-${col.ma}`}
                         className="flex items-center justify-between gap-2"
                       >
-                        <span className="w-12 shrink-0 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
+                        <span className="w-12 shrink-0 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
                           {col.nhan}
                         </span>
                         <ZabbixLedBar
@@ -282,44 +355,49 @@ export function ZabbixGlobalView({
 
         {/* Widget 3: Đồng hồ Ho Chi Minh */}
         <div className="min-w-0 lg:col-span-4 lg:order-2 xl:order-3 xl:col-span-1">
-          <ZabbixClockWidget gioHienTai={gioHienTai} />
+          <ZabbixClockWidget
+            gioHienTai={gioHienTai}
+            nowMs={nowMs}
+            onLamMoi={onLamMoi}
+            dangLamMoi={dangLamMoi}
+          />
         </div>
       </div>
 
       {/* Hàng 2: Host availability | Vấn đề nghiêm trọng */}
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12 xl:gap-4">
         <div className="min-w-0 lg:col-span-5 xl:col-span-4">
           <ZabbixWidgetCard title="Tình trạng máy chủ" bodyClassName="p-0">
-            <div className="grid flex-1 grid-cols-2 sm:grid-cols-5">
-              <div className="flex min-h-[118px] flex-col items-center justify-center bg-[var(--zbx-avail-ok)] px-1.5 py-4 text-center text-[var(--zbx-ink)]">
-                <span className="text-[20px] font-medium leading-tight tabular-nums">
+            <div className="grid flex-1 grid-cols-2 border-t border-[var(--zbx-widget-divider)] sm:grid-cols-5">
+              <div className="flex min-h-[104px] flex-col items-center justify-center bg-[var(--zbx-avail-ok)] px-1 py-5 text-center text-[var(--zbx-ink)] sm:min-h-[144px] xl:min-h-[164px] 2xl:min-h-[184px] 2xl:px-2">
+                <span className="text-[22px] font-medium leading-tight tabular-nums xl:text-[24px]">
                   {dinhDangSo(chiSo.hostHoatDong)}
                 </span>
-                <span className="mt-1 text-[length:var(--text-caption)] font-normal leading-snug">Trực tuyến</span>
+                <span className="mt-1.5 text-[13px] font-normal leading-snug 2xl:text-[length:var(--text-caption)]">Trực tuyến</span>
               </div>
-              <div className="flex min-h-[118px] flex-col items-center justify-center bg-[var(--zbx-avail-err)] px-1.5 py-4 text-center text-[var(--zbx-ink)]">
-                <span className="text-[20px] font-medium leading-tight tabular-nums">
+              <div className="flex min-h-[104px] flex-col items-center justify-center bg-[var(--zbx-avail-err)] px-1 py-5 text-center text-[var(--zbx-ink)] sm:min-h-[144px] xl:min-h-[164px] 2xl:min-h-[184px] 2xl:px-2">
+                <span className="text-[22px] font-medium leading-tight tabular-nums xl:text-[24px]">
                   {dinhDangSo(chiSo.hostMatKetNoi)}
                 </span>
-                <span className="mt-1 text-[length:var(--text-caption)] font-normal leading-snug">Mất kết nối</span>
+                <span className="mt-1.5 text-[13px] font-normal leading-snug 2xl:text-[length:var(--text-caption)]">Mất kết nối</span>
               </div>
-              <div className="flex min-h-[118px] flex-col items-center justify-center bg-[var(--zbx-avail-mixed)] px-1.5 py-4 text-center text-[var(--zbx-ink)]">
-                <span className="text-[20px] font-medium leading-tight tabular-nums">
+              <div className="flex min-h-[104px] flex-col items-center justify-center bg-[var(--zbx-avail-mixed)] px-1 py-5 text-center text-[var(--zbx-ink)] sm:min-h-[144px] xl:min-h-[164px] 2xl:min-h-[184px] 2xl:px-2">
+                <span className="text-[22px] font-medium leading-tight tabular-nums xl:text-[24px]">
                   {dinhDangSo(chiSo.hostMixed)}
                 </span>
-                <span className="mt-1 text-[length:var(--text-caption)] font-normal leading-snug">Hỗn hợp</span>
+                <span className="mt-1.5 text-[13px] font-normal leading-snug 2xl:text-[length:var(--text-caption)]">Hỗn hợp</span>
               </div>
-              <div className="flex min-h-[118px] flex-col items-center justify-center bg-[var(--zbx-avail-unknown)] px-1.5 py-4 text-center text-[var(--zbx-ink)]">
-                <span className="text-[20px] font-medium leading-tight tabular-nums">
+              <div className="flex min-h-[104px] flex-col items-center justify-center bg-[var(--zbx-avail-unknown)] px-1 py-5 text-center text-[var(--zbx-ink)] sm:min-h-[144px] xl:min-h-[164px] 2xl:min-h-[184px] 2xl:px-2">
+                <span className="text-[22px] font-medium leading-tight tabular-nums xl:text-[24px]">
                   {dinhDangSo(chiSo.hostKhongRo)}
                 </span>
-                <span className="mt-1 text-[length:var(--text-caption)] font-normal leading-snug">Không rõ</span>
+                <span className="mt-1.5 text-[13px] font-normal leading-snug 2xl:text-[length:var(--text-caption)]">Không rõ</span>
               </div>
-              <div className="col-span-2 flex min-h-[88px] flex-col items-center justify-center bg-[var(--bg-table-group)] px-1.5 py-4 text-center text-[var(--text-primary)] sm:col-span-1 sm:min-h-[118px]">
-                <span className="text-[20px] font-medium leading-tight tabular-nums">
+              <div className="col-span-2 flex min-h-[84px] flex-col items-center justify-center bg-[var(--zbx-avail-total-bg)] px-1 py-5 text-center text-[var(--text-primary)] sm:col-span-1 sm:min-h-[144px] xl:min-h-[164px] 2xl:min-h-[184px] 2xl:px-2">
+                <span className="text-[22px] font-medium leading-tight tabular-nums xl:text-[24px]">
                   {dinhDangSo(chiSo.tongHost)}
                 </span>
-                <span className="mt-1 text-[length:var(--text-caption)] font-normal leading-snug">Tổng cộng</span>
+                <span className="mt-1.5 text-[13px] font-normal leading-snug 2xl:text-[length:var(--text-caption)]">Tổng cộng</span>
               </div>
             </div>
           </ZabbixWidgetCard>
@@ -327,7 +405,7 @@ export function ZabbixGlobalView({
 
         <div className="min-w-0 lg:col-span-7 xl:col-span-8">
           <ZabbixWidgetCard title="Sự cố theo mức độ" bodyClassName="p-0">
-            <div className="grid flex-1 grid-cols-2 sm:grid-cols-3 md:grid-cols-6">
+            <div className="grid flex-1 grid-cols-2 border-t border-[var(--zbx-widget-divider)] sm:grid-cols-3 md:grid-cols-6">
               {SEVERITY_TILES.map((tile) => {
                 const count = chiSo.suCoTheoMucDo[tile.key] ?? 0;
                 const isActive = locMucDo === tile.mucDo;
@@ -341,20 +419,20 @@ export function ZabbixGlobalView({
                     aria-label={`Lọc sự cố mức ${tile.nhan}: ${count}`}
                     style={{ backgroundColor: tile.bgVar }}
                     className={cn(
-                      'flex min-h-[118px] cursor-pointer flex-col items-center justify-center px-2 py-4 text-center text-[var(--zbx-ink)] transition-opacity duration-[var(--duration-fast)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--text-primary)]',
-                      isDimmed && 'opacity-55 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-85',
+                      'flex min-h-[104px] cursor-pointer flex-col items-center justify-center px-2 py-5 text-center text-[var(--zbx-ink)] transition-opacity duration-[var(--duration-fast)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--text-primary)] sm:min-h-[144px] xl:min-h-[164px] 2xl:min-h-[184px]',
+                      isDimmed && 'opacity-75 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-85',
                       isActive && 'ring-2 ring-inset ring-[var(--zbx-ink)]',
                     )}
                   >
                     <span
                       className={cn(
-                        'text-[20px] font-medium leading-tight tabular-nums',
+                        'text-[22px] font-medium leading-tight tabular-nums xl:text-[24px]',
                         count > 0 && 'underline decoration-dotted underline-offset-[4px]',
                       )}
                     >
                       {dinhDangSo(count)}
                     </span>
-                    <span className="mt-1 text-[length:var(--text-caption)] font-normal leading-snug">{tile.nhan}</span>
+                    <span className="mt-1.5 text-[length:var(--text-caption)] font-normal leading-snug">{tile.nhan}</span>
                   </button>
                 );
               })}
@@ -366,10 +444,11 @@ export function ZabbixGlobalView({
       {/* Hàng 3: Current problems (Chỉ xem — Read-Only, không có cột Cập nhật) */}
       <ZabbixWidgetCard
         title="Sự cố đang mở"
+        className="flex-1 md:min-h-[240px] xl:min-h-[280px]"
         headerAction={
           locMucDo !== null ? (
             <div className="flex flex-wrap items-center gap-1.5 text-[length:var(--text-caption)]">
-              <span className="text-[var(--text-primary)] opacity-70">
+              <span className="text-[var(--text-primary)] opacity-75">
                 Đang lọc: {nhanMucDo(locMucDo)}
               </span>
               <TableClearFilterButton
@@ -389,7 +468,7 @@ export function ZabbixGlobalView({
                 : 'Không có sự cố nào đang mở trên hệ thống.'}
             </p>
             {locMucDo !== null && (
-              <TableClearFilterButton onClick={() => setLocMucDo(null)} />
+              <TableClearFilterButton variant="control" onClick={() => setLocMucDo(null)} />
             )}
           </div>
         ) : (
@@ -398,18 +477,18 @@ export function ZabbixGlobalView({
               <table className="w-full border-collapse text-left">
                 <thead>
                   <tr className="border-b border-[var(--zbx-widget-divider)] text-[length:var(--text-caption)] font-normal text-[var(--text-primary)] opacity-65">
-                    <th className="w-[136px] whitespace-nowrap py-1.5 pl-3 pr-1.5 text-right font-normal xl:w-[156px] xl:pl-3.5 xl:pr-2">
+                    <th className="w-[144px] whitespace-nowrap py-2 pl-4 pr-2 text-right font-normal xl:w-[162px]">
                       Thời điểm <span aria-hidden="true">▾</span>
                     </th>
-                    <th className="w-[16px] p-0 xl:w-[18px]" aria-label="Mốc thời gian" />
-                    <th className="w-[104px] px-2 py-1.5 font-normal xl:w-[136px] xl:px-2.5">
+                    <th className="w-[18px] p-0 xl:w-[20px]" aria-label="Mốc thời gian" />
+                    <th className="w-[116px] px-2.5 py-2 font-normal xl:w-[148px]">
                       Máy chủ
                     </th>
-                    <th className="px-2 py-1.5 font-normal xl:px-2.5">Sự cố · Mức độ</th>
-                    <th className="w-[88px] whitespace-nowrap px-2 py-1.5 font-normal xl:w-[108px] xl:px-2.5">
+                    <th className="px-2.5 py-2 font-normal">Sự cố · Mức độ</th>
+                    <th className="w-[96px] whitespace-nowrap px-2.5 py-2 font-normal xl:w-[116px]">
                       Thời lượng
                     </th>
-                    <th className="w-[24%] min-w-[140px] py-1.5 pl-2 pr-3 font-normal xl:w-[27%] xl:min-w-[210px] xl:pr-3.5">
+                    <th className="w-[24%] min-w-[148px] py-2 pl-2.5 pr-4 font-normal xl:w-[27%] xl:min-w-[220px]">
                       Thẻ
                     </th>
                   </tr>
@@ -422,44 +501,57 @@ export function ZabbixGlobalView({
                     const hienMocThang =
                       prevDt !== null && prevDt.khoaThang !== dt.khoaThang && prevDt.thang > 0;
                     const matchedHost = suCo.hostId ? hostById.get(suCo.hostId) ?? null : null;
+                    const thoiLuong = dinhDangThoiLuongZabbix(suCo.thoiDiem, nowMs);
 
                     return (
                       <Fragment key={suCo.id}>
                         {hienMocThang && (
-                          <tr className="h-[30px]">
-                            <td className="whitespace-nowrap py-1 pl-3 pr-1.5 text-right text-[length:var(--text-caption)] font-normal text-[var(--text-primary)] xl:pl-3.5 xl:pr-2">
+                          <tr className="h-[36px]">
+                            <td className="whitespace-nowrap py-1.5 pl-4 pr-2 text-right text-[length:var(--text-caption)] font-normal text-[var(--text-primary)]">
                               Tháng {prevDt.thang}
                             </td>
-                            <td className="relative w-[16px] p-0 xl:w-[18px]">
+                            <td className="relative w-[18px] p-0 xl:w-[20px]">
                               <span
                                 aria-hidden="true"
                                 className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-[var(--info)]"
                               />
                               <span
                                 aria-hidden="true"
-                                className="pointer-events-none absolute left-1/2 top-1/2 h-[7px] w-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-[var(--info)] bg-[var(--bg-surface)]"
+                                className="pointer-events-none absolute left-1/2 top-1/2 h-[7px] w-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-[var(--info)] bg-[var(--zbx-widget-bg)]"
                               />
                             </td>
                             <td colSpan={4} />
                           </tr>
                         )}
-                        <tr className="border-b border-[var(--zbx-widget-divider)] last:border-b-0 transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-surface-hover)]">
-                          <td className="whitespace-nowrap py-2 pl-3 pr-1.5 text-right align-top text-[length:var(--text-caption)] tabular-nums text-[var(--info)] xl:pl-3.5 xl:pr-2">
-                            {dt.chuoi}
+                        <tr className="border-b border-[var(--zbx-widget-divider)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--zbx-widget-row-hover)]">
+                          <td className="whitespace-nowrap py-2.5 pl-4 pr-2 text-right align-top text-[length:var(--text-caption)] tabular-nums text-[var(--info)]">
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  className="cursor-default rounded-[2px] text-right tabular-nums text-[var(--info)] underline-offset-[3px] [@media(hover:hover)_and_(pointer:fine)]:hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                                >
+                                  {dt.chuoi}
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="max-w-none whitespace-nowrap text-[length:var(--text-caption)]">
+                                Phát sinh lúc {dt.chuoi} · {suCo.daXacNhan ? 'Đã xác nhận' : 'Chưa xác nhận'}
+                              </TooltipContent>
+                            </Tooltip>
                           </td>
 
-                          <td className="relative w-[16px] p-0 align-top xl:w-[18px]">
+                          <td className="relative w-[18px] p-0 align-top xl:w-[20px]">
                             <span
                               aria-hidden="true"
                               className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-[var(--info)]"
                             />
                             <span
                               aria-hidden="true"
-                              className="pointer-events-none absolute left-1/2 top-[13px] h-[5px] w-[5px] -translate-x-1/2 rounded-full bg-[var(--info)]"
+                              className="pointer-events-none absolute left-1/2 top-[15px] h-[5px] w-[5px] -translate-x-1/2 rounded-full bg-[var(--info)]"
                             />
                           </td>
 
-                          <td className="px-2 py-2 align-top text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] xl:px-2.5 xl:text-[length:var(--text-caption)]">
+                          <td className="px-2.5 py-2.5 align-top text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)]">
                             {matchedHost ? (
                               <button
                                 type="button"
@@ -474,17 +566,35 @@ export function ZabbixGlobalView({
                           </td>
 
                           <td
-                            className="border-y border-[var(--bg-surface)] px-2.5 py-2 align-top text-[length:var(--text-caption)] leading-snug text-[var(--zbx-ink)] xl:text-[length:var(--text-caption)]"
+                            className="border-y border-[var(--zbx-widget-bg)] px-3 py-2.5 align-top text-[length:var(--text-caption)] leading-snug text-[var(--zbx-ink)]"
                             style={{ backgroundColor: mauNenMucDo(suCo.mucDo) }}
                           >
                             <span className="break-words">{suCo.ten}</span>
                           </td>
 
-                          <td className="whitespace-nowrap px-2 py-2 align-top text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] xl:px-2.5">
-                            {dinhDangThoiLuongZabbix(suCo.thoiDiem, nowMs)}
+                          <td className="whitespace-nowrap px-2.5 py-2.5 align-top text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)]">
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  className="cursor-default rounded-[2px] text-left tabular-nums text-[var(--text-primary)] underline decoration-transparent decoration-dotted underline-offset-[3px] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--info)] [@media(hover:hover)_and_(pointer:fine)]:hover:decoration-[var(--info)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                                >
+                                  {thoiLuong}
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="max-w-[280px] space-y-1 text-[length:var(--text-caption)]">
+                                <p className="font-semibold text-[var(--text-primary)]">
+                                  {nhanMucDo(suCo.mucDo)}{matchedHost ? ` · ${matchedHost.ten}` : suCo.tenHost ? ` · ${suCo.tenHost}` : ''}
+                                </p>
+                                <p className="opacity-80">Bắt đầu: {dt.chuoi}</p>
+                                <p className="opacity-80">
+                                  Thời lượng: {thoiLuong} · {suCo.daXacNhan ? 'Đã xác nhận' : 'Chưa xác nhận'}
+                                </p>
+                              </TooltipContent>
+                            </Tooltip>
                           </td>
 
-                          <td className="py-2 pl-2 pr-3 align-top xl:pr-3.5">
+                          <td className="py-2.5 pl-2.5 pr-4 align-top">
                             <ZabbixTagsCell tags={suCo.tags} />
                           </td>
                         </tr>
@@ -502,7 +612,7 @@ export function ZabbixGlobalView({
                 return (
                   <article key={`m-prob-${suCo.id}`} className="space-y-2 p-3">
                     <div
-                      className="rounded-[4px] px-2.5 py-2 text-[length:var(--text-label)] leading-snug text-[var(--zbx-ink)]"
+                      className="rounded-[var(--radius-seg-inner)] px-2.5 py-2 text-[length:var(--text-label)] leading-snug text-[var(--zbx-ink)]"
                       style={{ backgroundColor: mauNenMucDo(suCo.mucDo) }}
                     >
                       <span className="break-words">{suCo.ten}</span>
@@ -523,7 +633,7 @@ export function ZabbixGlobalView({
                       )}
                       <span className="tabular-nums text-[var(--info)]">{dt.chuoi}</span>
                     </div>
-                    <div className="text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-70">
+                    <div className="text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-75">
                       Thời lượng: {dinhDangThoiLuongZabbix(suCo.thoiDiem, nowMs)}
                     </div>
                     {suCo.tags.length > 0 && <ZabbixTagsCell tags={suCo.tags} />}
@@ -536,4 +646,4 @@ export function ZabbixGlobalView({
       </ZabbixWidgetCard>
     </div>
   );
-}
+});

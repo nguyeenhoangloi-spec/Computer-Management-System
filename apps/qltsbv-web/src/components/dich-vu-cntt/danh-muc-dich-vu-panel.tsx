@@ -1,8 +1,13 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import { TonePillBadge } from '@/components/dich-vu-cntt/trang-thai-dich-vu-badge';
-import { Edit, Pause, Play, Plus, Trash2 } from '@/components/icons/qltsbv-icons';
+import { Edit, Filter, Pause, Play, Plus, Search, Trash2 } from '@/components/icons/qltsbv-icons';
+import {
+  MobileTopPillActions,
+  MobileTopPillButton,
+  useMobileHeaderSearch,
+} from '@/components/layout/mobile-header-slot';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -32,14 +37,17 @@ import {
   FormSection,
 } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
+import { MacFluidDisclosure } from '@/components/ui/mac-fluid-disclosure';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
+import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet';
 import {
   TableActionIconButton,
   tableActionIconClass,
 } from '@/components/ui/table-action-button';
-import { TableClearFilterButton, TableToolbar } from '@/components/ui/table-toolbar';
+import { TableClearFilterButton, TableFilterButton, TableFilterField, TableToolbar } from '@/components/ui/table-toolbar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useIsMobile } from '@/hooks/use-mobile-viewport';
 import { boDauTiengViet } from '@/lib/dich-vu-cntt/cccd-qr';
 import {
   laDichVuDangCapTaiKhoa,
@@ -143,6 +151,7 @@ export interface DanhMucDichVuPanelProps {
   nhanVienList: ReadonlyArray<NhanVienDichVu>;
   dichVuHeThongList: ReadonlyArray<DichVuHeThong>;
   coQuyenQuanLy: boolean;
+  dangHienThiMobile?: boolean;
   moForm: boolean;
   onMoFormChange: (open: boolean) => void;
   dangLuu?: boolean;
@@ -416,7 +425,7 @@ function DanhMucDichVuFormNoiDung({
       <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[76px] pt-[56px] [scroll-padding-bottom:84px] [scroll-padding-top:64px] sm:px-4">
         <AnimatedErrorBanner loi={loiServer} />
 
-        <FormSection tieuDe="Thông tin dịch vụ" batBuoc>
+        <FormSection data-disclosure-card="true" tieuDe="Thông tin dịch vụ" batBuoc>
           <FormField
             nhan="Tên dịch vụ"
             batBuoc
@@ -428,7 +437,7 @@ function DanhMucDichVuFormNoiDung({
               ref={tenRef}
               id="dm-ten"
               value={tenDichVu}
-              placeholder="VD: VPN Bệnh viện, PACS Cloud..."
+              placeholder="Ví dụ: VPN Bệnh viện, PACS Cloud..."
               aria-invalid={Boolean(loi.tenDichVu) || undefined}
               aria-describedby={loi.tenDichVu ? 'dm-ten-loi' : undefined}
               onChange={(e) => {
@@ -475,7 +484,7 @@ function DanhMucDichVuFormNoiDung({
                 ref={nhanChinhRef}
                 id="dm-nhan-chinh"
                 value={nhanThongTinChinh}
-                placeholder="VD: Tài khoản HIS, Số chứng thư số, Tên miền..."
+                placeholder="Ví dụ: Tài khoản HIS, Số chứng thư số, Tên miền..."
                 aria-invalid={Boolean(loi.nhanThongTinChinh) || undefined}
                 aria-describedby={loi.nhanThongTinChinh ? 'dm-nhan-chinh-loi' : undefined}
                 onChange={(e) => {
@@ -500,12 +509,12 @@ function DanhMucDichVuFormNoiDung({
             <Input
               id="dm-mota"
               value={moTaQuanLy}
-              placeholder="VD: Tài khoản đăng nhập, hạn sử dụng..."
+              placeholder="Ví dụ: Tài khoản đăng nhập, hạn sử dụng..."
               onChange={(e) => setMoTaQuanLy(e.target.value)}
             />
           </FormField>
 
-          <div className="space-y-2.5 pt-1">
+          <div className="pt-1">
             <label className="flex cursor-pointer select-none items-center gap-2.5 text-[length:var(--text-label)] text-[var(--text-primary)]">
               <Checkbox
                 checked={macDinhCoThoiHan}
@@ -514,7 +523,11 @@ function DanhMucDichVuFormNoiDung({
               <span>Có thời hạn sử dụng</span>
             </label>
 
-            {phamVi === 'CA_NHAN' ? (
+            <MacFluidDisclosure
+              open={phamVi === 'CA_NHAN'}
+              contentClassName="pt-2.5"
+              clipRadius="8px"
+            >
               <label className="flex cursor-pointer select-none items-center gap-2.5 text-[length:var(--text-label)] text-[var(--text-primary)]">
                 <Checkbox
                   checked={macDinhHienThiNhanVien}
@@ -522,7 +535,7 @@ function DanhMucDichVuFormNoiDung({
                 />
                 <span>Hiện sẵn trên hồ sơ nhân viên</span>
               </label>
-            ) : null}
+            </MacFluidDisclosure>
           </div>
         </FormSection>
 
@@ -534,14 +547,14 @@ function DanhMucDichVuFormNoiDung({
             className={cn(
               'bg-[var(--bg-inset)] px-4 shadow-[var(--right-sheet-card-shadow)]',
               truongList.length > 0
-                ? 'rounded-t-[18px] rounded-b-[4px] py-2.5'
-                : 'rounded-[18px] py-3.5',
+                ? 'rounded-t-[var(--radius-card-sheet)] rounded-b-[var(--radius-seg-inner)] py-2.5'
+                : 'rounded-[var(--radius-card-sheet)] py-3.5',
             )}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3
                 id="dm-truong-title"
-                className="text-[14px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
+                className="text-[length:var(--text-subheading)] font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
               >
                 Trường bổ sung
               </h3>
@@ -553,7 +566,7 @@ function DanhMucDichVuFormNoiDung({
             </div>
 
             {truongList.length === 0 ? (
-              <p className="mt-1.5 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-60">
+              <p className="mt-1.5 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
                 Chưa có trường bổ sung.
               </p>
             ) : null}
@@ -568,13 +581,14 @@ function DanhMucDichVuFormNoiDung({
             return (
               <div
                 key={tr.id}
+                data-disclosure-card="true"
                 className={cn(
-                  'space-y-3 bg-[var(--bg-inset)] px-4 py-3.5 shadow-[var(--right-sheet-card-shadow)]',
-                  laCuoi ? 'rounded-t-[4px] rounded-b-[18px]' : 'rounded-[4px]',
+                  'bg-[var(--bg-inset)] px-4 py-3.5 shadow-[var(--right-sheet-card-shadow)]',
+                  laCuoi ? 'rounded-t-[var(--radius-seg-inner)] rounded-b-[var(--radius-card-sheet)]' : 'rounded-[var(--radius-seg-inner)]',
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-65 tabular-nums">
+                  <span className="text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-75 tabular-nums">
                     Trường #{dinhDangSo(idx + 1)}
                   </span>
                   <TableActionIconButton
@@ -586,7 +600,7 @@ function DanhMucDichVuFormNoiDung({
                   />
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <FormField
                     nhan="Tên trường"
                     batBuoc
@@ -598,7 +612,7 @@ function DanhMucDichVuFormNoiDung({
                         truongNhanRefs.current[tr.id] = el;
                       }}
                       value={tr.nhan}
-                      placeholder="VD: Nhà cung cấp, thiết bị..."
+                      placeholder="Ví dụ: Nhà cung cấp, thiết bị..."
                       aria-invalid={Boolean(errTr?.nhan) || undefined}
                       aria-describedby={errTr?.nhan ? nhanErrId : undefined}
                       onChange={(e) => capNhatTruong(tr.id, { nhan: e.target.value })}
@@ -633,7 +647,11 @@ function DanhMucDichVuFormNoiDung({
                   </FormField>
                 </div>
 
-                {tr.loai === 'select' ? (
+                <MacFluidDisclosure
+                  open={tr.loai === 'select'}
+                  contentClassName="pt-3"
+                  clipRadius="var(--radius-field)"
+                >
                   <FormField
                     nhan="Các lựa chọn (phân tách bằng dấu phẩy)"
                     batBuoc
@@ -645,7 +663,7 @@ function DanhMucDichVuFormNoiDung({
                         truongTuyChonRefs.current[tr.id] = el;
                       }}
                       value={tr.tuyChonRaw}
-                      placeholder="VD: Viettel-CA, VNPT-CA, BKAV-CA"
+                      placeholder="Ví dụ: Viettel-CA, VNPT-CA, BKAV-CA"
                       aria-invalid={Boolean(errTr?.tuyChon) || undefined}
                       aria-describedby={errTr?.tuyChon ? optErrId : undefined}
                       onChange={(e) => capNhatTruong(tr.id, { tuyChonRaw: e.target.value })}
@@ -669,9 +687,9 @@ function DanhMucDichVuFormNoiDung({
                       }}
                     />
                   </FormField>
-                ) : null}
+                </MacFluidDisclosure>
 
-                <div className="flex flex-wrap items-center gap-4 text-[length:var(--text-label)] text-[var(--text-primary)]">
+                <div className="mt-3 flex flex-wrap items-center gap-4 text-[length:var(--text-label)] text-[var(--text-primary)]">
                   <label className="inline-flex cursor-pointer select-none items-center gap-2">
                     <Checkbox
                       checked={tr.batBuoc}
@@ -735,7 +753,7 @@ function DanhMucDichVuFormNoiDung({
         <FormActions className="pointer-events-auto gap-2 pt-0">
           <Button
             type="button"
-            variant="outline"
+            variant="control"
             disabled={dangLuu}
             onClick={onDong}
             className="min-w-[80px] font-medium"
@@ -766,7 +784,7 @@ function DanhMucDichVuFormNoiDung({
         moTa={
           truongCanXoa?.maTruong
             ? 'Trường sẽ bị gỡ khỏi biểu mẫu khi bạn lưu.'
-            : 'Xóa trường này khỏi danh sách?'
+            : 'Trường này sẽ bị gỡ khỏi danh sách ngay.'
         }
         nhanXacNhan="Xóa trường"
         bienThe="destructive"
@@ -876,11 +894,12 @@ function NutXoaDanhMuc({
   );
 }
 
-export function DanhMucDichVuPanel({
+export const DanhMucDichVuPanel = memo(function DanhMucDichVuPanel({
   danhMucDichVu,
   nhanVienList,
   dichVuHeThongList,
   coQuyenQuanLy,
+  dangHienThiMobile = true,
   moForm,
   onMoFormChange,
   dangLuu = false,
@@ -891,11 +910,26 @@ export function DanhMucDichVuPanel({
   onDoiTrangThaiSuDung,
   onXoaDichVu,
 }: DanhMucDichVuPanelProps) {
+  const isMobile = useIsMobile();
   const [tuKhoa, setTuKhoa] = useState('');
   const [locPhamVi, setLocPhamVi] = useState<'TAT_CA' | PhamViDichVu>('TAT_CA');
+  const [moLocMobile, setMoLocMobile] = useState(false);
+  const [moLocDesktop, setMoLocDesktop] = useState(false);
   const [dangSua, setDangSua] = useState<DinhNghiaDichVu | null>(null);
   const [xacNhanXoa, setXacNhanXoa] = useState<DinhNghiaDichVu | null>(null);
   const [xacNhanDoiTrangThai, setXacNhanDoiTrangThai] = useState<DinhNghiaDichVu | null>(null);
+
+  const { openSearch: moTimKiemHeader } = useMobileHeaderSearch(
+    dangHienThiMobile
+      ? {
+          value: tuKhoa,
+          placeholder: 'Tìm dịch vụ...',
+          ariaLabel: 'Tìm dịch vụ trong danh mục',
+          onValueChange: setTuKhoa,
+          onClear: () => setTuKhoa(''),
+        }
+      : null,
+  );
 
   const demSuDung = useMemo(() => {
     const counts = new Map<string, number>();
@@ -931,8 +965,77 @@ export function DanhMucDichVuPanel({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
+      {dangHienThiMobile ? (
+        <MobileTopPillActions>
+          <MobileTopPillButton ariaLabel="Tìm dịch vụ" onClick={moTimKiemHeader}>
+            <Search className="h-[19px] w-[19px]" aria-hidden="true" />
+          </MobileTopPillButton>
+          <MobileTopPillButton
+            ariaLabel="Lọc theo phạm vi áp dụng"
+            badgeCount={locPhamVi !== 'TAT_CA' ? 1 : 0}
+            onClick={() => setMoLocMobile(true)}
+          >
+            <Filter filled={locPhamVi !== 'TAT_CA'} className="h-[19px] w-[19px]" aria-hidden="true" />
+          </MobileTopPillButton>
+        </MobileTopPillActions>
+      ) : null}
+
+      <MobileBottomSheet
+        open={moLocMobile}
+        onOpenChange={setMoLocMobile}
+        title="Lọc danh mục dịch vụ"
+        footer={
+          <div className="flex items-center gap-2.5">
+            {locPhamVi !== 'TAT_CA' ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="flex-1 rounded-full"
+                onClick={() => {
+                  setLocPhamVi('TAT_CA');
+                  setMoLocMobile(false);
+                }}
+              >
+                Đặt lại
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              size="lg"
+              className="flex-1 rounded-full"
+              onClick={() => setMoLocMobile(false)}
+            >
+              Áp dụng
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-3 py-1">
+          <TableFilterField label="Phạm vi áp dụng">
+            <MacSelect
+              size="md"
+              searchable={false}
+              value={locPhamVi}
+              onChange={(v) => {
+                setLocPhamVi(v as 'TAT_CA' | PhamViDichVu);
+                setMoLocMobile(false);
+              }}
+              options={[
+                { value: 'TAT_CA', label: 'Tất cả', triggerLabel: 'Phạm vi' },
+                { value: 'CA_NHAN', label: 'Theo nhân viên' },
+                { value: 'DON_VI_HE_THONG', label: 'Đơn vị / hệ thống' },
+              ]}
+              ariaLabel="Lọc danh mục theo phạm vi áp dụng"
+              className="w-full"
+            />
+          </TableFilterField>
+        </div>
+      </MobileBottomSheet>
+
       <TableToolbar
         wrap
+        className="hidden md:block"
         search={
           <MacSearchInput
             value={tuKhoa}
@@ -943,32 +1046,59 @@ export function DanhMucDichVuPanel({
           />
         }
         filter={
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-            <MacSelect
-              size="sm"
-              align="end"
-              searchable={false}
-              active={locPhamVi !== 'TAT_CA'}
-              value={locPhamVi}
-              onChange={(v) => setLocPhamVi(v as 'TAT_CA' | PhamViDichVu)}
-              options={[
-                { value: 'TAT_CA', label: 'Tất cả', triggerLabel: 'Phạm vi' },
-                { value: 'CA_NHAN', label: 'Theo nhân viên' },
-                { value: 'DON_VI_HE_THONG', label: 'Đơn vị / hệ thống' },
-              ]}
-              ariaLabel="Lọc danh mục theo phạm vi áp dụng"
-              className="sm:w-auto"
-            />
+          <>
             {locPhamVi !== 'TAT_CA' ? (
               <TableClearFilterButton onClick={() => setLocPhamVi('TAT_CA')} />
             ) : null}
-          </div>
+            <TableFilterButton
+              title="Bộ lọc danh mục"
+              open={moLocDesktop}
+              onOpenChange={setMoLocDesktop}
+              activeCount={locPhamVi !== 'TAT_CA' ? 1 : 0}
+              onReset={() => setLocPhamVi('TAT_CA')}
+            >
+              <TableFilterField label="Phạm vi áp dụng">
+                <MacSelect
+                  size="md"
+                  searchable={false}
+                  value={locPhamVi}
+                  onChange={(v) => setLocPhamVi(v as 'TAT_CA' | PhamViDichVu)}
+                  options={[
+                    { value: 'TAT_CA', label: 'Tất cả', triggerLabel: 'Phạm vi' },
+                    { value: 'CA_NHAN', label: 'Theo nhân viên' },
+                    { value: 'DON_VI_HE_THONG', label: 'Đơn vị / hệ thống' },
+                  ]}
+                  ariaLabel="Lọc danh mục theo phạm vi áp dụng"
+                  className="w-full"
+                />
+              </TableFilterField>
+            </TableFilterButton>
+          </>
         }
       />
 
-      <div className="-mx-[0.875rem] -mb-8 flex min-h-0 flex-1 flex-col border-t border-[var(--border)] bg-[var(--bg-canvas)] sm:-mx-4 lg:-mx-6 lg:-mb-3">
+      <div className="flex items-center justify-between gap-2 px-1 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] md:hidden">
+        <span className="truncate font-medium opacity-75">
+          {`${dinhDangSo(danhSachLoc.length)} loại dịch vụ`}
+        </span>
+        {coLoc ? (
+          <button
+            type="button"
+            onClick={() => {
+              setTuKhoa('');
+              setLocPhamVi('TAT_CA');
+            }}
+            className="shrink-0 cursor-pointer font-medium text-[var(--primary)]"
+          >
+            Đặt lại
+          </button>
+        ) : null}
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-mobile-card)] bg-[var(--tg-mobile-card)] shadow-[var(--tg-card-shadow)] md:-mx-4 md:-mb-8 md:rounded-none md:border-t md:border-[var(--border)] md:bg-[var(--bg-canvas)] md:shadow-none lg:-mx-6 lg:-mb-3">
         {danhSachLoc.length === 0 ? (
           <EmptyState
+            minhHoa={coLoc ? 'bo-loc/dich-vu' : 'trang-thai/thiet-bi'}
             tieuDe={coLoc ? 'Không có dịch vụ phù hợp' : 'Chưa có dịch vụ trong danh mục'}
             moTa={
               coLoc
@@ -978,6 +1108,7 @@ export function DanhMucDichVuPanel({
             hanhDong={
               coLoc ? (
                 <TableClearFilterButton
+                  variant="control"
                   onClick={() => {
                     setTuKhoa('');
                     setLocPhamVi('TAT_CA');
@@ -998,11 +1129,10 @@ export function DanhMucDichVuPanel({
                 </Button>
               ) : undefined
             }
-            className="!rounded-none !bg-transparent !shadow-none min-h-[calc(100dvh-250px)]"
+            className="!rounded-none !bg-transparent !shadow-none min-h-[260px] md:min-h-[calc(100dvh-250px)] lg:min-h-0"
           />
-        ) : (
-          <>
-            <div className="mac-scroll-clean hidden min-h-0 flex-1 overflow-auto overscroll-contain bg-[var(--bg-canvas)] md:block">
+        ) : !isMobile ? (
+            <div className="mac-scroll-clean hidden min-h-0 flex-1 overflow-x-auto bg-[var(--bg-canvas)] md:block lg:overflow-auto lg:overscroll-contain">
               <DataTable className="table-fixed">
                 <DataTableHead>
                   <tr>
@@ -1042,7 +1172,7 @@ export function DanhMucDichVuPanel({
                         )}
                       >
                         <DataTableTd className="pl-4 lg:pl-6">
-                          <span className="font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-60 tabular-nums">
+                          <span className="font-mono text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-75 tabular-nums">
                             {stt}
                           </span>
                         </DataTableTd>
@@ -1065,7 +1195,7 @@ export function DanhMucDichVuPanel({
                               {thongTinQuanLy}
                             </p>
                           ) : (
-                            <span className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-45">—</span>
+                            <span className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">—</span>
                           )}
                         </DataTableTd>
 
@@ -1073,20 +1203,20 @@ export function DanhMucDichVuPanel({
                           <p className="text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
                             {dm.phamVi === 'CA_NHAN' ? 'Theo nhân viên' : 'Đơn vị / hệ thống'}
                           </p>
-                          <p className="mt-0.5 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-60">
+                          <p className="mt-0.5 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
                             {dm.macDinhCoThoiHan ? 'Có thời hạn' : 'Không thời hạn'}
                           </p>
                         </DataTableTd>
 
                         <DataTableTd>
-                          <span className="text-sm font-medium text-[var(--text-primary)] tabular-nums">
+                          <span className="text-[length:var(--text-label)] font-medium text-[var(--text-primary)] tabular-nums">
                             {dinhDangSo(soLuong)}
                           </span>
                         </DataTableTd>
 
                         <DataTableTd className={!coQuyenQuanLy ? 'pr-4 lg:pr-6' : undefined}>
                           {dm.dangSuDung ? (
-                            <span className="whitespace-nowrap text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-70">
+                            <span className="whitespace-nowrap text-[length:var(--text-caption)] text-[var(--text-primary)]">
                               Đang áp dụng
                             </span>
                           ) : (
@@ -1136,31 +1266,30 @@ export function DanhMucDichVuPanel({
                 </DataTableBody>
               </DataTable>
             </div>
-
-            <div className="mac-scroll-clean flex-1 divide-y divide-[var(--border)] overflow-y-auto overscroll-contain md:hidden">
-              {danhSachLoc.map((dm, index) => {
+        ) : (
+            <div className="flex-1 divide-y divide-[var(--tg-mobile-hairline)] md:hidden">
+              {danhSachLoc.map((dm) => {
                 const soLuong = demSuDung.get(dm.id) ?? 0;
                 return (
                   <div
                     key={dm.id}
                     className={cn(
-                      'space-y-2 px-3.5 py-3.5',
-                      index % 2 === 0 ? 'bg-[var(--bg-canvas)]' : 'bg-[var(--bg-row-alt)]',
+                      'space-y-2.5 px-[var(--tg-row-px)] py-[var(--tg-row-py)]',
                       !dm.dangSuDung && 'opacity-65',
                     )}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-baseline gap-2">
-                          <span className="shrink-0 font-mono text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-50 tabular-nums">
+                          <span className="shrink-0 font-mono text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75 tabular-nums">
                             {dm.maDichVu}
                           </span>
-                          <p className="truncate text-[14px] font-medium text-[var(--text-primary)]">
+                          <p className="truncate text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
                             {dm.tenDichVu}
                           </p>
                         </div>
                         {dm.moTaQuanLy ? (
-                          <p className="mt-0.5 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
+                          <p className="mt-0.5 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
                             {dm.moTaQuanLy}
                           </p>
                         ) : null}
@@ -1214,7 +1343,6 @@ export function DanhMucDichVuPanel({
                 );
               })}
             </div>
-          </>
         )}
       </div>
 
@@ -1274,7 +1402,7 @@ export function DanhMucDichVuPanel({
           xacNhanDoiTrangThai
             ? xacNhanDoiTrangThai.dangSuDung
               ? (demSuDung.get(xacNhanDoiTrangThai.id) ?? 0) > 0
-                ? `Ẩn khỏi danh sách cấp mới; giữ nguyên ${dinhDangSo(demSuDung.get(xacNhanDoiTrangThai.id) ?? 0)} lượt đã cấp.`
+                ? `Dịch vụ sẽ ẩn khỏi danh sách cấp mới.\nGiữ nguyên ${dinhDangSo(demSuDung.get(xacNhanDoiTrangThai.id) ?? 0)} lượt đã cấp.`
                 : 'Dịch vụ sẽ ẩn khỏi danh sách cấp mới.'
               : 'Dịch vụ sẽ hiện lại trong danh sách cấp mới.'
             : ''
@@ -1296,4 +1424,4 @@ export function DanhMucDichVuPanel({
       />
     </div>
   );
-}
+});

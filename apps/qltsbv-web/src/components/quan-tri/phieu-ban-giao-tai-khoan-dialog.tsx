@@ -70,7 +70,7 @@ export function PhieuBanGiaoTaiKhoanDialog({
   async function saoChepThongTin() {
     if (!phieuHienThi) return;
     const text = [
-      laDatLai ? '[QLTSBV — THÔNG TIN ĐẶT LẠI MẬT KHẨU]' : '[QLTSBV — THÔNG TIN TẠO TÀI KHOẢN]',
+      laDatLai ? '[QLHT-IT — THÔNG TIN ĐẶT LẠI MẬT KHẨU]' : '[QLHT-IT — THÔNG TIN TẠO TÀI KHOẢN]',
       `• Đường dẫn đăng nhập: ${origin}/dang-nhap`,
       `• Họ và tên: ${chuanHoaTenNguoiDung(phieuHienThi.hoTen)}`,
       `• Tên đăng nhập: ${phieuHienThi.tenDangNhap}`,
@@ -133,13 +133,13 @@ export function PhieuBanGiaoTaiKhoanDialog({
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <div className="min-w-0">
                     <p className="text-[var(--text-primary)]">Họ và tên</p>
-                    <p className="mt-0.5 text-sm font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                    <p className="mt-0.5 text-[length:var(--text-body)] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
                       {chuanHoaTenNguoiDung(phieuHienThi.hoTen)}
                     </p>
                   </div>
                   <div className="min-w-0">
                     <p className="text-[var(--text-primary)]">Tên đăng nhập</p>
-                    <p className="mt-0.5 font-mono text-sm font-medium text-[var(--text-primary)] select-all [overflow-wrap:anywhere]">
+                    <p className="mt-0.5 font-mono text-[length:var(--text-body)] font-medium text-[var(--text-primary)] select-all [overflow-wrap:anywhere]">
                       {phieuHienThi.tenDangNhap}
                     </p>
                   </div>
@@ -154,7 +154,7 @@ export function PhieuBanGiaoTaiKhoanDialog({
                       type="button"
                       onClick={() => setHienMatKhau((v) => !v)}
                       aria-label={hienMatKhau ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                      className="shrink-0 inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-full text-[var(--nav-icon-color)] transition-[background-color,color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--nav-icon-bg-hover)] active:bg-[var(--nav-icon-bg-active)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
+                      className="shrink-0 inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-full text-[var(--nav-icon-color)] transition-[background-color,color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--icon-ghost-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
                     >
                       <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
                         <Eye
@@ -176,7 +176,7 @@ export function PhieuBanGiaoTaiKhoanDialog({
                       </span>
                     </button>
                   </div>
-                  <p className="mt-1 break-all font-mono text-base font-medium tracking-wide text-[var(--text-primary)] select-all">
+                  <p className="mt-1 break-all font-mono text-[length:var(--text-subheading)] font-medium tracking-wide text-[var(--text-primary)] select-all">
                     {hienMatKhau ? phieuHienThi.matKhauKhoiTao : '•'.repeat(Math.max(8, phieuHienThi.matKhauKhoiTao.length))}
                   </p>
                   {phieuHienThi.buocDoiMatKhau ? (
@@ -208,7 +208,7 @@ export function PhieuBanGiaoTaiKhoanDialog({
               <FormActions className="pointer-events-auto gap-2 pt-0">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="control"
                   onClick={onDong}
                   className="min-w-[80px] font-medium"
                 >

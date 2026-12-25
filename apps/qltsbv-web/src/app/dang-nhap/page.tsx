@@ -24,6 +24,7 @@ import {
   dangKyThayDoiGhiNho,
   layTenDangNhapDaNho,
   luuGhiNhoDangNhap,
+  xoaCookiePhienClient,
   xoaGhiNhoDangNhap,
 } from '@/lib/remember-login';
 import { cn } from '@/lib/utils';
@@ -32,7 +33,7 @@ import type { NguoiDungHienTai } from '@qltsbv/types';
 type FormValues = z.input<typeof dangNhapSchema>;
 
 const LOGIN_INPUT_CLASS =
-  'mac-login-input min-h-[58px] md:min-h-[58px] rounded-[var(--radius-pill)] px-[22px] py-3.5 text-base leading-6';
+  'mac-login-input min-h-[58px] md:min-h-[58px] rounded-[var(--radius-pill)] px-[22px] py-3.5 text-[length:var(--text-subheading)] leading-6';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -97,11 +98,14 @@ export default function DangNhapPage() {
 
   // Tu dong chuyen vao /tong-quan neu da co cookie phien hop le (hoac refresh token Ghi nho con han)
   useEffect(() => {
+    const queryState = queryClient.getQueryState<NguoiDungHienTai>(NGUOI_DUNG_QUERY_KEY);
+    if (queryState?.status === 'error') {
+      queryClient.removeQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
+    }
     if (!coCookiePhien()) return;
 
-    const cachedUser = queryClient.getQueryData<NguoiDungHienTai>(NGUOI_DUNG_QUERY_KEY);
-    if (cachedUser) {
-      router.replace(timTrangMacDinhChoPhep(cachedUser));
+    if (queryState?.status === 'success' && !queryState.error && queryState.data) {
+      router.replace(timTrangMacDinhChoPhep(queryState.data));
       return;
     }
 
@@ -112,7 +116,12 @@ export default function DangNhapPage() {
         queryClient.setQueryData(NGUOI_DUNG_QUERY_KEY, user);
         router.replace(timTrangMacDinhChoPhep(user));
       })
-      .catch(() => {
+      .catch((err) => {
+        if (cancelled) return;
+        if (err instanceof ApiClientError && err.status === 401) {
+          xoaCookiePhienClient();
+          queryClient.removeQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
+        }
         // Phien khong con hieu luc -> giu nguyen o man hinh dang nhap
       });
 
@@ -213,7 +222,7 @@ export default function DangNhapPage() {
       <main className="relative z-10 w-full max-w-[440px]">
         <div
           data-smooth-card="true"
-          className="relative isolate rounded-[var(--radius-sheet)] p-6 sm:p-9"
+          className="relative isolate rounded-[var(--radius-auth-card)] p-6 sm:p-9"
         >
           <div
             data-smooth-card-bg="true"
@@ -222,7 +231,7 @@ export default function DangNhapPage() {
           />
           <div ref={logoDangNhapRef} className="mb-7 flex flex-col items-center text-center">
             <LogoQltsbv size="lg" data-logo-origin="login" className="mb-3.5" />
-            <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
+            <h1 className="text-[length:var(--text-page-title)] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
               Đăng nhập
             </h1>
           </div>
@@ -238,7 +247,7 @@ export default function DangNhapPage() {
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label
                   htmlFor="tenDangNhap"
-                  className="block text-sm font-medium text-[var(--text-primary)]"
+                  className="block text-[length:var(--text-label)] font-medium text-[var(--text-primary)]"
                 >
                   Tên đăng nhập
                 </label>
@@ -295,7 +304,7 @@ export default function DangNhapPage() {
             <div>
               <label
                 htmlFor="matKhau"
-                className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
+                className="mb-1.5 block text-[length:var(--text-label)] font-medium text-[var(--text-primary)]"
               >
                 Mật khẩu
               </label>
@@ -331,7 +340,7 @@ export default function DangNhapPage() {
                   type="button"
                   onClick={() => setHienMatKhau((v) => !v)}
                   aria-label={hienMatKhau ? 'Ẩn mật khẩu' : 'Hiển thị mật khẩu'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-primary)] transition-[background-color,color,scale] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:scale-[0.94] cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--text-primary)] transition-[background-color,color,scale] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] cursor-pointer"
                 >
                   <span className="inline-grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
                     <Eye
@@ -361,7 +370,7 @@ export default function DangNhapPage() {
               <div>
                 <label
                   htmlFor="maMfa"
-                  className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
+                  className="mb-1.5 block text-[length:var(--text-label)] font-medium text-[var(--text-primary)]"
                 >
                   Mã xác thực 2 lớp (6 chữ số)
                 </label>

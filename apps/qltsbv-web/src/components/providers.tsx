@@ -21,33 +21,53 @@ function DongBoMauGiaoDien() {
   const bangTruotPhai = useGiaoDienStore((s) => s.bangTruotPhai);
   const daNapBangTruotPhai = useGiaoDienStore((s) => s.daNapBangTruotPhai);
   const napBangTruotPhaiTuBoNho = useGiaoDienStore((s) => s.napBangTruotPhaiTuBoNho);
+  const boBieuTuong = useGiaoDienStore((s) => s.boBieuTuong);
+  const daNapBoBieuTuong = useGiaoDienStore((s) => s.daNapBoBieuTuong);
+  const napBoBieuTuongTuBoNho = useGiaoDienStore((s) => s.napBoBieuTuongTuBoNho);
 
-  // Đồng bộ thanh địa chỉ / status bar di động (meta theme-color) khi đổi Sáng/Tối thủ công
+  // Đồng bộ thanh địa chỉ / status bar di động (meta theme-color) khi đổi Sáng/Tối hoặc đổi ngưỡng Mobile ↔ Desktop
   // Cập nhật tất cả thẻ theme-color hiện có (kể cả thẻ có media query từ Next.js viewport)
   // vì iOS Safari luôn chọn thẻ theme-color đầu tiên khớp điều kiện theo thứ tự DOM.
   useEffect(() => {
     const laToi = themeHienTai === 'dark';
-    const mauNen = laToi ? '#181818' : '#e6e6e6';
     document.documentElement.style.colorScheme = laToi ? 'dark' : 'light';
-    const existingMetas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
-    if (existingMetas.length > 0) {
-      existingMetas.forEach((m) => {
-        m.content = mauNen;
-      });
-    } else {
-      const meta = document.createElement('meta');
-      meta.name = 'theme-color';
-      meta.dataset.qltsbvTheme = 'true';
-      meta.content = mauNen;
-      document.head.appendChild(meta);
-    }
+    const mqCompact = window.matchMedia('(max-width: 1023px)');
+
+    const capNhatThemeColor = () => {
+      const mauNen = mqCompact.matches
+        ? laToi
+          ? '#171d27'
+          : '#f1f2f5'
+        : laToi
+          ? '#181818'
+          : '#e6e6e6';
+      const existingMetas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
+      if (existingMetas.length > 0) {
+        existingMetas.forEach((m) => {
+          m.content = mauNen;
+        });
+      } else {
+        const meta = document.createElement('meta');
+        meta.name = 'theme-color';
+        meta.dataset.qltsbvTheme = 'true';
+        meta.content = mauNen;
+        document.head.appendChild(meta);
+      }
+    };
+
+    capNhatThemeColor();
+    mqCompact.addEventListener('change', capNhatThemeColor);
+    return () => {
+      mqCompact.removeEventListener('change', capNhatThemeColor);
+    };
   }, [themeHienTai]);
 
-  // Nạp và đồng bộ mức hiệu ứng giao diện (0: Tối giản, 1: Cân bằng, 2: Đầy đủ) lên html[data-ui-level]
+  // Nạp và đồng bộ mức hiệu ứng, khung trượt phải và bộ biểu tượng từ localStorage
   useEffect(() => {
     napMucHieuUngTuBoNho();
     napBangTruotPhaiTuBoNho();
-  }, [napMucHieuUngTuBoNho, napBangTruotPhaiTuBoNho]);
+    napBoBieuTuongTuBoNho();
+  }, [napMucHieuUngTuBoNho, napBangTruotPhaiTuBoNho, napBoBieuTuongTuBoNho]);
 
   // Làm ấm sẵn 2 ảnh minh họa lỗi (~35 KB) lúc trình duyệt rảnh để không vỡ ảnh khi máy chủ mất kết nối
   useEffect(() => {
@@ -81,6 +101,11 @@ function DongBoMauGiaoDien() {
     document.documentElement.dataset.uiPanelMode = bangTruotPhai ? 'right' : 'center';
   }, [daNapBangTruotPhai, bangTruotPhai]);
 
+  useEffect(() => {
+    if (!daNapBoBieuTuong) return;
+    document.documentElement.dataset.uiIconPack = boBieuTuong;
+  }, [daNapBoBieuTuong, boBieuTuong]);
+
   // Dọn dữ liệu chế độ nền đục cũ nếu trình duyệt từng lưu trước đây
   useEffect(() => {
     delete document.documentElement.dataset.glass;
@@ -108,7 +133,7 @@ export function Providers({ children }: { children: ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 30_000,
+            staleTime: 60_000,
             retry: 1,
             refetchOnWindowFocus: false,
           },

@@ -91,3 +91,14 @@ export function coCookiePhien(): boolean {
   if (typeof document === 'undefined') return false;
   return /(?:^|;\s*)qltsbv_csrf=[^;]+/.test(document.cookie);
 }
+
+/**
+ * Clear the non-HttpOnly CSRF companion cookie on the client when a session is confirmed 401.
+ * Prevents /dang-nhap from mistaking a revoked session for an active one and bouncing back.
+ */
+export function xoaCookiePhienClient(): void {
+  if (typeof document === 'undefined') return;
+  const secureAttr =
+    typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `qltsbv_csrf=; Max-Age=0; path=/${secureAttr}`;
+}

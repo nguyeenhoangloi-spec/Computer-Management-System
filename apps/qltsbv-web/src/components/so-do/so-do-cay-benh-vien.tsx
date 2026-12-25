@@ -20,34 +20,44 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import {
   Cube3D,
-  Hospital,
+  Edit,
+  Eye,
+  Filter,
   LayoutGrid,
   List,
-  MapPin,
+  Maximize2,
   MoreHorizontal,
   Plus,
+  Search,
   Trash2,
 } from '@/components/icons/qltsbv-icons';
+import {
+  MobileTopPillActions,
+  MobileTopPillButton,
+  useMobileHeaderSearch,
+} from '@/components/layout/mobile-header-slot';
+import { MayTinhChiTietDialog } from '@/components/may-tinh/may-tinh-chi-tiet-dialog';
 import {
   MayTinhFormDialog,
   type ViTriLuaChon,
 } from '@/components/may-tinh/may-tinh-form-dialog';
-import {
-  PopoverThongTinMayTinh,
-  type NeoPopoverRect,
-} from '@/components/so-do/popover-thong-tin-may-tinh';
 import {
   MA_KHOA_AN_TREN_MO_HINH,
   MO_TA_TANG_3D,
   THU_TU_KHU_NGOAI,
   layThuTuTangChuan,
 } from '@/components/so-do/bo-cuc-khong-gian-3d';
-import { ICON_MAY_TINH_SO_DO, layIconKhoaPhong } from '@/components/so-do/icon-khoa-phong';
+import {
+  ICON_MAY_TINH_MINI,
+  ICON_MAY_TINH_SO_DO,
+  layIconKhoaPhong,
+} from '@/components/so-do/icon-khoa-phong';
 import { TrangThaiChuaCoMayTinh } from '@/components/so-do/trang-thai-chua-co-may-tinh';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
@@ -81,8 +91,9 @@ import {
   huyHieuUngTab,
   layCheDoChuyenDongTab,
 } from '@/components/ui/tab-transition-stage';
+import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { TableToolbar } from '@/components/ui/table-toolbar';
+import { TableClearFilterButton, TableFilterButton, TableFilterField, TableToolbar } from '@/components/ui/table-toolbar';
 import { useHangDoiEchoUrl } from '@/hooks/use-dong-bo-url-lac-quan';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
@@ -133,7 +144,7 @@ export interface CoSoTreeNode {
 }
 
 type MucTieuXoa =
-  | { loai: 'may'; mayTinh: MayTinhListItem }
+  | { loai: 'may'; mayTinh: { id: string; tenMay: string } }
   | { loai: 'phong'; phongId: string; tenPhong: string; soLuong: number }
   | { loai: 'khoa'; khoaId: string; tenKhoa: string; soLuong: number };
 
@@ -266,6 +277,9 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
   const [phongLocId, setPhongLocId] = useState<string>(urlPhongLoc);
   const [boCucPhong, setBoCucPhong] = useState<'ngang' | 'doc'>('ngang');
   const [tuKhoaMay, setTuKhoaMay] = useState('');
+  const [moLocKhoaMobile, setMoLocKhoaMobile] = useState(false);
+  const [moLocKhoaDesktop, setMoLocKhoaDesktop] = useState(false);
+  const [moLocPhong, setMoLocPhong] = useState(false);
 
   const taoUrlKeySoDo = useCallback(
     (next: { tangLoc?: string; khoaLoc?: string; khoaCay?: string | null; phongLoc?: string }) => {
@@ -308,27 +322,18 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
   const [truongKhoaMoi, setTruongKhoaMoi] = useState('');
   const [tangIdMoi, setTangIdMoi] = useState('');
 
-  // Hover Apple Inspector state (hỗ trợ lướt mượt giữa các máy + fade out khi rời chuột)
-  const [hoveredMay, setHoveredMay] = useState<{
+  // Khung trượt chi tiết & menu thao tác nhanh duy nhất (nút ⋯ hoặc chuột phải) cho từng máy tính
+  const [mayXemChiTietId, setMayXemChiTietId] = useState<string | null>(null);
+  const [menuTheMoId, setMenuTheMoId] = useState<string | null>(null);
+  const [contextMenuMay, setContextMenuMay] = useState<{
     item: MayTinhListItem;
-    rect: NeoPopoverRect;
-    dangMo: boolean;
+    x: number;
+    y: number;
   } | null>(null);
-  const hidePopoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const unmountPopoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** Chặn sự kiện mouseenter giả khi danh sách máy mới tải trồi lên ngay dưới con trỏ chuột đang đứng yên sau khi bấm vào khoa */
-  const choChuotDiChuyenRef = useRef<boolean>(false);
-  const mocChuotRef = useRef<{ x: number; y: number } | null>(null);
 
-  const huyHenAnPopover = useCallback(() => {
-    if (hidePopoverTimer.current) {
-      clearTimeout(hidePopoverTimer.current);
-      hidePopoverTimer.current = null;
-    }
-    if (unmountPopoverTimer.current) {
-      clearTimeout(unmountPopoverTimer.current);
-      unmountPopoverTimer.current = null;
-    }
+  const dongMenuMay = useCallback(() => {
+    setMenuTheMoId(null);
+    setContextMenuMay(null);
   }, []);
 
   // Dialog states
@@ -542,7 +547,9 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
       setHuongChuyen(urlKhoaCay ? 'forward' : 'back');
       setKhoaDangChonId(urlKhoaCay);
       setTuKhoaMay('');
-      setHoveredMay(null);
+      setMenuTheMoId(null);
+      setContextMenuMay(null);
+      setMayXemChiTietId(null);
     }
     if (urlPhongLoc !== phongLocId) {
       setPhongLocId(urlPhongLoc);
@@ -784,7 +791,6 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
           void a1.finished.then(() => ketThucThoat(true)).catch(() => undefined);
         }
         if (s2El && typeof s2El.animate === 'function') {
-          s2El.style.willChange = 'opacity';
           const a2 = s2El.animate([{ opacity: 0 }, { opacity: 1 }], {
             duration: inMs,
             easing: easeTab,
@@ -799,7 +805,6 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                 // Bỏ qua
               }
               drillPushAnimsRef.current.s2 = null;
-              s2El.style.willChange = '';
             }
           }).catch(() => undefined);
         }
@@ -817,7 +822,6 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
           void a2.finished.then(() => ketThucThoat(false)).catch(() => undefined);
         }
         if (s1El && typeof s1El.animate === 'function') {
-          s1El.style.willChange = 'opacity';
           const a1 = s1El.animate([{ opacity: 0 }, { opacity: 1 }], {
             duration: inMs,
             easing: easeTab,
@@ -832,7 +836,6 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                 // Bỏ qua
               }
               drillPushAnimsRef.current.s1 = null;
-              s1El.style.willChange = '';
             }
           }).catch(() => undefined);
         }
@@ -876,8 +879,8 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
       if (isForward) {
         s1El.style.maxHeight = `${Math.max(s2El?.offsetHeight ?? 0, vh) + scrollOffsetChuyen}px`;
         s1El.style.overflow = 'hidden';
+        s1El.style.willChange = 'transform, opacity, clip-path';
       }
-      s1El.style.willChange = 'transform, opacity, clip-path';
       const a1 = s1El.animate(
         [
           {
@@ -905,8 +908,8 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
       if (!isForward) {
         s2El.style.maxHeight = `${vh + stage2ScrollOffsetChuyen}px`;
         s2El.style.overflow = 'hidden';
+        s2El.style.willChange = 'transform';
       }
-      s2El.style.willChange = 'transform';
       const a2 = s2El.animate(
         [
           { transform: `translate3d(${s2StartPct.toFixed(3)}%, 0, 0)` },
@@ -1029,10 +1032,8 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     setKhoaDangChonId(kpId);
     setPhongLocId('tat-ca');
     setTuKhoaMay('');
-    huyHenAnPopover();
-    setHoveredMay(null);
-    choChuotDiChuyenRef.current = true;
-    mocChuotRef.current = null;
+    dongMenuMay();
+    setMayXemChiTietId(null);
     onKhoaChonChange?.(true);
     if (dangOLuoi) {
       onTrangThaiChuyenKhoaChange?.({
@@ -1068,10 +1069,8 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     setKhoaDangChonId(null);
     setPhongLocId('tat-ca');
     setTuKhoaMay('');
-    huyHenAnPopover();
-    setHoveredMay(null);
-    choChuotDiChuyenRef.current = true;
-    mocChuotRef.current = null;
+    dongMenuMay();
+    setMayXemChiTietId(null);
     onKhoaChonChange?.(false);
     onTrangThaiChuyenKhoaChange?.({
       dangXemKhoa: false,
@@ -1084,7 +1083,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     luiVeHoacDieuHuong(router, targetUrl);
   }, [
     dangKyUrlKyVong,
-    huyHenAnPopover,
+    dongMenuMay,
     onKhoaChonChange,
     onTrangThaiChuyenKhoaChange,
     router,
@@ -1228,7 +1227,12 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
         );
       }
       setMucTieuXoa(null);
-      setHoveredMay(null);
+      if (target.loai === 'may' && mayXemChiTietId === target.mayTinh.id) {
+        setMayXemChiTietId(null);
+      } else if (target.loai !== 'may') {
+        setMayXemChiTietId(null);
+      }
+      dongMenuMay();
       lamMoiDuLieuSauThaoTac();
     },
     onError: (err) =>
@@ -1280,8 +1284,6 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     return tatCaNhomPhong;
   }, [tatCaNhomPhong, phongLocId]);
 
-  useEffect(() => () => huyHenAnPopover(), [huyHenAnPopover]);
-
   const prefetchMayTinh = useCallback(
     (mayId: string) => {
       void queryClient.prefetchQuery({
@@ -1294,7 +1296,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     [queryClient, router],
   );
 
-  // Phím Esc đóng thẻ thông tin nổi hoặc lùi từ chi tiết khoa phòng về sơ đồ tầng
+  // Phím Esc đóng menu ngữ cảnh hoặc lùi từ chi tiết khoa phòng về sơ đồ tầng
   useEffect(() => {
     if (!dangHienThi) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -1302,12 +1304,12 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
       if (e.key !== 'Escape' || e.ctrlKey || e.metaKey || e.altKey) return;
       if (dangNhapLieu(e.target) || coOverlayDangMo()) return;
 
-      if (hoveredMay) {
+      if (contextMenuMay || menuTheMoId) {
         e.preventDefault();
-        huyHenAnPopover();
-        setHoveredMay(null);
+        dongMenuMay();
         return;
       }
+      if (mayXemChiTietId) return;
       if (khoaDangChonId) {
         e.preventDefault();
         quayLaiSoDoTang();
@@ -1316,40 +1318,45 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [dangHienThi, hoveredMay, huyHenAnPopover, khoaDangChonId, quayLaiSoDoTang]);
+  }, [
+    contextMenuMay,
+    dangHienThi,
+    dongMenuMay,
+    khoaDangChonId,
+    mayXemChiTietId,
+    menuTheMoId,
+    quayLaiSoDoTang,
+  ]);
 
-  function datHenAnPopover() {
-    huyHenAnPopover();
-    hidePopoverTimer.current = setTimeout(() => {
-      setHoveredMay((prev) => (prev ? { ...prev, dangMo: false } : null));
-      unmountPopoverTimer.current = setTimeout(() => {
-        setHoveredMay(null);
-      }, 210);
-    }, 150);
-  }
+  const xuLyMoChiTietMay = useCallback(
+    (e: MouseEvent, id: string) => {
+      dongMenuMay();
+      // Trên Mobile/Tablet (< 1024px) mở thẳng trang hồ sơ đầy đủ để tối ưu diện tích
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        danhDauHuongDieuHuong('forward');
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      prefetchMayTinh(id);
+      setMayXemChiTietId(id);
+    },
+    [dongMenuMay, prefetchMayTinh],
+  );
 
-  function moPopoverChoThe(item: MayTinhListItem, el: HTMLElement, boQuaChoChuot = false) {
-    if (!boQuaChoChuot && choChuotDiChuyenRef.current) return;
-    if (boQuaChoChuot) {
-      choChuotDiChuyenRef.current = false;
-      mocChuotRef.current = null;
-    }
-    huyHenAnPopover();
-    prefetchMayTinh(item.id);
-    const r = el.getBoundingClientRect();
-    setHoveredMay({
-      item,
-      dangMo: true,
-      rect: {
-        left: r.left,
-        top: r.top,
-        right: r.right,
-        bottom: r.bottom,
-        width: r.width,
-        height: r.height,
-      },
-    });
-  }
+  const moChiTietMayTuMenu = useCallback(
+    (item: MayTinhListItem) => {
+      dongMenuMay();
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        danhDauHuongDieuHuong('forward');
+        router.push(`/may-tinh/${item.id}`);
+        return;
+      }
+      prefetchMayTinh(item.id);
+      setMayXemChiTietId(item.id);
+    },
+    [dongMenuMay, prefetchMayTinh, router],
+  );
 
   function moThemMayTaiPhong(khoaId: string, viTriId?: string) {
     setMaySuaChiTiet(null);
@@ -1359,7 +1366,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
   }
 
   async function moSuaMay(item: MayTinhListItem) {
-    setHoveredMay(null);
+    dongMenuMay();
     try {
       const detail = await goiApi<MayTinhChiTiet>(`/may-tinh/${item.id}`);
       setMaySuaChiTiet(detail);
@@ -1373,8 +1380,8 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     }
   }
 
-  function moXacNhanXoaMay(item: MayTinhListItem) {
-    setHoveredMay(null);
+  function moXacNhanXoaMay(item: { id: string; tenMay: string }) {
+    dongMenuMay();
     setMucTieuXoa({ loai: 'may', mayTinh: item });
   }
 
@@ -1405,30 +1412,25 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     if (nhomTangHienThi.length === 0) {
       return (
         <EmptyState
-          bieuTuong={Hospital}
+          minhHoa="bo-loc/khoa-phong"
           tieuDe="Không tìm thấy khoa phòng phù hợp"
           moTa='Thử đổi từ khóa hoặc nhấn "Đặt lại" để xem toàn bộ khoa phòng.'
           hanhDong={
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="rounded-full"
+            <TableClearFilterButton
+              variant="control"
               onClick={() => {
                 setHuongChuyen('idle');
                 setTuKhoaKhoa('');
                 setKhoaLoc('');
                 setTangThuTuLoc('tat-ca');
-                setHoveredMay(null);
+                dongMenuMay();
                 dangKyUrlKyVong(taoUrlKeySoDo({ khoaLoc: '', tangLoc: 'tat-ca', khoaCay: null }));
                 thayTheUrlAnToan(
                   router,
                   taoUrlSoDo({ khoaLoc: '', tangLoc: 'tat-ca', khoaCay: null }),
                 );
               }}
-            >
-              Đặt lại
-            </Button>
+            />
           }
         />
       );
@@ -1480,20 +1482,28 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                           onFocus={() => prefetchKhoaPhong(kp.id)}
                           className="apple-store-card apple-store-card-clean group flex min-w-0 flex-col items-center justify-start px-2.5 pt-3 pb-3 text-center sm:px-3 sm:pt-3.5 sm:pb-3.5 cursor-pointer"
                         >
-                          <span className="apple-icon-float relative inline-flex h-[112px] w-[112px] shrink-0 items-center justify-center sm:h-[132px] sm:w-[132px] lg:h-[148px] lg:w-[148px]">
+                          <span className="apple-icon-float relative inline-flex h-[96px] w-[96px] shrink-0 items-center justify-center sm:h-[112px] sm:w-[112px] lg:h-[128px] lg:w-[128px]">
                             <Image
                               src={iconInfo.duongDanIcon}
                               alt=""
-                              width={148}
-                              height={148}
+                              width={128}
+                              height={128}
                               unoptimized
-                              className="h-full w-full object-contain"
+                              className="mac-theme-img-light h-full w-full object-contain"
+                            />
+                            <Image
+                              src={iconInfo.duongDanIconDark}
+                              alt=""
+                              width={128}
+                              height={128}
+                              unoptimized
+                              className="mac-theme-img-dark h-full w-full object-contain"
                             />
                           </span>
                           <p className="mt-2 line-clamp-2 w-full text-[length:var(--text-control)] font-medium leading-[1.35] tracking-[-0.01em] text-[var(--text-primary)]">
                             {tenKhoaHienThi}
                           </p>
-                          <p className="mt-0.5 text-[length:var(--text-caption)] font-normal text-[var(--text-primary)] opacity-60 tabular-nums">
+                          <p className="mt-0.5 text-[length:var(--text-caption)] font-normal text-[var(--text-primary)] opacity-75 tabular-nums">
                             {dinhDangSo(kp.tongMayTinh)} máy
                           </p>
                         </button>
@@ -1511,6 +1521,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     boHieuUngVaoBanDau,
     daChuyenTabTang,
     dangKyUrlKyVong,
+    dongMenuMay,
     huongChuyen,
     locNhomTangTheoKhoa,
     nhomTangHienThi,
@@ -1522,11 +1533,81 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     thuTuTang,
   ]);
 
+  const dangOStage1 = dangHienThi && !khoaHienTai;
+  const dangOStage2 = dangHienThi && Boolean(khoaHienTai);
+
+  const { openSearch: moTimKiemSoDoHeader } = useMobileHeaderSearch(
+    !cayQuery.isLoading && !cayQuery.isError && dangOStage1
+      ? {
+          value: tuKhoaKhoa,
+          placeholder: 'Tìm khoa phòng, mã khoa phòng...',
+          ariaLabel: 'Tìm khoa phòng trên sơ đồ tầng',
+          onValueChange: setTuKhoaKhoa,
+          onClear: () => setTuKhoaKhoa(''),
+        }
+      : !cayQuery.isLoading && !cayQuery.isError && dangOStage2
+        ? {
+            value: tuKhoaMay,
+            placeholder: 'Tìm máy tính, mã, IP...',
+            ariaLabel: 'Tìm máy tính trong khoa phòng',
+            onValueChange: (val) => {
+              dongMenuMay();
+              setTuKhoaMay(val);
+            },
+            onClear: () => {
+              dongMenuMay();
+              setTuKhoaMay('');
+            },
+          }
+        : null,
+  );
+
   if (cayQuery.isLoading) {
     return (
-      <div className="mac-skeleton-delayed space-y-4">
-        <Skeleton className="h-56 w-full rounded-[var(--radius-sheet)]" />
-        <Skeleton className="h-80 w-full rounded-[var(--radius-sheet)]" />
+      <div
+        aria-busy="true"
+        aria-label="Đang tải sơ đồ tầng bệnh viện"
+        className="mac-skeleton-delayed space-y-5 md:space-y-7"
+      >
+        <div className="space-y-3">
+          <div className="hidden items-center justify-between gap-2 md:flex">
+            <Skeleton className="h-[var(--control-h-toolbar)] w-full max-w-[var(--control-w-search)] rounded-full" />
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-[var(--control-h-toolbar)] w-24 rounded-full" />
+              <Skeleton className="h-[var(--control-h-toolbar)] w-32 rounded-full" />
+            </div>
+          </div>
+          <div className="inline-flex max-w-full items-center gap-1 overflow-hidden rounded-full bg-[var(--bg-track)] p-1">
+            {[64, 68, 68, 68, 68, 68, 68].map((w, idx) => (
+              <Skeleton
+                key={idx}
+                className="h-8 shrink-0 rounded-full"
+                style={{ width: w }}
+              />
+            ))}
+          </div>
+        </div>
+
+        {[5, 5].map((count, floorIdx) => (
+          <section key={floorIdx} className="space-y-3">
+            <Skeleton className="h-6 w-24 rounded-[var(--radius-4)]" />
+            <div className="grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-3 sm:gap-x-3 sm:gap-y-5 lg:grid-cols-4 xl:grid-cols-5">
+              {Array.from({ length: count }).map((_, tileIdx) => (
+                <div
+                  key={tileIdx}
+                  className="apple-store-card apple-store-card-clean flex min-w-0 flex-col items-center justify-start px-2.5 pt-3 pb-3 text-center sm:px-3 sm:pt-3.5 sm:pb-3.5"
+                >
+                  <Skeleton className="h-[96px] w-[96px] shrink-0 rounded-[22px] sm:h-[112px] sm:w-[112px] lg:h-[128px] lg:w-[128px]" />
+                  <Skeleton
+                    className="mt-2 h-4 rounded-[var(--radius-4)]"
+                    style={{ width: `${62 + ((tileIdx + floorIdx) % 3) * 11}%` }}
+                  />
+                  <Skeleton className="mt-1.5 h-3.5 w-14 rounded-[var(--radius-4)]" />
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
     );
   }
@@ -1558,18 +1639,6 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
       aria-label={`Danh sách phòng và máy tính thuộc ${boGhiChuNgoac(khoaStage2.tenKhoaPhong)}`}
       aria-hidden={dangThoatStage2 || undefined}
       inert={dangThoatStage2 || undefined}
-      onPointerMove={(e) => {
-        if (e.pointerType !== 'mouse' || !choChuotDiChuyenRef.current) return;
-        const moc = mocChuotRef.current;
-        if (!moc) {
-          mocChuotRef.current = { x: e.clientX, y: e.clientY };
-          return;
-        }
-        if (Math.hypot(e.clientX - moc.x, e.clientY - moc.y) >= 3) {
-          choChuotDiChuyenRef.current = false;
-          mocChuotRef.current = null;
-        }
-      }}
       style={
         dangThoatStage2
           ? { top: scrollOffsetChuyen - stage2ScrollOffsetChuyen }
@@ -1578,9 +1647,9 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
       className={cn(
         'space-y-6',
         dangThoatStage2
-          ? 'pointer-events-none absolute inset-x-0 top-0 z-20 -mx-2 min-h-[calc(100dvh-110px)] select-none bg-[var(--bg-canvas)] px-2 shadow-[var(--shadow-push-edge)]'
+          ? 'pointer-events-none absolute inset-x-0 top-0 z-20 -mx-2 min-h-[calc(100dvh-110px)] select-none bg-[var(--tg-mobile-canvas)] px-2 shadow-[var(--shadow-push-edge)] lg:bg-[var(--bg-canvas)]'
           : drillAnim === 'entering-khoa'
-            ? 'relative z-20 -mx-2 min-h-[calc(100dvh-110px)] bg-[var(--bg-canvas)] px-2 shadow-[var(--shadow-push-edge)]'
+            ? 'relative z-20 -mx-2 min-h-[calc(100dvh-110px)] bg-[var(--tg-mobile-canvas)] px-2 shadow-[var(--shadow-push-edge)] lg:bg-[var(--bg-canvas)]'
             : 'relative z-10',
       )}
     >
@@ -1665,51 +1734,74 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
           </div>
         </div>
 
-        {/* Hàng 2: Thanh tìm kiếm + lọc phòng + chuyển kiểu xem 2 icon viền mảnh */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <MacSearchInput
-            phimTatTimKiem={dangHienThi && Boolean(khoaHienTai)}
-            value={tuKhoaMay}
-            onValueChange={(val) => {
-              huyHenAnPopover();
-              setHoveredMay(null);
-              setTuKhoaMay(val);
-            }}
-            placeholder="Tìm máy tính, mã, IP..."
-            aria-label="Tìm máy tính trong khoa phòng"
-          />
+        {/* Hàng 2: Thanh tìm kiếm (Desktop >= md) + lọc phòng + chuyển kiểu xem */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="hidden md:block">
+            <MacSearchInput
+              phimTatTimKiem={dangHienThi && Boolean(khoaHienTai)}
+              value={tuKhoaMay}
+              onValueChange={(val) => {
+                dongMenuMay();
+                setTuKhoaMay(val);
+              }}
+              placeholder="Tìm máy tính, mã, IP..."
+              aria-label="Tìm máy tính trong khoa phòng"
+            />
+          </div>
 
           <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
             {khoaStage2.phongLamViec.length > 1 ? (
-              <MacSelect
-                size="sm"
-                align="end"
-                active={phongLocId !== 'tat-ca'}
-                ariaLabel="Lọc theo phòng"
-                value={phongLocId}
-                onChange={(nextPhong) => {
-                  huyHenAnPopover();
-                  setHoveredMay(null);
-                  choChuotDiChuyenRef.current = true;
-                  mocChuotRef.current = null;
-                  setPhongLocId(nextPhong);
-                  dangKyUrlKyVong(taoUrlKeySoDo({ phongLoc: nextPhong }));
-                  thayTheUrlAnToan(router, taoUrlSoDo({ phongLoc: nextPhong }));
-                }}
-                searchable={khoaStage2.phongLamViec.length > 6}
-                searchPlaceholder="Tìm phòng..."
-                className="w-full sm:w-auto sm:max-w-[210px]"
-                options={[
-                  { value: 'tat-ca', label: 'Tất cả', triggerLabel: 'Phòng' },
-                  ...khoaStage2.phongLamViec.map((p) => {
-                    const tenNgan = boGhiChuNgoac(p.tenPhong.split('—')[0] ?? p.tenPhong);
-                    return {
-                      value: p.id,
-                      label: tenNgan || p.tenPhong,
-                    };
-                  }),
-                ]}
-              />
+              <>
+                {phongLocId !== 'tat-ca' ? (
+                  <TableClearFilterButton
+                    onClick={() => {
+                      dongMenuMay();
+                      setPhongLocId('tat-ca');
+                      dangKyUrlKyVong(taoUrlKeySoDo({ phongLoc: 'tat-ca' }));
+                      thayTheUrlAnToan(router, taoUrlSoDo({ phongLoc: 'tat-ca' }));
+                    }}
+                  />
+                ) : null}
+                <TableFilterButton
+                  title="Bộ lọc phòng"
+                  mobileTitle="Lọc theo phòng"
+                  open={moLocPhong}
+                  onOpenChange={setMoLocPhong}
+                  activeCount={phongLocId !== 'tat-ca' ? 1 : 0}
+                  onReset={() => {
+                    dongMenuMay();
+                    setPhongLocId('tat-ca');
+                    dangKyUrlKyVong(taoUrlKeySoDo({ phongLoc: 'tat-ca' }));
+                    thayTheUrlAnToan(router, taoUrlSoDo({ phongLoc: 'tat-ca' }));
+                  }}
+                >
+                  <TableFilterField label="Phòng làm việc">
+                    <MacSelect
+                      size="md"
+                      ariaLabel="Lọc theo phòng"
+                      value={phongLocId}
+                      onChange={(nextPhong) => {
+                        dongMenuMay();
+                        setPhongLocId(nextPhong);
+                        dangKyUrlKyVong(taoUrlKeySoDo({ phongLoc: nextPhong }));
+                        thayTheUrlAnToan(router, taoUrlSoDo({ phongLoc: nextPhong }));
+                      }}
+                      searchPlaceholder="Tìm phòng..."
+                      className="w-full"
+                      options={[
+                        { value: 'tat-ca', label: 'Tất cả', triggerLabel: 'Phòng' },
+                        ...khoaStage2.phongLamViec.map((p) => {
+                          const tenNgan = boGhiChuNgoac(p.tenPhong.split('—')[0] ?? p.tenPhong);
+                          return {
+                            value: p.id,
+                            label: tenNgan || p.tenPhong,
+                          };
+                        }),
+                      ]}
+                    />
+                  </TableFilterField>
+                </TableFilterButton>
+              </>
             ) : null}
 
             <div
@@ -1742,12 +1834,10 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                     aria-label={nhan}
                     title={nhan}
                     tabIndex={dangChon ? 0 : -1}
+                    data-ripple-tone="track"
                     onClick={() => {
                       if (boCucPhong === giaTri) return;
-                      huyHenAnPopover();
-                      setHoveredMay(null);
-                      choChuotDiChuyenRef.current = true;
-                      mocChuotRef.current = null;
+                      dongMenuMay();
                       setBoCucPhong(giaTri);
                     }}
                     onKeyDown={(e) => {
@@ -1761,10 +1851,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                       }
                       if (!next || next === boCucPhong) return;
                       e.preventDefault();
-                      huyHenAnPopover();
-                      setHoveredMay(null);
-                      choChuotDiChuyenRef.current = true;
-                      mocChuotRef.current = null;
+                      dongMenuMay();
                       setBoCucPhong(next);
                       const sibling =
                         next === 'doc'
@@ -1779,7 +1866,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                         : 'text-[var(--text-primary)] opacity-60 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-track-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100',
                     )}
                   >
-                    <Icon className="h-[16px] w-[16px]" aria-hidden="true" />
+                    <Icon className="relative z-[1] h-[16px] w-[16px]" aria-hidden="true" />
                   </button>
                 );
               })}
@@ -1789,9 +1876,60 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
       </header>
 
       {mayTinhKhoaQuery.isLoading ? (
-        <div className="mac-skeleton-delayed space-y-4">
-          <Skeleton className="h-44 w-full rounded-[var(--radius-window)]" />
-          <Skeleton className="h-44 w-full rounded-[var(--radius-window)]" />
+        <div
+          aria-busy="true"
+          aria-label="Đang tải danh sách máy tính theo phòng"
+          className="mac-skeleton-delayed space-y-6"
+        >
+          {[4, 3].map((count, roomIdx) => (
+            <section key={roomIdx} className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-5 w-44 rounded-[var(--radius-4)]" />
+                <Skeleton className="h-6 w-6 rounded-full" />
+              </div>
+              {boCucPhong === 'doc' ? (
+                <div className="flex flex-col gap-2.5">
+                  {Array.from({ length: count }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="apple-store-card flex items-center justify-between gap-2.5 px-3.5 py-3 pr-11"
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                        <Skeleton className="h-8 w-8 shrink-0 rounded-[8px]" />
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <Skeleton
+                            className="h-4 rounded-[var(--radius-4)]"
+                            style={{ width: `${42 + (idx % 3) * 12}%`, maxWidth: 240 }}
+                          />
+                          <Skeleton className="h-3 w-24 rounded-[var(--radius-4)]" />
+                        </div>
+                      </div>
+                      <Skeleton className="h-6 w-24 shrink-0 rounded-full" />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-x-2.5 gap-y-4 sm:grid-cols-3 sm:gap-x-3.5 sm:gap-y-5 lg:grid-cols-4 xl:grid-cols-5">
+                  {Array.from({ length: count }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="mac-workstation-tile flex h-full flex-col items-center justify-start px-3 pb-3.5 pt-3.5 text-center sm:px-3.5 sm:pb-4 sm:pt-4"
+                    >
+                      <Skeleton className="h-[88px] w-[88px] shrink-0 rounded-[20px] sm:h-[104px] sm:w-[104px] lg:h-[116px] lg:w-[116px]" />
+                      <div className="mt-2.5 flex w-full flex-col items-center space-y-1">
+                        <Skeleton
+                          className="h-4 rounded-[var(--radius-4)]"
+                          style={{ width: `${66 + ((idx + roomIdx) % 3) * 9}%` }}
+                        />
+                        <Skeleton className="h-3.5 w-20 rounded-[var(--radius-4)]" />
+                      </div>
+                      <Skeleton className="mt-2 h-6 w-24 rounded-full" />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          ))}
         </div>
       ) : mayTinhKhoaQuery.isError ? (
         <ErrorState
@@ -1805,7 +1943,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
         />
       ) : nhomTheoPhong.length === 0 ? (
         <EmptyState
-          bieuTuong={MapPin}
+          minhHoa="trang-thai/toa-nha"
           tieuDe="Chưa có phòng"
           moTa="Thêm phòng để sắp xếp máy tính."
           hanhDong={
@@ -1919,7 +2057,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
 
                   {phong.mayTinh.length === 0 ? (
                     tuKhoaMay.trim() ? (
-                      <div className="rounded-[var(--radius-12)] bg-[var(--bg-surface)] px-4 py-6 text-center text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-70">
+                      <div className="rounded-[var(--radius-12)] bg-[var(--bg-surface)] px-4 py-6 text-center text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
                         Không có máy phù hợp.
                       </div>
                     ) : (
@@ -1929,132 +2067,200 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                     <div
                       className={cn(
                         panelBoCuc === 'ngang'
-                          ? 'grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-3 sm:gap-x-3 sm:gap-y-5 lg:grid-cols-4 xl:grid-cols-5'
+                          ? 'grid grid-cols-2 gap-x-2.5 gap-y-4 sm:grid-cols-3 sm:gap-x-3.5 sm:gap-y-5 lg:grid-cols-4 xl:grid-cols-5'
                           : 'flex flex-col gap-2.5',
                       )}
                     >
-                      {phong.mayTinh.map((mt) => (
-                        <div
-                          key={mt.id}
-                          onPointerDown={() => !isLayoutExiting && prefetchMayTinh(mt.id)}
-                          onPointerEnter={(e) => {
-                            if (isLayoutExiting || e.pointerType !== 'mouse') return;
-                            moPopoverChoThe(mt, e.currentTarget);
-                          }}
-                          onPointerMove={(e) => {
-                            if (
-                              isLayoutExiting ||
-                              e.pointerType !== 'mouse' ||
-                              !choChuotDiChuyenRef.current
-                            ) {
-                              return;
-                            }
-                            const moc = mocChuotRef.current;
-                            if (!moc) {
-                              mocChuotRef.current = { x: e.clientX, y: e.clientY };
-                              return;
-                            }
-                            if (Math.hypot(e.clientX - moc.x, e.clientY - moc.y) >= 3) {
-                              moPopoverChoThe(mt, e.currentTarget, true);
-                            }
-                          }}
-                          onPointerLeave={(e) => {
-                            if (isLayoutExiting || e.pointerType !== 'mouse') return;
-                            datHenAnPopover();
-                          }}
-                          onFocus={(e) => !isLayoutExiting && moPopoverChoThe(mt, e.currentTarget, true)}
-                          onBlur={() => !isLayoutExiting && datHenAnPopover()}
-                          data-hover-active={
-                            panelBoCuc === 'ngang' &&
-                            hoveredMay?.dangMo &&
-                            hoveredMay.item.id === mt.id
-                              ? 'true'
-                              : undefined
-                          }
-                          className={cn(
-                            'apple-store-card group relative [&:has(:focus-visible)]:outline-2 [&:has(:focus-visible)]:outline-offset-[-2px] [&:has(:focus-visible)]:outline-[var(--primary)]',
-                            panelBoCuc === 'ngang'
-                              ? 'apple-store-card-clean flex flex-col items-center justify-start px-2.5 pt-3 pb-3 text-center sm:px-3 sm:pt-3.5 sm:pb-3.5'
-                              : 'flex items-center justify-between gap-3 px-4 py-3',
-                          )}
-                        >
-                          <Link
-                            href={`/may-tinh/${mt.id}`}
-                            onClick={() => {
-                              danhDauHuongDieuHuong('forward');
-                              huyHenAnPopover();
-                              setHoveredMay(null);
+                      {phong.mayTinh.map((mt) => {
+                        const tenMayNgan = boGhiChuNgoac(mt.tenMay);
+                        const dangChonThe =
+                          !isLayoutExiting &&
+                          (mayXemChiTietId === mt.id ||
+                            menuTheMoId === mt.id ||
+                            contextMenuMay?.item.id === mt.id);
+                        return (
+                          <div
+                            key={mt.id}
+                            onMouseEnter={() => !isLayoutExiting && prefetchMayTinh(mt.id)}
+                            onPointerDown={() => !isLayoutExiting && prefetchMayTinh(mt.id)}
+                            onContextMenu={(e) => {
+                              if (isLayoutExiting) return;
+                              e.preventDefault();
+                              setMenuTheMoId(null);
+                              prefetchMayTinh(mt.id);
+                              setContextMenuMay({ item: mt, x: e.clientX, y: e.clientY });
                             }}
-                            className={cn(
-                              'min-w-0 focus-visible:outline-none',
-                              panelBoCuc === 'ngang'
-                                ? 'flex w-full flex-col items-center gap-1.5'
-                                : 'flex flex-1 items-center gap-3.5',
-                            )}
+                            className="group relative"
                           >
-                            <span
+                            <Link
+                              href={`/may-tinh/${mt.id}`}
+                              data-ripple="true"
+                              data-selected={dangChonThe ? 'true' : undefined}
+                              onClick={(e) => xuLyMoChiTietMay(e, mt.id)}
                               className={cn(
-                                'apple-icon-float relative inline-flex shrink-0 items-center justify-center',
+                                'w-full min-w-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                                 panelBoCuc === 'ngang'
-                                  ? 'h-[96px] w-[96px] sm:h-[112px] sm:w-[112px] lg:h-[124px] lg:w-[124px]'
-                                  : 'h-10 w-10',
+                                  ? 'mac-workstation-tile flex h-full flex-col items-center justify-start px-3 pb-3.5 pt-3.5 text-center sm:px-3.5 sm:pb-4 sm:pt-4'
+                                  : 'apple-store-card flex items-center justify-between gap-2.5 px-3.5 py-3 pr-11',
                               )}
                             >
-                              <Image
-                                src={ICON_MAY_TINH_SO_DO.light}
-                                alt=""
-                                width={panelBoCuc === 'ngang' ? 124 : 40}
-                                height={panelBoCuc === 'ngang' ? 124 : 40}
-                                unoptimized
-                                className="h-full w-full object-contain"
-                              />
-                            </span>
-                            <div className={cn('min-w-0', panelBoCuc === 'ngang' ? 'w-full' : 'flex-1')}>
-                              <p className="truncate text-[length:var(--text-control)] font-medium tracking-[-0.01em] text-[var(--text-primary)]">
-                                {boGhiChuNgoac(mt.tenMay)}
-                              </p>
-                              {panelBoCuc === 'doc' ? (
-                                <p className="truncate text-[length:var(--text-caption)] font-normal text-[var(--text-primary)] opacity-65">
-                                  {mt.ipChinh ? (
-                                    <span className="font-mono">{mt.ipChinh}</span>
-                                  ) : (
-                                    'Tự động (DHCP)'
-                                  )}
-                                </p>
-                              ) : null}
-                            </div>
-                          </Link>
+                              {panelBoCuc === 'ngang' ? (
+                                <>
+                                  <span className="mac-workstation-tile-icon relative inline-flex h-[88px] w-[88px] shrink-0 items-center justify-center sm:h-[104px] sm:w-[104px] lg:h-[116px] lg:w-[116px]">
+                                    <Image
+                                      src={ICON_MAY_TINH_SO_DO.light}
+                                      alt=""
+                                      width={116}
+                                      height={116}
+                                      unoptimized
+                                      className="mac-theme-img-light h-full w-full object-contain"
+                                    />
+                                    <Image
+                                      src={ICON_MAY_TINH_SO_DO.dark}
+                                      alt=""
+                                      width={116}
+                                      height={116}
+                                      unoptimized
+                                      className="mac-theme-img-dark h-full w-full object-contain"
+                                    />
+                                  </span>
+                                  <div className="mt-2.5 w-full min-w-0 space-y-0.5">
+                                    <p
+                                      title={tenMayNgan}
+                                      className={cn(
+                                        'truncate text-[length:var(--text-control)] tracking-[-0.01em] text-[var(--text-primary)]',
+                                        dangChonThe ? 'font-semibold text-[var(--primary)]' : 'font-medium',
+                                      )}
+                                    >
+                                      {tenMayNgan}
+                                    </p>
+                                    <p className="truncate font-mono text-[length:var(--text-caption)] font-normal leading-tight text-[var(--text-primary)] opacity-70">
+                                      {mt.maTaiSan}
+                                    </p>
+                                  </div>
+                                  <div className="mt-2 flex items-center justify-center">
+                                    <StatusBadge trangThai={mt.trangThai} />
+                                  </div>
+                                </>
+                              ) : (
+                                <>
+                                  <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                                    <span className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center">
+                                      <Image
+                                        src={ICON_MAY_TINH_MINI.light}
+                                        alt=""
+                                        width={32}
+                                        height={32}
+                                        unoptimized
+                                        className="mac-theme-img-light h-full w-full object-contain"
+                                      />
+                                      <Image
+                                        src={ICON_MAY_TINH_MINI.dark}
+                                        alt=""
+                                        width={32}
+                                        height={32}
+                                        unoptimized
+                                        className="mac-theme-img-dark h-full w-full object-contain"
+                                      />
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                      <p
+                                        className={cn(
+                                          'truncate text-[length:var(--text-control)] tracking-[-0.01em] text-[var(--text-primary)]',
+                                          dangChonThe ? 'font-semibold text-[var(--primary)]' : 'font-medium',
+                                        )}
+                                      >
+                                        {tenMayNgan}
+                                      </p>
+                                      <p className="truncate text-[length:var(--text-caption)] font-normal text-[var(--text-primary)] opacity-75">
+                                        <span className="font-mono">{mt.maTaiSan}</span>
+                                        {' · '}
+                                        {mt.ipChinh ? (
+                                          <span className="font-mono">{mt.ipChinh}</span>
+                                        ) : (
+                                          'DHCP'
+                                        )}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="shrink-0">
+                                    <StatusBadge trangThai={mt.trangThai} />
+                                  </div>
+                                </>
+                              )}
+                            </Link>
 
-                          <div
-                            className={cn(
-                              'flex items-center',
-                              panelBoCuc === 'ngang'
-                                ? 'mt-1.5 justify-center'
-                                : 'shrink-0 gap-1.5',
-                            )}
-                          >
-                            <StatusBadge trangThai={mt.trangThai} />
-                            {coTheXoaMay ? (
-                              <button
-                                type="button"
-                                aria-label={`Xóa máy tính ${boGhiChuNgoac(mt.tenMay)}`}
-                                title={`Xóa ${boGhiChuNgoac(mt.tenMay)}`}
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  e.stopPropagation();
-                                  moXacNhanXoaMay(mt);
-                                }}
-                                className={cn(
-                                  'mac-btn-glass-press inline-flex h-9 w-9 md:h-7 md:w-7 items-center justify-center rounded-full text-[var(--error)] opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 transition-[opacity,background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] cursor-pointer',
-                                  panelBoCuc === 'ngang' && 'absolute right-2.5 top-2.5',
-                                )}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            ) : null}
+                            {/* 1 nút ⋯ duy nhất góc thẻ — gom Xem chi tiết, Mở trang hồ sơ, Sửa & Xóa (không trùng nút đỏ) */}
+                            <DropdownMenu
+                              open={!isLayoutExiting && menuTheMoId === mt.id}
+                              onOpenChange={(open) => {
+                                if (open) {
+                                  setContextMenuMay(null);
+                                  prefetchMayTinh(mt.id);
+                                  setMenuTheMoId(mt.id);
+                                } else if (menuTheMoId === mt.id) {
+                                  setMenuTheMoId(null);
+                                }
+                              }}
+                            >
+                              <DropdownMenuTrigger asChild>
+                                <button
+                                  type="button"
+                                  aria-label={`Thao tác máy tính ${tenMayNgan}`}
+                                  title="Thao tác"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                  }}
+                                  className={cn(
+                                    'mac-btn-glass-press absolute z-10 inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--text-primary)] transition-[opacity,background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] data-[state=open]:opacity-100 data-[state=open]:bg-[var(--bg-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer after:absolute after:-inset-1.5 after:content-[""] md:after:hidden',
+                                    panelBoCuc === 'ngang'
+                                      ? cn(
+                                          'right-2 top-2 opacity-80 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 group-focus-within:opacity-100',
+                                          dangChonThe && '[@media(hover:hover)_and_(pointer:fine)]:opacity-100',
+                                        )
+                                      : 'right-2 top-1/2 -translate-y-1/2 opacity-60 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 group-focus-within:opacity-100',
+                                  )}
+                                >
+                                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                                </button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" sideOffset={6}>
+                                <DropdownMenuItem onSelect={() => moChiTietMayTuMenu(mt)}>
+                                  <Eye className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+                                  <span>Xem chi tiết</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem asChild>
+                                  <Link
+                                    href={`/may-tinh/${mt.id}`}
+                                    onClick={() => {
+                                      dongMenuMay();
+                                      danhDauHuongDieuHuong('forward');
+                                    }}
+                                  >
+                                    <Maximize2 className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+                                    <span>Mở trang hồ sơ</span>
+                                  </Link>
+                                </DropdownMenuItem>
+                                {coTheSuaMay ? (
+                                  <DropdownMenuItem onSelect={() => void moSuaMay(mt)}>
+                                    <Edit className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+                                    <span>Chỉnh sửa</span>
+                                  </DropdownMenuItem>
+                                ) : null}
+                                {coTheXoaMay ? (
+                                  <DropdownMenuItem
+                                    onSelect={() => moXacNhanXoaMay(mt)}
+                                    className="text-[var(--error)] focus:bg-[var(--error-soft)] focus:text-[var(--error)]"
+                                  >
+                                    <Trash2 className="h-4 w-4 shrink-0 text-[var(--error)]" aria-hidden="true" />
+                                    <span>Xóa máy tính</span>
+                                  </DropdownMenuItem>
+                                ) : null}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </section>
@@ -2073,6 +2279,96 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
         !dungPortalStage2 && drillAnim !== 'none' && 'overflow-x-clip',
       )}
     >
+      {/* Mobile (< 768px): Gom Tìm kiếm + Lọc khoa phòng lên viên thuốc đỉnh phải chuẩn Telegram 2026 */}
+      {dangOStage1 ? (
+        <MobileTopPillActions>
+          <MobileTopPillButton
+            ariaLabel="Tìm khoa phòng"
+            onClick={moTimKiemSoDoHeader}
+          >
+            <Search className="h-[19px] w-[19px]" aria-hidden="true" />
+          </MobileTopPillButton>
+          <MobileTopPillButton
+            ariaLabel="Lọc theo khoa phòng"
+            badgeCount={khoaLoc ? 1 : 0}
+            onClick={() => setMoLocKhoaMobile(true)}
+          >
+            <Filter filled={Boolean(khoaLoc)} className="h-[19px] w-[19px]" aria-hidden="true" />
+          </MobileTopPillButton>
+        </MobileTopPillActions>
+      ) : dangOStage2 ? (
+        <MobileTopPillActions>
+          <MobileTopPillButton
+            ariaLabel="Tìm máy tính trong khoa phòng"
+            onClick={moTimKiemSoDoHeader}
+          >
+            <Search className="h-[19px] w-[19px]" aria-hidden="true" />
+          </MobileTopPillButton>
+        </MobileTopPillActions>
+      ) : null}
+
+      {/* Mobile Bottom Sheet chọn lọc Khoa phòng cho Sơ đồ tầng */}
+      <MobileBottomSheet
+        open={moLocKhoaMobile}
+        onOpenChange={setMoLocKhoaMobile}
+        title="Lọc sơ đồ tầng"
+        footer={
+          <div className="flex items-center gap-2.5">
+            {khoaLoc ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="flex-1 rounded-full"
+                onClick={() => {
+                  setHuongChuyen('idle');
+                  setKhoaLoc('');
+                  dongMenuMay();
+                  dangKyUrlKyVong(taoUrlKeySoDo({ khoaLoc: '', tangLoc: tangThuTuLoc, khoaCay: null }));
+                  thayTheUrlAnToan(router, taoUrlSoDo({ khoaLoc: '', tangLoc: tangThuTuLoc, khoaCay: null }));
+                  setMoLocKhoaMobile(false);
+                }}
+              >
+                Đặt lại
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              size="lg"
+              className="flex-1 rounded-full"
+              onClick={() => setMoLocKhoaMobile(false)}
+            >
+              Áp dụng
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-3 py-1">
+          <TableFilterField label="Khoa phòng">
+            <MacSelect
+              size="md"
+              ariaLabel="Lọc theo khoa phòng"
+              value={khoaLoc}
+              onChange={(val) => {
+                setHuongChuyen('idle');
+                setKhoaLoc(val);
+                if (val) {
+                  setTangThuTuLoc('tat-ca');
+                }
+                dongMenuMay();
+                const nextTangLoc = val ? 'tat-ca' : tangThuTuLoc;
+                dangKyUrlKyVong(taoUrlKeySoDo({ khoaLoc: val, tangLoc: nextTangLoc, khoaCay: null }));
+                thayTheUrlAnToan(router, taoUrlSoDo({ khoaLoc: val, tangLoc: nextTangLoc, khoaCay: null }));
+                setMoLocKhoaMobile(false);
+              }}
+              searchPlaceholder="Tìm khoa phòng..."
+              className="w-full"
+              options={tuyChonKhoa}
+            />
+          </TableFilterField>
+        </div>
+      </MobileBottomSheet>
+
       {/* GIAI ĐOẠN 1: SƠ ĐỒ 9 TẦNG — giữ DOM đã mount để lùi lại tức thì đúng vị trí cuộn, không giải mã lại icon */}
       <div
         ref={stage1InternalRef}
@@ -2085,7 +2381,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
             : undefined
         }
         className={cn(
-          'space-y-7',
+          'space-y-5 md:space-y-7',
           dungPortalStage2
             ? ''
             : khoaHienTai
@@ -2100,6 +2396,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
         <div className="space-y-3">
           <TableToolbar
             wrap
+            className="hidden md:block"
             search={
               <MacSearchInput
                 phimTatTimKiem={dangHienThi && !khoaHienTai}
@@ -2110,40 +2407,93 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
               />
             }
             filter={
-              <MacSelect
-                size="sm"
-                align="end"
-                active={Boolean(khoaLoc)}
-                ariaLabel="Lọc theo khoa phòng"
-                value={khoaLoc}
-                onChange={(val) => {
-                  setHuongChuyen('idle');
-                  setKhoaLoc(val);
-                  if (val) {
-                    setTangThuTuLoc('tat-ca');
-                  }
-                  setHoveredMay(null);
-                  const nextTangLoc = val ? 'tat-ca' : tangThuTuLoc;
-                  dangKyUrlKyVong(
-                    taoUrlKeySoDo({
-                      khoaLoc: val,
-                      tangLoc: nextTangLoc,
-                      khoaCay: null,
-                    }),
-                  );
-                  thayTheUrlAnToan(
-                    router,
-                    taoUrlSoDo({
-                      khoaLoc: val,
-                      tangLoc: nextTangLoc,
-                      khoaCay: null,
-                    }),
-                  );
-                }}
-                searchPlaceholder="Tìm khoa phòng..."
-                className="w-full sm:w-auto sm:max-w-[240px]"
-                options={tuyChonKhoa}
-              />
+              <>
+                {khoaLoc ? (
+                  <TableClearFilterButton
+                    onClick={() => {
+                      setHuongChuyen('idle');
+                      setKhoaLoc('');
+                      dongMenuMay();
+                      dangKyUrlKyVong(
+                        taoUrlKeySoDo({
+                          khoaLoc: '',
+                          tangLoc: tangThuTuLoc,
+                          khoaCay: null,
+                        }),
+                      );
+                      thayTheUrlAnToan(
+                        router,
+                        taoUrlSoDo({
+                          khoaLoc: '',
+                          tangLoc: tangThuTuLoc,
+                          khoaCay: null,
+                        }),
+                      );
+                    }}
+                  />
+                ) : null}
+                <TableFilterButton
+                  title="Bộ lọc sơ đồ tầng"
+                  open={moLocKhoaDesktop}
+                  onOpenChange={setMoLocKhoaDesktop}
+                  activeCount={khoaLoc ? 1 : 0}
+                  onReset={() => {
+                    setHuongChuyen('idle');
+                    setKhoaLoc('');
+                    dongMenuMay();
+                    dangKyUrlKyVong(
+                      taoUrlKeySoDo({
+                        khoaLoc: '',
+                        tangLoc: tangThuTuLoc,
+                        khoaCay: null,
+                      }),
+                    );
+                    thayTheUrlAnToan(
+                      router,
+                      taoUrlSoDo({
+                        khoaLoc: '',
+                        tangLoc: tangThuTuLoc,
+                        khoaCay: null,
+                      }),
+                    );
+                  }}
+                >
+                  <TableFilterField label="Khoa phòng">
+                    <MacSelect
+                      size="md"
+                      ariaLabel="Lọc theo khoa phòng"
+                      value={khoaLoc}
+                      onChange={(val) => {
+                        setHuongChuyen('idle');
+                        setKhoaLoc(val);
+                        if (val) {
+                          setTangThuTuLoc('tat-ca');
+                        }
+                        dongMenuMay();
+                        const nextTangLoc = val ? 'tat-ca' : tangThuTuLoc;
+                        dangKyUrlKyVong(
+                          taoUrlKeySoDo({
+                            khoaLoc: val,
+                            tangLoc: nextTangLoc,
+                            khoaCay: null,
+                          }),
+                        );
+                        thayTheUrlAnToan(
+                          router,
+                          taoUrlSoDo({
+                            khoaLoc: val,
+                            tangLoc: nextTangLoc,
+                            khoaCay: null,
+                          }),
+                        );
+                      }}
+                      searchPlaceholder="Tìm khoa phòng..."
+                      className="w-full"
+                      options={tuyChonKhoa}
+                    />
+                  </TableFilterField>
+                </TableFilterButton>
+              </>
             }
             actions={
               coTheQuanLyPhong && !anNutThemKhoa ? (
@@ -2160,6 +2510,32 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
             }
           />
 
+          {/* Mobile (< 768px): Dải tóm tắt khi đang lọc khoa phòng hoặc tìm kiếm trên Sơ đồ tầng */}
+          {(khoaLoc || tuKhoaKhoa.trim()) ? (
+            <div className="flex items-center justify-between gap-2 px-0.5 text-[length:var(--text-label)] text-[var(--text-primary)] md:hidden">
+              <span className="truncate opacity-75">
+                {khoaLoc
+                  ? `Đang lọc: ${tuyChonKhoa.find((o) => o.value === khoaLoc)?.label ?? khoaLoc}`
+                  : `Tìm kiếm: "${tuKhoaKhoa.trim()}"`}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setHuongChuyen('idle');
+                  setTuKhoaKhoa('');
+                  setKhoaLoc('');
+                  setTangThuTuLoc('tat-ca');
+                  dongMenuMay();
+                  dangKyUrlKyVong(taoUrlKeySoDo({ khoaLoc: '', tangLoc: 'tat-ca', khoaCay: null }));
+                  thayTheUrlAnToan(router, taoUrlSoDo({ khoaLoc: '', tangLoc: 'tat-ca', khoaCay: null }));
+                }}
+                className="shrink-0 cursor-pointer font-medium text-[var(--primary)]"
+              >
+                Đặt lại
+              </button>
+            </div>
+          ) : null}
+
           {danhSachTang.length > 0 ? (
             <MacSegmentedControl
               nhanAria="Chọn tầng bệnh viện"
@@ -2169,7 +2545,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
                 setHuongChuyen('idle');
                 setTangThuTuLoc(next);
                 setTuKhoaKhoa('');
-                setHoveredMay(null);
+                dongMenuMay();
                 dangKyUrlKyVong(taoUrlKeySoDo({ tangLoc: next, khoaCay: null }));
                 thayTheUrlAnToan(router, taoUrlSoDo({ tangLoc: next, khoaCay: null }));
               }}
@@ -2194,21 +2570,94 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
 
       {noiDungStage2 ? (stage2Host ? createPortal(noiDungStage2, stage2Host) : noiDungStage2) : null}
 
-      {/* Floating Apple Inspector Popover */}
-      <PopoverThongTinMayTinh
-        mayTinh={hoveredMay?.item ?? null}
-        anchorRect={hoveredMay?.rect ?? null}
-        dangMo={hoveredMay?.dangMo ?? false}
-        coTheSua={coTheSuaMay}
-        coTheXoa={coTheXoaMay}
-        onMouseEnter={huyHenAnPopover}
-        onMouseLeave={datHenAnPopover}
-        onSua={(item) => void moSuaMay(item)}
-        onXoa={moXacNhanXoaMay}
-        onMoChiTiet={() => {
-          huyHenAnPopover();
-          setHoveredMay(null);
+      {/* Menu chuột phải (Context Menu) neo đúng vị trí con trỏ cho thẻ máy tính */}
+      <DropdownMenu
+        open={Boolean(contextMenuMay)}
+        onOpenChange={(open) => {
+          if (!open) setContextMenuMay(null);
         }}
+      >
+        <DropdownMenuTrigger asChild>
+          <span
+            aria-hidden="true"
+            style={{
+              position: 'fixed',
+              left: contextMenuMay?.x ?? 0,
+              top: contextMenuMay?.y ?? 0,
+              width: 1,
+              height: 1,
+              pointerEvents: 'none',
+            }}
+          />
+        </DropdownMenuTrigger>
+        {contextMenuMay ? (
+          <DropdownMenuContent
+            key={`${contextMenuMay.item.id}-${contextMenuMay.x}-${contextMenuMay.y}`}
+            align="start"
+            side="bottom"
+            sideOffset={4}
+            onCloseAutoFocus={(e) => e.preventDefault()}
+          >
+            <DropdownMenuItem onSelect={() => moChiTietMayTuMenu(contextMenuMay.item)}>
+              <Eye className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+              <span>Xem chi tiết</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link
+                href={`/may-tinh/${contextMenuMay.item.id}`}
+                onClick={() => {
+                  dongMenuMay();
+                  danhDauHuongDieuHuong('forward');
+                }}
+              >
+                <Maximize2 className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+                <span>Mở trang hồ sơ</span>
+              </Link>
+            </DropdownMenuItem>
+            {coTheSuaMay ? (
+              <DropdownMenuItem onSelect={() => void moSuaMay(contextMenuMay.item)}>
+                <Edit className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+                <span>Chỉnh sửa</span>
+              </DropdownMenuItem>
+            ) : null}
+            {coTheXoaMay ? (
+              <DropdownMenuItem
+                onSelect={() => moXacNhanXoaMay(contextMenuMay.item)}
+                className="text-[var(--error)] focus:bg-[var(--error-soft)] focus:text-[var(--error)]"
+              >
+                <Trash2 className="h-4 w-4 shrink-0 text-[var(--error)]" aria-hidden="true" />
+                <span>Xóa máy tính</span>
+              </DropdownMenuItem>
+            ) : null}
+          </DropdownMenuContent>
+        ) : null}
+      </DropdownMenu>
+
+      {/* Khung trượt chi tiết máy tính bên phải (đủ 7 tab cấu hình, Sửa, Xóa, In QR, 3D gọn 1 chỗ) */}
+      <MayTinhChiTietDialog
+        mayTinhId={mayXemChiTietId}
+        open={Boolean(mayXemChiTietId)}
+        onOpenChange={(open) => {
+          if (!open) setMayXemChiTietId(null);
+        }}
+        khoaPhongList={khoaPhongQuery.data ?? []}
+        viTriList={viTriQuery.data ?? []}
+        onSua={(may) => {
+          setMayXemChiTietId(null);
+          setMaySuaChiTiet(may);
+          setMacDinhKhoaId(may.khoaPhongId);
+          setMacDinhViTriId(may.viTriId ?? undefined);
+          setMoFormMay(true);
+        }}
+        onXoa={
+          coTheXoaMay
+            ? (may) => {
+                setMayXemChiTietId(null);
+                moXacNhanXoaMay({ id: may.id, tenMay: may.tenMay });
+              }
+            : undefined
+        }
+        onSaved={lamMoiDuLieuSauThaoTac}
       />
 
       {/* Modal Thêm / Sửa máy tính */}
@@ -2297,7 +2746,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
               <FormActions className="pointer-events-auto gap-2 pt-0">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="control"
                   disabled={taoKhoaMutation.isPending}
                   onClick={() => setMoThemKhoa(false)}
                   className="min-w-[80px]"
@@ -2373,7 +2822,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
               <FormActions className="pointer-events-auto gap-2 pt-0">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="control"
                   disabled={taoPhongMutation.isPending}
                   onClick={() => setMoThemPhong(false)}
                   className="min-w-[80px]"

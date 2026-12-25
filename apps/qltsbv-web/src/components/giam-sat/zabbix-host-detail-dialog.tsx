@@ -38,10 +38,12 @@ import {
 } from '@/components/ui/dialog';
 import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
+import { MyDncIcon } from '@/components/ui/mydnc-icon';
 import { RefreshSpinIcon } from '@/components/ui/refresh-spin-icon';
 import { MacSegmentedControl } from '@/components/ui/segmented-control';
 import { FloatingPopup } from '@/components/ui/surface';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangNgayGio, dinhDangSo } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -54,6 +56,7 @@ import {
   dinhDangPhanTram2,
   dinhDangThoiLuongZabbix,
   dinhDangUptime,
+  layIconTrangThaiMayChu,
   mauNenMucDo,
   thongTinTrangThaiHost,
 } from './zabbix-shared';
@@ -152,6 +155,10 @@ export function ZabbixHostDetailDialog({
   });
 
   const detail = detailQuery.data;
+  const canRevealDetail = useHienSauTaiLanh(
+    detailQuery.isLoading && !detail,
+    open ? (hostHienThi?.id ?? null) : null,
+  );
   const hostThucTe = detail?.host ?? hostHienThi;
 
   const cpuRamData = useMemo(() => {
@@ -251,15 +258,21 @@ export function ZabbixHostDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="relative flex max-w-[920px] flex-col overflow-hidden p-0">
+      <DialogContent cheDoMobile="full" className="relative flex max-w-[920px] flex-col overflow-hidden p-0">
         <DialogScrollEdge viTri="top" />
         <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
           <div className="flex min-w-0 items-center gap-2">
+            {hostThucTe ? (
+              <MyDncIcon
+                id={layIconTrangThaiMayChu(hostThucTe.trangThai, hostThucTe.soSuCo)}
+                size={24}
+              />
+            ) : null}
             <DialogTitle className="truncate">{hostThucTe?.ten ?? 'Chi tiết máy chủ'}</DialogTitle>
             {tt && (
               <span
                 className={cn(
-                  'inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium whitespace-nowrap',
+                  'inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-normal whitespace-nowrap',
                   tt.badgeClass,
                 )}
               >
@@ -341,7 +354,7 @@ export function ZabbixHostDetailDialog({
             <div className="grid grid-cols-1 items-stretch gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               <div className="mac-inset !mt-0 flex h-full min-w-0 flex-col justify-between p-3.5">
                 <div>
-                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">CPU hiện tại</p>
+                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">CPU hiện tại</p>
                   <p className="mt-1 text-[20px] font-medium leading-tight tabular-nums text-[var(--text-primary)]">
                     {dinhDangPhanTram2(hostThucTe.cpuPhanTram)}
                   </p>
@@ -358,21 +371,21 @@ export function ZabbixHostDetailDialog({
 
               <div className="mac-inset !mt-0 flex h-full min-w-0 flex-col justify-between p-3.5">
                 <div>
-                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">RAM hiện tại</p>
+                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">RAM hiện tại</p>
                   <p className="mt-1 text-[20px] font-medium leading-tight tabular-nums text-[var(--text-primary)]">
                     {dinhDangPhanTram2(hostThucTe.ramPhanTram)}
                   </p>
                 </div>
-                <p className="mt-2.5 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-65">
+                <p className="mt-2.5 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-75">
                   {ramUsed && ramTotal ? `${ramUsed} / ${ramTotal}` : 'Chưa có dữ liệu dung lượng'}
                 </p>
               </div>
 
               <div className="mac-inset !mt-0 flex h-full min-w-0 flex-col justify-between p-3.5">
                 <div>
-                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">Lưu lượng mạng</p>
+                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">Lưu lượng mạng</p>
                   <p className="mt-1 text-[16px] font-medium leading-tight tabular-nums text-[var(--text-primary)]">
-                    <span className="text-[length:var(--text-caption)] font-normal opacity-65">Vào </span>
+                    <span className="text-[length:var(--text-caption)] font-normal opacity-75">Vào </span>
                     ↓ {dinhDangMang(hostThucTe.mangVaoBps)}
                   </p>
                 </div>
@@ -384,7 +397,7 @@ export function ZabbixHostDetailDialog({
 
               <div className="mac-inset !mt-0 flex h-full min-w-0 flex-col justify-between p-3.5">
                 <div>
-                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">Sự cố đang mở</p>
+                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">Sự cố đang mở</p>
                   <p
                     className={cn(
                       'mt-1 text-[20px] font-medium leading-tight tabular-nums',
@@ -394,7 +407,7 @@ export function ZabbixHostDetailDialog({
                     {dinhDangSo(hostThucTe.soSuCo)}
                   </p>
                 </div>
-                <p className="mt-2.5 truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
+                <p className="mt-2.5 truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
                   {hostThucTe.nhom.join(', ') || 'Chưa phân nhóm'}
                 </p>
               </div>
@@ -421,7 +434,7 @@ export function ZabbixHostDetailDialog({
                           {disk.nhan}
                         </span>
                         {u && t && (
-                          <span className="shrink-0 tabular-nums text-[var(--text-primary)] opacity-65">
+                          <span className="shrink-0 tabular-nums text-[var(--text-primary)] opacity-75">
                             {u} / {t}
                           </span>
                         )}
@@ -440,9 +453,39 @@ export function ZabbixHostDetailDialog({
 
           {/* Biểu đồ lịch sử */}
           {detailQuery.isLoading && !detail ? (
-            <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2" aria-busy="true">
-              <Skeleton className="h-[220px] rounded-[var(--radius-12)]" />
-              <Skeleton className="h-[220px] rounded-[var(--radius-12)]" />
+            <div className="mac-skeleton-delayed grid grid-cols-1 gap-2.5 lg:grid-cols-2" aria-busy="true">
+              {[
+                { title: 'w-40', bars: [42, 62, 54, 76, 68, 84, 58, 70] },
+                { title: 'w-44', bars: [34, 48, 66, 52, 74, 60, 44, 64] },
+              ].map((chart, idx) => (
+                <div
+                  key={idx}
+                  className="mac-inset !mt-0 flex h-[220px] min-w-0 flex-col justify-between p-3.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <Skeleton className={cn('h-4 rounded-[var(--radius-4)]', chart.title)} />
+                    <div className="flex items-center gap-2">
+                      <Skeleton className="h-3 w-12 rounded-full" />
+                      <Skeleton className="h-3 w-12 rounded-full" />
+                    </div>
+                  </div>
+                  <div className="flex flex-1 items-end gap-2 py-4">
+                    {chart.bars.map((h, barIdx) => (
+                      <Skeleton
+                        key={barIdx}
+                        className="flex-1 rounded-t-[var(--radius-4)]"
+                        style={{ height: `${h}%` }}
+                      />
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <Skeleton className="h-2.5 w-10 rounded-[var(--radius-4)]" />
+                    <Skeleton className="h-2.5 w-10 rounded-[var(--radius-4)]" />
+                    <Skeleton className="h-2.5 w-10 rounded-[var(--radius-4)]" />
+                    <Skeleton className="h-2.5 w-10 rounded-[var(--radius-4)]" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : detailQuery.isError && !detail ? (
             <ErrorState
@@ -455,7 +498,13 @@ export function ZabbixHostDetailDialog({
               onThuLai={() => void detailQuery.refetch()}
             />
           ) : detail ? (
-            <>
+            <div
+              className={cn(
+                'space-y-3 transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]',
+                canRevealDetail && 'mac-content-reveal',
+                detailQuery.isPlaceholderData && 'opacity-75',
+              )}
+            >
               <div className="grid grid-cols-1 items-stretch gap-2.5 lg:grid-cols-2">
                 <section className="mac-inset !mt-0 flex h-full min-w-0 flex-col p-3.5">
                   <div className="mb-2 flex items-center justify-between gap-2">
@@ -480,7 +529,7 @@ export function ZabbixHostDetailDialog({
                     </div>
                   </div>
                   {cpuRamData.length === 0 ? (
-                    <p className="py-12 text-center text-[length:var(--text-label)] text-[var(--text-primary)] opacity-60">
+                    <p className="py-12 text-center text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75">
                       Chưa có dữ liệu lịch sử trong khoảng thời gian này.
                     </p>
                   ) : (
@@ -556,7 +605,7 @@ export function ZabbixHostDetailDialog({
                     </div>
                   </div>
                   {detail.lichSuMang.length === 0 ? (
-                    <p className="py-12 text-center text-[length:var(--text-label)] text-[var(--text-primary)] opacity-60">
+                    <p className="py-12 text-center text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75">
                       Chưa có dữ liệu lưu lượng mạng trong khoảng thời gian này.
                     </p>
                   ) : (
@@ -659,12 +708,12 @@ export function ZabbixHostDetailDialog({
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <span
-                            className="inline-block rounded-[4px] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--zbx-ink)]"
+                            className="inline-block rounded-[var(--radius-seg-inner)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--zbx-ink)]"
                             style={{ backgroundColor: mauNenMucDo(sc.mucDo) }}
                           >
                             {sc.ten}
                           </span>
-                          <span className="shrink-0 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-70">
+                          <span className="shrink-0 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-75">
                             {dinhDangThoiLuongZabbix(sc.thoiDiem, nowMs)}
                           </span>
                         </div>
@@ -695,7 +744,7 @@ export function ZabbixHostDetailDialog({
                     )}
                   />
                 </div>
-                <DataTableScroll className="max-h-[320px] min-h-0 overflow-x-hidden rounded-[var(--radius-6)] bg-[var(--bg-canvas)] [[data-ui-panel-mode=right]_&]:rounded-none">
+                <DataTableScroll className="max-h-[320px] min-h-0 overflow-x-hidden rounded-[var(--radius-6)] border border-[var(--noco-grid-border-outer)] bg-[var(--bg-canvas)] [[data-ui-panel-mode=right]_&]:rounded-none">
                   <DataTable className="table-fixed">
                     <DataTableHead>
                       <tr>
@@ -710,10 +759,7 @@ export function ZabbixHostDetailDialog({
                     </DataTableHead>
                     <DataTableBody>
                       {latestItemsLoc.map((it) => (
-                        <DataTableRow
-                          key={it.id}
-                          className="odd:bg-[var(--bg-canvas)] even:bg-[var(--bg-row-alt)] [@media(hover:hover)_and_(pointer:fine)]:hover:!bg-[var(--bg-row-hover)]"
-                        >
+                        <DataTableRow key={it.id}>
                           <DataTableTd className="pl-4">
                             <p
                               className="truncate font-medium leading-snug text-[var(--text-primary)]"
@@ -722,7 +768,7 @@ export function ZabbixHostDetailDialog({
                               {it.ten}
                             </p>
                             <p
-                              className="truncate font-mono text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-60"
+                              className="truncate font-mono text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75"
                               title={it.khoa}
                             >
                               {it.khoa}
@@ -734,7 +780,7 @@ export function ZabbixHostDetailDialog({
                           >
                             {it.giaTri}
                           </DataTableTd>
-                          <DataTableTd className="hidden whitespace-nowrap pr-4 text-right text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-65 sm:table-cell">
+                          <DataTableTd className="hidden whitespace-nowrap pr-4 text-right text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-75 sm:table-cell">
                             {it.capNhatLuc ? dinhDangNgayGio(it.capNhatLuc) : '—'}
                           </DataTableTd>
                         </DataTableRow>
@@ -743,7 +789,7 @@ export function ZabbixHostDetailDialog({
                         <tr>
                           <DataTableTd
                             colSpan={3}
-                            className="py-8 text-center text-[var(--text-primary)] opacity-65"
+                            className="py-8 text-center text-[var(--text-primary)] opacity-75"
                           >
                             Không tìm thấy chỉ số phù hợp.
                           </DataTableTd>
@@ -753,7 +799,7 @@ export function ZabbixHostDetailDialog({
                   </DataTable>
                 </DataTableScroll>
               </section>
-            </>
+            </div>
           ) : null}
         </div>
       </DialogContent>
