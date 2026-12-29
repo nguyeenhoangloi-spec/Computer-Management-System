@@ -45,8 +45,11 @@ import { InlineFieldError } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
+import { MacTimePicker } from '@/components/ui/mac-time-picker';
 import { MacViewStack } from '@/components/ui/mac-view-stack';
 import { InsideSheetProvider } from '@/components/ui/mobile-bottom-sheet';
+import { SegmentedCardGroup } from '@/components/ui/segmented-card-group';
+import { SkeletonRegion } from '@/components/ui/skeleton-patterns';
 import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
 import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
@@ -375,18 +378,7 @@ function NhomTheCauHinh({
   tieuDe?: string;
   children: ReactNode;
 }) {
-  return (
-    <section aria-label={tieuDe} className="space-y-1.5">
-      {tieuDe ? (
-        <p className="px-3.5 text-[length:var(--text-caption)] font-semibold leading-snug text-[var(--primary)]">
-          {tieuDe}
-        </p>
-      ) : null}
-      <div className="flex flex-col gap-[2px] [&>*]:rounded-[var(--radius-seg-inner)] [&>*:first-child]:rounded-t-[var(--radius-8)] [&>*:last-child]:rounded-b-[var(--radius-8)]">
-        {children}
-      </div>
-    </section>
-  );
+  return <SegmentedCardGroup tieuDe={tieuDe}>{children}</SegmentedCardGroup>;
 }
 
 function MucNhomBam({
@@ -398,7 +390,10 @@ function MucNhomBam({
   onClick,
 }: {
   icon?: ComponentType<MacIconProps>;
-  iconAnh?: { readonly light: string; readonly dark: string };
+  iconAnh?: {
+    readonly light: string;
+    readonly dark: string;
+  };
   nhan: string;
   moTa: string;
   hauTo?: ReactNode;
@@ -408,7 +403,7 @@ function MucNhomBam({
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-[60px] w-full cursor-pointer items-center gap-3 bg-[var(--right-sheet-card-bg)] px-3.5 py-3 text-left text-[var(--text-primary)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-settings-cell-hover)] active:bg-[var(--bg-settings-cell-hover)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+      className="flex min-h-[60px] w-full cursor-pointer items-center gap-3 bg-[var(--right-sheet-card-bg)] px-[var(--seg-card-px)] py-[var(--seg-card-py)] text-left text-[var(--text-primary)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-settings-cell-hover)] active:bg-[var(--bg-settings-cell-hover)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
     >
       {iconAnh ? (
         <span
@@ -441,10 +436,10 @@ function MucNhomBam({
         </span>
       ) : null}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[length:var(--text-label)] font-medium leading-snug">
+        <span className="block truncate text-[length:var(--seg-card-text-size)] font-medium leading-snug">
           {nhan}
         </span>
-        <span className="mt-0.5 block line-clamp-2 text-pretty text-[length:var(--text-caption)] leading-snug opacity-70">
+        <span className="mt-0.5 block line-clamp-2 text-pretty text-[length:var(--seg-card-label-size)] leading-snug opacity-70">
           {moTa}
         </span>
       </span>
@@ -471,7 +466,7 @@ interface TheThamSoProps {
   onBlurGiaTri: (item: CauHinhHeThongItem, val: string) => void;
   onYeuCauLuu: (item: CauHinhHeThongItem, val: string) => void;
   onMoTrangDichVu: () => void;
-  onRegisterInput: (khoa: string, el: HTMLInputElement | null) => void;
+  onRegisterInput: (khoa: string, el: HTMLElement | null) => void;
 }
 
 function TheThamSoCauHinh({
@@ -497,6 +492,8 @@ function TheThamSoCauHinh({
   const laCheDoHienThi =
     item.khoaCauHinh === KHOA_CAU_HINH_PHAN_QUYEN.CHE_DO_HIEN_THI_KHONG_CO_QUYEN;
   const laXacThucZabbix = item.khoaCauHinh === 'ZABBIX_AUTH_MODE';
+  const laGioNhacHan =
+    item.khoaCauHinh === KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_TIME_HHMM;
   const cauHinhSo = CAU_HINH_SO_NGUYEN_DUONG[item.khoaCauHinh];
   const laSoNguyenDuong = Boolean(cauHinhSo);
   const laDangPhatTrien = CAU_HINH_DANG_PHAT_TRIEN.has(item.khoaCauHinh);
@@ -614,6 +611,20 @@ function TheThamSoCauHinh({
                 },
               ]}
             />
+          ) : laGioNhacHan ? (
+            <MacTimePicker
+              ref={(el) => {
+                onRegisterInput(item.khoaCauHinh, el);
+              }}
+              ariaLabel={thongTin.tieuDe}
+              aria-invalid={Boolean(loiTruong) || undefined}
+              aria-describedby={loiTruong ? loiId : undefined}
+              placeholder="08:00"
+              className="min-w-0 flex-1"
+              value={val}
+              onChange={(next) => onDoiGiaTri(item.khoaCauHinh, next)}
+              onBlur={() => onBlurGiaTri(item, val)}
+            />
           ) : (
             <Input
               ref={(el) => {
@@ -627,9 +638,7 @@ function TheThamSoCauHinh({
               placeholder={
                 cauHinhSo
                   ? `${dinhDangSo(cauHinhSo.min)}–${dinhDangSo(cauHinhSo.max)}`
-                  : item.khoaCauHinh === KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_TIME_HHMM
-                    ? '08:00'
-                    : undefined
+                  : undefined
               }
               className="min-w-0 flex-1 font-mono tabular-nums placeholder:font-sans"
               value={val}
@@ -661,6 +670,9 @@ function TheThamSoCauHinh({
 
 interface NganViewProps {
   man: ManCauHinhHeThong;
+  nhomMap: Record<NhomManChiTiet, CauHinhHeThongItem[]>;
+  trangThaiNhacHan: boolean;
+  trangThaiZabbix: boolean;
   danhSach: CauHinhHeThongItem[];
   dangTai: boolean;
   dangTaiLaiNhe: boolean;
@@ -683,11 +695,14 @@ interface NganViewProps {
   onDong: () => void;
   onMoTrangDichVu: () => void;
   onMoTrangGiamSat: () => void;
-  onRegisterInput: (khoa: string, el: HTMLInputElement | null) => void;
+  onRegisterInput: (khoa: string, el: HTMLElement | null) => void;
 }
 
 function NganCauHinhHeThongView({
   man,
+  nhomMap,
+  trangThaiNhacHan,
+  trangThaiZabbix,
   danhSach,
   dangTai,
   dangTaiLaiNhe,
@@ -714,21 +729,8 @@ function NganCauHinhHeThongView({
 }: NganViewProps) {
   const [daCuonDinh, setDaCuonDinh] = useState(false);
 
-  const nhomMap = useMemo(() => {
-    const map: Record<NhomManChiTiet, CauHinhHeThongItem[]> = {
-      'bao-mat': [],
-      'canh-bao': [],
-      'dich-vu-cntt': [],
-      'giam-sat': [],
-      khac: [],
-    };
-    for (const item of sapXepCauHinh(danhSach)) {
-      map[phanNhomCauHinh(item)].push(item);
-    }
-    return map;
-  }, [danhSach]);
-
   const ketQuaTimKiem = useMemo(() => {
+    if (man !== 'goc') return [];
     const q = chuanHoaTimKiem(tuKhoa);
     if (!q) return [];
     return sapXepCauHinh(danhSach).filter((item) => {
@@ -737,19 +739,7 @@ function NganCauHinhHeThongView({
       const hay = chuanHoaTimKiem(`${tt.tieuDe} ${tt.moTa} ${item.khoaCauHinh} ${nhomTen}`);
       return hay.includes(q);
     });
-  }, [danhSach, tuKhoa]);
-
-  const trangThaiNhacHan = useMemo(() => {
-    const found = danhSach.find(
-      (i) => i.khoaCauHinh === KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_ENABLED,
-    );
-    return found?.giaTri === 'true';
-  }, [danhSach]);
-
-  const trangThaiZabbix = useMemo(() => {
-    const found = danhSach.find((i) => i.khoaCauHinh === 'ZABBIX_ENABLED');
-    return found ? found.giaTri !== 'false' : true;
-  }, [danhSach]);
+  }, [danhSach, man, tuKhoa]);
 
   const thePropsChung = {
     nhapGiaTri,
@@ -792,7 +782,7 @@ function NganCauHinhHeThongView({
       <div aria-hidden="true" className="mac-system-sheet-edge-top" />
 
       {/* Thanh tiêu đề nổi đồng bộ 1:1 với Khung trượt phải (nút đóng/quay lại góc trên trái 10px, cân đối 10px phải) */}
-      <div className="mac-system-sheet-header pointer-events-none flex items-center justify-between gap-2 pl-[10px] pr-[10px] pt-[env(safe-area-inset-top)]">
+      <div className="mac-system-sheet-header pointer-events-none flex items-center justify-between gap-2 pl-[10px] pr-[10px] md:pl-3.5 md:pr-3.5 pt-[env(safe-area-inset-top)]">
         <div className="pointer-events-auto flex min-w-0 items-center gap-2.5">
           {man !== 'goc' ? (
             <button
@@ -833,46 +823,135 @@ function NganCauHinhHeThongView({
         ) : null}
       </div>
 
-      {/* Vùng cuộn dọc nội dung — khóa lề trái/phải 16px cân đối tuyệt đối */}
+      {/* Vùng cuộn dọc nội dung — khóa lề ngang thoáng cân đối */}
       <div
         onScroll={(e) => {
           const daCuon = e.currentTarget.scrollTop > 4;
           setDaCuonDinh((prev) => (prev === daCuon ? prev : daCuon));
         }}
-        className="mac-scroll-clean min-h-0 w-full flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[calc(64px+env(safe-area-inset-top))] [scroll-padding-top:70px]"
+        className="mac-scroll-clean min-h-0 w-full flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 md:px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[calc(64px+env(safe-area-inset-top))] [scroll-padding-top:70px]"
       >
         {dangTai ? (
-          <div className="mac-skeleton-delayed space-y-4" aria-busy="true">
-            {/* Ô tìm kiếm viên thuốc */}
-            <Skeleton className="h-[var(--control-h-toolbar)] w-full rounded-full" />
-            {/* 2 nhóm mục cấu hình ghép khe hở 2px khớp NhomTheCauHinh */}
-            {[
-              { groupW: 'w-36', rows: [44, 48] },
-              { groupW: 'w-40', rows: [52, 42] },
-            ].map((grp, gIdx) => (
-              <div key={gIdx} className="space-y-1.5">
-                <Skeleton className={cn('ml-3 h-3.5 rounded-[var(--radius-4)]', grp.groupW)} />
-                <div className="flex flex-col gap-[2px] [&>*]:rounded-[var(--radius-seg-inner)] [&>*:first-child]:rounded-t-[var(--radius-card-sheet)] [&>*:last-child]:rounded-b-[var(--radius-card-sheet)]">
-                  {grp.rows.map((titleW, rIdx) => (
-                    <div
-                      key={rIdx}
-                      className="flex items-center gap-3 bg-[var(--right-sheet-card-bg)] px-3.5 py-3 shadow-[var(--right-sheet-card-shadow)]"
-                    >
-                      <Skeleton className="h-9 w-9 shrink-0 rounded-[11px]" />
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <Skeleton
-                          className="h-4 rounded-[var(--radius-4)]"
-                          style={{ width: `${titleW}%` }}
-                        />
-                        <Skeleton className="h-3.5 w-3/4 rounded-[var(--radius-4)]" />
-                      </div>
-                      <Skeleton className="h-5 w-14 shrink-0 rounded-full" />
-                    </div>
-                  ))}
+          <SkeletonRegion
+            treHienThi={false}
+            ariaLabel="Đang tải cấu hình hệ thống"
+            className="space-y-4"
+          >
+            {man === 'goc' ? (
+              <>
+                {/* Ô tìm kiếm viên thuốc trắng khớp MacSearchInput (44px mobile / 40px desktop) */}
+                <div
+                  aria-hidden="true"
+                  data-skeleton-surface="canvas"
+                  className="flex h-[var(--control-h-touch)] w-full items-center gap-2.5 rounded-full bg-[var(--right-sheet-card-bg)] px-3.5 md:h-[var(--control-h-toolbar)]"
+                >
+                  <Skeleton surface="canvas" className="h-4 w-4 shrink-0 rounded-full" />
+                  <Skeleton surface="canvas" className="h-3.5 w-48 max-w-[75%] rounded-[var(--radius-4)]" />
                 </div>
-              </div>
-            ))}
-          </div>
+                {/* 2 nhóm mục cấu hình khớp 1:1 SegmentedCardGroup + MucNhomBam (min-h-[60px], icon 36px, chevron) */}
+                {[
+                  {
+                    tieuDe: 'Hệ thống & bảo mật',
+                    rows: [
+                      { titleW: '54%', descW: '78%', badgeW: 48, isPill: false },
+                      { titleW: '50%', descW: '82%', badgeW: 48, isPill: false },
+                    ],
+                  },
+                  {
+                    tieuDe: 'Tích hợp & tự động hóa',
+                    rows: [
+                      { titleW: '58%', descW: '76%', badgeW: 68, isPill: true },
+                      { titleW: '48%', descW: '74%', badgeW: 68, isPill: true },
+                    ],
+                  },
+                ].map((grp) => (
+                  <NhomTheCauHinh key={grp.tieuDe} tieuDe={grp.tieuDe}>
+                    {grp.rows.map((row, rIdx) => (
+                      <div
+                        key={rIdx}
+                        className="flex min-h-[60px] items-center gap-3 bg-[var(--right-sheet-card-bg)] px-[var(--seg-card-px)] py-[var(--seg-card-py)]"
+                      >
+                        <Skeleton surface="canvas" className="h-9 w-9 shrink-0 rounded-[11px]" />
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <Skeleton
+                            surface="canvas"
+                            className="h-[19px] rounded-[var(--radius-4)]"
+                            style={{ width: row.titleW }}
+                          />
+                          <Skeleton
+                            surface="canvas"
+                            className="h-[16px] rounded-[var(--radius-4)]"
+                            style={{ width: row.descW }}
+                          />
+                        </div>
+                        <span className="inline-flex shrink-0 items-center gap-1.5">
+                          <Skeleton
+                            surface="canvas"
+                            className={row.isPill ? 'h-5 rounded-full' : 'h-4 rounded-[var(--radius-4)]'}
+                            style={{ width: row.badgeW }}
+                          />
+                          <Skeleton surface="canvas" className="h-4 w-4 shrink-0 rounded-full" />
+                        </span>
+                      </div>
+                    ))}
+                  </NhomTheCauHinh>
+                ))}
+              </>
+            ) : (
+              /* Khung skeleton cho màn chi tiết nhóm cấu hình khớp 1:1 TheThamSoCauHinh */
+              <>
+                {(man === 'dich-vu-cntt'
+                  ? [
+                      { tieuDe: 'Lịch nhắc gia hạn', count: 3 },
+                      { tieuDe: 'Máy chủ Gmail SMTP', count: 3 },
+                    ]
+                  : [{ tieuDe: 'Tham số áp dụng toàn hệ thống', count: 4 }]
+                ).map((grp) => (
+                  <NhomTheCauHinh key={grp.tieuDe} tieuDe={grp.tieuDe}>
+                    {Array.from({ length: grp.count }).map((_, rIdx) => (
+                      <div
+                        key={rIdx}
+                        className="space-y-2.5 bg-[var(--right-sheet-card-bg)] px-3.5 py-3.5"
+                      >
+                        <div className="space-y-1.5">
+                          <Skeleton
+                            surface="canvas"
+                            className="h-[18px] rounded-[var(--radius-4)]"
+                            style={{ width: `${52 + (rIdx % 3) * 12}%` }}
+                          />
+                          <Skeleton surface="canvas" className="h-3.5 w-full rounded-[var(--radius-4)]" />
+                          <Skeleton surface="canvas" className="h-3.5 w-4/5 rounded-[var(--radius-4)]" />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Skeleton
+                            surface="canvas"
+                            className="h-[var(--control-h-field)] min-w-0 flex-1 rounded-[var(--radius-field)]"
+                          />
+                          <Skeleton
+                            surface="canvas"
+                            className="h-[var(--control-h-touch)] w-[78px] shrink-0 rounded-full md:h-[var(--control-h-toolbar)]"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </NhomTheCauHinh>
+                ))}
+
+                {man === 'giam-sat' ? (
+                  <div className="flex items-center justify-between gap-3 rounded-[var(--radius-8)] bg-[var(--right-sheet-card-bg)] px-3.5 py-3">
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <Skeleton surface="canvas" className="h-3.5 w-full rounded-[var(--radius-4)]" />
+                      <Skeleton surface="canvas" className="h-3.5 w-2/3 rounded-[var(--radius-4)]" />
+                    </div>
+                    <Skeleton
+                      surface="canvas"
+                      className="h-[var(--control-h-touch)] w-[124px] shrink-0 rounded-full md:h-[var(--control-h-toolbar)]"
+                    />
+                  </div>
+                ) : null}
+              </>
+            )}
+          </SkeletonRegion>
         ) : coLoi ? (
           <ErrorState
             tieuDe="Chưa tải được cấu hình hệ thống"
@@ -1083,9 +1162,9 @@ export function BangCauHinhHeThongSheet({
   } | null>(null);
 
   const panelRef = useRef<HTMLDivElement | null>(null);
-  const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const inputRefs = useRef<Record<string, HTMLElement | null>>({});
 
-  const dangKyInput = useCallback((khoa: string, el: HTMLInputElement | null) => {
+  const dangKyInput = useCallback((khoa: string, el: HTMLElement | null) => {
     inputRefs.current[khoa] = el;
   }, []);
 
@@ -1138,7 +1217,7 @@ export function BangCauHinhHeThongSheet({
     if (panelEl && !isLevel0) {
       panelEl.addEventListener('transitionend', onTransitionEnd);
     }
-    const fallbackMs = isLevel0 ? 0 : isReduced ? 180 : 320;
+    const fallbackMs = isLevel0 ? 0 : isReduced ? 180 : 380;
     const timer = window.setTimeout(hoanTatDong, fallbackMs);
 
     return () => {
@@ -1155,7 +1234,7 @@ export function BangCauHinhHeThongSheet({
     const onKeyDown = (e: KeyboardEvent) => {
       if (
         document.querySelector(
-          '[role="alertdialog"]:not([data-state="closed"]), .mac-dialog-shell:not([data-state="closed"]), [data-radix-popper-content-wrapper]:has([data-state="open"])',
+          '[role="alertdialog"]:not([data-state="closed"]), .mac-dialog-shell:not([data-state="closed"]), [data-radix-popper-content-wrapper]:has([data-state="open"]), [data-dialog-keep-open="true"][data-state="open"]',
         )
       ) {
         return;
@@ -1215,8 +1294,32 @@ export function BangCauHinhHeThongSheet({
     queryKey: ['cau-hinh', 'list'],
     queryFn: () => goiApi<CauHinhHeThongItem[]>('/cau-hinh', { boQuaHopThoai403: true }),
     placeholderData: keepPreviousData,
+    staleTime: 30_000,
     enabled: mounted,
   });
+
+  // Phân nhóm 1 lần ở tầng Sheet cha để 2 lớp MacViewStack (đang vào & đang thoát) dùng chung kết quả, 0 sắp xếp lại lúc trượt đẩy/lùi
+  const { nhomMap, trangThaiNhacHan, trangThaiZabbix } = useMemo(() => {
+    const items = query.data ?? [];
+    const map: Record<NhomManChiTiet, CauHinhHeThongItem[]> = {
+      'bao-mat': [],
+      'canh-bao': [],
+      'dich-vu-cntt': [],
+      'giam-sat': [],
+      khac: [],
+    };
+    let nhacHan = false;
+    let zabbix = true;
+    for (const item of sapXepCauHinh(items)) {
+      map[phanNhomCauHinh(item)].push(item);
+      if (item.khoaCauHinh === KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_ENABLED) {
+        nhacHan = item.giaTri === 'true';
+      } else if (item.khoaCauHinh === 'ZABBIX_ENABLED') {
+        zabbix = item.giaTri !== 'false';
+      }
+    }
+    return { nhomMap: map, trangThaiNhacHan: nhacHan, trangThaiZabbix: zabbix };
+  }, [query.data]);
 
   const canRevealCauHinh = useHienSauTaiLanh(query.isLoading, mounted ? 'open' : null);
 
@@ -1352,6 +1455,9 @@ export function BangCauHinhHeThongSheet({
               renderView={(viewMan) => (
                 <NganCauHinhHeThongView
                   man={viewMan}
+                  nhomMap={nhomMap}
+                  trangThaiNhacHan={trangThaiNhacHan}
+                  trangThaiZabbix={trangThaiZabbix}
                   danhSach={danhSach}
                   dangTai={query.isLoading}
                   dangTaiLaiNhe={query.isPlaceholderData}

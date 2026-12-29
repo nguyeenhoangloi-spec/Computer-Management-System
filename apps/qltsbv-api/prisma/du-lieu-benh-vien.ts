@@ -609,8 +609,8 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
         may: [
           { viTri: 'Trưởng phòng', hostname: 'PQTTB-TP', os: 'LINUX', mainboard: MB_H510_E },
           { viTri: 'Phó phòng', hostname: 'PQTTB-PP', os: 'WIN11_HOME', mainboard: MB_H410_VH },
-          { viTri: 'Hành chính 1', hostname: 'PQTTB-HC01', os: 'LINUX', mainboard: MB_H510_E },
-          { viTri: 'Hành chính 2', hostname: 'PQTTB-HC02', os: 'LINUX', mainboard: MB_H510_E },
+          { viTri: 'Hành chính 1', hostname: 'PQTTB-HC01', os: 'LINUX_MINT', mainboard: MB_H510_E },
+          { viTri: 'Hành chính 2', hostname: 'PQTTB-HC02', os: 'LINUX_MINT', mainboard: MB_H510_E },
           { viTri: 'Hành chính 3', hostname: 'PQTTB-HC03', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Hành chính 4', hostname: 'PQTTB-HC04', os: 'WIN11_HOME', mainboard: MB_H310_VDH },
           { viTri: 'Hành chính 5', hostname: 'PQTTB-HC05', os: 'LINUX', mainboard: MB_H510_E },
@@ -702,42 +702,40 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
   },
   {
     ma: 'PCSKH',
-    ten: 'Phòng Chăm sóc khách hàng',
+    ten: 'Phòng Chăm sóc khách hàng và Phát triển dịch vụ',
     tang: 2,
-    truongKhoa: 'Trưởng Phòng Chăm sóc khách hàng',
+    truongKhoa: 'Trưởng Phòng Chăm sóc khách hàng và Phát triển dịch vụ',
     phong: [
       {
         maSuffix: 'HC',
         tenPhong: 'Phòng Điều hành CSKH',
         may: [
           { viTri: 'Trưởng phòng', hostname: 'CSKH-TP', os: 'WIN11_HOME', mainboard: MB_H510_B },
-          { viTri: 'Phó phòng', hostname: 'CSKH-PP', os: 'LINUX', mainboard: MB_H510_B },
-          { viTri: 'Hành chính 1', hostname: 'CSKH-HC01', os: 'LINUX', mainboard: MB_H510_B },
+          { viTri: 'Phó phòng', hostname: 'CSKH-PP', os: 'LINUX_MINT', mainboard: MB_H510_B },
+          { viTri: 'Hành chính 1', hostname: 'CSKH-HC01', os: 'LINUX_MINT', mainboard: MB_H510_B },
         ],
       },
       {
         maSuffix: 'TN',
         tenPhong: 'Phòng tiếp nhận khách hàng',
         may: [
-          { viTri: 'Phòng tiếp nhận khách hàng', hostname: 'CSKH-TNKH', os: 'LINUX', mainboard: MB_H510_E, ipCoDinh: '10.1.2.27' },
+          { viTri: 'Phòng tiếp nhận khách hàng', hostname: 'CSKH-TNKH', os: 'LINUX_MINT', mainboard: MB_H510_E, ipCoDinh: '10.1.2.27' },
         ],
       },
-    ],
-  },
-  {
-    ma: 'PKHDV',
-    ten: 'Phòng Phát triển dịch vụ',
-    tang: 2,
-    truongKhoa: 'Trưởng Phòng Phát triển dịch vụ',
-    phong: [
       {
-        maSuffix: '01',
+        maSuffix: 'PTDV',
         tenPhong: 'Phòng Phát triển dịch vụ',
         may: [
-          { viTri: 'Trưởng phòng', hostname: 'PTDV-TP', os: 'LINUX', mainboard: MB_H510_E },
-          { viTri: 'Hành chính 1', hostname: 'PTDV-01', os: 'LINUX', mainboard: MB_H510_E },
-          { viTri: 'Hành chính 2', hostname: 'PTDV-02', os: 'LINUX', mainboard: MB_H510_E },
-          { viTri: 'Hành chính 3', hostname: 'PTDV-03', os: 'WIN11_HOME', mainboard: MB_H510_E },
+          { viTri: 'Phát triển dịch vụ 1', hostname: 'PTDV-01', os: 'LINUX_MINT', mainboard: MB_H510_E },
+          { viTri: 'Phát triển dịch vụ 2', hostname: 'PTDV-02', os: 'LINUX_MINT', mainboard: MB_H510_E },
+          { viTri: 'Phát triển dịch vụ 3', hostname: 'PTDV-03', os: 'WIN11_HOME', mainboard: MB_H510_E },
+        ],
+      },
+      {
+        maSuffix: 'TV',
+        tenPhong: 'Phòng Tư vấn CSKH',
+        may: [
+          { viTri: 'Phòng Tư vấn CSKH', hostname: 'CSKH-TV01', os: 'LINUX', mainboard: MB_H510_E },
         ],
       },
     ],

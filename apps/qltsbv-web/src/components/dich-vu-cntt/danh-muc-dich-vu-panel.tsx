@@ -1,8 +1,25 @@
 'use client';
 
 import { memo, useMemo, useRef, useState } from 'react';
-import { TonePillBadge } from '@/components/dich-vu-cntt/trang-thai-dich-vu-badge';
-import { Edit, Filter, Pause, Play, Plus, Search, Trash2 } from '@/components/icons/qltsbv-icons';
+import { IconDichVuCntt } from '@/components/dich-vu-cntt/icon-dich-vu-cntt';
+import {
+  TonePillBadge,
+  TrangThaiDichVuBadge,
+} from '@/components/dich-vu-cntt/trang-thai-dich-vu-badge';
+import {
+  Building2,
+  Clock,
+  Edit,
+  Filter,
+  InfinityIcon,
+  Layers,
+  Pause,
+  Play,
+  Plus,
+  Search,
+  Trash2,
+  User,
+} from '@/components/icons/qltsbv-icons';
 import {
   MobileTopPillActions,
   MobileTopPillButton,
@@ -541,7 +558,7 @@ function DanhMucDichVuFormNoiDung({
 
         <section
           aria-labelledby="dm-truong-title"
-          className="space-y-[3px] [--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
+          className="space-y-[var(--seg-gap)] [--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
         >
           <div
             className={cn(
@@ -1095,7 +1112,13 @@ export const DanhMucDichVuPanel = memo(function DanhMucDichVuPanel({
         ) : null}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-mobile-card)] bg-[var(--tg-mobile-card)] shadow-[var(--tg-card-shadow)] md:-mx-4 md:-mb-8 md:rounded-none md:border-t md:border-[var(--border)] md:bg-[var(--bg-canvas)] md:shadow-none lg:-mx-6 lg:-mb-3">
+      <div
+        className={cn(
+          'flex min-h-0 flex-1 flex-col md:-mx-4 md:-mb-8 md:overflow-hidden md:rounded-none md:border-t md:border-[var(--border)] md:bg-[var(--bg-canvas)] md:shadow-none lg:-mx-6 lg:-mb-3',
+          danhSachLoc.length === 0 &&
+            'overflow-hidden rounded-[var(--radius-mobile-card)] bg-[var(--tg-mobile-card)] shadow-[var(--tg-card-shadow)]',
+        )}
+      >
         {danhSachLoc.length === 0 ? (
           <EmptyState
             minhHoa={coLoc ? 'bo-loc/dich-vu' : 'trang-thai/thiet-bi'}
@@ -1133,11 +1156,11 @@ export const DanhMucDichVuPanel = memo(function DanhMucDichVuPanel({
           />
         ) : !isMobile ? (
             <div className="mac-scroll-clean hidden min-h-0 flex-1 overflow-x-auto bg-[var(--bg-canvas)] md:block lg:overflow-auto lg:overscroll-contain">
-              <DataTable className="table-fixed">
+              <DataTable className="table-fixed min-w-[820px]">
                 <DataTableHead>
                   <tr>
                     <DataTableTh className="w-[54px] pl-4 lg:pl-6 xl:w-[68px]">STT</DataTableTh>
-                    <DataTableTh className={coQuyenQuanLy ? 'w-[18%] xl:w-[22%]' : 'w-[24%]'}>
+                    <DataTableTh className={coQuyenQuanLy ? 'w-[22%] xl:w-[24%]' : 'w-[26%]'}>
                       Dịch vụ
                     </DataTableTh>
                     <DataTableTh>Thông tin quản lý</DataTableTh>
@@ -1151,7 +1174,7 @@ export const DanhMucDichVuPanel = memo(function DanhMucDichVuPanel({
                       Trạng thái
                     </DataTableTh>
                     {coQuyenQuanLy ? (
-                      <DataTableTh className="w-[110px] pr-4 text-right lg:pr-6 xl:w-[124px]">
+                      <DataTableTh className="w-[136px] pl-3 pr-4 text-right lg:w-[144px] lg:pr-6">
                         Thao tác
                       </DataTableTh>
                     ) : null}
@@ -1178,12 +1201,20 @@ export const DanhMucDichVuPanel = memo(function DanhMucDichVuPanel({
                         </DataTableTd>
 
                         <DataTableTd>
-                          <p
-                            title={dm.tenDichVu}
-                            className="truncate font-medium text-[var(--text-primary)]"
-                          >
-                            {dm.tenDichVu}
-                          </p>
+                          <div className="flex min-w-0 items-center gap-3">
+                            <IconDichVuCntt
+                              tenDichVu={dm.tenDichVu}
+                              maDichVu={dm.maDichVu}
+                              maKhoa={dm.maKhoa}
+                              size={24}
+                            />
+                            <p
+                              title={dm.tenDichVu}
+                              className="min-w-0 truncate font-semibold text-[var(--text-primary)]"
+                            >
+                              {dm.tenDichVu}
+                            </p>
+                          </div>
                         </DataTableTd>
 
                         <DataTableTd>
@@ -1216,9 +1247,11 @@ export const DanhMucDichVuPanel = memo(function DanhMucDichVuPanel({
 
                         <DataTableTd className={!coQuyenQuanLy ? 'pr-4 lg:pr-6' : undefined}>
                           {dm.dangSuDung ? (
-                            <span className="whitespace-nowrap text-[length:var(--text-caption)] text-[var(--text-primary)]">
-                              Đang áp dụng
-                            </span>
+                            <TrangThaiDichVuBadge
+                              trangThai="DANG_HOAT_DONG"
+                              nhanTuyChon="Đang áp dụng"
+                              titleTuyChon="Dịch vụ đang được mở áp dụng cấp phát."
+                            />
                           ) : (
                             <TonePillBadge nhan="Ngừng sử dụng" tone="yellow" />
                           )}
@@ -1267,79 +1300,116 @@ export const DanhMucDichVuPanel = memo(function DanhMucDichVuPanel({
               </DataTable>
             </div>
         ) : (
-            <div className="flex-1 divide-y divide-[var(--tg-mobile-hairline)] md:hidden">
-              {danhSachLoc.map((dm) => {
+            /* Danh sách Mobile — thẻ trắng chia đầu/thân/chân thoáng, icon chuẩn hệ thống */
+            <div className="flex-1 space-y-3 md:hidden">
+              {danhSachLoc.map((dm, index) => {
                 const soLuong = demSuDung.get(dm.id) ?? 0;
+                const stt = dm.maDichVu || String(index + 1).padStart(2, '0');
                 return (
-                  <div
+                  <article
                     key={dm.id}
                     className={cn(
-                      'space-y-2.5 px-[var(--tg-row-px)] py-[var(--tg-row-py)]',
-                      !dm.dangSuDung && 'opacity-65',
+                      'rounded-[var(--radius-card-sheet)] bg-[var(--tg-mobile-card)] px-4 pt-3.5 pb-2.5 shadow-[var(--tg-card-shadow)]',
+                      !dm.dangSuDung && 'opacity-70',
                     )}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex items-baseline gap-2">
-                          <span className="shrink-0 font-mono text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75 tabular-nums">
-                            {dm.maDichVu}
-                          </span>
-                          <p className="truncate text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
-                            {dm.tenDichVu}
-                          </p>
-                        </div>
-                        {dm.moTaQuanLy ? (
-                          <p className="mt-0.5 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
-                            {dm.moTaQuanLy}
-                          </p>
-                        ) : null}
+                    <div className="flex items-center justify-between gap-2.5 border-b border-[var(--tg-mobile-hairline)] pb-3">
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <IconDichVuCntt
+                          tenDichVu={dm.tenDichVu}
+                          maDichVu={dm.maDichVu}
+                          maKhoa={dm.maKhoa}
+                          size={24}
+                        />
+                        <span className="shrink-0 font-mono text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-60 tabular-nums">
+                          {stt}
+                        </span>
+                        <h3 className="min-w-0 truncate text-[length:var(--text-subheading)] font-semibold leading-snug text-[var(--text-primary)]">
+                          {dm.tenDichVu}
+                        </h3>
                       </div>
                       {!dm.dangSuDung ? (
                         <TonePillBadge nhan="Ngừng sử dụng" tone="yellow" />
                       ) : null}
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75 tabular-nums">
-                      <span>
-                        {dm.phamVi === 'CA_NHAN' ? 'Theo nhân viên' : 'Đơn vị / hệ thống'} ·{' '}
-                        {dm.macDinhCoThoiHan ? 'Có thời hạn' : 'Không thời hạn'} ·{' '}
-                        {dinhDangSo(soLuong)} lượt cấp
-                      </span>
-                      {coQuyenQuanLy ? (
-                        <div className="flex items-center gap-1">
-                          <TableActionIconButton
-                            tooltip="Chỉnh sửa dịch vụ"
-                            nhan={`Chỉnh sửa ${dm.tenDichVu}`}
-                            icon={<Edit className="h-4 w-4" aria-hidden="true" />}
-                            onClick={() => {
-                              setDangSua(dm);
-                              onMoFormChange(true);
-                            }}
-                          />
-                          <TableActionIconButton
-                            tooltip={dm.dangSuDung ? 'Ngừng sử dụng' : 'Kích hoạt lại'}
-                            nhan={`${dm.dangSuDung ? 'Ngừng sử dụng' : 'Kích hoạt lại'} ${dm.tenDichVu}`}
-                            icon={
-                              dm.dangSuDung ? (
-                                <Pause className="h-4 w-4" aria-hidden="true" />
-                              ) : (
-                                <Play className="h-4 w-4" aria-hidden="true" />
-                              )
-                            }
-                            onClick={() => setXacNhanDoiTrangThai(dm)}
-                          />
-                          <NutXoaDanhMuc
-                            tenDichVu={dm.tenDichVu}
-                            soLuong={soLuong}
-                            iconClassName="h-4 w-4"
-                            onChonXoa={() => {
-                              if (soLuong === 0) setXacNhanXoa(dm);
-                            }}
-                          />
-                        </div>
+                    <div className="pt-3">
+                      {dm.moTaQuanLy ? (
+                        <p className="text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-75">
+                          {dm.moTaQuanLy}
+                        </p>
                       ) : null}
+
+                      <div
+                        className={cn(
+                          'space-y-2 text-[length:var(--text-caption)] text-[var(--text-primary)]',
+                          dm.moTaQuanLy && 'mt-3',
+                        )}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          {dm.phamVi === 'CA_NHAN' ? (
+                            <User className="h-4 w-4 shrink-0 opacity-65" aria-hidden="true" />
+                          ) : (
+                            <Building2 className="h-4 w-4 shrink-0 opacity-65" aria-hidden="true" />
+                          )}
+                          <span className="opacity-85">
+                            {dm.phamVi === 'CA_NHAN' ? 'Theo nhân viên' : 'Đơn vị / hệ thống'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2.5">
+                          {dm.macDinhCoThoiHan ? (
+                            <Clock className="h-4 w-4 shrink-0 opacity-65" aria-hidden="true" />
+                          ) : (
+                            <InfinityIcon
+                              className="h-4 w-4 shrink-0 opacity-65"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="opacity-85">
+                            {dm.macDinhCoThoiHan ? 'Có thời hạn' : 'Không thời hạn'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2.5 tabular-nums">
+                          <Layers className="h-4 w-4 shrink-0 opacity-65" aria-hidden="true" />
+                          <span className="opacity-85">{dinhDangSo(soLuong)} lượt cấp</span>
+                        </div>
+                      </div>
                     </div>
-                  </div>
+
+                    {coQuyenQuanLy ? (
+                      <div className="mt-2.5 flex items-center justify-end gap-1">
+                        <TableActionIconButton
+                          tooltip="Chỉnh sửa dịch vụ"
+                          nhan={`Chỉnh sửa ${dm.tenDichVu}`}
+                          icon={<Edit className="h-4 w-4" aria-hidden="true" />}
+                          onClick={() => {
+                            setDangSua(dm);
+                            onMoFormChange(true);
+                          }}
+                        />
+                        <TableActionIconButton
+                          tooltip={dm.dangSuDung ? 'Ngừng sử dụng' : 'Kích hoạt lại'}
+                          nhan={`${dm.dangSuDung ? 'Ngừng sử dụng' : 'Kích hoạt lại'} ${dm.tenDichVu}`}
+                          icon={
+                            dm.dangSuDung ? (
+                              <Pause className="h-4 w-4" aria-hidden="true" />
+                            ) : (
+                              <Play className="h-4 w-4" aria-hidden="true" />
+                            )
+                          }
+                          onClick={() => setXacNhanDoiTrangThai(dm)}
+                        />
+                        <NutXoaDanhMuc
+                          tenDichVu={dm.tenDichVu}
+                          soLuong={soLuong}
+                          iconClassName="h-4 w-4"
+                          onChonXoa={() => {
+                            if (soLuong === 0) setXacNhanXoa(dm);
+                          }}
+                        />
+                      </div>
+                    ) : null}
+                  </article>
                 );
               })}
             </div>

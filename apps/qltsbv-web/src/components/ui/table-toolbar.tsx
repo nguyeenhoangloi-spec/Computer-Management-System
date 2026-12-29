@@ -463,11 +463,14 @@ export function TableFilterButton({
 export function TableFilterGroup({
   title,
   headerExtra,
+  coDuongKeTieuDe = false,
   className,
   children,
 }: {
   title?: ReactNode;
   headerExtra?: ReactNode;
+  /** Hiển thị đường kẻ phân cách mảnh bên dưới hàng tiêu đề nhóm */
+  coDuongKeTieuDe?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -479,7 +482,12 @@ export function TableFilterGroup({
       )}
     >
       {title || headerExtra ? (
-        <div className="flex items-center justify-between gap-2">
+        <div
+          className={cn(
+            'flex items-center justify-between gap-2',
+            coDuongKeTieuDe && 'border-b border-[var(--border-strong)] pb-3',
+          )}
+        >
           {title ? (
             <h3 className="text-[length:var(--text-subheading)] font-semibold leading-snug tracking-[-0.015em] text-[var(--text-primary)]">
               {title}

@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Copy } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
+import { MacFluidDisclosure } from '@/components/ui/mac-fluid-disclosure';
 import { OtpInput } from '@/components/ui/otp-input';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
@@ -274,6 +275,11 @@ export function KhoiThietLapMfaQr({
     </div>
   );
 
+  const [otpErrorGiu, setOtpErrorGiu] = useState(otpError ?? '');
+  if (otpError && otpError !== otpErrorGiu) {
+    setOtpErrorGiu(otpError);
+  }
+
   const oNhapOtp = (
     <div className="space-y-2">
       <label
@@ -291,11 +297,13 @@ export function KhoiThietLapMfaQr({
         className={laNgan ? undefined : 'max-w-[320px]'}
         {...otpInputProps}
       />
-      {otpError ? (
-        <p id={errId} role="alert" className="text-[length:var(--text-caption)] font-medium leading-snug text-[var(--error)]">
-          {otpError}
-        </p>
-      ) : null}
+      <MacFluidDisclosure open={Boolean(otpError)} contentClassName="pt-1.5" clipRadius="8px">
+        {otpErrorGiu ? (
+          <p id={errId} role="alert" aria-live="polite" className="text-[length:var(--text-caption)] font-medium leading-snug text-[var(--error)]">
+            {otpErrorGiu}
+          </p>
+        ) : null}
+      </MacFluidDisclosure>
     </div>
   );
 
@@ -306,10 +314,10 @@ export function KhoiThietLapMfaQr({
           <p className="px-3 text-[length:var(--text-label)] font-semibold leading-snug text-[var(--primary)]">
             Thiết lập ứng dụng xác thực
           </p>
-          <div className="flex flex-col gap-[2px] [&>*]:rounded-[var(--radius-seg-inner)] [&>*:first-child]:rounded-t-[var(--radius-8)] [&>*:last-child]:rounded-b-[var(--radius-8)]">
+          <div className="flex flex-col gap-[var(--seg-gap)] [&>*]:rounded-[var(--radius-seg-inner)] [&>*:first-child]:rounded-t-[var(--radius-card-sheet)] [&>*:last-child]:rounded-b-[var(--radius-card-sheet)]">
             {hopQr}
             <div className="bg-[var(--bg-settings-cell)] p-3.5">{hopKhoaThuCong}</div>
-            <div className="bg-[var(--bg-settings-cell)] p-3.5">{oNhapOtp}</div>
+            <div data-disclosure-card="true" className="bg-[var(--bg-settings-cell)] p-3.5">{oNhapOtp}</div>
           </div>
         </section>
 

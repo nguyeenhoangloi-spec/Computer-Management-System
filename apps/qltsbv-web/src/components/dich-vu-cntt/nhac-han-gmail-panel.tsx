@@ -2,9 +2,9 @@
 
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  GoiYHopDongDropdown,
-  locHopDongTheoTuKhoa,
-} from '@/components/dich-vu-cntt/hop-dong-tim-kiem';
+  IconDichVuCntt,
+  IconThuDienTuNho,
+} from '@/components/dich-vu-cntt/icon-dich-vu-cntt';
 import {
   MucCanhBaoHanBadge,
   TonePillBadge,
@@ -66,6 +66,7 @@ import {
   FormActions,
   FormField,
   FormSection,
+  InlineFieldError,
   Textarea,
 } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
@@ -73,6 +74,8 @@ import { MacDatePicker } from '@/components/ui/mac-date-picker';
 import { MacFluidDisclosure } from '@/components/ui/mac-fluid-disclosure';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
+import { MacSuggestInput } from '@/components/ui/mac-suggest-input';
+import { MacTimePicker } from '@/components/ui/mac-time-picker';
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet';
 import { MacSwitch } from '@/components/ui/switch';
 import {
@@ -88,6 +91,14 @@ import {
   type MayTinhGoiYDto,
 } from '@/lib/dich-vu-cntt/api';
 import { boDauTiengViet } from '@/lib/dich-vu-cntt/cccd-qr';
+import { docCheDoTestDichVu } from '@/lib/dich-vu-cntt/du-lieu-test';
+import {
+  taoGoiYEmailNhacHan,
+  taoGoiYNguoiPhuTrach,
+  taoGoiYTenDoiTuong,
+  taoGoiYTruongDongDichVu,
+} from '@/lib/dich-vu-cntt/goi-y-nhap';
+import { docBanNhapForm, luuBanNhapForm, xoaBanNhapForm } from '@/lib/form-draft';
 import { chuanHoaTenNguoiDung } from '@/lib/thuat-ngu';
 import {
   CAU_HINH_NHAC_HAN_MAC_DINH,
@@ -108,7 +119,6 @@ import {
   type DichVuCnttStoreData,
   type DichVuHeThong,
   type DinhNghiaDichVu,
-  type HopDongDichVu,
   type KetQuaKiemTraSmtpDto,
   type KhoaPhongNode,
   type KiemTraSmtpDto,
@@ -195,86 +205,213 @@ const KhoiLichNhacTuDong = memo(function KhoiLichNhacTuDong({
   coQuyenCauHinh,
   batTuDong,
   gioGui,
-  emailRaw,
+  emailList,
+  emailDraft,
   loiEmailMacDinh,
   loiGioGui,
   emailMacDinhRef,
   gioRef,
   onToggleTuDong,
-  onChangeEmailRaw,
+  onChangeEmailDraft,
+  onCommitEmails,
+  onRemoveEmail,
   onChangeGioGui,
 }: {
   formId: string;
   coQuyenCauHinh: boolean;
   batTuDong: boolean;
   gioGui: string;
-  emailRaw: string;
+  emailList: ReadonlyArray<string>;
+  emailDraft: string;
   loiEmailMacDinh?: string;
   loiGioGui?: string;
   emailMacDinhRef: React.RefObject<HTMLInputElement | null>;
-  gioRef: React.RefObject<HTMLInputElement | null>;
+  gioRef: React.RefObject<HTMLButtonElement | null>;
   onToggleTuDong: (next: boolean) => void;
-  onChangeEmailRaw: (value: string) => void;
+  onChangeEmailDraft: (value: string) => void;
+  onCommitEmails: (raw: string) => void;
+  onRemoveEmail: (email: string) => void;
   onChangeGioGui: (value: string) => void;
 }) {
+  const coLoiEmail = Boolean(loiEmailMacDinh);
+
   return (
-    <FormSection
+    <section
+      aria-labelledby={`${formId}-schedule-title`}
       data-disclosure-card="true"
-      tieuDe="Lịch nhắc tự động"
-      hanhDong={
+      className="rounded-[var(--radius-card-sheet)] bg-[var(--bg-inset)] p-4 shadow-[var(--right-sheet-card-shadow)] [--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
+        <h3
+          id={`${formId}-schedule-title`}
+          className="min-w-0 truncate text-[length:var(--text-subheading)] font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
+        >
+          Lịch nhắc tự động
+        </h3>
         <MacSwitch
           checked={batTuDong}
           disabled={!coQuyenCauHinh}
           onCheckedChange={onToggleTuDong}
           ariaLabel="Bật tắt tự động gửi nhắc hạn qua Gmail"
         />
-      }
-    >
-      <div>
+      </div>
+
+      <div className="pt-3.5">
         <FormField
           nhan="Email nhận mặc định"
           htmlFor={`${formId}-email`}
           loi={loiEmailMacDinh}
           loiId={`${formId}-email-err`}
         >
-          <Input
-            ref={emailMacDinhRef}
-            id={`${formId}-email`}
-            disabled={!coQuyenCauHinh}
-            value={emailRaw}
-            placeholder="email1@donvi.vn, email2@donvi.vn"
-            aria-invalid={Boolean(loiEmailMacDinh) || undefined}
-            aria-describedby={loiEmailMacDinh ? `${formId}-email-err` : undefined}
-            onChange={(e) => onChangeEmailRaw(e.target.value)}
-          />
+          <div
+            onClick={(e) => {
+              if (!coQuyenCauHinh) return;
+              const target = e.target as HTMLElement | null;
+              if (target?.closest('button')) return;
+              emailMacDinhRef.current?.focus();
+            }}
+            aria-invalid={coLoiEmail || undefined}
+            className={cn(
+              'flex min-h-[var(--control-h-field)] w-full flex-wrap items-center gap-1.5 rounded-[var(--radius-field)] border-0 bg-[var(--bg-input)] px-3 py-1.5 text-[length:var(--text-field)] text-[var(--text-primary)] shadow-[var(--shadow-input-rest)] transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-within:shadow-[var(--shadow-input-focus)]',
+              coQuyenCauHinh ? 'cursor-text' : 'cursor-not-allowed border-[1.5px] border-dashed border-[var(--border-control-disabled)] bg-[var(--bg-control-disabled)] shadow-none opacity-70',
+              coLoiEmail && 'shadow-[var(--shadow-input-error)] focus-within:shadow-[var(--shadow-input-error-focus)]',
+            )}
+          >
+            {emailList.map((email) => {
+              const hopLe = kiemTraEmailHopLe(email);
+              return (
+                <span
+                  key={email.toLowerCase()}
+                  className={cn(
+                    'inline-flex max-w-full items-center gap-1 rounded-[var(--radius-pill)] py-1 pl-3 pr-1.5 text-[length:var(--text-label)] font-medium leading-snug',
+                    hopLe
+                      ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
+                      : 'bg-[var(--error-soft)] text-[var(--error)]',
+                  )}
+                >
+                  <span title={email} className="truncate">
+                    {email}
+                  </span>
+                  {coQuyenCauHinh ? (
+                    <button
+                      type="button"
+                      aria-label={`Xóa email ${email}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRemoveEmail(email);
+                      }}
+                      className={cn(
+                        'inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-75 transition-[background-color,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--primary)]',
+                        hopLe
+                          ? '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)]'
+                          : '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft-hover)]',
+                      )}
+                    >
+                      <X className="h-3 w-3" strokeWidth={2.2} aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </span>
+              );
+            })}
+
+            {coQuyenCauHinh ? (
+              <input
+                ref={emailMacDinhRef}
+                id={`${formId}-email`}
+                data-inline-chip-input="true"
+                type="text"
+                inputMode="email"
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                value={emailDraft}
+                placeholder={emailList.length === 0 ? 'Nhập email rồi nhấn Enter...' : undefined}
+                aria-label="Email nhận mặc định"
+                aria-invalid={coLoiEmail || undefined}
+                aria-describedby={coLoiEmail ? `${formId}-email-err` : undefined}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (/[;,\n]/.test(next)) {
+                    onCommitEmails(next);
+                  } else {
+                    onChangeEmailDraft(next);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ',' || e.key === ';') {
+                    if (emailDraft.trim()) {
+                      e.preventDefault();
+                      onCommitEmails(emailDraft);
+                    } else if (e.key === 'Enter') {
+                      e.preventDefault();
+                    }
+                    return;
+                  }
+                  if (e.key === 'Backspace' && !emailDraft && emailList.length > 0) {
+                    const last = emailList[emailList.length - 1];
+                    if (last) {
+                      e.preventDefault();
+                      onRemoveEmail(last);
+                    }
+                  }
+                }}
+                onPaste={(e) => {
+                  const text = e.clipboardData.getData('text');
+                  if (/[;,\n]/.test(text)) {
+                    e.preventDefault();
+                    onCommitEmails(`${emailDraft}${text}`);
+                  }
+                }}
+                onBlur={() => {
+                  if (emailDraft.trim()) {
+                    onCommitEmails(emailDraft);
+                  }
+                }}
+                className={cn(
+                  'border-0 bg-transparent px-1 py-1 text-[length:var(--text-field)] leading-snug text-[var(--text-primary)] shadow-none outline-none placeholder:text-[var(--text-primary)] placeholder:opacity-55',
+                  emailList.length === 0 ? 'min-w-[140px] flex-1' : 'min-w-[48px] flex-1',
+                )}
+              />
+            ) : emailList.length === 0 ? (
+              <span className="px-1 text-[length:var(--text-label)] opacity-60">
+                Chưa thiết lập email nhận mặc định
+              </span>
+            ) : null}
+          </div>
         </FormField>
 
         <MacFluidDisclosure
           open={batTuDong}
-          contentClassName="pt-3"
+          contentClassName="pt-3.5"
           clipRadius="var(--radius-field)"
         >
-          <FormField
-            nhan="Giờ gửi hằng ngày"
-            htmlFor={`${formId}-gio`}
-            loi={loiGioGui}
-            loiId={`${formId}-gio-err`}
-            className="sm:max-w-[180px]"
-          >
-            <Input
-              ref={gioRef}
-              id={`${formId}-gio`}
-              type="time"
-              disabled={!coQuyenCauHinh}
-              value={gioGui}
-              aria-invalid={Boolean(loiGioGui) || undefined}
-              aria-describedby={loiGioGui ? `${formId}-gio-err` : undefined}
-              onChange={(e) => onChangeGioGui(e.target.value)}
-            />
-          </FormField>
+          <div>
+            <div className="flex items-center justify-between gap-2.5">
+              <label
+                htmlFor={`${formId}-gio`}
+                className="min-w-0 text-[length:var(--text-field)] font-normal leading-snug text-[var(--text-primary)]"
+              >
+                Giờ gửi hằng ngày
+              </label>
+              <MacTimePicker
+                ref={gioRef}
+                id={`${formId}-gio`}
+                align="end"
+                ariaLabel="Chọn giờ gửi hằng ngày"
+                disabled={!coQuyenCauHinh}
+                value={gioGui}
+                aria-invalid={Boolean(loiGioGui) || undefined}
+                aria-describedby={loiGioGui ? `${formId}-gio-err` : undefined}
+                onChange={onChangeGioGui}
+                className="w-[118px] sm:w-[126px] shrink-0 !min-h-[40px] !rounded-[14px] !px-3.5 !py-2"
+              />
+            </div>
+            <InlineFieldError id={`${formId}-gio-err`} loi={loiGioGui} />
+          </div>
         </MacFluidDisclosure>
       </div>
-    </FormSection>
+    </section>
   );
 });
 
@@ -458,7 +595,7 @@ const KhoiMocCanhBao = memo(function KhoiMocCanhBao({
   return (
     <section
       aria-labelledby={`${formId}-moc-title`}
-      className="space-y-[3px] [--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
+      className="space-y-[var(--seg-gap)] [--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
     >
       <div
         className={cn(
@@ -511,11 +648,7 @@ const KhoiMocCanhBao = memo(function KhoiMocCanhBao({
           ) : null}
         </div>
 
-        {loiMoc ? (
-          <p role="alert" className="mt-2 text-[length:var(--text-caption)] font-medium text-[var(--error)]">
-            {loiMoc}
-          </p>
-        ) : null}
+        <InlineFieldError loi={loiMoc ?? undefined} />
       </div>
 
       {mocList.map((moc, idx) => (
@@ -569,16 +702,18 @@ function CauHinhNhacHanNoiDung({
   const [appPassword, setAppPassword] = useState('');
   const [hienMatKhau, setHienMatKhau] = useState(false);
   const [hienMayChu, setHienMayChu] = useState(false);
-  const [hienGuiThu, setHienGuiThu] = useState(false);
 
-  // Kiểm tra gửi email thử (để trống mặc định để nút gửi hiện mượt ngay khi người dùng nhập)
+  // Kiểm tra gửi email thử (luôn hiện thành thẻ riêng bên dưới Lịch nhắc tự động)
   const [emailNhanThu, setEmailNhanThu] = useState('');
   const [ketQuaKiemTra, setKetQuaKiemTra] = useState<KetQuaKiemTraSmtpDto | null>(null);
 
   // Lịch & mốc cảnh báo
   const [batTuDong, setBatTuDong] = useState(cauHinh.batNhacGmailTuDong);
   const [gioGui, setGioGui] = useState(cauHinh.gioGuiHangNgay || '08:00');
-  const [emailRaw, setEmailRaw] = useState(cauHinh.emailNhanMacDinh.join(', '));
+  const [emailList, setEmailList] = useState<string[]>(() =>
+    parseDanhSachEmail(cauHinh.emailNhanMacDinh.join(', ')),
+  );
+  const [emailDraft, setEmailDraft] = useState('');
   const [mocList, setMocList] = useState<MocCanhBaoHan[]>(() =>
     [...cauHinh.mocCanhBao].sort((a, b) => b.soNgayToiDa - a.soNgayToiDa),
   );
@@ -598,7 +733,7 @@ function CauHinhNhacHanNoiDung({
   const passRef = useRef<HTMLInputElement | null>(null);
   const testEmailRef = useRef<HTMLInputElement | null>(null);
   const emailMacDinhRef = useRef<HTMLInputElement | null>(null);
-  const gioRef = useRef<HTMLInputElement | null>(null);
+  const gioRef = useRef<HTMLButtonElement | null>(null);
 
   const cuonLenDauLoi = () => {
     scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -675,8 +810,36 @@ function CauHinhNhacHanNoiDung({
     setBatTuDong(true);
   }, []);
 
-  const xuLyDoiEmailMacDinh = useCallback((value: string) => {
-    setEmailRaw(value);
+  const xuLyDoiEmailDraft = useCallback((value: string) => {
+    setEmailDraft(value);
+    setLoi((p) => (p.emailMacDinh ? { ...p, emailMacDinh: undefined } : p));
+  }, []);
+
+  const xuLyThemEmails = useCallback((raw: string) => {
+    const parsed = parseDanhSachEmail(raw);
+    if (parsed.length === 0) {
+      setEmailDraft('');
+      return;
+    }
+    setEmailList((prev) => {
+      const seen = new Set(prev.map((item) => item.toLowerCase()));
+      const next = [...prev];
+      for (const item of parsed) {
+        const key = item.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          next.push(item);
+        }
+      }
+      return next;
+    });
+    setEmailDraft('');
+    setLoi((p) => (p.emailMacDinh ? { ...p, emailMacDinh: undefined } : p));
+  }, []);
+
+  const xuLyXoaEmail = useCallback((emailCanXoa: string) => {
+    const key = emailCanXoa.toLowerCase();
+    setEmailList((prev) => prev.filter((item) => item.toLowerCase() !== key));
     setLoi((p) => (p.emailMacDinh ? { ...p, emailMacDinh: undefined } : p));
   }, []);
 
@@ -764,8 +927,7 @@ function CauHinhNhacHanNoiDung({
       return;
     }
     if (smtpErrs.emailNhanThu) {
-      setHienGuiThu(true);
-      requestAnimationFrame(() => testEmailRef.current?.focus());
+      testEmailRef.current?.focus();
       return;
     }
 
@@ -798,7 +960,11 @@ function CauHinhNhacHanNoiDung({
       Object.assign(nextLoi, kiemTraSmtpFields(true));
     }
 
-    const emailMacDinh = parseDanhSachEmail(emailRaw);
+    const emailMacDinh = parseDanhSachEmail([...emailList, emailDraft].join(', '));
+    if (emailDraft.trim()) {
+      setEmailList(emailMacDinh);
+      setEmailDraft('');
+    }
     const emailSai = timEmailKhongHopLe(emailMacDinh);
     if (emailSai.length > 0) {
       nextLoi.emailMacDinh = `Email không hợp lệ: ${emailSai.join(', ')}.`;
@@ -907,16 +1073,6 @@ function CauHinhNhacHanNoiDung({
     }
   };
 
-  const moGuiThu = () => {
-    setHienGuiThu((cur) => {
-      const next = !cur;
-      if (!next) {
-        setKetQuaKiemTra(null);
-      }
-      return next;
-    });
-  };
-
   const [lastKetQuaKiemTra, setLastKetQuaKiemTra] = useState(ketQuaKiemTra);
   if (ketQuaKiemTra && lastKetQuaKiemTra !== ketQuaKiemTra) {
     setLastKetQuaKiemTra(ketQuaKiemTra);
@@ -924,8 +1080,7 @@ function CauHinhNhacHanNoiDung({
   const ketQuaHienThi = ketQuaKiemTra ?? lastKetQuaKiemTra;
 
   const dangBan = dangLuu || dangGuiNoiBo;
-  const hienKhoiGuiThu = coQuyenCauHinh && hienGuiThu;
-  const coPhanMoRongGmail = hienMayChu || hienKhoiGuiThu;
+  const coPhanMoRongGmail = hienMayChu;
   const coEmailNhanThu = emailNhanThu.trim().length > 0 || dangKiemTraSmtp;
 
   return (
@@ -960,49 +1115,32 @@ function CauHinhNhacHanNoiDung({
                 Tài khoản Gmail
               </h3>
               {coQuyenCauHinh ? (
-                <div className="flex items-center gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-expanded={hienGuiThu}
-                    onClick={moGuiThu}
-                    className={cn(
-                      'min-h-[32px] md:min-h-[30px] px-2.5 text-[length:var(--text-caption)] font-medium',
-                      hienGuiThu
-                        ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
-                        : 'text-[var(--primary)]',
-                    )}
-                  >
-                    Gửi thử
-                  </Button>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label={hienMayChu ? 'Ẩn cấu hình máy chủ SMTP' : 'Cấu hình máy chủ SMTP'}
-                        aria-expanded={hienMayChu}
-                        onClick={() => setHienMayChu((v) => !v)}
-                        className={tableActionIconClass(
-                          'neutral',
-                          false,
-                          hienMayChu
-                            ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
-                            : undefined,
-                        )}
-                      >
-                        <SlidersHorizontal
-                          filled={hienMayChu}
-                          className="h-4 w-4"
-                          aria-hidden="true"
-                        />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="top" sideOffset={6} size="sm">
-                      <span className="truncate">Máy chủ SMTP</span>
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={hienMayChu ? 'Ẩn cấu hình máy chủ SMTP' : 'Cấu hình máy chủ SMTP'}
+                      aria-expanded={hienMayChu}
+                      onClick={() => setHienMayChu((v) => !v)}
+                      className={tableActionIconClass(
+                        'neutral',
+                        false,
+                        hienMayChu
+                          ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
+                          : undefined,
+                      )}
+                    >
+                      <SlidersHorizontal
+                        filled={hienMayChu}
+                        className="h-4 w-4"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" sideOffset={6} size="sm">
+                    <span className="truncate">Máy chủ SMTP</span>
+                  </TooltipContent>
+                </Tooltip>
               ) : null}
             </div>
 
@@ -1090,15 +1228,10 @@ function CauHinhNhacHanNoiDung({
 
           <MacFluidDisclosure
             open={hienMayChu}
-            contentClassName="pt-[3px]"
-            clipRadius={hienKhoiGuiThu ? '4px' : '4px 4px 18px 18px'}
+            contentClassName="pt-[var(--seg-gap)]"
+            clipRadius="6px 6px 18px 18px"
           >
-            <div
-              className={cn(
-                'space-y-3 bg-[var(--bg-inset)] p-4 shadow-[var(--right-sheet-card-shadow)]',
-                hienKhoiGuiThu ? 'rounded-[var(--radius-seg-inner)]' : 'rounded-t-[var(--radius-seg-inner)] rounded-b-[var(--radius-card-sheet)]',
-              )}
-            >
+            <div className="space-y-3 rounded-t-[var(--radius-seg-inner)] rounded-b-[var(--radius-card-sheet)] bg-[var(--bg-inset)] p-4 shadow-[var(--right-sheet-card-shadow)]">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_104px]">
                 <FormField
                   nhan="Máy chủ SMTP"
@@ -1177,143 +1310,118 @@ function CauHinhNhacHanNoiDung({
               </label>
             </div>
           </MacFluidDisclosure>
-
-          <MacFluidDisclosure
-            open={hienKhoiGuiThu}
-            contentClassName="pt-[3px]"
-            clipRadius="4px 4px 18px 18px"
-          >
-            <div
-              data-disclosure-card="true"
-              className="rounded-t-[var(--radius-seg-inner)] rounded-b-[var(--radius-card-sheet)] bg-[var(--bg-inset)] p-4 shadow-[var(--right-sheet-card-shadow)]"
-            >
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor={`${formId}-test-email`}
-                    className="mac-field-label block text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]"
-                  >
-                    Email nhận thử
-                  </label>
-                  <TableActionIconButton
-                    tooltip="Đóng gửi thử"
-                    onClick={moGuiThu}
-                    className="h-7 w-7 md:h-7 md:w-7"
-                    icon={<X className="h-3.5 w-3.5" aria-hidden="true" />}
-                  />
-                </div>
-
-                <div className="relative">
-                  <Input
-                    ref={testEmailRef}
-                    id={`${formId}-test-email`}
-                    data-pill="true"
-                    type="email"
-                    autoComplete="off"
-                    placeholder="Nhập email nhận thử..."
-                    value={emailNhanThu}
-                    aria-invalid={Boolean(loi.emailNhanThu) || undefined}
-                    aria-describedby={loi.emailNhanThu ? `${formId}-test-email-err` : undefined}
-                    className="rounded-[var(--radius-pill)] pr-[62px]"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        void xuLyKiemTraSmtp();
-                      }
-                    }}
-                    onChange={(e) => {
-                      setEmailNhanThu(e.target.value);
-                      if (loi.emailNhanThu) setLoi((p) => ({ ...p, emailNhanThu: undefined }));
-                    }}
-                  />
-                  <div
-                    aria-hidden={!coEmailNhanThu || undefined}
-                    className={cn(
-                      'absolute right-[5px] top-1/2 -translate-y-1/2 transition-[transform,opacity] duration-[var(--duration-panel)] ease-[var(--ease-out)] motion-reduce:transition-opacity motion-reduce:duration-[var(--duration-reduced)]',
-                      coEmailNhanThu
-                        ? 'scale-100 translate-x-0 opacity-100'
-                        : 'pointer-events-none scale-[0.72] translate-x-2 opacity-0 motion-reduce:scale-100 motion-reduce:translate-x-0',
-                    )}
-                  >
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon"
-                          tabIndex={coEmailNhanThu ? 0 : -1}
-                          aria-label="Gửi email thử"
-                          onClick={() => void xuLyKiemTraSmtp()}
-                          disabled={dangBan || !coEmailNhanThu}
-                          dangTai={dangKiemTraSmtp}
-                          className="h-[36px] min-h-0 w-[48px] rounded-full px-0 md:h-[34px] md:min-h-0"
-                        >
-                          <Send filled className="h-4 w-4" aria-hidden="true" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent side="top" sideOffset={6} size="sm">
-                        <span className="truncate">Gửi email thử</span>
-                      </TooltipContent>
-                    </Tooltip>
-                  </div>
-                </div>
-
-                {loi.emailNhanThu ? (
-                  <p
-                    id={`${formId}-test-email-err`}
-                    role="alert"
-                    aria-live="polite"
-                    className="pt-1 text-[length:var(--text-caption)] font-medium leading-5 text-[var(--error)]"
-                  >
-                    {loi.emailNhanThu}
-                  </p>
-                ) : null}
-              </div>
-
-              <MacFluidDisclosure
-                open={Boolean(ketQuaKiemTra)}
-                contentClassName="pt-2.5"
-                clipRadius="var(--radius-item)"
-              >
-                {ketQuaHienThi ? (
-                  <div
-                    role="status"
-                    aria-live="polite"
-                    className={cn(
-                      'flex items-start gap-2.5 rounded-[var(--radius-item)] px-3.5 py-2.5 text-[length:var(--text-label)] leading-snug',
-                      ketQuaHienThi.thanhCong
-                        ? 'bg-[var(--success-soft)] text-[var(--success)]'
-                        : 'bg-[var(--error-soft)] text-[var(--error)]',
-                    )}
-                  >
-                    {ketQuaHienThi.thanhCong ? (
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    ) : (
-                      <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                    )}
-                    <p className="min-w-0 font-medium">{ketQuaHienThi.thongDiep}</p>
-                  </div>
-                ) : null}
-              </MacFluidDisclosure>
-            </div>
-          </MacFluidDisclosure>
         </section>
 
-        {/* Phần 2: Lịch nhắc tự động (memo cô lập để không re-render khi bật/tắt Gửi thử hay SMTP) */}
+        {/* Phần 2: Lịch nhắc tự động (chip email + giờ gửi cùng hàng) */}
         <KhoiLichNhacTuDong
           formId={formId}
           coQuyenCauHinh={coQuyenCauHinh}
           batTuDong={batTuDong}
           gioGui={gioGui}
-          emailRaw={emailRaw}
+          emailList={emailList}
+          emailDraft={emailDraft}
           loiEmailMacDinh={loi.emailMacDinh}
           loiGioGui={loi.gioGui}
           emailMacDinhRef={emailMacDinhRef}
           gioRef={gioRef}
           onToggleTuDong={xuLyToggleTuDong}
-          onChangeEmailRaw={xuLyDoiEmailMacDinh}
+          onChangeEmailDraft={xuLyDoiEmailDraft}
+          onCommitEmails={xuLyThemEmails}
+          onRemoveEmail={xuLyXoaEmail}
           onChangeGioGui={xuLyDoiGioGui}
         />
+
+        {/* Phần 3: Gửi email thử (thẻ tách riêng với nút gửi tròn xanh nổi bên trong ô nhập) */}
+        {coQuyenCauHinh ? (
+          <section
+            aria-labelledby={`${formId}-test-email-title`}
+            data-disclosure-card="true"
+            className="rounded-[var(--radius-card-sheet)] bg-[var(--bg-inset)] p-4 shadow-[var(--right-sheet-card-shadow)]"
+          >
+            <h3
+              id={`${formId}-test-email-title`}
+              className="mb-3 truncate text-[length:var(--text-subheading)] font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
+            >
+              Gửi email thử
+            </h3>
+
+            <div className="relative">
+              <Input
+                ref={testEmailRef}
+                id={`${formId}-test-email`}
+                data-pill="true"
+                type="email"
+                autoComplete="off"
+                placeholder="Nhập email nhận thử"
+                aria-label="Nhập email nhận thử"
+                value={emailNhanThu}
+                aria-invalid={Boolean(loi.emailNhanThu) || undefined}
+                aria-describedby={loi.emailNhanThu ? `${formId}-test-email-err` : undefined}
+                className="rounded-[var(--radius-pill)] pr-[54px]"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    void xuLyKiemTraSmtp();
+                  }
+                }}
+                onChange={(e) => {
+                  setEmailNhanThu(e.target.value);
+                  if (loi.emailNhanThu) setLoi((p) => ({ ...p, emailNhanThu: undefined }));
+                  if (ketQuaKiemTra) setKetQuaKiemTra(null);
+                }}
+              />
+              <div className="absolute right-[6px] top-1/2 -translate-y-1/2">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="icon"
+                      aria-label="Gửi email thử"
+                      onClick={() => void xuLyKiemTraSmtp()}
+                      disabled={dangBan || !coEmailNhanThu}
+                      dangTai={dangKiemTraSmtp}
+                      className="h-9 min-h-0 w-9 min-w-0 rounded-full p-0 disabled:opacity-100 md:h-9 md:min-h-0 md:w-9 md:min-w-0"
+                    >
+                      <Send className="h-4 w-4 -translate-x-[0.5px] translate-y-[0.5px]" aria-hidden="true" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" sideOffset={6} size="sm">
+                    <span className="truncate">Gửi email thử</span>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+            </div>
+
+            <InlineFieldError id={`${formId}-test-email-err`} loi={loi.emailNhanThu} />
+
+            <MacFluidDisclosure
+              open={Boolean(ketQuaKiemTra)}
+              contentClassName="pt-2.5"
+              clipRadius="var(--radius-item)"
+            >
+              {ketQuaHienThi ? (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className={cn(
+                    'flex items-start gap-2.5 rounded-[var(--radius-item)] px-3.5 py-2.5 text-[length:var(--text-label)] leading-snug',
+                    ketQuaHienThi.thanhCong
+                      ? 'bg-[var(--success-soft)] text-[var(--success)]'
+                      : 'bg-[var(--error-soft)] text-[var(--error)]',
+                  )}
+                >
+                  {ketQuaHienThi.thanhCong ? (
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <p className="min-w-0 font-medium">{ketQuaHienThi.thongDiep}</p>
+                </div>
+              ) : null}
+            </MacFluidDisclosure>
+          </section>
+        ) : null}
 
         {/* Phần 3: Mốc cảnh báo (memo từng hàng để không dựng lại 15+ Tooltip khi đổi mục khác) */}
         <KhoiMocCanhBao
@@ -1482,7 +1590,8 @@ export interface DichVuHeThongDialogProps {
   macDinhDanhMucId?: string | null;
   danhMucDichVu: ReadonlyArray<DinhNghiaDichVu>;
   khoaPhongList: ReadonlyArray<KhoaPhongNode>;
-  hopDongList: ReadonlyArray<HopDongDichVu>;
+  dichVuHeThongList?: ReadonlyArray<DichVuHeThong>;
+  emailNhacHanMacDinh?: ReadonlyArray<string>;
   ngayHienTaiIso: string;
   dangLuu?: boolean;
   loiServer?: string | null;
@@ -1490,6 +1599,20 @@ export interface DichVuHeThongDialogProps {
     id?: string;
     body: TaoDichVuHeThongDto | CapNhatDichVuHeThongDto;
   }) => Promise<void> | void;
+}
+
+interface DraftDichVuHeThong {
+  danhMucId: string;
+  donViValue: string;
+  tenDoiTuong: string;
+  thongTinQuanLy: string;
+  daKichHoat: boolean;
+  ngayBatDau: string;
+  ngayHetHan: string;
+  nguoiPhuTrach: string;
+  emailRaw: string;
+  giaTriTruong: Record<string, string>;
+  ghiChu: string;
 }
 
 interface LoiDichVuHeThong {
@@ -1500,13 +1623,17 @@ interface LoiDichVuHeThong {
   truong: Record<string, string>;
 }
 
+const EMPTY_HE_THONG_LIST: ReadonlyArray<DichVuHeThong> = [];
+const EMPTY_EMAIL_LIST: ReadonlyArray<string> = [];
+
 function DichVuHeThongFormNoiDung({
   chinhSua,
   macDinhKhoaPhongId,
   macDinhDanhMucId,
   danhMucDichVu,
   khoaPhongList,
-  hopDongList,
+  dichVuHeThongList = EMPTY_HE_THONG_LIST,
+  emailNhacHanMacDinh = EMPTY_EMAIL_LIST,
   ngayHienTaiIso,
   dangLuu = false,
   loiServer,
@@ -1518,7 +1645,8 @@ function DichVuHeThongFormNoiDung({
   macDinhDanhMucId?: string | null;
   danhMucDichVu: ReadonlyArray<DinhNghiaDichVu>;
   khoaPhongList: ReadonlyArray<KhoaPhongNode>;
-  hopDongList: ReadonlyArray<HopDongDichVu>;
+  dichVuHeThongList?: ReadonlyArray<DichVuHeThong>;
+  emailNhacHanMacDinh?: ReadonlyArray<string>;
   ngayHienTaiIso: string;
   dangLuu?: boolean;
   loiServer?: string | null;
@@ -1529,6 +1657,17 @@ function DichVuHeThongFormNoiDung({
   }) => Promise<void> | void;
 }) {
   const formId = useId();
+  const [draftKey] = useState(() => {
+    const cheDo = docCheDoTestDichVu() ? 'test' : 'real';
+    return chinhSua
+      ? `dich-vu-he-thong:${cheDo}:sua:${chinhSua.id}`
+      : `dich-vu-he-thong:${cheDo}:them:${macDinhKhoaPhongId ?? 'all'}:${macDinhDanhMucId ?? 'def'}`;
+  });
+  const [banNhapBanDau] = useState<DraftDichVuHeThong | null>(
+    () => docBanNhapForm<DraftDichVuHeThong>(draftKey)?.data ?? null,
+  );
+  const [daKhoiPhucBanNhap, setDaKhoiPhucBanNhap] = useState(() => Boolean(banNhapBanDau));
+
   const danhMucActive = useMemo(
     () =>
       danhMucDichVu.filter(
@@ -1548,7 +1687,16 @@ function DichVuHeThongFormNoiDung({
     danhMucActive[0]?.id ??
     '';
 
-  const [danhMucId, setDanhMucId] = useState(defaultDanhMucId);
+  const defaultDinhNghia = useMemo(
+    () => danhMucDichVu.find((d) => d.id === defaultDanhMucId),
+    [danhMucDichVu, defaultDanhMucId],
+  );
+
+  const [danhMucId, setDanhMucId] = useState(() =>
+    banNhapBanDau?.danhMucId && danhMucActive.some((d) => d.id === banNhapBanDau.danhMucId)
+      ? banNhapBanDau.danhMucId
+      : defaultDanhMucId,
+  );
   const dinhNghia = useMemo(
     () => danhMucDichVu.find((d) => d.id === danhMucId),
     [danhMucDichVu, danhMucId],
@@ -1621,37 +1769,226 @@ function DichVuHeThongFormNoiDung({
     return opts;
   }, [khoaPhongSapXep, initialDonViValue]);
 
-  const [tenDoiTuong, setTenDoiTuong] = useState(chinhSua?.tenDoiTuong ?? '');
-  const [donViValue, setDonViValue] = useState(initialDonViValue);
-  const [thongTinQuanLy, setThongTinQuanLy] = useState(chinhSua?.thongTinQuanLy ?? '');
-  const [daKichHoat, setDaKichHoat] = useState<boolean>(chinhSua ? chinhSua.daKichHoat : true);
-  const [ngayBatDau, setNgayBatDau] = useState(chinhSua?.ngayBatDau ?? ngayHienTaiIso);
-  const [ngayHetHan, setNgayHetHan] = useState(
-    chinhSua
-      ? (chinhSua.ngayHetHan ?? '')
-      : dinhNghia?.macDinhCoThoiHan === false
-        ? ''
-        : congNamIso(ngayHienTaiIso, 1),
-  );
-  const [hopDongId, setHopDongId] = useState(chinhSua?.hopDongId ?? '');
-  const [nguoiPhuTrach, setNguoiPhuTrach] = useState(
-    chinhSua?.nguoiPhuTrach ?? dinhNghia?.nguoiPhuTrachMacDinh ?? '',
-  );
-  const [emailRaw, setEmailRaw] = useState(
-    chinhSua?.emailThongBao.join(', ') ?? dinhNghia?.emailThongBaoMacDinh?.join(', ') ?? '',
-  );
-  const [giaTriTruong, setGiaTriTruong] = useState<Record<string, string>>(() => {
+  const defaultGiaTriTruong = useMemo<Record<string, string>>(() => {
     const base = { ...(chinhSua?.giaTriTruong ?? {}) };
     if (!base.mayDangNhap && chinhSua?.chiTietPhu) {
       base.mayDangNhap = chinhSua.chiTietPhu;
     }
     return base;
-  });
-  const [ghiChu, setGhiChu] = useState(chinhSua?.ghiChu ?? '');
+  }, [chinhSua]);
+
+  const defaultNgayHetHan = chinhSua
+    ? (chinhSua.ngayHetHan ?? '')
+    : defaultDinhNghia?.macDinhCoThoiHan === false
+      ? ''
+      : congNamIso(ngayHienTaiIso, 1);
+  const defaultNguoiPhuTrach = chinhSua?.nguoiPhuTrach ?? defaultDinhNghia?.nguoiPhuTrachMacDinh ?? '';
+  const defaultEmailRaw =
+    chinhSua?.emailThongBao.join(', ') ?? defaultDinhNghia?.emailThongBaoMacDinh?.join(', ') ?? '';
+
+  const baselineDraft = useMemo<DraftDichVuHeThong>(
+    () => ({
+      danhMucId: defaultDanhMucId,
+      donViValue: initialDonViValue,
+      tenDoiTuong: chinhSua?.tenDoiTuong ?? '',
+      thongTinQuanLy: chinhSua?.thongTinQuanLy ?? '',
+      daKichHoat: chinhSua ? chinhSua.daKichHoat : true,
+      ngayBatDau: chinhSua?.ngayBatDau ?? ngayHienTaiIso,
+      ngayHetHan: defaultNgayHetHan,
+      nguoiPhuTrach: defaultNguoiPhuTrach,
+      emailRaw: defaultEmailRaw,
+      giaTriTruong: defaultGiaTriTruong,
+      ghiChu: chinhSua?.ghiChu ?? '',
+    }),
+    [
+      chinhSua,
+      defaultDanhMucId,
+      defaultEmailRaw,
+      defaultGiaTriTruong,
+      defaultNgayHetHan,
+      defaultNguoiPhuTrach,
+      initialDonViValue,
+      ngayHienTaiIso,
+    ],
+  );
+  const baselineJson = useMemo(() => JSON.stringify(baselineDraft), [baselineDraft]);
+
+  const [tenDoiTuong, setTenDoiTuong] = useState(
+    () => banNhapBanDau?.tenDoiTuong ?? baselineDraft.tenDoiTuong,
+  );
+  const [donViValue, setDonViValue] = useState(() =>
+    banNhapBanDau?.donViValue && tuyChonDonVi.some((opt) => opt.value === banNhapBanDau.donViValue)
+      ? banNhapBanDau.donViValue
+      : baselineDraft.donViValue,
+  );
+  const [thongTinQuanLy, setThongTinQuanLy] = useState(
+    () => banNhapBanDau?.thongTinQuanLy ?? baselineDraft.thongTinQuanLy,
+  );
+  const [daKichHoat, setDaKichHoat] = useState<boolean>(
+    () => banNhapBanDau?.daKichHoat ?? baselineDraft.daKichHoat,
+  );
+  const [ngayBatDau, setNgayBatDau] = useState(
+    () => banNhapBanDau?.ngayBatDau ?? baselineDraft.ngayBatDau,
+  );
+  const [ngayHetHan, setNgayHetHan] = useState(
+    () => banNhapBanDau?.ngayHetHan ?? baselineDraft.ngayHetHan,
+  );
+  const [nguoiPhuTrach, setNguoiPhuTrach] = useState(
+    () => banNhapBanDau?.nguoiPhuTrach ?? baselineDraft.nguoiPhuTrach,
+  );
+  const [emailRaw, setEmailRaw] = useState(
+    () => banNhapBanDau?.emailRaw ?? baselineDraft.emailRaw,
+  );
+  const [giaTriTruong, setGiaTriTruong] = useState<Record<string, string>>(
+    () => (banNhapBanDau?.giaTriTruong ? { ...banNhapBanDau.giaTriTruong } : { ...baselineDraft.giaTriTruong }),
+  );
+  const [ghiChu, setGhiChu] = useState(() => banNhapBanDau?.ghiChu ?? baselineDraft.ghiChu);
   const [mayTinhGoiY, setMayTinhGoiY] = useState<MayTinhGoiYDto[]>([]);
   const [loi, setLoi] = useState<LoiDichVuHeThong>({ truong: {} });
   const [loiChung, setLoiChung] = useState<string | null>(null);
   const [dangGuiNoiBo, setDangGuiNoiBo] = useState(false);
+
+  const daLuuHoacHuyRef = useRef(false);
+  const currentDraft = useMemo<DraftDichVuHeThong>(
+    () => ({
+      danhMucId,
+      donViValue,
+      tenDoiTuong,
+      thongTinQuanLy,
+      daKichHoat,
+      ngayBatDau,
+      ngayHetHan,
+      nguoiPhuTrach,
+      emailRaw,
+      giaTriTruong,
+      ghiChu,
+    }),
+    [
+      daKichHoat,
+      danhMucId,
+      donViValue,
+      emailRaw,
+      ghiChu,
+      giaTriTruong,
+      ngayBatDau,
+      ngayHetHan,
+      nguoiPhuTrach,
+      tenDoiTuong,
+      thongTinQuanLy,
+    ],
+  );
+  const currentDraftRef = useRef(currentDraft);
+  const baselineJsonRef = useRef(baselineJson);
+  useEffect(() => {
+    currentDraftRef.current = currentDraft;
+    baselineJsonRef.current = baselineJson;
+  }, [baselineJson, currentDraft]);
+
+  useEffect(() => {
+    if (daLuuHoacHuyRef.current) return;
+    const snapJson = JSON.stringify(currentDraft);
+    const timer = window.setTimeout(() => {
+      if (daLuuHoacHuyRef.current) return;
+      if (snapJson === baselineJson) {
+        xoaBanNhapForm(draftKey);
+      } else {
+        luuBanNhapForm(draftKey, currentDraft);
+      }
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [baselineJson, currentDraft, draftKey]);
+
+  useEffect(() => {
+    return () => {
+      if (daLuuHoacHuyRef.current) return;
+      const latest = currentDraftRef.current;
+      if (JSON.stringify(latest) === baselineJsonRef.current) {
+        xoaBanNhapForm(draftKey);
+      } else {
+        luuBanNhapForm(draftKey, latest);
+      }
+    };
+  }, [draftKey]);
+
+  const xuLyXoaBanNhap = useCallback(() => {
+    xoaBanNhapForm(draftKey);
+    setDaKhoiPhucBanNhap(false);
+    setDanhMucId(baselineDraft.danhMucId);
+    setDonViValue(baselineDraft.donViValue);
+    setTenDoiTuong(baselineDraft.tenDoiTuong);
+    setThongTinQuanLy(baselineDraft.thongTinQuanLy);
+    setDaKichHoat(baselineDraft.daKichHoat);
+    setNgayBatDau(baselineDraft.ngayBatDau);
+    setNgayHetHan(baselineDraft.ngayHetHan);
+    setNguoiPhuTrach(baselineDraft.nguoiPhuTrach);
+    setEmailRaw(baselineDraft.emailRaw);
+    setGiaTriTruong({ ...baselineDraft.giaTriTruong });
+    setGhiChu(baselineDraft.ghiChu);
+    setLoi({ truong: {} });
+    setLoiChung(null);
+  }, [baselineDraft, draftKey]);
+
+  const xuLyHuyVaXoaNhap = useCallback(() => {
+    daLuuHoacHuyRef.current = true;
+    xoaBanNhapForm(draftKey);
+    onDong();
+  }, [draftKey, onDong]);
+
+  const tenDonViDangChon = useMemo(
+    () => tuyChonDonVi.find((opt) => opt.value === donViValue)?.label ?? null,
+    [donViValue, tuyChonDonVi],
+  );
+
+  const goiYTenDoiTuong = useMemo(
+    () =>
+      taoGoiYTenDoiTuong({
+        dinhNghia,
+        tenDonViDangChon,
+        dichVuHeThongList,
+      }),
+    [dichVuHeThongList, dinhNghia, tenDonViDangChon],
+  );
+
+  const goiYNguoiPhuTrach = useMemo(
+    () =>
+      taoGoiYNguoiPhuTrach({
+        dinhNghia,
+        dichVuHeThongList,
+      }),
+    [dichVuHeThongList, dinhNghia],
+  );
+
+  const goiYEmailNhacHan = useMemo(
+    () =>
+      taoGoiYEmailNhacHan({
+        dinhNghia,
+        emailNhacHanMacDinh,
+        dichVuHeThongList,
+      }),
+    [dichVuHeThongList, dinhNghia, emailNhacHanMacDinh],
+  );
+
+  const goiYTruongDongMap = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof taoGoiYTruongDongDichVu>>();
+    for (const tr of truongHienThi) {
+      if (tr.loai === 'date') continue;
+      if (!(laOffice && tr.maTruong === 'goiBanQuyen') && tr.loai === 'select' && tr.tuyChon?.length) {
+        continue;
+      }
+      map.set(
+        tr.maTruong,
+        taoGoiYTruongDongDichVu({
+          maTruong: tr.maTruong,
+          placeholder: tr.placeholder,
+          danhMucId,
+          laOffice,
+          dichVuHeThongList,
+          mayTinhGoiY,
+        }),
+      );
+    }
+    return map;
+  }, [danhMucId, dichVuHeThongList, laOffice, mayTinhGoiY, truongHienThi]);
 
   const coTruongMayDangNhap = useMemo(
     () => truongHienThi.some((tr) => tr.maTruong === 'mayDangNhap'),
@@ -1778,7 +2115,6 @@ function DichVuHeThongFormNoiDung({
       daKichHoat,
       ngayBatDau: ngayBatDau || null,
       ngayHetHan: ngayHetHan || null,
-      hopDongId: hopDongId || null,
       nguoiPhuTrach: nguoiPhuTrach.trim() || undefined,
       emailThongBao: emailList,
       giaTriTruong: giaTriTruongClean,
@@ -1788,6 +2124,8 @@ function DichVuHeThongFormNoiDung({
     setDangGuiNoiBo(true);
     try {
       await onLuu({ id: chinhSua?.id, body });
+      daLuuHoacHuyRef.current = true;
+      xoaBanNhapForm(draftKey);
       onDong();
     } catch (err) {
       setLoiChung(layThongDiepLoiApi(err, 'Không thể lưu dịch vụ hệ thống.'));
@@ -1810,6 +2148,24 @@ function DichVuHeThongFormNoiDung({
         className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[76px] pt-[56px] [scroll-padding-bottom:84px] [scroll-padding-top:64px] sm:px-4"
       >
         <AnimatedErrorBanner loi={loiChung ?? loiServer} />
+
+        {daKhoiPhucBanNhap ? (
+          <div
+            role="status"
+            className="flex items-center justify-between gap-2 rounded-[var(--radius-item)] bg-[var(--primary-soft)] px-3.5 py-2 text-[length:var(--text-caption)] text-[var(--primary)]"
+          >
+            <span className="min-w-0 font-medium">
+              Đang tiếp tục nội dung bạn đã nhập trước đó
+            </span>
+            <button
+              type="button"
+              onClick={xuLyXoaBanNhap}
+              className="shrink-0 cursor-pointer rounded-[var(--radius-pill)] px-2.5 py-1 font-semibold transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+            >
+              Xóa nháp
+            </button>
+          </div>
+        ) : null}
 
         <FormSection tieuDe="Thông tin dịch vụ đơn vị / hệ thống" batBuoc>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1859,15 +2215,17 @@ function DichVuHeThongFormNoiDung({
             loi={loi.tenDoiTuong}
             loiId={`${formId}-ten-loi`}
           >
-            <Input
+            <MacSuggestInput
               ref={tenRef}
               id={`${formId}-ten`}
               value={tenDoiTuong}
+              suggestions={goiYTenDoiTuong}
+              ariaLabelSuggestions="Gợi ý tên hệ thống hoặc đối tượng áp dụng"
               placeholder="Ví dụ: Cổng thông tin bệnh viện, Diệt virus toàn viện"
               aria-invalid={Boolean(loi.tenDoiTuong) || undefined}
               aria-describedby={loi.tenDoiTuong ? `${formId}-ten-loi` : undefined}
-              onChange={(e) => {
-                setTenDoiTuong(e.target.value);
+              onChange={(val) => {
+                setTenDoiTuong(val);
                 if (loi.tenDoiTuong) setLoi((p) => ({ ...p, tenDoiTuong: undefined }));
               }}
             />
@@ -1931,9 +2289,8 @@ function DichVuHeThongFormNoiDung({
                 const loiTruong = loi.truong[tr.maTruong];
                 const fieldInputId = `${formId}-tr-${tr.maTruong}`;
                 const loiTruongId = `${formId}-tr-${tr.maTruong}-loi`;
-                const laTruongMay = tr.maTruong === 'mayDangNhap';
-                const datalistId = laTruongMay ? `${formId}-may-goi-y` : undefined;
                 const dungInputTuDo = laOffice && tr.maTruong === 'goiBanQuyen';
+                const goiYTruong = goiYTruongDongMap.get(tr.maTruong) ?? [];
                 return (
                   <FormField
                     key={tr.id}
@@ -1981,70 +2338,58 @@ function DichVuHeThongFormNoiDung({
                         }}
                       />
                     ) : (
-                      <>
-                        <Input
-                          id={fieldInputId}
-                          list={datalistId}
-                          kieuNhap={
-                            tr.loai === 'number'
-                              ? 'so-thap-phan'
-                              : tr.loai === 'email'
-                                ? 'email'
-                                : undefined
-                          }
-                          type={
-                            tr.loai === 'email'
+                      <MacSuggestInput
+                        id={fieldInputId}
+                        suggestions={goiYTruong}
+                        ariaLabelSuggestions={`Gợi ý ${tr.nhan.toLowerCase()}`}
+                        kieuNhap={
+                          tr.loai === 'number'
+                            ? 'so-thap-phan'
+                            : tr.loai === 'email'
                               ? 'email'
-                              : tr.loai === 'url'
-                                ? 'url'
-                                : 'text'
-                          }
-                          value={giaTriTruong[tr.maTruong] ?? ''}
-                          placeholder={tr.placeholder ?? `Nhập ${tr.nhan.toLowerCase()}...`}
-                          aria-invalid={Boolean(loiTruong) || undefined}
-                          aria-describedby={loiTruong ? loiTruongId : undefined}
-                          onChange={(e) => {
-                            setGiaTriTruong((prev) => ({ ...prev, [tr.maTruong]: e.target.value }));
-                            if (loiTruong) {
-                              setLoi((p) => {
-                                const nextTruong = { ...p.truong };
-                                delete nextTruong[tr.maTruong];
-                                return { ...p, truong: nextTruong };
-                              });
-                            }
-                          }}
-                          onBlur={() => {
-                            const val = (giaTriTruong[tr.maTruong] ?? '').trim();
-                            let err: string | undefined;
-                            if (tr.batBuoc && !val) {
-                              err = `Vui lòng nhập ${tr.nhan.toLowerCase()}.`;
-                            } else if (val && tr.loai === 'number' && !/^\d+(\.\d+)?$/.test(val)) {
-                              err = `${tr.nhan} chỉ được nhập số hợp lệ.`;
-                            } else if (val && tr.loai === 'email' && !kiemTraEmailHopLe(val)) {
-                              err = `${tr.nhan} không đúng định dạng email.`;
-                            } else if (val && tr.loai === 'url' && !kiemTraUrlHopLe(val)) {
-                              err = `${tr.nhan} cần bắt đầu bằng http:// hoặc https://.`;
-                            }
+                              : undefined
+                        }
+                        type={
+                          tr.loai === 'email'
+                            ? 'email'
+                            : tr.loai === 'url'
+                              ? 'url'
+                              : 'text'
+                        }
+                        value={giaTriTruong[tr.maTruong] ?? ''}
+                        placeholder={tr.placeholder ?? `Nhập ${tr.nhan.toLowerCase()}...`}
+                        aria-invalid={Boolean(loiTruong) || undefined}
+                        aria-describedby={loiTruong ? loiTruongId : undefined}
+                        onChange={(val) => {
+                          setGiaTriTruong((prev) => ({ ...prev, [tr.maTruong]: val }));
+                          if (loiTruong) {
                             setLoi((p) => {
                               const nextTruong = { ...p.truong };
-                              if (err) nextTruong[tr.maTruong] = err;
-                              else delete nextTruong[tr.maTruong];
+                              delete nextTruong[tr.maTruong];
                               return { ...p, truong: nextTruong };
                             });
-                          }}
-                        />
-                        {laTruongMay && mayTinhGoiY.length > 0 ? (
-                          <datalist id={datalistId}>
-                            {mayTinhGoiY.map((mt) => (
-                              <option
-                                key={mt.id}
-                                value={mt.tenMay || mt.maMayTinh}
-                                label={`${mt.maMayTinh}${mt.hostname ? ` · ${mt.hostname}` : ''}`}
-                              />
-                            ))}
-                          </datalist>
-                        ) : null}
-                      </>
+                          }
+                        }}
+                        onBlur={() => {
+                          const val = (giaTriTruong[tr.maTruong] ?? '').trim();
+                          let err: string | undefined;
+                          if (tr.batBuoc && !val) {
+                            err = `Vui lòng nhập ${tr.nhan.toLowerCase()}.`;
+                          } else if (val && tr.loai === 'number' && !/^\d+(\.\d+)?$/.test(val)) {
+                            err = `${tr.nhan} chỉ được nhập số hợp lệ.`;
+                          } else if (val && tr.loai === 'email' && !kiemTraEmailHopLe(val)) {
+                            err = `${tr.nhan} không đúng định dạng email.`;
+                          } else if (val && tr.loai === 'url' && !kiemTraUrlHopLe(val)) {
+                            err = `${tr.nhan} cần bắt đầu bằng http:// hoặc https://.`;
+                          }
+                          setLoi((p) => {
+                            const nextTruong = { ...p.truong };
+                            if (err) nextTruong[tr.maTruong] = err;
+                            else delete nextTruong[tr.maTruong];
+                            return { ...p, truong: nextTruong };
+                          });
+                        }}
+                      />
                     )}
                   </FormField>
                 );
@@ -2054,7 +2399,7 @@ function DichVuHeThongFormNoiDung({
         </FormSection>
 
         <FormSection
-          tieuDe="Thời hạn, phụ trách & hợp đồng"
+          tieuDe="Thời hạn & phụ trách"
           hanhDong={
             <div className="flex flex-wrap items-center gap-0.5">
               <Button
@@ -2125,30 +2470,15 @@ function DichVuHeThongFormNoiDung({
             </FormField>
           </div>
 
-          <FormField nhan="Hợp đồng liên quan">
-            <MacSelect
-              value={hopDongId}
-              placeholder="Không gắn hợp đồng"
-              className="w-full"
-              onChange={setHopDongId}
-              options={[
-                { value: '', label: 'Không gắn hợp đồng' },
-                ...hopDongList.map((hd) => ({
-                  value: hd.id,
-                  label: `${hd.maHopDong} · ${hd.tenHopDong}`,
-                })),
-              ]}
-              ariaLabel="Chọn hợp đồng liên quan"
-            />
-          </FormField>
-
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FormField nhan="Người phụ trách" htmlFor={`${formId}-phu-trach`}>
-              <Input
+              <MacSuggestInput
                 id={`${formId}-phu-trach`}
                 value={nguoiPhuTrach}
+                suggestions={goiYNguoiPhuTrach}
+                ariaLabelSuggestions="Gợi ý người phụ trách"
                 placeholder="Nhập họ tên người phụ trách"
-                onChange={(e) => setNguoiPhuTrach(e.target.value)}
+                onChange={setNguoiPhuTrach}
               />
             </FormField>
             <FormField
@@ -2157,15 +2487,17 @@ function DichVuHeThongFormNoiDung({
               loi={loi.email}
               loiId={`${formId}-email-loi`}
             >
-              <Input
+              <MacSuggestInput
                 ref={emailRef}
                 id={`${formId}-email`}
                 value={emailRaw}
+                suggestions={goiYEmailNhacHan}
+                ariaLabelSuggestions="Gợi ý email nhận nhắc hạn"
                 placeholder="email@donvi.vn"
                 aria-invalid={Boolean(loi.email) || undefined}
                 aria-describedby={loi.email ? `${formId}-email-loi` : undefined}
-                onChange={(e) => {
-                  setEmailRaw(e.target.value);
+                onChange={(val) => {
+                  setEmailRaw(val);
                   if (loi.email) setLoi((p) => ({ ...p, email: undefined }));
                 }}
               />
@@ -2216,7 +2548,7 @@ function DichVuHeThongFormNoiDung({
           <Button
             type="button"
             variant="control"
-            onClick={onDong}
+            onClick={xuLyHuyVaXoaNhap}
             disabled={dangBan}
             className="min-w-[80px] font-medium"
           >
@@ -2243,21 +2575,25 @@ export function DichVuHeThongDialog({
   macDinhDanhMucId,
   danhMucDichVu,
   khoaPhongList,
-  hopDongList,
+  dichVuHeThongList,
+  emailNhacHanMacDinh,
   ngayHienTaiIso,
   dangLuu = false,
   loiServer,
   onLuu,
 }: DichVuHeThongDialogProps) {
+  const item = useDialogValue(chinhSua, open);
+  const latchedKhoaId = useDialogValue(macDinhKhoaPhongId, open);
+  const latchedDmId = useDialogValue(macDinhDanhMucId, open);
   const sessionKey = useDialogSessionKey(
     open,
-    chinhSua?.id ?? `them-ht-${macDinhKhoaPhongId ?? 'all'}-${macDinhDanhMucId ?? 'def'}`,
+    item?.id ?? `them-ht-${latchedKhoaId ?? 'all'}-${latchedDmId ?? 'def'}`,
   );
-  const item = useDialogValue(chinhSua, open);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        choPhepThuKhiDangNhap
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           (e.currentTarget as HTMLElement).focus();
@@ -2276,11 +2612,12 @@ export function DichVuHeThongDialog({
         <DichVuHeThongFormNoiDung
           key={sessionKey}
           chinhSua={item}
-          macDinhKhoaPhongId={macDinhKhoaPhongId}
-          macDinhDanhMucId={macDinhDanhMucId}
+          macDinhKhoaPhongId={latchedKhoaId}
+          macDinhDanhMucId={latchedDmId}
           danhMucDichVu={danhMucDichVu}
           khoaPhongList={khoaPhongList}
-          hopDongList={hopDongList}
+          dichVuHeThongList={dichVuHeThongList}
+          emailNhacHanMacDinh={emailNhacHanMacDinh}
           ngayHienTaiIso={ngayHienTaiIso}
           dangLuu={dangLuu}
           loiServer={loiServer}
@@ -2291,6 +2628,94 @@ export function DichVuHeThongDialog({
     </Dialog>
   );
 }
+
+type TrangThaiIconEmail = 'THANH_CONG' | 'DANG_CHO' | 'THAT_BAI';
+
+/**
+ * Biểu tượng phong bì vector nét gốc (từ bộ Gmail-Net-Goc) theo 3 trạng thái gửi email:
+ * - THANH_CONG: dấu tích xanh
+ * - DANG_CHO: đồng hồ xám
+ * - THAT_BAI: dấu nhân xám đậm
+ * Dùng `useId()` cho clipPath để an toàn khi hiển thị nhiều thẻ trong cùng danh sách,
+ * tự thích ứng tương phản trên cả Chế độ sáng và Chế độ tối.
+ */
+const IconTrangThaiGuiEmail = memo(function IconTrangThaiGuiEmail({
+  trangThai,
+  className,
+}: {
+  trangThai: TrangThaiIconEmail;
+  className?: string;
+}) {
+  const rawId = useId();
+  const clipId = `ql-mail-clip-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 40 40"
+      aria-hidden="true"
+      className={cn('h-10 w-10 shrink-0 text-[#535554] dark:text-[#c4cecb]', className)}
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <path
+            clipRule="evenodd"
+            d="M0 0H40V40H0ZM22.4 28.2a8.6 8.6 0 1 0 17.2 0a8.6 8.6 0 1 0-17.2 0Z"
+          />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clipId})`}>
+        <g transform="translate(.29 .14) scale(1.515)">
+          <g
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.43"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M18.682 3.886L5.318 3.886C3.932 3.886 2.763 4.552 2.096 5.598L1.705 6.42C1.572 6.818 1.5 7.25 1.5 7.705L1.5 16.295C1.5 18.472 3.142 20.114 5.318 20.114L18.682 20.114C20.858 20.114 22.5 18.472 22.5 16.295L22.5 7.705C22.5 7.25 22.428 6.818 22.295 6.42L21.904 5.598C21.237 4.552 20.068 3.886 18.682 3.886Z" />
+            <path d="M2.44 6.28L10.549 11.389Q12 12.477 13.451 11.389L21.56 6.28" />
+          </g>
+        </g>
+      </g>
+
+      {trangThai === 'THANH_CONG' ? (
+        <g transform="translate(31 28.2) scale(1.35) translate(-17.143 -16.804)">
+          <path
+            className="fill-[#106d52] dark:fill-[#1f9d6e]"
+            d="M17.143 22.161C20.102 22.161 22.5 19.763 22.5 16.804C22.5 13.846 20.102 11.448 17.143 11.448C14.185 11.448 11.787 13.846 11.787 16.804C11.787 19.763 14.185 22.161 17.143 22.161Z"
+          />
+          <path
+            fill="#ffffff"
+            d="M16.058 17.9L19.974 14.004Q20.027 13.952 20.088 13.911Q20.15 13.87 20.218 13.842Q20.286 13.814 20.358 13.8Q20.431 13.785 20.505 13.786Q20.578 13.786 20.651 13.8Q20.723 13.815 20.791 13.843Q20.859 13.872 20.92 13.913Q20.982 13.954 21.034 14.006Q21.086 14.059 21.126 14.12Q21.167 14.182 21.195 14.25Q21.223 14.318 21.238 14.39Q21.252 14.463 21.252 14.537Q21.251 14.61 21.237 14.683Q21.222 14.755 21.194 14.823Q21.165 14.891 21.124 14.952Q21.083 15.014 21.031 15.066L16.582 19.492L16.581 19.493Q16.475 19.598 16.337 19.654Q16.199 19.711 16.05 19.71Q15.901 19.709 15.763 19.651Q15.626 19.593 15.521 19.487L13.433 17.377Q13.381 17.324 13.341 17.263Q13.3 17.201 13.272 17.133Q13.244 17.064 13.23 16.992Q13.216 16.92 13.217 16.846Q13.217 16.772 13.232 16.7Q13.247 16.627 13.275 16.559Q13.304 16.491 13.345 16.43Q13.386 16.369 13.439 16.317Q13.545 16.213 13.683 16.156Q13.821 16.1 13.97 16.101Q14.119 16.102 14.256 16.159Q14.393 16.217 14.498 16.323L16.058 17.9Z"
+          />
+        </g>
+      ) : trangThai === 'DANG_CHO' ? (
+        <g transform="translate(31 28.2) scale(1.35) translate(-16.167 -17.155)">
+          <path
+            className="fill-[#767976] dark:fill-[#868e8b]"
+            d="M16.167 22.5C19.119 22.5 21.511 20.107 21.511 17.155C21.511 14.204 19.119 11.811 16.167 11.811C13.215 11.811 10.822 14.204 10.822 17.155C10.822 20.107 13.215 22.5 16.167 22.5Z"
+          />
+          <path
+            fill="#ffffff"
+            d="M16.846 16.75L18.754 17.781Q18.873 17.845 18.959 17.95Q19.044 18.054 19.083 18.184Q19.121 18.313 19.107 18.448Q19.094 18.582 19.029 18.701Q18.998 18.76 18.955 18.812Q18.912 18.863 18.86 18.905Q18.808 18.948 18.749 18.979Q18.69 19.01 18.626 19.029Q18.562 19.048 18.495 19.055Q18.429 19.061 18.362 19.054Q18.296 19.047 18.232 19.028Q18.168 19.008 18.109 18.976L15.844 17.753Q15.763 17.71 15.697 17.646Q15.63 17.582 15.583 17.503Q15.536 17.425 15.512 17.336Q15.487 17.247 15.487 17.155L15.487 13.894Q15.487 13.827 15.501 13.762Q15.514 13.696 15.539 13.634Q15.565 13.572 15.602 13.517Q15.639 13.461 15.686 13.414Q15.734 13.367 15.789 13.329Q15.845 13.292 15.907 13.267Q15.969 13.241 16.034 13.228Q16.1 13.215 16.167 13.215Q16.234 13.215 16.299 13.228Q16.365 13.241 16.427 13.267Q16.489 13.292 16.544 13.329Q16.6 13.367 16.647 13.414Q16.695 13.461 16.732 13.517Q16.769 13.572 16.795 13.634Q16.82 13.696 16.833 13.762Q16.846 13.827 16.846 13.894L16.846 16.75Z"
+          />
+        </g>
+      ) : (
+        <g transform="translate(31 28.2) scale(1.35) translate(-16.167 -17.155)">
+          <path
+            className="fill-[var(--error-solid)]"
+            d="M16.167 22.5C19.119 22.5 21.511 20.107 21.511 17.155C21.511 14.204 19.119 11.811 16.167 11.811C13.215 11.811 10.822 14.204 10.822 17.155C10.822 20.107 13.215 22.5 16.167 22.5Z"
+          />
+          <path
+            fill="#ffffff"
+            d="M17.352 17.155L18.777 18.581Q18.895 18.698 18.959 18.852Q19.023 19.006 19.023 19.173Q19.023 19.34 18.959 19.494Q18.895 19.648 18.777 19.766Q18.659 19.883 18.505 19.947Q18.351 20.011 18.185 20.011Q18.018 20.011 17.864 19.947Q17.71 19.883 17.592 19.766L16.167 18.34L14.742 19.766Q14.624 19.883 14.47 19.947Q14.316 20.011 14.149 20.011Q13.983 20.011 13.829 19.947Q13.675 19.883 13.557 19.766Q13.439 19.648 13.375 19.494Q13.311 19.34 13.311 19.173Q13.311 19.006 13.375 18.852Q13.439 18.698 13.557 18.581L14.982 17.155L13.557 15.73Q13.498 15.672 13.452 15.603Q13.407 15.535 13.375 15.458Q13.343 15.382 13.327 15.301Q13.311 15.22 13.311 15.138Q13.311 15.055 13.327 14.974Q13.343 14.893 13.375 14.817Q13.407 14.741 13.452 14.672Q13.498 14.604 13.557 14.545Q13.615 14.487 13.684 14.441Q13.752 14.395 13.829 14.364Q13.905 14.332 13.986 14.316Q14.067 14.3 14.149 14.3Q14.232 14.3 14.313 14.316Q14.394 14.332 14.47 14.364Q14.546 14.395 14.615 14.441Q14.683 14.487 14.742 14.545L16.167 15.97L17.592 14.545Q17.71 14.427 17.864 14.364Q18.018 14.3 18.185 14.3Q18.351 14.3 18.505 14.364Q18.659 14.427 18.777 14.545Q18.895 14.663 18.959 14.817Q19.023 14.971 19.023 15.138Q19.023 15.304 18.959 15.458Q18.895 15.612 18.777 15.73L17.352 17.155Z"
+          />
+        </g>
+      )}
+    </svg>
+  );
+});
 
 export interface LichSuGuiGmailDialogProps {
   open: boolean;
@@ -2305,7 +2730,7 @@ export function LichSuGuiGmailDialog({
 }: LichSuGuiGmailDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-w-[560px] flex-col overflow-hidden p-0">
+      <DialogContent className="mac-grouped-modal flex max-w-[560px] flex-col overflow-hidden p-0">
         <DialogScrollEdge viTri="top" />
         <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
           <DialogTitle className="truncate pr-12">
@@ -2324,33 +2749,44 @@ export function LichSuGuiGmailDialog({
               className="!rounded-none !bg-transparent !shadow-none min-h-[260px]"
             />
           ) : (
-            <div className="flex flex-col gap-[2px] [&>*]:rounded-[var(--radius-seg-inner)] [&>*:first-child]:rounded-t-[var(--radius-card-sheet)] [&>*:last-child]:rounded-b-[var(--radius-card-sheet)]">
+            <div className="flex flex-col gap-3">
               {lichSuGuiGmail.map((log: BanGhiGuiGmail) => {
                 const ttGui = NHAN_TRANG_THAI_GUI_GMAIL[log.trangThaiGui];
                 const cheDo = NHAN_CHE_DO_GUI_GMAIL[log.cheDoGui];
                 return (
-                  <div
+                  <article
                     key={log.id}
-                    className="space-y-1.5 bg-[var(--bg-inset)] px-4 py-3 text-[length:var(--text-caption)] shadow-[var(--right-sheet-card-shadow)]"
+                    className="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-3.5 rounded-[18px] bg-[var(--right-sheet-card-bg)] px-4 py-3 text-left"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="min-w-0 flex-1 text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                        {log.tieuDe}
+                    <IconTrangThaiGuiEmail trangThai={log.trangThaiGui} />
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flow-root">
+                        <TonePillBadge
+                          nhan={ttGui.nhan}
+                          tone={ttGui.tone}
+                          className="float-right -mt-0.5 ml-2.5"
+                        />
+                        <h3 className="[text-wrap:wrap] text-[length:var(--text-body)] font-semibold leading-snug tracking-[-0.01em] text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                          {log.tieuDe}
+                        </h3>
+                      </div>
+                      <p className="text-[length:var(--text-body)] leading-snug text-[var(--text-primary)] opacity-80 [overflow-wrap:anywhere]">
+                        Đến: <bdi>{log.emailNhan.join(', ')}</bdi>
                       </p>
-                      <TonePillBadge nhan={ttGui.nhan} tone={ttGui.tone} />
+                      <p className="flex flex-wrap items-center gap-x-1.5 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-65 sm:text-[13px]">
+                        <time dateTime={log.thoiGianGuiIso}>
+                          {dinhDangNgayGio(log.thoiGianGuiIso)}
+                        </time>
+                        <span aria-hidden="true">·</span>
+                        <span>{cheDo}</span>
+                      </p>
+                      {log.trangThaiGui === 'THAT_BAI' && log.thongBaoLoi ? (
+                        <p className="text-[length:var(--text-caption)] leading-snug text-[var(--error)] [overflow-wrap:anywhere]">
+                          {log.thongBaoLoi}
+                        </p>
+                      ) : null}
                     </div>
-                    <p className="font-mono leading-snug text-[var(--text-primary)] opacity-80 [overflow-wrap:anywhere]">
-                      Đến: {log.emailNhan.join(', ')}
-                    </p>
-                    <p className="tabular-nums text-[var(--text-primary)] opacity-70">
-                      {dinhDangNgayGio(log.thoiGianGuiIso)} · {cheDo}
-                    </p>
-                    {log.trangThaiGui === 'THAT_BAI' && log.thongBaoLoi ? (
-                      <p className="text-[var(--error)] [overflow-wrap:anywhere]">
-                        {log.thongBaoLoi}
-                      </p>
-                    ) : null}
-                  </div>
+                  </article>
                 );
               })}
             </div>
@@ -2397,7 +2833,6 @@ export interface NhacHanGmailPanelProps {
     body: TaoDichVuHeThongDto | CapNhatDichVuHeThongDto;
   }) => Promise<void> | void;
   onXoaDichVuHeThong: (id: string) => Promise<void> | void;
-  onChonHopDong: (hd: HopDongDichVu) => void;
 }
 
 function NutGuiNhacVoiTrangThai({
@@ -2476,12 +2911,8 @@ export const NhacHanGmailPanel = memo(function NhacHanGmailPanel({
   onSuaDichVuNhanVien,
   onLuuDichVuHeThong,
   onXoaDichVuHeThong,
-  onChonHopDong,
 }: NhacHanGmailPanelProps) {
   const [tuKhoa, setTuKhoa] = useState('');
-  const [moGoiYHopDong, setMoGoiYHopDong] = useState(false);
-  const [hopDongActiveIdx, setHopDongActiveIdx] = useState(0);
-  const hopDongListboxId = useId();
   const [locMocId, setLocMocId] = useState<string>('TAT_CA');
   const [locDichVuId, setLocDichVuId] = useState<string>('TAT_CA');
   const [moLocMobile, setMoLocMobile] = useState(false);
@@ -2496,26 +2927,15 @@ export const NhacHanGmailPanel = memo(function NhacHanGmailPanel({
     dangHienThiMobile
       ? {
           value: tuKhoa,
-          placeholder: 'Tìm dịch vụ, đơn vị, hợp đồng...',
-          ariaLabel: 'Tìm dịch vụ theo thời hạn hoặc hợp đồng',
-          onValueChange: (val) => {
-            setTuKhoa(val);
-            setHopDongActiveIdx(0);
-          },
-          onClear: () => {
-            setTuKhoa('');
-            setMoGoiYHopDong(false);
-          },
+          placeholder: 'Tìm dịch vụ, đơn vị...',
+          ariaLabel: 'Tìm dịch vụ theo thời hạn',
+          onValueChange: setTuKhoa,
+          onClear: () => setTuKhoa(''),
         }
       : null,
   );
 
   const smtpSanSang = store.trangThaiSmtp.sanSangGui;
-
-  const hopDongKhopTimKiem = useMemo(
-    () => locHopDongTheoTuKhoa(store.hopDong, tuKhoa),
-    [store.hopDong, tuKhoa],
-  );
 
   const danhSachHan = useMemo(
     () => layDanhSachTheoDoiHan(store, ngayHienTaiIso),
@@ -2711,58 +3131,11 @@ export const NhacHanGmailPanel = memo(function NhacHanGmailPanel({
         search={
           <MacSearchInput
             value={tuKhoa}
-            onValueChange={(val) => {
-              setTuKhoa(val);
-              setHopDongActiveIdx(0);
-              setMoGoiYHopDong(val.trim().length > 0);
-            }}
-            onClear={() => {
-              setTuKhoa('');
-              setMoGoiYHopDong(false);
-            }}
-            onFocus={() => {
-              if (tuKhoa.trim().length > 0) setMoGoiYHopDong(true);
-            }}
-            onBlur={() => setMoGoiYHopDong(false)}
-            onKeyDown={(e) => {
-              if (!moGoiYHopDong || hopDongKhopTimKiem.length === 0) return;
-              if (e.key === 'Escape') {
-                e.preventDefault();
-                setMoGoiYHopDong(false);
-              } else if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                setHopDongActiveIdx((prev) => (prev + 1) % hopDongKhopTimKiem.length);
-              } else if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                setHopDongActiveIdx(
-                  (prev) => (prev - 1 + hopDongKhopTimKiem.length) % hopDongKhopTimKiem.length,
-                );
-              } else if (e.key === 'Enter') {
-                const target =
-                  hopDongKhopTimKiem[Math.min(hopDongActiveIdx, hopDongKhopTimKiem.length - 1)];
-                if (target) {
-                  e.preventDefault();
-                  setMoGoiYHopDong(false);
-                  onChonHopDong(target);
-                }
-              }
-            }}
-            placeholder="Tìm dịch vụ, đơn vị, hợp đồng..."
-            aria-label="Tìm dịch vụ theo thời hạn hoặc hợp đồng"
-          >
-            <GoiYHopDongDropdown
-              open={moGoiYHopDong}
-              tuKhoa={tuKhoa}
-              ketQua={hopDongKhopTimKiem}
-              activeIdx={hopDongActiveIdx}
-              listboxId={hopDongListboxId}
-              onHoverIdx={setHopDongActiveIdx}
-              onChonHopDong={(hd) => {
-                setMoGoiYHopDong(false);
-                onChonHopDong(hd);
-              }}
-            />
-          </MacSearchInput>
+            onValueChange={setTuKhoa}
+            onClear={() => setTuKhoa('')}
+            placeholder="Tìm dịch vụ, đơn vị..."
+            aria-label="Tìm dịch vụ theo thời hạn"
+          />
         }
         filter={
           <>
@@ -2846,7 +3219,13 @@ export const NhacHanGmailPanel = memo(function NhacHanGmailPanel({
         ) : null}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--radius-mobile-card)] bg-[var(--tg-mobile-card)] shadow-[var(--tg-card-shadow)] md:-mx-4 md:-mb-8 md:rounded-none md:border-t md:border-[var(--border)] md:bg-[var(--bg-canvas)] md:shadow-none lg:-mx-6 lg:-mb-3">
+      <div
+        className={cn(
+          'flex min-h-0 flex-1 flex-col md:-mx-4 md:-mb-8 md:overflow-hidden md:rounded-none md:border-t md:border-[var(--border)] md:bg-[var(--bg-canvas)] md:shadow-none lg:-mx-6 lg:-mb-3',
+          danhSachLoc.length === 0 &&
+            'overflow-hidden rounded-[var(--radius-mobile-card)] bg-[var(--tg-mobile-card)] shadow-[var(--tg-card-shadow)]',
+        )}
+      >
         {danhSachLoc.length === 0 ? (
           <EmptyState
             minhHoa={danhSachHan.length === 0 ? 'trang-thai/thoi-han' : 'bo-loc/thoi-han'}
@@ -2890,67 +3269,109 @@ export const NhacHanGmailPanel = memo(function NhacHanGmailPanel({
         ) : !isMobile ? (
             /* Bảng Desktop */
             <div className="mac-scroll-clean hidden min-h-0 flex-1 overflow-x-auto bg-[var(--bg-canvas)] md:block lg:overflow-auto lg:overscroll-contain">
-              <DataTable className="table-fixed min-w-[740px]">
+              <DataTable className="thoi-han-clean-table table-fixed min-w-[960px]">
                 <DataTableHead>
                   <tr>
-                    <DataTableTh className="pl-4 lg:pl-6">Dịch vụ</DataTableTh>
-                    <DataTableTh className="w-[152px]">Thời hạn</DataTableTh>
-                    <DataTableTh className="w-[132px]">Trạng thái</DataTableTh>
-                    <DataTableTh className={coQuyenQuanLy ? 'w-[22%]' : 'w-[28%] pr-4 lg:pr-6'}>
+                    <DataTableTh className="pl-4 pr-4 lg:pl-6 xl:pr-5">Dịch vụ</DataTableTh>
+                    <DataTableTh className="w-[164px] px-3.5 xl:w-[184px] xl:px-5">
+                      Thời hạn
+                    </DataTableTh>
+                    <DataTableTh className="w-[144px] px-3.5 xl:w-[164px] xl:px-5">
+                      Trạng thái
+                    </DataTableTh>
+                    <DataTableTh
+                      className={
+                        coQuyenQuanLy
+                          ? 'w-[196px] px-3.5 xl:w-[20%] xl:px-5'
+                          : 'w-[240px] pl-3.5 pr-4 xl:w-[26%] xl:pl-5 xl:pr-6'
+                      }
+                    >
                       Phụ trách
                     </DataTableTh>
                     {coQuyenQuanLy ? (
-                      <DataTableTh className="w-[172px] whitespace-nowrap pl-2 pr-4 text-right lg:pr-6">
+                      <DataTableTh className="w-[172px] whitespace-nowrap pl-3 pr-4 text-right xl:w-[184px] xl:pl-4 xl:pr-6">
                         Thao tác
                       </DataTableTh>
                     ) : null}
                   </tr>
                 </DataTableHead>
                 <DataTableBody>
-                  {danhSachLoc.map((item, index) => {
+                  {(() => {
+                    const coDongXoaHeThong = danhSachLoc.some(
+                      (it) => it.nguon === 'HE_THONG' && Boolean(it.dichVuHeThongId),
+                    );
+                    return danhSachLoc.map((item) => {
                     const conLai = dinhDangThoiGianConLai(item.ngayHetHan, ngayHienTaiIso);
                     const emailTomTat = formatEmailHienThi(item.emailThongBao);
                     const hienThongTinNgan =
                       item.nguon === 'HE_THONG' &&
                       item.thongTinQuanLy !== '—' &&
                       item.thongTinQuanLy.length <= 42;
-                    const dongPhuDichVu = hienThongTinNgan
-                      ? `${item.donVi} · ${item.thongTinQuanLy}`
-                      : item.donVi;
+                    const laEmailPhu = hienThongTinNgan && item.thongTinQuanLy.includes('@');
+                    const dongPhuDichVu =
+                      hienThongTinNgan && !laEmailPhu
+                        ? `${item.donVi} · ${item.thongTinQuanLy}`
+                        : item.donVi;
 
                     return (
-                      <DataTableRow
-                        key={item.key}
-                        className={
-                          index % 2 === 0 ? 'bg-[var(--bg-canvas)]' : 'bg-[var(--bg-row-alt)]'
-                        }
-                      >
-                        <DataTableTd className="pl-4 lg:pl-6">
-                          <p
-                            title={`${item.tenDichVu} · ${item.doiTuong}`}
-                            className="truncate font-medium text-[var(--text-primary)]"
-                          >
-                            {item.tenDichVu} · {item.doiTuong}
-                          </p>
-                          <p
-                            title={
-                              item.thongTinQuanLy !== '—'
-                                ? `${item.donVi} · ${item.thongTinQuanLy}`
-                                : item.donVi
-                            }
-                            className="mt-0.5 truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75"
-                          >
-                            {dongPhuDichVu}
-                          </p>
+                      <DataTableRow key={item.key}>
+                        <DataTableTd className="py-3.5 pl-4 pr-4 lg:pl-6 xl:pr-5">
+                          <div className="flex min-w-0 items-center gap-3.5">
+                            <IconDichVuCntt
+                              tenDichVu={item.tenDichVu}
+                              maDichVu={item.maDichVu}
+                              size={28}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div
+                                title={`${item.tenDichVu} | ${item.doiTuong}`}
+                                className="flex min-w-0 items-center gap-2 text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)]"
+                              >
+                                <span className="max-w-[52%] shrink-0 truncate">
+                                  {item.tenDichVu}
+                                </span>
+                                <span
+                                  aria-hidden="true"
+                                  className="h-3.5 w-px shrink-0 bg-[color-mix(in_srgb,var(--text-primary)_28%,transparent)]"
+                                />
+                                <span className="min-w-0 truncate">{item.doiTuong}</span>
+                              </div>
+                              {laEmailPhu ? (
+                                <div
+                                  title={`${item.donVi} · ${item.thongTinQuanLy}`}
+                                  className="mt-0.5 flex min-w-0 items-center gap-x-2.5 text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)]"
+                                >
+                                  <span className="min-w-0 truncate opacity-65">{item.donVi}</span>
+                                  <span className="inline-flex max-w-[54%] shrink-0 items-center gap-1.5">
+                                    <IconThuDienTuNho size={16} />
+                                    <span className="truncate opacity-65">
+                                      {item.thongTinQuanLy}
+                                    </span>
+                                  </span>
+                                </div>
+                              ) : (
+                                <p
+                                  title={
+                                    item.thongTinQuanLy !== '—'
+                                      ? `${item.donVi} · ${item.thongTinQuanLy}`
+                                      : item.donVi
+                                  }
+                                  className="mt-0.5 truncate text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-65"
+                                >
+                                  {dongPhuDichVu}
+                                </p>
+                              )}
+                            </div>
+                          </div>
                         </DataTableTd>
 
-                        <DataTableTd>
-                          <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75 tabular-nums">
+                        <DataTableTd className="whitespace-nowrap px-3.5 py-3.5 xl:px-5">
+                          <p className="text-[length:var(--text-label)] font-normal leading-snug text-[var(--text-primary)] opacity-80 tabular-nums">
                             Hết hạn {dinhDangNgayIso(item.ngayHetHan)}
                           </p>
                           <p
                             className={cn(
-                              'mt-0.5 text-[length:var(--text-caption)] font-medium tabular-nums',
+                              'mt-0.5 text-[length:var(--text-label)] font-semibold leading-snug tabular-nums',
                               conLai.mucDo === 'danger' && 'text-[var(--error)]',
                               conLai.mucDo === 'warning' && 'text-[var(--warning)]',
                               conLai.mucDo === 'info' && 'text-[var(--info)]',
@@ -2961,18 +3382,23 @@ export const NhacHanGmailPanel = memo(function NhacHanGmailPanel({
                           </p>
                         </DataTableTd>
 
-                        <DataTableTd>
+                        <DataTableTd className="whitespace-nowrap px-3.5 py-3.5 xl:px-5">
                           <MucCanhBaoHanBadge muc={item.mucCanhBao} />
                         </DataTableTd>
 
-                        <DataTableTd className={!coQuyenQuanLy ? 'pr-4 lg:pr-6' : undefined}>
-                          <p className="truncate text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
+                        <DataTableTd
+                          className={cn(
+                            'px-3.5 py-3.5 xl:px-5',
+                            !coQuyenQuanLy && 'pr-4 lg:pr-6',
+                          )}
+                        >
+                          <p className="truncate text-[length:var(--text-label)] font-semibold leading-snug text-[var(--text-primary)]">
                             {item.nguoiPhuTrach || '—'}
                           </p>
                           {emailTomTat ? (
                             <p
                               title={item.emailThongBao.join(', ')}
-                              className="mt-0.5 truncate font-mono text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75"
+                              className="mt-0.5 truncate text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-65"
                             >
                               {emailTomTat}
                             </p>
@@ -2980,28 +3406,28 @@ export const NhacHanGmailPanel = memo(function NhacHanGmailPanel({
                         </DataTableTd>
 
                         {coQuyenQuanLy ? (
-                          <DataTableTd className="whitespace-nowrap pl-2 pr-4 text-right lg:pr-6">
+                          <DataTableTd className="whitespace-nowrap py-3.5 pl-3 pr-4 text-right xl:pl-4 xl:pr-6">
                             <div className="inline-flex items-center justify-end gap-0.5">
                               {item.mucCanhBao.mocId !== 'con-han' ? (
-                                <TableActionIconButton
-                                  tooltip="Gia hạn thêm 1 năm"
-                                  nhan={`Gia hạn ${item.tenDichVu} cho ${item.doiTuong}`}
-                                  icon={<RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
-                                  onClick={() => onGiaHanNhanh(item)}
-                                />
-                              ) : null}
-                              {item.mucCanhBao.mocId !== 'con-han' ? (
-                                <NutGuiNhacVoiTrangThai
-                                  item={item}
-                                  smtpSanSang={smtpSanSang}
-                                  iconClassName="h-3.5 w-3.5"
-                                  onGui={() => onGuiNhacGmail(item)}
-                                />
+                                <>
+                                  <TableActionIconButton
+                                    tooltip="Gia hạn thêm 1 năm"
+                                    nhan={`Gia hạn ${item.tenDichVu} cho ${item.doiTuong}`}
+                                    icon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
+                                    onClick={() => onGiaHanNhanh(item)}
+                                  />
+                                  <NutGuiNhacVoiTrangThai
+                                    item={item}
+                                    smtpSanSang={smtpSanSang}
+                                    iconClassName="h-4 w-4"
+                                    onGui={() => onGuiNhacGmail(item)}
+                                  />
+                                </>
                               ) : null}
                               <TableActionIconButton
                                 tooltip="Chỉnh sửa"
                                 nhan={`Chỉnh sửa ${item.tenDichVu} của ${item.doiTuong}`}
-                                icon={<Edit className="h-3.5 w-3.5" aria-hidden="true" />}
+                                icon={<Edit className="h-4 w-4" aria-hidden="true" />}
                                 onClick={() => moSuaMuc(item)}
                               />
                               {item.nguon === 'HE_THONG' && item.dichVuHeThongId ? (
@@ -3009,8 +3435,13 @@ export const NhacHanGmailPanel = memo(function NhacHanGmailPanel({
                                   tooltip="Xóa dịch vụ hệ thống"
                                   nhan={`Xóa ${item.doiTuong}`}
                                   tone="danger"
-                                  icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                                  icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
                                   onClick={() => setMucCanXoa(item)}
+                                />
+                              ) : coDongXoaHeThong ? (
+                                <span
+                                  aria-hidden="true"
+                                  className="inline-block h-[var(--control-h-action-sm)] w-[var(--control-h-action-sm)] shrink-0"
                                 />
                               ) : null}
                             </div>
@@ -3018,89 +3449,116 @@ export const NhacHanGmailPanel = memo(function NhacHanGmailPanel({
                         ) : null}
                       </DataTableRow>
                     );
-                  })}
+                  });
+                  })()}
                 </DataTableBody>
               </DataTable>
             </div>
         ) : (
-            /* Danh sách Mobile — thẻ trắng thoáng chuẩn Telegram, không kẻ sọc xám */
-            <div className="flex-1 divide-y divide-[var(--tg-mobile-hairline)] md:hidden">
+            /* Danh sách Mobile — thẻ trắng chia đầu/thân/chân thoáng, icon 2 màu MyDNC chuẩn */
+            <div className="flex-1 space-y-3 md:hidden">
               {danhSachLoc.map((item) => {
                 const conLai = dinhDangThoiGianConLai(item.ngayHetHan, ngayHienTaiIso);
                 const emailTomTat = formatEmailHienThi(item.emailThongBao);
+                const emailHienThiMobile =
+                  item.nguon === 'HE_THONG' && item.thongTinQuanLy.includes('@')
+                    ? item.thongTinQuanLy
+                    : emailTomTat;
+                const khopMaDoiTuong = item.doiTuong.match(/^(.+?)\s+(\([^()]+\))$/);
+                const tenDoiTuong = khopMaDoiTuong ? khopMaDoiTuong[1] : item.doiTuong;
+                const maDoiTuong = khopMaDoiTuong ? khopMaDoiTuong[2] : null;
                 return (
-                  <div
+                  <article
                     key={item.key}
-                    className="space-y-2.5 px-[var(--tg-row-px)] py-[var(--tg-row-py)]"
+                    className="rounded-[var(--radius-card-sheet)] bg-[var(--tg-mobile-card)] px-4 pt-3.5 pb-2.5 shadow-[var(--tg-card-shadow)]"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
-                          {item.tenDichVu} · {item.doiTuong}
-                        </p>
-                        <p className="mt-0.5 truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
-                          {item.donVi}
-                          {emailTomTat ? ` · ${emailTomTat}` : ''}
-                        </p>
+                    <div className="flex items-center justify-between gap-2.5 border-b border-[var(--tg-mobile-hairline)] pb-3">
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <IconDichVuCntt
+                          tenDichVu={item.tenDichVu}
+                          maDichVu={item.maDichVu}
+                          size={24}
+                        />
+                        <h3 className="min-w-0 truncate text-[length:var(--text-subheading)] font-semibold leading-snug text-[var(--text-primary)]">
+                          {item.tenDichVu}
+                        </h3>
                       </div>
                       <MucCanhBaoHanBadge muc={item.mucCanhBao} />
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[length:var(--text-caption)]">
-                      <div className="tabular-nums">
-                        <span className="text-[var(--text-primary)] opacity-75">
+                    <div className="pt-3">
+                      <p className="text-[length:var(--text-body)] leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                        <span className="font-semibold">{tenDoiTuong}</span>
+                        {maDoiTuong ? (
+                          <span className="ml-1.5 font-normal opacity-65 tabular-nums">
+                            {maDoiTuong}
+                          </span>
+                        ) : null}
+                      </p>
+                      <p className="mt-1 text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-70 [overflow-wrap:anywhere]">
+                        {item.donVi}
+                      </p>
+                      {emailHienThiMobile ? (
+                        <div className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)]">
+                          <IconThuDienTuNho size={15} />
+                          <span className="min-w-0 truncate opacity-70">{emailHienThiMobile}</span>
+                        </div>
+                      ) : null}
+
+                      <div className="mt-3.5 space-y-0.5 tabular-nums">
+                        <p className="text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-75">
                           Hết hạn {dinhDangNgayIso(item.ngayHetHan)}
-                        </span>
-                        <span
+                        </p>
+                        <p
                           className={cn(
-                            'ml-1.5 font-medium',
+                            'text-[length:var(--text-label)] font-semibold leading-snug',
                             conLai.mucDo === 'danger' && 'text-[var(--error)]',
                             conLai.mucDo === 'warning' && 'text-[var(--warning)]',
                             conLai.mucDo === 'info' && 'text-[var(--info)]',
                             conLai.mucDo === 'ok' && 'text-[var(--success)]',
                           )}
                         >
-                          ({conLai.nhan})
-                        </span>
+                          {conLai.nhan}
+                        </p>
                       </div>
-
-                      {coQuyenQuanLy ? (
-                        <div className="flex items-center gap-0.5">
-                          {item.mucCanhBao.mocId !== 'con-han' ? (
-                            <TableActionIconButton
-                              tooltip="Gia hạn thêm 1 năm"
-                              nhan={`Gia hạn ${item.tenDichVu} cho ${item.doiTuong}`}
-                              icon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
-                              onClick={() => onGiaHanNhanh(item)}
-                            />
-                          ) : null}
-                          {item.mucCanhBao.mocId !== 'con-han' ? (
-                            <NutGuiNhacVoiTrangThai
-                              item={item}
-                              smtpSanSang={smtpSanSang}
-                              iconClassName="h-4 w-4"
-                              onGui={() => onGuiNhacGmail(item)}
-                            />
-                          ) : null}
-                          <TableActionIconButton
-                            tooltip="Chỉnh sửa"
-                            nhan={`Chỉnh sửa ${item.tenDichVu} của ${item.doiTuong}`}
-                            icon={<Edit className="h-4 w-4" aria-hidden="true" />}
-                            onClick={() => moSuaMuc(item)}
-                          />
-                          {item.nguon === 'HE_THONG' && item.dichVuHeThongId ? (
-                            <TableActionIconButton
-                              tooltip="Xóa dịch vụ hệ thống"
-                              nhan={`Xóa ${item.doiTuong}`}
-                              tone="danger"
-                              icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
-                              onClick={() => setMucCanXoa(item)}
-                            />
-                          ) : null}
-                        </div>
-                      ) : null}
                     </div>
-                  </div>
+
+                    {coQuyenQuanLy ? (
+                      <div className="mt-2.5 flex items-center justify-end gap-1">
+                        {item.mucCanhBao.mocId !== 'con-han' ? (
+                          <TableActionIconButton
+                            tooltip="Gia hạn thêm 1 năm"
+                            nhan={`Gia hạn ${item.tenDichVu} cho ${item.doiTuong}`}
+                            icon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
+                            onClick={() => onGiaHanNhanh(item)}
+                          />
+                        ) : null}
+                        {item.mucCanhBao.mocId !== 'con-han' ? (
+                          <NutGuiNhacVoiTrangThai
+                            item={item}
+                            smtpSanSang={smtpSanSang}
+                            iconClassName="h-4 w-4"
+                            onGui={() => onGuiNhacGmail(item)}
+                          />
+                        ) : null}
+                        <TableActionIconButton
+                          tooltip="Chỉnh sửa"
+                          nhan={`Chỉnh sửa ${item.tenDichVu} của ${item.doiTuong}`}
+                          icon={<Edit className="h-4 w-4" aria-hidden="true" />}
+                          onClick={() => moSuaMuc(item)}
+                        />
+                        {item.nguon === 'HE_THONG' && item.dichVuHeThongId ? (
+                          <TableActionIconButton
+                            tooltip="Xóa dịch vụ hệ thống"
+                            nhan={`Xóa ${item.doiTuong}`}
+                            tone="danger"
+                            icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
+                            onClick={() => setMucCanXoa(item)}
+                          />
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </article>
                 );
               })}
             </div>
@@ -3137,7 +3595,8 @@ export const NhacHanGmailPanel = memo(function NhacHanGmailPanel({
         chinhSua={dangSuaHeThong}
         danhMucDichVu={store.danhMucDichVu}
         khoaPhongList={khoaPhongList}
-        hopDongList={store.hopDong}
+        dichVuHeThongList={store.dichVuHeThong}
+        emailNhacHanMacDinh={store.cauHinhNhacHan.emailNhanMacDinh}
         ngayHienTaiIso={ngayHienTaiIso}
         dangLuu={dangLuuHeThong}
         loiServer={loiHeThongServer}

@@ -25,7 +25,8 @@ import {
   DialogScrollEdge,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { EmptyState, ErrorState } from '@/components/ui/empty-error-state';
+import { NhomTaiSanListSkeleton, NhomTaiSanPageSkeleton } from './nhom-tai-san-skeleton';
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { MyDncIcon } from '@/components/ui/mydnc-icon';
@@ -135,35 +136,7 @@ function NhomTaiSanNoiDung() {
       />
 
       {query.isLoading ? (
-        <>
-          <div className="mac-skeleton-delayed tg-list-card md:hidden">
-            {Array.from({ length: 4 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="tg-list-row flex items-center gap-3.5 px-[var(--tg-row-px)] py-[var(--tg-row-py)]"
-              >
-                <Skeleton className="h-9 w-9 shrink-0 rounded-[10px]" />
-                <div className="min-w-0 flex-1 space-y-2">
-                  <Skeleton className="h-4 w-36" />
-                  <Skeleton className="h-3.5 w-24" />
-                </div>
-                <Skeleton className="h-4 w-16 shrink-0" />
-              </div>
-            ))}
-          </div>
-          <div className="mac-skeleton-delayed hidden grid-cols-1 gap-3 md:grid md:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, idx) => (
-              <div key={idx} className="mac-card space-y-2.5 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <Skeleton className="h-4 w-24" />
-                  <Skeleton className="h-4 w-16" />
-                </div>
-                <Skeleton className="h-4 w-2/3" />
-                <Skeleton className="h-3.5 w-full" />
-              </div>
-            ))}
-          </div>
-        </>
+        <NhomTaiSanListSkeleton />
       ) : query.isError ? (
         <ErrorState
           tieuDe="Chưa tải được danh mục nhóm tài sản"
@@ -364,7 +337,11 @@ function NhomTaiSanNoiDung() {
 
 export default function NhomTaiSanPage() {
   return (
-    <BaoVeTrang quyenYeuCau={MA_QUYEN.TAI_SAN_XEM} tenChucNang="Xem danh mục nhóm tài sản">
+    <BaoVeTrang
+      quyenYeuCau={MA_QUYEN.TAI_SAN_XEM}
+      tenChucNang="Xem danh mục nhóm tài sản"
+      fallback={<NhomTaiSanPageSkeleton />}
+    >
       <NhomTaiSanNoiDung />
     </BaoVeTrang>
   );

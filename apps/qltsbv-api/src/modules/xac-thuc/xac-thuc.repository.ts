@@ -119,6 +119,39 @@ export class XacThucRepository {
     return this.prisma.phienDangNhap.findUnique({ where: { id } });
   }
 
+  timNhieuPhienKemNguoiDung(phienIds: string[]) {
+    if (phienIds.length === 0) return Promise.resolve([]);
+    return this.prisma.phienDangNhap.findMany({
+      where: {
+        id: { in: phienIds },
+        daThuHoiLuc: null,
+        hetHanLuc: { gt: new Date() },
+      },
+      select: {
+        id: true,
+        nguoiDungId: true,
+        refreshTokenHash: true,
+        ghiNho: true,
+        lanDungCuoi: true,
+        hetHanLuc: true,
+        nguoiDung: {
+          select: {
+            id: true,
+            tenDangNhap: true,
+            hoTen: true,
+            email: true,
+            anhDaiDien: true,
+            dangHoatDong: true,
+            daKhoa: true,
+            khoaDenLuc: true,
+            ngayLuuTru: true,
+            hanKhongHoatDongPhienNgay: true,
+          },
+        },
+      },
+    });
+  }
+
   capNhatXoayVongRefreshToken(id: string, refreshTokenHash: string, hetHanLuc: Date) {
     return this.prisma.phienDangNhap.update({
       where: { id },

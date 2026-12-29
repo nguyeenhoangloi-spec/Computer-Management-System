@@ -43,11 +43,9 @@ import {
 } from '@/components/ui/dialog';
 import { EmptyState, ErrorState } from '@/components/ui/empty-error-state';
 import {
-  DataTableSkeleton,
-  MobileListSkeleton,
-  PageSuspenseSkeleton,
-  type DataTableSkeletonColumn,
-} from '@/components/ui/skeleton-patterns';
+  KhoaPhongBangSkeleton,
+  KhoaPhongPageSuspenseSkeleton,
+} from './khoa-phong-skeleton';
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { IconKhoaPhong } from '@/components/ui/icon-khoa-phong';
 import { Input } from '@/components/ui/input';
@@ -222,6 +220,7 @@ function KhoaPhongNoiDung() {
   );
 
   const gridLayout = useNocoGridLayout({
+    storageKey: 'khoa-phong',
     defaultPinning: {
       left: [NOCO_INDEX_COLUMN_ID, 'maKhoaPhong'],
       right: ['thaoTac'],
@@ -379,13 +378,26 @@ function KhoaPhongNoiDung() {
                 />
               )}
             >
-              <TableActionIconButton
-                onClick={() => setKhoaCanXoa(kp)}
-                nhan={`Xóa ${tenKhoaHienThi}`}
-                tooltip="Xóa khoa phòng"
-                tone="danger"
-                icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
-              />
+              {(() => {
+                const coTaiSanLienKet = kp.tongTaiSan > 0;
+                const lyDoKhongTheXoa = coTaiSanLienKet
+                  ? `Không thể xóa ${tenKhoaHienThi}: Đang có ${dinhDangSo(kp.tongTaiSan)} tài sản liên kết — chuyển hoặc xóa tài sản trước`
+                  : undefined;
+                return (
+                  <TableActionIconButton
+                    disabled={coTaiSanLienKet}
+                    onClick={() => setKhoaCanXoa(kp)}
+                    nhan={lyDoKhongTheXoa ?? `Xóa ${tenKhoaHienThi}`}
+                    tooltip={
+                      coTaiSanLienKet
+                        ? `Đang có ${dinhDangSo(kp.tongTaiSan)} tài sản liên kết — chuyển hoặc xóa tài sản trước`
+                        : 'Xóa khoa phòng'
+                    }
+                    tone="danger"
+                    icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                  />
+                );
+              })()}
             </ChucNangTheoQuyen>
           );
         },
@@ -581,30 +593,7 @@ function KhoaPhongNoiDung() {
           return (
             <>
               {bangQuery.isLoading ? (
-            <>
-              <DataTableSkeleton
-                columns={
-                  [
-                    { width: '12%', variant: 'code' },
-                    { width: '30%', variant: 'icon-text' },
-                    { width: '13%', variant: 'badge' },
-                    { width: '11%', variant: 'number', align: 'right' },
-                    { width: '12%', variant: 'number', align: 'right' },
-                    { width: '13%', variant: 'badge' },
-                    { width: '9%', variant: 'actions', align: 'right' },
-                  ] satisfies DataTableSkeletonColumn[]
-                }
-                rows={12}
-                ariaLabel="Đang tải danh sách khoa phòng"
-                className="hidden md:flex"
-              />
-              <MobileListSkeleton
-                rows={5}
-                leading="sm-circle"
-                trailing="none"
-                className="md:hidden"
-              />
-            </>
+            <KhoaPhongBangSkeleton />
           ) : bangQuery.isError ? (
             <ErrorState
               tieuDe="Chưa tải được danh sách khoa phòng"
@@ -716,13 +705,26 @@ function KhoaPhongNoiDung() {
                             />
                           )}
                         >
-                          <TableActionIconButton
-                            onClick={() => setKhoaCanXoa(kp)}
-                            nhan={`Xóa ${tenKhoaHienThi}`}
-                            tooltip="Xóa khoa phòng"
-                            tone="danger"
-                            icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
-                          />
+                          {(() => {
+                            const coTaiSanLienKet = kp.tongTaiSan > 0;
+                            const lyDoKhongTheXoa = coTaiSanLienKet
+                              ? `Không thể xóa ${tenKhoaHienThi}: Đang có ${dinhDangSo(kp.tongTaiSan)} tài sản liên kết — chuyển hoặc xóa tài sản trước`
+                              : undefined;
+                            return (
+                              <TableActionIconButton
+                                disabled={coTaiSanLienKet}
+                                onClick={() => setKhoaCanXoa(kp)}
+                                nhan={lyDoKhongTheXoa ?? `Xóa ${tenKhoaHienThi}`}
+                                tooltip={
+                                  coTaiSanLienKet
+                                    ? `Đang có ${dinhDangSo(kp.tongTaiSan)} tài sản liên kết — chuyển hoặc xóa tài sản trước`
+                                    : 'Xóa khoa phòng'
+                                }
+                                tone="danger"
+                                icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                              />
+                            );
+                          })()}
                         </ChucNangTheoQuyen>
                       </div>
                     </article>
@@ -856,8 +858,12 @@ function KhoaPhongNoiDung() {
 
 export default function KhoaPhongPage() {
   return (
-    <BaoVeTrang quyenYeuCau={MA_QUYEN.KHOA_PHONG_XEM} tenChucNang="Xem cơ cấu khoa phòng">
-      <Suspense fallback={<PageSuspenseSkeleton variant="table" />}>
+    <BaoVeTrang
+      quyenYeuCau={MA_QUYEN.KHOA_PHONG_XEM}
+      tenChucNang="Xem cơ cấu khoa phòng"
+      fallback={<KhoaPhongPageSuspenseSkeleton />}
+    >
+      <Suspense fallback={<KhoaPhongPageSuspenseSkeleton />}>
         <KhoaPhongNoiDung />
       </Suspense>
     </BaoVeTrang>

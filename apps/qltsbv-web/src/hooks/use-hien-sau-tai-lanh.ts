@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 
-const REVEAL_WINDOW_MS = 220;
+const REVEAL_WINDOW_MS = 260;
 
 /**
- * Chỉ bật hiệu ứng hòa tan `.mac-content-reveal` đúng 1 nhịp (160ms) khi dữ liệu thật sự đi qua trạng thái tải lạnh
+ * Chỉ bật hiệu ứng hòa tan `.mac-content-reveal` đúng 1 nhịp (220ms) khi dữ liệu thật sự đi qua trạng thái tải lạnh
  * (`isLoading === true` → `false`), rồi tự tắt sau khi hoàn tất để không bao giờ phát lại khi chuyển tab con,
  * đẩy màn `MacViewStack`, đổi bộ lọc hay đổi kích thước khung nhìn về sau.
  */

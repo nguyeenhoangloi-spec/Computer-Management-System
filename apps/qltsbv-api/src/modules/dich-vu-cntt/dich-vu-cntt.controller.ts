@@ -24,7 +24,6 @@ import {
   type DichVuCnttTongHopDto,
   type DichVuHeThongDto,
   type DinhNghiaDichVuDto,
-  type HopDongDichVuDto,
   type KetQuaGuiNhacGmailDto,
   type KetQuaKiemTraNhapDichVuHeThongDto,
   type KetQuaKiemTraSmtpDto,
@@ -36,7 +35,6 @@ import {
   capNhatCauHinhNhacHanSchema,
   capNhatDanhMucDichVuSchema,
   capNhatDichVuHeThongSchema,
-  capNhatHopDongDichVuSchema,
   capNhatNhanVienDichVuSchema,
   capNhatSmtpSchema,
   capNhatThuHoiDichVuSchema,
@@ -48,12 +46,10 @@ import {
   luuDichVuNhanVienSchema,
   taoDanhMucDichVuSchema,
   taoDichVuHeThongSchema,
-  taoHopDongDichVuSchema,
   taoNhanVienDichVuSchema,
   type CapNhatCauHinhNhacHanInput,
   type CapNhatDanhMucDichVuInput,
   type CapNhatDichVuHeThongInput,
-  type CapNhatHopDongDichVuInput,
   type CapNhatNhanVienDichVuInput,
   type CapNhatSmtpInput,
   type CapNhatThuHoiDichVuInput,
@@ -65,7 +61,6 @@ import {
   type LuuDichVuNhanVienInput,
   type TaoDanhMucDichVuInput,
   type TaoDichVuHeThongInput,
-  type TaoHopDongDichVuInput,
   type TaoNhanVienDichVuInput,
 } from '@qltsbv/validation';
 import type { Request, Response } from 'express';
@@ -154,46 +149,7 @@ export class DichVuCnttController {
     return this.service.xoaDanhMuc(id, actor, this.auditCtx(req));
   }
 
-  // --- 2. Hop dong dich vu ---
-
-  @RequirePermissions(MA_QUYEN.DICH_VU_CNTT_XEM)
-  @Get('hop-dong')
-  danhSachHopDong(): Promise<HopDongDichVuDto[]> {
-    return this.service.danhSachHopDong();
-  }
-
-  @RequirePermissions(MA_QUYEN.DICH_VU_CNTT_QUAN_LY)
-  @Post('hop-dong')
-  taoHopDong(
-    @Body(new ZodValidationPipe(taoHopDongDichVuSchema)) body: TaoHopDongDichVuInput,
-    @CurrentUser() actor: NguoiDungXacThuc,
-    @Req() req: Request & { requestId?: string },
-  ): Promise<HopDongDichVuDto> {
-    return this.service.taoHopDong(body, actor, this.auditCtx(req));
-  }
-
-  @RequirePermissions(MA_QUYEN.DICH_VU_CNTT_QUAN_LY)
-  @Patch('hop-dong/:id')
-  capNhatHopDong(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body(new ZodValidationPipe(capNhatHopDongDichVuSchema)) body: CapNhatHopDongDichVuInput,
-    @CurrentUser() actor: NguoiDungXacThuc,
-    @Req() req: Request & { requestId?: string },
-  ): Promise<HopDongDichVuDto> {
-    return this.service.capNhatHopDong(id, body, actor, this.auditCtx(req));
-  }
-
-  @RequirePermissions(MA_QUYEN.DICH_VU_CNTT_QUAN_LY)
-  @Delete('hop-dong/:id')
-  xoaHopDong(
-    @Param('id', ParseUUIDPipe) id: string,
-    @CurrentUser() actor: NguoiDungXacThuc,
-    @Req() req: Request & { requestId?: string },
-  ): Promise<{ id: string }> {
-    return this.service.xoaHopDong(id, actor, this.auditCtx(req));
-  }
-
-  // --- 3. Nhan vien benh vien & dich vu nhan vien ---
+  // --- 2. Nhan vien benh vien & dich vu nhan vien ---
 
   @RequirePermissions(MA_QUYEN.DICH_VU_CNTT_XEM)
   @Get('nhan-vien')

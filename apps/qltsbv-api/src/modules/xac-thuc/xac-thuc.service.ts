@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { KetQuaNhatKy, Prisma } from '@prisma/client';
 import {
+  GIOI_HAN_TAI_KHOAN_SONG_SONG,
   KHOA_CAU_HINH_PHAN_QUYEN,
   PHAM_VI_DU_LIEU,
   chuanHoaHanKhongHoatDongPhienNgay,
@@ -18,6 +19,7 @@ import {
   type HanKhongHoatDongPhienNgay,
   type NguoiDungHienTai,
   type PhamViDuLieu,
+  type TaiKhoanPhienItem,
 } from '@qltsbv/types';
 import { randomUUID } from 'node:crypto';
 import { authenticator } from 'otplib';
@@ -31,12 +33,36 @@ import { PasswordService } from '../../common/security/password.service';
 import { XacThucRepository } from './xac-thuc.repository';
 
 export interface KetQuaCapPhatToken {
+  phienId: string;
   accessToken: string;
   refreshToken: string;
   csrfToken: string;
   ghiNho: boolean;
   hanPhienNgay?: number;
   nguoiDung: NguoiDungHienTai;
+}
+
+export interface MucKhoPhienDaTaiKhoan {
+  u: string;
+  s: string;
+  r: string;
+  g: boolean;
+  h: number;
+}
+
+export interface KetQuaKhoPhien {
+  cookieValue: string | null;
+  maxAgeMs?: number;
+}
+
+export interface NguoiDungPhienHienTaiTomTat {
+  id: string;
+  tenDangNhap: string;
+  hoTen: string;
+  email: string;
+  anhDaiDien?: string | null;
+  phienId: string;
+  hanKhongHoatDongPhienNgay?: HanKhongHoatDongPhienNgay;
 }
 
 const THOI_HAN_PHIEN_NGAN_NGAY = 1;
@@ -354,6 +380,7 @@ export class XacThucService {
 
     const cheDoHienThi = await this.layCheDoHienThiKhongCoQuyen();
     return {
+      phienId,
       accessToken,
       refreshToken,
       csrfToken: this.passwordService.taoChuoiNgauNhien(24),
@@ -512,6 +539,7 @@ export class XacThucService {
     );
 
     const cachedTokens = {
+      phienId: phien.id,
       accessToken: newAccessToken,
       refreshToken: newRefreshToken,
       csrfToken,
@@ -889,5 +917,646 @@ export class XacThucService {
       requestId: context.requestId,
     });
     return { daThuHoi: true };
+  }
+
+  giaiMaKhoPhien(rawCookie?: string | null): MucKhoPhienDaTaiKhoan[] {
+    if (!rawCookie || typeof rawCookie !== 'string') return [];
+    try {
+      const plain = this.encryptionService.giaiMa(rawCookie);
+      const parsed = JSON.parse(plain) as unknown;
+      if (!parsed || typeof parsed !== 'object') return [];
+      const rec = parsed as { v?: unknown; a?: unknown };
+      if (rec.v !== 1 || !Array.isArray(rec.a)) return [];
+      const seen = new Map<string, MucKhoPhienDaTaiKhoan>();
+      for (const item of rec.a) {
+        if (!item || typeof item !== 'object') continue;
+        const m = item as Record<string, unknown>;
+        if (
+          typeof m.u === 'string' &&
+          m.u.length > 0 &&
+          typeof m.s === 'string' &&
+          m.s.length > 0 &&
+          typeof m.r === 'string' &&
+          m.r.length > 0
+        ) {
+          const hRaw = typeof m.h === 'number' && Number.isFinite(m.h) ? Math.trunc(m.h) : 1;
+          seen.set(m.u, {
+            u: m.u,
+            s: m.s,
+            r: m.r,
+            g: Boolean(m.g),
+            h: Math.min(365, Math.max(1, hRaw)),
+          });
+        }
+      }
+      return [...seen.values()].slice(-GIOI_HAN_TAI_KHOAN_SONG_SONG);
+    } catch {
+      return [];
+    }
+  }
+
+  maHoaKhoPhien(entries: MucKhoPhienDaTaiKhoan[]): KetQuaKhoPhien {
+    const dedup = new Map<string, MucKhoPhienDaTaiKhoan>();
+    for (const item of entries) {
+      dedup.set(item.u, item);
+    }
+    const list = [...dedup.values()].slice(-GIOI_HAN_TAI_KHOAN_SONG_SONG);
+    // Chỉ duy trì cookie qltsbv_vault khi có từ 2 tài khoản song song trở lên
+    if (list.length <= 1) {
+      return { cookieValue: null };
+    }
+    let maxRememberDays = 0;
+    for (const item of list) {
+      if (item.g && item.h > maxRememberDays) {
+        maxRememberDays = item.h;
+      }
+    }
+    const cookieValue = this.encryptionService.maHoa(JSON.stringify({ v: 1, a: list }));
+    return {
+      cookieValue,
+      ...(maxRememberDays > 0 ? { maxAgeMs: maxRememberDays * 24 * 60 * 60 * 1000 } : {}),
+    };
+  }
+
+  private upsertMucKhoPhien(
+    entries: MucKhoPhienDaTaiKhoan[],
+    mucMoi: MucKhoPhienDaTaiKhoan,
+  ): MucKhoPhienDaTaiKhoan[] {
+    const idx = entries.findIndex((item) => item.u === mucMoi.u);
+    if (idx >= 0) {
+      const next = [...entries];
+      next[idx] = mucMoi;
+      return next;
+    }
+    const next = [...entries, mucMoi];
+    return next.slice(-GIOI_HAN_TAI_KHOAN_SONG_SONG);
+  }
+
+  capNhatKhoPhienSauCapPhat(
+    rawVaultCookie: string | undefined,
+    tokens: KetQuaCapPhatToken,
+  ): KetQuaKhoPhien | null {
+    // Giữ nguyên đúng 3 cookie chuẩn cho phiên đơn khi trình duyệt chưa dùng đa tài khoản
+    if (!rawVaultCookie) return null;
+    const existing = this.giaiMaKhoPhien(rawVaultCookie);
+    if (existing.length === 0) {
+      return { cookieValue: null };
+    }
+    const next = this.upsertMucKhoPhien(existing, {
+      u: tokens.nguoiDung.id,
+      s: tokens.phienId,
+      r: tokens.refreshToken,
+      g: tokens.ghiNho,
+      h: tokens.hanPhienNgay ?? (tokens.ghiNho ? 30 : THOI_HAN_PHIEN_NGAN_NGAY),
+    });
+    return this.maHoaKhoPhien(next);
+  }
+
+  xoaNguoiDungKhoiKhoPhien(
+    rawVaultCookie: string | undefined,
+    nguoiDungId: string,
+  ): KetQuaKhoPhien | null {
+    const existing = this.giaiMaKhoPhien(rawVaultCookie);
+    if (existing.length === 0) return null;
+    const next = existing.filter((item) => item.u !== nguoiDungId);
+    if (next.length === existing.length) return null;
+    return this.maHoaKhoPhien(next);
+  }
+
+  private async damBaoPhienHienTaiTrongKho(
+    entries: MucKhoPhienDaTaiKhoan[],
+    currentUser: NguoiDungPhienHienTaiTomTat,
+    currentRt?: string,
+  ): Promise<{ entries: MucKhoPhienDaTaiKhoan[]; daBoSung: boolean }> {
+    const existing = entries.find((item) => item.u === currentUser.id);
+    if (existing && existing.s === currentUser.phienId && (!currentRt || existing.r === currentRt)) {
+      return { entries, daBoSung: false };
+    }
+    if (!currentRt) {
+      return { entries, daBoSung: false };
+    }
+    const phien = await this.repo.timPhienTheoId(currentUser.phienId);
+    if (!phien || phien.nguoiDungId !== currentUser.id || phien.daThuHoiLuc !== null) {
+      return { entries, daBoSung: false };
+    }
+    const hanNgay = phien.ghiNho
+      ? chuanHoaHanKhongHoatDongPhienNgay(currentUser.hanKhongHoatDongPhienNgay)
+      : THOI_HAN_PHIEN_NGAN_NGAY;
+    const mucHienTai: MucKhoPhienDaTaiKhoan = {
+      u: currentUser.id,
+      s: currentUser.phienId,
+      r: currentRt,
+      g: phien.ghiNho,
+      h: hanNgay,
+    };
+    const next = existing
+      ? entries.map((item) => (item.u === currentUser.id ? mucHienTai : item))
+      : [mucHienTai, ...entries].slice(0, GIOI_HAN_TAI_KHOAN_SONG_SONG);
+    return { entries: next, daBoSung: true };
+  }
+
+  private async locVaDungDanhSachTaiKhoan(
+    entries: MucKhoPhienDaTaiKhoan[],
+    currentUser: NguoiDungPhienHienTaiTomTat,
+  ): Promise<{
+    validEntries: MucKhoPhienDaTaiKhoan[];
+    items: TaiKhoanPhienItem[];
+    daThayDoi: boolean;
+  }> {
+    const nowMs = Date.now();
+    const nowDate = new Date(nowMs);
+    const sessions = await this.repo.timNhieuPhienKemNguoiDung(entries.map((e) => e.s));
+    const sessionById = new Map(sessions.map((s) => [s.id, s]));
+
+    const validEntries: MucKhoPhienDaTaiKhoan[] = [];
+    const items: TaiKhoanPhienItem[] = [];
+    let daThayDoi = false;
+
+    for (const entry of entries) {
+      const phien = sessionById.get(entry.s);
+      if (!phien || phien.nguoiDungId !== entry.u) {
+        daThayDoi = true;
+        continue;
+      }
+
+      const incomingHash = this.passwordService.bamTokenSha256(entry.r);
+      let effectiveEntry = entry;
+      if (phien.refreshTokenHash !== incomingHash) {
+        const grace = this.anHanXoayVongMap.get(phien.id);
+        if (grace && grace.expiresAt > nowMs && grace.previousHash === incomingHash) {
+          effectiveEntry = { ...entry, r: grace.cachedTokens.refreshToken };
+          daThayDoi = true;
+        } else {
+          daThayDoi = true;
+          continue;
+        }
+      }
+
+      const nd = phien.nguoiDung;
+      if (!nd || !nd.dangHoatDong || nd.ngayLuuTru !== null) {
+        daThayDoi = true;
+        continue;
+      }
+      if (nd.daKhoa && (!nd.khoaDenLuc || nd.khoaDenLuc > nowDate)) {
+        daThayDoi = true;
+        continue;
+      }
+      const hanNgay = chuanHoaHanKhongHoatDongPhienNgay(nd.hanKhongHoatDongPhienNgay);
+      if (
+        phien.lanDungCuoi instanceof Date &&
+        nowMs - phien.lanDungCuoi.getTime() >= hanNgay * 24 * 60 * 60_000
+      ) {
+        daThayDoi = true;
+        continue;
+      }
+
+      validEntries.push(effectiveEntry);
+      items.push({
+        id: nd.id,
+        tenDangNhap: nd.tenDangNhap,
+        hoTen: nd.hoTen,
+        email: nd.email,
+        anhDaiDien: nd.anhDaiDien ?? null,
+        laHienTai: nd.id === currentUser.id,
+      });
+    }
+
+    if (!items.some((item) => item.id === currentUser.id)) {
+      items.unshift({
+        id: currentUser.id,
+        tenDangNhap: currentUser.tenDangNhap,
+        hoTen: currentUser.hoTen,
+        email: currentUser.email,
+        anhDaiDien: currentUser.anhDaiDien ?? null,
+        laHienTai: true,
+      });
+    }
+
+    return { validEntries, items, daThayDoi };
+  }
+
+  async layDanhSachTaiKhoanPhien(
+    currentUser: NguoiDungPhienHienTaiTomTat,
+    rawVaultCookie?: string,
+    currentRt?: string,
+  ): Promise<{
+    danhSach: TaiKhoanPhienItem[];
+    gioiHanToiDa: number;
+    khoPhien: KetQuaKhoPhien | null;
+  }> {
+    if (!rawVaultCookie) {
+      return {
+        danhSach: [
+          {
+            id: currentUser.id,
+            tenDangNhap: currentUser.tenDangNhap,
+            hoTen: currentUser.hoTen,
+            email: currentUser.email,
+            anhDaiDien: currentUser.anhDaiDien ?? null,
+            laHienTai: true,
+          },
+        ],
+        gioiHanToiDa: GIOI_HAN_TAI_KHOAN_SONG_SONG,
+        khoPhien: null,
+      };
+    }
+    const initial = this.giaiMaKhoPhien(rawVaultCookie);
+    const seeded = await this.damBaoPhienHienTaiTrongKho(initial, currentUser, currentRt);
+    const { validEntries, items, daThayDoi } = await this.locVaDungDanhSachTaiKhoan(
+      seeded.entries,
+      currentUser,
+    );
+
+    const canCapNhatCookie = seeded.daBoSung || daThayDoi || validEntries.length <= 1;
+    return {
+      danhSach: items,
+      gioiHanToiDa: GIOI_HAN_TAI_KHOAN_SONG_SONG,
+      khoPhien: canCapNhatCookie ? this.maHoaKhoPhien(validEntries) : null,
+    };
+  }
+
+  async themTaiKhoanPhien(
+    currentUser: NguoiDungPhienHienTaiTomTat,
+    input: { tenDangNhap: string; matKhau: string; ghiNho?: boolean; maMfa?: string },
+    rawVaultCookie: string | undefined,
+    currentRt: string | undefined,
+    context: { ip: string | null; userAgent: string | null; requestId: string | null },
+  ): Promise<{
+    tokens: KetQuaCapPhatToken;
+    taiKhoan: TaiKhoanPhienItem[];
+    khoPhien: KetQuaKhoPhien;
+  }> {
+    const tenNhap = input.tenDangNhap.trim();
+    if (tenNhap.toLowerCase() === currentUser.tenDangNhap.toLowerCase()) {
+      throw new ConflictException('Tài khoản này đang được sử dụng trên trình duyệt.');
+    }
+
+    const initial = this.giaiMaKhoPhien(rawVaultCookie);
+    const seeded = await this.damBaoPhienHienTaiTrongKho(initial, currentUser, currentRt);
+    const { validEntries, items } = await this.locVaDungDanhSachTaiKhoan(
+      seeded.entries,
+      currentUser,
+    );
+
+    const daTonTaiTrongKho = items.find(
+      (item) => item.tenDangNhap.toLowerCase() === tenNhap.toLowerCase(),
+    );
+    if (!daTonTaiTrongKho && validEntries.length >= GIOI_HAN_TAI_KHOAN_SONG_SONG) {
+      throw new BadRequestException(
+        `Chỉ hỗ trợ tối đa ${GIOI_HAN_TAI_KHOAN_SONG_SONG} tài khoản song song trên cùng trình duyệt. Vui lòng đăng xuất bớt một tài khoản trước.`,
+      );
+    }
+
+    const tokens = await this.dangNhap(input, context);
+
+    // Nếu tài khoản vừa thêm đã có phiên phụ cũ trong kho, thu hồi phiên phụ cũ để không để rác phiên
+    const mucCu = validEntries.find(
+      (e) => e.u === tokens.nguoiDung.id && e.s !== tokens.phienId,
+    );
+    if (mucCu) {
+      this.anHanXoayVongMap.delete(mucCu.s);
+      await this.repo.thuHoiPhien(mucCu.s, 'TAI_DANG_NHAP_TAI_KHOAN');
+    }
+
+    const nextEntries = this.upsertMucKhoPhien(validEntries, {
+      u: tokens.nguoiDung.id,
+      s: tokens.phienId,
+      r: tokens.refreshToken,
+      g: tokens.ghiNho,
+      h: tokens.hanPhienNgay ?? (tokens.ghiNho ? 30 : THOI_HAN_PHIEN_NGAN_NGAY),
+    });
+
+    const newCurrentSummary: NguoiDungPhienHienTaiTomTat = {
+      id: tokens.nguoiDung.id,
+      tenDangNhap: tokens.nguoiDung.tenDangNhap,
+      hoTen: tokens.nguoiDung.hoTen,
+      email: tokens.nguoiDung.email,
+      anhDaiDien: tokens.nguoiDung.anhDaiDien ?? null,
+      phienId: tokens.phienId,
+      hanKhongHoatDongPhienNgay: tokens.nguoiDung.hanKhongHoatDongPhienNgay,
+    };
+    const rebuilt = await this.locVaDungDanhSachTaiKhoan(nextEntries, newCurrentSummary);
+
+    await this.auditLog.ghi({
+      nguoiThucHienId: currentUser.id,
+      tenNguoiThucHien: currentUser.tenDangNhap,
+      hanhDong: 'THEM_TAI_KHOAN_SONG_SONG',
+      doiTuong: 'PHIEN_DANG_NHAP',
+      doiTuongId: tokens.phienId,
+      diaChiIp: context.ip,
+      requestId: context.requestId,
+      duLieuSau: {
+        taiKhoanMoiId: tokens.nguoiDung.id,
+        taiKhoanMoi: tokens.nguoiDung.tenDangNhap,
+        tongTaiKhoanTrongTrinhDuyet: rebuilt.validEntries.length,
+      },
+    });
+
+    return {
+      tokens,
+      taiKhoan: rebuilt.items,
+      khoPhien: this.maHoaKhoPhien(rebuilt.validEntries),
+    };
+  }
+
+  async chuyenTaiKhoanPhien(
+    currentUser: NguoiDungPhienHienTaiTomTat,
+    targetNguoiDungId: string,
+    rawVaultCookie: string | undefined,
+    currentRt: string | undefined,
+    context: { ip: string | null; requestId: string | null },
+  ): Promise<
+    | {
+        thanhCong: true;
+        tokens: KetQuaCapPhatToken | null;
+        nguoiDung: NguoiDungHienTai;
+        taiKhoan: TaiKhoanPhienItem[];
+        khoPhien: KetQuaKhoPhien | null;
+      }
+    | {
+        thanhCong: false;
+        khoPhien: KetQuaKhoPhien;
+        thongDiep: string;
+      }
+  > {
+    const initial = this.giaiMaKhoPhien(rawVaultCookie);
+    const seeded = await this.damBaoPhienHienTaiTrongKho(initial, currentUser, currentRt);
+
+    if (targetNguoiDungId === currentUser.id) {
+      const [userFull, cheDoHienThi, rebuilt] = await Promise.all([
+        this.repo.timNguoiDungTheoId(currentUser.id),
+        this.layCheDoHienThiKhongCoQuyen(),
+        this.locVaDungDanhSachTaiKhoan(seeded.entries, currentUser),
+      ]);
+      if (!userFull || !userFull.dangHoatDong || userFull.ngayLuuTru !== null) {
+        throw new UnauthorizedException('Tài khoản hiện không khả dụng.');
+      }
+      return {
+        thanhCong: true,
+        tokens: null,
+        nguoiDung: this.mapNguoiDung(userFull, cheDoHienThi),
+        taiKhoan: rebuilt.items,
+        khoPhien: seeded.daBoSung || rebuilt.daThayDoi ? this.maHoaKhoPhien(rebuilt.validEntries) : null,
+      };
+    }
+
+    const targetEntry = seeded.entries.find((item) => item.u === targetNguoiDungId);
+    if (!targetEntry) {
+      return {
+        thanhCong: false,
+        khoPhien: this.maHoaKhoPhien(seeded.entries),
+        thongDiep: 'Tài khoản này đã hết phiên trên trình duyệt. Vui lòng đăng nhập lại.',
+      };
+    }
+
+    let tokens: KetQuaCapPhatToken;
+    try {
+      tokens = await this.lamMoiPhien(targetEntry.r, context);
+    } catch (err) {
+      if (err instanceof UnauthorizedException) {
+        const pruned = seeded.entries.filter((item) => item.u !== targetNguoiDungId);
+        return {
+          thanhCong: false,
+          khoPhien: this.maHoaKhoPhien(pruned),
+          thongDiep: 'Phiên của tài khoản này đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.',
+        };
+      }
+      throw err;
+    }
+
+    const nextEntries = this.upsertMucKhoPhien(seeded.entries, {
+      u: tokens.nguoiDung.id,
+      s: tokens.phienId,
+      r: tokens.refreshToken,
+      g: tokens.ghiNho,
+      h: tokens.hanPhienNgay ?? (tokens.ghiNho ? 30 : THOI_HAN_PHIEN_NGAN_NGAY),
+    });
+
+    const newCurrentSummary: NguoiDungPhienHienTaiTomTat = {
+      id: tokens.nguoiDung.id,
+      tenDangNhap: tokens.nguoiDung.tenDangNhap,
+      hoTen: tokens.nguoiDung.hoTen,
+      email: tokens.nguoiDung.email,
+      anhDaiDien: tokens.nguoiDung.anhDaiDien ?? null,
+      phienId: tokens.phienId,
+      hanKhongHoatDongPhienNgay: tokens.nguoiDung.hanKhongHoatDongPhienNgay,
+    };
+    const rebuilt = await this.locVaDungDanhSachTaiKhoan(nextEntries, newCurrentSummary);
+
+    await this.auditLog.ghi({
+      nguoiThucHienId: currentUser.id,
+      tenNguoiThucHien: currentUser.tenDangNhap,
+      hanhDong: 'CHUYEN_TAI_KHOAN',
+      doiTuong: 'PHIEN_DANG_NHAP',
+      doiTuongId: tokens.phienId,
+      diaChiIp: context.ip,
+      requestId: context.requestId,
+      duLieuSau: {
+        tuTaiKhoan: currentUser.tenDangNhap,
+        sangTaiKhoan: tokens.nguoiDung.tenDangNhap,
+      },
+    });
+
+    return {
+      thanhCong: true,
+      tokens,
+      nguoiDung: tokens.nguoiDung,
+      taiKhoan: rebuilt.items,
+      khoPhien: this.maHoaKhoPhien(rebuilt.validEntries),
+    };
+  }
+
+  async goTaiKhoanPhien(
+    currentUser: NguoiDungPhienHienTaiTomTat,
+    targetNguoiDungId: string,
+    rawVaultCookie: string | undefined,
+    currentRt: string | undefined,
+    context: { ip: string | null; requestId: string | null },
+  ): Promise<{
+    daGo: true;
+    taiKhoan: TaiKhoanPhienItem[];
+    khoPhien: KetQuaKhoPhien;
+  }> {
+    if (targetNguoiDungId === currentUser.id) {
+      throw new BadRequestException(
+        'Vui lòng dùng chức năng Đăng xuất cho tài khoản đang sử dụng.',
+      );
+    }
+
+    const initial = this.giaiMaKhoPhien(rawVaultCookie);
+    const seeded = await this.damBaoPhienHienTaiTrongKho(initial, currentUser, currentRt);
+    const targetEntry = seeded.entries.find((item) => item.u === targetNguoiDungId);
+
+    if (targetEntry) {
+      this.anHanXoayVongMap.delete(targetEntry.s);
+      const targetUser =
+        typeof this.repo.timNguoiDungTheoId === 'function'
+          ? await Promise.resolve(this.repo.timNguoiDungTheoId(targetNguoiDungId)).catch(() => null)
+          : null;
+      await this.repo.thuHoiPhien(targetEntry.s, 'NGUOI_DUNG_DANG_XUAT');
+      await this.auditLog.ghi({
+        nguoiThucHienId: currentUser.id,
+        tenNguoiThucHien: currentUser.tenDangNhap,
+        hanhDong: 'GO_TAI_KHOAN_SONG_SONG',
+        doiTuong: 'PHIEN_DANG_NHAP',
+        doiTuongId: targetEntry.s,
+        diaChiIp: context.ip,
+        requestId: context.requestId,
+        duLieuSau: {
+          taiKhoanDaGoId: targetNguoiDungId,
+          ...(targetUser?.tenDangNhap ? { taiKhoanDaGo: targetUser.tenDangNhap } : {}),
+        },
+      });
+    }
+
+    const remaining = seeded.entries.filter((item) => item.u !== targetNguoiDungId);
+    const rebuilt = await this.locVaDungDanhSachTaiKhoan(remaining, currentUser);
+
+    return {
+      daGo: true,
+      taiKhoan: rebuilt.items,
+      khoPhien: this.maHoaKhoPhien(rebuilt.validEntries),
+    };
+  }
+
+  private async chuyenSangTaiKhoanConLaiTrongKho(
+    currentUser: NguoiDungPhienHienTaiTomTat,
+    rawVaultCookie: string | undefined,
+    context: { ip: string | null; requestId: string | null },
+  ): Promise<{
+    tokensMoi: KetQuaCapPhatToken | null;
+    khoPhien: KetQuaKhoPhien;
+  }> {
+    const remaining = this.giaiMaKhoPhien(rawVaultCookie).filter(
+      (item) => item.u !== currentUser.id,
+    );
+    if (remaining.length === 0) {
+      return {
+        tokensMoi: null,
+        khoPhien: { cookieValue: null },
+      };
+    }
+
+    let validRemaining = [...remaining];
+    for (const candidate of remaining) {
+      try {
+        const tokensMoi = await this.lamMoiPhien(candidate.r, context);
+        validRemaining = this.upsertMucKhoPhien(validRemaining, {
+          u: tokensMoi.nguoiDung.id,
+          s: tokensMoi.phienId,
+          r: tokensMoi.refreshToken,
+          g: tokensMoi.ghiNho,
+          h: tokensMoi.hanPhienNgay ?? (tokensMoi.ghiNho ? 30 : THOI_HAN_PHIEN_NGAN_NGAY),
+        });
+        await this.auditLog.ghi({
+          nguoiThucHienId: currentUser.id,
+          tenNguoiThucHien: currentUser.tenDangNhap,
+          hanhDong: 'CHUYEN_TAI_KHOAN_SAU_DANG_XUAT',
+          doiTuong: 'PHIEN_DANG_NHAP',
+          doiTuongId: tokensMoi.phienId,
+          diaChiIp: context.ip,
+          requestId: context.requestId,
+          duLieuSau: { sangTaiKhoan: tokensMoi.nguoiDung.tenDangNhap },
+        });
+        return {
+          tokensMoi,
+          khoPhien: this.maHoaKhoPhien(validRemaining),
+        };
+      } catch {
+        validRemaining = validRemaining.filter((item) => item.u !== candidate.u);
+      }
+    }
+
+    return {
+      tokensMoi: null,
+      khoPhien: { cookieValue: null },
+    };
+  }
+
+  async dangXuatHoacChuyenTaiKhoan(
+    currentUser: NguoiDungPhienHienTaiTomTat,
+    rawVaultCookie: string | undefined,
+    context: { ip: string | null; requestId: string | null },
+  ): Promise<{
+    daDangXuat: true;
+    tokensMoi: KetQuaCapPhatToken | null;
+    khoPhien: KetQuaKhoPhien;
+  }> {
+    await this.dangXuat(currentUser.id, currentUser.tenDangNhap, currentUser.phienId, context);
+    const fallback = await this.chuyenSangTaiKhoanConLaiTrongKho(
+      currentUser,
+      rawVaultCookie,
+      context,
+    );
+    return {
+      daDangXuat: true,
+      ...fallback,
+    };
+  }
+
+  async doiMatKhauHoacChuyenTaiKhoan(
+    currentUser: NguoiDungPhienHienTaiTomTat,
+    input: { matKhauHienTai: string; matKhauMoi: string },
+    rawVaultCookie: string | undefined,
+    context: { ip: string | null; requestId: string | null },
+  ): Promise<{
+    thanhCong: true;
+    tokensMoi: KetQuaCapPhatToken | null;
+    khoPhien: KetQuaKhoPhien;
+  }> {
+    await this.doiMatKhau(
+      currentUser.id,
+      currentUser.tenDangNhap,
+      currentUser.phienId,
+      input,
+      context,
+    );
+    const fallback = await this.chuyenSangTaiKhoanConLaiTrongKho(
+      currentUser,
+      rawVaultCookie,
+      context,
+    );
+    return {
+      thanhCong: true,
+      ...fallback,
+    };
+  }
+
+  async thuHoiPhienHoacChuyenTaiKhoan(
+    currentUser: NguoiDungPhienHienTaiTomTat,
+    phienMucTieuId: string,
+    rawVaultCookie: string | undefined,
+    context: { ip: string | null; requestId: string | null },
+  ): Promise<{
+    daThuHoi: true;
+    laPhienHienTai: boolean;
+    tokensMoi: KetQuaCapPhatToken | null;
+    khoPhien: KetQuaKhoPhien | null;
+  }> {
+    await this.thuHoiPhienTuXa(
+      currentUser.id,
+      currentUser.tenDangNhap,
+      phienMucTieuId,
+      context,
+    );
+    if (phienMucTieuId !== currentUser.phienId) {
+      return {
+        daThuHoi: true,
+        laPhienHienTai: false,
+        tokensMoi: null,
+        khoPhien: null,
+      };
+    }
+    const fallback = await this.chuyenSangTaiKhoanConLaiTrongKho(
+      currentUser,
+      rawVaultCookie,
+      context,
+    );
+    return {
+      daThuHoi: true,
+      laPhienHienTai: true,
+      tokensMoi: fallback.tokensMoi,
+      khoPhien: fallback.khoPhien,
+    };
   }
 }

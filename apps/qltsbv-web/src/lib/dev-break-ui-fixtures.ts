@@ -1,6 +1,7 @@
 import {
   CHE_DO_HIEN_THI_KHONG_CO_QUYEN,
   CHE_DO_QUYEN_RIENG,
+  GIOI_HAN_TAI_KHOAN_SONG_SONG,
   KET_QUA_NHAT_KY,
   LOAI_MAY_TINH,
   LOAI_O_CUNG,
@@ -14,6 +15,7 @@ import {
   TRANG_THAI_TAI_SAN,
   type CauHinhHeThongItem,
   type CauHinhZabbixTrangThai,
+  type DanhSachTaiKhoanPhienResponse,
   type DanhSachThietBiCnttResponse,
   type DashboardTongQuanResponse,
   type DichVuCnttTongHopDto,
@@ -1626,6 +1628,65 @@ export function resolveBreakUiFixture(path: string, method: string): unknown | u
     return makeCurrentUser(mode);
   }
 
+  if (pathname === '/xac-thuc/tai-khoan') {
+    const me = makeCurrentUser(mode);
+    const activeItem = {
+      id: me.id,
+      tenDangNhap: me.tenDangNhap,
+      hoTen: me.hoTen,
+      email: me.email,
+      anhDaiDien: me.anhDaiDien ?? null,
+      laHienTai: true,
+    };
+    if (mode === 'empty' || mode === 'one') {
+      const single: DanhSachTaiKhoanPhienResponse = {
+        danhSach: [activeItem],
+        gioiHanToiDa: GIOI_HAN_TAI_KHOAN_SONG_SONG,
+      };
+      return single;
+    }
+    if (mode === 'worst' || mode === 'huge') {
+      const full: DanhSachTaiKhoanPhienResponse = {
+        danhSach: [
+          activeItem,
+          {
+            id: 'user-2',
+            tenDangNhap: 'j',
+            hoTen: 'J',
+            email: 'a@b.test',
+            anhDaiDien: null,
+            laHienTai: false,
+          },
+          {
+            id: 'user-3',
+            tenDangNhap: 'dang.thi.ngoc.han.xss',
+            hoTen: 'Đặng Thị Ngọc Hân — <script>alert(1)</script> Ậ Ự Ỡ Ầ',
+            email: 'first.last+clinical-ops@sub.department.region.example.test',
+            anhDaiDien: null,
+            laHienTai: false,
+          },
+        ],
+        gioiHanToiDa: GIOI_HAN_TAI_KHOAN_SONG_SONG,
+      };
+      return full;
+    }
+    const demoAccounts: DanhSachTaiKhoanPhienResponse = {
+      danhSach: [
+        activeItem,
+        {
+          id: 'user-2',
+          tenDangNhap: 'ktv.nghia',
+          hoTen: 'Trần Hữu Nghĩa',
+          email: 'nghia.th@example.com',
+          anhDaiDien: null,
+          laHienTai: false,
+        },
+      ],
+      gioiHanToiDa: GIOI_HAN_TAI_KHOAN_SONG_SONG,
+    };
+    return demoAccounts;
+  }
+
   if (pathname === '/xac-thuc/phien-dang-nhap') {
     if (mode === 'empty') return [];
     if (mode === 'worst') {
@@ -2267,74 +2328,253 @@ export function resolveBreakUiFixture(path: string, method: string): unknown | u
   }
 
   if (pathname === '/dich-vu-cntt/tong-hop') {
-    const emptyDv: DichVuCnttTongHopDto = {
+    const isWorst = mode === 'worst';
+    const danhMucCks = {
+      id: 'dm-cks-1',
+      maKhoa: 'CHU_KY_SO',
+      maDichVu: '01',
+      tenDichVu: isWorst
+        ? 'Chữ ký số chuyên ngành Y tế & Ký số Bệnh án Điện tử EMR — Đặng Thị Ngọc Hân'
+        : 'Chữ ký số',
+      moTaQuanLy: 'Quản lý chứng thư số ký bệnh án điện tử và đơn thuốc quốc gia',
+      nhanThongTinChinh: 'Số serial chứng thư',
+      placeholderThongTinChinh: 'Nhập serial token/HSM',
+      phamVi: 'CA_NHAN' as const,
+      macDinhCoThoiHan: true,
+      macDinhHienThiNhanVien: true,
+      dangSuDung: true,
+      thuTu: 1,
+      truongThongTin: [],
+      nguoiPhuTrachMacDinh: 'Phòng CNTT',
+      emailThongBaoMacDinh: ['cntt@qltsbv.test'],
+      ngayTao: '2026-12-01T00:00:00.000Z',
+      ngayCapNhat: '2026-12-20T00:00:00.000Z',
+    };
+    const danhMucO365 = {
+      id: 'dm-o365-1',
+      maKhoa: 'MICROSOFT_365_KHOA',
+      maDichVu: '02',
+      tenDichVu: isWorst
+        ? 'Tài khoản Microsoft 365 & Thư điện tử Nghiệp vụ Khoa Phòng — Benachrichtigungseinstellungen'
+        : 'Microsoft 365 Khoa / Phòng',
+      moTaQuanLy: 'Quản lý tài khoản Office 365 và hộp thư dùng chung tại các khoa phòng',
+      nhanThongTinChinh: 'Tài khoản / Email đăng nhập',
+      placeholderThongTinChinh: 'khoa.khambenh@qltsbv.test',
+      phamVi: 'DON_VI_HE_THONG' as const,
+      macDinhCoThoiHan: true,
+      macDinhHienThiNhanVien: false,
+      dangSuDung: true,
+      thuTu: 2,
+      truongThongTin: [
+        {
+          id: 'tr-goi',
+          maTruong: 'goiBanQuyen',
+          nhan: 'Gói bản quyền',
+          loai: 'text' as const,
+          hienThiTomTat: true,
+        },
+        {
+          id: 'tr-may',
+          maTruong: 'mayDangNhap',
+          nhan: 'Máy đăng nhập',
+          loai: 'text' as const,
+          hienThiTomTat: true,
+        },
+      ],
+      nguoiPhuTrachMacDinh: 'Tổ Hạ tầng CNTT',
+      emailThongBaoMacDinh: ['infra@qltsbv.test'],
+      ngayTao: '2026-12-01T00:00:00.000Z',
+      ngayCapNhat: '2026-12-20T00:00:00.000Z',
+    };
+
+    const nvCount = mode === 'empty' ? 0 : mode === 'one' ? 1 : mode === 'huge' ? 200 : 4;
+    const nhanVien: DichVuCnttTongHopDto['nhanVien'] = Array.from({ length: nvCount }, (_, idx) => {
+      const laNghiViec = mode !== 'one' && idx === 2;
+      const dept = isWorst
+        ? WORST_DEPTS[idx % WORST_DEPTS.length]!
+        : DEMO_DEPTS[idx % DEMO_DEPTS.length]!;
+      const hoTen =
+        isWorst && idx === 0
+          ? 'GS.TS.BS Aleksandra Wiśniewska-Kowalczyk — Đặng Thị Ngọc Hân Ậ Ự Ỡ Ầ'
+          : isWorst && idx === 1
+            ? 'J'
+            : isWorst && idx === 2
+              ? '👩🏽‍💻 Priya — <script>alert(1)</script> &amp; Nghỉ việc chờ thu hồi'
+              : `Nhân viên kiểm thử #${idx + 1}`;
+      const dvId = `dvnv-fix-${idx + 1}`;
+      return {
+        id: `nv-fix-${idx + 1}`,
+        maNhanVien:
+          isWorst && idx === 0 ? 'NV-BVDNC-HSTC-2026-0001' : `NV-${String(idx + 1).padStart(4, '0')}`,
+        hoTen,
+        soCccd: String(79090000001 + idx).padStart(12, '0'),
+        ngaySinh: idx === 1 && isWorst ? null : '1990-05-15',
+        gioiTinh: idx % 2 === 0 ? 'Nam' : 'Nữ',
+        khoaPhongId: dept.id,
+        khoaPhong: dept.tenKhoaPhong,
+        chucDanh:
+          isWorst && idx === 0
+            ? 'Trưởng trung tâm Hồi sức Tích cực & Can thiệp Tim mạch Chuyên sâu'
+            : 'Bác sĩ chuyên khoa',
+        soDienThoai: idx === 1 && isWorst ? null : '0909000111',
+        emailCaNhan:
+          isWorst && idx === 0
+            ? 'bartholomew.fitzgerald@northwind-industries-holdings.example.com'
+            : `nv${idx + 1}@qltsbv.test`,
+        trangThaiLamViec: laNghiViec ? 'DA_NGHI_VIEC' : 'DANG_LAM_VIEC',
+        ngayNghiViec: laNghiViec ? '2026-12-15' : null,
+        lyDoNghiViec: laNghiViec
+          ? isWorst
+            ? 'Chuyển công tác sang cơ sở nghiên cứu quốc tế — cần thu hồi USB Token HSM & tài khoản HIS <script>alert(1)</script>'
+            : 'Chuyển công tác'
+          : null,
+        daHoanTatThuHoi: false,
+        ngayHoanTatThuHoi: null,
+        nguoiXacNhanThuHoi: null,
+        dichVu: {
+          'dm-cks-1': {
+            id: dvId,
+            nhanVienId: `nv-fix-${idx + 1}`,
+            danhMucDichVuId: 'dm-cks-1',
+            loai: 'CHU_KY_SO',
+            daCap: true,
+            daKichHoat: !laNghiViec,
+            thongTinQuanLy:
+              isWorst && idx === 0
+                ? 'SN-VIETTEL-CA-HSM-9F8E7D6C-5B4A-4C3D-8E2F-1A0B9C8D7E6F'
+                : `SN-CKS-${String(idx + 1).padStart(4, '0')}`,
+            chiTietPhu: isWorst && idx === 0 ? 'USB Token ký bệnh án điện tử PACS/EMR' : null,
+            ngayCap: '2025-12-20',
+            ngayHetHan: idx === 0 ? '2026-12-24' : idx === 1 ? '2026-12-18' : '2027-08-15',
+            tinhTrangThuHoi: laNghiViec ? 'CHUA_THU_HOI' : 'KHONG_AP_DUNG',
+            ngayThuHoi: null,
+            ghiChuThuHoi: null,
+            nguoiPhuTrach: 'Phòng CNTT',
+            emailThongBao: ['cntt@qltsbv.test'],
+            giaTriTruong: {},
+            ghiChu:
+              isWorst && idx === 0
+                ? 'Chứng thư số ưu tiên cấp cứu — <script>alert(1)</script>'
+                : null,
+            lichSuGiaHan: [],
+            ngayTao: '2025-12-20T00:00:00.000Z',
+            ngayCapNhat: '2026-12-20T00:00:00.000Z',
+          },
+        },
+        ngayTao: '2026-12-01T00:00:00.000Z',
+        ngayCapNhat: '2026-12-20T00:00:00.000Z',
+      };
+    });
+
+    const sysCount = mode === 'empty' ? 0 : mode === 'one' ? 1 : mode === 'huge' ? 120 : 3;
+    const dichVuHeThong: DichVuCnttTongHopDto['dichVuHeThong'] = Array.from(
+      { length: sysCount },
+      (_, idx) => {
+        const dept = isWorst
+          ? WORST_DEPTS[idx % WORST_DEPTS.length]!
+          : DEMO_DEPTS[idx % DEMO_DEPTS.length]!;
+        return {
+          id: `dvht-fix-${idx + 1}`,
+          dichVuId: 'MICROSOFT_365_KHOA',
+          danhMucDichVuId: mode === 'one' ? 'dm-cks-1' : 'dm-o365-1',
+          khoaPhongId: dept.id,
+          donViSuDung: dept.tenKhoaPhong,
+          tenDoiTuong:
+            isWorst && idx === 0
+              ? 'Hộp thư điều phối cấp cứu liên viện 24/7 — Đặng Thị Ngọc Hân <script>alert(1)</script>'
+              : `Tài khoản đơn vị #${idx + 1}`,
+          thongTinQuanLy:
+            isWorst && idx === 0
+              ? 'clinical.emergency.dispatch.center@northwind-industries-holdings.example.com'
+              : `khoa.${idx + 1}@qltsbv.test`,
+          chiTietPhu: isWorst && idx === 0 ? 'PC-HSTC-TRUC-01' : `PC-0${idx + 1}`,
+          daKichHoat: idx !== 2,
+          ngayBatDau: '2026-01-10',
+          ngayHetHan: idx === 0 ? '2026-12-23' : '2027-06-30',
+          nguoiPhuTrach: isWorst && idx === 0 ? 'Aleksandra Wiśniewska-Kowalczyk' : 'Phòng CNTT',
+          emailThongBao: ['cntt@qltsbv.test'],
+          giaTriTruong: {
+            goiBanQuyen: isWorst && idx === 0 ? 'Microsoft 365 E5 Clinical Compliance' : 'Office 365 A3',
+            mayDangNhap: isWorst && idx === 0 ? 'BV-HSTC-WORKSTATION-0001' : `BV-PC-0${idx + 1}`,
+          },
+          lichSuGiaHan: [],
+          ghiChu: isWorst && idx === 0 ? 'Đồng bộ danh bạ toàn bệnh viện' : null,
+          ngayTao: '2026-01-10T00:00:00.000Z',
+          ngayCapNhat: '2026-12-20T00:00:00.000Z',
+        };
+      },
+    );
+
+    const lichSuGuiGmail: DichVuCnttTongHopDto['lichSuGuiGmail'] =
+      mode === 'empty'
+        ? []
+        : [
+            {
+              id: 'mail-fix-1',
+              thoiGianGuiIso: '2026-12-20T01:00:00.000Z',
+              nguon: 'NHAN_VIEN',
+              dichVuNhanVienId: 'dvnv-fix-1',
+              dichVuHeThongId: null,
+              dichVuId: 'CHU_KY_SO',
+              tenDichVu: danhMucCks.tenDichVu,
+              doiTuong: nhanVien[0]?.hoTen ?? 'Nhân viên kiểm thử #1',
+              mocId: 'moc-7',
+              mocNhan: 'Còn 7 ngày',
+              soNgayConLai: 4,
+              ngayQuet: '2026-12-20',
+              cheDoGui: 'TU_DONG',
+              emailNhan: isWorst
+                ? [
+                    'bartholomew.fitzgerald@northwind-industries-holdings.example.com',
+                    'cntt@qltsbv.test',
+                  ]
+                : ['cntt@qltsbv.test'],
+              tieuDe: isWorst
+                ? '[QLHT-IT] Cảnh báo sắp hết hạn Chữ ký số EMR — GS.TS.BS Aleksandra Wiśniewska-Kowalczyk (<script>alert(1)</script>)'
+                : '[QLHT-IT] Nhắc hạn Chữ ký số còn 4 ngày',
+              trangThaiGui: 'THANH_CONG',
+              smtpMessageId: '<msg-20261220-0001@gmail.com>',
+              thongBaoLoi: null,
+            },
+            ...(mode === 'one'
+              ? []
+              : [
+                  {
+                    id: 'mail-fix-2',
+                    thoiGianGuiIso: '2026-12-20T01:05:00.000Z',
+                    nguon: 'HE_THONG' as const,
+                    dichVuNhanVienId: null,
+                    dichVuHeThongId: 'dvht-fix-1',
+                    dichVuId: 'MICROSOFT_365_KHOA',
+                    tenDichVu: danhMucO365.tenDichVu,
+                    doiTuong: dichVuHeThong[0]?.tenDoiTuong ?? 'Tài khoản đơn vị #1',
+                    mocId: 'moc-7',
+                    mocNhan: 'Còn 7 ngày',
+                    soNgayConLai: 3,
+                    ngayQuet: '2026-12-20',
+                    cheDoGui: 'THU_CONG' as const,
+                    emailNhan: ['infra@qltsbv.test'],
+                    tieuDe: '[QLHT-IT] Cảnh báo gia hạn tài khoản Microsoft 365 đơn vị',
+                    trangThaiGui: 'THAT_BAI' as const,
+                    smtpMessageId: null,
+                    thongBaoLoi: isWorst
+                      ? 'SMTP 535-5.7.8 Username and Password not accepted for bartholomew.fitzgerald@northwind-industries-holdings.example.com (gsmtp-trace-id-9f8e7d6c5b4a)'
+                      : 'Kết nối SMTP tạm thời gián đoạn',
+                  },
+                ]),
+          ];
+
+    const fullDv: DichVuCnttTongHopDto = {
       ngayMayChuIso: '2026-12-20',
       danhMucDichVu:
-        mode === 'empty'
-          ? []
-          : [
-              {
-                id: 'dm-cks-1',
-                maKhoa: 'CHU_KY_SO',
-                maDichVu: '01',
-                tenDichVu:
-                  mode === 'worst'
-                    ? 'Chữ ký số chuyên ngành Y tế & Ký số Bệnh án Điện tử EMR — Đặng Thị Ngọc Hân'
-                    : 'Chữ ký số',
-                moTaQuanLy: 'Quản lý chứng thư số ký bệnh án điện tử và đơn thuốc quốc gia',
-                nhanThongTinChinh: 'Số serial chứng thư',
-                placeholderThongTinChinh: 'Nhập serial token/HSM',
-                phamVi: 'CA_NHAN',
-                macDinhCoThoiHan: true,
-                macDinhHienThiNhanVien: true,
-                dangSuDung: true,
-                thuTu: 1,
-                truongThongTin: [],
-                nguoiPhuTrachMacDinh: 'Phòng CNTT',
-                emailThongBaoMacDinh: ['cntt@qltsbv.test'],
-                ngayTao: '2026-12-01T00:00:00.000Z',
-                ngayCapNhat: '2026-12-20T00:00:00.000Z',
-              },
-            ],
-      hopDong: [],
-      nhanVien:
-        mode === 'empty'
-          ? []
-          : Array.from(
-              { length: mode === 'one' ? 1 : mode === 'huge' ? 200 : 3 },
-              (_, idx) => ({
-                id: `nv-fix-${idx + 1}`,
-                maNhanVien: `NV-${String(idx + 1).padStart(4, '0')}`,
-                hoTen:
-                  mode === 'worst' && idx === 0
-                    ? 'GS.TS.BS Aleksandra Wiśniewska-Kowalczyk — Đặng Thị Ngọc Hân Ậ Ự Ỡ Ầ'
-                    : `Nhân viên kiểm thử #${idx + 1}`,
-                soCccd: String(79090000001 + idx).padStart(12, '0'),
-                ngaySinh: '1990-05-15',
-                gioiTinh: 'Nam',
-                khoaPhongId: DEMO_DEPTS[idx % DEMO_DEPTS.length]!.id,
-                khoaPhong:
-                  mode === 'worst' && idx === 0
-                    ? WORST_DEPTS[0]!.tenKhoaPhong
-                    : DEMO_DEPTS[idx % DEMO_DEPTS.length]!.tenKhoaPhong,
-                chucDanh: 'Bác sĩ chuyên khoa',
-                soDienThoai: '0909000111',
-                emailCaNhan: `nv${idx + 1}@qltsbv.test`,
-                trangThaiLamViec: 'DANG_LAM_VIEC',
-                ngayNghiViec: null,
-                lyDoNghiViec: null,
-                daHoanTatThuHoi: false,
-                ngayHoanTatThuHoi: null,
-                nguoiXacNhanThuHoi: null,
-                dichVu: {},
-                ngayTao: '2026-12-01T00:00:00.000Z',
-                ngayCapNhat: '2026-12-20T00:00:00.000Z',
-              }),
-            ),
-      dichVuHeThong: [],
+        mode === 'empty' ? [] : mode === 'one' ? [danhMucCks] : [danhMucCks, danhMucO365],
+      nhanVien,
+      dichVuHeThong,
       cauHinhNhacHan: {
-        batNhacGmailTuDong: false,
-        emailNhanMacDinh: ['cntt@qltsbv.test'],
+        batNhacGmailTuDong: mode !== 'empty',
+        emailNhanMacDinh: isWorst
+          ? ['bartholomew.fitzgerald@northwind-industries-holdings.example.com', 'cntt@qltsbv.test']
+          : ['cntt@qltsbv.test'],
         gioGuiHangNgay: '08:00',
         mocCanhBao: [
           { id: 'moc-30', soNgayToiDa: 30, nhan: 'Còn 30 ngày', tone: 'blue', guiGmail: true },
@@ -2345,16 +2585,16 @@ export function resolveBreakUiFixture(path: string, method: string): unknown | u
         smtpHost: 'smtp.gmail.com',
         smtpPort: 465,
         smtpSecure: true,
-        smtpUser: null,
+        smtpUser: mode === 'empty' ? null : 'cntt.thongbao@qltsbv.test',
         fromName: 'Phòng CNTT Bệnh viện',
-        daCoMatKhau: false,
-        sanSangGui: false,
-        nguonCauHinh: 'CHUA_CAU_HINH',
-        capNhatLuc: null,
+        daCoMatKhau: mode !== 'empty',
+        sanSangGui: mode !== 'empty',
+        nguonCauHinh: mode === 'empty' ? 'CHUA_CAU_HINH' : 'DATABASE',
+        capNhatLuc: mode === 'empty' ? null : '2026-12-20T00:00:00.000Z',
       },
-      lichSuGuiGmail: [],
+      lichSuGuiGmail,
     };
-    return emptyDv;
+    return fullDv;
   }
 
   return undefined;

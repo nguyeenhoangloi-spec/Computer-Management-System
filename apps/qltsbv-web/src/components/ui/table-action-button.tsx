@@ -337,6 +337,7 @@ export function TableActionIconButton({
       onFocus={handleFocus}
       onBlur={handleBlur}
       disabled={disabled}
+      title={disabled && tooltip ? tooltip : undefined}
       aria-label={ariaLabel}
       aria-describedby={isTipOpen ? tipId : undefined}
       className={sharedClassName}

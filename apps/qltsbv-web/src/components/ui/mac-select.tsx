@@ -2,6 +2,7 @@
 
 import {
   memo,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -14,7 +15,7 @@ import {
 } from 'react';
 import { Check, ChevronDown, Search, X } from '@/components/icons/qltsbv-icons';
 import { MobileBottomSheet, useIsInsideSheet } from '@/components/ui/mobile-bottom-sheet';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useIsMobile } from '@/hooks/use-mobile-viewport';
 import { cn } from '@/lib/utils';
 
@@ -76,6 +77,9 @@ export function MacSelectDropdownBody({
   onSelect,
   listClassName,
   laMobile = false,
+  externalQuery,
+  onExternalQueryChange,
+  anOTimKiemTrongDanhSach = false,
 }: {
   open: boolean;
   value: string;
@@ -90,17 +94,39 @@ export function MacSelectDropdownBody({
   onSelect: (val: string) => void;
   listClassName?: string;
   laMobile?: boolean;
+  /** Từ khóa tìm kiếm điều khiển từ thanh trigger inline (khi bật chế độ tìm trực tiếp trên nút chọn) */
+  externalQuery?: string;
+  onExternalQueryChange?: (nextQuery: string) => void;
+  /** Ẩn ô tìm kiếm bên trong danh sách thả xuống vì thanh trigger phía trên đã biến thành thanh tìm kiếm */
+  anOTimKiemTrongDanhSach?: boolean;
 }) {
-  const [query, setQuery] = useState('');
+  const [internalQuery, setInternalQuery] = useState('');
+  const dungExternalQuery = externalQuery !== undefined;
+  const query = dungExternalQuery ? externalQuery : internalQuery;
+  const datQuery = useCallback(
+    (next: string) => {
+      if (dungExternalQuery) {
+        onExternalQueryChange?.(next);
+      } else {
+        setInternalQuery(next);
+      }
+    },
+    [dungExternalQuery, onExternalQueryChange],
+  );
   // Khởi tạo -1 để khi mở Select không kích hoạt sẵn hover/highlight lên dòng khác (mục đang chọn tự mang nền --primary-soft)
   const [activeIdx, setActiveIdx] = useState(-1);
   const [prevOpen, setPrevOpen] = useState(open);
+  const [prevQuery, setPrevQuery] = useState(query);
   if (open && !prevOpen) {
     setPrevOpen(true);
-    setQuery('');
+    if (!dungExternalQuery) setInternalQuery('');
     setActiveIdx(-1);
   } else if (!open && prevOpen) {
     setPrevOpen(false);
+  }
+  if (query !== prevQuery) {
+    setPrevQuery(query);
+    setActiveIdx(query.trim().length > 0 ? 0 : -1);
   }
   const listboxRef = useRef<HTMLDivElement | null>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -164,17 +190,18 @@ export function MacSelectDropdownBody({
     if (!clearSearchHandlerRef) return;
     clearSearchHandlerRef.current = () => {
       if (!query) return false;
-      setQuery('');
+      datQuery('');
       setActiveIdx(-1);
       return true;
     };
     return () => {
       clearSearchHandlerRef.current = null;
     };
-  }, [clearSearchHandlerRef, query]);
+  }, [clearSearchHandlerRef, datQuery, query]);
 
   useEffect(() => {
     keyDownHandlerRef.current = (e: KeyboardEvent) => {
+      if (typeof e.key !== 'string') return;
       if (
         showSearch &&
         searchInputRef.current &&
@@ -187,7 +214,7 @@ export function MacSelectDropdownBody({
       ) {
         e.preventDefault();
         searchInputRef.current.focus({ preventScroll: true });
-        setQuery((prev) => prev + e.key);
+        datQuery(query + e.key);
         setActiveIdx(0);
         return;
       }
@@ -217,20 +244,30 @@ export function MacSelectDropdownBody({
         const next = filteredOptions.length - 1;
         safeActiveIdxRef.current = next;
         setActiveIdx(next);
-      } else if (e.key === 'Enter' && safeActiveIdxRef.current >= 0) {
-        e.preventDefault();
-        const target = filteredOptions[safeActiveIdxRef.current];
-        if (target) onSelect(target.value);
+      } else if (e.key === 'Enter') {
+        const idxToSelect =
+          safeActiveIdxRef.current >= 0
+            ? safeActiveIdxRef.current
+            : filteredOptions.length === 1
+              ? 0
+              : -1;
+        if (idxToSelect >= 0) {
+          e.preventDefault();
+          const target = filteredOptions[idxToSelect];
+          if (target) onSelect(target.value);
+        }
       }
     };
     return () => {
       keyDownHandlerRef.current = null;
     };
-  }, [filteredOptions, keyDownHandlerRef, onSelect, searchInputRef, showSearch]);
+  }, [datQuery, filteredOptions, keyDownHandlerRef, onSelect, query, searchInputRef, showSearch]);
+
+  const hienOTimKiemBenTrong = showSearch && !anOTimKiemTrongDanhSach;
 
   return (
     <>
-      {showSearch ? (
+      {hienOTimKiemBenTrong ? (
         <div className="relative mb-1.5">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-[var(--icon-sm)] w-[var(--icon-sm)] -translate-y-1/2 text-[var(--text-primary)] opacity-75"
@@ -248,14 +285,14 @@ export function MacSelectDropdownBody({
             value={query}
             onChange={(e) => {
               const next = e.target.value;
-              setQuery(next);
+              datQuery(next);
               setActiveIdx(next.trim().length > 0 ? 0 : -1);
             }}
             onKeyDown={(e) => {
               if (e.key === 'Escape' && query && !clearSearchHandlerRef) {
                 e.preventDefault();
                 e.stopPropagation();
-                setQuery('');
+                datQuery('');
                 setActiveIdx(-1);
               }
             }}
@@ -272,7 +309,7 @@ export function MacSelectDropdownBody({
               tabIndex={-1}
               aria-label="Xóa từ khóa tìm kiếm"
               onClick={() => {
-                setQuery('');
+                datQuery('');
                 setActiveIdx(-1);
                 searchInputRef.current?.focus({ preventScroll: true });
               }}
@@ -402,12 +439,22 @@ export const MacSelect = memo(function MacSelect({
       (mobileMode === 'auto' && !isInsideSheet && options.length >= 12));
   const listboxId = useId();
   const [open, setOpen] = useState(false);
+  const [inlineQuery, setInlineQuery] = useState('');
+  const anchorRef = useRef<HTMLDivElement | null>(null);
+  const triggerBtnRef = useRef<HTMLButtonElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const closedByOutsidePointerRef = useRef(false);
+  const lastAnchorPointerDownEventRef = useRef<Event | null>(null);
   const keyDownHandlerRef = useRef<((e: KeyboardEvent) => void) | null>(null);
   const clearSearchHandlerRef = useRef<(() => boolean) | null>(null);
 
-  // Chỉ bật ô tìm nhanh khi danh sách thật sự đủ dài (>= 16 mục), tránh dư thừa trên danh sách ngắn
-  const showSearch = searchable !== false && options.length >= MIN_OPTIONS_FOR_SEARCH;
+  // Chỉ bật tìm kiếm khi danh sách đủ dài (>= 16 mục) hoặc caller bật tường minh searchable={true}
+  const showSearch =
+    searchable === true
+      ? options.length > 0
+      : searchable !== false && options.length >= MIN_OPTIONS_FOR_SEARCH;
+  // Trên Popover (Desktop & popup trong sheet), bỏ ô tìm kiếm lồng bên trong — nút chọn tự biến thành thanh tìm kiếm ngay khi mở
+  const dungTimKiemTrenNut = showSearch && !dungBottomSheet;
 
   const selectedOption = useMemo(
     () => options.find((opt) => opt.value === value) ?? null,
@@ -419,12 +466,65 @@ export const MacSelect = memo(function MacSelect({
       : selectedOption.label
     : placeholder;
 
-  function handleSelect(val: string) {
-    onChange(val);
-    setOpen(false);
-  }
+  const moVaResetTimKiem = useCallback(
+    (initialQuery = '') => {
+      if (disabled) return;
+      closedByOutsidePointerRef.current = false;
+      setInlineQuery(initialQuery);
+      setOpen(true);
+    },
+    [disabled],
+  );
 
-  const triggerClassName = cn(
+  const dongVaTraFocus = useCallback(() => {
+    closedByOutsidePointerRef.current = false;
+    setOpen(false);
+    requestAnimationFrame(() => {
+      triggerBtnRef.current?.focus({ preventScroll: true });
+    });
+  }, []);
+
+  const handleOpenChange = useCallback((nextOpen: boolean) => {
+    if (nextOpen) {
+      closedByOutsidePointerRef.current = false;
+      setInlineQuery('');
+      setOpen(true);
+      return;
+    }
+    const dongTuBenNgoai = closedByOutsidePointerRef.current;
+    closedByOutsidePointerRef.current = false;
+    setOpen(false);
+    if (!dongTuBenNgoai) {
+      requestAnimationFrame(() => {
+        triggerBtnRef.current?.focus({ preventScroll: true });
+      });
+    }
+  }, []);
+
+  const handleSelect = useCallback(
+    (val: string) => {
+      closedByOutsidePointerRef.current = false;
+      onChange(val);
+      setOpen(false);
+      if (dungTimKiemTrenNut) {
+        requestAnimationFrame(() => {
+          triggerBtnRef.current?.focus({ preventScroll: true });
+        });
+      }
+    },
+    [dungTimKiemTrenNut, onChange],
+  );
+
+  useLayoutEffect(() => {
+    if (!dungTimKiemTrenNut || !open) return;
+    const inputEl = searchInputRef.current;
+    if (!inputEl) return;
+    inputEl.focus({ preventScroll: true });
+    const len = inputEl.value.length;
+    inputEl.setSelectionRange(len, len);
+  }, [dungTimKiemTrenNut, open]);
+
+  const baseTriggerClassName = cn(
     'mac-btn-glass-press inline-flex min-w-0 max-w-full items-center justify-between gap-2 border-0 text-left text-[var(--text-primary)] focus-visible:outline-none disabled:cursor-not-allowed disabled:border-[1.5px] disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:shadow-none disabled:hover:bg-[var(--bg-control-disabled)] disabled:opacity-70 cursor-pointer',
     size === 'sm'
       ? cn(
@@ -433,11 +533,18 @@ export const MacSelect = memo(function MacSelect({
             active &&
             'bg-[var(--primary-soft)] font-semibold text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)]',
         )
-      : cn(
-          'min-h-[var(--control-h-field)] rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4 py-[var(--field-pad-y)] text-[length:var(--text-field)] leading-snug shadow-[var(--shadow-input-rest)] transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-visible:bg-[var(--bg-input)] focus-visible:shadow-[var(--shadow-input-focus)]',
-          open && 'shadow-[var(--shadow-input-focus)]',
-        ),
-    className,
+        : cn(
+            'min-h-[var(--control-h-field)] rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4 py-0 text-[length:var(--text-field)] leading-snug shadow-[var(--shadow-input-rest)] transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-visible:bg-[var(--bg-input)] focus-visible:shadow-[var(--shadow-input-focus)]',
+            open && 'shadow-[var(--shadow-input-focus)]',
+          ),
+  );
+  const triggerClassName = cn(baseTriggerClassName, className);
+
+  const inlineSearchTriggerClassName = cn(
+    'inline-flex min-w-0 w-full items-center justify-between gap-2 border-0 text-left text-[var(--text-primary)] cursor-text',
+    size === 'sm'
+      ? 'min-h-[var(--control-h-touch)] md:h-[var(--control-h-toolbar)] md:min-h-[var(--control-h-toolbar)] rounded-[var(--radius-pill)] bg-[var(--bg-input)] px-4 py-0 text-[length:var(--text-control)] font-normal md:font-medium shadow-[var(--shadow-input-focus)] transition-[background-color,box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none'
+      : 'h-[var(--control-h-field)] min-h-[var(--control-h-field)] rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4 py-0 text-[length:var(--text-field)] leading-normal shadow-[var(--shadow-input-focus)] transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none',
   );
 
   if (dungBottomSheet) {
@@ -496,12 +603,231 @@ export const MacSelect = memo(function MacSelect({
     );
   }
 
+  if (dungTimKiemTrenNut) {
+    return (
+      <Popover open={open} onOpenChange={handleOpenChange}>
+        <PopoverAnchor asChild>
+          <div
+            ref={anchorRef}
+            onPointerDownCapture={(e) => {
+              lastAnchorPointerDownEventRef.current = e.nativeEvent;
+            }}
+            className={cn('inline-flex min-w-0 max-w-full', className)}
+          >
+            {open ? (
+              <div
+                data-mac-select-trigger="true"
+                data-compact={size === 'sm' ? 'true' : undefined}
+                aria-expanded="true"
+                onClick={(e) => {
+                  const target = e.target as HTMLElement | null;
+                  if (target?.closest('button')) return;
+                  searchInputRef.current?.focus({ preventScroll: true });
+                }}
+                className={inlineSearchTriggerClassName}
+              >
+                <input
+                  ref={searchInputRef}
+                  data-mac-select-inline-input="true"
+                  type="text"
+                  role="combobox"
+                  aria-expanded="true"
+                  aria-controls={listboxId}
+                  aria-autocomplete="list"
+                  aria-label={ariaLabel || triggerText}
+                  inputMode="search"
+                  enterKeyHint="search"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={inlineQuery}
+                  placeholder={triggerText}
+                  onChange={(e) => setInlineQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      // Để PopoverContent.onEscapeKeyDown (capture phase) xử lý 1 lần duy nhất:
+                      // lần 1 xóa từ khóa, lần 2 chỉ đóng Popover mà không đóng nhầm Dialog cha.
+                      return;
+                    }
+                    if (e.key === 'Tab') {
+                      closedByOutsidePointerRef.current = true;
+                      setOpen(false);
+                      return;
+                    }
+                    keyDownHandlerRef.current?.(e);
+                  }}
+                  className={cn(
+                    'h-full min-w-0 flex-1 border-0 bg-transparent p-0 [font:inherit] leading-normal text-[var(--text-primary)] shadow-none outline-none placeholder:text-ellipsis placeholder:text-[var(--text-primary)]',
+                    selectedOption ? 'placeholder:opacity-100' : 'placeholder:opacity-75',
+                    !inlineQuery && 'caret-transparent',
+                  )}
+                />
+                {inlineQuery ? (
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    aria-label="Xóa từ khóa tìm kiếm"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setInlineQuery('');
+                      searchInputRef.current?.focus({ preventScroll: true });
+                    }}
+                    className="inline-flex h-6 w-6 -mr-1 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] opacity-70 transition-[background-color,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--icon-ghost-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100"
+                  >
+                    <X className="h-[var(--icon-sm)] w-[var(--icon-sm)] shrink-0" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    aria-label="Đóng danh sách"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={dongVaTraFocus}
+                    className="inline-flex h-6 w-6 -mr-1 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] transition-[background-color,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--icon-ghost-hover)]"
+                  >
+                    <ChevronDown
+                      aria-hidden="true"
+                      className="h-[var(--icon-sm)] w-[var(--icon-sm)] shrink-0 rotate-180 text-current transition-transform duration-[var(--duration-panel)] ease-[var(--ease-out)] motion-reduce:transition-none"
+                    />
+                  </button>
+                )}
+              </div>
+            ) : (
+              <button
+                ref={triggerBtnRef}
+                type="button"
+                role="combobox"
+                data-compact={size === 'sm' ? 'true' : undefined}
+                aria-expanded="false"
+                aria-controls={listboxId}
+                aria-label={ariaLabel}
+                disabled={disabled}
+                onClick={() => moVaResetTimKiem('')}
+                onKeyDown={(e) => {
+                  if (disabled) return;
+                  if (
+                    e.key === 'ArrowDown' ||
+                    e.key === 'ArrowUp' ||
+                    e.key === 'Enter' ||
+                    e.key === ' '
+                  ) {
+                    e.preventDefault();
+                    moVaResetTimKiem('');
+                    return;
+                  }
+                  if (
+                    !e.ctrlKey &&
+                    !e.metaKey &&
+                    !e.altKey &&
+                    e.key.length === 1
+                  ) {
+                    e.preventDefault();
+                    moVaResetTimKiem(e.key);
+                  }
+                }}
+                className={cn(baseTriggerClassName, 'w-full')}
+              >
+                <span
+                  title={selectedOption ? triggerText : undefined}
+                  className={cn('truncate', !selectedOption && 'opacity-75')}
+                >
+                  {triggerText}
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="h-[var(--icon-sm)] w-[var(--icon-sm)] shrink-0 text-current transition-transform duration-[var(--duration-panel)] ease-[var(--ease-out)] motion-reduce:transition-none"
+                />
+              </button>
+            )}
+          </div>
+        </PopoverAnchor>
+
+        <PopoverContent
+          align={align}
+          sideOffset={6}
+          collisionPadding={12}
+          onKeyDown={(e) => keyDownHandlerRef.current?.(e)}
+          onPointerDownOutside={(e) => {
+            const target = e.target as Node | null;
+            const origEvent = (e.detail as { originalEvent?: Event } | undefined)?.originalEvent;
+            if (
+              (origEvent && origEvent === lastAnchorPointerDownEventRef.current) ||
+              (target && anchorRef.current?.contains(target))
+            ) {
+              e.preventDefault();
+              return;
+            }
+            closedByOutsidePointerRef.current = true;
+          }}
+          onInteractOutside={(e) => {
+            const target = e.target as Node | null;
+            const origEvent = (e.detail as { originalEvent?: Event } | undefined)?.originalEvent;
+            if (
+              (origEvent && origEvent === lastAnchorPointerDownEventRef.current) ||
+              (target && anchorRef.current?.contains(target))
+            ) {
+              e.preventDefault();
+            }
+          }}
+          onEscapeKeyDown={(e) => {
+            if (clearSearchHandlerRef.current?.()) {
+              e.preventDefault();
+              searchInputRef.current?.focus({ preventScroll: true });
+              return;
+            }
+            closedByOutsidePointerRef.current = false;
+          }}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            const inputEl = searchInputRef.current;
+            if (inputEl) {
+              inputEl.focus({ preventScroll: true });
+              const len = inputEl.value.length;
+              inputEl.setSelectionRange(len, len);
+            }
+          }}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+          }}
+          className={cn(
+            'pointer-events-auto p-1.5',
+            isMobile
+              ? 'min-w-[max(176px,var(--radix-popover-trigger-width))] max-w-[min(max(268px,var(--radix-popover-trigger-width)),calc(100vw-2rem))]'
+              : 'min-w-[max(180px,var(--radix-popover-trigger-width))] max-w-[min(max(256px,var(--radix-popover-trigger-width)),calc(100vw-24px))]',
+            contentClassName,
+          )}
+        >
+          <MacSelectDropdownBody
+            open={open}
+            value={value}
+            options={options}
+            ariaLabel={ariaLabel}
+            showSearch={showSearch}
+            searchPlaceholder={searchPlaceholder}
+            listboxId={listboxId}
+            searchInputRef={searchInputRef}
+            keyDownHandlerRef={keyDownHandlerRef}
+            clearSearchHandlerRef={clearSearchHandlerRef}
+            onSelect={handleSelect}
+            externalQuery={inlineQuery}
+            onExternalQueryChange={setInlineQuery}
+            anOTimKiemTrongDanhSach
+            listClassName={isMobile ? 'max-h-[min(276px,44dvh)]' : undefined}
+            laMobile={isMobile}
+          />
+        </PopoverContent>
+      </Popover>
+    );
+  }
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <button
           type="button"
           role="combobox"
+          data-compact={size === 'sm' ? 'true' : undefined}
           aria-expanded={open}
           aria-controls={listboxId}
           aria-label={ariaLabel}
@@ -538,8 +864,6 @@ export const MacSelect = memo(function MacSelect({
           }
         }}
         onOpenAutoFocus={(e) => {
-          // Không tự chọn sẵn / bật vòng focus trên ô tìm kiếm khi mở; giữ tiêu điểm ẩn trên khung popover
-          // để Esc, phím mũi tên và gõ tìm trực tiếp vẫn hoạt động ngay lập tức
           e.preventDefault();
           (e.currentTarget as HTMLElement).focus({ preventScroll: true });
         }}
@@ -556,7 +880,7 @@ export const MacSelect = memo(function MacSelect({
           value={value}
           options={options}
           ariaLabel={ariaLabel}
-          showSearch={showSearch}
+          showSearch={false}
           searchPlaceholder={searchPlaceholder}
           listboxId={listboxId}
           searchInputRef={searchInputRef}

@@ -1281,13 +1281,15 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           { loai: 'ban-lab', x: 9.2, y: 49.6, w: 2.6, h: 1.5 },
         ],
       },
-      // TRUNG TÂM NHA KHOA: Khớp 100% bảng Tầng 2 — Bắc: Labo Răng giả, X-Quang, Vô trùng, P. Nha & Quầy tiếp nhận (25.7..54.85 × 20.65..27.65); Tây: 2 P. Tiểu phẫu (33.85..42.45 × 27.65..30.3); Nam hành lang Nha: P. VIP RHM, P. Khám 2 RHM, P. Khám 1 RHM & P. Tư vấn (42.45..54.85 × 31.05..35.05)
+      // TRUNG TÂM NHA KHOA: Khớp 100% bảng Tầng 2 — Bắc: Labo Răng giả, X-Quang, Vô trùng, P. Nha & Quầy tiếp nhận (25.7..54.85 × 20.65..27.65); Tây: 2 P. Tiểu phẫu (33.85..42.45 × 27.65..30.3); Nam hành lang Nha: P. VIP RHM, P. Khám 2 RHM & P. Khám 1 RHM (42.45..51.90 × 31.05..35.05 — chừa sạch góc Đông-Nam 51.90..54.85 cho Phòng Tư vấn CSKH đối diện Khu VIP)
       KRH: {
         maKhoaPhong: 'KRH',
         daGiac: [
           [25.7, 20.65],
           [54.85, 20.65],
-          [54.85, 35.05],
+          [54.85, 31.05],
+          [51.9, 31.05],
+          [51.9, 35.05],
           [42.45, 35.05],
           [42.45, 30.3],
           [33.85, 30.3],
@@ -1300,7 +1302,7 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           { nhan: 'Labo Răng giả | X-Quang', x: 29.8, y: 24.4 },
           { nhan: 'P. Nha | Quầy tiếp nhận', x: 46.8, y: 24.4 },
           { nhan: 'P. Tiểu phẫu', x: 37.8, y: 29.0 },
-          { nhan: 'P. RHM 1–2 | VIP | Tư vấn', x: 48.6, y: 33.1 },
+          { nhan: 'P. RHM 1–2 | VIP', x: 47.2, y: 33.1 },
         ],
         noiThat: [
           { loai: 'ban-lab', x: 26.2, y: 25.0, w: 5.4, h: 1.8 },
@@ -1309,8 +1311,30 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           { loai: 'ghe-nha', x: 46.1, y: 24.6, w: 2.4, h: 1.5 },
           { loai: 'quay-le-tan', x: 51.8, y: 24.4, w: 2.4, h: 1.6 },
           { loai: 'ghe-nha', x: 43.4, y: 32.4, w: 2.4, h: 1.5 },
-          { loai: 'ghe-nha', x: 49.4, y: 32.4, w: 2.4, h: 1.5 },
+          { loai: 'ghe-nha', x: 48.2, y: 32.4, w: 2.4, h: 1.5 },
         ],
+      },
+      // PHÒNG TƯ VẤN CSKH (thuộc Phòng CSKH và PTDV — 1 máy Linux): Nằm đối diện Khu Khám Bệnh VIP qua hành lang giữa, đấu lưng sát Phòng Loa gọi Khu 2 và giáp Phòng khám 1 RHM (Trung tâm Nha khoa)
+      PCSKH_TV: {
+        maKhoaPhong: 'PCSKH_TV',
+        khoaLienKet: {
+          maKhoa: 'PCSKH',
+          tuKhoaPhong: 'tư vấn',
+          tenHienThi: 'Phòng Tư vấn CSKH (Đối diện Khu VIP)',
+          nhanNgan: 'Tư vấn CSKH',
+          viTriMoTa: 'Tầng 2 | Đối diện Khu VIP · Giáp Nha khoa & Phòng Loa gọi',
+          tomTatPhong: 'Phòng Tư vấn CSKH (1 máy Linux)',
+        },
+        daGiac: [
+          [51.9, 31.05],
+          [54.85, 31.05],
+          [54.85, 35.05],
+          [51.9, 35.05],
+        ],
+        tamNhan: [53.38, 33.05],
+        nhomMau: 'tiep-don',
+        phongCon: [{ nhan: 'Tư vấn CSKH', x: 53.38, y: 33.05 }],
+        noiThat: [{ loai: 'ban-lab', x: 52.35, y: 32.2, w: 2.0, h: 1.5 }],
       },
       // KHU KHÁM 2: Khớp 100% bảng Tầng 2 — Bắt đầu từ vách chung Y = 35.12 (sau dãy RHM của Nha khoa): Dãy trên P. Niệu đồ & P. 16–18; Dãy giữa P. Sinh hiệu & P. 12A–15; Dãy mặt tiền Nam P. 9–12 (né sạch WC Nữ/Nam & Quầy thu Tầng 2)
       KK2: {
@@ -1374,7 +1398,7 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         nhomMau: 'hanh-chinh',
         noiThat: [{ loai: 'ban-lab', x: 52.35, y: 6.6, w: 2.0, h: 1.8 }],
       },
-      // PHÒNG CHĂM SÓC KHÁCH HÀNG (cskh): Dải Bắc Tầng 2 kế Phòng Điều dưỡng (58.30..61.70 × 5.15..9.70, khóa T2-14)
+      // PHÒNG CHĂM SÓC KHÁCH HÀNG VÀ PHÁT TRIỂN DỊCH VỤ — KHU CSKH (Tầng 2): Dải Bắc kế Phòng Trực lãnh đạo (58.30..61.70 × 5.15..9.70, khóa T2-14)
       PCSKH: {
         maKhoaPhong: 'PCSKH',
         daGiac: [
@@ -1387,9 +1411,17 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         nhomMau: 'tiep-don',
         noiThat: [{ loai: 'ban-lab', x: 58.85, y: 6.6, w: 2.3, h: 1.8 }],
       },
-      // PHÒNG PHÁT TRIỂN DỊCH VỤ (PTDV): 1 phòng Dải Bắc Tầng 2 giữa phòng trống & Chất lượng (65.25..68.25 × 5.15..9.70, khóa T2-16)
+      // KHU PHÁT TRIỂN DỊCH VỤ (thuộc Phòng CSKH và PTDV): 1 phòng Dải Bắc Tầng 2 giữa phòng trống & Chất lượng (65.25..68.25 × 5.15..9.70, khóa T2-16)
       PKHDV: {
         maKhoaPhong: 'PKHDV',
+        khoaLienKet: {
+          maKhoa: 'PCSKH',
+          tuKhoaPhong: 'phát triển dịch vụ',
+          tenHienThi: 'Khu Phát triển dịch vụ (CSKH và PTDV)',
+          nhanNgan: 'Phát triển DV',
+          viTriMoTa: 'Tầng 2 | Dải Hành chính Bắc (cạnh QLCL)',
+          tomTatPhong: 'Phòng Phát triển dịch vụ (CSKH và PTDV)',
+        },
         daGiac: [
           [65.25, 5.15],
           [68.25, 5.15],
@@ -1397,7 +1429,7 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
           [65.25, 9.7],
         ],
         tamNhan: [66.75, 7.45],
-        nhomMau: 'hanh-chinh',
+        nhomMau: 'tiep-don',
         noiThat: [{ loai: 'ban-lab', x: 65.7, y: 6.6, w: 2.1, h: 1.8 }],
       },
       // PHÒNG QUẢN LÝ CHẤT LƯỢNG (Chất lượng): Dải Bắc Tầng 2 (68.35..71.25 × 5.15..9.70, khóa T2-17)

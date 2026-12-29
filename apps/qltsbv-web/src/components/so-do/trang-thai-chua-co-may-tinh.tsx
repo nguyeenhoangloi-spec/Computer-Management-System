@@ -1,3 +1,5 @@
+'use client';
+
 import Image from 'next/image';
 import { ICON_CHUA_CO_MAY_TINH_SO_DO } from '@/components/so-do/icon-khoa-phong';
 import { cn } from '@/lib/utils';

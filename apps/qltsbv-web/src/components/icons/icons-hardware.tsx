@@ -13,6 +13,7 @@ import {
   LucideLocateFixed,
   LucideMap,
   LucideMapPinOff,
+  LucideMemoryStick,
   LucideMonitorSmartphone,
   LucideMove,
   LucideNetwork,
@@ -22,7 +23,9 @@ import {
   LucideServer,
   LucideSmartphone,
   LucideTablet,
+  LucideUser,
   LucideUserCheck,
+  LucideUserPlus,
   LucideWrench,
 } from 'lucide-react';
 import { createLucideMacIcon } from './icon-base';
@@ -35,6 +38,11 @@ export const Cpu = createLucideMacIcon(LucideCpu, {
 /** Ổ cứng lưu trữ (Lucide: hard-drive) */
 export const HardDrive = createLucideMacIcon(LucideHardDrive, {
   displayName: 'HardDrive',
+});
+
+/** Bộ nhớ RAM (Lucide: memory-stick) */
+export const MemoryStick = createLucideMacIcon(LucideMemoryStick, {
+  displayName: 'MemoryStick',
 });
 
 /** Máy chủ (Server) — 2 khay rack máy chủ (Lucide: server) */
@@ -112,6 +120,11 @@ export const Orbit = createLucideMacIcon(LucideOrbit, {
   displayName: 'Orbit',
 });
 
+/** Tài khoản người dùng đơn lẻ (Lucide: user) */
+export const User = createLucideMacIcon(LucideUser, {
+  displayName: 'User',
+});
+
 /** Gỡ định vị khỏi sơ đồ (Lucide: map-pin-off) */
 export const MapPinOff = createLucideMacIcon(LucideMapPinOff, {
   displayName: 'MapPinOff',
@@ -135,6 +148,11 @@ export const Keyboard = createLucideMacIcon(LucideKeyboard, {
 /** Hồ sơ người dùng / Người sử dụng / Người phụ trách (Lucide: user-check) */
 export const UserCheck = createLucideMacIcon(LucideUserCheck, {
   displayName: 'UserCheck',
+});
+
+/** Thêm tài khoản (Lucide: user-plus) */
+export const UserPlus = createLucideMacIcon(LucideUserPlus, {
+  displayName: 'UserPlus',
 });
 
 /** Bộ lọc đã lưu / Đánh dấu — Hỗ trợ tô đặc khi `filled=true` (Lucide: bookmark) */

@@ -37,6 +37,7 @@ import {
   useDialogValue,
 } from '@/components/ui/dialog';
 import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { SkeletonRegion } from '@/components/ui/skeleton-patterns';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MyDncIcon } from '@/components/ui/mydnc-icon';
 import { RefreshSpinIcon } from '@/components/ui/refresh-spin-icon';
@@ -451,42 +452,146 @@ export function ZabbixHostDetailDialog({
             </section>
           )}
 
-          {/* Biểu đồ lịch sử */}
+          {/* Biểu đồ lịch sử, sự cố đang mở (nếu host có sự cố) & bảng chỉ số mới nhất */}
           {detailQuery.isLoading && !detail ? (
-            <div className="mac-skeleton-delayed grid grid-cols-1 gap-2.5 lg:grid-cols-2" aria-busy="true">
-              {[
-                { title: 'w-40', bars: [42, 62, 54, 76, 68, 84, 58, 70] },
-                { title: 'w-44', bars: [34, 48, 66, 52, 74, 60, 44, 64] },
-              ].map((chart, idx) => (
-                <div
-                  key={idx}
-                  className="mac-inset !mt-0 flex h-[220px] min-w-0 flex-col justify-between p-3.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <Skeleton className={cn('h-4 rounded-[var(--radius-4)]', chart.title)} />
-                    <div className="flex items-center gap-2">
-                      <Skeleton className="h-3 w-12 rounded-full" />
-                      <Skeleton className="h-3 w-12 rounded-full" />
+            <SkeletonRegion
+              treHienThi={false}
+              ariaLabel="Đang tải lịch sử và chỉ số máy chủ"
+              className="space-y-3"
+            >
+              <div
+                aria-hidden="true"
+                className="grid grid-cols-1 items-stretch gap-2.5 lg:grid-cols-2"
+              >
+                {[
+                  { title: 'w-40', bars: [42, 62, 54, 76, 68, 84, 58, 70] },
+                  { title: 'w-44', bars: [34, 48, 66, 52, 74, 60, 44, 64] },
+                ].map((chart, idx) => (
+                  <div
+                    key={idx}
+                    data-skeleton-surface="surface"
+                    className="mac-inset !mt-0 flex h-[246px] min-w-0 flex-col p-3.5"
+                  >
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <Skeleton className={cn('h-4 rounded-[var(--radius-4)]', chart.title)} />
+                      <div className="flex items-center gap-3">
+                        <Skeleton className="h-3.5 w-11 rounded-full" />
+                        <Skeleton className="h-3.5 w-11 rounded-full" />
+                      </div>
+                    </div>
+                    <div className="flex h-[190px] w-full flex-col justify-between pt-2">
+                      <div className="flex flex-1 items-end gap-2 border-b border-l border-[var(--zbx-widget-divider)] px-2 pb-1">
+                        {chart.bars.map((h, barIdx) => (
+                          <Skeleton
+                            key={barIdx}
+                            className="flex-1 rounded-t-[var(--radius-4)]"
+                            style={{ height: `${h}%` }}
+                          />
+                        ))}
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-2">
+                        <Skeleton className="h-3 w-10 rounded-[var(--radius-4)]" />
+                        <Skeleton className="h-3 w-10 rounded-[var(--radius-4)]" />
+                        <Skeleton className="h-3 w-10 rounded-[var(--radius-4)]" />
+                        <Skeleton className="h-3 w-10 rounded-[var(--radius-4)]" />
+                      </div>
                     </div>
                   </div>
-                  <div className="flex flex-1 items-end gap-2 py-4">
-                    {chart.bars.map((h, barIdx) => (
-                      <Skeleton
-                        key={barIdx}
-                        className="flex-1 rounded-t-[var(--radius-4)]"
-                        style={{ height: `${h}%` }}
-                      />
+                ))}
+              </div>
+
+              {hostThucTe && hostThucTe.soSuCo > 0 ? (
+                <section
+                  aria-hidden="true"
+                  data-skeleton-surface="surface"
+                  className="mac-inset p-3.5"
+                >
+                  <Skeleton className="mb-2 h-4 w-36 rounded-[var(--radius-4)]" />
+                  <div className="space-y-1.5">
+                    {Array.from({ length: Math.min(3, hostThucTe.soSuCo) }).map((_, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-[var(--radius-6)] bg-[var(--bg-row-alt)] p-2.5"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <Skeleton
+                            className="h-7 rounded-[var(--radius-seg-inner)]"
+                            style={{ width: idx === 0 ? '82%' : idx === 1 ? '70%' : '76%' }}
+                          />
+                          <Skeleton className="h-3.5 w-20 shrink-0 rounded-[var(--radius-4)]" />
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                          <Skeleton className="h-5 w-16 rounded-[var(--radius-seg-inner)]" />
+                          <Skeleton className="h-5 w-28 rounded-[var(--radius-seg-inner)]" />
+                          <Skeleton className="h-5 w-36 rounded-[var(--radius-seg-inner)]" />
+                        </div>
+                      </div>
                     ))}
                   </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <Skeleton className="h-2.5 w-10 rounded-[var(--radius-4)]" />
-                    <Skeleton className="h-2.5 w-10 rounded-[var(--radius-4)]" />
-                    <Skeleton className="h-2.5 w-10 rounded-[var(--radius-4)]" />
-                    <Skeleton className="h-2.5 w-10 rounded-[var(--radius-4)]" />
-                  </div>
+                </section>
+              ) : null}
+
+              <section
+                aria-hidden="true"
+                data-skeleton-surface="surface"
+                className="mac-inset overflow-hidden !p-0"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 [[data-ui-panel-mode=right]_&]:px-4 [[data-ui-panel-mode=right]_&]:pt-3.5">
+                  <Skeleton className="h-4 w-36 rounded-[var(--radius-4)]" />
+                  <Skeleton className="h-9 w-full rounded-[var(--radius-pill)] sm:w-[var(--control-w-search)]" />
                 </div>
-              ))}
-            </div>
+                <DataTableScroll
+                  data-skeleton-surface="canvas"
+                  className="max-h-[320px] min-h-0 overflow-hidden rounded-[var(--radius-6)] border border-[var(--noco-grid-border-outer)] bg-[var(--bg-canvas)] [[data-ui-panel-mode=right]_&]:rounded-none"
+                >
+                  <DataTable className="table-fixed">
+                    <DataTableHead>
+                      <tr>
+                        <DataTableTh icon={false} className="pl-4">
+                          <Skeleton className="h-3.5 w-14 rounded-[var(--radius-4)]" />
+                        </DataTableTh>
+                        <DataTableTh
+                          icon={false}
+                          className="w-[108px] pr-4 text-right sm:w-[120px] sm:pr-[var(--table-cell-px)]"
+                        >
+                          <Skeleton className="ml-auto h-3.5 w-12 rounded-[var(--radius-4)]" />
+                        </DataTableTh>
+                        <DataTableTh
+                          icon={false}
+                          className="hidden w-[144px] pr-4 text-right sm:table-cell"
+                        >
+                          <Skeleton className="ml-auto h-3.5 w-16 rounded-[var(--radius-4)]" />
+                        </DataTableTh>
+                      </tr>
+                    </DataTableHead>
+                    <DataTableBody>
+                      {[78, 64, 84, 70, 62].map((w, idx) => (
+                        <DataTableRow key={idx}>
+                          <DataTableTd className="pl-4">
+                            <div className="space-y-1.5">
+                              <Skeleton
+                                className="h-4 rounded-[var(--radius-4)]"
+                                style={{ width: `${w}%` }}
+                              />
+                              <Skeleton
+                                className="h-3 rounded-[var(--radius-4)]"
+                                style={{ width: `${Math.max(40, w - 20)}%` }}
+                              />
+                            </div>
+                          </DataTableTd>
+                          <DataTableTd className="pr-4 text-right sm:pr-[var(--table-cell-px)]">
+                            <Skeleton className="ml-auto h-4 w-14 rounded-[var(--radius-4)]" />
+                          </DataTableTd>
+                          <DataTableTd className="hidden pr-4 text-right sm:table-cell">
+                            <Skeleton className="ml-auto h-3.5 w-24 rounded-[var(--radius-4)]" />
+                          </DataTableTd>
+                        </DataTableRow>
+                      ))}
+                    </DataTableBody>
+                  </DataTable>
+                </DataTableScroll>
+              </section>
+            </SkeletonRegion>
           ) : detailQuery.isError && !detail ? (
             <ErrorState
               tieuDe="Chưa tải được lịch sử chi tiết máy chủ"

@@ -231,6 +231,7 @@ export const OtpInput = React.forwardRef<HTMLInputElement, OtpInputProps>(
     const xuLyKeyDown: React.KeyboardEventHandler<HTMLInputElement> = (e) => {
       onKeyDown?.(e);
       if (e.defaultPrevented || disabled || readOnly) return;
+      if (typeof e.key !== 'string') return;
       if (dangGoImeRef.current || e.nativeEvent.isComposing || e.key === 'Process') return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key.length !== 1) return;

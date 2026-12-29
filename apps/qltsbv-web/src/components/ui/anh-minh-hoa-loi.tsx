@@ -14,14 +14,14 @@ interface CauHinhAnhMinhHoa {
 
 const CAU_HINH_ANH: Record<LoaiAnhMinhHoaLoi, CauHinhAnhMinhHoa> = {
   'mat-ket-noi': {
-    url: '/brand/minh-hoa/mat-ket-noi-may-chu.webp',
-    storageKey: 'qltsbv-offline-art-v1:mat-ket-noi',
+    url: '/brand/minh-hoa/mat-ket-noi-may-chu.svg',
+    storageKey: 'qltsbv-offline-art-v2:mat-ket-noi',
     width: 960,
     height: 330,
   },
   'loi-tai-du-lieu': {
-    url: '/brand/minh-hoa/loi-tai-du-lieu.webp',
-    storageKey: 'qltsbv-offline-art-v1:loi-tai-du-lieu',
+    url: '/brand/minh-hoa/loi-tai-du-lieu.svg',
+    storageKey: 'qltsbv-offline-art-v2:loi-tai-du-lieu',
     width: 540,
     height: 312,
   },
@@ -82,9 +82,9 @@ function chuyenBlobSangDataUrl(blob: Blob): Promise<string | null> {
 }
 
 /**
- * Chủ động lưu sẵn 2 ảnh minh họa lỗi (tổng ~35 KB) vào bộ nhớ + localStorage lúc đang có mạng.
+ * Chủ động lưu sẵn 2 ảnh minh họa lỗi (SVG thuần ~11 KB) vào bộ nhớ + localStorage lúc đang có mạng.
  * Nhờ đó khi máy chủ khởi động lại hoặc mạng nội bộ bị ngắt, màn hình lỗi vẫn hiển thị
- * đúng ảnh WebP gốc mà không bao giờ gọi mạng thất bại hay hiện khung ảnh vỡ.
+ * đúng ảnh SVG gốc mà không bao giờ gọi mạng thất bại hay hiện khung ảnh vỡ.
  */
 export async function lamAmAnhMinhHoaLoi(epTaiLai = false): Promise<void> {
   if (typeof window === 'undefined' || typeof fetch !== 'function') return;

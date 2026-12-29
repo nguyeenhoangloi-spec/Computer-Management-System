@@ -315,29 +315,35 @@ describe('Wave 11 — Tấn công đối kháng & hoàn thiện vận hành toà
       'Khoa Khám bệnh,renew-me@bv.test,Đang dùng,2028-01-10',
     ].join('\r\n');
 
-    const preview = await service.kiemTraNhapExcel(
-      Buffer.from(csv, 'utf8'),
-      'dates.csv',
-      MOCK_DANH_MUC_OFFICE.id,
-      rootActor,
-    );
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-08-01T08:00:00.000Z'));
+    try {
+      const preview = await service.kiemTraNhapExcel(
+        Buffer.from(csv, 'utf8'),
+        'dates.csv',
+        MOCK_DANH_MUC_OFFICE.id,
+        rootActor,
+      );
 
-    expect(preview.danhSachXemTruoc[0]?.trangThai).toBe('LOI');
-    expect(preview.danhSachXemTruoc[0]?.loi.join(' ')).toContain('ngày bắt đầu');
-    expect(preview.danhSachXemTruoc[1]?.trangThai).toBe('CAP_NHAT');
+      expect(preview.danhSachXemTruoc[0]?.trangThai).toBe('LOI');
+      expect(preview.danhSachXemTruoc[0]?.loi.join(' ')).toContain('ngày bắt đầu');
+      expect(preview.danhSachXemTruoc[1]?.trangThai).toBe('CAP_NHAT');
 
-    const res = await service.thucHienNhapExcel(
-      Buffer.from(csv, 'utf8'),
-      'dates.csv',
-      MOCK_DANH_MUC_OFFICE.id,
-      true,
-      rootActor,
-      AUDIT_CTX,
-    );
-    expect(res.daCapNhat).toBe(1);
-    expect(res.thatBai).toBe(1);
-    expect(updatedPayloads).toHaveLength(1);
-    expect(renewalHistoryPayloads).toHaveLength(1);
+      const res = await service.thucHienNhapExcel(
+        Buffer.from(csv, 'utf8'),
+        'dates.csv',
+        MOCK_DANH_MUC_OFFICE.id,
+        true,
+        rootActor,
+        AUDIT_CTX,
+      );
+      expect(res.daCapNhat).toBe(1);
+      expect(res.thatBai).toBe(1);
+      expect(updatedPayloads).toHaveLength(1);
+      expect(renewalHistoryPayloads).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
     expect(renewalHistoryPayloads[0]).toMatchObject({
       dichVuHeThongId: 'rec-extend-date',
     });

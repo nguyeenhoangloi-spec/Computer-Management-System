@@ -4,8 +4,8 @@ import { type MaQuyen } from '@qltsbv/types';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { Lock } from '@/components/icons/qltsbv-icons';
+import { NoiDungTrangSkeleton } from '@/components/layout/khung-ung-dung-skeleton';
 import { Button, type ButtonProps } from '@/components/ui/button';
-import { PageSuspenseSkeleton } from '@/components/ui/skeleton-patterns';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import {
   layDuongDanHienTai,
@@ -39,10 +39,13 @@ export function useBaoCaoThieuQuyen() {
 export function BaoVeTrang({
   quyenYeuCau,
   tenChucNang,
+  fallback,
   children,
 }: {
   quyenYeuCau: MaQuyen | ReadonlyArray<MaQuyen>;
   tenChucNang?: string;
+  /** Khung skeleton chuyên biệt của trang thay cho fallback tự nhận diện theo route */
+  fallback?: ReactNode;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -50,7 +53,7 @@ export function BaoVeTrang({
   const list = Array.isArray(quyenYeuCau) ? quyenYeuCau : [quyenYeuCau];
 
   if (isLoading) {
-    return <PageSuspenseSkeleton variant="table" />;
+    return <>{fallback ?? <NoiDungTrangSkeleton pathname={pathname ?? ''} treHienThi={false} />}</>;
   }
 
   if (!coTatCaQuyen(list)) {

@@ -588,7 +588,17 @@ export function layBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVe
                 maChiaKhoaCad: 'T1 (Kế Nhà thuốc)',
                 maTuDienCad: 'LP-1F.1',
               }
-            : THONG_TIN_CHIA_KHOA_VA_DIEN_DWG[maKhoaPhong];
+            : maKhoaPhong === 'PCSKH' && (p.includes('phát triển dịch vụ') || p.includes('ptdv'))
+              ? {
+                  maChiaKhoaCad: 'T2-16',
+                  maTuDienCad: 'LP-2F',
+                }
+              : maKhoaPhong === 'PCSKH' && (p.includes('tư vấn') || p.includes('vip'))
+                ? {
+                    maChiaKhoaCad: 'T2-109 (Đối diện Khu VIP)',
+                    maTuDienCad: 'LP-2F',
+                  }
+                : THONG_TIN_CHIA_KHOA_VA_DIEN_DWG[maKhoaPhong];
   if (!dwgMeta) return banVe;
   return {
     ...banVe,
@@ -2630,7 +2640,7 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
         { nhan: 'P. VIP RHM', x: 9.7, y: 15.0 },
         { nhan: 'P. Khám 2 RHM', x: 13.9, y: 15.0 },
         { nhan: 'P. Khám 1 RHM', x: 18.1, y: 15.0 },
-        { nhan: 'P. Tư vấn', x: 22.2, y: 14.9, laPhongTrong: true },
+        { nhan: 'P. Tư vấn (CSKH)', x: 22.2, y: 14.9, laPhongTrong: true },
       ],
       viTriMay: [
         { khopTen: ['quầy'], nhanHienThi: 'Quầy Nha 1', x: 21.6, y: 4.5, w: 2.1, d: 1.0, huongQuay: 0, kieuBan: 'quay', congLanCad: 'T2.SW02.40', moTaGocCad: 'Quầy Tiếp nhận Trung tâm Nha khoa (góc Đông sát hành lang chính)' },
@@ -2973,17 +2983,51 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
     };
   }
 
-  // ================= TẦNG 2 — CÁC PHÒNG HÀNH CHÍNH & KHO (GỘP 1 MẶT BẰNG THỐNG NHẤT CHO QTTB, KHTH, CSKH) =================
+  // ================= TẦNG 2 — CÁC PHÒNG HÀNH CHÍNH & KHO =================
   if (maKhoaPhong === 'PQTTB') {
+    if (p.includes('kho')) {
+      return {
+        rw: 14.4,
+        rd: 10.6,
+        trucCadPhong: 'Trục 1–2 | G–F (Tầng 2 | Kho Vật tư y tế)',
+        huongHanhLang:
+          'Khớp bảng sơ đồ Tầng 2 | Kho Vật tư y tế nằm tách riêng phía Tây-Bắc trên Phòng Huấn luyện | 1 máy kiểm kê Kho VTYT',
+        loaiSan: 'gach-y-te',
+        vachNoiBo: [],
+        cuaSo: [{ canh: 'bac', tu: 2.2, den: 12.2 }],
+        cuaRaVao: [{ canh: 'nam', viTri: 7.2, rong: 1.8, nhan: '↓ Hành lang phụ Tầng 2' }],
+        noiThat: [
+          { loai: 'tu-thuoc', cx: 7.2, cy: 1.1, w: 9.2, d: 1.0 },
+          { loai: 'tu-thuoc', cx: 1.1, cy: 5.4, w: 1.0, d: 6.4 },
+          { loai: 'tu-thuoc', cx: 13.3, cy: 5.4, w: 1.0, d: 6.4 },
+          { loai: 'ban-lab', cx: 7.2, cy: 4.0, w: 4.4, d: 1.2 },
+        ],
+        nhanKhu: [],
+        nhanBuongSan: [{ nhan: 'Kho Vật tư y tế', x: 7.2, y: 9.7 }],
+        viTriMay: [
+          {
+            khopTen: ['kho'],
+            x: 7.2,
+            y: 7.1,
+            w: 2.0,
+            d: 1.05,
+            huongQuay: 0,
+            kieuBan: 'ban-may',
+            congLanCad: 'T2.SW01.35',
+            moTaGocCad: 'Bàn kiểm kê xuất nhập Kho Vật tư y tế',
+          },
+        ],
+      };
+    }
     return {
       rw: 23.2,
       rd: 12.6,
       trucCadPhong: 'Trục 12.2–13.5 | F–E (Tầng 2 | Phòng Quản trị Thiết bị - VTYT)',
       huongHanhLang:
-        'Khớp ảnh bảng Tầng 2 | Cửa chính mở lên hành lang Bắc vào Phòng Quản trị Thiết bị VTYT bên trái (8 máy) | Cửa liên thông nửa dưới sang Phòng Quản trị Thiết bị / Kho VTYT bên phải (1 máy)',
+        'Khớp bản vẽ Tầng 2 | Bên ngoài (trái): 6 máy xếp 2 dãy ngang (mỗi bên 3 máy; 2 máy Windows sát/đối diện phía Phòng Kế toán, 2 máy Linux Mint đối diện trực tiếp 2 máy Windows) | Trong phòng (phải): 2 máy (1 Linux, 1 Windows)',
       loaiSan: 'gach-y-te',
       vachNoiBo: [
-        // Vách ngăn giữa P. Quản trị Thiết bị VTYT (Trái) & P. Quản trị Thiết bị / Kho VTYT (Phải), cửa thông ở nửa dưới khớp ảnh thực tế
+        // Vách ngăn giữa P. Quản trị Thiết bị VTYT (bên ngoài, trái) & P. Quản trị Thiết bị (trong phòng, phải), cửa thông ở nửa dưới khớp ảnh thực tế
         { x1: 15.8, y1: 0.2, x2: 15.8, y2: 7.4, cao: 2.4, loai: 'vach' },
         { x1: 15.8, y1: 9.2, x2: 15.8, y2: 12.4, cao: 2.4, loai: 'vach' },
       ],
@@ -2993,27 +3037,30 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
         { x1: 15.8, y1: 7.4, x2: 15.8, y2: 9.2, huongMo: 'dong', cao: 2.1 },
       ],
       noiThat: [
-        { loai: 'cay-xanh', cx: 1.1, cy: 1.1, w: 0.85, d: 0.85 },
-        { loai: 'tu-ho-so', cx: 14.9, cy: 3.8, w: 0.85, d: 3.4 },
-        { loai: 'tu-thuoc', cx: 19.5, cy: 1.3, w: 5.2, d: 1.0 },
-        { loai: 'tu-thuoc', cx: 22.1, cy: 5.8, w: 1.0, d: 5.4 },
-        { loai: 'ban-lab', cx: 19.2, cy: 4.8, w: 3.2, d: 1.2 },
+        { loai: 'cay-xanh', cx: 1.0, cy: 1.1, w: 0.85, d: 0.85 },
+        { loai: 'tu-ho-so', cx: 14.95, cy: 4.0, w: 0.85, d: 3.6 },
+        { loai: 'tu-ho-so', cx: 22.3, cy: 6.2, w: 0.85, d: 3.8 },
+        { loai: 'cay-xanh', cx: 22.2, cy: 1.1, w: 0.85, d: 0.85 },
       ],
       nhanKhu: [],
       nhanBuongSan: [
-        { nhan: 'P. Quản trị Thiết bị VTYT', x: 7.8, y: 11.6 },
-        { nhan: 'P. Quản trị Thiết bị | Kho VTYT', x: 19.5, y: 11.6 },
+        { nhan: 'P. Quản trị Thiết bị VTYT', x: 7.0, y: 6.2 },
+        { nhan: '↓ Phía Phòng Tài chính – Kế toán', x: 7.0, y: 11.75, laPhongTrong: true },
+        { nhan: 'P. Quản trị Thiết bị', x: 19.5, y: 6.2 },
       ],
       viTriMay: [
-        { khopTen: ['trưởng phòng'], x: 3.8, y: 2.5, w: 2.1, d: 1.15, huongQuay: 180, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.45', moTaGocCad: 'Bàn Trưởng phòng QTTB' },
-        { khopTen: ['phó phòng'], x: 10.6, y: 2.5, w: 2.1, d: 1.15, huongQuay: 180, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.46', moTaGocCad: 'Bàn Phó phòng QTTB' },
-        { khopTen: ['hành chính 1'], x: 3.6, y: 6.4, w: 1.8, d: 1.0, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T2.SW03.47', moTaGocCad: 'Hành chính Thiết bị 1' },
-        { khopTen: ['hành chính 2'], x: 7.4, y: 6.4, w: 1.8, d: 1.0, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T2.SW03.48', moTaGocCad: 'Hành chính Thiết bị 2' },
-        { khopTen: ['hành chính 3'], x: 11.2, y: 6.4, w: 1.8, d: 1.0, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T2.SW03.49', moTaGocCad: 'Hành chính Thiết bị 3' },
-        { khopTen: ['hành chính 4'], x: 3.6, y: 8.8, w: 1.8, d: 1.0, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T2.SW03.50', moTaGocCad: 'Hành chính Thiết bị 4' },
-        { khopTen: ['hành chính 5'], x: 7.4, y: 8.8, w: 1.8, d: 1.0, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T2.SW03.51', moTaGocCad: 'Hành chính Thiết bị 5' },
-        { khopTen: ['hành chính 6'], x: 11.2, y: 8.8, w: 1.8, d: 1.0, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T2.SW03.52', moTaGocCad: 'Hành chính Thiết bị 6' },
-        { khopTen: ['kho'], x: 19.0, y: 8.4, w: 2.0, d: 1.05, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T2.SW03.53', moTaGocCad: 'Bàn kiểm kê Kho VTYT' },
+        // Trong phòng (phòng riêng bên phải): 2 máy — 1 Linux (Trưởng phòng) + 1 Windows (Phó phòng)
+        { khopTen: ['trưởng phòng'], x: 19.4, y: 3.0, w: 2.05, d: 1.1, huongQuay: 0, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.25', moTaGocCad: 'Phòng trong QTTB | Trưởng phòng (Linux)' },
+        { khopTen: ['phó phòng'], x: 19.4, y: 9.4, w: 2.05, d: 1.1, huongQuay: 180, kieuBan: 'lanh-dao', congLanCad: 'T2.SW03.26', moTaGocCad: 'Phòng trong QTTB | Phó phòng (Windows 11)' },
+        // Bên ngoài (phòng lớn bên trái): 6 máy xếp 2 dãy ngang, mỗi bên 3 máy
+        // Dãy Bắc (đối diện trực tiếp dãy Nam): 2 máy Linux Mint (HC1, HC2) đối diện 2 máy Windows (HC3, HC4) + 1 máy Linux (HC5) đối diện Linux (HC6)
+        { khopTen: ['hành chính 1'], x: 3.1, y: 3.0, w: 1.85, d: 1.0, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T2.SW03.22', moTaGocCad: 'Dãy Bắc bên ngoài | Hành chính 1 (Linux Mint — đối diện Windows)' },
+        { khopTen: ['hành chính 2'], x: 7.0, y: 3.0, w: 1.85, d: 1.0, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T2.SW03.23', moTaGocCad: 'Dãy Bắc bên ngoài | Hành chính 2 (Linux Mint — đối diện Windows)' },
+        { khopTen: ['hành chính 5'], x: 10.9, y: 3.0, w: 1.85, d: 1.0, huongQuay: 0, kieuBan: 'ban-may', congLanCad: 'T2.SW03.24', moTaGocCad: 'Dãy Bắc bên ngoài | Hành chính 5 (Linux)' },
+        // Dãy Nam (hướng & sát vách Phòng Tài chính – Kế toán): 2 máy Windows (HC3, HC4) + 1 máy Linux (HC6)
+        { khopTen: ['hành chính 3'], x: 3.1, y: 9.4, w: 1.85, d: 1.0, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T2.SW03.19', moTaGocCad: 'Dãy Nam đối diện Kế toán | Hành chính 3 (Windows 11)' },
+        { khopTen: ['hành chính 4'], x: 7.0, y: 9.4, w: 1.85, d: 1.0, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T2.SW03.20', moTaGocCad: 'Dãy Nam đối diện Kế toán | Hành chính 4 (Windows 11)' },
+        { khopTen: ['hành chính 6'], x: 10.9, y: 9.4, w: 1.85, d: 1.0, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T2.SW03.21', moTaGocCad: 'Dãy Nam đối diện Kế toán | Hành chính 6 (Linux)' },
       ],
     };
   }
@@ -3134,11 +3181,101 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
       soMay: 2,
     });
   }
-  if (maKhoaPhong === 'PCSKH') {
+  if (maKhoaPhong === 'PCSKH' || maKhoaPhong === 'PKHDV') {
+    if (p.includes('tư vấn') || p.includes('vip')) {
+      return {
+        rw: 16.4,
+        rd: 10.6,
+        trucCadPhong: 'Trục 8.8–9.4 | C–D (Tầng 2 | Phòng Tư vấn CSKH — Đối diện Khu VIP, giáp Nha khoa & P. Loa gọi)',
+        huongHanhLang:
+          'Khớp bảng Tầng 2 | Nằm đối diện Khu Khám Bệnh VIP qua hành lang giữa, đấu lưng sát Phòng Loa gọi Khu 2 và giáp Phòng khám 1 Răng Hàm Mặt (Nha khoa) | 1 máy CSKH (Linux)',
+        loaiSan: 'gach-y-te',
+        vachNoiBo: [
+          // Vách ngăn giữa P. Khám 1 RHM (bên trái, X = 0.2..6.6) và Phòng Tư vấn CSKH (bên phải, X = 6.6..16.2)
+          { x1: 6.6, y1: 3.2, x2: 6.6, y2: 10.4, cao: 2.2, loai: 'vach' },
+          // Mặt hành lang Trung tâm Nha khoa phía Bắc (Y = 3.2) chừa cửa vào P. Khám 1 RHM & Phòng Tư vấn CSKH
+          { x1: 0.2, y1: 3.2, x2: 2.4, y2: 3.2, cao: 2.2, loai: 'vach' },
+          { x1: 3.8, y1: 3.2, x2: 10.2, y2: 3.2, cao: 2.2, loai: 'vach' },
+          { x1: 11.8, y1: 3.2, x2: 16.2, y2: 3.2, cao: 2.2, loai: 'vach' },
+        ],
+        cuaSo: [],
+        cuaRaVao: [],
+        khoangMoTuongBao: [
+          { canh: 'bac', tu: 0, den: 16.4, kieu: 'mo', nhanLoi: 'Hành lang Trung tâm Nha khoa' },
+          { canh: 'tay', tu: 0, den: 3.2, kieu: 'mo', nhanLoi: '← Phòng Nha · RHM' },
+          { canh: 'dong', tu: 0, den: 3.2, kieu: 'mo', nhanLoi: 'Đối diện Khu VIP →' },
+        ],
+        cuaNoiBo: [
+          { x1: 2.4, y1: 3.2, x2: 3.8, y2: 3.2, huongMo: 'nam', doiCanh: true, cao: 1.9 },
+          { x1: 10.2, y1: 3.2, x2: 11.8, y2: 3.2, huongMo: 'nam', cao: 1.9 },
+        ],
+        noiThat: [
+          // Nội thất tham chiếu bên Phòng khám 1 RHM (Trung tâm Nha khoa)
+          { loai: 'ghe-nha', cx: 3.2, cy: 6.8, w: 1.4, d: 2.2 },
+          // Nội thất trong Phòng Tư vấn CSKH: tủ hồ sơ + sofa đón khách tư vấn + cây xanh
+          { loai: 'tu-ho-so', cx: 15.35, cy: 6.8, w: 0.85, d: 3.2 },
+          { loai: 'sofa', cx: 8.6, cy: 8.6, w: 2.8, d: 0.95 },
+          { loai: 'cay-xanh', cx: 15.2, cy: 4.1, w: 0.85, d: 0.85 },
+          // Ghế chờ hành lang Trung tâm Nha khoa
+          { loai: 'ghe-cho', cx: 5.2, cy: 1.4, w: 3.6, d: 0.8 },
+        ],
+        nhanKhu: [],
+        nhanBuongSan: [
+          { nhan: 'P. Khám 1 RHM (Nha khoa)', x: 3.4, y: 9.45, laPhongTrong: true },
+          { nhan: '↓ Giáp Phòng Loa gọi Khu 2', x: 11.4, y: 9.75, laPhongTrong: true },
+        ],
+        viTriMay: [
+          {
+            khopTen: ['tư vấn', 'tv01', 'vip'],
+            nhanHienThi: 'Phòng Tư vấn CSKH',
+            x: 11.4,
+            y: 6.4,
+            w: 1.95,
+            d: 1.05,
+            huongQuay: 0,
+            kieuBan: 'ban-may',
+            congLanCad: 'T2.SW02.34',
+            moTaGocCad: 'Phòng Tư vấn CSKH (đối diện Khu VIP, giáp Nha khoa & Phòng Loa gọi) | 1 máy Linux',
+          },
+        ],
+      };
+    }
+    if (maKhoaPhong === 'PKHDV' || p.includes('phát triển dịch vụ') || p.includes('ptdv')) {
+      return {
+        rw: 16.0,
+        rd: 11.5,
+        trucCadPhong: 'Trục 11–11.4 | G–F (Tầng 2 | Khu Phát triển dịch vụ — Phòng CSKH và PTDV)',
+        huongHanhLang:
+          'Khớp tang-2.webp | Dải Hành chính Bắc cạnh Phòng Quản lý chất lượng | 3 máy chuyên viên Phát triển dịch vụ (2 Linux, 1 Windows 11)',
+        loaiSan: 'gach-y-te',
+        vachNoiBo: [],
+        cuaSo: [
+          { canh: 'bac', tu: 1.8, den: 5.6 },
+          { canh: 'bac', tu: 7.6, den: 13.8 },
+        ],
+        cuaRaVao: [
+          { canh: 'nam', viTri: 12.4, rong: 1.5, nhan: '↓ Hành lang Khu Hành chính' },
+        ],
+        noiThat: [
+          { loai: 'cay-xanh', cx: 1.1, cy: 1.1, w: 0.85, d: 0.85 },
+          { loai: 'tu-ho-so', cx: 15.15, cy: 2.4, w: 0.85, d: 3.2 },
+          { loai: 'tu-ho-so', cx: 15.15, cy: 6.4, w: 0.85, d: 2.8 },
+        ],
+        nhanKhu: [],
+        nhanBuongSan: [
+          { nhan: 'Khu Phát triển dịch vụ (CSKH và PTDV)', x: 7.6, y: 10.6 },
+        ],
+        viTriMay: [
+          { khopTen: ['phát triển dịch vụ 1', 'ptdv 1', 'hành chính 1', '1'], x: 3.4, y: 4.8, w: 1.95, d: 1.05, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T2.SW03.47', moTaGocCad: 'Khu Phát triển dịch vụ | Bàn chuyên viên 1 (Linux)' },
+          { khopTen: ['phát triển dịch vụ 2', 'ptdv 2', 'hành chính 2', '2'], x: 7.4, y: 4.8, w: 1.95, d: 1.05, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T2.SW03.48', moTaGocCad: 'Khu Phát triển dịch vụ | Bàn chuyên viên 2 (Linux)' },
+          { khopTen: ['phát triển dịch vụ 3', 'ptdv 3', 'hành chính 3', '3'], x: 11.4, y: 4.8, w: 1.95, d: 1.05, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T2.SW03.49', moTaGocCad: 'Khu Phát triển dịch vụ | Bàn chuyên viên 3 (Windows 11)' },
+        ],
+      };
+    }
     return {
       rw: 18.6,
       rd: 12.4,
-      trucCadPhong: 'Trục 10–10.5 | G–F (Tầng 2 | Phòng Chăm sóc khách hàng)',
+      trucCadPhong: 'Trục 10–10.5 | G–F (Tầng 2 | Khu CSKH — Phòng CSKH và PTDV)',
       huongHanhLang: 'Khu điều hành CSKH phía Bắc (3 máy) | Quầy tiếp nhận & đón khách phía Nam (1 máy)',
       loaiSan: 'gach-y-te',
       vachNoiBo: [
@@ -3162,15 +3299,12 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
         { nhan: 'Quầy Tiếp nhận khách hàng', x: 7.0, y: 11.4 },
       ],
       viTriMay: [
-        { khopTen: ['trưởng phòng'], x: 4.2, y: 2.8, w: 2.1, d: 1.15, huongQuay: 180, kieuBan: 'lanh-dao', congLanCad: 'T2.SW02.42', moTaGocCad: 'Bàn Trưởng phòng CSKH' },
-        { khopTen: ['phó phòng'], x: 9.6, y: 2.8, w: 2.1, d: 1.15, huongQuay: 180, kieuBan: 'lanh-dao', congLanCad: 'T2.SW02.43', moTaGocCad: 'Bàn Phó phòng CSKH' },
+        { khopTen: ['trưởng phòng'], x: 4.2, y: 2.8, w: 2.1, d: 1.15, huongQuay: 180, kieuBan: 'lanh-dao', congLanCad: 'T2.SW02.42', moTaGocCad: 'Bàn Trưởng phòng CSKH và PTDV' },
+        { khopTen: ['phó phòng'], x: 9.6, y: 2.8, w: 2.1, d: 1.15, huongQuay: 180, kieuBan: 'lanh-dao', congLanCad: 'T2.SW02.43', moTaGocCad: 'Bàn Phó phòng CSKH và PTDV' },
         { khopTen: ['hành chính'], x: 14.8, y: 2.8, w: 1.9, d: 1.05, huongQuay: 180, kieuBan: 'ban-may', congLanCad: 'T2.SW02.44', moTaGocCad: 'Bàn Hành chính CSKH' },
         { khopTen: ['tiếp nhận'], x: 7.0, y: 8.1, w: 2.2, d: 1.1, huongQuay: 180, kieuBan: 'quay', congLanCad: 'T2.SW02.41', moTaGocCad: 'Quầy tiếp nhận khách hàng CSKH' },
       ],
     };
-  }
-  if (maKhoaPhong === 'PKHDV') {
-    return taoKhuonVanPhongHanhChinh({ tenPhongNgan: 'Phòng Phát triển dịch vụ', trucCad: 'Trục 11–11.4 | G–F (Tầng 2 | Dải Bắc)', prefixLan: 'T2.SW03', startPort: 47, soMay: 4 });
   }
   if (maKhoaPhong === 'PTTR') {
     return taoKhuonVanPhongHanhChinh({ tenPhongNgan: 'Ban Thanh tra - Kiểm tra', trucCad: 'Trục 11.7–12 | G–F (Tầng 2 | Dải Bắc sát Tổ chức HC)', prefixLan: 'T2.SW03', startPort: 42, soMay: 2 });

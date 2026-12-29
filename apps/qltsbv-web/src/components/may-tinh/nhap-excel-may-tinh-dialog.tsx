@@ -9,13 +9,10 @@ import { toast } from 'sonner';
 import {
   CheckCircle2,
   Download,
-  FileSpreadsheet,
-  RefreshCw,
   XCircle,
 } from '@/components/icons/qltsbv-icons';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -25,7 +22,13 @@ import {
   DialogTitle,
   useDialogSessionKey,
 } from '@/components/ui/dialog';
-import { AnimatedErrorBanner, FormActions, FormSection } from '@/components/ui/form-section';
+import { AnimatedErrorBanner, FormSection } from '@/components/ui/form-section';
+import {
+  ImportCheckboxOption,
+  ImportDialogFooter,
+  ImportFileDropzone,
+} from '@/components/ui/import-file-dropzone';
+import { NhapExcelDialogPreviewSkeleton } from '@/components/may-tinh/nhap-excel-preview-skeleton';
 import { MacSelect } from '@/components/ui/mac-select';
 import { goiApi, taiXuongFile } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
@@ -247,10 +250,10 @@ function NhapExcelMayTinhNoiDung({
   return (
     <>
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[88px] pt-[56px] [scroll-padding-bottom:96px] [scroll-padding-top:64px] sm:px-4">
+        <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[96px] pt-[56px] [scroll-padding-bottom:104px] [scroll-padding-top:64px] sm:px-4 sm:pb-[102px] sm:[scroll-padding-bottom:110px]">
           <AnimatedErrorBanner loi={loi} />
 
-          <FormSection className="space-y-3">
+          <FormSection className="space-y-4">
             <input
               ref={fileInputRef}
               id={`${formId}-file`}
@@ -266,7 +269,14 @@ function NhapExcelMayTinhNoiDung({
               }}
             />
 
-            <div
+            <ImportFileDropzone
+              file={file}
+              dangKeoTha={dangKeoTha}
+              dangKiemTra={dangKiemTra}
+              dangBan={dangBan}
+              hienNutKiemTraLai={Boolean(file && !ketQuaKiemTra && !dangKiemTra)}
+              dangTaiMau={dangTaiMau}
+              moTaGioiHan="Dung lượng tối đa 10 MB, tối đa 2.000 dòng dữ liệu."
               onDragOver={(e) => {
                 e.preventDefault();
                 if (!dangBan) setDangKeoTha(true);
@@ -278,110 +288,18 @@ function NhapExcelMayTinhNoiDung({
                 if (dangBan) return;
                 xuLyChonTep(e.dataTransfer.files?.[0]);
               }}
-              className={cn(
-                'flex flex-col items-center justify-center gap-2 rounded-[var(--radius-8)] px-4 py-6 text-center transition-colors',
-                dangKeoTha
-                  ? 'bg-[var(--primary-soft)] shadow-[var(--shadow-focus-inset)]'
-                  : 'bg-[var(--bg-control)]',
-              )}
-            >
-              <FileSpreadsheet
-                className={cn(
-                  'h-7 w-7',
-                  file ? 'text-[var(--primary)]' : 'text-[var(--text-primary)]',
-                )}
-                aria-hidden="true"
-              />
+              onChonTep={() => fileInputRef.current?.click()}
+              onKiemTraLai={file ? () => void chayKiemTra(file) : undefined}
+              onTaiMau={() => void xuLyTaiMau()}
+            />
 
-              {dangKiemTra ? (
-                <>
-                  <p className="text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
-                    Đang kiểm tra dữ liệu...
-                  </p>
-                  {file ? (
-                    <p className="max-w-full truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
-                      {file.name}
-                    </p>
-                  ) : null}
-                </>
-              ) : file ? (
-                <>
-                  <p className="max-w-full text-[length:var(--text-label)] font-medium text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                    {file.name}
-                  </p>
-                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75 tabular-nums">
-                    {new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(
-                      file.size / 1024,
-                    )}{' '}
-                    KB
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
-                    Chọn hoặc kéo thả tệp .xlsx, .csv
-                  </p>
-                  <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75 text-pretty">
-                    Dung lượng tối đa 10 MB, tối đa 2.000 dòng dữ liệu.
-                  </p>
-                </>
-              )}
-
-              <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={dangBan}
-                  className="rounded-full font-medium"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  {file ? 'Đổi tệp' : 'Chọn tệp'}
-                </Button>
-
-                {file && !ketQuaKiemTra && !dangKiemTra ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={dangBan}
-                    className="rounded-full font-medium"
-                    onClick={() => void chayKiemTra(file)}
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                    Kiểm tra lại
-                  </Button>
-                ) : null}
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  dangTai={dangTaiMau}
-                  disabled={dangBan}
-                  className="rounded-full font-medium"
-                  onClick={() => void xuLyTaiMau()}
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  Tải tệp mẫu
-                </Button>
-              </div>
-            </div>
-
-            <div className="space-y-0.5">
-              <label className="flex min-h-11 cursor-pointer select-none items-start gap-2.5 py-2.5 text-[length:var(--text-caption)] leading-5 text-[var(--text-primary)]">
-                <Checkbox
-                  checked={ghiDeTrungLap}
-                  disabled={dangBan}
-                  className="mt-0.5"
-                  onCheckedChange={(checked) => setGhiDeTrungLap(checked === true)}
-                />
-                <span>Ghi đè thông tin các máy tính trùng mã tài sản đã có</span>
-              </label>
-              <p className="pl-[26px] text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75 text-pretty">
-                Nếu không chọn, các dòng trùng mã hiện có sẽ được bỏ qua.
-              </p>
-            </div>
+            <ImportCheckboxOption
+              checked={ghiDeTrungLap}
+              disabled={dangBan}
+              tieuDe="Ghi đè thông tin các máy tính trùng mã tài sản đã có"
+              moTa="Nếu không chọn, các dòng trùng mã hiện có sẽ được bỏ qua."
+              onCheckedChange={setGhiDeTrungLap}
+            />
           </FormSection>
 
           {ketQuaNhap ? (
@@ -453,7 +371,9 @@ function NhapExcelMayTinhNoiDung({
             </div>
           ) : null}
 
-          {ketQuaKiemTra ? (
+          {dangKiemTra && !ketQuaKiemTra ? (
+            <NhapExcelDialogPreviewSkeleton />
+          ) : ketQuaKiemTra ? (
             <FormSection
               tieuDe={`Xem trước (${dinhDangSo(ketQuaKiemTra.tongDong)} dòng)`}
               className="space-y-3"
@@ -621,34 +541,20 @@ function NhapExcelMayTinhNoiDung({
           ) : null}
         </div>
 
-        <DialogScrollEdge viTri="bottom" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
-          <FormActions className="pointer-events-auto gap-2 pt-0">
-            <Button
-              type="button"
-              variant="control"
-              disabled={dangBan}
-              onClick={onDong}
-              className="min-w-[80px] font-medium"
-            >
-              {ketQuaNhap ? 'Đóng' : 'Hủy'}
-            </Button>
-            {!ketQuaNhap ? (
-              <Button
-                type="button"
-                variant="primary"
-                dangTai={dangNhap}
-                disabled={dangBan || !ketQuaKiemTra || soDongThucNhap === 0}
-                onClick={() => setMoXacNhanNhap(true)}
-                className="min-w-[132px] font-semibold"
-              >
-                {ketQuaKiemTra && soDongThucNhap > 0
-                  ? `Nhập ${dinhDangSo(soDongThucNhap)} máy tính`
-                  : 'Nhập dữ liệu'}
-              </Button>
-            ) : null}
-          </FormActions>
-        </div>
+        <ImportDialogFooter
+          nhanHuy={ketQuaNhap ? 'Đóng' : 'Hủy'}
+          nhanChinh={
+            ketQuaKiemTra && soDongThucNhap > 0
+              ? `Nhập ${dinhDangSo(soDongThucNhap)} máy tính`
+              : 'Nhập dữ liệu'
+          }
+          anNutChinh={Boolean(ketQuaNhap)}
+          voHieuHoaHuy={dangBan}
+          voHieuHoaChinh={dangBan || !ketQuaKiemTra || soDongThucNhap === 0}
+          dangTaiChinh={dangNhap}
+          onHuy={onDong}
+          onXacNhan={() => setMoXacNhanNhap(true)}
+        />
       </div>
 
       <ConfirmDestructiveDialog
@@ -691,7 +597,7 @@ export function NhapExcelMayTinhDialog({
     >
       <DialogContent
         khongTruotPhai
-        className="relative flex max-w-[560px] flex-col overflow-hidden p-0"
+        className="relative flex max-w-[var(--dialog-max-w)] flex-col overflow-hidden p-0"
       >
         <DialogScrollEdge viTri="top" />
         <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">

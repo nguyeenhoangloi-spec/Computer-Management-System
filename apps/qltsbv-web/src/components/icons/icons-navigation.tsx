@@ -3,7 +3,6 @@
 import {
   LucideActivity,
   LucideAppWindow,
-  LucideBox,
   LucideBoxes,
   LucideBriefcaseBusiness,
   LucideBuilding2,
@@ -26,6 +25,7 @@ import {
   LucideMonitor,
   LucidePanelRight,
   LucideRadar,
+  LucideRotate3d,
   LucideRows3,
   LucideServerCog,
   LucideSettings,
@@ -176,8 +176,8 @@ export const FolderTree = createLucideMacIcon(LucideFolderTree, {
   displayName: 'FolderTree',
 });
 
-/** Mô hình 3D — Khối lập phương 3D sắc nét (Lucide: box) */
-export const Cube3D = createLucideMacIcon(LucideBox, {
+/** Mô hình 3D — Quỹ đạo xoay không gian 3D sắc nét (Lucide: rotate-3d) */
+export const Cube3D = createLucideMacIcon(LucideRotate3d, {
   displayName: 'Cube3D',
 });
 

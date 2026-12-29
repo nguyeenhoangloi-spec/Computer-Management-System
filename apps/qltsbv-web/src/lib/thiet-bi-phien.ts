@@ -1,8 +1,22 @@
 export type LoaiIconThietBiPhien = 'web' | 'android';
 
+export const CAP_ICON_THIET_BI_PHIEN: Record<
+  LoaiIconThietBiPhien,
+  { readonly light: string; readonly dark: string }
+> = {
+  web: {
+    light: '/brand/icon-phien/light/web.svg',
+    dark: '/brand/icon-phien/dark/web.svg',
+  },
+  android: {
+    light: '/brand/icon-phien/light/android.svg',
+    dark: '/brand/icon-phien/dark/android.svg',
+  },
+};
+
 export const DUONG_DAN_ICON_THIET_BI_PHIEN: Record<LoaiIconThietBiPhien, string> = {
-  web: '/brand/icon-phien/web.webp',
-  android: '/brand/icon-phien/android.webp',
+  web: CAP_ICON_THIET_BI_PHIEN.web.light,
+  android: CAP_ICON_THIET_BI_PHIEN.android.light,
 };
 
 export interface ThongTinThietBiPhien {

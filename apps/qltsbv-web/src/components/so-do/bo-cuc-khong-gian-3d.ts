@@ -517,9 +517,9 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 3,
     h: 8,
     khuVuc: 'khu-sau',
-    nhanViTri: 'Dải Hành chính Bắc (cạnh Phòng Quản lý chất lượng) · Phòng Phát triển dịch vụ',
+    nhanViTri: 'Dải Hành chính Bắc (cạnh Phòng Quản lý chất lượng) · Khu Phát triển dịch vụ (CSKH và PTDV)',
     trucCad: 'Trục 11–11.4 | G–F',
-    nhomMau: 'hanh-chinh',
+    nhomMau: 'tiep-don',
     chieuCaoKhoi: 26,
   },
   PTTR: {
@@ -550,8 +550,8 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
     w: 3,
     h: 8,
     khuVuc: 'khu-sau',
-    nhanViTri: 'Dải Hành chính Bắc (kế Phòng Trực lãnh đạo) · Phòng Chăm sóc khách hàng',
-    trucCad: 'Trục 10–10.5 | G–F',
+    nhanViTri: 'Dải Hành chính Bắc (kế Trực lãnh đạo & cạnh QLCL) · Phòng CSKH và PTDV',
+    trucCad: 'Trục 10–11.4 | G–F',
     nhomMau: 'tiep-don',
     chieuCaoKhoi: 26,
   },
@@ -898,6 +898,7 @@ export function rutGonTenKhoa(tenKhoa: string): string {
     .replace(/^Phòng Tài chính - Kế toán$/i, 'Tài chính – Kế toán')
     .replace(/^Phòng Kế hoạch tổng hợp$/i, 'Kế hoạch tổng hợp')
     .replace(/^Phòng Quản lý chất lượng$/i, 'Quản lý chất lượng')
+    .replace(/^Phòng Chăm sóc khách hàng và Phát triển dịch vụ$/i, 'CSKH và PTDV')
     .replace(/^Phòng Chăm sóc khách hàng$/i, 'Chăm sóc khách hàng')
     .replace(/^Phòng Phát triển dịch vụ$/i, 'Phát triển dịch vụ')
     .replace(/^Ban Thanh tra - Kiểm tra$/i, 'Thanh tra – Kiểm tra')

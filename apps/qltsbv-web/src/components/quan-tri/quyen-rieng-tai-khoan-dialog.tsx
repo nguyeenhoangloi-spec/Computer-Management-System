@@ -11,6 +11,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Lock, RotateCcw } from '@/components/icons/qltsbv-icons';
+import { QuyenRiengDanhSachSkeleton } from '@/components/quan-tri/quyen-rieng-skeleton';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -24,8 +25,10 @@ import {
 } from '@/components/ui/dialog';
 import { FormActions } from '@/components/ui/form-section';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
+import { SegmentedCardGroup } from '@/components/ui/segmented-card-group';
 import { MacSwitch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
 import { NGUOI_DUNG_QUERY_KEY, useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
@@ -57,17 +60,16 @@ export interface TaiKhoanPhanQuyenTarget {
 
 const TAP_QUYEN_COT_LOI = new Set<string>(QUYEN_QUAN_TRI_COT_LOI);
 
-const LOP_NHOM_THE =
-  'flex flex-col gap-[2px] [&>*]:rounded-[var(--radius-seg-inner)] [&>*:first-child]:rounded-t-[var(--radius-card-sheet)] [&>*:last-child]:rounded-b-[var(--radius-card-sheet)]';
-
 export function QuyenRiengTaiKhoanDialog({
   taiKhoan,
   tatCaQuyen,
+  dangTaiQuyen = false,
   quyenDinhVi,
   onDong,
 }: {
   taiKhoan: TaiKhoanPhanQuyenTarget | null;
   tatCaQuyen: QuyenThamChieu[];
+  dangTaiQuyen?: boolean;
   quyenDinhVi?: string;
   onDong: () => void;
 }) {
@@ -88,6 +90,7 @@ export function QuyenRiengTaiKhoanDialog({
             key={sessionKey}
             taiKhoan={taiKhoanHienThi}
             tatCaQuyen={tatCaQuyen}
+            dangTaiQuyen={dangTaiQuyen}
             quyenDinhVi={quyenDinhViHienThi}
             onKhoaDongChange={xuLyKhoaDong}
             onDong={onDong}
@@ -101,18 +104,22 @@ export function QuyenRiengTaiKhoanDialog({
 function QuyenRiengTaiKhoanDialogNoiDung({
   taiKhoan,
   tatCaQuyen,
+  dangTaiQuyen = false,
   quyenDinhVi,
   onKhoaDongChange,
   onDong,
 }: {
   taiKhoan: TaiKhoanPhanQuyenTarget;
   tatCaQuyen: QuyenThamChieu[];
+  dangTaiQuyen?: boolean;
   quyenDinhVi?: string;
   onKhoaDongChange: (locked: boolean) => void;
   onDong: () => void;
 }) {
   const queryClient = useQueryClient();
   const { nguoiDung } = useNguoiDungHienTai();
+  const dangTaiDanhSach = dangTaiQuyen && tatCaQuyen.length === 0;
+  const canRevealSauTaiLanh = useHienSauTaiLanh(dangTaiDanhSach);
   const [timKiem, setTimKiem] = useState('');
   const [lyDoChung, setLyDoChung] = useState(taiKhoan.quyenRieng[0]?.lyDo ?? '');
   const [thuHoiPhien, setThuHoiPhien] = useState(false);
@@ -344,57 +351,55 @@ function QuyenRiengTaiKhoanDialogNoiDung({
           </div>
         ) : null}
 
-        {nhomQuyenLoc.length === 0 ? (
+        {dangTaiDanhSach ? (
+          <QuyenRiengDanhSachSkeleton />
+        ) : nhomQuyenLoc.length === 0 ? (
           <div className="rounded-[var(--radius-card-sheet)] bg-[var(--bg-inset)] px-4 py-8 text-center text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-70 [[data-ui-panel-mode=right]_&]:bg-[var(--right-sheet-card-bg)]">
             Không tìm thấy quyền phù hợp với từ khóa.
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className={cn('space-y-[var(--seg-section-gap)]', canRevealSauTaiLanh && 'mac-content-reveal')}>
             {nhomQuyenLoc.map((group) => (
-              <section key={group.nhom} aria-label={group.nhan} className="space-y-1.5">
-                <h3 className="px-3 text-[length:var(--text-caption)] font-semibold leading-snug text-[var(--primary)]">
-                  {group.nhan}
-                </h3>
-                <div className={LOP_NHOM_THE}>
-                  {group.items.map((p) => {
-                    const tenQuyen = chuanHoaTenQuyen(p.tenQuyen, p.maQuyen);
-                    const coTuVaiTro = rolePermSet.has(p.maQuyen);
-                    const override = overrideMap[p.id];
-                    const hieuLuc = taiKhoanLaRoot
+              <SegmentedCardGroup key={group.nhom} tieuDe={group.nhan}>
+                {group.items.map((p) => {
+                  const tenQuyen = chuanHoaTenQuyen(p.tenQuyen, p.maQuyen);
+                  const coTuVaiTro = rolePermSet.has(p.maQuyen);
+                  const override = overrideMap[p.id];
+                  const hieuLuc = taiKhoanLaRoot
+                    ? true
+                    : override === CHE_DO_QUYEN_RIENG.CAP_THEM
                       ? true
-                      : override === CHE_DO_QUYEN_RIENG.CAP_THEM
-                        ? true
-                        : override === CHE_DO_QUYEN_RIENG.THU_HOI
-                          ? false
-                          : coTuVaiTro;
-                    const daDieuChinh = !taiKhoanLaRoot && override !== undefined;
-                    const laDinhVi = Boolean(quyenDinhVi && p.maQuyen === quyenDinhVi);
-                    const dangPhatTrien = QUYEN_DANG_PHAT_TRIEN.has(p.maQuyen);
-                    const khoaBatTat =
-                      taiKhoanLaRoot || (laChinhMinh && TAP_QUYEN_COT_LOI.has(p.maQuyen));
-                    const lyDoKhoa = taiKhoanLaRoot
-                      ? 'Tài khoản Quản trị hệ thống luôn có toàn bộ quyền.'
-                      : 'Không thể tự tắt quyền quản trị cốt lõi của chính mình.';
+                      : override === CHE_DO_QUYEN_RIENG.THU_HOI
+                        ? false
+                        : coTuVaiTro;
+                  const daDieuChinh = !taiKhoanLaRoot && override !== undefined;
+                  const laDinhVi = Boolean(quyenDinhVi && p.maQuyen === quyenDinhVi);
+                  const dangPhatTrien = QUYEN_DANG_PHAT_TRIEN.has(p.maQuyen);
+                  const khoaBatTat =
+                    taiKhoanLaRoot || (laChinhMinh && TAP_QUYEN_COT_LOI.has(p.maQuyen));
+                  const lyDoKhoa = taiKhoanLaRoot
+                    ? 'Tài khoản Quản trị hệ thống luôn có toàn bộ quyền.'
+                    : 'Không thể tự tắt quyền quản trị cốt lõi của chính mình.';
 
-                    return (
-                      <div
-                        key={p.id}
-                        ref={(el) => {
-                          itemRefs.current[p.maQuyen] = el;
-                        }}
-                        className={cn(
-                          'flex items-center justify-between gap-3 px-4 py-3 transition-colors duration-[var(--duration-fast)]',
-                          laDinhVi
-                            ? 'bg-[var(--primary-soft)]'
-                            : 'bg-[var(--bg-inset)] [[data-ui-panel-mode=right]_&]:bg-[var(--right-sheet-card-bg)]',
-                        )}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
-                            {tenQuyen}
-                          </p>
-                          {dangPhatTrien || daDieuChinh ? (
-                            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[length:var(--text-caption)] leading-snug">
+                  return (
+                    <div
+                      key={p.id}
+                      ref={(el) => {
+                        itemRefs.current[p.maQuyen] = el;
+                      }}
+                      className={cn(
+                        'flex min-h-[var(--seg-card-min-h)] items-center justify-between gap-3 px-[var(--seg-card-px)] py-[var(--seg-card-py)] transition-colors duration-[var(--duration-fast)]',
+                        laDinhVi
+                          ? 'bg-[var(--primary-soft)]'
+                          : 'bg-[var(--bg-inset)] [[data-ui-panel-mode=right]_&]:bg-[var(--right-sheet-card-bg)]',
+                      )}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[length:var(--seg-card-text-size)] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
+                          {tenQuyen}
+                        </p>
+                        {dangPhatTrien || daDieuChinh ? (
+                          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[length:var(--seg-card-label-size)] leading-snug">
                               {daDieuChinh ? (
                                 <span
                                   className={
@@ -468,41 +473,35 @@ function QuyenRiengTaiKhoanDialogNoiDung({
                       </div>
                     );
                   })}
-                </div>
-              </section>
+              </SegmentedCardGroup>
             ))}
           </div>
         )}
 
-        <section aria-label="Tùy chọn áp dụng" className="space-y-1.5">
-          <h3 className="px-3 text-[length:var(--text-caption)] font-semibold leading-snug text-[var(--primary)]">
-            Tùy chọn áp dụng
-          </h3>
-          <div className={LOP_NHOM_THE}>
-            <div className="bg-[var(--bg-inset)] px-4 py-2.5 [[data-ui-panel-mode=right]_&]:bg-[var(--right-sheet-card-bg)]">
-              <input
-                type="text"
-                aria-label="Lý do điều chỉnh quyền riêng"
-                placeholder="Lý do điều chỉnh (tùy chọn)..."
-                value={lyDoChung}
-                disabled={taiKhoanLaRoot}
-                onChange={(e) => setLyDoChung(e.target.value)}
-                className="w-full border-0 bg-transparent py-1 text-[length:var(--text-label)] leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-primary)] placeholder:opacity-50 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-              />
-            </div>
-            <div className="flex items-center justify-between gap-3 bg-[var(--bg-inset)] px-4 py-3 [[data-ui-panel-mode=right]_&]:bg-[var(--right-sheet-card-bg)]">
-              <span className="min-w-0 text-[length:var(--text-label)] leading-snug text-[var(--text-primary)]">
-                Đăng xuất các phiên đang hoạt động sau khi lưu
-              </span>
-              <MacSwitch
-                checked={thuHoiPhien}
-                disabled={taiKhoanLaRoot}
-                ariaLabel="Đăng xuất các phiên đang hoạt động sau khi lưu"
-                onCheckedChange={setThuHoiPhien}
-              />
-            </div>
+        <SegmentedCardGroup tieuDe="Tùy chọn áp dụng">
+          <div className="flex min-h-[var(--seg-card-min-h)] items-center bg-[var(--bg-inset)] px-[var(--seg-card-px)] py-2.5 [[data-ui-panel-mode=right]_&]:bg-[var(--right-sheet-card-bg)]">
+            <input
+              type="text"
+              aria-label="Lý do điều chỉnh quyền riêng"
+              placeholder="Lý do điều chỉnh (tùy chọn)..."
+              value={lyDoChung}
+              disabled={taiKhoanLaRoot}
+              onChange={(e) => setLyDoChung(e.target.value)}
+              className="w-full border-0 bg-transparent py-1 text-[length:var(--seg-card-text-size)] leading-snug text-[var(--text-primary)] placeholder:text-[var(--text-primary)] placeholder:opacity-50 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            />
           </div>
-        </section>
+          <div className="flex min-h-[var(--seg-card-min-h)] items-center justify-between gap-3 bg-[var(--bg-inset)] px-[var(--seg-card-px)] py-[var(--seg-card-py)] [[data-ui-panel-mode=right]_&]:bg-[var(--right-sheet-card-bg)]">
+            <span className="min-w-0 text-[length:var(--seg-card-text-size)] leading-snug text-[var(--text-primary)]">
+              Đăng xuất các phiên đang hoạt động sau khi lưu
+            </span>
+            <MacSwitch
+              checked={thuHoiPhien}
+              disabled={taiKhoanLaRoot}
+              ariaLabel="Đăng xuất các phiên đang hoạt động sau khi lưu"
+              onCheckedChange={setThuHoiPhien}
+            />
+          </div>
+        </SegmentedCardGroup>
       </div>
 
       <DialogScrollEdge viTri="bottom" />

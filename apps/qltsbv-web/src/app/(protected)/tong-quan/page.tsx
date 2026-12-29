@@ -43,8 +43,8 @@ import {
   SoDoCayBenhVien,
   type TrangThaiChuyenKhoaSoDo,
 } from '@/components/so-do/so-do-cay-benh-vien';
-import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
-import { PageSuspenseSkeleton } from '@/components/ui/skeleton-patterns';
+import { ErrorState } from '@/components/ui/empty-error-state';
+import { TongQuanSuspenseSkeleton, TongQuanThongKeSkeleton } from './tong-quan-skeleton';
 import { MacFluidDisclosure } from '@/components/ui/mac-fluid-disclosure';
 import { MacSelect } from '@/components/ui/mac-select';
 import { PageHeader } from '@/components/ui/page-header';
@@ -582,117 +582,7 @@ function TongQuanNoiDung() {
               </div>
 
             {dashboardQuery.isLoading ? (
-              <div
-                aria-busy="true"
-                aria-label="Đang tải dữ liệu thống kê tổng quan"
-                className="mac-skeleton-delayed space-y-4 sm:space-y-5"
-              >
-                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-                  {[
-                    { label: 'w-24', val: 'w-16', sub: 'w-28' },
-                    { label: 'w-28', val: 'w-14', sub: 'w-24' },
-                    { label: 'w-20', val: 'w-12', sub: 'w-32' },
-                    { label: 'w-24', val: 'w-16', sub: 'w-28' },
-                  ].map((item, i) => (
-                    <div
-                      key={i}
-                      className="apple-store-card flex h-[104px] min-w-0 flex-col items-start justify-between p-4 sm:h-[116px] sm:p-5"
-                    >
-                      <Skeleton className={cn('h-3.5 rounded-[var(--radius-4)]', item.label)} />
-                      <Skeleton className={cn('h-7 rounded-[var(--radius-6)] sm:h-8', item.val)} />
-                      <Skeleton className={cn('h-3 rounded-[var(--radius-4)]', item.sub)} />
-                    </div>
-                  ))}
-                </div>
-
-                <div className="grid grid-cols-1 gap-3.5 sm:gap-4 xl:grid-cols-3">
-                  <div className="mac-card flex min-w-0 flex-col p-4 sm:p-5 xl:col-span-2">
-                    <Skeleton className="mb-4 h-5 w-56 max-w-full rounded-[var(--radius-4)]" />
-                    {/* Mobile bar list skeleton */}
-                    <div className="space-y-3 sm:hidden">
-                      {[88, 74, 62, 50, 38].map((pct, idx) => (
-                        <div key={idx} className="space-y-1.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <Skeleton
-                              className="h-3.5 rounded-[var(--radius-4)]"
-                              style={{ width: `${52 + (idx % 3) * 10}%` }}
-                            />
-                            <Skeleton className="h-3.5 w-7 rounded-[var(--radius-4)]" />
-                          </div>
-                          <Skeleton className="h-2.5 rounded-full" style={{ width: `${pct}%` }} />
-                        </div>
-                      ))}
-                    </div>
-                    {/* Desktop Recharts horizontal bar chart skeleton (khớp đúng h-[340px]) */}
-                    <div className="hidden h-[340px] flex-col justify-between py-2 sm:flex">
-                      {[92, 78, 68, 56, 48, 42, 34, 24].map((pct, idx) => (
-                        <div key={idx} className="flex items-center gap-4">
-                          <Skeleton
-                            className="h-3.5 shrink-0 rounded-[var(--radius-4)]"
-                            style={{ width: 132 + (idx % 3) * 18 }}
-                          />
-                          <div className="flex-1">
-                            <Skeleton
-                              className="h-3.5 rounded-r-[6px]"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mac-card flex min-w-0 flex-col p-4 sm:p-5">
-                    <Skeleton className="mb-4 h-5 w-40 rounded-[var(--radius-4)]" />
-                    <div className="flex h-56 items-center justify-center">
-                      <div className="relative flex h-[156px] w-[156px] items-center justify-center">
-                        <Skeleton className="h-[156px] w-[156px] rounded-full" />
-                        <div
-                          aria-hidden="true"
-                          className="absolute h-[96px] w-[96px] rounded-full bg-[var(--bg-surface)]"
-                        />
-                      </div>
-                    </div>
-                    <div className="mt-2 space-y-2">
-                      {[68, 54, 44, 58].map((pct, idx) => (
-                        <div key={idx} className="flex items-center justify-between gap-2">
-                          <div className="flex min-w-0 flex-1 items-center gap-2">
-                            <Skeleton className="h-2.5 w-2.5 shrink-0 rounded-[3px]" />
-                            <Skeleton
-                              className="h-3.5 rounded-[var(--radius-4)]"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                          <Skeleton className="h-3.5 w-8 shrink-0 rounded-[var(--radius-4)]" />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="hidden grid-cols-1 gap-4 md:grid md:grid-cols-3">
-                  {[
-                    [74, 62, 54, 46],
-                    [58, 66, 48, 42],
-                    [70, 56, 60, 44],
-                  ].map((rows, cardIdx) => (
-                    <div key={cardIdx} className="mac-card min-w-0 p-5">
-                      <Skeleton className="mb-3.5 h-4 w-24 rounded-[var(--radius-4)]" />
-                      <div className="space-y-2.5">
-                        {rows.map((pct, rowIdx) => (
-                          <div key={rowIdx} className="flex items-center justify-between gap-2">
-                            <Skeleton
-                              className="h-3.5 rounded-[var(--radius-4)]"
-                              style={{ width: `${pct}%` }}
-                            />
-                            <Skeleton className="h-3.5 w-8 shrink-0 rounded-[var(--radius-4)]" />
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <TongQuanThongKeSkeleton />
             ) : dashboardQuery.isError ? (
               <ErrorState
                 tieuDe="Chưa tải được dữ liệu tổng quan"
@@ -1063,8 +953,12 @@ function TongQuanNoiDung() {
 
 export default function TongQuanPage() {
   return (
-    <BaoVeTrang quyenYeuCau={MA_QUYEN.TONG_QUAN_XEM} tenChucNang="Xem trang Tổng quan">
-      <Suspense fallback={<PageSuspenseSkeleton variant="dashboard" />}>
+    <BaoVeTrang
+      quyenYeuCau={MA_QUYEN.TONG_QUAN_XEM}
+      tenChucNang="Xem trang Tổng quan"
+      fallback={<TongQuanSuspenseSkeleton />}
+    >
+      <Suspense fallback={<TongQuanSuspenseSkeleton />}>
         <TongQuanNoiDung />
       </Suspense>
     </BaoVeTrang>

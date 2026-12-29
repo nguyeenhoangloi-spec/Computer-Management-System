@@ -55,9 +55,19 @@ export const NHOM_KHOA_NHIEU_TANG: readonly NhomKhoaNhieuTang[] = [
   },
   {
     maNhom: 'PCSKH',
-    tenKhoa: 'Phòng Chăm sóc khách hàng',
+    tenKhoa: 'Phòng Chăm sóc khách hàng và Phát triển dịch vụ',
     maDonViThanhPhan: ['QHD', 'PCSKH'],
-    tuKhoaTim: ['cham soc khach hang', 'cskh', 'pcskh', 'huong dan', 'quay huong dan'],
+    tuKhoaTim: [
+      'cham soc khach hang',
+      'phat trien dich vu',
+      'cskh va ptdv',
+      'cskh',
+      'ptdv',
+      'pcskh',
+      'pkhdv',
+      'huong dan',
+      'quay huong dan',
+    ],
   },
   {
     maNhom: 'PKHTH',

@@ -19,8 +19,7 @@ export interface IconKhoaPhongProps {
 }
 
 /**
- * Hiển thị biểu tượng vector SVG riêng cho từng trong 43 khoa phòng (tự đổi Sáng/Tối tức thì
- * và tự chọn Mini SVG ở kích thước ≤ 32px hoặc SVG đầy đủ ở kích thước > 32px).
+ * Hiển thị biểu tượng riêng cho từng trong 43 khoa phòng (SVG Sáng/Tối).
  */
 export function IconKhoaPhong({
   maKhoaPhong,
@@ -75,7 +74,7 @@ export interface IconMayTinhProps {
   className?: string;
 }
 
-/** Biểu tượng vector SVG cho trạng thái máy tính / chưa có máy (tự chọn Mini SVG ≤ 32px hoặc SVG đầy đủ > 32px) */
+/** Biểu tượng trạng thái máy tính / chưa có máy (SVG Sáng/Tối) */
 export function IconMayTinh({ coMay = true, size = 24, className }: IconMayTinhProps) {
   const iconPair = layIconMayTinhTheoCo(coMay, size);
 

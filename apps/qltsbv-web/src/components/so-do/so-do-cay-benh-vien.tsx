@@ -33,13 +33,16 @@ import {
   List,
   Maximize2,
   MoreHorizontal,
+  MoreVertical,
   Plus,
   Search,
   Trash2,
 } from '@/components/icons/qltsbv-icons';
 import {
+  MobileFloatingFab,
   MobileTopPillActions,
   MobileTopPillButton,
+  useMobileHeaderDrill,
   useMobileHeaderSearch,
 } from '@/components/layout/mobile-header-slot';
 import { MayTinhChiTietDialog } from '@/components/may-tinh/may-tinh-chi-tiet-dialog';
@@ -70,7 +73,11 @@ import {
   DialogScrollEdge,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import {
+  SoDoCayPhongSkeleton,
+  SoDoCayTangSkeleton,
+} from '@/components/so-do/so-do-skeleton';
+import { EmptyState, ErrorState } from '@/components/ui/empty-error-state';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -280,6 +287,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
   const [moLocKhoaMobile, setMoLocKhoaMobile] = useState(false);
   const [moLocKhoaDesktop, setMoLocKhoaDesktop] = useState(false);
   const [moLocPhong, setMoLocPhong] = useState(false);
+  const [moLocPhongMobile, setMoLocPhongMobile] = useState(false);
 
   const taoUrlKeySoDo = useCallback(
     (next: { tangLoc?: string; khoaLoc?: string; khoaCay?: string | null; phongLoc?: string }) => {
@@ -1562,54 +1570,18 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
         : null,
   );
 
-  if (cayQuery.isLoading) {
-    return (
-      <div
-        aria-busy="true"
-        aria-label="Đang tải sơ đồ tầng bệnh viện"
-        className="mac-skeleton-delayed space-y-5 md:space-y-7"
-      >
-        <div className="space-y-3">
-          <div className="hidden items-center justify-between gap-2 md:flex">
-            <Skeleton className="h-[var(--control-h-toolbar)] w-full max-w-[var(--control-w-search)] rounded-full" />
-            <div className="flex items-center gap-2">
-              <Skeleton className="h-[var(--control-h-toolbar)] w-24 rounded-full" />
-              <Skeleton className="h-[var(--control-h-toolbar)] w-32 rounded-full" />
-            </div>
-          </div>
-          <div className="inline-flex max-w-full items-center gap-1 overflow-hidden rounded-full bg-[var(--bg-track)] p-1">
-            {[64, 68, 68, 68, 68, 68, 68].map((w, idx) => (
-              <Skeleton
-                key={idx}
-                className="h-8 shrink-0 rounded-full"
-                style={{ width: w }}
-              />
-            ))}
-          </div>
-        </div>
+  useMobileHeaderDrill(
+    !cayQuery.isLoading && !cayQuery.isError && dangOStage2 && khoaHienTai
+      ? {
+          title: boGhiChuNgoac(khoaHienTai.tenKhoaPhong),
+          backAriaLabel: 'Quay lại sơ đồ tầng',
+          onBack: quayLaiSoDoTang,
+        }
+      : null,
+  );
 
-        {[5, 5].map((count, floorIdx) => (
-          <section key={floorIdx} className="space-y-3">
-            <Skeleton className="h-6 w-24 rounded-[var(--radius-4)]" />
-            <div className="grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-3 sm:gap-x-3 sm:gap-y-5 lg:grid-cols-4 xl:grid-cols-5">
-              {Array.from({ length: count }).map((_, tileIdx) => (
-                <div
-                  key={tileIdx}
-                  className="apple-store-card apple-store-card-clean flex min-w-0 flex-col items-center justify-start px-2.5 pt-3 pb-3 text-center sm:px-3 sm:pt-3.5 sm:pb-3.5"
-                >
-                  <Skeleton className="h-[96px] w-[96px] shrink-0 rounded-[22px] sm:h-[112px] sm:w-[112px] lg:h-[128px] lg:w-[128px]" />
-                  <Skeleton
-                    className="mt-2 h-4 rounded-[var(--radius-4)]"
-                    style={{ width: `${62 + ((tileIdx + floorIdx) % 3) * 11}%` }}
-                  />
-                  <Skeleton className="mt-1.5 h-3.5 w-14 rounded-[var(--radius-4)]" />
-                </div>
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
-    );
+  if (cayQuery.isLoading) {
+    return <SoDoCayTangSkeleton hienNutThemKhoa={coTheQuanLyPhong && !anNutThemKhoa} />;
   }
 
   if (cayQuery.isError) {
@@ -1645,7 +1617,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
           : undefined
       }
       className={cn(
-        'space-y-6',
+        'space-y-4 pb-16 md:space-y-6 md:pb-0',
         dangThoatStage2
           ? 'pointer-events-none absolute inset-x-0 top-0 z-20 -mx-2 min-h-[calc(100dvh-110px)] select-none bg-[var(--tg-mobile-canvas)] px-2 shadow-[var(--shadow-push-edge)] lg:bg-[var(--bg-canvas)]'
           : drillAnim === 'entering-khoa'
@@ -1653,8 +1625,38 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
             : 'relative z-10',
       )}
     >
-      {/* Khối đầu trang gọn 2 hàng: Tiêu đề + hành động, bên dưới là tìm kiếm + lọc + kiểu xem */}
-      <header className="space-y-3.5">
+      {/* Mobile (< 768px): Dải tóm tắt lọc gọn 1 dòng khi đang lọc phòng hoặc tìm kiếm (tiêu đề + nút quay lại + lọc + thao tác đã gom lên Header Telegram) */}
+      {(phongLocId !== 'tat-ca' || tuKhoaMay.trim()) ? (
+        <div className="flex items-center justify-between gap-2 px-0.5 text-[length:var(--text-label)] text-[var(--text-primary)] md:hidden">
+          <span className="truncate opacity-75">
+            {phongLocId !== 'tat-ca'
+              ? `Đang lọc: ${
+                  boGhiChuNgoac(
+                    (khoaStage2.phongLamViec.find((p) => p.id === phongLocId)?.tenPhong ?? '').split(
+                      '—',
+                    )[0] ?? '',
+                  ) || 'Phòng đã chọn'
+                }`
+              : `Tìm kiếm: "${tuKhoaMay.trim()}"`}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              dongMenuMay();
+              setTuKhoaMay('');
+              setPhongLocId('tat-ca');
+              dangKyUrlKyVong(taoUrlKeySoDo({ phongLoc: 'tat-ca' }));
+              thayTheUrlAnToan(router, taoUrlSoDo({ phongLoc: 'tat-ca' }));
+            }}
+            className="-my-2 inline-flex min-h-[44px] shrink-0 cursor-pointer items-center px-1 font-medium text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+          >
+            Đặt lại
+          </button>
+        </div>
+      ) : null}
+
+      {/* Khối đầu trang Desktop & Tablet (>= 768px): giữ nguyên 100% */}
+      <header className="hidden space-y-3.5 md:block">
         {/* Hàng 1: Nút quay lại + Tiêu đề duy nhất + cụm hành động chính/phụ */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -1876,61 +1878,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
       </header>
 
       {mayTinhKhoaQuery.isLoading ? (
-        <div
-          aria-busy="true"
-          aria-label="Đang tải danh sách máy tính theo phòng"
-          className="mac-skeleton-delayed space-y-6"
-        >
-          {[4, 3].map((count, roomIdx) => (
-            <section key={roomIdx} className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Skeleton className="h-5 w-44 rounded-[var(--radius-4)]" />
-                <Skeleton className="h-6 w-6 rounded-full" />
-              </div>
-              {boCucPhong === 'doc' ? (
-                <div className="flex flex-col gap-2.5">
-                  {Array.from({ length: count }).map((_, idx) => (
-                    <div
-                      key={idx}
-                      className="apple-store-card flex items-center justify-between gap-2.5 px-3.5 py-3 pr-11"
-                    >
-                      <div className="flex min-w-0 flex-1 items-center gap-3.5">
-                        <Skeleton className="h-8 w-8 shrink-0 rounded-[8px]" />
-                        <div className="min-w-0 flex-1 space-y-1.5">
-                          <Skeleton
-                            className="h-4 rounded-[var(--radius-4)]"
-                            style={{ width: `${42 + (idx % 3) * 12}%`, maxWidth: 240 }}
-                          />
-                          <Skeleton className="h-3 w-24 rounded-[var(--radius-4)]" />
-                        </div>
-                      </div>
-                      <Skeleton className="h-6 w-24 shrink-0 rounded-full" />
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-x-2.5 gap-y-4 sm:grid-cols-3 sm:gap-x-3.5 sm:gap-y-5 lg:grid-cols-4 xl:grid-cols-5">
-                  {Array.from({ length: count }).map((_, idx) => (
-                    <div
-                      key={idx}
-                      className="mac-workstation-tile flex h-full flex-col items-center justify-start px-3 pb-3.5 pt-3.5 text-center sm:px-3.5 sm:pb-4 sm:pt-4"
-                    >
-                      <Skeleton className="h-[88px] w-[88px] shrink-0 rounded-[20px] sm:h-[104px] sm:w-[104px] lg:h-[116px] lg:w-[116px]" />
-                      <div className="mt-2.5 flex w-full flex-col items-center space-y-1">
-                        <Skeleton
-                          className="h-4 rounded-[var(--radius-4)]"
-                          style={{ width: `${66 + ((idx + roomIdx) % 3) * 9}%` }}
-                        />
-                        <Skeleton className="h-3.5 w-20 rounded-[var(--radius-4)]" />
-                      </div>
-                      <Skeleton className="mt-2 h-6 w-24 rounded-full" />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
-          ))}
-        </div>
+        <SoDoCayPhongSkeleton boCucPhong={boCucPhong} />
       ) : mayTinhKhoaQuery.isError ? (
         <ErrorState
           tieuDe="Chưa tải được danh sách máy tính"
@@ -2296,15 +2244,147 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
             <Filter filled={Boolean(khoaLoc)} className="h-[19px] w-[19px]" aria-hidden="true" />
           </MobileTopPillButton>
         </MobileTopPillActions>
-      ) : dangOStage2 ? (
-        <MobileTopPillActions>
-          <MobileTopPillButton
-            ariaLabel="Tìm máy tính trong khoa phòng"
-            onClick={moTimKiemSoDoHeader}
-          >
-            <Search className="h-[19px] w-[19px]" aria-hidden="true" />
-          </MobileTopPillButton>
-        </MobileTopPillActions>
+      ) : dangOStage2 && khoaHienTai ? (
+        <>
+          <MobileTopPillActions>
+            <MobileTopPillButton
+              ariaLabel="Tìm máy tính trong khoa phòng"
+              onClick={moTimKiemSoDoHeader}
+            >
+              <Search className="h-[19px] w-[19px]" aria-hidden="true" />
+            </MobileTopPillButton>
+            {khoaHienTai.phongLamViec.length > 1 ? (
+              <MobileTopPillButton
+                ariaLabel="Lọc theo phòng"
+                badgeCount={phongLocId !== 'tat-ca' ? 1 : 0}
+                onClick={() => setMoLocPhongMobile(true)}
+              >
+                <Filter
+                  filled={phongLocId !== 'tat-ca'}
+                  className="h-[19px] w-[19px]"
+                  aria-hidden="true"
+                />
+              </MobileTopPillButton>
+            ) : null}
+            {coTheQuanLyPhong || (coTheXoaMay && tongMayHienCoTrongKhoa > 0) ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <MobileTopPillButton ariaLabel="Thao tác khoa phòng">
+                    <MoreVertical className="h-[19px] w-[19px]" aria-hidden="true" />
+                  </MobileTopPillButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={8}>
+                  {coTheQuanLyPhong ? (
+                    <DropdownMenuItem onSelect={() => setMoThemPhong(true)}>
+                      <Plus className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+                      Thêm phòng
+                    </DropdownMenuItem>
+                  ) : null}
+                  {coTheXoaMay && tongMayHienCoTrongKhoa > 0 ? (
+                    <DropdownMenuItem
+                      onSelect={() =>
+                        setMucTieuXoa({
+                          loai: 'khoa',
+                          khoaId: khoaHienTai.id,
+                          tenKhoa: khoaHienTai.tenKhoaPhong,
+                          soLuong: tongMayHienCoTrongKhoa,
+                        })
+                      }
+                      className="text-[var(--error)] focus:bg-[var(--error-soft)] focus:text-[var(--error)]"
+                    >
+                      <Trash2 className="h-4 w-4 shrink-0 text-[var(--error)]" aria-hidden="true" />
+                      Xóa toàn bộ máy
+                    </DropdownMenuItem>
+                  ) : null}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+          </MobileTopPillActions>
+
+          {coTheThemMay ? (
+            <MobileFloatingFab>
+              <button
+                type="button"
+                aria-label="Thêm máy tính mới"
+                onClick={() =>
+                  moThemMayTaiPhong(
+                    khoaHienTai.id,
+                    khoaHienTai.phongLamViec[0]?.viTri[0]?.id,
+                  )
+                }
+                className="tg-primary-fab inline-flex h-[52px] w-[52px] cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+              >
+                <Plus className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
+              </button>
+            </MobileFloatingFab>
+          ) : null}
+
+          {khoaHienTai.phongLamViec.length > 1 ? (
+            <MobileBottomSheet
+              open={moLocPhongMobile}
+              onOpenChange={setMoLocPhongMobile}
+              title="Lọc theo phòng"
+              footer={
+                <div className="flex items-center gap-2.5">
+                  {phongLocId !== 'tat-ca' ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="lg"
+                      className="flex-1 rounded-full"
+                      onClick={() => {
+                        dongMenuMay();
+                        setPhongLocId('tat-ca');
+                        dangKyUrlKyVong(taoUrlKeySoDo({ phongLoc: 'tat-ca' }));
+                        thayTheUrlAnToan(router, taoUrlSoDo({ phongLoc: 'tat-ca' }));
+                        setMoLocPhongMobile(false);
+                      }}
+                    >
+                      Đặt lại
+                    </Button>
+                  ) : null}
+                  <Button
+                    type="button"
+                    size="lg"
+                    className="flex-1 rounded-full"
+                    onClick={() => setMoLocPhongMobile(false)}
+                  >
+                    Áp dụng
+                  </Button>
+                </div>
+              }
+            >
+              <div className="space-y-3 py-1">
+                <TableFilterField label="Phòng làm việc">
+                  <MacSelect
+                    size="md"
+                    ariaLabel="Lọc theo phòng"
+                    value={phongLocId}
+                    onChange={(nextPhong) => {
+                      dongMenuMay();
+                      setPhongLocId(nextPhong);
+                      dangKyUrlKyVong(taoUrlKeySoDo({ phongLoc: nextPhong }));
+                      thayTheUrlAnToan(router, taoUrlSoDo({ phongLoc: nextPhong }));
+                      setMoLocPhongMobile(false);
+                    }}
+                    searchPlaceholder="Tìm phòng..."
+                    className="w-full"
+                    options={[
+                      { value: 'tat-ca', label: 'Tất cả', triggerLabel: 'Phòng' },
+                      ...khoaHienTai.phongLamViec.map((p) => {
+                        const tenNgan = boGhiChuNgoac(p.tenPhong.split('—')[0] ?? p.tenPhong);
+                        return {
+                          value: p.id,
+                          label: tenNgan || p.tenPhong,
+                        };
+                      }),
+                    ]}
+                  />
+                </TableFilterField>
+              </div>
+            </MobileBottomSheet>
+          ) : null}
+        </>
       ) : null}
 
       {/* Mobile Bottom Sheet chọn lọc Khoa phòng cho Sơ đồ tầng */}

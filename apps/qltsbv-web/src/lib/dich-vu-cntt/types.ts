@@ -7,13 +7,11 @@ import {
   TINH_TRANG_THU_HOI_DV,
   TONE_CANH_BAO_HAN,
   TRANG_THAI_GUI_GMAIL,
-  TRANG_THAI_HOP_DONG_CNTT,
   TRANG_THAI_LAM_VIEC_NV,
   type BanGhiGuiGmailDto,
   type CapNhatCauHinhNhacHanDto,
   type CapNhatDanhMucDichVuDto,
   type CapNhatDichVuHeThongDto,
-  type CapNhatHopDongDichVuDto,
   type CapNhatNhanVienDichVuDto,
   type CapNhatSmtpDto,
   type CapNhatThuHoiDichVuDto,
@@ -29,7 +27,6 @@ import {
   type GiaHanDichVuDto,
   type GioiTinhNhanVien,
   type GuiNhacGmailDto,
-  type HopDongDichVuDto,
   type KetQuaGuiNhacGmailDto,
   type KetQuaKiemTraSmtpDto,
   type KhoaPhongNode,
@@ -45,16 +42,14 @@ import {
   type PhamViDichVuCntt,
   type TaoDanhMucDichVuDto,
   type TaoDichVuHeThongDto,
-  type TaoHopDongDichVuDto,
   type TaoNhanVienDichVuDto,
   type TinhTrangThuHoiDv,
   type ToneCanhBaoHan,
   type TrangThaiGuiGmail,
-  type TrangThaiHopDongCntt,
   type TrangThaiLamViecNv,
   type TrangThaiSmtpDto,
 } from '@qltsbv/types';
-import { dinhDangSo, dinhDangTienVnd as dinhDangTienVndIntl } from '@/lib/format';
+import { dinhDangSo } from '@/lib/format';
 
 /* ============================================================================
  * Kiểu dữ liệu đồng bộ 100% với @qltsbv/types cho Quản lý Dịch vụ CNTT
@@ -71,7 +66,6 @@ export {
   TINH_TRANG_THU_HOI_DV,
   TONE_CANH_BAO_HAN,
   TRANG_THAI_GUI_GMAIL,
-  TRANG_THAI_HOP_DONG_CNTT,
   TRANG_THAI_LAM_VIEC_NV,
 };
 
@@ -80,7 +74,6 @@ export type {
   CapNhatCauHinhNhacHanDto,
   CapNhatDanhMucDichVuDto,
   CapNhatDichVuHeThongDto,
-  CapNhatHopDongDichVuDto,
   CapNhatNhanVienDichVuDto,
   CapNhatSmtpDto,
   CapNhatThuHoiDichVuDto,
@@ -96,7 +89,6 @@ export type {
   GiaHanDichVuDto,
   GioiTinhNhanVien,
   GuiNhacGmailDto,
-  HopDongDichVuDto,
   KetQuaGuiNhacGmailDto,
   KetQuaKiemTraSmtpDto,
   KhoaPhongNode,
@@ -112,12 +104,10 @@ export type {
   PhamViDichVuCntt,
   TaoDanhMucDichVuDto,
   TaoDichVuHeThongDto,
-  TaoHopDongDichVuDto,
   TaoNhanVienDichVuDto,
   TinhTrangThuHoiDv,
   ToneCanhBaoHan,
   TrangThaiGuiGmail,
-  TrangThaiHopDongCntt,
   TrangThaiLamViecNv,
   TrangThaiSmtpDto,
 };
@@ -125,7 +115,6 @@ export type {
 export type LoaiDichVuCntt = string;
 export type PhamViDichVu = PhamViDichVuCntt;
 export type KieuTruongDichVu = KieuTruongDichVuCntt;
-export type TrangThaiHopDong = TrangThaiHopDongCntt;
 export type TrangThaiLamViec = TrangThaiLamViecNv;
 export type TinhTrangThuHoi = TinhTrangThuHoiDv;
 
@@ -135,7 +124,6 @@ export type LichSuGiaHan = LichSuGiaHanDichVuDto;
 export type DichVuNhanVien = DichVuNhanVienDto;
 export type NhanVienDichVu = NhanVienDichVuDto;
 export type DichVuHeThong = DichVuHeThongDto;
-export type HopDongDichVu = HopDongDichVuDto;
 export type MocCanhBaoHan = MocCanhBaoHanDto;
 export type CauHinhNhacHan = CauHinhNhacHanDto;
 export type TrangThaiSmtp = TrangThaiSmtpDto;
@@ -318,16 +306,6 @@ export const NHAN_TINH_TRANG_THU_HOI: Record<TinhTrangThuHoi, string> = {
   DA_THU_HOI: 'Đã thu hồi',
 };
 
-export const NHAN_TRANG_THAI_HOP_DONG: Record<
-  TrangThaiHopDong,
-  { nhan: string; tone: ToneCanhBaoHan }
-> = {
-  HIEU_LUC: { nhan: 'Đang hiệu lực', tone: 'green' },
-  SAP_HET_HAN: { nhan: 'Sắp hết hạn', tone: 'yellow' },
-  HET_HAN: { nhan: 'Hết hạn', tone: 'red' },
-  THANH_LY: { nhan: 'Đã thanh lý', tone: 'blue' },
-};
-
 export const NHAN_TRANG_THAI_GUI_GMAIL: Record<
   TrangThaiGuiGmail,
   { nhan: string; tone: ToneCanhBaoHan }
@@ -480,27 +458,10 @@ export function tinhTrangThaiDichVu(
   return 'DANG_HOAT_DONG';
 }
 
-export function tinhTrangThaiHopDongHieuLuc(
-  hd: Pick<HopDongDichVu, 'trangThai' | 'ngayHetHan'>,
-  ngayHienTaiIso: string,
-  nguongSapHetHan = NGUONG_SAP_HET_HAN_NGAY,
-): TrangThaiHopDong {
-  if (hd.trangThai === 'THANH_LY') return 'THANH_LY';
-  const soNgay = tinhSoNgayConLai(hd.ngayHetHan, ngayHienTaiIso);
-  if (soNgay === null) return hd.trangThai;
-  if (soNgay <= 0) return 'HET_HAN';
-  if (soNgay <= nguongSapHetHan) return 'SAP_HET_HAN';
-  return 'HIEU_LUC';
-}
-
 export function dinhDangNgayIso(isoDate: string | null | undefined): string {
   const parts = parseNgayThanhPhan(isoDate);
   if (!parts) return isoDate ? isoDate : '—';
   return `${String(parts.day).padStart(2, '0')}/${String(parts.month).padStart(2, '0')}/${parts.year}`;
-}
-
-export function dinhDangTienVnd(soTien: number): string {
-  return dinhDangTienVndIntl(soTien);
 }
 
 export function dinhDangThoiGianConLai(
@@ -576,7 +537,6 @@ export function taoDichVuNhanVienTrong(
     tinhTrangThuHoi: 'KHONG_AP_DUNG',
     ngayThuHoi: null,
     ghiChuThuHoi: null,
-    hopDongId: null,
     nguoiPhuTrach: null,
     emailThongBao: [],
     giaTriTruong: {},
@@ -731,7 +691,6 @@ export interface MucTheoDoiHan {
   mucCanhBao: KetQuaMucCanhBaoHan;
   nguoiPhuTrach: string;
   emailThongBao: string[];
-  hopDongId: string | null;
   lichSuGiaHan: LichSuGiaHan[];
 }
 
@@ -779,7 +738,6 @@ export function layDanhSachTheoDoiHan(
         mucCanhBao,
         nguoiPhuTrach: dv.nguoiPhuTrach?.trim() || dm?.nguoiPhuTrachMacDinh?.trim() || '',
         emailThongBao: emailList,
-        hopDongId: dv.hopDongId ?? null,
         lichSuGiaHan: dv.lichSuGiaHan ?? [],
       });
     }
@@ -815,7 +773,6 @@ export function layDanhSachTheoDoiHan(
       mucCanhBao,
       nguoiPhuTrach: ht.nguoiPhuTrach?.trim() || dm?.nguoiPhuTrachMacDinh?.trim() || '',
       emailThongBao: emailList,
-      hopDongId: ht.hopDongId ?? null,
       lichSuGiaHan: ht.lichSuGiaHan ?? [],
     });
   }
@@ -1028,96 +985,6 @@ export function thongKeTheoKhoaPhong(
 }
 
 /* ============================================================================
- * Tiện ích tìm kiếm hợp đồng & đối chiếu dịch vụ nhân viên theo hợp đồng
- * ============================================================================ */
-
-function khopTuKhoaNguCanh(vanBan: string, qNorm: string): boolean {
-  if (!qNorm) return true;
-  const norm = boDauViet(vanBan);
-  if (!norm) return false;
-  const words = norm.split(/[^a-z0-9]+/).filter(Boolean);
-  if (qNorm.length <= 2) {
-    return words.some((w) => w.startsWith(qNorm));
-  }
-  if (norm.includes(qNorm)) return true;
-  const qTokens = qNorm.split(/\s+/).filter(Boolean);
-  if (qTokens.length > 1) {
-    return qTokens.every((tk) =>
-      tk.length <= 2 ? words.some((w) => w.startsWith(tk)) : norm.includes(tk),
-    );
-  }
-  return false;
-}
-
-export function khopTimKiemHopDong(
-  hd: Pick<HopDongDichVu, 'maHopDong' | 'tenHopDong' | 'nhaCungCap'> & {
-    dichVuLienQuanIds?: ReadonlyArray<string>;
-  },
-  tuKhoa: string,
-  danhMucMap?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'tenDichVu' | 'maKhoa'>>,
-): boolean {
-  const q = boDauViet(tuKhoa);
-  if (!q) return true;
-  if (
-    khopTuKhoaNguCanh(hd.maHopDong, q) ||
-    khopTuKhoaNguCanh(hd.tenHopDong, q) ||
-    khopTuKhoaNguCanh(hd.nhaCungCap, q)
-  ) {
-    return true;
-  }
-  if (danhMucMap && q.length >= 2 && hd.dichVuLienQuanIds && hd.dichVuLienQuanIds.length > 0) {
-    return hd.dichVuLienQuanIds.some((id) => {
-      const dm = danhMucMap.get(id);
-      if (!dm) return false;
-      return (
-        khopTuKhoaNguCanh(dm.tenDichVu, q) ||
-        khopTuKhoaNguCanh(dm.maKhoa.replace(/_/g, ' '), q)
-      );
-    });
-  }
-  return false;
-}
-
-export interface DichVuNhanVienKhopHopDong {
-  dichVuId: string;
-  dichVu: DichVuNhanVien;
-  ganTrucTiep: boolean;
-}
-
-/**
- * Trả về các dịch vụ đã cấp của nhân viên thuộc phạm vi một hợp đồng:
- * - Gắn trực tiếp qua `dv.hopDongId === hd.id`.
- * - Hoặc đang sử dụng (`daCap && chưa thu hồi`) dịch vụ nằm trong `hd.dichVuLienQuanIds`
- *   khi bản ghi dịch vụ chưa gắn sang hợp đồng khác và hợp đồng chưa thanh lý.
- */
-export function layDichVuNhanVienThuocHopDong(
-  nv: NhanVienDichVu,
-  hd: Pick<HopDongDichVu, 'id' | 'trangThai' | 'dichVuLienQuanIds'>,
-  options?: { baoGomDaThuHoiTrucTiep?: boolean },
-): DichVuNhanVienKhopHopDong[] {
-  const phamViSet = new Set(hd.dichVuLienQuanIds);
-  const choPhepTheoPhamVi = hd.trangThai !== 'THANH_LY' && phamViSet.size > 0;
-  const baoGomDaThuHoiTrucTiep = options?.baoGomDaThuHoiTrucTiep ?? false;
-  const ketQua: DichVuNhanVienKhopHopDong[] = [];
-
-  for (const [dvKey, dv] of Object.entries(nv.dichVu)) {
-    if (!dv.daCap) continue;
-    const danhMucId = dv.danhMucDichVuId || dvKey;
-    const daThuHoi = dv.tinhTrangThuHoi === 'DA_THU_HOI';
-
-    if (dv.hopDongId === hd.id) {
-      if (!daThuHoi || baoGomDaThuHoiTrucTiep) {
-        ketQua.push({ dichVuId: danhMucId, dichVu: dv, ganTrucTiep: true });
-      }
-    } else if (choPhepTheoPhamVi && !dv.hopDongId && !daThuHoi && phamViSet.has(danhMucId)) {
-      ketQua.push({ dichVuId: danhMucId, dichVu: dv, ganTrucTiep: false });
-    }
-  }
-
-  return ketQua;
-}
-
-/* ============================================================================
  * Tự điền thông tin tài khoản theo họ tên & kiểm tra trùng khi cấp dịch vụ
  * ============================================================================ */
 
@@ -1251,7 +1118,6 @@ export function goiYThongTinKhongTrung(
 export interface GiaTriMacDinhCapDichVu {
   thongTinQuanLy: string;
   giaTriTruong: Record<string, string>;
-  hopDongId: string;
   nguoiPhuTrach: string;
   emailThongBao: string[];
 }
@@ -1260,18 +1126,16 @@ export interface GiaTriMacDinhCapDichVu {
  * Tự tổng hợp toàn bộ giá trị có thể điền sẵn khi cấp mới dịch vụ cho nhân viên:
  * - Tên tài khoản (HIS: hhaninh; Gmail/Office/AI: email theo họ tên hoặc email đã có).
  * - Các trường tùy chỉnh suy ra hợp lý (nhóm quyền HIS từ chức danh, gói Office 365 A3).
- * - Hợp đồng liên quan (chỉ tự chọn khi có duy nhất 1 hợp đồng đang hiệu lực thuộc loại dịch vụ).
- * - Người phụ trách (mặc định danh mục → hợp đồng → họ tên nhân viên).
+ * - Người phụ trách (mặc định danh mục → họ tên nhân viên).
  * - Email nhận nhắc hạn (mặc định danh mục → cấu hình nhắc hạn → email nhân viên).
  */
 export function taoGiaTriMacDinhCapDichVu(params: {
   nhanVien: NhanVienDichVu;
   dinhNghia: DinhNghiaDichVu;
-  hopDongList: ReadonlyArray<HopDongDichVu>;
   danhMucMap?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'maKhoa'>>;
   emailNhacHanMacDinh?: ReadonlyArray<string>;
 }): GiaTriMacDinhCapDichVu {
-  const { nhanVien, dinhNghia, hopDongList, danhMucMap, emailNhacHanMacDinh } = params;
+  const { nhanVien, dinhNghia, danhMucMap, emailNhacHanMacDinh } = params;
   const username = taoTenTaiKhoanTuHoTen(nhanVien.hoTen);
 
   // Tìm email thật đã có của nhân viên (ưu tiên Gmail đã cấp → email cá nhân trên hồ sơ)
@@ -1334,18 +1198,8 @@ export function taoGiaTriMacDinhCapDichVu(params: {
     }
   }
 
-  const hopDongHieuLucCungLoai = hopDongList.filter(
-    (hd) =>
-      (hd.trangThai === 'HIEU_LUC' || hd.trangThai === 'SAP_HET_HAN') &&
-      hd.dichVuLienQuanIds.includes(dinhNghia.id),
-  );
-  const hopDongMacDinh =
-    hopDongHieuLucCungLoai.length === 1 ? hopDongHieuLucCungLoai[0]! : null;
-  const hopDongId = hopDongMacDinh?.id ?? '';
-
   const nguoiPhuTrach =
     dinhNghia.nguoiPhuTrachMacDinh?.trim() ||
-    hopDongMacDinh?.nguoiPhuTrach?.trim() ||
     nhanVien.hoTen.trim();
 
   const emailThongBao =
@@ -1360,7 +1214,6 @@ export function taoGiaTriMacDinhCapDichVu(params: {
   return {
     thongTinQuanLy,
     giaTriTruong,
-    hopDongId,
     nguoiPhuTrach,
     emailThongBao,
   };

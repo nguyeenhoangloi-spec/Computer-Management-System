@@ -9,6 +9,14 @@ const DRAG_COMMIT_THRESHOLD_PX = 8;
 const DISMISS_VELOCITY_PX_PER_MS = 0.52;
 const DISMISS_MAX_OFFSET_PX = 136;
 const DISMISS_RATIO = 0.32;
+const RUBBERBAND_UPWARD_MAX_PX = 32;
+const RUBBERBAND_UPWARD_STIFFNESS = 0.22;
+
+function tinhRubberbandDocAm(overshootPx: number): number {
+  if (overshootPx <= 0) return 0;
+  const scaled = overshootPx * RUBBERBAND_UPWARD_STIFFNESS;
+  return (RUBBERBAND_UPWARD_MAX_PX * scaled) / (RUBBERBAND_UPWARD_MAX_PX + scaled);
+}
 
 const InsideSheetContext = React.createContext(false);
 
@@ -206,8 +214,11 @@ export function useBottomSheetDrag({
           st.pointerId = null;
           return;
         }
-        // Only start dragging downward from the handle or anywhere at scrollTop=0
-        if (dy <= DRAG_COMMIT_THRESHOLD_PX) return;
+        // Allow upward rubber-band when dragging directly on the top grabber handle,
+        // or downward drag from the handle / scrollTop=0
+        const vuotNguongXuong = dy > DRAG_COMMIT_THRESHOLD_PX;
+        const vuotNguongLenTuHandle = st.fromHandle && dy < -DRAG_COMMIT_THRESHOLD_PX;
+        if (!vuotNguongXuong && !vuotNguongLenTuHandle) return;
 
         if (!st.fromHandle) {
           const scroller = findScrollableAncestor(e.target, sheet);
@@ -227,14 +238,14 @@ export function useBottomSheetDrag({
         }
       }
 
-      const visualY = Math.max(0, dy);
+      const visualY = dy >= 0 ? dy : -tinhRubberbandDocAm(-dy);
       st.lastY = visualY;
 
       setSheetTransform(sheet, `translate3d(0, ${visualY.toFixed(1)}px, 0)`);
 
       const overlay = overlayRef?.current;
       if (overlay) {
-        const progress = Math.max(0, Math.min(1, visualY / st.sheetHeight));
+        const progress = visualY <= 0 ? 0 : Math.max(0, Math.min(1, visualY / st.sheetHeight));
         setOverlayOpacity(overlay, String(Math.max(0.08, 1 - progress * 0.92)));
       }
 
@@ -423,6 +434,9 @@ export function MobileBottomSheet({
       return () => cancelAnimationFrame(raf);
     }
 
+    const uiLevel = document.documentElement.dataset.uiLevel;
+    const isLevel0 = uiLevel === '0';
+    const isLevel1 = uiLevel === '1';
     const reduced = isReducedMotion();
     const panel = panelRef.current;
     let done = false;
@@ -452,7 +466,8 @@ export function MobileBottomSheet({
       panel.addEventListener('transitionend', onTransitionEnd);
     }
 
-    const timer = window.setTimeout(finish, reduced ? 140 : 260);
+    const fallbackMs = isLevel0 ? 0 : reduced ? 140 : isLevel1 ? 190 : 260;
+    const timer = window.setTimeout(finish, fallbackMs);
     return () => {
       window.clearTimeout(timer);
       if (panel && !reduced) {
@@ -466,7 +481,11 @@ export function MobileBottomSheet({
     if (!mounted || phase !== 'open') return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (document.querySelector('[data-radix-popper-content-wrapper] [data-state="open"]')) {
+      if (
+        document.querySelector(
+          '[data-radix-popper-content-wrapper] [data-state="open"], [data-dialog-keep-open="true"][data-state="open"]',
+        )
+      ) {
         return;
       }
       const allOpenSheets = document.querySelectorAll<HTMLElement>(

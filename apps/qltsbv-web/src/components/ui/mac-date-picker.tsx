@@ -243,7 +243,7 @@ function MacDatePickerBody({
   return (
     <div className="select-none">
       {/* Thanh tiêu đề chuẩn iOS / macOS 27: Tháng Năm ›  |  ‹  › */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-1.5">
         <button
           type="button"
           onClick={handleToggleHeaderView}
@@ -253,7 +253,7 @@ function MacDatePickerBody({
               ? `Chọn tháng và năm, đang xem tháng ${viewMonth} năm ${viewYear}`
               : 'Quay lại lịch ngày'
           }
-          className="inline-flex min-h-[var(--control-h-icon-sm)] cursor-pointer items-center gap-1 rounded-[var(--radius-4)] px-1.5 -ml-1.5 text-[length:var(--text-field)] font-semibold tracking-[-0.015em] text-[var(--text-primary)] tabular-nums transition-colors duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
+          className="inline-flex min-h-[var(--control-h-touch)] md:min-h-[30px] cursor-pointer items-center gap-1 rounded-[var(--radius-4)] px-1.5 -ml-1.5 text-[length:var(--text-body)] font-semibold tracking-[-0.015em] text-[var(--text-primary)] tabular-nums transition-colors duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
         >
           <span>
             {view === 'year'
@@ -262,20 +262,20 @@ function MacDatePickerBody({
           </span>
           <ChevronRight
             className={cn(
-              'h-[var(--icon-sm)] w-[var(--icon-sm)] text-[var(--primary)] transition-transform duration-[var(--duration-normal)] ease-[var(--ease-out)] motion-reduce:transition-none',
+              'h-3.5 w-3.5 text-[var(--primary)] transition-transform duration-[var(--duration-normal)] ease-[var(--ease-out)] motion-reduce:transition-none',
               view !== 'day' && 'rotate-90',
             )}
             strokeWidth={2.3}
           />
         </button>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
           {view === 'month' ? (
             <button
               type="button"
               onClick={() => setView('year')}
               aria-label={`Chọn nhanh năm, đang xem năm ${viewYear}`}
-              className="inline-flex min-h-[var(--control-h-icon-sm)] cursor-pointer items-center rounded-[var(--radius-pill)] bg-[var(--bg-control)] px-2.5 text-[length:var(--text-label)] font-medium text-[var(--text-primary)] tabular-nums transition-[background-color,transform] duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]"
+              className="inline-flex min-h-[var(--control-h-touch)] md:min-h-[30px] cursor-pointer items-center rounded-[var(--radius-pill)] bg-[var(--bg-control)] px-2.5 md:px-2 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] tabular-nums transition-[background-color,transform] duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]"
             >
               {viewYear}
             </button>
@@ -285,18 +285,18 @@ function MacDatePickerBody({
             type="button"
             onClick={handlePrev}
             aria-label={prevLabel}
-            className="inline-flex h-[var(--control-h-icon-sm)] w-[var(--control-h-icon-sm)] cursor-pointer items-center justify-center rounded-[var(--radius-pill)] text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
+            className="inline-flex h-[var(--control-h-touch)] w-[var(--control-h-touch)] md:h-8 md:w-8 cursor-pointer items-center justify-center rounded-[var(--radius-pill)] text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
           >
-            <ChevronLeft className="h-[var(--icon-lg)] w-[var(--icon-lg)]" />
+            <ChevronLeft className="h-4 w-4" />
           </button>
 
           <button
             type="button"
             onClick={handleNext}
             aria-label={nextLabel}
-            className="inline-flex h-[var(--control-h-icon-sm)] w-[var(--control-h-icon-sm)] cursor-pointer items-center justify-center rounded-[var(--radius-pill)] text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
+            className="inline-flex h-[var(--control-h-touch)] w-[var(--control-h-touch)] md:h-8 md:w-8 cursor-pointer items-center justify-center rounded-[var(--radius-pill)] text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
           >
-            <ChevronRight className="h-[var(--icon-lg)] w-[var(--icon-lg)]" />
+            <ChevronRight className="h-4 w-4" />
           </button>
         </div>
       </div>
@@ -306,14 +306,14 @@ function MacDatePickerBody({
         <div
           role="grid"
           aria-label={`Lịch tháng ${viewMonth} năm ${viewYear}`}
-          className="mt-2.5"
+          className="mt-2"
         >
           <div role="row" className="grid grid-cols-7 text-center">
             {NHAN_THU_TRONG_TUAN.map((thu) => (
               <div
                 key={thu}
                 role="columnheader"
-                className="flex h-7 items-center justify-center text-[length:var(--text-caption)] font-medium tracking-[0.02em] text-[var(--text-primary)] opacity-75"
+                className="flex h-6 items-center justify-center text-[length:var(--text-caption)] font-medium tracking-[0.02em] text-[var(--text-primary)] opacity-70"
               >
                 {thu}
               </div>
@@ -330,7 +330,7 @@ function MacDatePickerBody({
                         key={`blank-${weekIdx}-${colIdx}`}
                         role="gridcell"
                         aria-hidden="true"
-                        className="h-11"
+                        className="h-[var(--control-h-touch)] md:h-9"
                       />
                     );
                   }
@@ -363,15 +363,15 @@ function MacDatePickerBody({
                       aria-label={`Ngày ${day} tháng ${viewMonth} năm ${viewYear}${isToday ? ', hôm nay' : ''}`}
                       onClick={() => onSelect(iso)}
                       onKeyDown={(e) => handleDayKeyDown(e, day)}
-                      className="group flex h-[var(--control-h-touch)] w-full cursor-pointer items-center justify-center rounded-[var(--radius-pill)] focus-visible:outline-none"
+                      className="group flex h-[var(--control-h-touch)] md:h-9 w-full cursor-pointer items-center justify-center rounded-[var(--radius-pill)] focus-visible:outline-none"
                     >
                       <span
                         className={cn(
-                          'inline-flex h-[var(--control-h-icon-sm)] w-[var(--control-h-icon-sm)] items-center justify-center rounded-[var(--radius-pill)] text-[length:var(--text-field)] tabular-nums transition-[background-color,color,transform] duration-[var(--duration-normal)] ease-[var(--ease-out)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--primary)] group-focus-visible:ring-offset-1 group-focus-visible:ring-offset-[var(--glass-popover-solid)] motion-reduce:transition-none',
+                          'inline-flex h-9 w-9 md:h-8 md:w-8 items-center justify-center rounded-[var(--radius-pill)] text-[length:var(--text-control)] tabular-nums transition-[background-color,color,transform] duration-[var(--duration-normal)] ease-[var(--ease-out)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--primary)] group-focus-visible:ring-offset-1 group-focus-visible:ring-offset-[var(--glass-popover-solid)] motion-reduce:transition-none',
                           isSelected
-                            ? 'bg-[var(--primary-solid)] font-semibold text-[var(--text-on-primary)]'
+                            ? 'bg-[var(--primary-soft)] font-semibold text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:bg-[var(--primary-soft-hover)]'
                             : isToday
-                              ? 'bg-[var(--primary-soft)] font-medium text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:bg-[var(--primary-soft-hover)]'
+                              ? 'font-semibold text-[var(--primary)] ring-1 ring-inset ring-[var(--primary)]/35 [@media(hover:hover)_and_(pointer:fine)]:group-hover:bg-[var(--bg-subtle)]'
                               : 'font-normal text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:bg-[var(--bg-subtle)]',
                         )}
                       >
@@ -391,7 +391,7 @@ function MacDatePickerBody({
         <div
           role="group"
           aria-label={`Chọn tháng trong năm ${viewYear}`}
-          className="mt-3 grid grid-cols-3 gap-1.5 py-1"
+          className="mt-2 grid grid-cols-3 gap-1 py-0.5"
         >
           {DANH_SACH_THANG.map((monthNum) => {
             const isSelectedMonth =
@@ -414,11 +414,11 @@ function MacDatePickerBody({
                   setView('day');
                 }}
                 className={cn(
-                  'inline-flex h-[var(--control-h-touch)] cursor-pointer items-center justify-center rounded-[var(--radius-6)] text-[length:var(--text-body)] tabular-nums transition-[background-color,color,transform] duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] motion-reduce:transition-none',
+                  'inline-flex h-[var(--control-h-touch)] md:h-9 cursor-pointer items-center justify-center rounded-[10px] text-[length:var(--text-control)] tabular-nums transition-[background-color,color,transform] duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] motion-reduce:transition-none',
                   isSelectedMonth
-                    ? 'bg-[var(--primary-solid)] font-semibold text-[var(--text-on-primary)]'
+                    ? 'bg-[var(--primary-soft)] font-semibold text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)]'
                     : isCurrentMonth
-                      ? 'bg-[var(--primary-soft)] font-medium text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)]'
+                      ? 'font-semibold text-[var(--primary)] ring-1 ring-inset ring-[var(--primary)]/35 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]'
                       : isViewingMonth
                         ? 'bg-[var(--bg-control)] font-medium text-[var(--text-primary)]'
                         : 'font-normal text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
@@ -436,7 +436,7 @@ function MacDatePickerBody({
         <div
           role="group"
           aria-label={`Chọn năm từ ${yearBlockStart} đến ${yearBlockStart + 11}`}
-          className="mt-3 grid grid-cols-3 gap-1.5 py-1"
+          className="mt-2 grid grid-cols-3 gap-1 py-0.5"
         >
           {yearChoices.map((yr) => {
             const isSelectedYear = selectedParts?.year === yr;
@@ -458,11 +458,11 @@ function MacDatePickerBody({
                   setView('month');
                 }}
                 className={cn(
-                  'inline-flex h-[var(--control-h-touch)] cursor-pointer items-center justify-center rounded-[var(--radius-6)] text-[length:var(--text-body)] tabular-nums transition-[background-color,color,transform] duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] motion-reduce:transition-none',
+                  'inline-flex h-[var(--control-h-touch)] md:h-9 cursor-pointer items-center justify-center rounded-[10px] text-[length:var(--text-control)] tabular-nums transition-[background-color,color,transform] duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] motion-reduce:transition-none',
                   isSelectedYear
-                    ? 'bg-[var(--primary-solid)] font-semibold text-[var(--text-on-primary)]'
+                    ? 'bg-[var(--primary-soft)] font-semibold text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)]'
                     : isCurrentYear
-                      ? 'bg-[var(--primary-soft)] font-medium text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)]'
+                      ? 'font-semibold text-[var(--primary)] ring-1 ring-inset ring-[var(--primary)]/35 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]'
                       : isViewingYear
                         ? 'bg-[var(--bg-control)] font-medium text-[var(--text-primary)]'
                         : 'font-normal text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
@@ -476,17 +476,19 @@ function MacDatePickerBody({
       ) : null}
 
       {/* Thanh chân chuẩn Apple 27: Xóa / tóm tắt ngày ở trái, pill Hôm nay ở phải */}
-      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+      <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-1.5 md:mt-2 md:pt-2">
         {allowClear && value ? (
           <button
             type="button"
             onClick={onClear}
-            className="inline-flex min-h-[var(--control-h-icon-sm)] cursor-pointer items-center rounded-[var(--radius-pill)] px-3 text-[length:var(--text-control)] font-medium text-[var(--error)] transition-[background-color,transform] duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)]"
+            className="group inline-flex min-h-[var(--control-h-touch)] md:min-h-[30px] cursor-pointer items-center rounded-[var(--radius-pill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
           >
-            Xóa ngày
+            <span className="inline-flex h-8 md:h-[30px] items-center rounded-[var(--radius-pill)] px-2.5 text-[length:var(--text-label)] font-medium text-[var(--error)] transition-[background-color,transform] duration-[var(--duration-normal)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:bg-[var(--error-soft)]">
+              Xóa ngày
+            </span>
           </button>
         ) : (
-          <span className="truncate pl-1 text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-75 tabular-nums">
+          <span className="truncate pl-1 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-75 tabular-nums">
             {selectedParts ? dinhDangThuVaNgay(selectedParts) : 'Chưa chọn ngày'}
           </span>
         )}
@@ -494,9 +496,11 @@ function MacDatePickerBody({
         <button
           type="button"
           onClick={() => onSelect(todayIso)}
-          className="inline-flex min-h-[var(--control-h-icon-sm)] shrink-0 cursor-pointer items-center rounded-[var(--radius-pill)] bg-[var(--bg-control)] px-3.5 text-[length:var(--text-control)] font-medium text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-normal)] ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]"
+          className="group inline-flex min-h-[var(--control-h-touch)] md:min-h-[30px] shrink-0 cursor-pointer items-center rounded-[var(--radius-pill)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
         >
-          Hôm nay
+          <span className="inline-flex h-8 md:h-[30px] items-center rounded-[var(--radius-pill)] bg-[var(--bg-control)] px-3 text-[length:var(--text-label)] font-medium text-[var(--text-primary)] transition-[background-color,transform] duration-[var(--duration-normal)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:bg-[var(--bg-control-hover)]">
+            Hôm nay
+          </span>
         </button>
       </div>
     </div>
@@ -580,7 +584,7 @@ export const MacDatePicker = React.forwardRef<HTMLButtonElement, MacDatePickerPr
             className={cn(
               laCompact
                 ? 'mac-btn-glass-press inline-flex min-h-[44px] md:min-h-[38px] shrink-0 cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-6)] border-0 bg-[var(--bg-subtle)] px-3.5 py-2 text-left text-[length:var(--text-field)] font-medium leading-snug text-[var(--text-primary)] transition-[background-color,box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-input-focus)] disabled:cursor-not-allowed disabled:opacity-60'
-                : 'mac-btn-glass-press inline-flex min-h-[var(--control-h-field)] w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-field)] border-0 bg-[var(--bg-input)] px-4 py-[var(--field-pad-y)] text-left text-[length:var(--text-field)] leading-snug text-[var(--text-primary)] shadow-[var(--shadow-input-rest)] transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-visible:bg-[var(--bg-input)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-input-focus)] disabled:cursor-not-allowed disabled:border-[1.5px] disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:shadow-none disabled:opacity-70 disabled:hover:bg-[var(--bg-control-disabled)] aria-[invalid=true]:shadow-[var(--shadow-input-error)] aria-[invalid=true]:focus-visible:shadow-[var(--shadow-input-error-focus)]',
+                : 'mac-btn-glass-press inline-flex min-h-[var(--control-h-field)] w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-field)] border-0 bg-[var(--bg-input)] px-4 py-0 text-left text-[length:var(--text-field)] leading-snug text-[var(--text-primary)] shadow-[var(--shadow-input-rest)] transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-visible:bg-[var(--bg-input)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-input-focus)] disabled:cursor-not-allowed disabled:border-[1.5px] disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:shadow-none disabled:opacity-70 disabled:hover:bg-[var(--bg-control-disabled)] aria-[invalid=true]:shadow-[var(--shadow-input-error)] aria-[invalid=true]:focus-visible:shadow-[var(--shadow-input-error-focus)]',
               open &&
                 (ariaInvalid
                   ? 'shadow-[var(--shadow-input-error-focus)]'
@@ -620,7 +624,7 @@ export const MacDatePicker = React.forwardRef<HTMLButtonElement, MacDatePickerPr
             e.stopPropagation();
           }}
           className={cn(
-            'mac-scroll-clean max-h-[min(var(--datepicker-max-h),var(--radix-popover-content-available-height))] w-[min(var(--datepicker-w),calc(100vw-24px))] overflow-y-auto p-4',
+            'mac-scroll-clean max-h-[min(var(--datepicker-max-h),var(--radix-popover-content-available-height))] w-[min(312px,calc(100vw-24px))] md:w-[min(var(--datepicker-w),calc(100vw-24px))] overflow-y-auto p-3',
             contentClassName,
           )}
         >

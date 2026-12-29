@@ -13,8 +13,8 @@ test.describe('QLTSBV Giao dien macOS 27 & Responsive', () => {
 
     await page.goto('/dang-nhap');
     await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();
-    await expect(page.getByLabel('Tên đăng nhập')).toBeVisible();
-    await expect(page.getByLabel('Mật khẩu')).toBeVisible();
+    await expect(page.getByLabel('Tên đăng nhập', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Mật khẩu', { exact: true })).toBeVisible();
 
     // Kiem tra an/hien mat khau
     const passInput = page.locator('#matKhau');

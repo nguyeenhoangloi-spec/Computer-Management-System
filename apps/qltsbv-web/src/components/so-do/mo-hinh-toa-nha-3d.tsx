@@ -91,7 +91,11 @@ import {
   DialogTitle,
   useDialogValue,
 } from '@/components/ui/dialog';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import {
+  MoHinh3DSkeleton,
+  TimKiemMay3DSkeleton,
+} from '@/components/so-do/so-do-skeleton';
+import { EmptyState, ErrorState } from '@/components/ui/empty-error-state';
 import { MacSelect } from '@/components/ui/mac-select';
 import { MacSegmentedControl, type MucSegmented } from '@/components/ui/segmented-control';
 import { layMauTrangThaiDonVi, layMauTrangThaiMay } from '@/components/ui/status-badge';
@@ -285,7 +289,14 @@ const BIET_DANH_KHOA: Record<string, readonly string[]> = {
   BQTTN: ['ban quan tri', 'quan tri toa nha', 'bqt', 'ky thuat', 'ham'],
   PDD: ['dieu duong', 'dd'],
   PBGD: ['ban giam doc', 'giam doc', 'bgd', 'pho gd', 'truc lanh dao'],
-  PCSKH: ['cskh', 'cham soc khach hang', 'quay huong dan'],
+  PCSKH: [
+    'cskh',
+    'ptdv',
+    'cskh va ptdv',
+    'cham soc khach hang',
+    'phat trien dich vu',
+    'quay huong dan',
+  ],
   PTCKT: ['tckt', 'tai chinh', 'ke toan', 'truc dem', 'quay thu'],
   PKHTH: ['khth', 'ke hoach', 'ke hoach tong hop'],
   QDK: ['dang ky', 'quay dang ky'],
@@ -910,6 +921,7 @@ export const MoHinhToaNha3D = memo(function MoHinhToaNha3D({
         const laSieuAm12T1 = ma === 'CDHA_SA' && khoaGoc.maKhoaPhong === 'CDHA';
         const laSieuAm5T1 = ma === 'CDHA_SA5' && khoaGoc.maKhoaPhong === 'CDHA';
         const laLoaGoiK2 = ma === 'PDD_LOA' && khoaGoc.maKhoaPhong === 'PDD';
+        const laTuVanCskh = ma === 'PCSKH_TV' && khoaGoc.maKhoaPhong === 'PCSKH';
         res.push({
           id: `lien-ket:${ma}`,
           ma,
@@ -923,7 +935,7 @@ export const MoHinhToaNha3D = memo(function MoHinhToaNha3D({
             : laKioskThongTinT1
               ? 'pcntt-kiosk-thong-tin'
               : (phongGoc?.id ?? null),
-          soMay: laKioskBocSoT1 || laKioskThongTinT1 || laSieuAm5T1 || laLoaGoiK2
+          soMay: laKioskBocSoT1 || laKioskThongTinT1 || laSieuAm5T1 || laLoaGoiK2 || laTuVanCskh
             ? 1
             : laSieuAm12T1
               ? Math.max(1, (phongGoc?.soMayTheoCay ?? 4) - 1)
@@ -1172,6 +1184,89 @@ export const MoHinhToaNha3D = memo(function MoHinhToaNha3D({
           mayTinh: tatCaMay,
         },
       ];
+    }
+    // Phòng Quản trị thiết bị - VTYT (PQTTB): Tách đúng 2 vị trí thực tế Tầng 2 — Phòng Quản trị thiết bị (2 máy trong phòng + 6 máy ngoài = 8 máy) và Kho Vật tư y tế (khu kho tách riêng, 1 máy)
+    if (khoaDangChon.maKhoaPhong === 'PQTTB') {
+      const phongKho = khoaDangChon.phongLamViec.find((p) =>
+        p.tenPhong.toLowerCase().includes('kho'),
+      );
+      const phongChinh = khoaDangChon.phongLamViec.find((p) => p.id !== phongKho?.id);
+      const laMayKho = (m: MayTinhListItem) =>
+        (phongKho && m.phongLamViecId === phongKho.id) ||
+        `${m.tenMay} ${m.hostname}`.toLowerCase().includes('kho');
+      const mayKho = tatCaMay.filter(laMayKho);
+      const khoIds = new Set(mayKho.map((m) => m.id));
+      const mayPhongChinh = tatCaMay.filter((m) => !khoIds.has(m.id));
+      const danhSach: Array<{ id: string; tenPhong: string; mayTinh: MayTinhListItem[] }> = [
+        {
+          id: phongChinh?.id ?? khoaDangChon.phongLamViec[0]?.id ?? 'pqttb-phong-chinh',
+          tenPhong: 'Phòng Quản trị thiết bị',
+          mayTinh: mayPhongChinh,
+        },
+      ];
+      if (phongKho || mayKho.length > 0) {
+        danhSach.push({
+          id: phongKho?.id ?? 'pqttb-kho-vtyt',
+          tenPhong: 'Kho Vật tư y tế',
+          mayTinh: mayKho,
+        });
+      }
+      return danhSach;
+    }
+    // Phòng CSKH và PTDV (PCSKH): Gộp 2 đơn vị nhưng vẫn giữ đúng 3 phòng vật lý trên Tầng 2 — Khu Chăm sóc khách hàng (4 máy), Khu Phát triển dịch vụ (3 máy) & Phòng Tư vấn CSKH đối diện Khu VIP (1 máy)
+    if (khoaDangChon.maKhoaPhong === 'PCSKH') {
+      const phongPtdv = khoaDangChon.phongLamViec.find((p) => {
+        const n = p.tenPhong.toLowerCase();
+        return n.includes('phát triển dịch vụ') || n.includes('ptdv');
+      });
+      const phongTuVan = khoaDangChon.phongLamViec.find((p) =>
+        p.tenPhong.toLowerCase().includes('tư vấn'),
+      );
+      const phongCskh = khoaDangChon.phongLamViec.find(
+        (p) => p.id !== phongPtdv?.id && p.id !== phongTuVan?.id,
+      );
+      const laMayPtdv = (m: MayTinhListItem) => {
+        const n = `${m.tenMay} ${m.hostname}`.toLowerCase();
+        return (
+          (phongPtdv && m.phongLamViecId === phongPtdv.id) ||
+          n.includes('phát triển dịch vụ') ||
+          n.includes('ptdv')
+        );
+      };
+      const laMayTuVan = (m: MayTinhListItem) => {
+        const n = `${m.tenMay} ${m.hostname}`.toLowerCase();
+        return (
+          (phongTuVan && m.phongLamViecId === phongTuVan.id) ||
+          n.includes('tư vấn') ||
+          n.includes('cskh-tv')
+        );
+      };
+      const mayPtdv = tatCaMay.filter(laMayPtdv);
+      const mayTuVan = tatCaMay.filter((m) => !laMayPtdv(m) && laMayTuVan(m));
+      const daTachIds = new Set([...mayPtdv, ...mayTuVan].map((m) => m.id));
+      const mayCskh = tatCaMay.filter((m) => !daTachIds.has(m.id));
+      const danhSach: Array<{ id: string; tenPhong: string; mayTinh: MayTinhListItem[] }> = [
+        {
+          id: phongCskh?.id ?? khoaDangChon.phongLamViec[0]?.id ?? 'pcskh-khu-cskh',
+          tenPhong: 'Khu Chăm sóc khách hàng',
+          mayTinh: mayCskh,
+        },
+      ];
+      if (phongPtdv || mayPtdv.length > 0) {
+        danhSach.push({
+          id: phongPtdv?.id ?? 'pcskh-khu-ptdv',
+          tenPhong: 'Khu Phát triển dịch vụ',
+          mayTinh: mayPtdv,
+        });
+      }
+      if (phongTuVan || mayTuVan.length > 0) {
+        danhSach.push({
+          id: phongTuVan?.id ?? 'pcskh-tu-van-vip',
+          tenPhong: 'Phòng Tư vấn CSKH',
+          mayTinh: mayTuVan,
+        });
+      }
+      return danhSach;
     }
     // Chỉ giữ tách tab cho các đơn vị nhiều tầng (PCNTT, QTM) hoặc có phân khu tách biệt 2 đầu tầng (KK2/VIP, PTCKT/Quầy thu T2).
     // Mọi khoa/phòng còn lại nằm trong 1 khu trên cùng 1 tầng đều gộp thành 1 mặt bằng tổng thể dễ hình dung.
@@ -1897,13 +1992,14 @@ export const MoHinhToaNha3D = memo(function MoHinhToaNha3D({
           const laSieuAm12 = ma === 'CDHA_SA' && kpGoc.maKhoaPhong === 'CDHA';
           const laSieuAm5 = ma === 'CDHA_SA5' && kpGoc.maKhoaPhong === 'CDHA';
           const laLoaGoiK2 = ma === 'PDD_LOA' && kpGoc.maKhoaPhong === 'PDD';
+          const laTuVanCskh = ma === 'PCSKH_TV' && kpGoc.maKhoaPhong === 'PCSKH';
           const kw = vung.khoaLienKet.tuKhoaPhong.toLowerCase();
           const phongGoc =
             kpGoc.phongLamViec.find((p) => p.tenPhong.toLowerCase().includes(kw)) ?? null;
           preview.push({
             id: `lk-${tang.thuTu}-${ma}`,
             ten: vung.khoaLienKet.nhanNgan,
-            soMay: laKioskBocSo || laKioskThongTin || laSieuAm5 || laLoaGoiK2
+            soMay: laKioskBocSo || laKioskThongTin || laSieuAm5 || laLoaGoiK2 || laTuVanCskh
               ? 1
               : laSieuAm12
                 ? Math.max(1, (phongGoc?.soMayTheoCay ?? 4) - 1)
@@ -5038,37 +5134,11 @@ export const MoHinhToaNha3D = memo(function MoHinhToaNha3D({
 
   if (cayQuery.isLoading || khoaPhongQuery.isLoading) {
     return (
-      <div
-        aria-busy="true"
-        aria-label="Đang tải mô hình tòa nhà 3D"
-        className="mac-skeleton-delayed space-y-3"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Skeleton className="h-10 w-full max-w-[320px] rounded-full" />
-          <div className="hidden items-center gap-2 sm:flex">
-            <Skeleton className="h-9 w-28 rounded-full" />
-            <Skeleton className="h-9 w-24 rounded-full" />
-          </div>
-        </div>
-        <div className="relative flex h-[480px] w-full overflow-hidden rounded-[var(--radius-sheet)] border border-[var(--border)] bg-[var(--bg-surface)] sm:h-[620px] lg:h-[calc(100dvh-184px)] lg:min-h-[560px]">
-          <div className="relative flex flex-1 items-center justify-center p-6">
-            <Skeleton className="h-[72%] w-[64%] max-w-[460px] rounded-[var(--radius-12)]" />
-            <div className="absolute bottom-4 left-4 flex items-center gap-2">
-              <Skeleton className="h-9 w-36 rounded-full" />
-              <Skeleton className="h-9 w-9 rounded-full" />
-            </div>
-          </div>
-          <div className="hidden w-[300px] shrink-0 flex-col gap-2.5 border-l border-[var(--border)] bg-[var(--bg-canvas)] p-3.5 xl:flex">
-            <Skeleton className="h-5 w-36 rounded-[var(--radius-4)]" />
-            <Skeleton className="h-9 w-full rounded-full" />
-            <div className="mt-1 space-y-2">
-              {Array.from({ length: 8 }).map((_, idx) => (
-                <Skeleton key={idx} className="h-10 w-full rounded-[var(--radius-6)]" />
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+      <MoHinh3DSkeleton
+        coPanelPhaiBanDau={capXem !== 'toa-nha' || Boolean(khoaLoc3D)}
+        laCapSau={capXem !== 'toa-nha'}
+        coLocKhoa={Boolean(khoaLoc3D)}
+      />
     );
   }
 
@@ -5380,9 +5450,7 @@ export const MoHinhToaNha3D = memo(function MoHinhToaNha3D({
               {/* Nhóm 3: Máy tính (tinh gọn 2 dòng: tên máy + mã căn phải, tầng + đơn vị gọn) */}
               {goiYTimHienThi.tuKhoaDebounce.length >= 2 ? (
                 goiYTimHienThi.isLoading ? (
-                  <div className="px-3 py-2 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
-                    Đang tìm...
-                  </div>
+                  <TimKiemMay3DSkeleton />
                 ) : goiYTimHienThi.danhSachMay.length > 0 ? (
                   <div className="space-y-0.5 pt-1">
                     <div className="px-3 pb-1 pt-0.5 text-[length:var(--text-caption)] font-medium tracking-tight text-[var(--text-primary)] opacity-75 select-none">

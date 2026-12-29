@@ -34,17 +34,22 @@ export function Skeleton({
   className,
   style,
   treHienThi = true,
+  surface,
 }: {
   className?: string;
   style?: React.CSSProperties;
   /** Trì hoãn hiện 160ms mặc định để tránh chớp khung xám khi API phản hồi nhanh */
   treHienThi?: boolean;
+  /** Ghi đè tông màu nền khung nếu đặt trong bề mặt tùy biến (`canvas`: nền trắng/đen chính, `surface`: nền thẻ xám) */
+  surface?: 'canvas' | 'surface';
 }) {
   return (
-    <div
+    <span
       data-skeleton="true"
+      data-skeleton-surface={surface}
       style={style}
       className={cn(
+        'block',
         treHienThi ? 'mac-skeleton' : 'mac-skeleton-instant',
         'rounded-[var(--radius-8)]',
         className,

@@ -270,9 +270,6 @@ function LegacyDataTablePageSizeButton({
           onOpenAutoFocus={(e) => e.preventDefault()}
           className="min-w-[var(--table-pagesize-min-w)] p-2"
         >
-          <p className="px-2.5 pb-1.5 pt-1 text-[length:var(--text-caption)] font-semibold text-[var(--text-primary)] opacity-75">
-            Số dòng mỗi trang
-          </p>
           <div
             id={listboxId}
             role="listbox"

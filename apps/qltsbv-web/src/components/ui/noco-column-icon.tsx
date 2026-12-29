@@ -1,30 +1,33 @@
 'use client';
 
-import { AlignLeft, CircleDot, Hash, MemoryStick, Type } from 'lucide-react';
 import * as React from 'react';
 import {
   ActivityPulse,
   AlertTriangle,
+  AlignLeft,
   AppWindow,
   BriefcaseBusiness,
   Building2,
   Calendar,
   ChartColumn,
+  CircleDot,
   Clock,
   Cpu,
-  DEFAULT_ICON_STROKE_WIDTH,
   HardDrive,
+  Hash,
   Hospital,
   IdCardLanyard,
   KeyRound,
   Layers,
   MapPin,
+  MemoryStick,
   Monitor,
   Network,
   ServerCog,
   ServerStack,
   SlidersHorizontal,
   Tags,
+  Type,
   UserCheck,
   UsersRound,
 } from '@/components/icons/qltsbv-icons';
@@ -80,11 +83,11 @@ export function renderNocoFieldIcon(fieldType: NocoFieldType): React.ReactNode {
   switch (fieldType) {
     case 'id':
     case 'number':
-      return <Hash className={ICON_CLASS} strokeWidth={DEFAULT_ICON_STROKE_WIDTH} aria-hidden="true" />;
+      return <Hash className={ICON_CLASS} />;
     case 'longText':
-      return <AlignLeft className={ICON_CLASS} strokeWidth={DEFAULT_ICON_STROKE_WIDTH} aria-hidden="true" />;
+      return <AlignLeft className={ICON_CLASS} />;
     case 'status':
-      return <CircleDot className={ICON_CLASS} strokeWidth={DEFAULT_ICON_STROKE_WIDTH} aria-hidden="true" />;
+      return <CircleDot className={ICON_CLASS} />;
     case 'incident':
       return <AlertTriangle className={ICON_CLASS} />;
     case 'date':
@@ -120,7 +123,7 @@ export function renderNocoFieldIcon(fieldType: NocoFieldType): React.ReactNode {
     case 'cpu':
       return <Cpu className={ICON_CLASS} />;
     case 'ram':
-      return <MemoryStick className={ICON_CLASS} strokeWidth={DEFAULT_ICON_STROKE_WIDTH} aria-hidden="true" />;
+      return <MemoryStick className={ICON_CLASS} />;
     case 'storage':
       return <HardDrive className={ICON_CLASS} />;
     case 'network':
@@ -135,7 +138,7 @@ export function renderNocoFieldIcon(fieldType: NocoFieldType): React.ReactNode {
       return <SlidersHorizontal className={ICON_CLASS} />;
     case 'text':
     default:
-      return <Type className={ICON_CLASS} strokeWidth={DEFAULT_ICON_STROKE_WIDTH} aria-hidden="true" />;
+      return <Type className={ICON_CLASS} />;
   }
 }
 

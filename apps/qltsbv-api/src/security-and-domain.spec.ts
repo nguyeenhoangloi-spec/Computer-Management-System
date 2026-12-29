@@ -28,6 +28,7 @@ import {
   type NguoiDungXacThuc,
 } from './common/decorators/auth.decorators';
 import { kiemTraQuyenTruyCapKhoaPhong } from './common/guards/khoa-phong-scope.helper';
+import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { tinhQuyenHieuLuc } from './common/guards/phan-quyen-effective.helper';
 import { PermissionsGuard } from './common/guards/permissions.guard';
 import { EncryptionService } from './common/security/encryption.service';
@@ -1003,5 +1004,44 @@ describe('QLTSBV Security & Domain Unit/Integration Suite', () => {
         { ip: null, requestId: null },
       ),
     ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('JwtAuthGuard tu choi ngay voi 401 Unauthorized khi sub hoac sid khong phai UUID hop le (khong de lot xuong Prisma P2023 400)', async () => {
+    const secret = 'J'.repeat(40);
+    const reflector = new Reflector();
+    vi.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+    const jwt = new JwtService();
+    const config = new ConfigService({ JWT_ACCESS_SECRET: secret });
+    const findUniquePhien = vi.fn().mockRejectedValue(new Error('PRISMA_P2023_LEAKED'));
+    const mockPrisma = {
+      phienDangNhap: { findUnique: findUniquePhien },
+      nguoiDung: { findUnique: vi.fn() },
+      cauHinhHeThong: { findUnique: vi.fn() },
+    };
+
+    const guard = new JwtAuthGuard(reflector, jwt, config, mockPrisma as never);
+    const validUuid = '11111111-1111-4111-8111-111111111111';
+
+    const badPayloads: Array<Record<string, unknown>> = [
+      { sub: validUuid, sid: 'not-a-uuid', typ: 'access' },
+      { sub: 'not-a-uuid', sid: validUuid, typ: 'access' },
+      { sub: 123456, sid: validUuid, typ: 'access' },
+      { sub: validUuid, sid: { nested: 'obj' }, typ: 'access' },
+    ];
+
+    for (const bad of badPayloads) {
+      const token = await jwt.signAsync(bad, { secret, expiresIn: '15m' });
+      const ctx = {
+        getHandler: () => (() => {}),
+        getClass: () => class {},
+        switchToHttp: () => ({
+          getRequest: () => ({ cookies: { qltsbv_at: token } }),
+        }),
+      } as unknown as ExecutionContext;
+
+      await expect(guard.canActivate(ctx)).rejects.toThrow(UnauthorizedException);
+    }
+
+    expect(findUniquePhien).not.toHaveBeenCalled();
   });
 });

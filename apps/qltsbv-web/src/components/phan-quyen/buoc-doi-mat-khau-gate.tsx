@@ -1,7 +1,11 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { NguoiDungHienTai } from '@qltsbv/types';
+import type {
+  KetQuaDangXuat,
+  KetQuaDoiMatKhau,
+  NguoiDungHienTai,
+} from '@qltsbv/types';
 import { doiMatKhauSchema } from '@qltsbv/validation';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
@@ -19,6 +23,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { AnimatedErrorBanner, FormField } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
+import { phatDongBoTaiKhoanLienTab, useTaiKhoanPhien } from '@/hooks/use-tai-khoan-phien';
 import { ApiClientError, goiApi } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 
@@ -44,6 +49,7 @@ type FormValues = z.infer<typeof schemaBatBuocDoi>;
 export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai }) {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { apDungNguoiDungMoi } = useTaiKhoanPhien({ enabled: false });
   const [hienCu, setHienCu] = useState(false);
   const [hienMoi, setHienMoi] = useState(false);
   const [hienXacNhan, setHienXacNhan] = useState(false);
@@ -84,7 +90,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
     let thanhCong = false;
 
     try {
-      await goiApi('/xac-thuc/doi-mat-khau', {
+      const res = await goiApi<KetQuaDoiMatKhau>('/xac-thuc/doi-mat-khau', {
         method: 'POST',
         body: JSON.stringify({
           matKhauHienTai: values.matKhauHienTai,
@@ -92,9 +98,17 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
         }),
       });
       thanhCong = true;
+      if (res?.daChuyenSang) {
+        const ndMoi = await apDungNguoiDungMoi(res.daChuyenSang);
+        toast.success('Đã đổi mật khẩu.', {
+          description: `Đang chuyển sang tài khoản @${ndMoi.tenDangNhap}.`,
+        });
+        return;
+      }
       toast.success('Đã đổi mật khẩu.', {
         description: 'Vui lòng đăng nhập lại bằng mật khẩu mới.',
       });
+      phatDongBoTaiKhoanLienTab({ loai: 'DANG_XUAT', nguoiDungId: nguoiDung.id });
       queryClient.clear();
       router.replace('/dang-nhap');
     } catch (err) {
@@ -125,13 +139,22 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
     if (dangDangXuat) return;
     setDangDangXuat(true);
     try {
-      await goiApi('/xac-thuc/dang-xuat', { method: 'POST' });
+      const res = await goiApi<KetQuaDangXuat>('/xac-thuc/dang-xuat', {
+        method: 'POST',
+        boQuaHopThoai403: true,
+      });
+      if (res?.daChuyenSang) {
+        const ndMoi = await apDungNguoiDungMoi(res.daChuyenSang);
+        toast.success(`Đã đăng xuất. Đang sử dụng tài khoản @${ndMoi.tenDangNhap}.`);
+        setDangDangXuat(false);
+        return;
+      }
     } catch {
       // Bo qua loi mang
-    } finally {
-      queryClient.clear();
-      router.replace('/dang-nhap');
     }
+    phatDongBoTaiKhoanLienTab({ loai: 'DANG_XUAT', nguoiDungId: nguoiDung.id });
+    queryClient.clear();
+    router.replace('/dang-nhap');
   }
 
   return (

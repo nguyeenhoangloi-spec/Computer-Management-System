@@ -21,26 +21,62 @@ export type ManCauHinhHeThong =
 export type MucHieuUngGiaoDien = 0 | 1 | 2;
 
 /**
- * 2 bộ biểu tượng nhân sự & hộp thoại xác nhận:
- * - 'kinh-mo': Bộ MyDNC-Icon đặt trong khung kính mờ bo góc 16px (64×64, icon 30px)
- * - 'toi-gian': Bộ MyDNC nét hai màu đặt trực tiếp trên nền trong suốt (48px, không khung)
+ * 2 bộ biểu tượng toàn hệ thống:
+ * - 'kinh-mo': Bộ MyDNC đặt trong khung kính mờ bo góc dịu kiểu macOS
+ * - 'toi-gian': Bộ MyDNC nét hai màu đặt trực tiếp trên nền trong suốt (không khung)
  */
 export type BoBieuTuongGiaoDien = 'kinh-mo' | 'toi-gian';
+
+/**
+ * 3 chế độ chất liệu nền / kính mờ cho toàn bộ hộp thoại và ngăn trượt:
+ * - 'mac-dinh': Nền hộp thoại chuẩn hệ thống
+ * - 'kinh-trong': Lớp kính trắng trung tính có độ sâu và bóng nổi (.qlht-glass)
+ * - 'kinh-xanh-ngoc': Lớp kính mờ ánh xanh ngọc dịu theo bộ nhận diện QLHT-IT
+ */
+export type KieuKinhHopThoai = 'mac-dinh' | 'kinh-trong' | 'kinh-xanh-ngoc';
 
 export const STORAGE_KEY_MUC_HIEU_UNG = 'qltsbv-ui-level-v1';
 export const STORAGE_KEY_BANG_TRUOT_PHAI = 'qltsbv-right-sheet-v1';
 export const STORAGE_KEY_BO_BIEU_TUONG = 'qltsbv-icon-pack-v1';
+export const STORAGE_KEY_KINH_NOI_HOP_THOAI = 'qltsbv-popup-glass-v1';
+
+export const THU_TU_KIEU_KINH_HOP_THOAI: readonly KieuKinhHopThoai[] = [
+  'mac-dinh',
+  'kinh-trong',
+  'kinh-xanh-ngoc',
+];
+
+export const NHAN_KIEU_KINH_HOP_THOAI: Record<
+  KieuKinhHopThoai,
+  { ten: string; tenNgan: string; moTa: string }
+> = {
+  'mac-dinh': {
+    ten: 'Mặc định',
+    tenNgan: 'Mặc định',
+    moTa: 'Nền hộp thoại chuẩn hệ thống',
+  },
+  'kinh-trong': {
+    ten: 'Kính trắng',
+    tenNgan: 'Kính trắng',
+    moTa: 'Kính trắng trong có độ sâu và bóng nổi',
+  },
+  'kinh-xanh-ngoc': {
+    ten: 'Kính xanh ngọc',
+    tenNgan: 'Xanh ngọc',
+    moTa: 'Kính mờ ánh xanh ngọc dịu theo bộ nhận diện QLHT-IT',
+  },
+};
 
 export const NHAN_BO_BIEU_TUONG: Record<
   BoBieuTuongGiaoDien,
   { ten: string; moTa: string }
 > = {
   'kinh-mo': {
-    ten: 'Kính mờ bo khung',
+    ten: 'Kính mờ',
     moTa: 'Biểu tượng đặt trong ô kính bo góc dịu nhẹ kiểu macOS',
   },
   'toi-gian': {
-    ten: 'Nét hai màu tối giản',
+    ten: 'Nét hai màu',
     moTa: 'Biểu tượng nét sắc gọn trên nền trong suốt, không khung bao',
   },
 };
@@ -67,6 +103,33 @@ function apDungCheDoBangPhaiLenDom(bat: boolean) {
 function apDungBoBieuTuongLenDom(bo: BoBieuTuongGiaoDien) {
   if (typeof document === 'undefined') return;
   document.documentElement.dataset.uiIconPack = bo;
+}
+
+export function chuyenKieuKinhSangDataset(kieu: KieuKinhHopThoai): 'default' | 'qlht' | 'ngoc' {
+  if (kieu === 'kinh-xanh-ngoc') return 'ngoc';
+  if (kieu === 'kinh-trong') return 'qlht';
+  return 'default';
+}
+
+function chuanHoaKieuKinhHopThoai(raw: string | null): KieuKinhHopThoai {
+  if (raw === '2' || raw === 'kinh-xanh-ngoc' || raw === 'ngoc') return 'kinh-xanh-ngoc';
+  if (raw === '1' || raw === 'kinh-trong' || raw === 'qlht') return 'kinh-trong';
+  return 'mac-dinh';
+}
+
+function apDungKinhNoiHopThoaiLenDom(kieu: KieuKinhHopThoai) {
+  if (typeof document === 'undefined') return;
+  document.documentElement.dataset.uiPopupGlass = chuyenKieuKinhSangDataset(kieu);
+}
+
+function ghiKinhNoiHopThoai(kieu: KieuKinhHopThoai) {
+  if (typeof window === 'undefined') return;
+  try {
+    const val = kieu === 'kinh-xanh-ngoc' ? '2' : kieu === 'kinh-trong' ? '1' : '0';
+    window.localStorage.setItem(STORAGE_KEY_KINH_NOI_HOP_THOAI, val);
+  } catch {
+    // Bo qua neu trinh duyet chan localStorage
+  }
 }
 
 function ghiBoBieuTuong(bo: BoBieuTuongGiaoDien) {
@@ -117,6 +180,14 @@ export interface BoLocDaLuu {
   chuaKiemKe?: boolean;
 }
 
+export interface BoCucBangNocoDaLuu {
+  pinning?: { left?: string[]; right?: string[] };
+  sizing?: Record<string, number>;
+  visibility?: Record<string, boolean>;
+}
+
+export const STORAGE_PREFIX_NOCO_LAYOUT = 'qltsbv-noco-layout:';
+
 const STORAGE_KEY_BO_LOC = 'qltsbv-bo-loc-da-luu-v1';
 
 const BO_LOC_MAC_DINH: BoLocDaLuu[] = [];
@@ -141,8 +212,15 @@ interface GiaoDienState {
   daNapBangTruotPhai: boolean;
   boBieuTuong: BoBieuTuongGiaoDien;
   daNapBoBieuTuong: boolean;
+  /** Kiểu chất liệu kính mờ cho toàn bộ popup/hộp thoại và ngăn trượt */
+  kieuKinhHopThoai: KieuKinhHopThoai;
+  /** Cờ tương thích: true khi đang dùng lớp kính nổi (Kính trắng hoặc Kính xanh ngọc) */
+  kinhNoiHopThoai: boolean;
+  daNapKinhNoiHopThoai: boolean;
   boLocDaLuu: BoLocDaLuu[];
   daNapBoLoc: boolean;
+  boCucBangNoco: Record<string, BoCucBangNocoDaLuu>;
+  daNapBoCucBangNoco: boolean;
   cauHinhHeThongMo: boolean;
   cauHinhHeThongMan: ManCauHinhHeThong;
   cauHinhHeThongHuong: 'none' | 'forward' | 'back';
@@ -156,9 +234,17 @@ interface GiaoDienState {
   napBangTruotPhaiTuBoNho: () => void;
   setBoBieuTuong: (bo: BoBieuTuongGiaoDien) => void;
   napBoBieuTuongTuBoNho: () => void;
+  setKieuKinhHopThoai: (kieu: KieuKinhHopThoai) => void;
+  xoayVongKieuKinhHopThoai: () => void;
+  setKinhNoiHopThoai: (bat: boolean) => void;
+  toggleKinhNoiHopThoai: () => void;
+  napKinhNoiHopThoaiTuBoNho: () => void;
   napBoLocTuBoNho: () => void;
   luuBoLoc: (item: BoLocDaLuu) => void;
   xoaBoLoc: (id: string) => void;
+  napBoCucBangNocoTuBoNho: () => void;
+  luuBoCucBangNoco: (khoa: string, boCuc: BoCucBangNocoDaLuu) => void;
+  xoaBoCucBangNoco: (khoa: string) => void;
   moCauHinhHeThong: (man?: ManCauHinhHeThong) => void;
   chuyenManCauHinhHeThong: (man: ManCauHinhHeThong) => void;
   quayLaiCauHinhHeThong: () => void;
@@ -174,8 +260,13 @@ export const useGiaoDienStore = create<GiaoDienState>((set, get) => ({
   daNapBangTruotPhai: false,
   boBieuTuong: 'kinh-mo',
   daNapBoBieuTuong: false,
+  kieuKinhHopThoai: 'mac-dinh',
+  kinhNoiHopThoai: false,
+  daNapKinhNoiHopThoai: false,
   boLocDaLuu: BO_LOC_MAC_DINH,
   daNapBoLoc: false,
+  boCucBangNoco: {},
+  daNapBoCucBangNoco: false,
   cauHinhHeThongMo: false,
   cauHinhHeThongMan: 'goc',
   cauHinhHeThongHuong: 'none',
@@ -241,12 +332,64 @@ export const useGiaoDienStore = create<GiaoDienState>((set, get) => ({
       const raw = window.localStorage.getItem(STORAGE_KEY_BO_BIEU_TUONG);
       if (raw === 'toi-gian' || raw === 'kinh-mo') {
         bo = raw;
+      } else if (raw !== null) {
+        ghiBoBieuTuong(bo);
       }
     } catch {
       // Bo qua neu trinh duyet chan localStorage
     }
     apDungBoBieuTuongLenDom(bo);
     set({ boBieuTuong: bo, daNapBoBieuTuong: true });
+  },
+  setKieuKinhHopThoai: (kieu) => {
+    apDungKinhNoiHopThoaiLenDom(kieu);
+    ghiKinhNoiHopThoai(kieu);
+    set({
+      kieuKinhHopThoai: kieu,
+      kinhNoiHopThoai: kieu !== 'mac-dinh',
+      daNapKinhNoiHopThoai: true,
+    });
+  },
+  xoayVongKieuKinhHopThoai: () => {
+    const idx = THU_TU_KIEU_KINH_HOP_THOAI.indexOf(get().kieuKinhHopThoai);
+    const tiepTheo = THU_TU_KIEU_KINH_HOP_THOAI[(idx + 1) % THU_TU_KIEU_KINH_HOP_THOAI.length];
+    apDungKinhNoiHopThoaiLenDom(tiepTheo);
+    ghiKinhNoiHopThoai(tiepTheo);
+    set({
+      kieuKinhHopThoai: tiepTheo,
+      kinhNoiHopThoai: tiepTheo !== 'mac-dinh',
+      daNapKinhNoiHopThoai: true,
+    });
+  },
+  setKinhNoiHopThoai: (bat) => {
+    const kieu: KieuKinhHopThoai = bat ? 'kinh-trong' : 'mac-dinh';
+    apDungKinhNoiHopThoaiLenDom(kieu);
+    ghiKinhNoiHopThoai(kieu);
+    set({
+      kieuKinhHopThoai: kieu,
+      kinhNoiHopThoai: bat,
+      daNapKinhNoiHopThoai: true,
+    });
+  },
+  toggleKinhNoiHopThoai: () => {
+    get().xoayVongKieuKinhHopThoai();
+  },
+  napKinhNoiHopThoaiTuBoNho: () => {
+    if (get().daNapKinhNoiHopThoai || typeof window === 'undefined') return;
+    let kieu: KieuKinhHopThoai = 'mac-dinh';
+    try {
+      kieu = chuanHoaKieuKinhHopThoai(
+        window.localStorage.getItem(STORAGE_KEY_KINH_NOI_HOP_THOAI),
+      );
+    } catch {
+      // Bo qua neu trinh duyet chan localStorage
+    }
+    apDungKinhNoiHopThoaiLenDom(kieu);
+    set({
+      kieuKinhHopThoai: kieu,
+      kinhNoiHopThoai: kieu !== 'mac-dinh',
+      daNapKinhNoiHopThoai: true,
+    });
   },
   napBoLocTuBoNho: () => {
     if (get().daNapBoLoc || typeof window === 'undefined') return;
@@ -284,6 +427,64 @@ export const useGiaoDienStore = create<GiaoDienState>((set, get) => ({
       const next = s.boLocDaLuu.filter((b) => b.id !== id);
       ghiBoLocTuyChinh(next);
       return { boLocDaLuu: next };
+    }),
+  napBoCucBangNocoTuBoNho: () => {
+    if (get().daNapBoCucBangNoco || typeof window === 'undefined') return;
+    const ketQua: Record<string, BoCucBangNocoDaLuu> = {};
+    try {
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const fullKey = window.localStorage.key(i);
+        if (!fullKey || !fullKey.startsWith(STORAGE_PREFIX_NOCO_LAYOUT)) continue;
+        const shortKey = fullKey.slice(STORAGE_PREFIX_NOCO_LAYOUT.length);
+        if (!shortKey) continue;
+        const raw = window.localStorage.getItem(fullKey);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw) as { v?: number } & BoCucBangNocoDaLuu;
+        if (parsed && typeof parsed === 'object' && parsed.v === 1) {
+          ketQua[shortKey] = {
+            pinning: parsed.pinning,
+            sizing: parsed.sizing,
+            visibility: parsed.visibility,
+          };
+        }
+      }
+    } catch {
+      // Bo qua neu localStorage bi chan hoac du lieu hong
+    }
+    set({ boCucBangNoco: ketQua, daNapBoCucBangNoco: true });
+  },
+  luuBoCucBangNoco: (khoa, boCuc) =>
+    set((s) => {
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(
+            `${STORAGE_PREFIX_NOCO_LAYOUT}${khoa}`,
+            JSON.stringify({ v: 1, ...boCuc }),
+          );
+        } catch {
+          // Bo qua
+        }
+      }
+      return {
+        boCucBangNoco: {
+          ...s.boCucBangNoco,
+          [khoa]: boCuc,
+        },
+        daNapBoCucBangNoco: true,
+      };
+    }),
+  xoaBoCucBangNoco: (khoa) =>
+    set((s) => {
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.removeItem(`${STORAGE_PREFIX_NOCO_LAYOUT}${khoa}`);
+        } catch {
+          // Bo qua
+        }
+      }
+      const next = { ...s.boCucBangNoco };
+      delete next[khoa];
+      return { boCucBangNoco: next };
     }),
   moCauHinhHeThong: (man = 'goc') =>
     set((s) => ({

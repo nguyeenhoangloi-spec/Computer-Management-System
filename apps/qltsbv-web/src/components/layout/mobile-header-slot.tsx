@@ -27,6 +27,18 @@ export interface MobileHeaderSearchConfig {
   onSubmit?: () => void;
 }
 
+export interface MobileHeaderDrillConfig {
+  title: string;
+  backAriaLabel?: string;
+  onBack: () => void;
+}
+
+interface DrillHeaderMeta {
+  id: string;
+  title: string;
+  backAriaLabel: string;
+}
+
 interface SearchMeta {
   id: string;
   placeholder: string;
@@ -52,6 +64,10 @@ interface MobileHeaderSlotActionsValue {
   syncPageSearchCallbacks: (id: string, meta: SearchMeta, callbacks: SearchCallbacks) => void;
   syncPageSearchExternalValue: (id: string, value: string) => void;
   unregisterPageSearch: (id: string) => void;
+  registerDrillHeader: (meta: DrillHeaderMeta, onBack: () => void) => void;
+  syncDrillHeader: (meta: DrillHeaderMeta, onBack: () => void) => void;
+  unregisterDrillHeader: (id: string) => void;
+  triggerDrillBack: () => void;
 }
 
 interface MobileHeaderSlotHostsValue {
@@ -65,6 +81,8 @@ interface MobileHeaderSlotStateValue {
   pageSearchMeta: SearchMeta | null;
   pageSearchValue: string;
   searchOpen: boolean;
+  /** In-page drill-down mobile header override (e.g. Khoa phòng -> Phòng & máy tính) */
+  drillHeader: DrillHeaderMeta | null;
 }
 
 type MobileHeaderSlotContextValue = MobileHeaderSlotActionsValue &
@@ -97,9 +115,12 @@ export function MobileHeaderSlotProvider({ children }: { children: ReactNode }) 
   const [pageSearchMeta, setPageSearchMeta] = useState<SearchMeta | null>(null);
   const [pageSearchValue, setPageSearchValue] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [drillHeader, setDrillHeader] = useState<DrillHeaderMeta | null>(null);
 
   const activeSearchIdRef = useRef<string | null>(null);
   const callbacksRef = useRef<SearchCallbacks | null>(null);
+  const activeDrillIdRef = useRef<string | null>(null);
+  const drillBackRef = useRef<(() => void) | null>(null);
 
   const registerActions = useCallback(() => {
     setCustomCount((n) => n + 1);
@@ -146,6 +167,31 @@ export function MobileHeaderSlotProvider({ children }: { children: ReactNode }) 
     setPageSearchMeta(null);
     setPageSearchValue('');
     setSearchOpen(false);
+  }, []);
+
+  const registerDrillHeader = useCallback((meta: DrillHeaderMeta, onBack: () => void) => {
+    activeDrillIdRef.current = meta.id;
+    drillBackRef.current = onBack;
+    setDrillHeader(meta);
+  }, []);
+
+  const syncDrillHeader = useCallback((meta: DrillHeaderMeta, onBack: () => void) => {
+    if (activeDrillIdRef.current !== meta.id) return;
+    drillBackRef.current = onBack;
+    setDrillHeader((prev) =>
+      prev && prev.title === meta.title && prev.backAriaLabel === meta.backAriaLabel ? prev : meta,
+    );
+  }, []);
+
+  const unregisterDrillHeader = useCallback((id: string) => {
+    if (activeDrillIdRef.current !== id) return;
+    activeDrillIdRef.current = null;
+    drillBackRef.current = null;
+    setDrillHeader(null);
+  }, []);
+
+  const triggerDrillBack = useCallback(() => {
+    drillBackRef.current?.();
   }, []);
 
   const openSearch = useCallback(() => {
@@ -196,18 +242,26 @@ export function MobileHeaderSlotProvider({ children }: { children: ReactNode }) 
       syncPageSearchCallbacks,
       syncPageSearchExternalValue,
       unregisterPageSearch,
+      registerDrillHeader,
+      syncDrillHeader,
+      unregisterDrillHeader,
+      triggerDrillBack,
     }),
     [
       clearPageSearch,
       closeSearch,
       openSearch,
       registerActions,
+      registerDrillHeader,
       registerPageSearch,
       setActionsHost,
       setFabHost,
       submitPageSearch,
+      syncDrillHeader,
       syncPageSearchCallbacks,
       syncPageSearchExternalValue,
+      triggerDrillBack,
+      unregisterDrillHeader,
       unregisterPageSearch,
       updatePageSearchValue,
     ],
@@ -227,8 +281,9 @@ export function MobileHeaderSlotProvider({ children }: { children: ReactNode }) 
       pageSearchMeta,
       pageSearchValue,
       searchOpen,
+      drillHeader,
     }),
-    [customCount, pageSearchMeta, pageSearchValue, searchOpen],
+    [customCount, drillHeader, pageSearchMeta, pageSearchValue, searchOpen],
   );
 
   return (
@@ -340,6 +395,54 @@ export function useMobileHeaderSearch(config: MobileHeaderSearchConfig | null) {
     openSearch: actions?.openSearch ?? NOOP,
     closeSearch: actions?.closeSearch ?? NOOP,
   };
+}
+
+/**
+ * Registers an in-page mobile drill-down header (replaces `[≡] Page Title` with `[<] Drill Title`
+ * on `< 768px` and hooks top-left back button + left-edge swipe-back cleanly to `onBack`).
+ */
+export function useMobileHeaderDrill(config: MobileHeaderDrillConfig | null) {
+  const actions = useContext(MobileHeaderSlotActionsContext);
+  const isMobile = useIsMobile();
+  const id = useId();
+
+  const enabled = Boolean(actions && isMobile && config);
+  const title = config?.title ?? '';
+  const backAriaLabel = config?.backAriaLabel ?? 'Quay lại';
+
+  const latestRef = useRef({
+    title,
+    backAriaLabel,
+    onBack: config?.onBack,
+  });
+
+  useEffect(() => {
+    latestRef.current = {
+      title,
+      backAriaLabel,
+      onBack: config?.onBack,
+    };
+  });
+
+  useEffect(() => {
+    if (!actions || !enabled) return;
+    const snap = latestRef.current;
+    actions.registerDrillHeader(
+      { id, title: snap.title, backAriaLabel: snap.backAriaLabel },
+      () => latestRef.current.onBack?.(),
+    );
+    return () => {
+      actions.unregisterDrillHeader(id);
+    };
+  }, [actions, enabled, id]);
+
+  useEffect(() => {
+    if (!actions || !enabled) return;
+    actions.syncDrillHeader(
+      { id, title, backAriaLabel },
+      () => latestRef.current.onBack?.(),
+    );
+  }, [actions, backAriaLabel, enabled, id, title]);
 }
 
 /**

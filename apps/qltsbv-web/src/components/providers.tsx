@@ -10,7 +10,7 @@ import { lamAmAnhMinhHoaLoi } from '@/components/ui/anh-minh-hoa-loi';
 import { GlobalRipple } from '@/components/ui/global-ripple';
 import { MacToaster } from '@/components/ui/mac-toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { useGiaoDienStore } from '@/stores/giao-dien.store';
+import { chuyenKieuKinhSangDataset, useGiaoDienStore } from '@/stores/giao-dien.store';
 
 function DongBoMauGiaoDien() {
   const { resolvedTheme, forcedTheme } = useTheme();
@@ -24,6 +24,10 @@ function DongBoMauGiaoDien() {
   const boBieuTuong = useGiaoDienStore((s) => s.boBieuTuong);
   const daNapBoBieuTuong = useGiaoDienStore((s) => s.daNapBoBieuTuong);
   const napBoBieuTuongTuBoNho = useGiaoDienStore((s) => s.napBoBieuTuongTuBoNho);
+  const kieuKinhHopThoai = useGiaoDienStore((s) => s.kieuKinhHopThoai);
+  const daNapKinhNoiHopThoai = useGiaoDienStore((s) => s.daNapKinhNoiHopThoai);
+  const napKinhNoiHopThoaiTuBoNho = useGiaoDienStore((s) => s.napKinhNoiHopThoaiTuBoNho);
+  const napBoCucBangNocoTuBoNho = useGiaoDienStore((s) => s.napBoCucBangNocoTuBoNho);
 
   // Đồng bộ thanh địa chỉ / status bar di động (meta theme-color) khi đổi Sáng/Tối hoặc đổi ngưỡng Mobile ↔ Desktop
   // Cập nhật tất cả thẻ theme-color hiện có (kể cả thẻ có media query từ Next.js viewport)
@@ -62,12 +66,20 @@ function DongBoMauGiaoDien() {
     };
   }, [themeHienTai]);
 
-  // Nạp và đồng bộ mức hiệu ứng, khung trượt phải và bộ biểu tượng từ localStorage
+  // Nạp và đồng bộ mức hiệu ứng, khung trượt phải, bộ biểu tượng và lớp kính hộp thoại từ localStorage
   useEffect(() => {
     napMucHieuUngTuBoNho();
     napBangTruotPhaiTuBoNho();
     napBoBieuTuongTuBoNho();
-  }, [napMucHieuUngTuBoNho, napBangTruotPhaiTuBoNho, napBoBieuTuongTuBoNho]);
+    napKinhNoiHopThoaiTuBoNho();
+    napBoCucBangNocoTuBoNho();
+  }, [
+    napMucHieuUngTuBoNho,
+    napBangTruotPhaiTuBoNho,
+    napBoBieuTuongTuBoNho,
+    napKinhNoiHopThoaiTuBoNho,
+    napBoCucBangNocoTuBoNho,
+  ]);
 
   // Làm ấm sẵn 2 ảnh minh họa lỗi (~35 KB) lúc trình duyệt rảnh để không vỡ ảnh khi máy chủ mất kết nối
   useEffect(() => {
@@ -105,6 +117,11 @@ function DongBoMauGiaoDien() {
     if (!daNapBoBieuTuong) return;
     document.documentElement.dataset.uiIconPack = boBieuTuong;
   }, [daNapBoBieuTuong, boBieuTuong]);
+
+  useEffect(() => {
+    if (!daNapKinhNoiHopThoai) return;
+    document.documentElement.dataset.uiPopupGlass = chuyenKieuKinhSangDataset(kieuKinhHopThoai);
+  }, [daNapKinhNoiHopThoai, kieuKinhHopThoai]);
 
   // Dọn dữ liệu chế độ nền đục cũ nếu trình duyệt từng lưu trước đây
   useEffect(() => {
@@ -150,7 +167,7 @@ export function Providers({ children }: { children: ReactNode }) {
       disableTransitionOnChange
     >
       <QueryClientProvider client={queryClient}>
-        <TooltipProvider delayDuration={320} skipDelayDuration={400}>
+        <TooltipProvider delayDuration={240} skipDelayDuration={350}>
           <DongBoMauGiaoDien />
           <GlobalRipple />
           {children}

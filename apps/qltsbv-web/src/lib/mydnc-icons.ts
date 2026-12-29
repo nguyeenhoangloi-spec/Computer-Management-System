@@ -275,7 +275,15 @@ export type MyDncIconId =
   | 'go-may-khoi-so-do'
   | 'may-chu-hoat-dong'
   | 'may-chu-ngoai-tuyen'
-  | 'canh-bao-may-chu';
+  | 'canh-bao-may-chu'
+  | 'luu-thay-doi'
+  | 'can-chu-y'
+  | 'xac-nhan'
+  | 'chan-truy-cap'
+  | 'thong-tin'
+  | 'nhap-du-lieu-may-tinh'
+  | 'chon-tep'
+  | 'tai-tep-mau';
 
 export interface MyDncIconPair {
   light: string;
@@ -558,9 +566,17 @@ const MYDNC_ICON_SET: ReadonlySet<string> = new Set([
   'may-chu-hoat-dong',
   'may-chu-ngoai-tuyen',
   'canh-bao-may-chu',
+  'luu-thay-doi',
+  'can-chu-y',
+  'xac-nhan',
+  'chan-truy-cap',
+  'thong-tin',
+  'nhap-du-lieu-may-tinh',
+  'chon-tep',
+  'tai-tep-mau',
 ]);
 
-/** Các biểu tượng nhân sự & quyền truy cập có bản SVG-nho tinh giản riêng cho cỡ 16–24px */
+/** Các biểu tượng có bản SVG-nho tinh giản riêng cho cỡ 16–24px */
 const MYDNC_MINI_ICON_SET: ReadonlySet<string> = new Set([
   'hoan-tat-thu-hoi',
   'khoi-phuc-nhan-vien',
@@ -582,6 +598,22 @@ const MYDNC_MINI_ICON_SET: ReadonlySet<string> = new Set([
   'ly-do-quyet-dinh',
   'xoa-thung-rac',
   'xoa-nap-mo',
+  'dang-xuat',
+  'dat-lai-mat-khau',
+  'doi-vi-tri-may',
+  'go-may-khoi-so-do',
+  'may-chu-hoat-dong',
+  'may-chu-ngoai-tuyen',
+  'canh-bao-may-chu',
+  'luu-thay-doi',
+  'dieu-chuyen',
+  'can-chu-y',
+  'xac-nhan',
+  'chan-truy-cap',
+  'thong-tin',
+  'nhap-du-lieu-may-tinh',
+  'chon-tep',
+  'tai-tep-mau',
 ]);
 
 /**
@@ -1081,7 +1113,7 @@ const QUY_TAC_ICON_DICH_VU_CNTT: ReadonlyArray<readonly [RegExp, MyDncIconId]> =
   [/office|microsoft|m365|ban quyen|license|windows|adobe/, 'ban-quyen'],
   [/zabbix|giam sat|monitor/, 'giam-sat-he-thong'],
   [/may ao|vmware|proxmox|\bvps\b|hyper v/, 'may-ao'],
-  [/bao mat|antivirus|kaspersky|crowdstrike|\bedr\b|firewall|tuong lua/, 'bao-mat'],
+  [/bao mat|diet virus|antivirus|kaspersky|crowdstrike|\bedr\b|firewall|tuong lua/, 'bao-mat'],
   [/\b2fa\b|\bmfa\b|xac thuc|otp/, 'xac-thuc-hai-lop'],
   [/tai khoan|\bldap\b|\bsso\b|active directory|domain/, 'tai-khoan'],
   [/dung chung|he thong chung/, 'dich-vu-dung-chung'],

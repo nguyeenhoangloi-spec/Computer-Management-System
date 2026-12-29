@@ -7,17 +7,17 @@ import type {
 } from '@qltsbv/types';
 import { useId, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { TonePillBadge } from '@/components/dich-vu-cntt/trang-thai-dich-vu-badge';
+import { NhapExcelDichVuPreviewSkeleton } from '@/components/dich-vu-cntt/dich-vu-cntt-skeleton';
+import {
+  TonePillBadge,
+  TrangThaiTaiKhoanKhoaBadge,
+} from '@/components/dich-vu-cntt/trang-thai-dich-vu-badge';
 import {
   AlertTriangle,
   CheckCircle2,
-  Download,
-  FileSpreadsheet,
   ShieldCheck,
-  Upload,
 } from '@/components/icons/qltsbv-icons';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
@@ -28,7 +28,8 @@ import {
   DialogTitle,
   useDialogSessionKey,
 } from '@/components/ui/dialog';
-import { AnimatedErrorBanner, FormActions, FormField, FormSection } from '@/components/ui/form-section';
+import { AnimatedErrorBanner, FormField, FormSection } from '@/components/ui/form-section';
+import { ImportDialogFooter, ImportFileDropzone } from '@/components/ui/import-file-dropzone';
 import { MacSelect } from '@/components/ui/mac-select';
 import {
   layThongDiepLoiApi,
@@ -38,7 +39,6 @@ import {
 } from '@/lib/dich-vu-cntt/api';
 import type { DinhNghiaDichVu } from '@/lib/dich-vu-cntt/types';
 import { dinhDangSo } from '@/lib/format';
-import { cn } from '@/lib/utils';
 
 type LocXemTruoc = 'TAT_CA' | TrangThaiDongNhapDichVuHeThong;
 
@@ -199,26 +199,10 @@ function NhapExcelDichVuNoiDung({
   return (
     <>
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[76px] pt-[64px] [scroll-padding-bottom:84px] [scroll-padding-top:68px] sm:px-4 sm:pt-[56px]">
+        <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[96px] pt-[64px] [scroll-padding-bottom:104px] [scroll-padding-top:68px] sm:px-4 sm:pb-[102px] sm:pt-[56px] sm:[scroll-padding-bottom:110px]">
           <AnimatedErrorBanner loi={loi} />
 
-          <FormSection
-            tieuDe="Tệp danh sách"
-            hanhDong={
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                dangTai={dangTaiMau}
-                disabled={dangBan}
-                onClick={() => void xuLyTaiMau()}
-                className="min-h-[32px] px-2 text-[length:var(--text-control)] font-medium text-[var(--primary)] md:min-h-[28px]"
-              >
-                <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Tải tệp mẫu</span>
-              </Button>
-            }
-          >
+          <FormSection className="space-y-4">
             <FormField nhan="Áp dụng cho loại dịch vụ" htmlFor={`${formId}-dm`}>
               <MacSelect
                 value={danhMucId}
@@ -235,7 +219,9 @@ function NhapExcelDichVuNoiDung({
                 ref={fileInputRef}
                 id={`${formId}-file`}
                 type="file"
+                tabIndex={-1}
                 accept=".xlsx,.csv"
+                aria-label="Chọn tệp Excel hoặc CSV danh sách tài khoản dịch vụ khoa phòng"
                 className="sr-only"
                 onChange={(e) => {
                   const picked = e.target.files?.[0];
@@ -243,10 +229,15 @@ function NhapExcelDichVuNoiDung({
                   xuLyChonTep(picked);
                 }}
               />
-              <button
-                type="button"
-                disabled={dangBan}
-                onClick={() => fileInputRef.current?.click()}
+              <ImportFileDropzone
+                thuGon
+                file={file}
+                dangKeoTha={dangKeoTha}
+                dangKiemTra={kiemTraMutation.isPending}
+                dangBan={dangBan}
+                dangTaiMau={dangTaiMau}
+                tieuDeDangKiemTra="Đang phân tích tệp..."
+                moTaGioiHan="Hỗ trợ tệp Excel xuất tài khoản Office 365 (tối đa 5 MB, 1.000 dòng)."
                 onDragOver={(e) => {
                   e.preventDefault();
                   if (!dangBan) setDangKeoTha(true);
@@ -258,33 +249,15 @@ function NhapExcelDichVuNoiDung({
                   if (dangBan) return;
                   xuLyChonTep(e.dataTransfer.files?.[0]);
                 }}
-                className={cn(
-                  'flex w-full min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[var(--radius-item)] border border-dashed px-4 py-5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] disabled:pointer-events-none disabled:opacity-55',
-                  dangKeoTha
-                    ? 'border-[var(--primary)] bg-[var(--primary-soft)]'
-                    : 'border-[var(--border-strong)] bg-[var(--tg-mobile-canvas)] md:bg-[var(--bg-canvas)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
-                )}
-              >
-                {file ? (
-                  <FileSpreadsheet className="h-5 w-5 text-[var(--primary)]" aria-hidden="true" />
-                ) : (
-                  <Upload className="h-5 w-5 text-[var(--text-primary)] opacity-60" aria-hidden="true" />
-                )}
-                <span className="max-w-full truncate text-[length:var(--text-label)] font-semibold text-[var(--text-primary)]">
-                  {kiemTraMutation.isPending
-                    ? 'Đang phân tích tệp...'
-                    : file
-                      ? file.name
-                      : 'Chọn hoặc kéo thả tệp .xlsx / .csv'}
-                </span>
-                <span className="max-w-full text-pretty text-[length:var(--text-caption)] leading-relaxed text-[var(--text-primary)] opacity-75">
-                  Hỗ trợ trực tiếp tệp Excel xuất tài khoản Office 365 (tối đa 5 MB, 1.000 dòng).
-                </span>
-              </button>
+                onChonTep={() => fileInputRef.current?.click()}
+                onTaiMau={() => void xuLyTaiMau()}
+              />
             </div>
           </FormSection>
 
-          {ketQuaKiemTra ? (
+          {kiemTraMutation.isPending && !ketQuaKiemTra ? (
+            <NhapExcelDichVuPreviewSkeleton />
+          ) : ketQuaKiemTra ? (
             <FormSection
               tieuDe={`Xem trước (${dinhDangSo(ketQuaKiemTra.tongDong)} dòng)`}
               hanhDong={
@@ -411,10 +384,8 @@ function NhapExcelDichVuNoiDung({
                           ) : null}
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <span className="whitespace-nowrap text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
-                            {row.daKichHoat ? 'Đang dùng' : 'Còn trống'}
-                          </span>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <TrangThaiTaiKhoanKhoaBadge daKichHoat={row.daKichHoat} />
                           <TonePillBadge
                             nhan={
                               row.trangThai === 'LOI'
@@ -446,34 +417,20 @@ function NhapExcelDichVuNoiDung({
           ) : null}
         </div>
 
-        <DialogScrollEdge viTri="bottom" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
-          <FormActions className="pointer-events-auto gap-2 pt-0">
-            <Button
-              type="button"
-              variant="control"
-              disabled={dangBan}
-              onClick={onDong}
-              className="min-w-[84px] font-medium"
-            >
-              {ketQuaNhap ? 'Đóng' : 'Hủy'}
-            </Button>
-            {!ketQuaNhap ? (
-              <Button
-                type="button"
-                variant="primary"
-                disabled={dangBan || !ketQuaKiemTra || soDongSeGhi === 0}
-                dangTai={nhapMutation.isPending}
-                onClick={() => setMoXacNhanNhap(true)}
-                className="min-w-[144px] font-semibold"
-              >
-                {soDongSeGhi > 0
-                  ? `Nhập ${dinhDangSo(soDongSeGhi)} tài khoản`
-                  : 'Nhập dữ liệu'}
-              </Button>
-            ) : null}
-          </FormActions>
-        </div>
+        <ImportDialogFooter
+          nhanHuy={ketQuaNhap ? 'Đóng' : 'Hủy'}
+          nhanChinh={
+            soDongSeGhi > 0
+              ? `Nhập ${dinhDangSo(soDongSeGhi)} tài khoản`
+              : 'Nhập dữ liệu'
+          }
+          anNutChinh={Boolean(ketQuaNhap)}
+          voHieuHoaHuy={dangBan}
+          voHieuHoaChinh={dangBan || !ketQuaKiemTra || soDongSeGhi === 0}
+          dangTaiChinh={nhapMutation.isPending}
+          onHuy={onDong}
+          onXacNhan={() => setMoXacNhanNhap(true)}
+        />
       </div>
 
       <ConfirmDestructiveDialog

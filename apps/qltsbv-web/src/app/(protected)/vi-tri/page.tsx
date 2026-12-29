@@ -40,6 +40,10 @@ import {
   layThuTuTangChuan,
 } from '@/components/so-do/bo-cuc-khong-gian-3d';
 import { Button } from '@/components/ui/button';
+import {
+  SegmentedCardGroup,
+  lopThePhanDoan,
+} from '@/components/ui/segmented-card-group';
 import { useFlipAccordion } from '@/components/ui/mac-fluid-disclosure';
 import {
   DataTable,
@@ -63,10 +67,10 @@ import {
 } from '@/components/ui/dialog';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import {
-  DataTableSkeleton,
-  PageSuspenseSkeleton,
-  type DataTableSkeletonColumn,
-} from '@/components/ui/skeleton-patterns';
+  ViTriMayTinhDialogSkeleton,
+  ViTriPageSuspenseSkeleton,
+  ViTriTableSkeleton,
+} from './vi-tri-skeleton';
 import {
   AnimatedErrorBanner,
   FormActions,
@@ -96,6 +100,7 @@ import { useDongBoUrlLacQuan } from '@/hooks/use-dong-bo-url-lac-quan';
 import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
 import { useIsMobile } from '@/hooks/use-mobile-viewport';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
+import { useNhanTimKiemOmni } from '@/hooks/use-tim-kiem-omni';
 import { goiApi } from '@/lib/api-client';
 import { boGhiChuNgoac, dinhDangSo } from '@/lib/format';
 import {
@@ -409,13 +414,6 @@ const ViTriFloorTableGroup = memo(function ViTriFloorTableGroup({
               </DataTableTd>
               <DataTableTd className="whitespace-nowrap text-right">
                 <div className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
-                  <TableActionIconButton
-                    onClick={() => onXemThietBi(vt)}
-                    nhan={`Xem máy tính tại ${vt.tenPhongHienThi}`}
-                    tooltip="Xem máy tính"
-                    tone="primary"
-                    icon={<Monitor className="h-4 w-4" aria-hidden="true" />}
-                  />
                   {vt.coMoHinh3D ? (
                     <TableActionIconButton
                       href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${vt.phongLamViec.khoaPhong.id}&phong=${vt.phongLamViec.id}`}
@@ -425,6 +423,13 @@ const ViTriFloorTableGroup = memo(function ViTriFloorTableGroup({
                       icon={<Cube3D className="h-4 w-4" aria-hidden="true" />}
                     />
                   ) : null}
+                  <TableActionIconButton
+                    onClick={() => onXemThietBi(vt)}
+                    nhan={`Xem máy tính tại ${vt.tenPhongHienThi}`}
+                    tooltip="Xem máy tính"
+                    tone="primary"
+                    icon={<Monitor className="h-4 w-4" aria-hidden="true" />}
+                  />
                 </div>
               </DataTableTd>
             </DataTableRow>
@@ -471,7 +476,7 @@ function ViTriNoiDung() {
   const cheDoTuUrl: CheDoXemViTri = searchParams.get('cheDo') === 'bang' ? 'bang' : 'theo-tang';
   const [cheDoLocal, setCheDoLocal] = useDongBoUrlLacQuan<CheDoXemViTri>(cheDoTuUrl);
   const cheDo: CheDoXemViTri = cheDoLocal;
-  const urlTuKhoa = searchParams.get('tuKhoa') ?? '';
+  const urlTuKhoa = searchParams.get('tuKhoa') ?? searchParams.get('timKiem') ?? '';
   const khoaPhongId = searchParams.get('khoaPhongId') ?? '';
   const viTriParam = searchParams.get('viTri');
 
@@ -481,6 +486,14 @@ function ViTriNoiDung() {
     setPrevUrlTuKhoa(urlTuKhoa);
     setTuKhoa(urlTuKhoa);
   }
+
+  useNhanTimKiemOmni(
+    '/vi-tri',
+    (q) => {
+      setTuKhoa(q);
+    },
+    { docQueryLucMount: false },
+  );
   const [tangThuGon, setTangThuGon] = useState<Record<number, boolean>>({});
   const [daTuongTacThuMo, setDaTuongTacThuMo] = useState(false);
   const [moLocMobile, setMoLocMobile] = useState(false);
@@ -1105,21 +1118,27 @@ function ViTriNoiDung() {
         }
       />
 
-      {/* Mobile: 1 dòng tóm tắt số vị trí & đặt lại nếu đang lọc */}
-      {!query.isLoading && !query.isError ? (
-        <div className="flex items-center justify-between gap-2 px-1 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] md:hidden">
-          <span className="truncate font-medium opacity-75">
-            {`${dinhDangSo(danhSachDaLoc.length)} vị trí`}
-          </span>
-          {dangCoBoLoc ? (
-            <button
-              type="button"
-              onClick={datLaiBoLoc}
-              className="shrink-0 cursor-pointer font-medium text-[var(--primary)]"
-            >
-              Đặt lại
-            </button>
-          ) : null}
+      {/* Mobile: 1 dòng tóm tắt số vị trí & đặt lại nếu đang lọc — luôn giữ đúng 1 slot từ lúc skeleton để tránh đẩy MacTabStage +37px */}
+      {!query.isError ? (
+        <div className="flex min-h-[20px] items-center justify-between gap-2 px-1 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] md:hidden">
+          {query.isLoading ? (
+            <Skeleton className="h-4 w-20 rounded-[var(--radius-4)]" />
+          ) : (
+            <>
+              <span className="truncate font-medium opacity-75">
+                {`${dinhDangSo(danhSachDaLoc.length)} vị trí`}
+              </span>
+              {dangCoBoLoc ? (
+                <button
+                  type="button"
+                  onClick={datLaiBoLoc}
+                  className="shrink-0 cursor-pointer font-medium text-[var(--primary)]"
+                >
+                  Đặt lại
+                </button>
+              ) : null}
+            </>
+          )}
         </div>
       ) : null}
 
@@ -1132,65 +1151,7 @@ function ViTriNoiDung() {
         renderPanel={(panelCheDo, { isExiting }) => (
           <>
       {query.isLoading ? (
-        <>
-          <DataTableSkeleton
-            hasIndexGutter={false}
-            columns={
-              (panelCheDo === 'bang'
-                ? [
-                    { width: '14%', variant: 'code' },
-                    { width: '27%', variant: 'primary-sub' },
-                    { width: '14%', variant: 'badge' },
-                    { width: '24%', variant: 'text' },
-                    { width: '12%', variant: 'badge' },
-                    { width: '9%', variant: 'actions', align: 'right' },
-                  ]
-                : [
-                    { width: '17%', variant: 'code' },
-                    { width: '32%', variant: 'primary-sub' },
-                    { width: '28%', variant: 'text' },
-                    { width: '13%', variant: 'badge' },
-                    { width: '10%', variant: 'actions', align: 'right' },
-                  ]) satisfies DataTableSkeletonColumn[]
-            }
-            rows={12}
-            ariaLabel="Đang tải danh sách vị trí"
-            className="hidden md:flex"
-          />
-          <div className="mac-skeleton-delayed space-y-3 md:hidden" aria-busy="true">
-            <div className="flex items-center px-0.5 py-0.5">
-              <Skeleton className="h-4 w-16 rounded-[var(--radius-4)]" />
-            </div>
-            {Array.from({ length: 3 }).map((_, idx) => (
-              <div key={idx} className="tg-list-card overflow-hidden">
-                <div className="flex items-center justify-between gap-2 px-[var(--tg-row-px)] py-3">
-                  <div className="flex items-center gap-2">
-                    <Skeleton className="h-4 w-4 rounded-[var(--radius-4)]" />
-                    <Skeleton className="h-4 w-24 rounded-[var(--radius-4)]" />
-                  </div>
-                  <Skeleton className="h-3.5 w-28 rounded-[var(--radius-4)]" />
-                </div>
-                <div className="border-t border-[var(--tg-mobile-hairline)] px-[var(--tg-row-px)] py-3.5 space-y-3">
-                  <div className="flex items-start gap-3">
-                    <Skeleton className="h-9 w-9 shrink-0 rounded-[10px]" />
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <Skeleton className="h-3.5 w-24 rounded-[var(--radius-4)]" />
-                        <Skeleton className="h-3.5 w-16 rounded-[var(--radius-4)]" />
-                      </div>
-                      <Skeleton className="h-4 w-4/5 rounded-[var(--radius-4)]" />
-                      <Skeleton className="h-3.5 w-3/5 rounded-[var(--radius-4)]" />
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-6 pl-1">
-                    <Skeleton className="h-4 w-24 rounded-[var(--radius-4)]" />
-                    <Skeleton className="h-4 w-24 rounded-[var(--radius-4)]" />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </>
+        <ViTriTableSkeleton cheDo={panelCheDo} />
       ) : query.isError ? (
         <ErrorState
           tieuDe="Chưa tải được danh sách vị trí"
@@ -1317,12 +1278,7 @@ function ViTriNoiDung() {
                     >
                       Máy tính
                     </DataTableTh>
-                    <DataTableTh
-                      className={cn(
-                        'text-right',
-                        panelCheDo === 'bang' ? 'w-[9%] min-w-[104px]' : 'w-[10%] min-w-[104px]',
-                      )}
-                    >
+                    <DataTableTh className="w-[116px] text-right">
                       Thao tác
                     </DataTableTh>
                   </tr>
@@ -1397,13 +1353,6 @@ function ViTriNoiDung() {
                         </DataTableTd>
                         <DataTableTd className="whitespace-nowrap text-right">
                           <div className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
-                            <TableActionIconButton
-                              onClick={() => moHopThoaiViTri(vt)}
-                              nhan={`Xem máy tính tại ${vt.tenPhongHienThi}`}
-                              tooltip="Xem máy tính"
-                              tone="primary"
-                              icon={<Monitor className="h-4 w-4" aria-hidden="true" />}
-                            />
                             {vt.coMoHinh3D ? (
                               <TableActionIconButton
                                 href={`/khoa-phong?cheDo=mo-hinh-3d&khoa=${vt.phongLamViec.khoaPhong.id}&phong=${vt.phongLamViec.id}`}
@@ -1413,6 +1362,13 @@ function ViTriNoiDung() {
                                 icon={<Cube3D className="h-4 w-4" aria-hidden="true" />}
                               />
                             ) : null}
+                            <TableActionIconButton
+                              onClick={() => moHopThoaiViTri(vt)}
+                              nhan={`Xem máy tính tại ${vt.tenPhongHienThi}`}
+                              tooltip="Xem máy tính"
+                              tone="primary"
+                              icon={<Monitor className="h-4 w-4" aria-hidden="true" />}
+                            />
                           </div>
                         </DataTableTd>
                       </DataTableRow>
@@ -1453,9 +1409,9 @@ function ViTriNoiDung() {
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="mac-scroll-clean min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-3.5 pb-[78px] pt-[52px] [scroll-padding-bottom:84px] [scroll-padding-top:60px] sm:px-4">
+              <div className="mac-scroll-clean min-h-0 flex-1 space-y-[var(--seg-section-gap)] overflow-y-auto overscroll-contain px-3.5 pb-[78px] pt-[52px] [scroll-padding-bottom:84px] [scroll-padding-top:60px] sm:px-4">
                 {/* Thẻ tóm tắt vị trí nổi riêng đồng bộ Hồ sơ máy tính */}
-                <section className="flex items-center gap-3.5 rounded-[var(--radius-card-sheet)] bg-[var(--bg-subtle)] p-4 md:in-data-[ui-panel-mode=right]:bg-[var(--right-sheet-card-bg)] md:in-data-[ui-panel-mode=right]:shadow-[var(--right-sheet-card-shadow)]">
+                <section className={cn(lopThePhanDoan('sheet', 'flex items-center gap-3.5 rounded-[var(--radius-card-sheet)]'))}>
                   <LocationHospitalIcon className="h-11 w-11" />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[length:var(--text-caption)] leading-snug">
@@ -1484,7 +1440,7 @@ function ViTriNoiDung() {
                           ? `${viTriHienThi.tenKhoaHienThi} › ${viTriHienThi.tenViTriHienThi}`
                           : viTriHienThi.tenKhoaHienThi
                       }
-                      className="mt-0.5 text-[length:var(--text-label)] leading-snug text-[var(--text-primary)] opacity-75 [overflow-wrap:anywhere]"
+                      className="mt-0.5 text-[length:var(--seg-card-label-size)] leading-snug text-[var(--text-primary)] opacity-75 [overflow-wrap:anywhere]"
                     >
                       {viTriHienThi.tenKhoaHienThi}
                       {viTriHienThi.tenViTriKhacPhong ? ` › ${viTriHienThi.tenViTriHienThi}` : ''}
@@ -1493,37 +1449,31 @@ function ViTriNoiDung() {
                 </section>
 
                 {/* Nhóm thẻ máy tính phân đoạn xếp tầng đồng bộ Ngăn Cài đặt & Nhật ký */}
-                <section className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 px-3">
-                    <h4 className="text-[length:var(--text-label)] font-semibold leading-snug text-[var(--primary)]">
-                      Máy tính tại vị trí
-                    </h4>
-                    {!mayTaiViTriQuery.isLoading && !mayTaiViTriQuery.isError ? (
-                      <span className="text-[length:var(--text-caption)] font-medium tabular-nums text-[var(--text-primary)] opacity-75">
+                <SegmentedCardGroup
+                  tieuDe="Máy tính tại vị trí"
+                  phuDePhai={
+                    mayTaiViTriQuery.isLoading ? (
+                      <Skeleton treHienThi={false} className="h-3.5 w-12 rounded-[var(--radius-4)]" />
+                    ) : !mayTaiViTriQuery.isError ? (
+                      <span className="text-[length:var(--seg-card-label-size)] font-medium tabular-nums text-[var(--text-primary)] opacity-75">
                         {`${dinhDangSo(mayTaiViTriQuery.data?.danhSach.length ?? 0)}\u00a0máy`}
                       </span>
-                    ) : null}
-                  </div>
-
+                    ) : null
+                  }
+                  listClassName={
+                    !mayTaiViTriQuery.isLoading &&
+                    !mayTaiViTriQuery.isError &&
+                    (mayTaiViTriQuery.data?.danhSach.length ?? 0) > 0
+                      ? cn(
+                          'transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]',
+                          canRevealMayTaiViTri && 'mac-content-reveal',
+                          mayTaiViTriQuery.isPlaceholderData && 'opacity-75',
+                        )
+                      : undefined
+                  }
+                >
                   {mayTaiViTriQuery.isLoading ? (
-                    <div className="mac-skeleton-delayed flex flex-col gap-[2px] [&>*]:rounded-[var(--radius-seg-inner)] [&>*:first-child]:rounded-t-[var(--radius-card-sheet)] [&>*:last-child]:rounded-b-[var(--radius-card-sheet)]">
-                      <div className="flex items-center gap-3.5 bg-[var(--bg-subtle)] px-4 py-3.5 md:in-data-[ui-panel-mode=right]:bg-[var(--right-sheet-card-bg)] md:in-data-[ui-panel-mode=right]:shadow-[var(--right-sheet-card-shadow)]">
-                        <Skeleton className="h-10 w-10 shrink-0 rounded-xl" />
-                        <div className="min-w-0 flex-1">
-                          <Skeleton className="h-4 w-44" />
-                          <Skeleton className="mt-2 h-3.5 w-64 max-w-full" />
-                          <Skeleton className="mt-1.5 h-3 w-52 max-w-full" />
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3.5 bg-[var(--bg-subtle)] px-4 py-3.5 md:in-data-[ui-panel-mode=right]:bg-[var(--right-sheet-card-bg)] md:in-data-[ui-panel-mode=right]:shadow-[var(--right-sheet-card-shadow)]">
-                        <Skeleton className="h-10 w-10 shrink-0 rounded-xl" />
-                        <div className="min-w-0 flex-1">
-                          <Skeleton className="h-4 w-40" />
-                          <Skeleton className="mt-2 h-3.5 w-60 max-w-full" />
-                          <Skeleton className="mt-1.5 h-3 w-48 max-w-full" />
-                        </div>
-                      </div>
-                    </div>
+                    <ViTriMayTinhDialogSkeleton soMayDuKien={viTriHienThi._count.taiSan} />
                   ) : mayTaiViTriQuery.isError ? (
                     <ErrorState
                       tieuDe="Chưa tải được danh sách máy tính"
@@ -1535,7 +1485,7 @@ function ViTriNoiDung() {
                       onThuLai={() => void mayTaiViTriQuery.refetch()}
                     />
                   ) : (mayTaiViTriQuery.data?.danhSach.length ?? 0) === 0 ? (
-                    <div className="relative overflow-hidden rounded-[var(--radius-card-sheet)] bg-[var(--bg-subtle)] p-6 text-center md:in-data-[ui-panel-mode=right]:bg-[var(--right-sheet-card-bg)] md:in-data-[ui-panel-mode=right]:shadow-[var(--right-sheet-card-shadow)]">
+                    <div className={lopThePhanDoan('sheet', 'relative overflow-hidden py-6 text-center')}>
                       <IconChimNen
                         tone="emerald"
                         className="-bottom-5 -right-2 opacity-[0.07] dark:opacity-[0.09]"
@@ -1543,40 +1493,36 @@ function ViTriNoiDung() {
                         <Monitor className="h-24 w-24" strokeWidth={1.15} />
                       </IconChimNen>
                       <div className="relative z-10">
-                        <p className="text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-75">
+                        <p className="text-[length:var(--seg-card-text-size)] font-medium text-[var(--text-primary)] opacity-75">
                           Chưa có máy tính nào được bố trí tại vị trí này.
                         </p>
                       </div>
                     </div>
                   ) : (
-                    <div
-                      className={cn(
-                        'flex flex-col gap-[2px] transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)] [&>*]:rounded-[var(--radius-seg-inner)] [&>*:first-child]:rounded-t-[var(--radius-card-sheet)] [&>*:last-child]:rounded-b-[var(--radius-card-sheet)]',
-                        canRevealMayTaiViTri && 'mac-content-reveal',
-                        mayTaiViTriQuery.isPlaceholderData && 'opacity-75',
-                      )}
-                    >
-                      {(mayTaiViTriQuery.data?.danhSach ?? []).map((mt) => {
-                        const tenMayHienThi = boGhiChuNgoac(mt.tenMay);
-                        return (
-                          <Link
-                            key={mt.id}
-                            href={`/may-tinh/${mt.id}`}
-                            onMouseEnter={() => prefetchMayTinh(mt.id)}
-                            onPointerDown={() => prefetchMayTinh(mt.id)}
-                            className="group flex items-center gap-3.5 bg-[var(--bg-subtle)] px-4 py-3.5 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] md:in-data-[ui-panel-mode=right]:bg-[var(--right-sheet-card-bg)] md:in-data-[ui-panel-mode=right]:shadow-[var(--right-sheet-card-shadow)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-settings-cell-hover)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-inset)]"
-                          >
-                            <ComputerStatusIcon trangThai={mt.trangThai} />
+                    (mayTaiViTriQuery.data?.danhSach ?? []).map((mt) => {
+                      const tenMayHienThi = boGhiChuNgoac(mt.tenMay);
+                      return (
+                        <Link
+                          key={mt.id}
+                          href={`/may-tinh/${mt.id}`}
+                          onMouseEnter={() => prefetchMayTinh(mt.id)}
+                          onPointerDown={() => prefetchMayTinh(mt.id)}
+                          className={cn(
+                            lopThePhanDoan('sheet'),
+                            'group flex min-h-[var(--seg-card-min-h)] items-center gap-3.5 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-settings-cell-hover)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-inset)]',
+                          )}
+                        >
+                          <ComputerStatusIcon trangThai={mt.trangThai} />
 
-                            <div className="min-w-0 flex-1 space-y-1">
-                              <p
-                                title={tenMayHienThi}
-                                className="truncate text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)]"
-                              >
-                                {tenMayHienThi}
-                              </p>
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <p
+                              title={tenMayHienThi}
+                              className="truncate text-[length:var(--seg-card-text-size)] font-semibold leading-snug text-[var(--text-primary)]"
+                            >
+                              {tenMayHienThi}
+                            </p>
 
-                              <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-75">
+                            <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[length:var(--seg-card-label-size)] leading-snug text-[var(--text-primary)] opacity-75">
                                 <span className="font-mono font-medium">{mt.maTaiSan}</span>
                                 {mt.hostname ? (
                                   <>
@@ -1628,10 +1574,9 @@ function ViTriNoiDung() {
                             />
                           </Link>
                         );
-                      })}
-                    </div>
+                      })
                   )}
-                </section>
+                </SegmentedCardGroup>
               </div>
 
               <DialogScrollEdge viTri="bottom" />
@@ -1707,22 +1652,30 @@ function ViTriNoiDung() {
 
               <FormSection>
                 <FormField nhan="Khoa phòng quản lý" batBuoc loi={loiForm.khoa}>
-                  <MacSelect
-                    ariaLabel="Chọn khoa phòng quản lý"
-                    placeholder="Chọn khoa phòng..."
-                    searchPlaceholder="Tìm khoa phòng..."
-                    className="w-full"
-                    value={khoaThemId}
-                    disabled={taoPhongMutation.isPending}
-                    onChange={(val) => {
-                      setKhoaThemId(val);
-                      if (loiForm.khoa) setLoiForm((prev) => ({ ...prev, khoa: undefined }));
-                    }}
-                    options={(khoaPhongQuery.data ?? []).map((kp) => ({
-                      value: kp.id,
-                      label: boGhiChuNgoac(kp.tenKhoaPhong),
-                    }))}
-                  />
+                  {khoaPhongQuery.isLoading && !khoaPhongQuery.data ? (
+                    <Skeleton
+                      treHienThi={false}
+                      surface="surface"
+                      className="h-[var(--control-h-field)] w-full rounded-[var(--radius-field)]"
+                    />
+                  ) : (
+                    <MacSelect
+                      ariaLabel="Chọn khoa phòng quản lý"
+                      placeholder="Chọn khoa phòng..."
+                      searchPlaceholder="Tìm khoa phòng..."
+                      className="w-full"
+                      value={khoaThemId}
+                      disabled={taoPhongMutation.isPending}
+                      onChange={(val) => {
+                        setKhoaThemId(val);
+                        if (loiForm.khoa) setLoiForm((prev) => ({ ...prev, khoa: undefined }));
+                      }}
+                      options={(khoaPhongQuery.data ?? []).map((kp) => ({
+                        value: kp.id,
+                        label: boGhiChuNgoac(kp.tenKhoaPhong),
+                      }))}
+                    />
+                  )}
                 </FormField>
 
                 <FormField
@@ -1818,8 +1771,12 @@ function ViTriNoiDung() {
 
 export default function ViTriPage() {
   return (
-    <BaoVeTrang quyenYeuCau={MA_QUYEN.KHOA_PHONG_XEM} tenChucNang="Xem danh mục vị trí đặt máy tính">
-      <Suspense fallback={<PageSuspenseSkeleton variant="table" />}>
+    <BaoVeTrang
+      quyenYeuCau={MA_QUYEN.KHOA_PHONG_XEM}
+      tenChucNang="Xem danh mục vị trí đặt máy tính"
+      fallback={<ViTriPageSuspenseSkeleton />}
+    >
+      <Suspense fallback={<ViTriPageSuspenseSkeleton />}>
         <ViTriNoiDung />
       </Suspense>
     </BaoVeTrang>

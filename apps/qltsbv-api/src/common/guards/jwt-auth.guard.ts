@@ -35,6 +35,8 @@ interface JwtAccessPayload {
   typ: 'access';
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
@@ -69,7 +71,13 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Token truy cập không hợp lệ hoặc đã hết hạn.');
     }
 
-    if (payload.typ !== 'access' || !payload.sub || !payload.sid) {
+    if (
+      payload.typ !== 'access' ||
+      typeof payload.sub !== 'string' ||
+      !UUID_REGEX.test(payload.sub) ||
+      typeof payload.sid !== 'string' ||
+      !UUID_REGEX.test(payload.sid)
+    ) {
       throw new UnauthorizedException('Token truy cập không hợp lệ.');
     }
 

@@ -1,9 +1,4 @@
-import {
-  layDichVuNhanVienThuocHopDong,
-  type DinhNghiaDichVu,
-  type HopDongDichVu,
-  type NhanVienDichVu,
-} from './types';
+import type { DinhNghiaDichVu, NhanVienDichVu } from './types';
 
 export interface KetQuaPhanTichQrCccd {
   soCccd: string;
@@ -107,18 +102,16 @@ export type NguonKhopTimKiem =
   | 'CCCD'
   | 'HO_TEN'
   | 'KHOA_PHONG'
-  | 'DICH_VU'
-  | 'HOP_DONG';
+  | 'DICH_VU';
 
 export interface TuyChonTimKiemNhanVien {
   danhMucMap?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'tenDichVu' | 'maKhoa'>>;
-  hopDongKhop?: ReadonlyArray<Pick<HopDongDichVu, 'id' | 'trangThai' | 'dichVuLienQuanIds'>>;
 }
 
 export interface KetQuaKhopTimKiemNhanVien {
   khop: boolean;
   nguonKhop?: NguonKhopTimKiem;
-  /** Các danh mục dịch vụ của nhân viên khớp trực tiếp với từ khóa dịch vụ / hợp đồng */
+  /** Các danh mục dịch vụ của nhân viên khớp trực tiếp với từ khóa dịch vụ */
   dichVuIdsKhop?: string[];
 }
 
@@ -179,7 +172,6 @@ export function khopTimKiemNhanVien(
 
   const dichVuKhopSet = new Set<string>();
   let coKhopDichVu = false;
-  let coKhopHopDong = false;
 
   if (qNorm.length >= 2) {
     for (const [dvKey, dv] of Object.entries(nv.dichVu)) {
@@ -205,18 +197,6 @@ export function khopTimKiemNhanVien(
         coKhopDichVu = true;
       }
     }
-
-    if (options?.hopDongKhop && options.hopDongKhop.length > 0) {
-      for (const hd of options.hopDongKhop) {
-        const dsKhopHd = layDichVuNhanVienThuocHopDong(nv, hd);
-        if (dsKhopHd.length > 0) {
-          coKhopHopDong = true;
-          for (const item of dsKhopHd) {
-            dichVuKhopSet.add(item.dichVuId);
-          }
-        }
-      }
-    }
   }
 
   const dichVuIdsKhop = dichVuKhopSet.size > 0 ? Array.from(dichVuKhopSet) : undefined;
@@ -226,9 +206,6 @@ export function khopTimKiemNhanVien(
   }
   if (coKhopDichVu) {
     return { khop: true, nguonKhop: 'DICH_VU', dichVuIdsKhop };
-  }
-  if (coKhopHopDong) {
-    return { khop: true, nguonKhop: 'HOP_DONG', dichVuIdsKhop };
   }
 
   return { khop: false };

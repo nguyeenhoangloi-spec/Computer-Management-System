@@ -14,7 +14,6 @@ import {
   Prisma,
   TinhTrangThuHoiDichVu,
   TrangThaiGuiNhacGmail,
-  TrangThaiHopDongCntt,
   TrangThaiLamViec,
   type DanhMucDichVuCntt,
   type DichVuNhanVien,
@@ -34,7 +33,6 @@ import {
   type DinhNghiaDichVuDto,
   type DinhNghiaTruongDichVuDto,
   type GioiTinhNhanVien,
-  type HopDongDichVuDto,
   type KetQuaGuiNhacGmailDto,
   type KetQuaKiemTraSmtpDto,
   type LichSuGiaHanDichVuDto,
@@ -47,7 +45,6 @@ import type {
   CapNhatCauHinhNhacHanInput,
   CapNhatDanhMucDichVuInput,
   CapNhatDichVuHeThongInput,
-  CapNhatHopDongDichVuInput,
   CapNhatNhanVienDichVuInput,
   CapNhatSmtpInput,
   CapNhatThuHoiDichVuInput,
@@ -58,7 +55,6 @@ import type {
   LuuDichVuNhanVienInput,
   TaoDanhMucDichVuInput,
   TaoDichVuHeThongInput,
-  TaoHopDongDichVuInput,
   TaoNhanVienDichVuInput,
 } from '@qltsbv/validation';
 import { AuditLogService } from '../../common/audit/audit-log.service';
@@ -88,7 +84,6 @@ interface ResolvedSmtpConfig {
 
 const NHOM_CAU_HINH_DVCNTT = 'DICH_VU_CNTT';
 const TAT_CA_KHOA_DVCNTT = Object.values(KHOA_CAU_HINH_DICH_VU_CNTT);
-const NGUONG_HOP_DONG_SAP_HET_HAN_NGAY = 30;
 const MS_MOI_NGAY = 24 * 60 * 60 * 1000;
 
 const MOC_CANH_BAO_MAC_DINH: MocCanhBaoHanDto[] = [
@@ -123,14 +118,6 @@ const INCLUDE_HE_THONG_FULL = {
 
 type DichVuHeThongFullRow = Prisma.DichVuHeThongCnttGetPayload<{
   include: typeof INCLUDE_HE_THONG_FULL;
-}>;
-
-const INCLUDE_HOP_DONG_FULL = {
-  dichVuLienKet: { select: { danhMucDichVuId: true } },
-} satisfies Prisma.HopDongDichVuCnttInclude;
-
-type HopDongFullRow = Prisma.HopDongDichVuCnttGetPayload<{
-  include: typeof INCLUDE_HOP_DONG_FULL;
 }>;
 
 export function layNgayHomNayVietnamIso(now = new Date()): string {
@@ -186,20 +173,6 @@ function tinhSoNgayConLai(ngayHetHanIso: string, ngayThamChieuIso: string): numb
   const base = isoToUtcDate(ngayThamChieuIso);
   if (!target || !base) return 0;
   return Math.round((target.getTime() - base.getTime()) / MS_MOI_NGAY);
-}
-
-function tinhTrangThaiHopDongHieuLuc(
-  trangThaiLuu: TrangThaiHopDongCntt,
-  ngayHetHanIso: string,
-  ngayHomNayIso: string,
-): TrangThaiHopDongCntt {
-  if (trangThaiLuu === TrangThaiHopDongCntt.THANH_LY) {
-    return TrangThaiHopDongCntt.THANH_LY;
-  }
-  const soNgay = tinhSoNgayConLai(ngayHetHanIso, ngayHomNayIso);
-  if (soNgay <= 0) return TrangThaiHopDongCntt.HET_HAN;
-  if (soNgay <= NGUONG_HOP_DONG_SAP_HET_HAN_NGAY) return TrangThaiHopDongCntt.SAP_HET_HAN;
-  return TrangThaiHopDongCntt.HIEU_LUC;
 }
 
 function boDauVietNam(input: string): string {
@@ -334,28 +307,6 @@ function mapDanhMuc(row: DanhMucDichVuCntt): DinhNghiaDichVuDto {
   };
 }
 
-function mapHopDong(row: HopDongFullRow, ngayHomNayIso: string): HopDongDichVuDto {
-  const ngayHetHanIso = dateToIso(row.ngayHetHan) ?? '';
-  return {
-    id: row.id,
-    maHopDong: row.maHopDong,
-    tenHopDong: row.tenHopDong,
-    nhaCungCap: row.nhaCungCap,
-    nhaCungCapId: row.nhaCungCapId,
-    giaTriVnd: Number(row.giaTriVnd),
-    ngayKy: dateToIso(row.ngayKy) ?? '',
-    ngayBatDau: dateToIso(row.ngayBatDau) ?? '',
-    ngayHetHan: ngayHetHanIso,
-    nguoiPhuTrach: row.nguoiPhuTrach,
-    emailLienHe: row.emailLienHe,
-    trangThai: tinhTrangThaiHopDongHieuLuc(row.trangThai, ngayHetHanIso, ngayHomNayIso),
-    dichVuLienQuanIds: row.dichVuLienKet.map((lk) => lk.danhMucDichVuId),
-    ghiChu: row.ghiChu,
-    ngayTao: row.ngayTao.toISOString(),
-    ngayCapNhat: row.ngayCapNhat.toISOString(),
-  };
-}
-
 function mapDichVuNhanVien(
   row: DichVuNhanVien & { lichSuGiaHan: LichSuGiaHanDichVu[] },
 ): DichVuNhanVienDto {
@@ -373,7 +324,6 @@ function mapDichVuNhanVien(
     tinhTrangThuHoi: row.tinhTrangThuHoi,
     ngayThuHoi: dateToIso(row.ngayThuHoi),
     ghiChuThuHoi: row.ghiChuThuHoi,
-    hopDongId: row.hopDongId,
     nguoiPhuTrach: row.nguoiPhuTrach,
     emailThongBao: row.emailThongBao,
     giaTriTruong: parseGiaTriTruong(row.giaTriTruong),
@@ -430,7 +380,6 @@ function mapDichVuHeThong(row: DichVuHeThongFullRow): DichVuHeThongDto {
     daKichHoat: row.daKichHoat,
     ngayBatDau: dateToIso(row.ngayBatDau),
     ngayHetHan: dateToIso(row.ngayHetHan),
-    hopDongId: row.hopDongId,
     nguoiPhuTrach: row.nguoiPhuTrach,
     emailThongBao: row.emailThongBao,
     giaTriTruong: parseGiaTriTruong(row.giaTriTruong),
@@ -605,28 +554,15 @@ export class DichVuCnttService {
     return ht;
   }
 
-  private async xacMinhHopDongTonTai(hopDongId: string | null | undefined): Promise<string | null> {
-    if (!hopDongId) return null;
-    const hd = await this.prisma.hopDongDichVuCntt.findFirst({
-      where: { id: hopDongId, ngayLuuTru: null },
-      select: { id: true },
-    });
-    if (!hd) {
-      throw new NotFoundException('Không tìm thấy hợp đồng đã chọn.');
-    }
-    return hd.id;
-  }
-
   // ==========================================================================
   // 0. TONG HOP BOOTSTRAP
   // ==========================================================================
 
   async layTongHop(user: NguoiDungXacThuc): Promise<DichVuCnttTongHopDto> {
     const ngayMayChuIso = layNgayHomNayVietnamIso();
-    const [danhMucDichVu, hopDong, nhanVien, dichVuHeThong, cauHinhVaSmtp, lichSuGuiGmail] =
+    const [danhMucDichVu, nhanVien, dichVuHeThong, cauHinhVaSmtp, lichSuGuiGmail] =
       await Promise.all([
         this.danhSachDanhMuc(),
-        this.danhSachHopDong(),
         this.danhSachNhanVien(user),
         this.danhSachDichVuHeThong(user),
         this.layCauHinhNhacHanVaSmtp(),
@@ -636,7 +572,6 @@ export class DichVuCnttService {
     return {
       ngayMayChuIso,
       danhMucDichVu,
-      hopDong,
       nhanVien,
       dichVuHeThong,
       cauHinhNhacHan: cauHinhVaSmtp.cauHinhNhacHan,
@@ -929,7 +864,6 @@ export class DichVuCnttService {
     if (remainingActiveNvRefs === 0 && totalHtRefs === 0) {
       await this.prisma.$transaction([
         this.prisma.dichVuNhanVien.deleteMany({ where: { danhMucDichVuId: id, daCap: false } }),
-        this.prisma.hopDongDichVuLienKet.deleteMany({ where: { danhMucDichVuId: id } }),
         this.prisma.danhMucDichVuCntt.delete({ where: { id } }),
       ]);
     } else {
@@ -954,253 +888,7 @@ export class DichVuCnttService {
   }
 
   // ==========================================================================
-  // 2. HOP DONG DICH VU
-  // ==========================================================================
-
-  async danhSachHopDong(): Promise<HopDongDichVuDto[]> {
-    const ngayHomNayIso = layNgayHomNayVietnamIso();
-    const rows = await this.prisma.hopDongDichVuCntt.findMany({
-      where: { ngayLuuTru: null },
-      include: INCLUDE_HOP_DONG_FULL,
-      orderBy: [{ ngayHetHan: 'asc' }, { maHopDong: 'asc' }],
-    });
-    return rows.map((row) => mapHopDong(row, ngayHomNayIso));
-  }
-
-  async taoHopDong(
-    input: TaoHopDongDichVuInput,
-    actor: NguoiDungXacThuc,
-    ctx: RequestAuditContext,
-  ): Promise<HopDongDichVuDto> {
-    const maHopDong = input.maHopDong.trim().toUpperCase();
-    const dup = await this.prisma.hopDongDichVuCntt.findUnique({
-      where: { maHopDong },
-      select: { id: true },
-    });
-    if (dup) {
-      throw new ConflictException(`Mã hợp đồng "${maHopDong}" đã tồn tại.`);
-    }
-
-    if (input.nhaCungCapId) {
-      const ncc = await this.prisma.nhaCungCap.findUnique({
-        where: { id: input.nhaCungCapId },
-        select: { id: true },
-      });
-      if (!ncc) throw new NotFoundException('Không tìm thấy nhà cung cấp đã chọn.');
-    }
-
-    const dmIds = Array.from(new Set(input.dichVuLienQuanIds ?? []));
-    if (dmIds.length > 0) {
-      const count = await this.prisma.danhMucDichVuCntt.count({
-        where: { id: { in: dmIds }, ngayLuuTru: null },
-      });
-      if (count !== dmIds.length) {
-        throw new BadRequestException('Một hoặc nhiều danh mục dịch vụ liên kết không tồn tại.');
-      }
-    }
-
-    const ngayHomNayIso = layNgayHomNayVietnamIso();
-    const trangThai =
-      (input.trangThai as TrangThaiHopDongCntt | undefined) ??
-      tinhTrangThaiHopDongHieuLuc(TrangThaiHopDongCntt.HIEU_LUC, input.ngayHetHan, ngayHomNayIso);
-
-    const created = await this.prisma.hopDongDichVuCntt.create({
-      data: {
-        maHopDong,
-        tenHopDong: input.tenHopDong.trim(),
-        nhaCungCap: input.nhaCungCap.trim(),
-        nhaCungCapId: input.nhaCungCapId ?? null,
-        giaTriVnd: new Prisma.Decimal(input.giaTriVnd),
-        ngayKy: isoToUtcDate(input.ngayKy)!,
-        ngayBatDau: isoToUtcDate(input.ngayBatDau)!,
-        ngayHetHan: isoToUtcDate(input.ngayHetHan)!,
-        nguoiPhuTrach: input.nguoiPhuTrach.trim(),
-        emailLienHe: chuanHoaChuoiTuyChon(input.emailLienHe),
-        trangThai,
-        ghiChu: chuanHoaChuoiTuyChon(input.ghiChu),
-        ...(dmIds.length > 0
-          ? {
-              dichVuLienKet: {
-                createMany: {
-                  data: dmIds.map((danhMucDichVuId) => ({ danhMucDichVuId })),
-                },
-              },
-            }
-          : {}),
-      },
-      include: INCLUDE_HOP_DONG_FULL,
-    });
-
-    await this.auditLog.ghi({
-      nguoiThucHienId: actor.id,
-      tenNguoiThucHien: actor.hoTen,
-      hanhDong: 'TAO_HOP_DONG_DICH_VU',
-      doiTuong: 'HOP_DONG_DICH_VU_CNTT',
-      doiTuongId: created.id,
-      diaChiIp: ctx.ip,
-      requestId: ctx.requestId,
-      duLieuSau: { maHopDong: created.maHopDong, tenHopDong: created.tenHopDong },
-    });
-
-    return mapHopDong(created, ngayHomNayIso);
-  }
-
-  async capNhatHopDong(
-    id: string,
-    input: CapNhatHopDongDichVuInput,
-    actor: NguoiDungXacThuc,
-    ctx: RequestAuditContext,
-  ): Promise<HopDongDichVuDto> {
-    const existing = await this.prisma.hopDongDichVuCntt.findFirst({
-      where: { id, ngayLuuTru: null },
-      include: INCLUDE_HOP_DONG_FULL,
-    });
-    if (!existing) {
-      throw new NotFoundException('Không tìm thấy hợp đồng dịch vụ.');
-    }
-
-    if (input.maHopDong !== undefined) {
-      const maMoi = input.maHopDong.trim().toUpperCase();
-      if (maMoi !== existing.maHopDong) {
-        const dup = await this.prisma.hopDongDichVuCntt.findUnique({
-          where: { maHopDong: maMoi },
-          select: { id: true },
-        });
-        if (dup) throw new ConflictException(`Mã hợp đồng "${maMoi}" đã tồn tại.`);
-      }
-    }
-
-    if (input.nhaCungCapId) {
-      const ncc = await this.prisma.nhaCungCap.findUnique({
-        where: { id: input.nhaCungCapId },
-        select: { id: true },
-      });
-      if (!ncc) throw new NotFoundException('Không tìm thấy nhà cung cấp đã chọn.');
-    }
-
-    const nextNgayBatDauIso = input.ngayBatDau ?? dateToIso(existing.ngayBatDau) ?? '';
-    const nextNgayHetHanIso = input.ngayHetHan ?? dateToIso(existing.ngayHetHan) ?? '';
-    if (nextNgayBatDauIso && nextNgayHetHanIso && nextNgayHetHanIso < nextNgayBatDauIso) {
-      throw new BadRequestException('Ngày hết hạn hợp đồng phải sau hoặc bằng ngày bắt đầu.');
-    }
-
-    const dmIds =
-      input.dichVuLienQuanIds !== undefined
-        ? Array.from(new Set(input.dichVuLienQuanIds))
-        : undefined;
-    if (dmIds && dmIds.length > 0) {
-      const count = await this.prisma.danhMucDichVuCntt.count({
-        where: { id: { in: dmIds }, ngayLuuTru: null },
-      });
-      if (count !== dmIds.length) {
-        throw new BadRequestException('Một hoặc nhiều danh mục dịch vụ liên kết không tồn tại.');
-      }
-    }
-
-    const ngayHomNayIso = layNgayHomNayVietnamIso();
-    const updated = await this.prisma.$transaction(async (tx) => {
-      if (dmIds !== undefined) {
-        await tx.hopDongDichVuLienKet.deleteMany({ where: { hopDongId: id } });
-        if (dmIds.length > 0) {
-          await tx.hopDongDichVuLienKet.createMany({
-            data: dmIds.map((danhMucDichVuId) => ({ hopDongId: id, danhMucDichVuId })),
-          });
-        }
-      }
-
-      return tx.hopDongDichVuCntt.update({
-        where: { id },
-        data: {
-          ...(input.maHopDong !== undefined ? { maHopDong: input.maHopDong.trim().toUpperCase() } : {}),
-          ...(input.tenHopDong !== undefined ? { tenHopDong: input.tenHopDong.trim() } : {}),
-          ...(input.nhaCungCap !== undefined ? { nhaCungCap: input.nhaCungCap.trim() } : {}),
-          ...(input.nhaCungCapId !== undefined ? { nhaCungCapId: input.nhaCungCapId ?? null } : {}),
-          ...(input.giaTriVnd !== undefined
-            ? { giaTriVnd: new Prisma.Decimal(input.giaTriVnd) }
-            : {}),
-          ...(input.ngayKy !== undefined ? { ngayKy: isoToUtcDate(input.ngayKy)! } : {}),
-          ...(input.ngayBatDau !== undefined
-            ? { ngayBatDau: isoToUtcDate(input.ngayBatDau)! }
-            : {}),
-          ...(input.ngayHetHan !== undefined
-            ? { ngayHetHan: isoToUtcDate(input.ngayHetHan)! }
-            : {}),
-          ...(input.nguoiPhuTrach !== undefined
-            ? { nguoiPhuTrach: input.nguoiPhuTrach.trim() }
-            : {}),
-          ...(input.emailLienHe !== undefined
-            ? { emailLienHe: chuanHoaChuoiTuyChon(input.emailLienHe) }
-            : {}),
-          ...(input.trangThai !== undefined
-            ? { trangThai: input.trangThai as TrangThaiHopDongCntt }
-            : {}),
-          ...(input.ghiChu !== undefined ? { ghiChu: chuanHoaChuoiTuyChon(input.ghiChu) } : {}),
-        },
-        include: INCLUDE_HOP_DONG_FULL,
-      });
-    });
-
-    await this.auditLog.ghi({
-      nguoiThucHienId: actor.id,
-      tenNguoiThucHien: actor.hoTen,
-      hanhDong: 'CAP_NHAT_HOP_DONG_DICH_VU',
-      doiTuong: 'HOP_DONG_DICH_VU_CNTT',
-      doiTuongId: id,
-      diaChiIp: ctx.ip,
-      requestId: ctx.requestId,
-      duLieuTruoc: { maHopDong: existing.maHopDong, tenHopDong: existing.tenHopDong },
-      duLieuSau: { maHopDong: updated.maHopDong, tenHopDong: updated.tenHopDong },
-    });
-
-    return mapHopDong(updated, ngayHomNayIso);
-  }
-
-  async xoaHopDong(
-    id: string,
-    actor: NguoiDungXacThuc,
-    ctx: RequestAuditContext,
-  ): Promise<{ id: string }> {
-    const existing = await this.prisma.hopDongDichVuCntt.findFirst({
-      where: { id, ngayLuuTru: null },
-    });
-    if (!existing) {
-      throw new NotFoundException('Không tìm thấy hợp đồng dịch vụ.');
-    }
-
-    await this.prisma.$transaction([
-      this.prisma.dichVuNhanVien.updateMany({
-        where: { hopDongId: id },
-        data: { hopDongId: null },
-      }),
-      this.prisma.dichVuHeThongCntt.updateMany({
-        where: { hopDongId: id },
-        data: { hopDongId: null },
-      }),
-      this.prisma.hopDongDichVuCntt.delete({
-        where: { id },
-      }),
-    ]);
-
-    await this.auditLog.ghi({
-      nguoiThucHienId: actor.id,
-      tenNguoiThucHien: actor.hoTen,
-      hanhDong: 'XOA_HOP_DONG_DICH_VU',
-      doiTuong: 'HOP_DONG_DICH_VU_CNTT',
-      doiTuongId: id,
-      diaChiIp: ctx.ip,
-      requestId: ctx.requestId,
-      duLieuTruoc: {
-        maHopDong: existing.maHopDong,
-        tenHopDong: existing.tenHopDong,
-        nhaCungCap: existing.nhaCungCap,
-      },
-    });
-
-    return { id };
-  }
-
-  // ==========================================================================
-  // 3. NHAN VIEN BENH VIEN & DICH VU NHAN VIEN
+  // 2. NHAN VIEN BENH VIEN & DICH VU NHAN VIEN
   // ==========================================================================
 
   async danhSachNhanVien(user: NguoiDungXacThuc): Promise<NhanVienDichVuDto[]> {
@@ -1476,7 +1164,6 @@ export class DichVuCnttService {
       throw new NotFoundException('Không tìm thấy danh mục dịch vụ CNTT.');
     }
 
-    const hopDongId = input.daCap ? await this.xacMinhHopDongTonTai(input.hopDongId) : null;
     const giaTriTruong = input.daCap ? (input.giaTriTruong ?? {}) : {};
     if (input.daCap) {
       const truongList = parseTruongThongTin(danhMuc.truongThongTin);
@@ -1507,7 +1194,6 @@ export class DichVuCnttService {
     );
 
     const dataPayload = {
-      hopDongId,
       daCap: input.daCap,
       daKichHoat: input.daCap ? input.daKichHoat : false,
       thongTinQuanLy: input.daCap ? input.thongTinQuanLy.trim() : '',
@@ -1969,8 +1655,6 @@ export class DichVuCnttService {
       this.kiemTraQuyenGhiHeThongToanVien(actor);
     }
 
-    const hopDongId = await this.xacMinhHopDongTonTai(input.hopDongId);
-
     const created = await this.prisma.dichVuHeThongCntt.create({
       data: {
         danhMucDichVuId: danhMuc.id,
@@ -1982,7 +1666,6 @@ export class DichVuCnttService {
         daKichHoat: input.daKichHoat,
         ngayBatDau: isoToUtcDate(input.ngayBatDau),
         ngayHetHan: isoToUtcDate(input.ngayHetHan),
-        hopDongId,
         nguoiPhuTrach: input.nguoiPhuTrach.trim(),
         emailThongBao: chuanHoaDanhSachEmail(input.emailThongBao),
         giaTriTruong: giaTriTruong as unknown as Prisma.InputJsonValue,
@@ -2061,11 +1744,6 @@ export class DichVuCnttService {
       }
     }
 
-    const hopDongId =
-      input.hopDongId !== undefined
-        ? await this.xacMinhHopDongTonTai(input.hopDongId)
-        : existing.hopDongId;
-
     const oldHanIso = dateToIso(existing.ngayHetHan);
     const daTangHan = Boolean(oldHanIso && nextNgayHetHanIso && nextNgayHetHanIso > oldHanIso);
     const todayDate = isoToUtcDate(layNgayHomNayVietnamIso())!;
@@ -2104,7 +1782,6 @@ export class DichVuCnttService {
             ? { ngayBatDau: isoToUtcDate(input.ngayBatDau) }
             : {}),
           ...(input.ngayHetHan !== undefined ? { ngayHetHan: nextHanDate } : {}),
-          hopDongId,
           ...(input.nguoiPhuTrach !== undefined
             ? { nguoiPhuTrach: input.nguoiPhuTrach.trim() }
             : {}),

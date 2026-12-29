@@ -15,6 +15,10 @@ import {
   useMobileHeaderSearch,
 } from '@/components/layout/mobile-header-slot';
 import { BaoVeTrang } from '@/components/phan-quyen/bao-ve-quyen';
+import {
+  PhanQuyenDataSkeleton,
+  PhanQuyenPageSkeleton,
+} from '@/components/quan-tri/phan-quyen-skeleton';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -30,12 +34,6 @@ import {
   DataTableTh,
 } from '@/components/ui/data-table';
 import { EmptyState, ErrorState } from '@/components/ui/empty-error-state';
-import {
-  DataTableSkeleton,
-  MobileListSkeleton,
-  PageSuspenseSkeleton,
-  type DataTableSkeletonColumn,
-} from '@/components/ui/skeleton-patterns';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { renderNocoFieldIcon } from '@/components/ui/noco-column-icon';
@@ -43,6 +41,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { TableClearFilterButton, TableToolbar } from '@/components/ui/table-toolbar';
 import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
 import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
+import { useNhanTimKiemOmni } from '@/hooks/use-tim-kiem-omni';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
 import {
@@ -79,6 +78,10 @@ function MaTranPhanQuyenNoiDung() {
   const vaiTroDinhVi = searchParams.get('vaiTro')?.trim() ?? '';
 
   const [timKiem, setTimKiem] = useState('');
+
+  useNhanTimKiemOmni('/quan-tri/phan-quyen', (q) => {
+    setTimKiem(q);
+  });
   const [vaiTroMobileId, setVaiTroMobileId] = useState('');
   const [thayDoi, setThayDoi] = useState<Record<string, Set<string>>>({});
   const [moXacNhanLuu, setMoXacNhanLuu] = useState(false);
@@ -348,31 +351,7 @@ function MaTranPhanQuyenNoiDung() {
       ) : null}
 
       {rolesQuery.isLoading || permsQuery.isLoading ? (
-        <>
-          <DataTableSkeleton
-            hasIndexGutter={false}
-            hasFooter={false}
-            columns={
-              [
-                { width: '36%', variant: 'primary-sub' },
-                { width: '12.8%', variant: 'checkbox', align: 'center' },
-                { width: '12.8%', variant: 'checkbox', align: 'center' },
-                { width: '12.8%', variant: 'checkbox', align: 'center' },
-                { width: '12.8%', variant: 'checkbox', align: 'center' },
-                { width: '12.8%', variant: 'checkbox', align: 'center' },
-              ] satisfies DataTableSkeletonColumn[]
-            }
-            rows={10}
-            ariaLabel="Đang tải bảng ma trận phân quyền"
-            className="hidden md:flex"
-          />
-          <MobileListSkeleton
-            rows={6}
-            leading="none"
-            trailing="badge"
-            className="md:hidden"
-          />
-        </>
+        <PhanQuyenDataSkeleton />
       ) : rolesQuery.isError || permsQuery.isError ? (
         <ErrorState
           tieuDe="Chưa tải được bảng phân quyền"
@@ -789,8 +768,12 @@ function MaTranPhanQuyenNoiDung() {
 
 export default function MaTranPhanQuyenPage() {
   return (
-    <BaoVeTrang quyenYeuCau={MA_QUYEN.VAI_TRO_QUAN_LY} tenChucNang="Quản lý phân quyền">
-      <Suspense fallback={<PageSuspenseSkeleton variant="table" />}>
+    <BaoVeTrang
+      quyenYeuCau={MA_QUYEN.VAI_TRO_QUAN_LY}
+      tenChucNang="Quản lý phân quyền"
+      fallback={<PhanQuyenPageSkeleton />}
+    >
+      <Suspense fallback={<PhanQuyenPageSkeleton />}>
         <MaTranPhanQuyenNoiDung />
       </Suspense>
     </BaoVeTrang>

@@ -12,95 +12,182 @@ import {
 } from '@/lib/dich-vu-cntt/types';
 import { cn } from '@/lib/utils';
 
+type KichThuocCham = 'xs' | 'sm' | 'md';
+
+const DOT_SIZE_CLASS: Record<KichThuocCham, string> = {
+  xs: 'h-[var(--svc-badge-dot-sm)] w-[var(--svc-badge-dot-sm)]',
+  sm: 'h-[var(--svc-badge-dot-md)] w-[var(--svc-badge-dot-md)]',
+  md: 'h-[var(--svc-badge-dot-lg)] w-[var(--svc-badge-dot-lg)]',
+};
+
+/**
+ * Chấm màu trạng thái dùng chung duy nhất cho toàn phân hệ Dịch vụ CNTT.
+ * Hình học và màu sắc đọc trực tiếp từ bộ token `--svc-*` trong `packages/ui/src/tokens.css`.
+ */
+export function ChamMauTrangThai({
+  dotColor,
+  dotBorderColor,
+  size = 'sm',
+  className,
+}: {
+  dotColor: string;
+  dotBorderColor?: string;
+  size?: KichThuocCham;
+  className?: string;
+}) {
+  if (dotBorderColor) {
+    return (
+      <span
+        aria-hidden="true"
+        className={cn('inline-block shrink-0 rounded-full', DOT_SIZE_CLASS[size], className)}
+        style={{
+          backgroundColor: dotColor,
+          boxShadow: `inset 0 0 0 var(--svc-badge-dot-ring) ${dotBorderColor}`,
+        }}
+      />
+    );
+  }
+  return <StatusDot color={dotColor} className={cn(DOT_SIZE_CLASS[size], className)} />;
+}
+
 export function ChamTrangThaiDichVu({
   trangThai,
   size = 'md',
   className,
 }: {
   trangThai: TrangThaiDichVu;
-  size?: 'sm' | 'md';
+  size?: KichThuocCham;
   className?: string;
 }) {
   const meta = THONG_TIN_TRANG_THAI_DICH_VU[trangThai];
-  if (meta.dotBorderColor) {
-    return (
-      <span
-        aria-hidden="true"
-        className={cn(
-          'inline-block shrink-0 rounded-full',
-          size === 'sm' ? 'h-2 w-2' : 'h-2.5 w-2.5',
-          className,
-        )}
-        style={{
-          backgroundColor: meta.dotColor,
-          boxShadow: `inset 0 0 0 1.25px ${meta.dotBorderColor}`,
-        }}
-      />
-    );
-  }
   return (
-    <StatusDot
-      color={meta.dotColor}
-      className={cn(size === 'sm' ? 'h-2 w-2' : 'h-2.5 w-2.5', className)}
+    <ChamMauTrangThai
+      dotColor={meta.dotColor}
+      dotBorderColor={meta.dotBorderColor}
+      size={size}
+      className={className}
     />
   );
 }
 
-export function TrangThaiDichVuBadge({
-  trangThai,
+/**
+ * Primitive hiển thị nhãn trạng thái duy nhất toàn phân hệ Dịch vụ CNTT:
+ * - `kieu="pill"`: Viên thuốc nền màu nhạt + chấm màu + chữ semantic (dành cho cảnh báo, hết hạn, tạm ngừng, thu hồi).
+ * - `kieu="gon"`: Chấm màu + chữ gọn không nền (dành cho trạng thái bình thường / còn trống: Đang hoạt động, Đang dùng, Đang áp dụng, Còn hạn, Chưa cấp, Còn trống).
+ */
+export function NhanTrangThaiDichVu({
+  nhan,
+  kieu = 'pill',
+  dotColor,
+  dotBorderColor,
+  textColor,
+  bgColor,
+  moText = false,
+  hienCham = true,
+  title,
   className,
 }: {
-  trangThai: TrangThaiDichVu;
+  nhan: string;
+  kieu?: 'pill' | 'gon';
+  dotColor: string;
+  dotBorderColor?: string;
+  textColor?: string;
+  bgColor?: string;
+  moText?: boolean;
+  hienCham?: boolean;
+  title?: string;
   className?: string;
 }) {
-  const meta = THONG_TIN_TRANG_THAI_DICH_VU[trangThai];
-
-  // Trạng thái bình thường hoặc chưa cấp hiển thị tinh gọn, không đóng khung màu để nhường nổi bật cho cảnh báo
-  if (trangThai === 'DANG_HOAT_DONG') {
+  if (kieu === 'gon') {
     return (
       <span
-        title={meta.moTa}
+        title={title}
+        style={textColor ? { color: textColor } : undefined}
         className={cn(
-          'inline-flex shrink-0 items-center gap-1.5 text-[length:var(--text-caption)] font-normal whitespace-nowrap text-[var(--text-primary)]',
+          'inline-flex shrink-0 items-center gap-[var(--svc-badge-gap)] text-[length:var(--text-caption)] font-normal leading-snug whitespace-nowrap text-[var(--text-primary)]',
+          moText && 'opacity-75',
           className,
         )}
       >
-        <ChamTrangThaiDichVu trangThai={trangThai} size="sm" />
-        <span>{meta.nhan}</span>
-      </span>
-    );
-  }
-
-  if (trangThai === 'CHUA_CAP') {
-    return (
-      <span
-        title={meta.moTa}
-        className={cn(
-          'inline-flex shrink-0 items-center gap-1.5 text-[length:var(--text-caption)] font-normal whitespace-nowrap text-[var(--text-primary)] opacity-75',
-          className,
-        )}
-      >
-        <ChamTrangThaiDichVu trangThai={trangThai} size="sm" />
-        <span>{meta.nhanNgan}</span>
+        {hienCham ? (
+          <ChamMauTrangThai dotColor={dotColor} dotBorderColor={dotBorderColor} size="sm" />
+        ) : null}
+        <span>{nhan}</span>
       </span>
     );
   }
 
   return (
     <span
-      title={meta.moTa}
+      title={title}
       className={cn(
-        'nhan-trang-thai-in inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-normal whitespace-nowrap',
+        'nhan-trang-thai-in inline-flex shrink-0 items-center gap-[var(--svc-badge-gap)] rounded-[var(--svc-badge-radius)] px-[var(--svc-badge-px)] py-[var(--svc-badge-py)] text-[length:var(--text-caption)] font-normal leading-snug whitespace-nowrap',
         className,
       )}
       style={{
-        backgroundColor: meta.bgColor,
-        color: meta.textColor,
+        backgroundColor: bgColor,
+        color: textColor,
       }}
     >
-      <ChamTrangThaiDichVu trangThai={trangThai} size="sm" />
-      <span>{meta.nhan}</span>
+      {hienCham ? (
+        <ChamMauTrangThai dotColor={dotColor} dotBorderColor={dotBorderColor} size="sm" />
+      ) : null}
+      <span>{nhan}</span>
     </span>
+  );
+}
+
+export function TrangThaiDichVuBadge({
+  trangThai,
+  nhanTuyChon,
+  titleTuyChon,
+  className,
+}: {
+  trangThai: TrangThaiDichVu;
+  nhanTuyChon?: string;
+  titleTuyChon?: string;
+  className?: string;
+}) {
+  const meta = THONG_TIN_TRANG_THAI_DICH_VU[trangThai];
+
+  // Trạng thái bình thường hoặc chưa cấp hiển thị tinh gọn (chấm + chữ, không nền) để nhường nổi bật cho cảnh báo
+  if (trangThai === 'DANG_HOAT_DONG') {
+    return (
+      <NhanTrangThaiDichVu
+        nhan={nhanTuyChon ?? meta.nhan}
+        kieu="gon"
+        dotColor={meta.dotColor}
+        title={titleTuyChon ?? meta.moTa}
+        className={className}
+      />
+    );
+  }
+
+  if (trangThai === 'CHUA_CAP') {
+    return (
+      <NhanTrangThaiDichVu
+        nhan={nhanTuyChon ?? meta.nhanNgan}
+        kieu="gon"
+        dotColor={meta.dotColor}
+        dotBorderColor={meta.dotBorderColor}
+        moText
+        title={titleTuyChon ?? meta.moTa}
+        className={className}
+      />
+    );
+  }
+
+  return (
+    <NhanTrangThaiDichVu
+      nhan={nhanTuyChon ?? meta.nhan}
+      kieu="pill"
+      dotColor={meta.dotColor}
+      dotBorderColor={meta.dotBorderColor}
+      bgColor={meta.bgColor}
+      textColor={meta.textColor}
+      title={titleTuyChon ?? meta.moTa}
+      className={className}
+    />
   );
 }
 
@@ -117,61 +204,96 @@ export function MucCanhBaoHanBadge({
 }) {
   if (muc.mocId === 'con-han') {
     return (
-      <span
+      <NhanTrangThaiDichVu
+        nhan={muc.nhan}
+        kieu="gon"
+        dotColor={muc.dotColor}
         title={muc.moTaThongBao}
-        className={cn(
-          'inline-flex shrink-0 items-center gap-1.5 text-[length:var(--text-caption)] font-normal whitespace-nowrap text-[var(--text-primary)]',
-          className,
-        )}
-      >
-        <StatusDot color={muc.dotColor} className="h-2 w-2" />
-        <span>{muc.nhan}</span>
-      </span>
+        className={className}
+      />
     );
   }
 
   return (
-    <span
+    <NhanTrangThaiDichVu
+      nhan={muc.nhan}
+      kieu="pill"
+      dotColor={muc.dotColor}
+      bgColor={muc.bgColor}
+      textColor={muc.textColor}
       title={muc.moTaThongBao}
-      className={cn(
-        'nhan-trang-thai-in inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-normal whitespace-nowrap',
-        className,
-      )}
-      style={{
-        backgroundColor: muc.bgColor,
-        color: muc.textColor,
-      }}
-    >
-      <StatusDot color={muc.dotColor} className="h-2 w-2" />
-      <span>{muc.nhan}</span>
-    </span>
+      className={className}
+    />
+  );
+}
+
+/**
+ * Nhãn trạng thái dùng chung cho tài khoản khoa phòng / dịch vụ đơn vị (Desktop, Mobile & xem trước Excel):
+ * - Chưa kích hoạt: chấm rỗng + chữ "Còn trống" gọn.
+ * - Có cảnh báo thời hạn / hết hạn: dùng trực tiếp `MucCanhBaoHanBadge` (pill + chấm đồng bộ 100% với Tab Nhân viên & Thời hạn).
+ * - Đang dùng bình thường: chấm xanh + chữ "Đang dùng" gọn.
+ */
+export function TrangThaiTaiKhoanKhoaBadge({
+  daKichHoat,
+  mucCanhBao,
+  className,
+}: {
+  daKichHoat: boolean;
+  mucCanhBao?: KetQuaMucCanhBaoHan | null;
+  className?: string;
+}) {
+  if (!daKichHoat) {
+    return (
+      <TrangThaiDichVuBadge
+        trangThai="CHUA_CAP"
+        nhanTuyChon="Còn trống"
+        titleTuyChon="Tài khoản chưa kích hoạt hoặc chưa gán máy trạm sử dụng."
+        className={className}
+      />
+    );
+  }
+
+  if (mucCanhBao && mucCanhBao.mocId !== 'con-han') {
+    return <MucCanhBaoHanBadge muc={mucCanhBao} className={className} />;
+  }
+
+  return (
+    <TrangThaiDichVuBadge
+      trangThai="DANG_HOAT_DONG"
+      nhanTuyChon="Đang dùng"
+      titleTuyChon="Tài khoản đã kích hoạt và đang sử dụng ổn định."
+      className={className}
+    />
   );
 }
 
 export function TonePillBadge({
   nhan,
   tone,
+  kieu = 'pill',
+  hienCham = true,
+  title,
   className,
 }: {
   nhan: string;
   tone: ToneCanhBaoHan;
+  kieu?: 'pill' | 'gon';
+  hienCham?: boolean;
+  title?: string;
   className?: string;
 }) {
   const mau = MAU_TONE_CANH_BAO[tone];
   return (
-    <span
-      className={cn(
-        'nhan-trang-thai-in inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-normal whitespace-nowrap',
-        className,
-      )}
-      style={{
-        backgroundColor: mau.bgColor,
-        color: mau.textColor,
-      }}
-    >
-      <StatusDot color={mau.dotColor} className="h-2 w-2" />
-      <span>{nhan}</span>
-    </span>
+    <NhanTrangThaiDichVu
+      nhan={nhan}
+      kieu={kieu}
+      dotColor={mau.dotColor}
+      bgColor={mau.bgColor}
+      textColor={kieu === 'pill' ? mau.textColor : undefined}
+      hienCham={hienCham}
+      title={title}
+      className={className}
+    />
   );
 }
 
@@ -195,58 +317,46 @@ export function TinhTrangThuHoiBadge({
   const nhan = NHAN_TINH_TRANG_THU_HOI[tinhTrang];
 
   if (tinhTrang === 'DANG_THU_HOI') {
+    const meta = THONG_TIN_TRANG_THAI_DICH_VU.CHUA_KICH_HOAT;
     return (
-      <span
-        className={cn(
-          'nhan-trang-thai-in inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-normal whitespace-nowrap',
-          className,
-        )}
-        style={{
-          backgroundColor: 'var(--svc-inactive-bg)',
-          color: 'var(--warning)',
-        }}
-      >
-        <ChamTrangThaiDichVu trangThai="CHUA_KICH_HOAT" size="sm" />
-        <span>{nhan}</span>
-      </span>
+      <NhanTrangThaiDichVu
+        nhan={nhan}
+        kieu="pill"
+        dotColor={meta.dotColor}
+        bgColor={meta.bgColor}
+        textColor={meta.textColor}
+        className={className}
+      />
     );
   }
 
   if (tinhTrang === 'CHUA_THU_HOI' && canhBaoNghiViec) {
+    const meta = THONG_TIN_TRANG_THAI_DICH_VU.DA_HET_HAN;
     return (
-      <span
-        className={cn(
-          'nhan-trang-thai-in inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-normal whitespace-nowrap',
-          className,
-        )}
-        style={{
-          backgroundColor: 'var(--svc-expired-bg)',
-          color: 'var(--error)',
-        }}
-      >
-        <ChamTrangThaiDichVu trangThai="DA_HET_HAN" size="sm" />
-        <span>Chưa thu hồi</span>
-      </span>
+      <NhanTrangThaiDichVu
+        nhan="Chưa thu hồi"
+        kieu="pill"
+        dotColor={meta.dotColor}
+        bgColor={meta.bgColor}
+        textColor={meta.textColor}
+        className={className}
+      />
     );
   }
 
   if (tinhTrang === 'DA_THU_HOI' && (canhBaoNghiViec || hienThiDaThuHoi)) {
     const meta = THONG_TIN_TRANG_THAI_DICH_VU.DA_THU_HOI;
     return (
-      <span
+      <NhanTrangThaiDichVu
+        nhan={nhan}
+        kieu="pill"
+        dotColor={meta.dotColor}
+        dotBorderColor={meta.dotBorderColor}
+        bgColor={meta.bgColor}
+        textColor={meta.textColor}
         title={meta.moTa}
-        className={cn(
-          'nhan-trang-thai-in inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-normal whitespace-nowrap',
-          className,
-        )}
-        style={{
-          backgroundColor: meta.bgColor,
-          color: meta.textColor,
-        }}
-      >
-        <ChamTrangThaiDichVu trangThai="DA_THU_HOI" size="sm" />
-        <span>{nhan}</span>
-      </span>
+        className={className}
+      />
     );
   }
 

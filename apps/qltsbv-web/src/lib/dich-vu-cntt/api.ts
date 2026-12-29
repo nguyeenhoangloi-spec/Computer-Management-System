@@ -5,7 +5,6 @@ import type {
   CapNhatCauHinhNhacHanDto,
   CapNhatDanhMucDichVuDto,
   CapNhatDichVuHeThongDto,
-  CapNhatHopDongDichVuDto,
   CapNhatNhanVienDichVuDto,
   CapNhatSmtpDto,
   CapNhatThuHoiDichVuDto,
@@ -17,7 +16,6 @@ import type {
   DoiTrangThaiDanhMucDto,
   GiaHanDichVuDto,
   GuiNhacGmailDto,
-  HopDongDichVuDto,
   KetQuaGuiNhacGmailDto,
   KetQuaKiemTraNhapDichVuHeThongDto,
   KetQuaKiemTraSmtpDto,
@@ -28,7 +26,6 @@ import type {
   NhanVienDichVuDto,
   TaoDanhMucDichVuDto,
   TaoDichVuHeThongDto,
-  TaoHopDongDichVuDto,
   TaoNhanVienDichVuDto,
   TrangThaiSmtpDto,
 } from '@qltsbv/types';
@@ -142,35 +139,6 @@ export function doiTrangThaiDanhMucDichVu(
 
 export function xoaDanhMucDichVu(id: string): Promise<IdKetQuaDto> {
   return goiApi<IdKetQuaDto>(`/dich-vu-cntt/danh-muc/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-  });
-}
-
-// --- Hợp đồng dịch vụ ---
-
-export function taiDanhSachHopDong(): Promise<HopDongDichVuDto[]> {
-  return goiApi<HopDongDichVuDto[]>('/dich-vu-cntt/hop-dong');
-}
-
-export function taoHopDongDichVu(body: TaoHopDongDichVuDto): Promise<HopDongDichVuDto> {
-  return goiApi<HopDongDichVuDto>('/dich-vu-cntt/hop-dong', {
-    method: 'POST',
-    body: JSON.stringify(body),
-  });
-}
-
-export function capNhatHopDongDichVu(
-  id: string,
-  body: CapNhatHopDongDichVuDto,
-): Promise<HopDongDichVuDto> {
-  return goiApi<HopDongDichVuDto>(`/dich-vu-cntt/hop-dong/${encodeURIComponent(id)}`, {
-    method: 'PATCH',
-    body: JSON.stringify(body),
-  });
-}
-
-export function xoaHopDongDichVu(id: string): Promise<IdKetQuaDto> {
-  return goiApi<IdKetQuaDto>(`/dich-vu-cntt/hop-dong/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
 }
@@ -551,42 +519,6 @@ export function useXoaDanhMucDichVuMutation(options?: MutationHookOptions) {
       void queryClient.invalidateQueries({ queryKey: DICH_VU_CNTT_QUERY_KEY });
     },
     onError: (err) => baoLoiNeuCan(err, 'Không thể xóa dịch vụ khỏi danh mục.', options),
-  });
-}
-
-// --- Hợp đồng ---
-
-export function useTaoHopDongDichVuMutation(options?: MutationHookOptions) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (body: TaoHopDongDichVuDto) => taoHopDongDichVu(body),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: DICH_VU_CNTT_QUERY_KEY });
-    },
-    onError: (err) => baoLoiNeuCan(err, 'Không thể tạo hợp đồng mới.', options),
-  });
-}
-
-export function useCapNhatHopDongDichVuMutation(options?: MutationHookOptions) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: CapNhatHopDongDichVuDto }) =>
-      capNhatHopDongDichVu(id, body),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: DICH_VU_CNTT_QUERY_KEY });
-    },
-    onError: (err) => baoLoiNeuCan(err, 'Không thể cập nhật hợp đồng.', options),
-  });
-}
-
-export function useXoaHopDongDichVuMutation(options?: MutationHookOptions) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => xoaHopDongDichVu(id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: DICH_VU_CNTT_QUERY_KEY });
-    },
-    onError: (err) => baoLoiNeuCan(err, 'Không thể xóa hợp đồng.', options),
   });
 }
 

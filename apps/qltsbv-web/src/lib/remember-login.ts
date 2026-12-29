@@ -1,3 +1,5 @@
+import { xoaTatCaBanNhapForm } from './form-draft';
+
 const REMEMBER_LOGIN_STORAGE_KEY = 'qltsbv_remember_login_v1';
 const REMEMBER_LOGIN_CHANGE_EVENT = 'qltsbv:remember-login-change';
 
@@ -101,4 +103,5 @@ export function xoaCookiePhienClient(): void {
   const secureAttr =
     typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
   document.cookie = `qltsbv_csrf=; Max-Age=0; path=/${secureAttr}`;
+  xoaTatCaBanNhapForm();
 }

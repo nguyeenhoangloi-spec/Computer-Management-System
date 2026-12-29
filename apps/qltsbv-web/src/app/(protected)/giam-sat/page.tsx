@@ -11,6 +11,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ZabbixCauHinhDialog } from '@/components/giam-sat/zabbix-cau-hinh-dialog';
+import {
+  GiamSatPageSuspenseSkeleton,
+  ZabbixDashboardSkeleton,
+} from '@/components/giam-sat/zabbix-dashboard-skeleton';
 import { ZabbixGlobalView } from '@/components/giam-sat/zabbix-global-view';
 import { ZabbixHostDetailDialog } from '@/components/giam-sat/zabbix-host-detail-dialog';
 import {
@@ -18,7 +22,6 @@ import {
   ZBX_CLOCK_FMT,
   ZabbixLedBar,
   ZabbixTagsCell,
-  ZabbixWidgetCard,
   boDauTiengViet,
   dinhDangPhanTram2,
   dinhDangThoiLuongZabbix,
@@ -82,6 +85,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
 import { useIsMobile } from '@/hooks/use-mobile-viewport';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
+import { useNhanTimKiemOmni } from '@/hooks/use-tim-kiem-omni';
 import { ApiClientError, goiApi } from '@/lib/api-client';
 import { dinhDangNgayGio, dinhDangSo } from '@/lib/format';
 import { TEN_TRANG } from '@/lib/thuat-ngu';
@@ -92,151 +96,6 @@ type LocTrangThaiHost = 'tat-ca' | TrangThaiHostZabbix;
 type LocMucDoSuCo = 'tat-ca' | '5' | '4' | '3' | '2' | '1' | '0';
 
 const THU_TU_TAB: ReadonlyArray<TabGiamSat> = ['tong-quan', 'may-chu', 'su-co', 'nhom'];
-
-function ZabbixDashboardSkeleton() {
-  return (
-    <div
-      className="mac-skeleton-delayed flex min-h-0 flex-1 flex-col gap-3.5 xl:gap-4"
-      aria-busy="true"
-      aria-label="Đang tải dữ liệu giám sát hệ thống"
-    >
-      {/* Hàng 1: Mức sử dụng hệ thống | Dung lượng đĩa | Đồng hồ */}
-      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12 xl:grid-cols-[minmax(0,4.25fr)_minmax(0,5.85fr)_minmax(0,1.9fr)] xl:gap-4 2xl:grid-cols-[minmax(0,4.1fr)_minmax(0,5.8fr)_minmax(0,2.1fr)]">
-        <div className="min-w-0 lg:col-span-8 xl:col-span-1">
-          <ZabbixWidgetCard
-            title="Mức sử dụng hệ thống"
-            className="min-h-[220px] lg:min-h-[248px] xl:min-h-[288px] 2xl:min-h-[336px]"
-          >
-            <div className="flex items-center gap-3 border-b border-[var(--zbx-widget-divider)] px-4 py-2.5">
-              <Skeleton className="h-3.5 w-24 rounded-[var(--radius-4)]" />
-              <Skeleton className="h-3.5 w-16 rounded-[var(--radius-4)]" />
-              <Skeleton className="h-3.5 w-16 rounded-[var(--radius-4)]" />
-            </div>
-            <div className="divide-y divide-[var(--zbx-widget-divider)] px-4">
-              {[76, 62, 84, 70].map((w, idx) => (
-                <div key={idx} className="grid grid-cols-12 items-center gap-2.5 py-3">
-                  <Skeleton
-                    className="col-span-4 h-3.5 rounded-[var(--radius-4)]"
-                    style={{ width: `${w}%` }}
-                  />
-                  <Skeleton className="col-span-4 h-4 rounded-[var(--radius-4)]" />
-                  <Skeleton className="col-span-4 h-4 rounded-[var(--radius-4)]" />
-                </div>
-              ))}
-            </div>
-          </ZabbixWidgetCard>
-        </div>
-
-        <div className="min-w-0 lg:col-span-12 lg:order-3 xl:order-2 xl:col-span-1">
-          <ZabbixWidgetCard
-            title="Dung lượng đĩa"
-            className="min-h-[220px] lg:min-h-[220px] xl:min-h-[288px] 2xl:min-h-[336px]"
-          >
-            <div className="flex items-center gap-3 border-b border-[var(--zbx-widget-divider)] px-4 py-2.5">
-              <Skeleton className="h-3.5 w-24 rounded-[var(--radius-4)]" />
-              <Skeleton className="h-3.5 w-12 rounded-[var(--radius-4)]" />
-              <Skeleton className="h-3.5 w-12 rounded-[var(--radius-4)]" />
-              <Skeleton className="hidden h-3.5 w-12 rounded-[var(--radius-4)] sm:block" />
-            </div>
-            <div className="divide-y divide-[var(--zbx-widget-divider)] px-4">
-              {[72, 82, 64, 76].map((w, idx) => (
-                <div key={idx} className="grid grid-cols-12 items-center gap-2.5 py-3">
-                  <Skeleton
-                    className="col-span-3 h-3.5 rounded-[var(--radius-4)]"
-                    style={{ width: `${w}%` }}
-                  />
-                  <Skeleton className="col-span-3 h-4 rounded-[var(--radius-4)]" />
-                  <Skeleton className="col-span-3 h-4 rounded-[var(--radius-4)]" />
-                  <Skeleton className="col-span-3 h-4 rounded-[var(--radius-4)]" />
-                </div>
-              ))}
-            </div>
-          </ZabbixWidgetCard>
-        </div>
-
-        <div className="min-w-0 lg:col-span-4 lg:order-2 xl:order-3 xl:col-span-1">
-          <ZabbixWidgetCard
-            className="min-h-[152px] lg:min-h-[248px] xl:min-h-[288px] 2xl:min-h-[336px]"
-            bodyClassName="items-center justify-center gap-3 px-4 py-8 text-center"
-          >
-            <Skeleton className="h-12 w-36 rounded-[var(--radius-8)] xl:h-14 xl:w-40" />
-            <Skeleton className="h-4 w-28 rounded-[var(--radius-4)]" />
-            <Skeleton className="h-3.5 w-36 rounded-[var(--radius-4)]" />
-          </ZabbixWidgetCard>
-        </div>
-      </div>
-
-      {/* Hàng 2: Tình trạng máy chủ | Sự cố theo mức độ */}
-      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12 xl:gap-4">
-        <div className="min-w-0 lg:col-span-5 xl:col-span-4">
-          <ZabbixWidgetCard title="Tình trạng máy chủ" bodyClassName="p-0">
-            <div className="grid flex-1 grid-cols-2 divide-x divide-y divide-[var(--zbx-widget-divider)] border-t border-[var(--zbx-widget-divider)] sm:grid-cols-5 sm:divide-y-0">
-              {Array.from({ length: 5 }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className={cn(
-                    'flex min-h-[104px] flex-col items-center justify-center gap-2 px-2 py-5 sm:min-h-[144px] xl:min-h-[164px] 2xl:min-h-[184px]',
-                    idx === 4 && 'col-span-2 min-h-[84px] sm:col-span-1',
-                  )}
-                >
-                  <Skeleton className="h-7 w-10 rounded-[var(--radius-6)]" />
-                  <Skeleton className="h-3.5 w-14 rounded-[var(--radius-4)]" />
-                </div>
-              ))}
-            </div>
-          </ZabbixWidgetCard>
-        </div>
-
-        <div className="min-w-0 lg:col-span-7 xl:col-span-8">
-          <ZabbixWidgetCard title="Sự cố theo mức độ" bodyClassName="p-0">
-            <div className="grid flex-1 grid-cols-2 divide-x divide-y divide-[var(--zbx-widget-divider)] border-t border-[var(--zbx-widget-divider)] sm:grid-cols-3 md:grid-cols-6 md:divide-y-0">
-              {Array.from({ length: 6 }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className="flex min-h-[104px] flex-col items-center justify-center gap-2 px-2 py-5 sm:min-h-[144px] xl:min-h-[164px] 2xl:min-h-[184px]"
-                >
-                  <Skeleton className="h-7 w-9 rounded-[var(--radius-6)]" />
-                  <Skeleton className="h-3.5 w-16 rounded-[var(--radius-4)]" />
-                </div>
-              ))}
-            </div>
-          </ZabbixWidgetCard>
-        </div>
-      </div>
-
-      {/* Hàng 3: Sự cố đang mở */}
-      <ZabbixWidgetCard
-        title="Sự cố đang mở"
-        className="min-h-[240px] flex-1 xl:min-h-[280px]"
-      >
-        <div className="hidden items-center gap-4 border-b border-[var(--zbx-widget-divider)] px-4 py-2.5 md:flex">
-          <Skeleton className="h-3.5 w-24 rounded-[var(--radius-4)]" />
-          <Skeleton className="h-3.5 w-28 rounded-[var(--radius-4)]" />
-          <Skeleton className="h-3.5 flex-1 max-w-[220px] rounded-[var(--radius-4)]" />
-          <Skeleton className="h-3.5 w-20 rounded-[var(--radius-4)]" />
-          <Skeleton className="h-3.5 w-32 rounded-[var(--radius-4)]" />
-        </div>
-        <div className="divide-y divide-[var(--zbx-widget-divider)] px-4">
-          {[78, 64, 86, 70, 58].map((w, idx) => (
-            <div key={idx} className="flex flex-wrap items-center gap-3 py-3 md:flex-nowrap">
-              <Skeleton className="h-3.5 w-28 shrink-0 rounded-[var(--radius-4)]" />
-              <Skeleton className="h-3.5 w-28 shrink-0 rounded-[var(--radius-4)]" />
-              <Skeleton
-                className="h-5 flex-1 rounded-[var(--radius-4)]"
-                style={{ maxWidth: `${w}%` }}
-              />
-              <Skeleton className="hidden h-3.5 w-20 shrink-0 rounded-[var(--radius-4)] md:block" />
-              <div className="hidden shrink-0 items-center gap-1.5 md:flex">
-                <Skeleton className="h-5 w-16 rounded-full" />
-                <Skeleton className="h-5 w-14 rounded-full" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </ZabbixWidgetCard>
-    </div>
-  );
-}
 
 function oDiaCaoNhat(host: ZabbixHostItem): { nhan: string; phanTram: number } | null {
   if (host.oDia.length === 0) return null;
@@ -267,6 +126,11 @@ function NoiDungGiamSat() {
   const [tuKhoaSuCo, setTuKhoaSuCo] = useState('');
   const [locMucDoTab, setLocMucDoTab] = useState<LocMucDoSuCo>('tat-ca');
   const [locHostSuCo, setLocHostSuCo] = useState('tat-ca');
+
+  useNhanTimKiemOmni('/giam-sat', (q) => {
+    setTab('may-chu');
+    setTuKhoaHost(q);
+  });
 
   // Đồng hồ Ho Chi Minh & thời lượng chạy hoàn toàn phía client để tránh hydration mismatch
   const [gioHienTai, setGioHienTai] = useState<string>('--:--');
@@ -668,15 +532,30 @@ function NoiDungGiamSat() {
         className="flex items-center justify-between gap-2 px-1 text-[length:var(--text-caption)] md:hidden"
         aria-live="polite"
       >
-        <span className={cn('inline-flex items-center gap-1.5 font-medium', ketNoi.chuClass)}>
-          <span className={cn('h-2 w-2 shrink-0 rounded-full', ketNoi.chamClass)} aria-hidden="true" />
-          <span>{ketNoi.nhan}</span>
-        </span>
-        {duLieu?.phienBan && !dangTamDung ? (
-          <span className="font-normal tabular-nums text-[var(--text-primary)] opacity-65">
-            Zabbix {duLieu.phienBan}
-          </span>
-        ) : null}
+        {truyVan.isLoading && !duLieu ? (
+          <div
+            className="mac-skeleton-delayed flex w-full items-center justify-between gap-2"
+            aria-hidden="true"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <Skeleton className="h-2 w-2 rounded-full" />
+              <Skeleton className="h-3.5 w-20 rounded-[var(--radius-4)]" />
+            </span>
+            <Skeleton className="h-3.5 w-20 rounded-[var(--radius-4)]" />
+          </div>
+        ) : (
+          <>
+            <span className={cn('inline-flex items-center gap-1.5 font-medium', ketNoi.chuClass)}>
+              <span className={cn('h-2 w-2 shrink-0 rounded-full', ketNoi.chamClass)} aria-hidden="true" />
+              <span>{ketNoi.nhan}</span>
+            </span>
+            {duLieu?.phienBan && !dangTamDung ? (
+              <span className="font-normal tabular-nums text-[var(--text-primary)] opacity-65">
+                Zabbix {duLieu.phienBan}
+              </span>
+            ) : null}
+          </>
+        )}
       </div>
 
       <PageHeader
@@ -685,32 +564,43 @@ function NoiDungGiamSat() {
         actionsClassName="w-full justify-between lg:w-auto lg:justify-end"
         actions={
           <div className="flex w-full flex-wrap items-center justify-between gap-1.5 sm:gap-2 lg:w-auto lg:justify-end">
-            <span
-              className="inline-flex items-center gap-2.5 whitespace-nowrap text-[length:var(--text-label)]"
-              aria-live="polite"
-            >
+            {truyVan.isLoading && !duLieu ? (
               <span
-                className={cn('inline-flex items-center gap-1.5 font-normal', ketNoi.chuClass)}
+                className="mac-skeleton-delayed inline-flex items-center gap-2.5"
+                aria-hidden="true"
+              >
+                <Skeleton className="h-4 w-20 rounded-[var(--radius-4)]" />
+                <span className="hidden h-3.5 w-px shrink-0 bg-[var(--apple-gray-3)] sm:inline-block" />
+                <Skeleton className="hidden h-4 w-24 rounded-[var(--radius-4)] sm:inline-block" />
+              </span>
+            ) : (
+              <span
+                className="inline-flex items-center gap-2.5 whitespace-nowrap text-[length:var(--text-label)]"
+                aria-live="polite"
               >
                 <span
-                  className={cn('h-2 w-2 shrink-0 rounded-full', ketNoi.chamClass)}
-                  aria-hidden="true"
-                />
-                <span>{ketNoi.nhan}</span>
-              </span>
-              {duLieu?.phienBan && !dangTamDung && (
-                <>
+                  className={cn('inline-flex items-center gap-1.5 font-normal', ketNoi.chuClass)}
+                >
                   <span
+                    className={cn('h-2 w-2 shrink-0 rounded-full', ketNoi.chamClass)}
                     aria-hidden="true"
-                    className="hidden h-3.5 w-px shrink-0 bg-[var(--apple-gray-3)] sm:inline-block"
                   />
-                  <span className="hidden font-normal tabular-nums text-[var(--text-primary)] opacity-75 sm:inline">
-                    <span className="sr-only"> — </span>
-                    Zabbix {duLieu.phienBan}
-                  </span>
-                </>
-              )}
-            </span>
+                  <span>{ketNoi.nhan}</span>
+                </span>
+                {duLieu?.phienBan && !dangTamDung && (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="hidden h-3.5 w-px shrink-0 bg-[var(--apple-gray-3)] sm:inline-block"
+                    />
+                    <span className="hidden font-normal tabular-nums text-[var(--text-primary)] opacity-75 sm:inline">
+                      <span className="sr-only"> — </span>
+                      Zabbix {duLieu.phienBan}
+                    </span>
+                  </>
+                )}
+              </span>
+            )}
 
             {coQuyenCauHinh && (
               <Tooltip>
@@ -772,7 +662,7 @@ function NoiDungGiamSat() {
               </Tooltip>
             )}
 
-            {duLieu?.zabbixDashboardUrl && (
+            {duLieu?.zabbixDashboardUrl ? (
               <Button
                 type="button"
                 variant="outline"
@@ -785,7 +675,9 @@ function NoiDungGiamSat() {
                   <span>Mở Zabbix</span>
                 </a>
               </Button>
-            )}
+            ) : truyVan.isLoading && !duLieu ? (
+              <Skeleton className="h-[var(--control-h-toolbar)] w-[112px] shrink-0 rounded-full" />
+            ) : null}
           </div>
         }
       />
@@ -1584,7 +1476,11 @@ function NoiDungGiamSat() {
 
 export default function GiamSatPage() {
   return (
-    <BaoVeTrang quyenYeuCau={MA_QUYEN.TONG_QUAN_XEM} tenChucNang="Giám sát">
+    <BaoVeTrang
+      quyenYeuCau={MA_QUYEN.TONG_QUAN_XEM}
+      tenChucNang="Giám sát"
+      fallback={<GiamSatPageSuspenseSkeleton />}
+    >
       <NoiDungGiamSat />
     </BaoVeTrang>
   );

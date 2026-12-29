@@ -18,11 +18,12 @@ export default function QuenMatKhauPage() {
         <div className="flex flex-col items-center">
           <div className="pt-1">
             <Image
-              src="/brand/minh-hoa/khoi-phuc-truy-cap.webp"
+              src="/brand/minh-hoa/khoi-phuc-truy-cap.svg"
               alt=""
               width={960}
               height={330}
               priority
+              unoptimized
               className="mx-auto h-auto w-full max-w-[296px] select-none object-contain"
             />
           </div>

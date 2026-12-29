@@ -41,7 +41,7 @@ export const metadata: Metadata = {
   },
 };
 
-const UI_LEVEL_INIT_SCRIPT = `(function(){try{var v=localStorage.getItem('qltsbv-ui-level-v1');if(v!=='0'&&v!=='1'&&v!=='2'){if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){v='0';}else if(window.matchMedia&&window.matchMedia('(prefers-reduced-transparency: reduce)').matches){v='1';}else{v='2';}}document.documentElement.dataset.uiLevel=v;document.documentElement.dataset.uiPanelMode=localStorage.getItem('qltsbv-right-sheet-v1')==='1'?'right':'center';var ip=localStorage.getItem('qltsbv-icon-pack-v1');document.documentElement.dataset.uiIconPack=ip==='toi-gian'?'toi-gian':'kinh-mo';}catch(e){}})();`;
+const UI_LEVEL_INIT_SCRIPT = `(function(){try{var v=localStorage.getItem('qltsbv-ui-level-v1');if(v!=='0'&&v!=='1'&&v!=='2'){if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){v='0';}else if(window.matchMedia&&window.matchMedia('(prefers-reduced-transparency: reduce)').matches){v='1';}else{v='2';}}document.documentElement.dataset.uiLevel=v;document.documentElement.dataset.uiPanelMode=localStorage.getItem('qltsbv-right-sheet-v1')==='1'?'right':'center';var ip=localStorage.getItem('qltsbv-icon-pack-v1');document.documentElement.dataset.uiIconPack=ip==='toi-gian'?'toi-gian':'kinh-mo';var pg=localStorage.getItem('qltsbv-popup-glass-v1');document.documentElement.dataset.uiPopupGlass=(pg==='2'||pg==='kinh-xanh-ngoc'||pg==='ngoc')?'ngoc':(pg==='1'||pg==='kinh-trong'||pg==='qlht')?'qlht':'default';}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

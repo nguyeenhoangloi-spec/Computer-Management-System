@@ -100,10 +100,13 @@ export interface MacViewStackProps<T> {
 }
 
 const DEFAULT_EASE_IN = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const DEFAULT_EASE_VIEW_PUSH = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const DEFAULT_EASE_VIEW_POP = 'cubic-bezier(0.24, 0.94, 0.32, 1)';
 const DEFAULT_EASE_SLIDE_LAND = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
 const DEFAULT_EASE_SOFT_FADE = 'cubic-bezier(0.33, 1, 0.68, 1)';
 const DEFAULT_EASE_OUT = 'cubic-bezier(0.32, 0, 0.24, 1)';
-const DEFAULT_PUSH_MS = 260;
+const DEFAULT_PUSH_MS = 310;
+const DEFAULT_POP_MS = 275;
 const DEFAULT_GLIDE_SLIDE_MS = 180;
 const DEFAULT_GLIDE_IN_OPACITY_MS = 205;
 const DEFAULT_GLIDE_IN_DELAY_MS = 0;
@@ -112,9 +115,9 @@ const DEFAULT_FLOOR_IN_MS = 200;
 const DEFAULT_FLOOR_OUT_MS = 95;
 const DEFAULT_REDUCED_IN_MS = 140;
 const DEFAULT_REDUCED_OUT_MS = 120;
-const DEFAULT_PANEL_PARALLAX_PCT = -24;
+const DEFAULT_PANEL_PARALLAX_PCT = -22;
 const DEFAULT_PAGE_PARALLAX_PCT = -14;
-const DEFAULT_PANEL_DIM = 0.45;
+const DEFAULT_PANEL_DIM = 0.56;
 const MAX_CONCURRENT_EXITING = 2;
 
 function layCheDoChuyenDongView(): 'full' | 'reduced' | 'none' {
@@ -314,7 +317,7 @@ export function MacViewStack<T>({
   layerClassName,
   currentLayerClassName,
   exitingLayerClassName,
-  safetyTimeoutMs = 340,
+  safetyTimeoutMs = 420,
   renderView,
 }: MacViewStackProps<T>) {
   const effectiveSig = snapshotSignature ?? activeKey ?? '';
@@ -495,10 +498,19 @@ export function MacViewStack<T>({
 
     // =========================================================================
     // NHÁNH 1: TELEGRAM / iOS PUSH-POP 100% NGANG (forward / back)
+    // Đọc riêng bộ token `--duration-view-push` / `--ease-view-push` (vào trong)
+    // và `--duration-view-pop` / `--ease-view-pop` (lui ra) để nhịp đẩy/lùi mượt mà hơn
     // =========================================================================
     if (laPushNgang) {
       const dir = navState.activeDir as 'forward' | 'back';
-      const pushMs = docCssMs('--duration-tab', DEFAULT_PUSH_MS);
+      const pushMs =
+        dir === 'forward'
+          ? docCssMs('--duration-view-push', DEFAULT_PUSH_MS)
+          : docCssMs('--duration-view-pop', DEFAULT_POP_MS);
+      const easePush =
+        dir === 'forward'
+          ? docCssEasing('--ease-view-push', easeTab || DEFAULT_EASE_VIEW_PUSH)
+          : docCssEasing('--ease-view-pop', easeTab || DEFAULT_EASE_VIEW_POP);
       const parallaxPct = pageParallax
         ? docCssNumber('--motion-page-parallax', DEFAULT_PAGE_PARALLAX_PCT)
         : docCssNumber('--motion-panel-parallax', DEFAULT_PANEL_PARALLAX_PCT);
@@ -627,7 +639,7 @@ export function MacViewStack<T>({
 
         const exitAnim = exitEl.animate(exitFrames, {
           duration,
-          easing: easeTab,
+          easing: easePush,
           fill: 'forwards',
         });
 
@@ -655,7 +667,7 @@ export function MacViewStack<T>({
       // 2. Pha vào cho lớp mới (không gán will-change trên lớp giữ lại để tránh giật subpixel 1px trên DPI 125%/150%)
       const curAnim = curEl.animate(curFrames, {
         duration,
-        easing: easeTab,
+        easing: easePush,
         fill: 'backwards',
       });
 
@@ -882,7 +894,7 @@ export function MacViewStack<T>({
           aria-hidden="true"
           inert
           className={cn(
-            'flex min-h-0 min-w-0 flex-col overflow-hidden',
+            'flex min-h-0 min-w-0 flex-col overflow-hidden [contain:layout_paint]',
             layerClassName,
             exitingLayerClassName,
             'pointer-events-none absolute inset-0',
@@ -913,7 +925,7 @@ export function MacViewStack<T>({
           }
         }}
         className={cn(
-          'relative flex min-h-0 min-w-0 flex-1 flex-col',
+          'relative flex min-h-0 min-w-0 flex-1 flex-col [contain:layout_paint]',
           layerClassName,
           currentLayerClassName,
           laPushForward

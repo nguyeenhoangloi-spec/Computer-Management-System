@@ -13,7 +13,6 @@ import {
   TAN_SUAT_SU_DUNG,
   TINH_TRANG_THU_HOI_DV,
   TONE_CANH_BAO_HAN,
-  TRANG_THAI_HOP_DONG_CNTT,
   TRANG_THAI_TAI_SAN,
 } from '@qltsbv/types';
 import { kiemTraIpHopLe, kiemTraMacHopLe } from './normalizers';
@@ -41,6 +40,10 @@ export const dangNhapSchema = z.object({
     .trim()
     .regex(/^\d{6}$/, 'Mã MFA phải gồm đúng 6 chữ số')
     .optional(),
+});
+
+export const chuyenTaiKhoanSchema = z.object({
+  nguoiDungId: z.string().uuid('Mã tài khoản không hợp lệ'),
 });
 
 export const matKhauManhSchema = z
@@ -647,7 +650,6 @@ export type KiemTraZabbixInput = CauHinhZabbixInput;
 
 const phamViDichVuCnttValues = Object.values(PHAM_VI_DICH_VU_CNTT) as [string, ...string[]];
 const kieuTruongDichVuCnttValues = Object.values(KIEU_TRUONG_DICH_VU_CNTT) as [string, ...string[]];
-const trangThaiHopDongCnttValues = Object.values(TRANG_THAI_HOP_DONG_CNTT) as [string, ...string[]];
 const tinhTrangThuHoiDvValues = Object.values(TINH_TRANG_THU_HOI_DV) as [string, ...string[]];
 const toneCanhBaoHanValues = Object.values(TONE_CANH_BAO_HAN) as [string, ...string[]];
 const nguonNhacHanGmailValues = Object.values(NGUON_NHAC_HAN_GMAIL) as [string, ...string[]];
@@ -833,67 +835,7 @@ export const doiTrangThaiDanhMucSchema = z.object({
 });
 export type DoiTrangThaiDanhMucInput = z.infer<typeof doiTrangThaiDanhMucSchema>;
 
-// --- 2. Hop dong dich vu ---
-
-const hopDongDichVuBaseSchema = z.object({
-  maHopDong: z
-    .string()
-    .trim()
-    .min(2, 'Mã hợp đồng tối thiểu 2 ký tự')
-    .max(80, 'Mã hợp đồng tối đa 80 ký tự'),
-  tenHopDong: z
-    .string()
-    .trim()
-    .min(2, 'Tên hợp đồng tối thiểu 2 ký tự')
-    .max(300, 'Tên hợp đồng tối đa 300 ký tự'),
-  nhaCungCap: z
-    .string()
-    .trim()
-    .min(2, 'Tên nhà cung cấp tối thiểu 2 ký tự')
-    .max(240, 'Tên nhà cung cấp tối đa 240 ký tự'),
-  nhaCungCapId: uuidTuyChonSchema('Nhà cung cấp không hợp lệ'),
-  giaTriVnd: z
-    .number()
-    .finite()
-    .min(0, 'Giá trị hợp đồng không được âm')
-    .max(999_999_999_999_999, 'Giá trị hợp đồng vượt giới hạn')
-    .default(0),
-  ngayKy: ngayIsoSchema,
-  ngayBatDau: ngayIsoSchema,
-  ngayHetHan: ngayIsoSchema,
-  nguoiPhuTrach: z.string().trim().max(160).optional().default(''),
-  emailLienHe: emailTuyChonSchema,
-  trangThai: z.enum(trangThaiHopDongCnttValues).optional(),
-  dichVuLienQuanIds: z
-    .array(z.string().uuid('Mã danh mục dịch vụ không hợp lệ'))
-    .max(100)
-    .optional()
-    .default([]),
-  ghiChu: z.string().trim().max(2000).nullable().optional(),
-});
-
-function kiemTraNgayHopDong(
-  data: { ngayBatDau?: string | null; ngayHetHan?: string | null },
-  ctx: z.RefinementCtx,
-): void {
-  if (data.ngayBatDau && data.ngayHetHan && data.ngayHetHan < data.ngayBatDau) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ['ngayHetHan'],
-      message: 'Ngày hết hạn hợp đồng phải sau hoặc bằng ngày bắt đầu',
-    });
-  }
-}
-
-export const taoHopDongDichVuSchema = hopDongDichVuBaseSchema.superRefine(kiemTraNgayHopDong);
-export type TaoHopDongDichVuInput = z.infer<typeof taoHopDongDichVuSchema>;
-
-export const capNhatHopDongDichVuSchema = hopDongDichVuBaseSchema
-  .partial()
-  .superRefine(kiemTraNgayHopDong);
-export type CapNhatHopDongDichVuInput = z.infer<typeof capNhatHopDongDichVuSchema>;
-
-// --- 3. Nhan vien benh vien & Dich vu nhan vien ---
+// --- 2. Nhan vien benh vien & Dich vu nhan vien ---
 
 const nhanVienDichVuBaseSchema = z.object({
   maNhanVien: z
@@ -945,7 +887,6 @@ export const luuDichVuNhanVienSchema = z
     tinhTrangThuHoi: z.enum(tinhTrangThuHoiDvValues).optional(),
     ngayThuHoi: ngayIsoTuyChonSchema,
     ghiChuThuHoi: z.string().trim().max(500).nullable().optional(),
-    hopDongId: uuidTuyChonSchema('Hợp đồng không hợp lệ'),
     nguoiPhuTrach: z.string().trim().max(160).nullable().optional(),
     emailThongBao: danhSachEmailSchema.optional().default([]),
     giaTriTruong: giaTriTruongSchema.optional().default({}),
@@ -1014,7 +955,6 @@ const dichVuHeThongBaseSchema = z.object({
   daKichHoat: z.boolean().optional().default(true),
   ngayBatDau: ngayIsoTuyChonSchema,
   ngayHetHan: ngayIsoTuyChonSchema,
-  hopDongId: uuidTuyChonSchema('Hợp đồng không hợp lệ'),
   nguoiPhuTrach: z.string().trim().max(160).optional().default(''),
   emailThongBao: danhSachEmailSchema.optional().default([]),
   giaTriTruong: giaTriTruongSchema.optional().default({}),

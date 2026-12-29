@@ -37,11 +37,7 @@ import {
   type NocoColumnMeta,
 } from '@/components/ui/noco-data-grid';
 import { EmptyState, ErrorState } from '@/components/ui/empty-error-state';
-import {
-  DataTableSkeleton,
-  MobileListSkeleton,
-  type DataTableSkeletonColumn,
-} from '@/components/ui/skeleton-patterns';
+import { TaiSanListSkeleton, TaiSanPageSkeleton } from './tai-san-skeleton';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { PageHeader } from '@/components/ui/page-header';
@@ -57,6 +53,7 @@ import {
 import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
 import { useIsMobile } from '@/hooks/use-mobile-viewport';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
+import { useNhanTimKiemOmni } from '@/hooks/use-tim-kiem-omni';
 import { ApiClientError, goiApi } from '@/lib/api-client';
 import { TUY_CHON_LOC_TRANG_THAI_TAI_SAN } from '@/lib/bo-loc-tai-san';
 import { boGhiChuNgoac, dinhDangSo } from '@/lib/format';
@@ -93,6 +90,11 @@ function TatCaTaiSanNoiDung() {
   const [trangThai, setTrangThai] = useState('');
   const [moLocMobile, setMoLocMobile] = useState(false);
   const [mayXemChiTietId, setMayXemChiTietId] = useState<string | null>(null);
+
+  useNhanTimKiemOmni('/tai-san', (q) => {
+    setTimKiem(q);
+    setTrang(1);
+  });
 
   const { openSearch: moTimKiemHeader } = useMobileHeaderSearch({
     value: timKiem,
@@ -203,6 +205,7 @@ function TatCaTaiSanNoiDung() {
   const sttBatDauTrang = (Math.max(1, trangHienThiData) - 1) * kichThuocTrang;
 
   const gridLayout = useNocoGridLayout({
+    storageKey: 'tai-san',
     defaultPinning: {
       left: [NOCO_INDEX_COLUMN_ID, 'maTaiSan'],
       right: ['thaoTac'],
@@ -529,25 +532,12 @@ function TatCaTaiSanNoiDung() {
       />
 
       {query.isLoading ? (
-        <>
-          <DataTableSkeleton
-            columns={
-              [
-                { width: '13%', variant: 'code' },
-                { width: '25%', variant: 'primary-sub' },
-                { width: '14%', variant: 'badge' },
-                { width: '20%', variant: 'text' },
-                { width: '13%', variant: 'text' },
-                { width: '10%', variant: 'badge' },
-                { width: '5%', variant: 'actions', align: 'right', actionCount: 1 },
-              ] satisfies DataTableSkeletonColumn[]
-            }
-            rows={12}
-            ariaLabel="Đang tải danh sách tài sản"
-            className="hidden md:flex"
-          />
-          <MobileListSkeleton rows={6} leading="square" trailing="chevron" className="md:hidden" />
-        </>
+        <TaiSanListSkeleton
+          columnVisibility={gridLayout.columnVisibility}
+          columnPinning={gridLayout.columnPinning}
+          columnSizing={gridLayout.columnSizing}
+          rowHeight={gridLayout.rowHeight}
+        />
       ) : query.isError ? (
         <ErrorState
           tieuDe="Chưa tải được danh sách tài sản"
@@ -749,7 +739,11 @@ function TatCaTaiSanNoiDung() {
 
 export default function TatCaTaiSanPage() {
   return (
-    <BaoVeTrang quyenYeuCau={MA_QUYEN.TAI_SAN_XEM} tenChucNang="Xem danh sách tài sản">
+    <BaoVeTrang
+      quyenYeuCau={MA_QUYEN.TAI_SAN_XEM}
+      tenChucNang="Xem danh sách tài sản"
+      fallback={<TaiSanPageSkeleton />}
+    >
       <TatCaTaiSanNoiDung />
     </BaoVeTrang>
   );

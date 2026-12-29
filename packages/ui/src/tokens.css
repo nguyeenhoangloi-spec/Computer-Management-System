@@ -118,6 +118,7 @@
     0 0 0 2px color-mix(in srgb, var(--primary-soft) 65%, transparent);
   --shadow-checkbox: inset 0 0 0 1px var(--border-input);
   --shadow-checkbox-hover: inset 0 0 0 1px rgba(0, 0, 0, 0.56);
+  --border-checkbox-hover: rgba(0, 0, 0, 0.56);
   --shadow-ui-thumb:
     0 1px 2px rgba(0, 0, 0, 0.08),
     0 2px 5px -1px rgba(0, 0, 0, 0.12);
@@ -189,7 +190,15 @@
   --status-dot-error: #f43f5e;
   --status-dot-idle: var(--apple-gray-1);
 
-  /* Trạng thái dịch vụ CNTT — chấm & nền riêng; màu chữ dùng trực tiếp 7 token chữ gốc */
+  /* Trạng thái dịch vụ CNTT — 1 bộ token duy nhất cho hình học, chấm & nền; màu chữ dùng trực tiếp 7 token chữ gốc */
+  --svc-badge-dot-sm: 6px;
+  --svc-badge-dot-md: 8px;
+  --svc-badge-dot-lg: 10px;
+  --svc-badge-dot-ring: 1.5px;
+  --svc-badge-gap: 6px;
+  --svc-badge-px: 10px;
+  --svc-badge-py: 2px;
+  --svc-badge-radius: var(--radius-pill);
   --svc-active-dot: #16a34a;
   --svc-active-bg: rgba(22, 163, 74, 0.12);
   --svc-upcoming-dot: #007aff;
@@ -198,7 +207,7 @@
   --svc-expiring-bg: rgba(234, 179, 8, 0.16);
   --svc-expired-dot: #dc2626;
   --svc-expired-bg: rgba(220, 38, 38, 0.11);
-  --svc-unassigned-dot: #ffffff;
+  --svc-unassigned-dot: transparent;
   --svc-unassigned-dot-border: #8e8e93;
   --svc-unassigned-bg: rgba(142, 142, 147, 0.13);
   --svc-inactive-dot: #f97316;
@@ -206,6 +215,31 @@
   --svc-revoked-dot: #1d1d1f;
   --svc-revoked-dot-border: #1d1d1f;
   --svc-revoked-bg: rgba(29, 29, 31, 0.1);
+
+  /* Bộ biểu tượng vector MyDNC 2 màu (chuẩn 32×32 và Mini 20×20 — Light Mode) */
+  --mydnc-icon-stroke: #40484a;
+  --mydnc-icon-accent: #077454;
+  --mydnc-icon-mini-stroke: #263039;
+  --mydnc-icon-mini-accent: #00855b;
+
+  /* Vùng kéo thả tệp nhập dữ liệu Excel / CSV (Light Mode) */
+  --import-dropzone-bg: linear-gradient(
+    130deg,
+    color-mix(in srgb, var(--primary) 7.5%, var(--bg-canvas)),
+    color-mix(in srgb, var(--primary) 4.5%, var(--bg-canvas)) 60%,
+    color-mix(in srgb, var(--primary) 8.5%, var(--bg-canvas))
+  );
+  --import-dropzone-bg-active: color-mix(in srgb, var(--primary) 15%, var(--bg-canvas));
+  --import-dropzone-border: color-mix(in srgb, var(--primary) 58%, transparent);
+  --import-dropzone-border-active: var(--primary);
+  --import-dropzone-ring-active: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
+  --import-browse-bg: var(--bg-canvas);
+  --import-browse-bg-hover: color-mix(in srgb, var(--primary) 8%, var(--bg-canvas));
+  --import-browse-bg-active: color-mix(in srgb, var(--primary) 13%, var(--bg-canvas));
+  --import-browse-border: color-mix(in srgb, var(--primary) 84%, transparent);
+  --import-browse-shadow:
+    0 1px 2px rgba(6, 69, 47, 0.06),
+    0 3px 8px -2px rgba(6, 69, 47, 0.11);
 
   --chart-1: var(--primary-solid);
   --chart-2: var(--info);
@@ -303,10 +337,7 @@
     0 4px 10px -2px rgba(0, 0, 0, 0.1),
     0 14px 28px -5px rgba(0, 0, 0, 0.15),
     0 24px 44px -12px rgba(0, 0, 0, 0.13);
-  --right-sheet-tab-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.055),
-    0 4px 14px -3px rgba(0, 0, 0, 0.085),
-    0 10px 24px -8px rgba(0, 0, 0, 0.055);
+  --right-sheet-tab-shadow: none;
   --right-sheet-tab-inactive-text: color-mix(in srgb, var(--text-primary) 70%, transparent);
   --right-sheet-pill-bg: rgba(255, 255, 255, 0.9);
   --right-sheet-pill-hover: var(--bg-canvas);
@@ -349,14 +380,21 @@
     1.0002 95%,
     1
   );
-  /* Đường cong trượt mượt dùng chung cho Panel, Sidebar, Tab, Segmented pill & Khung trượt phải */
+  /* Đường cong trượt mượt chuẩn iOS/macOS cho Panel, Sidebar, Tab, Segmented pill & Khung trượt */
   --ease-panel: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Đường cong giảm tốc một chiều cực êm chuẩn QLHT-IT / Apple (0 bật lố, hạ cánh nhẹ như lụa cho Popup, Thanh bên & Ngăn trượt) */
+  --ease-glide: cubic-bezier(0.23, 0.95, 0.32, 1);
+  /* Bộ token riêng cho 2 thanh bên (đẩy ra / thu lại) và ngăn xếp đẩy/lùi vào trong — xuất phát tức thì, đuôi giảm tốc dài êm như lụa (Apple UISpringTiming critically damped) */
+  --ease-side-sheet-in: cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-side-sheet-out: cubic-bezier(0.32, 0.08, 0.24, 1);
+  --ease-view-push: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-view-pop: cubic-bezier(0.24, 0.94, 0.32, 1);
   /* Đường cong hạ cánh gọn cho khối trượt chứa chữ (easeOutQuad — không kéo đuôi <0.4px dài gây mờ bilinear rồi bật nét nhịp 2) */
   --ease-slide-land: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   /* Đường cong hòa tan độ mờ êm dịu chuẩn easeOutCubic (thoát vùng mờ đục nhanh hơn, vẫn hòa tan mượt không gắt) */
   --ease-soft-fade: cubic-bezier(0.33, 1, 0.68, 1);
-  /* Đường cong thu gọn mượt (hút nhanh dứt khoát) */
-  --ease-panel-out: cubic-bezier(0.32, 0, 0.24, 1);
+  /* Đường cong thu gọn êm dịu (rời khung mượt, không hút giật ở đầu nhịp) */
+  --ease-panel-out: cubic-bezier(0.3, 0.04, 0.22, 1);
   /* Lò xo êm cố định cho Sheet / Dialog */
   --ease-spring-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-spring-sheet: linear(
@@ -426,8 +464,8 @@
   --duration-floor-delay: 65ms;
   --duration-drill-fade: 160ms;
   --duration-skeleton-delay: 160ms;
-  --duration-reveal: 160ms;
-  --duration-reveal-fade: 160ms;
+  --duration-reveal: 220ms;
+  --duration-reveal-fade: 220ms;
   --duration-toast-in: 220ms;
   --duration-toast-out: 160ms;
   --duration-toast-icon: 220ms;
@@ -442,25 +480,31 @@
   --duration-popover-out: 185ms;
   --duration-popover-fade: 95ms;
   --duration-panel: 240ms;
-  --duration-alert: 270ms;
-  --duration-alert-out: 175ms;
-  --duration-alert-fade: 85ms;
-  --duration-modal: 290ms;
-  --duration-modal-out: 185ms;
-  --duration-modal-fade: 110ms;
-  --duration-right-sheet-in: 260ms;
-  --duration-right-sheet-out: 210ms;
+  --duration-alert: 280ms;
+  --duration-alert-out: 185ms;
+  --duration-alert-fade: 195ms;
+  --duration-modal: 320ms;
+  --duration-modal-out: 205ms;
+  --duration-modal-fade: 220ms;
+  --duration-right-sheet-in: 360ms;
+  --duration-right-sheet-out: 255ms;
+  --duration-side-sheet-in: 370ms;
+  --duration-side-sheet-out: 260ms;
+  --duration-view-push: 310ms;
+  --duration-view-pop: 275ms;
   --right-sheet-inset: 8px;
-  --right-sheet-radius: 22px;
-  --duration-overlay-in: 210ms;
+  --right-sheet-radius: 28px;
+  --left-sheet-w: 448px;
+  --right-sheet-system-w: 520px;
+  --duration-overlay-in: 260ms;
   --duration-tooltip: 190ms;
   --duration-tooltip-out: 130ms;
   --duration-tooltip-fade: 85ms;
-  --duration-drawer: 280ms;
-  --duration-drawer-out: 200ms;
-  --duration-drawer-fade: 190ms;
-  --duration-sidebar-open: 300ms;
-  --duration-sidebar-close: 250ms;
+  --duration-drawer: 300ms;
+  --duration-drawer-out: 210ms;
+  --duration-drawer-fade: 200ms;
+  --duration-sidebar-open: 310ms;
+  --duration-sidebar-close: 235ms;
   --duration-mobile-drawer-open: 320ms;
   --duration-field-error-open: 210ms;
   --duration-field-error-close: 165ms;
@@ -473,21 +517,22 @@
   --duration-reduced: 120ms;
   --duration-reduced-in: 140ms;
 
-  /* Motion Scale & Parallax Tokens (cố định chuẩn hệ thống — không chỉnh sửa khi tối ưu tab/route) */
+  /* Motion Scale & Parallax Tokens (Select/Popover giữ hiệu ứng bung gốc 0.68–0.66 từ góc nút;
+   * Dialog & AlertDialog dùng độ nổi tinh tế 0.955–0.965 không bật lố theo chuẩn QLHT-IT / Apple macOS 27) */
   --motion-popover-scale-in: 0.68;
   --motion-popover-scale-out: 0.66;
-  --motion-dialog-scale-in: 0.88;
-  --motion-dialog-scale-out: 0.9;
-  --motion-alert-scale-in: 0.78;
-  --motion-alert-scale-out: 0.78;
+  --motion-dialog-scale-in: 0.965;
+  --motion-dialog-scale-out: 0.965;
+  --motion-alert-scale-in: 0.955;
+  --motion-alert-scale-out: 0.96;
   --motion-tooltip-scale-in: 0.82;
   --motion-tooltip-scale-out: 0.84;
   --motion-hover-scale-in: 0.8;
   --motion-hover-scale-out: 0.82;
   --motion-card-bloom-scale: 0.9;
-  --motion-panel-parallax: -24%;
+  --motion-panel-parallax: -22%;
   --motion-page-parallax: -14%;
-  --motion-panel-dim: 0.45;
+  --motion-panel-dim: 0.56;
   --motion-tab-enter-offset: 12px;
   --motion-tab-exit-offset: 6px;
   --motion-route-offset-y: 8px;
@@ -567,8 +612,11 @@
   --select-list-max-h: 288px;
   --bv3d-drawer-w: 320px;
   --bv3d-drawer-shift: 332px;
-  --datepicker-w: 344px;
-  --datepicker-max-h: 480px;
+  --datepicker-w: 280px;
+  --datepicker-max-h: 420px;
+  --timepicker-w: 192px;
+  --timepicker-list-h: 168px;
+  --timepicker-list-h-mobile: 136px;
   --tooltip-max-w-sm: 240px;
   --tooltip-max-w-md: 260px;
   --toast-max-w: 420px;
@@ -603,8 +651,18 @@
   --empty-min-h-sm: 380px;
   --empty-desc-max-w: 400px;
 
-  /* Bo góc đồng tâm (Concentric Radii) — 1 token duy nhất cho mỗi mức bo góc */
-  --radius-seg-inner: 4px;
+  /* Bo góc đồng tâm & hình học nhóm thẻ phân đoạn (Segmented Card Group) — 1 nguồn chuẩn duy nhất toàn hệ thống */
+  --seg-gap: 4px;
+  --seg-heading-size: var(--text-label);
+  --seg-heading-px: 12px;
+  --seg-heading-gap: 8px;
+  --seg-section-gap: 20px;
+  --seg-card-px: 16px;
+  --seg-card-py: 14px;
+  --seg-card-min-h: 52px;
+  --seg-card-text-size: var(--text-body);
+  --seg-card-label-size: var(--text-label);
+  --radius-seg-inner: 6px;
   --radius-checkbox: 6px;
   --radius-4: 10px;
   --radius-6: 12px;
@@ -613,11 +671,11 @@
   --radius-8: 16px;
   --radius-field: 18px;
   --radius-card-sheet: 18px;
-  --radius-cmd-input: 18px;
+  --radius-cmd-input: var(--radius-pill);
   --radius-12: 20px;
   --radius-popover: 22px;
   --radius-mobile-card: 22px;
-  --radius-cmd: 24px;
+  --radius-cmd: 29px;
   --radius-sheet: 26px;
   --radius-window: 28px;
   --radius-pill: 9999px;
@@ -639,26 +697,21 @@
     0 8px 22px -5px rgba(0, 0, 0, 0.03),
     0 20px 44px -14px rgba(0, 0, 0, 0.034);
   --shadow-glass:
-    0 0 1px rgba(0, 0, 0, 0.03),
-    0 1px 3px rgba(0, 0, 0, 0.02),
-    0 5px 14px -2px rgba(0, 0, 0, 0.026),
-    0 12px 28px -6px rgba(0, 0, 0, 0.03),
-    0 24px 50px -14px rgba(0, 0, 0, 0.032);
+    0 2px 6px -1px rgba(0, 0, 0, 0.03),
+    0 5px 14px -2px rgba(0, 0, 0, 0.032),
+    0 12px 28px -6px rgba(0, 0, 0, 0.034),
+    0 24px 50px -14px rgba(0, 0, 0, 0.036);
   /* Elevation đa tầng mịn nổi sạch chuẩn Telegram cho popover & select (Light Mode, không viền) */
   --shadow-popover:
     0 2px 6px -1px rgba(0, 0, 0, 0.07),
     0 8px 20px -4px rgba(0, 0, 0, 0.1),
     0 18px 38px -10px rgba(0, 0, 0, 0.08);
   --shadow-hud-glass:
-    inset 0 1px 1px color-mix(in srgb, rgba(255, 255, 255, 0.85) var(--glass-light-strength), transparent),
-    0 0 1px rgba(0, 0, 0, 0.065),
-    0 2px 6px rgba(0, 0, 0, 0.055),
-    0 10px 24px -6px rgba(0, 0, 0, 0.075);
+    0 2px 8px -1px rgba(0, 0, 0, 0.065),
+    0 10px 24px -6px rgba(0, 0, 0, 0.085);
   --shadow-drawer-glass:
-    inset 0 1px 1px color-mix(in srgb, rgba(255, 255, 255, 0.88) var(--glass-light-strength), transparent),
-    0 0 1px rgba(0, 0, 0, 0.065),
-    0 4px 12px -2px rgba(0, 0, 0, 0.06),
-    0 16px 36px -10px rgba(0, 0, 0, 0.085);
+    0 4px 12px -2px rgba(0, 0, 0, 0.07),
+    0 16px 36px -10px rgba(0, 0, 0, 0.095);
   /* Bóng đổ thông báo trung tính mịn gọn (không loang mờ lớn, không viền cứng, tách riêng thẻ xếp sau để không cộng dồn 3 lần) */
   --shadow-toast-glass:
     0 0 2px rgba(0, 0, 0, 0.06),
@@ -673,12 +726,11 @@
     -10px 0 24px -8px rgba(0, 0, 0, 0.036),
     -24px 0 48px -16px rgba(0, 0, 0, 0.034);
   --shadow-sheet:
-    0 0 1px rgba(0, 0, 0, 0.036),
-    0 2px 5px rgba(0, 0, 0, 0.018),
-    0 6px 16px -3px rgba(0, 0, 0, 0.026),
-    0 15px 34px -8px rgba(0, 0, 0, 0.033),
-    0 28px 60px -16px rgba(0, 0, 0, 0.038),
-    0 46px 92px -24px rgba(0, 0, 0, 0.04);
+    0 2px 6px -1px rgba(0, 0, 0, 0.03),
+    0 6px 16px -3px rgba(0, 0, 0, 0.032),
+    0 15px 34px -8px rgba(0, 0, 0, 0.036),
+    0 28px 60px -16px rgba(0, 0, 0, 0.04),
+    0 46px 92px -24px rgba(0, 0, 0, 0.042);
 
   /* Zabbix Dashboard Tokens (Light Mode — thẻ nền trắng viền mảnh trên nền trắng chung, bỏ shadow) */
   --zbx-widget-bg: #ffffff;
@@ -743,10 +795,11 @@
   --tg-mobile-pill-active: rgba(15, 23, 42, 0.06);
   --tg-mobile-divider: rgba(15, 23, 42, 0.085);
   --tg-mobile-hairline: rgba(15, 23, 42, 0.085);
-  --tg-mobile-field-bg: #f3f4f7;
-  --tg-mobile-field-disabled-bg: #ebedf2;
-  --tg-mobile-field-border: transparent;
-  --tg-mobile-field-shadow: none;
+  --tg-mobile-field-bg: #ffffff;
+  --tg-mobile-field-disabled-bg: rgba(0, 0, 0, 0.045);
+  --tg-mobile-field-border: rgba(0, 0, 0, 0.42);
+  --tg-mobile-field-disabled-border: rgba(60, 60, 67, 0.36);
+  --tg-mobile-field-shadow: inset 0 0 0 1px var(--tg-mobile-field-border);
   --tg-mobile-field-focus: var(--shadow-focus-inset);
   --tg-card-shadow: none;
   --tg-dock-h: 62px;
@@ -838,7 +891,7 @@
   --bg-control-autofill: #424242;
   --bg-control-autofill-hover: #4c4c4c;
   --bg-control-disabled: rgba(255, 255, 255, 0.04);
-  --border-control-disabled: rgba(255, 255, 255, 0.32);
+  --border-control-disabled: rgba(255, 255, 255, 0.22);
 
   --nav-icon-bg: var(--bg-control);
   --nav-icon-bg-hover: var(--bg-control-hover);
@@ -849,12 +902,12 @@
 
   --bg-track: var(--bg-control);
   --bg-track-hover: var(--hover-neutral);
-  --bg-track-thumb: #525256;
+  --bg-track-thumb: #46484d;
   --bg-track-thumb-text: var(--text-on-primary);
 
-  /* Ô nhập liệu & ô tìm kiếm dùng chung toàn hệ thống (Dark Mode — đồng bộ 1 bộ token viền 2px) */
-  --bg-input: var(--bg-canvas);
-  --border-input: rgba(255, 255, 255, 0.36);
+  /* Ô nhập liệu & ô tìm kiếm dùng chung toàn hệ thống (Dark Mode — viền nghỉ dịu tinh tế, focus sắc nét 2px) */
+  --bg-input: #191a1d;
+  --border-input: rgba(255, 255, 255, 0.18);
   --shadow-focus-inset: inset 0 0 0 var(--border-focus-width) var(--primary);
   --shadow-input-rest: inset 0 0 0 1px var(--border-input);
   --shadow-input-focus: var(--shadow-focus-inset);
@@ -876,7 +929,8 @@
     drop-shadow(0 1px 3px rgba(0, 0, 0, 0.32))
     drop-shadow(0 0 0.5px rgba(255, 255, 255, 0.16));
   --shadow-checkbox: inset 0 0 0 1px var(--border-input);
-  --shadow-checkbox-hover: inset 0 0 0 1px rgba(255, 255, 255, 0.52);
+  --shadow-checkbox-hover: inset 0 0 0 1px rgba(255, 255, 255, 0.34);
+  --border-checkbox-hover: rgba(255, 255, 255, 0.34);
   --shadow-ui-thumb:
     0 1px 2px rgba(0, 0, 0, 0.24),
     0 2px 5px -1px rgba(0, 0, 0, 0.28);
@@ -939,14 +993,37 @@
   --svc-expiring-bg: rgba(250, 204, 21, 0.16);
   --svc-expired-dot: #ff6961;
   --svc-expired-bg: rgba(255, 105, 97, 0.16);
-  --svc-unassigned-dot: #f5f5f7;
-  --svc-unassigned-dot-border: rgba(255, 255, 255, 0.45);
+  --svc-unassigned-dot: transparent;
+  --svc-unassigned-dot-border: rgba(255, 255, 255, 0.48);
   --svc-unassigned-bg: rgba(255, 255, 255, 0.1);
   --svc-inactive-dot: #fb923c;
   --svc-inactive-bg: rgba(251, 146, 60, 0.17);
   --svc-revoked-dot: #09090b;
   --svc-revoked-dot-border: rgba(255, 255, 255, 0.48);
   --svc-revoked-bg: rgba(0, 0, 0, 0.42);
+
+  /* Bộ biểu tượng vector MyDNC 2 màu (chuẩn 32×32 và Mini 20×20 — Dark Mode) */
+  --mydnc-icon-stroke: #edf2f4;
+  --mydnc-icon-accent: #55d8aa;
+  --mydnc-icon-mini-stroke: #f3f7f6;
+  --mydnc-icon-mini-accent: #48deab;
+
+  /* Vùng kéo thả tệp nhập dữ liệu Excel / CSV (Dark Mode) */
+  --import-dropzone-bg: linear-gradient(
+    130deg,
+    color-mix(in srgb, var(--primary) 13%, var(--bg-canvas)),
+    color-mix(in srgb, var(--primary) 10%, var(--bg-canvas)) 60%,
+    color-mix(in srgb, var(--primary) 14%, var(--bg-canvas))
+  );
+  --import-dropzone-bg-active: color-mix(in srgb, var(--primary) 22%, var(--bg-canvas));
+  --import-dropzone-border: color-mix(in srgb, var(--primary) 58%, transparent);
+  --import-dropzone-border-active: var(--primary);
+  --import-dropzone-ring-active: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+  --import-browse-bg: color-mix(in srgb, var(--primary) 16%, var(--bg-surface));
+  --import-browse-bg-hover: color-mix(in srgb, var(--primary) 24%, var(--bg-surface));
+  --import-browse-bg-active: color-mix(in srgb, var(--primary) 30%, var(--bg-surface));
+  --import-browse-border: color-mix(in srgb, var(--primary) 72%, transparent);
+  --import-browse-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.3);
 
   --chart-1: var(--primary);
   --chart-2: var(--info);
@@ -973,9 +1050,9 @@
   --glass-toolbar-docked: color-mix(in srgb, var(--bg-shell) var(--glass-toolbar-docked-tint), transparent);
   --sidebar-item-hover: var(--hover-neutral);
   --sidebar-item-active: rgba(255, 255, 255, 0.14);
-  --bg-settings-cell: var(--bg-surface);
-  --bg-settings-cell-hover: var(--bg-surface-hover);
-  --glass-popover-solid: #313134;
+  --bg-settings-cell: #242529;
+  --bg-settings-cell-hover: #2d2f34;
+  --glass-popover-solid: #26272b;
   /* Menu tài khoản Kính lỏng khói Graphite (Dark Mode) */
   --glass-account-menu: linear-gradient(
     180deg,
@@ -1016,17 +1093,17 @@
   --glass-modal: #242424;
   --bg-tooltip: var(--apple-gray-5);
   --bg-overlay: rgba(0, 0, 0, 0.4);
-  /* Phối màu Khung trượt phải & Ngăn Cài đặt đồng bộ 1:1 kính mờ trong rõ chuẩn macOS 27 (Dark) */
-  --right-sheet-bg: rgba(28, 28, 28, 0.86);
-  --right-sheet-bg-solid: #1c1c1c;
-  --right-sheet-blur: 28px;
-  --right-sheet-card-bg: var(--bg-settings-cell);
-  --right-sheet-subcard-bg: #202020;
+  /* Phối màu Khung trượt phải & Ngăn Cài đặt — chế độ Mặc định trầm gọn chuẩn macOS Graphite (Dark) */
+  --right-sheet-bg: rgba(24, 25, 28, 0.94);
+  --right-sheet-bg-solid: #18191c;
+  --right-sheet-blur: 18px;
+  --right-sheet-card-bg: #242529;
+  --right-sheet-subcard-bg: #1e1f23;
   --right-sheet-card-shadow:
     0 1px 2px rgba(0, 0, 0, 0.26),
     0 6px 18px -6px rgba(0, 0, 0, 0.36);
-  --right-sheet-bar-bg: rgba(38, 38, 38, 0.96);
-  --right-sheet-bar-bg-solid: #262626;
+  --right-sheet-bar-bg: rgba(28, 29, 33, 0.95);
+  --right-sheet-bar-bg-solid: #1c1d21;
   --right-sheet-bar-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.48);
   --right-sheet-bar-bottom-shadow: 0 -8px 20px -8px rgba(0, 0, 0, 0.42);
   /* Viên thuốc nổi lơ lửng (Dark Mode) */
@@ -1039,10 +1116,7 @@
     0 6px 14px -2px rgba(0, 0, 0, 0.44),
     0 16px 32px -5px rgba(0, 0, 0, 0.56),
     0 28px 48px -12px rgba(0, 0, 0, 0.5);
-  --right-sheet-tab-shadow:
-    0 1px 4px rgba(0, 0, 0, 0.32),
-    0 6px 18px -4px rgba(0, 0, 0, 0.44),
-    0 12px 28px -8px rgba(0, 0, 0, 0.34);
+  --right-sheet-tab-shadow: none;
   --right-sheet-tab-inactive-text: color-mix(in srgb, var(--text-primary) 72%, transparent);
   --right-sheet-pill-bg: rgba(255, 255, 255, 0.1);
   --right-sheet-pill-hover: rgba(255, 255, 255, 0.16);
@@ -1070,25 +1144,21 @@
     0 10px 26px -6px rgba(0, 0, 0, 0.095),
     0 24px 50px -14px rgba(0, 0, 0, 0.1);
   --shadow-glass:
-    0 0 1px rgba(0, 0, 0, 0.1),
-    0 1px 3px rgba(0, 0, 0, 0.06),
-    0 5px 15px -3px rgba(0, 0, 0, 0.075),
-    0 13px 30px -8px rgba(0, 0, 0, 0.085),
-    0 26px 56px -16px rgba(0, 0, 0, 0.092);
+    0 2px 6px -1px rgba(0, 0, 0, 0.08),
+    0 5px 15px -3px rgba(0, 0, 0, 0.085),
+    0 13px 30px -8px rgba(0, 0, 0, 0.095),
+    0 26px 56px -16px rgba(0, 0, 0, 0.1);
   --shadow-popover:
-    0 4px 12px -2px rgba(0, 0, 0, 0.36),
-    0 14px 32px -6px rgba(0, 0, 0, 0.48),
-    0 24px 48px -14px rgba(0, 0, 0, 0.36);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.09),
+    0 4px 12px -2px rgba(0, 0, 0, 0.4),
+    0 14px 32px -6px rgba(0, 0, 0, 0.52),
+    0 24px 48px -14px rgba(0, 0, 0, 0.38);
   --shadow-hud-glass:
-    inset 0 1px 1px color-mix(in srgb, rgba(255, 255, 255, 0.14) var(--glass-light-strength), transparent),
-    0 0 1px color-mix(in srgb, rgba(255, 255, 255, 0.12) var(--glass-light-strength), transparent),
-    0 2px 8px rgba(0, 0, 0, 0.26),
-    0 12px 28px -6px rgba(0, 0, 0, 0.34);
+    0 2px 10px -1px rgba(0, 0, 0, 0.28),
+    0 12px 28px -6px rgba(0, 0, 0, 0.36);
   --shadow-drawer-glass:
-    inset 0 1px 1px color-mix(in srgb, rgba(255, 255, 255, 0.13) var(--glass-light-strength), transparent),
-    0 0 1px color-mix(in srgb, rgba(255, 255, 255, 0.1) var(--glass-light-strength), transparent),
-    0 4px 14px -2px rgba(0, 0, 0, 0.28),
-    0 18px 42px -10px rgba(0, 0, 0, 0.38);
+    0 4px 14px -2px rgba(0, 0, 0, 0.3),
+    0 18px 42px -10px rgba(0, 0, 0, 0.4);
   --shadow-toast-glass:
     0 1px 2px rgba(0, 0, 0, 0.24),
     0 4px 12px -2px rgba(0, 0, 0, 0.3),
@@ -1101,12 +1171,11 @@
     -10px 0 28px -8px rgba(0, 0, 0, 0.115),
     -26px 0 56px -16px rgba(0, 0, 0, 0.105);
   --shadow-sheet:
-    0 0 1px rgba(0, 0, 0, 0.12),
-    0 2px 5px rgba(0, 0, 0, 0.065),
-    0 7px 18px -4px rgba(0, 0, 0, 0.085),
-    0 16px 38px -10px rgba(0, 0, 0, 0.1),
-    0 32px 66px -16px rgba(0, 0, 0, 0.112),
-    0 50px 98px -26px rgba(0, 0, 0, 0.12);
+    0 2px 6px -1px rgba(0, 0, 0, 0.08),
+    0 7px 18px -4px rgba(0, 0, 0, 0.095),
+    0 16px 38px -10px rgba(0, 0, 0, 0.11),
+    0 32px 66px -16px rgba(0, 0, 0, 0.12),
+    0 50px 98px -26px rgba(0, 0, 0, 0.13);
 
   /* Ripple Tokens (Dark) */
   --ripple-color: rgba(255, 255, 255, 0.15);
@@ -1154,10 +1223,11 @@
   --tg-mobile-pill-active: rgba(226, 238, 255, 0.09);
   --tg-mobile-divider: rgba(226, 238, 255, 0.08);
   --tg-mobile-hairline: rgba(226, 238, 255, 0.07);
-  --tg-mobile-field-bg: #263141;
-  --tg-mobile-field-disabled-bg: #18202b;
-  --tg-mobile-field-border: transparent;
-  --tg-mobile-field-shadow: none;
+  --tg-mobile-field-bg: #18202c;
+  --tg-mobile-field-disabled-bg: rgba(255, 255, 255, 0.04);
+  --tg-mobile-field-border: rgba(226, 238, 255, 0.18);
+  --tg-mobile-field-disabled-border: rgba(226, 238, 255, 0.22);
+  --tg-mobile-field-shadow: inset 0 0 0 1px var(--tg-mobile-field-border);
   --tg-mobile-field-focus: var(--shadow-focus-inset);
   --tg-card-shadow: none;
   --tg-dock-bg: linear-gradient(
@@ -1203,7 +1273,7 @@
 /* Tắt hiệu ứng kính mờ khi người dùng chọn mức Hiệu ứng giao diện Tối giản (0) hoặc Cân bằng (1) */
 :root[data-ui-level="0"],
 :root[data-ui-level="1"] {
-  --glass-toolbar: rgba(255, 255, 255, 0.98);
+  --glass-toolbar: var(--bg-canvas);
   --glass-toolbar-docked: var(--bg-shell);
   --glass-3d: var(--bg-surface);
   --glass-3d-hover: var(--bg-surface-hover);
@@ -1237,9 +1307,164 @@
   --tg-header-bg: transparent;
 }
 
+/* Chế độ Cân bằng (1): giữ chuyển động mượt gọn gàng (nhanh hơn ~22%, bỏ lò xo nảy), tắt toàn bộ kính mờ */
+:root[data-ui-level="1"] {
+  --ease-spring-popover: cubic-bezier(0.2, 0.75, 0.28, 1);
+  --ease-spring-sheet: cubic-bezier(0.2, 0.75, 0.28, 1);
+  --ease-spring-alert: cubic-bezier(0.2, 0.75, 0.28, 1);
+  --ease-side-sheet-in: cubic-bezier(0.2, 0.88, 0.28, 1);
+  --ease-side-sheet-out: cubic-bezier(0.32, 0.08, 0.24, 1);
+  --ease-view-push: cubic-bezier(0.2, 0.88, 0.28, 1);
+  --ease-view-pop: cubic-bezier(0.22, 0.84, 0.3, 1);
+  --duration-item: 110ms;
+  --duration-fast: 120ms;
+  --duration-fade-normal: 145ms;
+  --duration-normal: 155ms;
+  --duration-focus: 165ms;
+  --duration-chevron: 165ms;
+  --duration-card-bloom: 210ms;
+  --duration-accordion: 195ms;
+  --duration-accordion-max: 215ms;
+  --duration-tab: 190ms;
+  --duration-tab-in: 190ms;
+  --duration-tab-slide: 145ms;
+  --duration-tab-in-opacity: 165ms;
+  --duration-tab-out: 95ms;
+  --duration-tab-fade: 145ms;
+  --duration-floor-out: 80ms;
+  --duration-floor-in: 160ms;
+  --duration-floor-delay: 45ms;
+  --duration-drill-fade: 130ms;
+  --duration-reveal: 130ms;
+  --duration-reveal-fade: 130ms;
+  --duration-toast-in: 175ms;
+  --duration-toast-out: 130ms;
+  --duration-route-exit: 60ms;
+  --duration-route-nav: 175ms;
+  --duration-route-slide: 140ms;
+  --duration-route-fade: 160ms;
+  --duration-route-title: 165ms;
+  --duration-popover: 185ms;
+  --duration-popover-out: 135ms;
+  --duration-popover-fade: 80ms;
+  --duration-panel: 185ms;
+  --duration-alert: 200ms;
+  --duration-alert-out: 140ms;
+  --duration-alert-fade: 70ms;
+  --duration-modal: 210ms;
+  --duration-modal-out: 145ms;
+  --duration-modal-fade: 85ms;
+  --duration-right-sheet-in: 235ms;
+  --duration-right-sheet-out: 185ms;
+  --duration-side-sheet-in: 240ms;
+  --duration-side-sheet-out: 185ms;
+  --duration-view-push: 215ms;
+  --duration-view-pop: 190ms;
+  --duration-overlay-in: 175ms;
+  --duration-tooltip: 145ms;
+  --duration-tooltip-out: 105ms;
+  --duration-tooltip-fade: 70ms;
+  --duration-drawer: 210ms;
+  --duration-drawer-out: 155ms;
+  --duration-drawer-fade: 145ms;
+  --duration-sidebar-open: 220ms;
+  --duration-sidebar-close: 185ms;
+  --duration-mobile-drawer-open: 230ms;
+  --duration-field-error-open: 165ms;
+  --duration-field-error-close: 130ms;
+  --duration-disclosure-open: 185ms;
+  --duration-disclosure-close: 150ms;
+}
+
+/* Chế độ Tối giản (0): chuyển đổi tức thì 0ms, tắt toàn bộ kính mờ, rút gọn bóng về phẳng nhẹ tối đa */
+:root[data-ui-level="0"] {
+  --duration-item: 0ms;
+  --duration-fast: 0ms;
+  --duration-fade-normal: 0ms;
+  --duration-normal: 0ms;
+  --duration-focus: 0ms;
+  --duration-chevron: 0ms;
+  --duration-card-bloom: 0ms;
+  --duration-accordion: 0ms;
+  --duration-accordion-max: 0ms;
+  --duration-tab: 0ms;
+  --duration-tab-in: 0ms;
+  --duration-tab-slide: 0ms;
+  --duration-tab-in-opacity: 0ms;
+  --duration-tab-out: 0ms;
+  --duration-tab-fade: 0ms;
+  --duration-floor-out: 0ms;
+  --duration-floor-in: 0ms;
+  --duration-floor-delay: 0ms;
+  --duration-drill-fade: 0ms;
+  --duration-reveal: 0ms;
+  --duration-reveal-fade: 0ms;
+  --duration-toast-in: 0ms;
+  --duration-toast-out: 0ms;
+  --duration-toast-icon: 0ms;
+  --duration-toast-stroke: 0ms;
+  --duration-toast-orbit: 0ms;
+  --duration-route-exit: 0ms;
+  --duration-route-nav: 0ms;
+  --duration-route-slide: 0ms;
+  --duration-route-fade: 0ms;
+  --duration-route-title: 0ms;
+  --duration-popover: 0ms;
+  --duration-popover-out: 0ms;
+  --duration-popover-fade: 0ms;
+  --duration-panel: 0ms;
+  --duration-alert: 0ms;
+  --duration-alert-out: 0ms;
+  --duration-alert-fade: 0ms;
+  --duration-modal: 0ms;
+  --duration-modal-out: 0ms;
+  --duration-modal-fade: 0ms;
+  --duration-right-sheet-in: 0ms;
+  --duration-right-sheet-out: 0ms;
+  --duration-side-sheet-in: 0ms;
+  --duration-side-sheet-out: 0ms;
+  --duration-view-push: 0ms;
+  --duration-view-pop: 0ms;
+  --duration-overlay-in: 0ms;
+  --duration-tooltip: 0ms;
+  --duration-tooltip-out: 0ms;
+  --duration-tooltip-fade: 0ms;
+  --duration-drawer: 0ms;
+  --duration-drawer-out: 0ms;
+  --duration-drawer-fade: 0ms;
+  --duration-sidebar-open: 0ms;
+  --duration-sidebar-close: 0ms;
+  --duration-mobile-drawer-open: 0ms;
+  --duration-field-error-open: 0ms;
+  --duration-field-error-close: 0ms;
+  --duration-disclosure-open: 0ms;
+  --duration-disclosure-close: 0ms;
+  --duration-launch-enter: 0ms;
+  --duration-launch-backdrop: 0ms;
+  --duration-launch-handoff: 0ms;
+  --duration-reduced: 0ms;
+  --duration-reduced-in: 0ms;
+  --shadow-glass: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-popover: 0 2px 10px rgba(0, 0, 0, 0.09), 0 0 0 1px var(--border);
+  --shadow-floating-pill: 0 1px 4px rgba(0, 0, 0, 0.1), 0 0 0 1px var(--border);
+  --shadow-floating-pill-hover: 0 1px 4px rgba(0, 0, 0, 0.1), 0 0 0 1px var(--border);
+  --right-sheet-tab-shadow: none;
+  --tg-dock-shadow: 0 1px 4px rgba(0, 0, 0, 0.08), 0 0 0 1px var(--border);
+  --tg-top-pill-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 0 0 1px var(--border);
+}
+
+:root[data-ui-level="0"].dark {
+  --shadow-glass: 0 1px 4px rgba(0, 0, 0, 0.36);
+  --shadow-popover: 0 4px 14px rgba(0, 0, 0, 0.44), 0 0 0 1px var(--border);
+  --shadow-floating-pill: 0 2px 6px rgba(0, 0, 0, 0.42), 0 0 0 1px var(--border);
+  --shadow-floating-pill-hover: 0 2px 6px rgba(0, 0, 0, 0.42), 0 0 0 1px var(--border);
+  --tg-dock-shadow: 0 2px 8px rgba(0, 0, 0, 0.42), 0 0 0 1px var(--border);
+  --tg-top-pill-shadow: 0 1px 4px rgba(0, 0, 0, 0.36), 0 0 0 1px var(--border);
+}
+
 :root[data-ui-level="0"].dark,
 :root[data-ui-level="1"].dark {
-  --glass-toolbar: rgba(40, 40, 40, 0.98);
+  --glass-toolbar: var(--bg-canvas);
   --glass-toolbar-docked: var(--bg-shell);
   --glass-3d: var(--bg-surface);
   --glass-3d-hover: var(--bg-surface-hover);

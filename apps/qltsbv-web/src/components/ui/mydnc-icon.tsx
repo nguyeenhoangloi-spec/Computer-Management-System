@@ -1,7 +1,10 @@
 'use client';
 
 import Image from 'next/image';
-import { layDuongDanMyDncIcon, type MyDncIconId } from '@/lib/mydnc-icons';
+import {
+  layDuongDanMyDncIcon,
+  type MyDncIconId,
+} from '@/lib/mydnc-icons';
 import { cn } from '@/lib/utils';
 import { useGiaoDienStore } from '@/stores/giao-dien.store';
 
@@ -39,7 +42,13 @@ export type MyDncAppIconId =
   | 'go-may-khoi-so-do'
   | 'may-chu-hoat-dong'
   | 'may-chu-ngoai-tuyen'
-  | 'canh-bao-may-chu';
+  | 'canh-bao-may-chu'
+  | 'luu-thay-doi'
+  | 'dieu-chuyen'
+  | 'can-chu-y'
+  | 'xac-nhan'
+  | 'chan-truy-cap'
+  | 'thong-tin';
 
 export interface MyDncAppIconProps {
   id: MyDncAppIconId;
@@ -47,7 +56,7 @@ export interface MyDncAppIconProps {
   size?: number;
   /** `co-nen` có sẵn ô kính mờ bo góc 16px chuẩn Apple; `trong-suot` chỉ chứa nét hình bên trong */
   variant?: 'co-nen' | 'trong-suot';
-  /** Tự động chuyển sang bộ nét hai màu tối giản khi người dùng chọn trong Cài đặt → Giao diện (mặc định true) */
+  /** Tự động chuyển theo tùy chọn Bộ biểu tượng trong Cài đặt → Giao diện (mặc định true) */
   theoCaiDat?: boolean;
   className?: string;
 }
@@ -80,6 +89,12 @@ const APP_ICON_CO_BAN_TOI_GIAN: ReadonlySet<MyDncAppIconId> = new Set([
   'may-chu-hoat-dong',
   'may-chu-ngoai-tuyen',
   'canh-bao-may-chu',
+  'luu-thay-doi',
+  'dieu-chuyen',
+  'can-chu-y',
+  'xac-nhan',
+  'chan-truy-cap',
+  'thong-tin',
 ]);
 
 /** 20 biểu tượng nhân sự & xóa có bản SVG-nho riêng (16–24px) cho cả Sáng và Tối */
@@ -106,7 +121,7 @@ const APP_ICON_MINI_SET: ReadonlySet<MyDncAppIconId> = new Set([
   'xoa-nap-mo',
 ]);
 
-const APP_ICON_TONE: Record<MyDncAppIconId, 'primary' | 'danger' | 'warning'> = {
+const APP_ICON_TONE: Record<MyDncAppIconId, 'primary' | 'danger' | 'warning' | 'success'> = {
   'hoan-tat-thu-hoi': 'primary',
   'khoi-phuc-nhan-vien': 'primary',
   'xoa-ho-so': 'danger',
@@ -134,12 +149,19 @@ const APP_ICON_TONE: Record<MyDncAppIconId, 'primary' | 'danger' | 'warning'> = 
   'may-chu-hoat-dong': 'primary',
   'may-chu-ngoai-tuyen': 'danger',
   'canh-bao-may-chu': 'warning',
+  'luu-thay-doi': 'primary',
+  'dieu-chuyen': 'primary',
+  'can-chu-y': 'warning',
+  'xac-nhan': 'success',
+  'chan-truy-cap': 'danger',
+  'thong-tin': 'primary',
 };
 
-const APP_ICON_FRAME_STYLE: Record<'primary' | 'danger' | 'warning', string> = {
+const APP_ICON_FRAME_STYLE: Record<'primary' | 'danger' | 'warning' | 'success', string> = {
   primary: 'bg-[var(--popup-icon-primary-bg)] border-0 shadow-none',
   danger: 'bg-[var(--popup-icon-danger-bg)] border-0 shadow-none',
   warning: 'bg-[var(--popup-icon-warning-bg)] border-0 shadow-none',
+  success: 'bg-[var(--popup-icon-success-bg)] border-0 shadow-none',
 };
 
 function layDuongDanAppIconSvg(id: MyDncAppIconId, renderSize: number) {
@@ -245,8 +267,8 @@ export function MyDncAppIcon({
 }
 
 /**
- * Hiển thị biểu tượng vector SVG từ kho MyDNC-250 (250 mẫu Sáng / 250 mẫu Tối),
- * tự chuyển đổi Sáng ↔ Tối tức thì bằng CSS không lệch hydration SSR và giữ kích thước cố định chống giật bố cục.
+ * Hiển thị biểu tượng vector SVG từ kho MyDNC (Sáng / Tối),
+ * giữ kích thước cố định chống giật bố cục.
  */
 export function MyDncIcon({ id, size = 34, className }: MyDncIconProps) {
   const pair = layDuongDanMyDncIcon(id, size);

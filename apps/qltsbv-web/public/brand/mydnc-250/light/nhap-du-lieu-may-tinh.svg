@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img"><title>Nhập dữ liệu máy tính</title><g fill="none"><defs>
+ <linearGradient id="dnc-nhap-du-lieu-may-tinh-vien-sheet" x1=".25" y1="0" x2=".7" y2="1"><stop stop-color="#ffffff"/><stop offset=".55" stop-color="#f7fbfb"/><stop offset="1" stop-color="#e0edeb"/></linearGradient>
+ <linearGradient id="dnc-nhap-du-lieu-may-tinh-vien-fold" x1=".25" y1=".9" x2=".87" y2=".1"><stop stop-color="#e2efed"/><stop offset=".42" stop-color="#ffffff"/><stop offset="1" stop-color="#c0d7d3"/></linearGradient>
+ <linearGradient id="dnc-nhap-du-lieu-may-tinh-vien-grid" x1=".3" y1="0" x2=".6" y2="1"><stop stop-color="#19b966"/><stop offset="1" stop-color="#008348"/></linearGradient>
+ <linearGradient id="dnc-nhap-du-lieu-may-tinh-vien-badge" x1=".5" y1="0" x2=".5" y2="1"><stop stop-color="#2ed583"/><stop offset=".4" stop-color="#00aa61"/><stop offset=".82" stop-color="#00864b"/><stop offset="1" stop-color="#009859"/></linearGradient>
+ <filter id="dnc-nhap-du-lieu-may-tinh-vien-paperShadow" x="-.5" y="-.5" width="2" height="2" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="3"/></filter>
+ <filter id="dnc-nhap-du-lieu-may-tinh-vien-edgeShadow" x="-.5" y="-.5" width="2" height="2" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="1.3"/></filter>
+</defs>
+<path d="M14 7h30l13 15v39q0 7-7 7H14q-7 0-7-7V14q0-7 7-7" fill="#005d3c" opacity=".26" filter="url(#dnc-nhap-du-lieu-may-tinh-vien-paperShadow)"/>
+<path d="M13 3h28.5q2 0 3.5 1.5l12.5 12.4q1.5 1.5 1.5 3.5V58q0 7-7 7H13q-7 0-7-7V10q0-7 7-7Z" fill="url(#dnc-nhap-du-lieu-may-tinh-vien-sheet)" stroke="#bedaD2" stroke-width=".85"/>
+<path d="M7.3 11v47q0 5.7 5.7 5.7h35" stroke="white" stroke-width=".9"/>
+<path d="M43 5v10q0 6 6 6h9Z" fill="#09604d" opacity=".24" filter="url(#dnc-nhap-du-lieu-may-tinh-vien-edgeShadow)"/>
+<path d="M43.2 3.8V14q0 5 5 5h10.1Z" fill="url(#dnc-nhap-du-lieu-may-tinh-vien-fold)" stroke="#cee4df" stroke-width=".6"/>
+<rect x="14.6" y="23.6" width="34.8" height="26.8" rx="2.1" fill="url(#dnc-nhap-du-lieu-may-tinh-vien-grid)"/>
+<path d="M16.6 28.7h30.8v4.6H16.6zm0 6.6h30.8v5.1H16.6zm0 7.1h30.8v6H16.6Z" fill="#f5fffb"/>
+<path d="M26.5 28v21M37.5 28v21" stroke="#009655" stroke-width="1.8"/>
+<circle cx="55" cy="56" r="13.6" fill="#006540" opacity=".3" filter="url(#dnc-nhap-du-lieu-may-tinh-vien-edgeShadow)"/>
+<circle cx="55" cy="54" r="13.6" fill="url(#dnc-nhap-du-lieu-may-tinh-vien-badge)" stroke="#fff" stroke-width="1.2"/>
+<path d="M43.5 49.7a12.4 12.4 0 0 1 22.8-.5" stroke="white" stroke-opacity=".63" stroke-width=".75" stroke-linecap="round"/>
+<path d="M55 59.6V48.8m-4.7 4.7 4.7-4.7 4.7 4.7" stroke="white" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+</g></svg>

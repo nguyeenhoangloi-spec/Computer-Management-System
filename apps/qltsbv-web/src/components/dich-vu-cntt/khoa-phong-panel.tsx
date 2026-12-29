@@ -1,7 +1,13 @@
 'use client';
 
 import { memo, useMemo, useState } from 'react';
-import { ChamTrangThaiDichVu } from '@/components/dich-vu-cntt/trang-thai-dich-vu-badge';
+import { IconDichVuCntt } from '@/components/dich-vu-cntt/icon-dich-vu-cntt';
+import {
+  ChamTrangThaiDichVu,
+  NhanTrangThaiDichVu,
+  TonePillBadge,
+  TrangThaiTaiKhoanKhoaBadge,
+} from '@/components/dich-vu-cntt/trang-thai-dich-vu-badge';
 import {
   ArrowDownUp,
   Check,
@@ -10,12 +16,14 @@ import {
   Edit,
   Filter,
   Monitor,
+  MoreHorizontal,
   Pause,
   Play,
   Plus,
   Search,
   Trash2,
   Upload,
+  User,
 } from '@/components/icons/qltsbv-icons';
 import {
   MobileFloatingFab,
@@ -36,7 +44,6 @@ import { useFlipAccordion } from '@/components/ui/mac-fluid-disclosure';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { MobileBottomSheet } from '@/components/ui/mobile-bottom-sheet';
-import { StatusDot } from '@/components/ui/status-badge';
 import { TableActionIconButton } from '@/components/ui/table-action-button';
 import {
   TableClearFilterButton,
@@ -48,7 +55,6 @@ import {
 import { useIsMobile } from '@/hooks/use-mobile-viewport';
 import { boDauTiengViet } from '@/lib/dich-vu-cntt/cccd-qr';
 import {
-  MAU_TONE_CANH_BAO,
   THONG_TIN_TRANG_THAI_DICH_VU,
   dinhDangNgayIso,
   layDichVuHienThiKhoaPhong,
@@ -115,11 +121,28 @@ function layDanhMucIdHeThong(ht: DichVuHeThong): string {
 }
 
 function layMayDangNhap(ht: DichVuHeThong): string {
-  return (ht.giaTriTruong?.mayDangNhap || ht.chiTietPhu || '').trim();
+  const tuTruong = (ht.giaTriTruong?.mayDangNhap || '').trim();
+  if (tuTruong) return tuTruong;
+  const chiTiet = (ht.chiTietPhu || '').trim();
+  if (!chiTiet) return '';
+  // Tránh lặp lại tên khoa phòng vào vị trí mã máy đăng nhập
+  if (ht.donViSuDung && chiTiet.toLowerCase() === ht.donViSuDung.trim().toLowerCase()) {
+    return '';
+  }
+  return chiTiet;
 }
 
-function layGoiBanQuyen(ht: DichVuHeThong): string {
-  return (ht.giaTriTruong?.goiBanQuyen || '').trim();
+function layGoiBanQuyen(ht: DichVuHeThong, dm?: DinhNghiaDichVu): string {
+  const goiTrucTiep = (ht.giaTriTruong?.goiBanQuyen || '').trim();
+  if (goiTrucTiep) return goiTrucTiep;
+  if (dm && ht.giaTriTruong) {
+    for (const tr of dm.truongThongTin) {
+      if (tr.maTruong === 'mayDangNhap' || tr.hienThiTomTat === false) continue;
+      const val = ht.giaTriTruong[tr.maTruong]?.trim();
+      if (val) return val;
+    }
+  }
+  return '';
 }
 
 function rutGonGoiBanQuyen(raw: string): string {
@@ -132,12 +155,17 @@ function rutGonGoiBanQuyen(raw: string): string {
   return parts[parts.length - 1] ?? raw;
 }
 
-function khopDichVuHeThongTheoTuKhoa(ht: DichVuHeThong, q: string): boolean {
+function khopDichVuHeThongTheoTuKhoa(
+  ht: DichVuHeThong,
+  q: string,
+  dm?: DinhNghiaDichVu,
+): boolean {
   return (
     boDauTiengViet(ht.tenDoiTuong).includes(q) ||
     boDauTiengViet(ht.thongTinQuanLy).includes(q) ||
     boDauTiengViet(layMayDangNhap(ht)).includes(q) ||
-    boDauTiengViet(layGoiBanQuyen(ht)).includes(q) ||
+    boDauTiengViet(layGoiBanQuyen(ht, dm)).includes(q) ||
+    Object.values(ht.giaTriTruong ?? {}).some((v) => boDauTiengViet(v).includes(q)) ||
     (ht.ghiChu ? boDauTiengViet(ht.ghiChu).includes(q) : false)
   );
 }
@@ -224,7 +252,9 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
           .filter((ht) => {
             if (locTrangThai === 'DANG_DUNG' && !ht.daKichHoat) return false;
             if (locTrangThai === 'CON_TRONG' && ht.daKichHoat) return false;
-            if (!khopTenKhoa && !khopDichVuHeThongTheoTuKhoa(ht, q)) return false;
+            if (!khopTenKhoa && !khopDichVuHeThongTheoTuKhoa(ht, q, danhMucMap.get(layDanhMucIdHeThong(ht)))) {
+              return false;
+            }
             return true;
           })
           .sort((a, b) => {
@@ -300,6 +330,7 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
     cauHinhNhacHan,
     khoaPhongList,
     dichVuHeThongList,
+    danhMucMap,
     tuKhoa,
     locDichVuId,
     locTrangThai,
@@ -544,13 +575,13 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
         }
       />
 
-      {/* Mobile: 1 dòng tóm tắt gọn gàng hiển thị số lượng + thao tác nhập Excel / đặt lại */}
+      {/* Mobile: 1 dòng tóm tắt gọn + gom thao tác Excel vào nút 3 chấm không chữ */}
       <div className="flex items-center justify-between gap-2 px-1 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] md:hidden">
         <span className="truncate font-medium opacity-75">
           {`${dinhDangSo(danhSachKhoa.length)} khoa phòng`}
           {sapXep !== 'TEN' ? ` · ${nhanSapXep}` : ''}
         </span>
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2">
           {coLoc ? (
             <button
               type="button"
@@ -564,26 +595,36 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
               Đặt lại
             </button>
           ) : null}
-          {onXuatExcel ? (
-            <button
-              type="button"
-              disabled={dangXuatExcel}
-              onClick={() => onXuatExcel(locDichVuId !== 'TAT_CA' ? locDichVuId : undefined)}
-              className="-my-2 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 px-1 font-medium text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] disabled:pointer-events-none disabled:opacity-55"
-            >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{dangXuatExcel ? 'Đang xuất...' : 'Xuất Excel'}</span>
-            </button>
-          ) : null}
-          {coQuyenQuanLy && onMoNhapExcel ? (
-            <button
-              type="button"
-              onClick={onMoNhapExcel}
-              className="-my-2 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 px-1 font-medium text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
-            >
-              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Nhập Excel</span>
-            </button>
+          {onXuatExcel || (coQuyenQuanLy && onMoNhapExcel) ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Thao tác"
+                  title="Thao tác"
+                  className="-my-2 -mr-1.5 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] opacity-75 transition-[background-color,opacity] duration-[var(--duration-fast)] active:bg-[var(--tg-mobile-pill-active)] active:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                >
+                  <MoreHorizontal className="h-[19px] w-[19px]" aria-hidden="true" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" sideOffset={6}>
+                {onXuatExcel ? (
+                  <DropdownMenuItem
+                    disabled={dangXuatExcel}
+                    onSelect={() => onXuatExcel(locDichVuId !== 'TAT_CA' ? locDichVuId : undefined)}
+                  >
+                    <Download className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+                    <span>{dangXuatExcel ? 'Đang xuất Excel...' : 'Xuất Excel'}</span>
+                  </DropdownMenuItem>
+                ) : null}
+                {coQuyenQuanLy && onMoNhapExcel ? (
+                  <DropdownMenuItem onSelect={onMoNhapExcel}>
+                    <Upload className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+                    <span>Nhập Excel</span>
+                  </DropdownMenuItem>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : null}
         </div>
       </div>
@@ -637,7 +678,7 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
                     aria-expanded={dangMo}
                     onClick={() => toggleKhoa(khoa.khoaKey)}
                     className={cn(
-                      'relative z-[2] flex min-h-[60px] w-full cursor-pointer items-center justify-between gap-3 px-[var(--tg-row-px)] py-[var(--tg-row-py)] text-left transition-colors duration-[var(--duration-fast)] active:bg-[var(--tg-mobile-card-active)] md:min-h-0 md:py-3.5 lg:px-6 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                      'relative z-[2] flex min-h-[60px] w-full cursor-pointer flex-col items-stretch gap-2 px-[var(--tg-row-px)] py-[var(--tg-row-py)] text-left transition-colors duration-[var(--duration-fast)] active:bg-[var(--tg-mobile-card-active)] sm:flex-row sm:items-center sm:justify-between sm:gap-3 md:min-h-0 md:py-3.5 lg:px-6 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                       dangMo
                         ? 'bg-[color-mix(in_srgb,var(--primary)_7%,var(--tg-mobile-card))] md:bg-[color-mix(in_srgb,var(--primary)_7%,var(--bg-canvas))] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[color-mix(in_srgb,var(--primary)_11%,var(--bg-canvas))]'
                         : 'bg-inherit [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-row-hover)]',
@@ -666,7 +707,7 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
                       />
                       <h3
                         className={cn(
-                          'truncate text-[length:var(--text-label)] font-semibold transition-colors duration-[var(--duration-fast)]',
+                          'min-w-0 flex-1 truncate text-[length:var(--text-label)] font-semibold transition-colors duration-[var(--duration-fast)]',
                           dangMo ? 'text-[var(--primary)]' : 'text-[var(--text-primary)]',
                         )}
                       >
@@ -674,39 +715,27 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
                       </h3>
                     </div>
 
-                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 text-[length:var(--text-caption)] tabular-nums">
+                    <div className="flex shrink-0 flex-wrap items-center justify-start gap-2 pl-[26px] text-[length:var(--text-caption)] tabular-nums sm:justify-end sm:pl-0">
                       {khoa.soQuaHan > 0 ? (
-                        <span
-                          className="rounded-full px-2 py-0.5 font-normal whitespace-nowrap"
-                          style={{
-                            backgroundColor: 'var(--svc-expired-bg)',
-                            color: 'var(--error)',
-                          }}
-                        >
-                          {dinhDangSo(khoa.soQuaHan)} quá hạn
-                        </span>
+                        <TonePillBadge
+                          nhan={`${dinhDangSo(khoa.soQuaHan)} quá hạn`}
+                          tone="red"
+                          className="tabular-nums"
+                        />
                       ) : null}
                       {khoa.soSapHetHan > 0 ? (
-                        <span
-                          className="rounded-full px-2 py-0.5 font-normal whitespace-nowrap"
-                          style={{
-                            backgroundColor: 'var(--svc-expiring-bg)',
-                            color: 'var(--warning)',
-                          }}
-                        >
-                          {dinhDangSo(khoa.soSapHetHan)} sắp hạn
-                        </span>
+                        <TonePillBadge
+                          nhan={`${dinhDangSo(khoa.soSapHetHan)} sắp hạn`}
+                          tone="yellow"
+                          className="tabular-nums"
+                        />
                       ) : null}
                       {khoa.soChuaThuHoi > 0 ? (
-                        <span
-                          className="rounded-full px-2 py-0.5 font-normal whitespace-nowrap"
-                          style={{
-                            backgroundColor: 'var(--svc-expired-bg)',
-                            color: 'var(--error)',
-                          }}
-                        >
-                          {dinhDangSo(khoa.soChuaThuHoi)} chưa thu hồi
-                        </span>
+                        <TonePillBadge
+                          nhan={`${dinhDangSo(khoa.soChuaThuHoi)} chưa thu hồi`}
+                          tone="red"
+                          className="tabular-nums"
+                        />
                       ) : null}
                       <span className="hidden text-[var(--text-primary)] opacity-75 sm:inline whitespace-nowrap">
                         {dinhDangSo(khoa.soNhanVien)} nhân sự
@@ -732,13 +761,13 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
                     inert={!dangMo}
                     className={cn(
                       dangMo ? 'block' : 'hidden',
-                      'bg-[var(--tg-mobile-card)] px-4 py-2 md:bg-[var(--bg-canvas)] md:py-2 lg:px-6',
+                      'bg-[var(--tg-mobile-inset-bg)] px-3 py-3 md:bg-[var(--bg-canvas)] md:px-4 md:py-2 lg:px-6',
                     )}
                   >
                     {dangMo || daTungMo[khoa.khoaKey] ? (
                       <>
                         {nhanVienHienThi.length === 0 && khoa.dichVuHeThongLoc.length === 0 ? (
-                      <div className="flex flex-wrap items-center justify-between gap-2 py-3 pl-6">
+                      <div className="flex flex-wrap items-center justify-between gap-2 py-3 md:pl-6">
                         <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
                           Chưa có nhân viên hoặc dịch vụ trong khoa
                         </p>
@@ -758,44 +787,52 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
                     ) : null}
 
                     {nhanVienHienThi.length > 0 ? (
-                      <div className="divide-y divide-[var(--tg-mobile-hairline)] md:divide-[var(--border)]">
+                      <div className="space-y-2.5 md:space-y-0 md:divide-y md:divide-[var(--border)]">
                         {nhanVienHienThi.map((nv) => {
                           const dichVuDangCap = layDichVuHienThiKhoaPhong(nv, locDichVuId);
                           return (
                             <div
                               key={nv.id}
-                              className="flex flex-col gap-2 py-3 pl-6 sm:flex-row sm:items-center sm:justify-between md:py-2.5"
+                              className="flex flex-col gap-3 rounded-[var(--radius-card-sheet)] bg-[var(--tg-mobile-card)] p-3.5 md:flex-row md:items-center md:justify-between md:gap-3 md:rounded-none md:bg-transparent md:px-0 md:py-2.5 md:pl-6"
                             >
-                              <div className="min-w-0 sm:w-[230px] sm:shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() => onMoHoSoNhanVien(nv.id)}
-                                  className="cursor-pointer text-left text-[length:var(--text-label)] font-medium text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                              <div className="flex min-w-0 items-center gap-3 md:w-[230px] md:shrink-0 md:block">
+                                <span
+                                  aria-hidden="true"
+                                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--primary-soft)] text-[var(--primary)] md:hidden"
                                 >
-                                  {nv.hoTen}
-                                </button>
-                                <div className="mt-0.5 flex min-w-0 items-center gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
-                                  <span className="shrink-0 font-mono tabular-nums">
-                                    {nv.maNhanVien}
-                                  </span>
-                                  {nv.chucDanh || nv.trangThaiLamViec === 'DA_NGHI_VIEC' ? (
-                                    <>
-                                      <span
-                                        aria-hidden="true"
-                                        className="h-3 w-px shrink-0 bg-[var(--border-strong)]"
-                                      />
-                                      <span className="truncate">
-                                        {[
-                                          nv.chucDanh || null,
-                                          nv.trangThaiLamViec === 'DA_NGHI_VIEC'
-                                            ? 'Đã nghỉ việc'
-                                            : null,
-                                        ]
-                                          .filter(Boolean)
-                                          .join(' · ')}
-                                      </span>
-                                    </>
-                                  ) : null}
+                                  <User className="h-5 w-5" />
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => onMoHoSoNhanVien(nv.id)}
+                                    className="block max-w-full cursor-pointer truncate text-left text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)] transition-colors md:text-[length:var(--text-label)] md:font-medium [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                                  >
+                                    {nv.hoTen}
+                                  </button>
+                                  <div className="mt-0.5 flex min-w-0 items-center gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-70">
+                                    <span className="shrink-0 font-mono tabular-nums">
+                                      {nv.maNhanVien}
+                                    </span>
+                                    {nv.chucDanh || nv.trangThaiLamViec === 'DA_NGHI_VIEC' ? (
+                                      <>
+                                        <span
+                                          aria-hidden="true"
+                                          className="h-3 w-px shrink-0 bg-[var(--border-strong)]"
+                                        />
+                                        <span className="truncate">
+                                          {[
+                                            nv.chucDanh || null,
+                                            nv.trangThaiLamViec === 'DA_NGHI_VIEC'
+                                              ? 'Đã nghỉ việc'
+                                              : null,
+                                          ]
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                        </span>
+                                      </>
+                                    ) : null}
+                                  </div>
                                 </div>
                               </div>
 
@@ -812,18 +849,45 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
                                       ngayHienTaiIso,
                                       nguongMax,
                                     );
+                                    const metaTt = THONG_TIN_TRANG_THAI_DICH_VU[tt];
                                     const tenDv = dm?.tenDichVu ?? danhMucId;
-                                    const moTaTitle = `${tenDv}: ${THONG_TIN_TRANG_THAI_DICH_VU[tt].nhan}`;
+                                    const moTaTitle = `${tenDv}: ${metaTt.nhan}`;
+                                    const coCanhBao = tt !== 'DANG_HOAT_DONG';
+                                    const chipStyle = coCanhBao
+                                      ? { backgroundColor: metaTt.bgColor }
+                                      : undefined;
+
+                                    const chipContent = (
+                                      <>
+                                        <IconDichVuCntt
+                                          tenDichVu={tenDv}
+                                          maDichVu={dm?.maDichVu}
+                                          maKhoa={dm?.maKhoa}
+                                          size={16}
+                                        />
+                                        <span className="truncate">{tenDv}</span>
+                                        {coCanhBao ? (
+                                          <ChamTrangThaiDichVu
+                                            trangThai={tt}
+                                            size="xs"
+                                            className="ml-0.5"
+                                          />
+                                        ) : null}
+                                      </>
+                                    );
 
                                     if (!coQuyenQuanLy) {
                                       return (
                                         <span
                                           key={danhMucId}
                                           title={moTaTitle}
-                                          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]"
+                                          style={chipStyle}
+                                          className={cn(
+                                            'inline-flex min-h-[32px] max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]',
+                                            !coCanhBao && 'bg-[var(--bg-subtle)]',
+                                          )}
                                         >
-                                          <ChamTrangThaiDichVu trangThai={tt} size="sm" />
-                                          <span>{tenDv}</span>
+                                          {chipContent}
                                         </span>
                                       );
                                     }
@@ -834,10 +898,14 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
                                         type="button"
                                         onClick={() => onSuaDichVuNhanVien(nv.id, danhMucId)}
                                         title={moTaTitle}
-                                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[var(--bg-subtle)] px-2.5 py-1 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                                        style={chipStyle}
+                                        className={cn(
+                                          'inline-flex min-h-[32px] max-w-full cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-[var(--primary)]',
+                                          !coCanhBao &&
+                                            'bg-[var(--bg-subtle)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)]',
+                                        )}
                                       >
-                                        <ChamTrangThaiDichVu trangThai={tt} size="sm" />
-                                        <span>{tenDv}</span>
+                                        {chipContent}
                                       </button>
                                     );
                                   })
@@ -852,9 +920,9 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
                     {khoa.dichVuHeThongLoc.length > 0 ? (
                       <div
                         className={cn(
-                          'py-3 md:py-4 md:pl-[26px]',
+                          'pt-3 md:py-4 md:pl-[26px]',
                           nhanVienHienThi.length > 0 &&
-                            'border-t border-[var(--tg-mobile-hairline)] md:border-[var(--border)]',
+                            'mt-3 border-t border-[var(--tg-mobile-hairline)] md:mt-0 md:border-[var(--border)]',
                         )}
                       >
                         <div className="mb-3.5 flex items-center justify-between gap-2.5">
@@ -862,16 +930,24 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
                             <h4 className="text-[length:var(--text-subheading)] font-semibold leading-snug text-[var(--text-primary)]">
                               Tài khoản dùng chung
                             </h4>
-                            <span
-                              className={cn(
-                                'inline-flex items-center rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-normal tabular-nums whitespace-nowrap',
-                                khoa.soHeThongDangDung > 0
-                                  ? 'bg-[var(--success-soft)] text-[var(--success)]'
-                                  : 'bg-[var(--bg-subtle)] text-[var(--text-primary)] opacity-75',
-                              )}
-                            >
-                              {dinhDangSo(khoa.soHeThongDangDung)}/{dinhDangSo(khoa.dichVuHeThongLoc.length)} đang dùng
-                            </span>
+                            {khoa.soHeThongDangDung > 0 ? (
+                              <TonePillBadge
+                                nhan={`${dinhDangSo(khoa.soHeThongDangDung)}/${dinhDangSo(khoa.dichVuHeThongLoc.length)} đang dùng`}
+                                tone="green"
+                                hienCham={false}
+                                className="tabular-nums"
+                              />
+                            ) : (
+                              <NhanTrangThaiDichVu
+                                nhan={`${dinhDangSo(khoa.soHeThongDangDung)}/${dinhDangSo(khoa.dichVuHeThongLoc.length)} đang dùng`}
+                                kieu="pill"
+                                dotColor={THONG_TIN_TRANG_THAI_DICH_VU.CHUA_CAP.dotColor}
+                                bgColor={THONG_TIN_TRANG_THAI_DICH_VU.CHUA_CAP.bgColor}
+                                textColor={THONG_TIN_TRANG_THAI_DICH_VU.CHUA_CAP.textColor}
+                                hienCham={false}
+                                className="tabular-nums opacity-75"
+                              />
+                            )}
                           </div>
                           {coQuyenQuanLy && onThemDichVuKhoa ? (
                             <Button
@@ -897,29 +973,29 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
                                   scope="col"
                                   className={cn(
                                     'pb-2.5 pt-1 pr-3 font-medium opacity-75',
-                                    coQuyenQuanLy ? 'w-[28%] lg:w-[32%]' : 'w-[34%] lg:w-[38%]',
+                                    coQuyenQuanLy ? 'w-[26%] lg:w-[27%]' : 'w-[32%] lg:w-[34%]',
                                   )}
                                 >
                                   Tài khoản
                                 </th>
                                 <th
                                   scope="col"
-                                  className="w-[17%] lg:w-[18%] pb-2.5 pt-1 pr-3 font-medium opacity-75"
+                                  className="w-[18%] lg:w-[19%] pb-2.5 pt-1 pr-3 font-medium opacity-75"
                                 >
                                   Dịch vụ
                                 </th>
                                 <th
                                   scope="col"
                                   className={cn(
-                                    'pb-2.5 pt-1 pr-3 font-medium opacity-75',
-                                    coQuyenQuanLy ? 'w-[26%] lg:w-[23%]' : 'w-[33%] lg:w-[28%]',
+                                    'pb-2.5 pt-1 pr-5 font-medium opacity-75',
+                                    coQuyenQuanLy ? 'w-[26%] lg:w-[26%]' : 'w-[33%] lg:w-[30%]',
                                   )}
                                 >
                                   Gói
                                 </th>
                                 <th
                                   scope="col"
-                                  className="w-[15%] min-w-[120px] pb-2.5 pt-1 pr-3 font-medium opacity-75"
+                                  className="w-[16%] min-w-[136px] pb-2.5 pt-1 pr-3 font-medium opacity-75"
                                 >
                                   Trạng thái
                                 </th>
@@ -942,33 +1018,31 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
                                   ht.daKichHoat && soNgay !== null
                                     ? tinhMucCanhBaoHan(soNgay, cauHinhNhacHan)
                                     : null;
-                                const dotColor = !ht.daKichHoat
-                                  ? 'var(--svc-unassigned-dot-border)'
-                                  : muc
-                                    ? muc.dotColor
-                                    : MAU_TONE_CANH_BAO.green.dotColor;
-                                const textColorTrangThai = !ht.daKichHoat
-                                  ? undefined
-                                  : muc && muc.mocId !== 'con-han'
-                                    ? muc.textColor
-                                    : 'var(--success)';
-                                const nhanTrangThai = !ht.daKichHoat
-                                  ? 'Còn trống'
-                                  : muc && muc.mocId !== 'con-han'
-                                    ? muc.nhan
-                                    : 'Đang dùng';
                                 const mayDangNhap = layMayDangNhap(ht);
-                                const goiDayDu = layGoiBanQuyen(ht);
+                                const goiDayDu = layGoiBanQuyen(ht, dm);
                                 const goiNgan = rutGonGoiBanQuyen(goiDayDu);
-                                const ghiChuKhacMay =
+                                const ngayHetHanText = ht.ngayHetHan ? dinhDangNgayIso(ht.ngayHetHan) : '';
+                                const coCanhBaoHan = Boolean(muc && muc.mocId !== 'con-han');
+                                const ghiChuClean =
                                   ht.ghiChu && ht.ghiChu.trim().toLowerCase() !== mayDangNhap.toLowerCase()
                                     ? ht.ghiChu.trim()
                                     : '';
-                                const phuThemGoi = [
+                                const tooltipGoi = [
+                                  goiDayDu || null,
                                   mayDangNhap || null,
-                                  ghiChuKhacMay || null,
-                                  ht.ngayHetHan ? dinhDangNgayIso(ht.ngayHetHan) : null,
-                                ].filter((x): x is string => Boolean(x));
+                                  ngayHetHanText ? `Hết hạn ${ngayHetHanText}` : null,
+                                  ghiChuClean || null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ');
+                                const nhanChinhGoi =
+                                  goiNgan || mayDangNhap || ghiChuClean || ngayHetHanText || '';
+                                const hienMayPhu = Boolean(goiNgan && mayDangNhap);
+                                const hienHanPhu = Boolean(
+                                  ngayHetHanText &&
+                                    nhanChinhGoi !== ngayHetHanText &&
+                                    (!hienMayPhu || coCanhBaoHan),
+                                );
 
                                 return (
                                   <tr
@@ -984,64 +1058,70 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
                                       </span>
                                     </td>
                                     <td className="py-3.5 pr-3 align-middle">
-                                      <span className="block truncate text-[var(--text-primary)]">
-                                        {dm?.tenDichVu ?? '—'}
-                                      </span>
+                                      {dm ? (
+                                        <div className="flex min-w-0 items-center gap-2">
+                                          <IconDichVuCntt
+                                            tenDichVu={dm.tenDichVu}
+                                            maDichVu={dm.maDichVu}
+                                            maKhoa={dm.maKhoa}
+                                            size={20}
+                                          />
+                                          <span className="min-w-0 truncate text-[var(--text-primary)]">
+                                            {dm.tenDichVu}
+                                          </span>
+                                        </div>
+                                      ) : (
+                                        <span className="block truncate text-[var(--text-primary)]">—</span>
+                                      )}
                                     </td>
-                                    <td className="py-3.5 pr-3 align-middle">
+                                    <td className="overflow-hidden py-3.5 pr-5 align-middle">
                                       <div
-                                        title={[goiDayDu || null, ...phuThemGoi].filter(Boolean).join(' · ')}
+                                        title={tooltipGoi || undefined}
                                         className="flex min-w-0 items-center text-[var(--text-primary)]"
                                       >
-                                        <span className="shrink-0 whitespace-nowrap">
-                                          {goiNgan || (phuThemGoi.length > 0 ? phuThemGoi[0] : '—')}
+                                        <span
+                                          className={cn(
+                                            'min-w-0 truncate',
+                                            nhanChinhGoi === ngayHetHanText &&
+                                              'shrink-0 tabular-nums whitespace-nowrap',
+                                          )}
+                                        >
+                                          {nhanChinhGoi || '—'}
                                         </span>
-                                        {(goiNgan ? phuThemGoi : phuThemGoi.slice(1)).map((part, idx) => (
+                                        {hienMayPhu ? (
+                                          <span className="inline-flex shrink-0 items-center">
+                                            <span
+                                              aria-hidden="true"
+                                              className="mx-2 h-3.5 w-px shrink-0 bg-[var(--border-strong)]"
+                                            />
+                                            <span className="shrink-0 font-mono text-[length:var(--text-label)] whitespace-nowrap opacity-75">
+                                              {mayDangNhap}
+                                            </span>
+                                          </span>
+                                        ) : null}
+                                        {hienHanPhu ? (
                                           <span
-                                            key={`${idx}-${part}`}
                                             className={cn(
-                                              'inline-flex items-center',
-                                              part === mayDangNhap ? 'shrink-0' : 'min-w-0',
+                                              'shrink-0 items-center',
+                                              hienMayPhu ? 'hidden xl:inline-flex' : 'inline-flex',
                                             )}
                                           >
                                             <span
                                               aria-hidden="true"
                                               className="mx-2 h-3.5 w-px shrink-0 bg-[var(--border-strong)]"
                                             />
-                                            <span
-                                              className={cn(
-                                                'text-[length:var(--text-label)] opacity-75',
-                                                part === mayDangNhap
-                                                  ? 'shrink-0 font-mono whitespace-nowrap'
-                                                  : 'truncate',
-                                              )}
-                                            >
-                                              {part}
+                                            <span className="shrink-0 text-[length:var(--text-label)] tabular-nums whitespace-nowrap opacity-75">
+                                              {ngayHetHanText}
                                             </span>
                                           </span>
-                                        ))}
+                                        ) : null}
                                       </div>
                                     </td>
-                                    <td className="py-3.5 pr-3 align-middle">
-                                      <span
-                                        style={
-                                          textColorTrangThai ? { color: textColorTrangThai } : undefined
-                                        }
-                                        className={cn(
-                                          'inline-flex items-center gap-2 font-normal whitespace-nowrap',
-                                          !ht.daKichHoat && 'text-[var(--text-primary)] opacity-75',
-                                        )}
-                                      >
-                                        {ht.daKichHoat ? (
-                                          <StatusDot color={dotColor} className="h-2.5 w-2.5" />
-                                        ) : (
-                                          <span
-                                            aria-hidden="true"
-                                            className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border-[1.5px] border-[var(--svc-unassigned-dot-border)] bg-transparent"
-                                          />
-                                        )}
-                                        <span>{nhanTrangThai}</span>
-                                      </span>
+                                    <td className="whitespace-nowrap py-3.5 pr-3 align-middle">
+                                      <TrangThaiTaiKhoanKhoaBadge
+                                        daKichHoat={ht.daKichHoat}
+                                        mucCanhBao={muc}
+                                      />
                                     </td>
                                     {coQuyenQuanLy ? (
                                       <td className="py-2 pl-2 pr-0 text-center align-middle">
@@ -1100,8 +1180,8 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
                           </table>
                         </div>
                         ) : (
-                        /* Danh sách xếp dọc gọn cho Mobile (< md) — khối phụ xám sáng dịu không viền lồng trong thẻ trắng */
-                        <div className="overflow-hidden rounded-[var(--radius-8)] bg-[var(--tg-mobile-inset-bg)] md:hidden">
+                        /* Danh sách xếp dọc gọn cho Mobile (< md) — thẻ trắng nổi tách bạch trên nền phụ */
+                        <div className="overflow-hidden rounded-[var(--radius-card-sheet)] bg-[var(--tg-mobile-card)] md:hidden">
                           <div className="divide-y divide-[var(--tg-mobile-hairline)]">
                             {khoa.dichVuHeThongLoc.map((ht) => {
                               const danhMucId = layDanhMucIdHeThong(ht);
@@ -1111,23 +1191,8 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
                                 ht.daKichHoat && soNgay !== null
                                   ? tinhMucCanhBaoHan(soNgay, cauHinhNhacHan)
                                   : null;
-                              const dotColor = !ht.daKichHoat
-                                ? 'var(--svc-unassigned-dot-border)'
-                                : muc
-                                  ? muc.dotColor
-                                  : MAU_TONE_CANH_BAO.green.dotColor;
-                              const textColorTrangThai = !ht.daKichHoat
-                                ? undefined
-                                : muc && muc.mocId !== 'con-han'
-                                  ? muc.textColor
-                                  : 'var(--success)';
-                              const nhanTrangThai = !ht.daKichHoat
-                                ? 'Còn trống'
-                                : muc && muc.mocId !== 'con-han'
-                                  ? muc.nhan
-                                  : 'Đang dùng';
                               const mayDangNhap = layMayDangNhap(ht);
-                              const goiDayDu = layGoiBanQuyen(ht);
+                              const goiDayDu = layGoiBanQuyen(ht, dm);
                               const goiNgan = rutGonGoiBanQuyen(goiDayDu);
 
                               return (
@@ -1173,25 +1238,10 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
                                   </div>
 
                                   <div className="flex items-center justify-between gap-2">
-                                    <span
-                                      style={
-                                        textColorTrangThai ? { color: textColorTrangThai } : undefined
-                                      }
-                                      className={cn(
-                                        'inline-flex items-center gap-1.5 text-[length:var(--text-caption)] font-normal whitespace-nowrap',
-                                        !ht.daKichHoat && 'text-[var(--text-primary)] opacity-75',
-                                      )}
-                                    >
-                                      {ht.daKichHoat ? (
-                                        <StatusDot color={dotColor} className="h-2 w-2" />
-                                      ) : (
-                                        <span
-                                          aria-hidden="true"
-                                          className="inline-block h-2 w-2 shrink-0 rounded-full border-[1.5px] border-[var(--svc-unassigned-dot-border)] bg-transparent"
-                                        />
-                                      )}
-                                      <span>{nhanTrangThai}</span>
-                                    </span>
+                                    <TrangThaiTaiKhoanKhoaBadge
+                                      daKichHoat={ht.daKichHoat}
+                                      mucCanhBao={muc}
+                                    />
 
                                     {coQuyenQuanLy ? (
                                       <div className="flex items-center gap-0.5">

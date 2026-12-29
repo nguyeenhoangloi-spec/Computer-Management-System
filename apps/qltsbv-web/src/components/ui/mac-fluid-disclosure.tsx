@@ -1158,19 +1158,30 @@ const activeClosingSlotHeights = new Map<HTMLElement, number>();
 const closingHoldRefs = new Map<HTMLElement, Set<HTMLElement>>();
 const closingCardHoldRefs = new Map<HTMLElement, Set<HTMLElement>>();
 const activeCardClipAnimMap = new WeakMap<HTMLElement, Animation>();
+const activeCardCenterAnimMap = new WeakMap<HTMLElement, Animation>();
 const contentAnimsMap = new WeakMap<HTMLElement, Animation[]>();
 const pendingDisclosureOps: PendingDisclosureOp[] = [];
 let disclosureBatchScheduled = false;
 
 function cancelCardClipAnim(el: HTMLElement) {
   const prev = activeCardClipAnimMap.get(el);
-  if (!prev) return;
-  try {
-    prev.cancel();
-  } catch {
-    // Ignore detached animations
+  if (prev) {
+    try {
+      prev.cancel();
+    } catch {
+      // Ignore detached animations
+    }
+    activeCardClipAnimMap.delete(el);
   }
-  activeCardClipAnimMap.delete(el);
+  const prevCenter = activeCardCenterAnimMap.get(el);
+  if (prevCenter) {
+    try {
+      prevCenter.cancel();
+    } catch {
+      // Ignore detached animations
+    }
+    activeCardCenterAnimMap.delete(el);
+  }
 }
 
 function cancelContentAnims(el: HTMLElement) {
@@ -1398,9 +1409,12 @@ function flushDisclosureBatch(): void {
   }
 
   // 2. Đồng bộ mép dưới thẻ cha (`data-disclosure-card="true"`) bằng clip-path bo góc chuẩn (kênh độc lập với transform)
+  // Với hộp thoại căn giữa (`data-disclosure-centered="true"`), cộng thêm bù tâm `translate3d(0, clipB/2, 0)` để hộp thoại bung/thu đối xứng theo tâm màn hình, 0px nhảy.
   for (const card of affectedCards) {
     if (typeof card.animate !== 'function') continue;
+    const isCenteredCard = card.getAttribute('data-disclosure-centered') === 'true';
     const liveClipB = readLiveClipBottomPx(card) ?? 0;
+    const liveCenterY = isCenteredCard ? readLiveTranslateY(card) : 0;
     cancelCardClipAnim(card);
 
     const addedOpenH = freshOpenHeightInCard.get(card) ?? 0;
@@ -1424,6 +1438,26 @@ function flushDisclosureBatch(): void {
     );
     activeCardClipAnimMap.set(card, anim);
 
+    let centerAnim: Animation | null = null;
+    if (isCenteredCard) {
+      const startCenterY = liveCenterY + addedOpenH / 2;
+      const endCenterY = endClipB / 2;
+      if (Math.abs(startCenterY - endCenterY) >= 0.25 || Math.abs(endCenterY) >= 0.25) {
+        centerAnim = card.animate(
+          [
+            { transform: `translate3d(0, ${startCenterY.toFixed(2)}px, 0)` },
+            { transform: `translate3d(0, ${endCenterY.toFixed(2)}px, 0)` },
+          ],
+          {
+            duration: sharedDuration,
+            easing: sharedEase,
+            fill: needsHold ? 'forwards' : 'none',
+          },
+        );
+        activeCardCenterAnimMap.set(card, centerAnim);
+      }
+    }
+
     if (needsHold) {
       for (const closingSlot of closingSlotsAffectingCard.get(card) ?? []) {
         const set = closingCardHoldRefs.get(closingSlot) ?? new Set<HTMLElement>();
@@ -1431,12 +1465,21 @@ function flushDisclosureBatch(): void {
         closingCardHoldRefs.set(closingSlot, set);
       }
       batchCloseAnims.push(anim);
+      if (centerAnim) batchCloseAnims.push(centerAnim);
     } else {
       void anim.finished.catch(() => undefined).finally(() => {
         if (activeCardClipAnimMap.get(card) === anim) {
           activeCardClipAnimMap.delete(card);
         }
       });
+      if (centerAnim) {
+        const trackedCenter = centerAnim;
+        void trackedCenter.finished.catch(() => undefined).finally(() => {
+          if (activeCardCenterAnimMap.get(card) === trackedCenter) {
+            activeCardCenterAnimMap.delete(card);
+          }
+        });
+      }
     }
   }
 

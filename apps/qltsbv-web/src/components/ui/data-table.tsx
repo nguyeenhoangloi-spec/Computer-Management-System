@@ -173,7 +173,7 @@ export function DataTableBody({
   return (
     <tbody
       className={cn(
-        'transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]',
+        'transition-opacity duration-[var(--duration-fade-normal)] ease-[var(--ease-soft-fade)] motion-reduce:transition-none',
         className,
       )}
       {...props}
@@ -304,9 +304,6 @@ function DataTablePageSizeButton({
           onOpenAutoFocus={(e) => e.preventDefault()}
           className="min-w-[var(--table-pagesize-min-w)] p-2"
         >
-          <p className="px-2.5 pb-1.5 pt-1 text-[length:var(--text-caption)] font-semibold text-[var(--text-primary)] opacity-75">
-            Số dòng mỗi trang
-          </p>
           <div
             id={listboxId}
             role="listbox"

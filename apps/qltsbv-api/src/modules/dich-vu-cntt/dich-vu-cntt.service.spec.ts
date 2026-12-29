@@ -7,10 +7,8 @@ import {
   CheDoGuiNhacGmail,
   NguonNhacHanGmail,
   PhamViDichVuCntt,
-  Prisma,
   TinhTrangThuHoiDichVu,
   TrangThaiGuiNhacGmail,
-  TrangThaiHopDongCntt,
   TrangThaiLamViec,
 } from '@prisma/client';
 import {
@@ -124,18 +122,6 @@ function createTestHarness() {
       delete: vi.fn(),
       count: vi.fn(async () => 0),
     },
-    hopDongDichVuCntt: {
-      findMany: vi.fn(async (): Promise<unknown[]> => []),
-      findFirst: vi.fn(async (): Promise<unknown> => null),
-      findUnique: vi.fn(async (): Promise<unknown> => null),
-      create: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-    },
-    hopDongDichVuLienKet: {
-      deleteMany: vi.fn(async () => ({ count: 0 })),
-      createMany: vi.fn(async () => ({ count: 0 })),
-    },
     nhanVienBenhVien: {
       findMany: vi.fn(async (): Promise<unknown[]> => []),
       findFirst: vi.fn(async (): Promise<unknown> => null),
@@ -188,9 +174,6 @@ function createTestHarness() {
     },
     khoaPhong: {
       findFirst: vi.fn(async (): Promise<unknown> => null),
-    },
-    nhaCungCap: {
-      findUnique: vi.fn(async (): Promise<unknown> => null),
     },
   };
 
@@ -258,32 +241,11 @@ describe('DichVuCnttService', () => {
     expect(mockPrisma.danhMucDichVuCntt.update).not.toHaveBeenCalled();
   });
 
-  it('xoaHopDong, xoaNhanVien va xoaDichVuHeThong thuc hien hard-delete (giai phong khoa unique & unlink hopDongId)', async () => {
+  it('xoaNhanVien va xoaDichVuHeThong thuc hien hard-delete (giai phong khoa unique)', async () => {
     const { service, mockPrisma, auditLog } = createTestHarness();
     const actor = makeActor();
 
-    // 1. xoaHopDong -> unlink hopDongId + hard-delete HopDongDichVuCntt
-    mockPrisma.hopDongDichVuCntt.findFirst.mockResolvedValueOnce({
-      id: 'hd-1',
-      maHopDong: 'HD-TEST-01',
-      tenHopDong: 'Hợp đồng kiểm thử',
-      nhaCungCap: 'NCC A',
-      ngayLuuTru: null,
-    });
-    const resHd = await service.xoaHopDong('hd-1', actor, AUDIT_CTX);
-    expect(resHd).toEqual({ id: 'hd-1' });
-    expect(mockPrisma.dichVuNhanVien.updateMany).toHaveBeenCalledWith({
-      where: { hopDongId: 'hd-1' },
-      data: { hopDongId: null },
-    });
-    expect(mockPrisma.dichVuHeThongCntt.updateMany).toHaveBeenCalledWith({
-      where: { hopDongId: 'hd-1' },
-      data: { hopDongId: null },
-    });
-    expect(mockPrisma.hopDongDichVuCntt.delete).toHaveBeenCalledWith({ where: { id: 'hd-1' } });
-    expect(mockPrisma.hopDongDichVuCntt.update).not.toHaveBeenCalled();
-
-    // 2. xoaNhanVien -> hard-delete NhanVienBenhVien (giai phong maNhanVien & soCccd)
+    // 1. xoaNhanVien -> hard-delete NhanVienBenhVien (giai phong maNhanVien & soCccd)
     mockPrisma.nhanVienBenhVien.findFirst.mockResolvedValueOnce({
       id: 'nv-1',
       maNhanVien: 'NV-TEST-01',
@@ -299,7 +261,7 @@ describe('DichVuCnttService', () => {
     expect(mockPrisma.nhanVienBenhVien.delete).toHaveBeenCalledWith({ where: { id: 'nv-1' } });
     expect(mockPrisma.nhanVienBenhVien.update).not.toHaveBeenCalled();
 
-    // 3. xoaDichVuHeThong -> hard-delete DichVuHeThongCntt
+    // 2. xoaDichVuHeThong -> hard-delete DichVuHeThongCntt
     mockPrisma.dichVuHeThongCntt.findFirst.mockResolvedValueOnce({
       id: 'ht-1',
       khoaPhongId: null,
@@ -314,8 +276,8 @@ describe('DichVuCnttService', () => {
     expect(mockPrisma.dichVuHeThongCntt.delete).toHaveBeenCalledWith({ where: { id: 'ht-1' } });
     expect(mockPrisma.dichVuHeThongCntt.update).not.toHaveBeenCalled();
 
-    // Ca 3 thao tac xoa deu ghi AuditLog duLieuTruoc
-    expect(auditLog.ghi).toHaveBeenCalledTimes(3);
+    // Ca 2 thao tac xoa deu ghi AuditLog duLieuTruoc
+    expect(auditLog.ghi).toHaveBeenCalledTimes(2);
   });
 
   it('bao toan maTruong cu khi cap nhat nhan truong tuy chinh trong danh muc dich vu', async () => {
@@ -522,7 +484,6 @@ describe('DichVuCnttService', () => {
       id: 'dvnv-1',
       nhanVienId: 'nv-1',
       danhMucDichVuId: 'dm-cks',
-      hopDongId: null,
       daCap: true,
       daKichHoat: true,
       thongTinQuanLy: 'Viettel-CA 001',
@@ -568,7 +529,13 @@ describe('DichVuCnttService', () => {
     mockPrisma.nhanVienBenhVien.findFirst.mockResolvedValueOnce(nvRow).mockResolvedValueOnce(nvRow);
     mockPrisma.dichVuNhanVien.update.mockResolvedValueOnce(dvRow);
 
-    await service.giaHanDichVuNhanVien('nv-1', 'dm-cks', { soNam: 1 }, actor, AUDIT_CTX);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-15T08:00:00.000Z'));
+    try {
+      await service.giaHanDichVuNhanVien('nv-1', 'dm-cks', { soNam: 1 }, actor, AUDIT_CTX);
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(renewalHistory).toHaveLength(1);
     expect(renewalHistory[0]?.['nguoiThucHien']).toBe('Phạm Minh Quản Lý');
@@ -619,82 +586,6 @@ describe('DichVuCnttService', () => {
         AUDIT_CTX,
       ),
     ).rejects.toThrow(BadRequestException);
-  });
-
-  it('tinh dong trang thai hop dong theo ngayHetHan va giu nguyen THANH_LY', async () => {
-    const { service, mockPrisma } = createTestHarness();
-    const today = new Date();
-    const addDays = (delta: number) => {
-      const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + delta));
-      return d;
-    };
-
-    mockPrisma.hopDongDichVuCntt.findMany.mockResolvedValueOnce([
-      {
-        id: 'hd-1',
-        maHopDong: 'HD-01',
-        tenHopDong: 'Hết hạn',
-        nhaCungCap: 'NCC',
-        nhaCungCapId: null,
-        giaTriVnd: new Prisma.Decimal(1000000),
-        ngayKy: addDays(-400),
-        ngayBatDau: addDays(-390),
-        ngayHetHan: addDays(-5),
-        nguoiPhuTrach: 'CNTT',
-        emailLienHe: null,
-        trangThai: TrangThaiHopDongCntt.HIEU_LUC,
-        ghiChu: null,
-        ngayTao: today,
-        ngayCapNhat: today,
-        ngayLuuTru: null,
-        dichVuLienKet: [],
-      },
-      {
-        id: 'hd-2',
-        maHopDong: 'HD-02',
-        tenHopDong: 'Sắp hết hạn',
-        nhaCungCap: 'NCC',
-        nhaCungCapId: null,
-        giaTriVnd: new Prisma.Decimal(2000000),
-        ngayKy: addDays(-300),
-        ngayBatDau: addDays(-290),
-        ngayHetHan: addDays(10),
-        nguoiPhuTrach: 'CNTT',
-        emailLienHe: null,
-        trangThai: TrangThaiHopDongCntt.HIEU_LUC,
-        ghiChu: null,
-        ngayTao: today,
-        ngayCapNhat: today,
-        ngayLuuTru: null,
-        dichVuLienKet: [],
-      },
-      {
-        id: 'hd-3',
-        maHopDong: 'HD-03',
-        tenHopDong: 'Đã thanh lý',
-        nhaCungCap: 'NCC',
-        nhaCungCapId: null,
-        giaTriVnd: new Prisma.Decimal(3000000),
-        ngayKy: addDays(-500),
-        ngayBatDau: addDays(-490),
-        ngayHetHan: addDays(-100),
-        nguoiPhuTrach: 'CNTT',
-        emailLienHe: null,
-        trangThai: TrangThaiHopDongCntt.THANH_LY,
-        ghiChu: null,
-        ngayTao: today,
-        ngayCapNhat: today,
-        ngayLuuTru: null,
-        dichVuLienKet: [],
-      },
-    ]);
-
-    const list = await service.danhSachHopDong();
-    expect(list.map((h) => h.trangThai)).toEqual([
-      TrangThaiHopDongCntt.HET_HAN,
-      TrangThaiHopDongCntt.SAP_HET_HAN,
-      TrangThaiHopDongCntt.THANH_LY,
-    ]);
   });
 
   it('ma hoa App Password bang AES-256-GCM, che khoi response/audit va chong lo sang host khac khi kiemTraSmtp', async () => {

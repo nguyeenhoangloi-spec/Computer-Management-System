@@ -15,6 +15,7 @@ import {
   MobileTopPillActions,
 } from '@/components/layout/mobile-header-slot';
 import { BaoVeTrang } from '@/components/phan-quyen/bao-ve-quyen';
+import { VaiTroGridSkeleton, VaiTroPageSkeleton } from '@/components/quan-tri/vai-tro-skeleton';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,7 +26,7 @@ import {
   DialogScrollEdge,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { EmptyState, ErrorState } from '@/components/ui/empty-error-state';
 import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
@@ -145,30 +146,7 @@ function QuanTriVaiTroNoiDung() {
       />
 
       {rolesQuery.isLoading ? (
-        <div
-          className="mac-skeleton-delayed grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
-          aria-busy="true"
-        >
-          {Array.from({ length: 3 }).map((_, idx) => (
-            <div key={idx} className="mac-card flex flex-col justify-between p-5">
-              <div>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <Skeleton className="h-7 w-7 rounded-lg" />
-                    <Skeleton className="h-5 w-36" />
-                  </div>
-                  <Skeleton className="h-6 w-20 rounded-full" />
-                </div>
-                <Skeleton className="mt-3.5 h-4 w-full" />
-                <Skeleton className="mt-1.5 h-4 w-2/3" />
-              </div>
-              <div className="mt-5 flex items-center justify-between border-t border-[var(--tg-mobile-hairline)] pt-3.5 md:border-[var(--border)]">
-                <Skeleton className="h-4 w-40" />
-                <Skeleton className="h-4 w-12" />
-              </div>
-            </div>
-          ))}
-        </div>
+        <VaiTroGridSkeleton />
       ) : rolesQuery.isError ? (
         <ErrorState
           tieuDe="Chưa tải được danh sách vai trò"
@@ -372,7 +350,11 @@ function QuanTriVaiTroNoiDung() {
 
 export default function QuanTriVaiTroPage() {
   return (
-    <BaoVeTrang quyenYeuCau={MA_QUYEN.VAI_TRO_QUAN_LY} tenChucNang="Quản lý vai trò">
+    <BaoVeTrang
+      quyenYeuCau={MA_QUYEN.VAI_TRO_QUAN_LY}
+      tenChucNang="Quản lý vai trò"
+      fallback={<VaiTroPageSkeleton />}
+    >
       <QuanTriVaiTroNoiDung />
     </BaoVeTrang>
   );

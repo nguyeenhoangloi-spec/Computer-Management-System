@@ -5,7 +5,7 @@ import {
   type KetQuaKiemTraNhapExcel,
   type KetQuaThucHienNhapExcel,
 } from '@qltsbv/types';
-import { CheckCircle2, Download, FileSpreadsheet, IconChimNen, Upload, XCircle } from '@/components/icons/qltsbv-icons';
+import { CheckCircle2, Download, Upload, XCircle } from '@/components/icons/qltsbv-icons';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -17,7 +17,6 @@ import { BaoVeTrang } from '@/components/phan-quyen/bao-ve-quyen';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   DataTable,
   DataTableBody,
@@ -28,6 +27,12 @@ import {
   DataTableTd,
   DataTableTh,
 } from '@/components/ui/data-table';
+import { AnimatedErrorBanner } from '@/components/ui/form-section';
+import { ImportCheckboxOption, ImportFileDropzone } from '@/components/ui/import-file-dropzone';
+import {
+  NhapExcelMayTinhPageSkeleton,
+  NhapExcelPagePreviewSkeleton,
+} from '@/components/may-tinh/nhap-excel-preview-skeleton';
 import { goiApi, taiXuongFile } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
 import { coOverlayDangMo, dangNhapLieu, laPhimTatBiChan } from '@/lib/keyboard-shortcuts';
@@ -35,9 +40,14 @@ import { quayLaiHoacMacDinh } from '@/lib/lich-su-dieu-huong';
 import { TEN_TRANG } from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+
 function NhapExcelMayTinhNoiDung() {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [loiTep, setLoiTep] = useState<string | null>(null);
+  const [dangKeoTha, setDangKeoTha] = useState(false);
   const [dangKiemTra, setDangKiemTra] = useState(false);
   const [dangNhap, setDangNhap] = useState(false);
   const [dangTaiMau, setDangTaiMau] = useState(false);
@@ -62,6 +72,23 @@ function NhapExcelMayTinhNoiDung() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [router]);
+
+  function xuLyChonTep(picked: File | null | undefined) {
+    if (!picked) return;
+    const lower = picked.name.toLowerCase();
+    if (!lower.endsWith('.xlsx') && !lower.endsWith('.csv')) {
+      setLoiTep('Chỉ chấp nhận tệp định dạng .xlsx hoặc .csv.');
+      return;
+    }
+    if (picked.size > MAX_FILE_SIZE_BYTES) {
+      setLoiTep('Tệp vượt quá dung lượng tối đa 10 MB.');
+      return;
+    }
+    setLoiTep(null);
+    setFile(picked);
+    setKetQuaKiemTra(null);
+    setKetQuaNhap(null);
+  }
 
   async function xuLyTaiMau() {
     if (dangTaiMauRef.current) return;
@@ -192,72 +219,73 @@ function NhapExcelMayTinhNoiDung() {
           <BackLink quayLaiThongMinh href="/may-tinh" nhan={TEN_TRANG.MAY_TINH} />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <h1 className="sr-only text-[length:var(--text-page-title)] font-semibold leading-snug tracking-tight text-[var(--text-primary)] text-balance lg:not-sr-only">
-              {TEN_TRANG.MAY_TINH_NHAP_EXCEL}
-            </h1>
-            <p className="px-1 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75 text-pretty lg:px-0">
-              Bước 1: Tải tệp mẫu → Bước 2: Chọn tệp để kiểm tra lỗi → Bước 3: Xác nhận nhập vào hệ thống.
-            </p>
-          </div>
-
-          <Button
-            type="button"
-            variant="outline"
-            dangTai={dangTaiMau}
-            className="hidden md:inline-flex"
-            onClick={() => void xuLyTaiMau()}
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            Tải tệp mẫu
-          </Button>
+        <div className="space-y-0.5">
+          <h1 className="sr-only text-[length:var(--text-page-title)] font-semibold leading-snug tracking-tight text-[var(--text-primary)] text-balance lg:not-sr-only">
+            {TEN_TRANG.MAY_TINH_NHAP_EXCEL}
+          </h1>
+          <p className="px-1 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75 text-pretty lg:px-0">
+            Bước 1: Tải tệp mẫu → Bước 2: Chọn tệp để kiểm tra lỗi → Bước 3: Xác nhận nhập vào hệ thống.
+          </p>
         </div>
       </div>
 
       {/* Buoc tai tep & kiem tra */}
       <div className="mac-card relative overflow-hidden p-4 sm:p-5 space-y-4">
-        <IconChimNen
-          tone="emerald"
-          className="-bottom-6 -right-3 opacity-[0.06] dark:opacity-[0.08]"
-        >
-          <FileSpreadsheet className="h-32 w-32" strokeWidth={1.15} />
-        </IconChimNen>
-        <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-[var(--radius-8)] bg-[var(--bg-inset)] px-4 py-3 text-[length:var(--text-caption)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--primary)] has-[:focus-visible]:outline-offset-2">
-            <FileSpreadsheet className="h-5 w-5 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-            <span
-              title={file ? `${file.name} (${dinhDangSo(Math.max(1, Math.round(file.size / 1024)))} KB)` : undefined}
-              className="min-w-0 flex-1 truncate font-medium tabular-nums"
-            >
-              {file
-                ? `${file.name} (${dinhDangSo(Math.max(1, Math.round(file.size / 1024)))} KB)`
-                : 'Chọn tệp .xlsx hoặc .csv (≤ 10 MB, tối đa 2.000 dòng)'}
-            </span>
-            <input
-              type="file"
-              accept=".xlsx,.csv"
-              aria-label="Chọn tệp Excel hoặc CSV để kiểm tra"
-              className="sr-only"
-              onChange={(e) => {
-                setFile(e.target.files?.[0] ?? null);
-                setKetQuaKiemTra(null);
-                setKetQuaNhap(null);
-              }}
-            />
-          </label>
-          <Button
-            type="button"
-            variant={ketQuaKiemTra ? 'outline' : 'primary'}
-            disabled={!file}
-            dangTai={dangKiemTra}
-            onClick={() => void xuLyKiemTra()}
-          >
-            <Upload className="h-4 w-4" /> {ketQuaKiemTra ? 'Kiểm tra lại' : 'Kiểm tra dữ liệu'}
-          </Button>
-        </div>
+        <AnimatedErrorBanner loi={loiTep} />
+        <input
+          ref={fileInputRef}
+          type="file"
+          tabIndex={-1}
+          accept=".xlsx,.csv"
+          aria-label="Chọn tệp Excel hoặc CSV để kiểm tra"
+          className="sr-only"
+          onChange={(e) => {
+            const picked = e.target.files?.[0];
+            e.target.value = '';
+            xuLyChonTep(picked);
+          }}
+        />
+        <ImportFileDropzone
+          file={file}
+          dangKeoTha={dangKeoTha}
+          dangKiemTra={dangKiemTra}
+          dangBan={dangKiemTra || dangNhap}
+          dangTaiMau={dangTaiMau}
+          moTaGioiHan="Dung lượng tối đa 10 MB, tối đa 2.000 dòng dữ liệu."
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (!dangKiemTra && !dangNhap) setDangKeoTha(true);
+          }}
+          onDragLeave={() => setDangKeoTha(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDangKeoTha(false);
+            if (dangKiemTra || dangNhap) return;
+            xuLyChonTep(e.dataTransfer.files?.[0]);
+          }}
+          onChonTep={() => fileInputRef.current?.click()}
+          onTaiMau={() => void xuLyTaiMau()}
+          phuTro={
+            file ? (
+              <div className="mt-3">
+                <Button
+                  type="button"
+                  variant={ketQuaKiemTra ? 'outline' : 'primary'}
+                  disabled={!file}
+                  dangTai={dangKiemTra}
+                  onClick={() => void xuLyKiemTra()}
+                >
+                  <Upload className="h-4 w-4" aria-hidden="true" />
+                  {ketQuaKiemTra ? 'Kiểm tra lại' : 'Kiểm tra dữ liệu'}
+                </Button>
+              </div>
+            ) : null
+          }
+        />
 
-        {ketQuaKiemTra ? (() => {
+        {dangKiemTra && !ketQuaKiemTra ? (
+          <NhapExcelPagePreviewSkeleton />
+        ) : ketQuaKiemTra ? (() => {
           const tongTrangXemTruoc = Math.max(
             1,
             Math.ceil(ketQuaKiemTra.danhSachXemTruoc.length / kichThuocTrangXemTruoc),
@@ -428,18 +456,13 @@ function NhapExcelMayTinhNoiDung() {
             ) : null}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="space-y-0.5">
-                <label className="flex min-h-11 items-center gap-2 text-[length:var(--text-caption)] cursor-pointer">
-                  <Checkbox
-                    checked={ghiDeTrungLap}
-                    onCheckedChange={(v) => setGhiDeTrungLap(Boolean(v))}
-                  />
-                  <span>Ghi đè thông tin các máy tính trùng mã tài sản đã có</span>
-                </label>
-                <p className="pl-6 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
-                  Nếu không chọn, các dòng trùng mã hiện có sẽ được bỏ qua.
-                </p>
-              </div>
+              <ImportCheckboxOption
+                checked={ghiDeTrungLap}
+                disabled={dangNhap}
+                tieuDe="Ghi đè thông tin các máy tính trùng mã tài sản đã có"
+                moTa="Nếu không chọn, các dòng trùng mã hiện có sẽ được bỏ qua."
+                onCheckedChange={setGhiDeTrungLap}
+              />
               <div className="flex flex-wrap items-center gap-2">
                 {ketQuaKiemTra.soDongLoi > 0 ? (
                   <Button
@@ -517,6 +540,7 @@ export default function NhapExcelMayTinhPage() {
     <BaoVeTrang
       quyenYeuCau={MA_QUYEN.TAI_SAN_NHAP_DU_LIEU}
       tenChucNang="Nhập dữ liệu máy tính từ Excel / CSV"
+      fallback={<NhapExcelMayTinhPageSkeleton treHienThi={false} />}
     >
       <NhapExcelMayTinhNoiDung />
     </BaoVeTrang>

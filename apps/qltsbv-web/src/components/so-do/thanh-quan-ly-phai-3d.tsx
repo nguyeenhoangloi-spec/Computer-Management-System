@@ -37,7 +37,11 @@ import {
   type BanMayTinh3D,
 } from '@/components/so-do/bo-cuc-khong-gian-3d';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/empty-error-state';
+import {
+  ThanhQuanLyPhaiLocKhoaSkeleton,
+  ThanhQuanLyPhaiPhongSkeleton,
+} from '@/components/so-do/so-do-skeleton';
+import { IconMayTinh } from '@/components/ui/icon-khoa-phong';
 import { MacViewStack, type HuongChuyenView } from '@/components/ui/mac-view-stack';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
 import {
@@ -302,7 +306,7 @@ const HangTangAccordion3D = memo(function HangTangAccordion3D({
       className="mac-grouped-row relative"
     >
       {coVachNganTren ? (
-        <div aria-hidden="true" className="mac-grouped-divider mx-2 my-[1px] h-px bg-[var(--border)]" />
+        <div aria-hidden="true" className="mac-grouped-divider mx-2.5 my-[2px] h-px bg-[var(--border)]" />
       ) : null}
       <button
         id={triggerId}
@@ -313,7 +317,7 @@ const HangTangAccordion3D = memo(function HangTangAccordion3D({
         onMouseLeave={() => onHoverTang(null)}
         onClick={() => onVaoSanTang(tg.thuTu)}
         className={cn(
-          'mac-btn-glass-press group/row flex min-h-[44px] xl:min-h-[42px] w-full items-center gap-2.5 rounded-[10px] px-2 py-2 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+          'mac-btn-glass-press group/row flex min-h-[46px] w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2.5 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
           dangMo
             ? 'bg-[var(--primary-soft)]'
             : dangHover
@@ -1133,10 +1137,10 @@ function NoiDungSanTang3D({
       <div
         ref={listScrollRef}
         data-bv3d-floor-list="true"
-        className="no-scrollbar relative z-10 flex max-h-[500px] min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain py-0.5 xl:max-h-none"
+        className="no-scrollbar relative z-10 flex max-h-[500px] min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain pt-1 pb-4 xl:max-h-none"
       >
         {coDonViTrenTang ? (
-          <div className="mac-grouped-list shrink-0 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-2 shadow-none">
+          <div className="mac-grouped-list shrink-0 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] px-2 py-2.5 shadow-none">
             {khoaHienThi.map((kp, idx) => {
               const isHover = !tatTuongTac && fp.khoaHoverId === kp.id;
               const isFocused = fp.khoaDinhViId === kp.id;
@@ -1164,7 +1168,7 @@ function NoiDungSanTang3D({
                   className="mac-grouped-row"
                 >
                   {idx > 0 ? (
-                    <div aria-hidden="true" className="mac-grouped-divider mx-2 my-[1px] h-px bg-[var(--border)]" />
+                    <div aria-hidden="true" className="mac-grouped-divider mx-2.5 my-[2px] h-px bg-[var(--border)]" />
                   ) : null}
                   <button
                     ref={(el) => {
@@ -1187,7 +1191,7 @@ function NoiDungSanTang3D({
                       )
                     }
                     className={cn(
-                      'mac-btn-glass-press group/row flex min-h-[44px] xl:min-h-[42px] w-full items-center justify-between gap-2.5 rounded-[10px] px-2 py-2 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                      'mac-btn-glass-press group/row flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-[10px] px-2.5 py-2.5 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                       isFocused
                         ? 'bg-[var(--primary-soft)]'
                         : isHover
@@ -1243,7 +1247,7 @@ function NoiDungSanTang3D({
                   className="mac-grouped-row"
                 >
                   {coVachTren ? (
-                    <div aria-hidden="true" className="mac-grouped-divider mx-2 my-[1px] h-px bg-[var(--border)]" />
+                    <div aria-hidden="true" className="mac-grouped-divider mx-2.5 my-[2px] h-px bg-[var(--border)]" />
                   ) : null}
                   <button
                     ref={(el) => {
@@ -1264,7 +1268,7 @@ function NoiDungSanTang3D({
                       fp.onChonPhongTrenTang(fp.taoMucTieuTuLienKet(lk, tangView))
                     }
                     className={cn(
-                      'mac-btn-glass-press group/row flex min-h-[44px] xl:min-h-[42px] w-full items-center justify-between gap-2.5 rounded-[10px] px-2 py-2 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                      'mac-btn-glass-press group/row flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-[10px] px-2.5 py-2.5 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                       isFocused
                         ? 'bg-[var(--primary-soft)]'
                         : isHover
@@ -1314,15 +1318,15 @@ function NoiDungSanTang3D({
         {fp.maKhoaLocSet ? (
           !coDonViTrenTang ? (
             fp.nhomLocTrenTangDangChon && fp.nhomLocTrenTangDangChon.mayTinh.length > 0 ? (
-              <div className="shrink-0 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-2 shadow-none">
-                <p className="px-2 pb-1.5 pt-2 text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-65">
+              <div className="shrink-0 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] px-2 py-2.5 shadow-none">
+                <p className="px-2.5 pb-2 pt-1.5 text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-65">
                   Máy tính tại {tangView.tenTang}
                 </p>
                 <div className="mac-grouped-list">
                   {fp.nhomLocTrenTangDangChon.mayTinh.map(({ may, viTriNgan }, idx) => (
                     <div key={may.id} className="mac-grouped-row">
                       {idx > 0 ? (
-                        <div aria-hidden="true" className="mac-grouped-divider mx-2 my-[1px] h-px bg-[var(--border)]" />
+                        <div aria-hidden="true" className="mac-grouped-divider mx-2.5 my-[2px] h-px bg-[var(--border)]" />
                       ) : null}
                       <button
                         type="button"
@@ -1334,7 +1338,7 @@ function NoiDungSanTang3D({
                         onMouseEnter={() => !tatTuongTac && fp.onPrefetchKhoa(may.khoaPhongId)}
                         onPointerDown={() => !tatTuongTac && fp.onPrefetchKhoa(may.khoaPhongId)}
                         onClick={() => !tatTuongTac && fp.onNhayToiMay(may)}
-                        className="mac-btn-glass-press group/row flex min-h-[44px] xl:min-h-[42px] w-full items-center justify-between gap-2.5 rounded-[10px] bg-transparent px-2 py-2 text-left text-[length:var(--text-field)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+                        className="mac-btn-glass-press group/row flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-[10px] bg-transparent px-2.5 py-2.5 text-left text-[length:var(--text-field)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
                       >
                         <span className="flex min-w-0 flex-1 items-center gap-2 font-medium text-[var(--text-primary)]">
                           {may.trangThai === TRANG_THAI_TAI_SAN.HU_HONG ||
@@ -1377,13 +1381,13 @@ function NoiDungSanTang3D({
             ) : null
           ) : null
         ) : fp.khongGianThemTangHienTai.length > 0 ? (
-          <div className="shrink-0 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-2 shadow-none">
+          <div className="shrink-0 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] px-2 py-2.5 shadow-none">
             {fp.khongGianThemTangHienTai.map((kg, idx) => (
               <div key={kg.ten}>
-                {idx > 0 ? <div aria-hidden="true" className="mx-2 my-[1px] h-px bg-[var(--border)]" /> : null}
+                {idx > 0 ? <div aria-hidden="true" className="mx-2.5 my-[2px] h-px bg-[var(--border)]" /> : null}
                 <div
                   title={kg.ten}
-                  className="flex min-h-[44px] xl:min-h-[42px] items-center justify-between gap-2.5 rounded-[10px] px-2 py-2 text-left"
+                  className="flex min-h-[46px] items-center justify-between gap-2.5 rounded-[10px] px-2.5 py-2.5 text-left"
                 >
                   <p className="truncate text-[length:var(--text-field)] font-medium text-[var(--text-primary)] opacity-70">
                     {kg.ten}
@@ -1496,18 +1500,18 @@ function NoiDungPanelPhai3D({
                     </h2>
                   </div>
 
-                  <div className="no-scrollbar flex max-h-[500px] min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain py-0.5 xl:max-h-none">
+                  <div className="no-scrollbar flex max-h-[500px] min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain pt-1 pb-2 xl:max-h-none">
                     {phanBoLocTheoTang.map((nhomTang) => (
                       <div
                         key={nhomTang.thuTu}
-                        className="shrink-0 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-2 shadow-none"
+                        className="shrink-0 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] px-2 py-2.5 shadow-none"
                       >
                         <div
                           onMouseEnter={() => {
                             if (nhomTang.thuTu >= 0) onHoverTang(nhomTang.thuTu);
                           }}
                           onMouseLeave={() => onHoverTang(null)}
-                          className="flex items-center justify-between gap-2 px-2 pb-1.5 pt-2"
+                          className="flex items-center justify-between gap-2 px-2.5 pb-2 pt-1.5"
                         >
                           <span className="min-w-0 truncate text-[length:var(--text-label)] font-semibold text-[var(--text-primary)] opacity-70">
                             {nhomTang.tenTang}
@@ -1526,16 +1530,13 @@ function NoiDungPanelPhai3D({
                         </div>
 
                         {mayTinhLocKhoaLoading ? (
-                          <div className="mac-skeleton-delayed space-y-2 px-2 pb-2 pt-1">
-                            <Skeleton className="h-9 w-full rounded-[10px]" />
-                            <Skeleton className="h-9 w-full rounded-[10px]" />
-                          </div>
+                          <ThanhQuanLyPhaiLocKhoaSkeleton />
                         ) : nhomTang.mayTinh.length > 0 ? (
                           <div className="mac-grouped-list">
                             {nhomTang.mayTinh.map(({ may, viTriNgan }, idx) => (
                               <div key={may.id} className="mac-grouped-row">
                                 {idx > 0 ? (
-                                  <div aria-hidden="true" className="mac-grouped-divider mx-2 my-[1px] h-px bg-[var(--border)]" />
+                                  <div aria-hidden="true" className="mac-grouped-divider mx-2.5 my-[2px] h-px bg-[var(--border)]" />
                                 ) : null}
                                 <button
                                   type="button"
@@ -1551,7 +1552,7 @@ function NoiDungPanelPhai3D({
                                   onMouseLeave={() => onHoverTang(null)}
                                   onPointerDown={() => onPrefetchKhoa(may.khoaPhongId)}
                                   onClick={() => onNhayToiMay(may)}
-                                  className="mac-btn-glass-press group/row flex min-h-[44px] xl:min-h-[42px] w-full items-center justify-between gap-2.5 rounded-[10px] bg-transparent px-2 py-2 text-left text-[length:var(--text-field)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+                                  className="mac-btn-glass-press group/row flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-[10px] bg-transparent px-2.5 py-2.5 text-left text-[length:var(--text-field)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
                                 >
                                   <span className="flex min-w-0 flex-1 items-center gap-2 font-medium text-[var(--text-primary)]">
                                     {may.trangThai === TRANG_THAI_TAI_SAN.HU_HONG ||
@@ -1573,7 +1574,7 @@ function NoiDungPanelPhai3D({
                             {nhomTang.donVi.map((item, idx) => (
                               <div key={item.id} className="mac-grouped-row">
                                 {idx > 0 ? (
-                                  <div aria-hidden="true" className="mac-grouped-divider mx-2 my-[1px] h-px bg-[var(--border)]" />
+                                  <div aria-hidden="true" className="mac-grouped-divider mx-2.5 my-[2px] h-px bg-[var(--border)]" />
                                 ) : null}
                                 <button
                                   type="button"
@@ -1600,7 +1601,7 @@ function NoiDungPanelPhai3D({
                                       );
                                     }
                                   }}
-                                  className="mac-btn-glass-press group/row flex min-h-[44px] xl:min-h-[42px] w-full items-center justify-between gap-2.5 rounded-[10px] bg-transparent px-2 py-2 text-left text-[length:var(--text-field)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)] disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+                                  className="mac-btn-glass-press group/row flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-[10px] bg-transparent px-2.5 py-2.5 text-left text-[length:var(--text-field)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)] disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
                                 >
                                   <span className="truncate font-medium text-[var(--text-primary)]">
                                     {item.tenHienThi}
@@ -1623,7 +1624,7 @@ function NoiDungPanelPhai3D({
                     ))}
                   </div>
 
-                  <div className="shrink-0 pt-1">
+                  <div className="shrink-0 pt-1 pb-4">
                     <Button asChild size="sm" className="w-full text-[length:var(--text-body)]">
                       <Link href={`/may-tinh?khoaPhongId=${encodeURIComponent(khoaLoc3D)}`}>
                         Xem máy tính
@@ -1658,11 +1659,11 @@ function NoiDungPanelPhai3D({
 
                   <div
                     ref={handleDanhSachTangScrollRef}
-                    className="no-scrollbar flex max-h-[540px] min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto overscroll-contain py-0.5 xl:max-h-none"
+                    className="no-scrollbar flex max-h-[540px] min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto overscroll-contain pt-1 pb-4 xl:max-h-none"
                   >
                     <div
                       data-bv3d-cap1-floors-card="true"
-                      className="mac-grouped-list shrink-0 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-2 shadow-none"
+                      className="mac-grouped-list shrink-0 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] px-2 py-2.5 shadow-none"
                     >
                       {danhSachTangDaoNguoc.map((tg, idx) => (
                         <HangTangAccordion3D
@@ -1682,9 +1683,9 @@ function NoiDungPanelPhai3D({
                     {khoaNgoaiList.length > 0 ? (
                       <div
                         data-bv3d-cap1-outdoor-card="true"
-                        className="shrink-0 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-2 shadow-none"
+                        className="shrink-0 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] px-2 py-2.5 shadow-none"
                       >
-                        <p className="px-2 pb-1.5 pt-2 text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-60">
+                        <p className="px-2.5 pb-2 pt-1.5 text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-60">
                           Khu ngoài trời
                         </p>
                         <div className="mac-grouped-list">
@@ -1695,7 +1696,7 @@ function NoiDungPanelPhai3D({
                               className="mac-grouped-row"
                             >
                               {idx > 0 ? (
-                                <div aria-hidden="true" className="mac-grouped-divider mx-2 my-[1px] h-px bg-[var(--border)]" />
+                                <div aria-hidden="true" className="mac-grouped-divider mx-2.5 my-[2px] h-px bg-[var(--border)]" />
                               ) : null}
                               <button
                                 type="button"
@@ -1708,7 +1709,7 @@ function NoiDungPanelPhai3D({
                                 onPointerDown={() => onPrefetchKhoa(kp.id)}
                                 onClick={() => onVaoGocPhong(kp)}
                                 className={cn(
-                                  'mac-btn-glass-press group/row flex min-h-[44px] xl:min-h-[42px] w-full items-center justify-between gap-2.5 rounded-[10px] px-2 py-2 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                                  'mac-btn-glass-press group/row flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-[10px] px-2.5 py-2.5 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                                   khuNgoaiHoverMa === kp.maKhoaPhong
                                     ? 'bg-[var(--primary-soft)]'
                                     : 'bg-transparent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)]',
@@ -1800,8 +1801,8 @@ function NoiDungPanelPhai3D({
                     open={!isExiting}
                     surfaceClassName=""
                     topSheetShadowClassName=""
-                    className="-mx-4 -mt-2 -mb-4 min-h-0 flex-1"
-                    layerClassName="gap-3 px-4 pt-2 pb-4"
+                    className="-mx-4 -mt-2 min-h-0 flex-1"
+                    layerClassName="gap-3 px-4 pt-2 pb-0"
                     safetyTimeoutMs={280}
                     renderView={(fp, { isExiting: isFloorExiting }) => (
                       <NoiDungSanTang3D fp={fp} tatTuongTac={isExiting || isFloorExiting} />
@@ -1875,45 +1876,9 @@ function NoiDungPanelPhai3D({
                     );
                   })()}
 
-                  <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-3 py-0.5 xl:overflow-y-auto overscroll-contain">
+                  <div className="no-scrollbar flex min-h-0 flex-1 flex-col gap-3 pt-1 pb-4 xl:overflow-y-auto overscroll-contain">
                     {mayTinhKhoaLoading ? (
-                      <div className="mac-skeleton-delayed shrink-0 space-y-3" aria-busy="true">
-                        <div className="space-y-3.5 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-4 shadow-none">
-                          <div className="flex items-center gap-3">
-                            <Skeleton className="h-10 w-10 shrink-0 rounded-[var(--radius-8)]" />
-                            <div className="min-w-0 flex-1 space-y-1.5">
-                              <Skeleton className="h-4 w-36 rounded-[var(--radius-4)]" />
-                              <Skeleton className="h-3.5 w-24 rounded-[var(--radius-4)]" />
-                            </div>
-                          </div>
-                          <div className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[var(--border)] pt-3.5">
-                            {[76, 68, 86, 62, 72, 80].map((w, idx) => (
-                              <div key={idx} className="space-y-1">
-                                <Skeleton className="h-3 w-16 rounded-[var(--radius-4)]" />
-                                <Skeleton
-                                  className="h-3.5 rounded-[var(--radius-4)]"
-                                  style={{ width: `${w}%` }}
-                                />
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                        <div className="space-y-2 rounded-[var(--radius-card-sheet)] border-0 bg-[var(--right-sheet-card-bg)] p-4 shadow-none">
-                          <Skeleton className="h-4 w-40 rounded-full" />
-                          {Array.from({ length: 3 }).map((_, idx) => (
-                            <div
-                              key={idx}
-                              className="flex items-center gap-2.5 rounded-[var(--radius-6)] px-1 py-1.5"
-                            >
-                              <Skeleton className="h-7 w-7 shrink-0 rounded-full" />
-                              <div className="min-w-0 flex-1 space-y-1.5">
-                                <Skeleton className="h-3.5 w-3/4 rounded-[var(--radius-4)]" />
-                                <Skeleton className="h-3 w-1/2 rounded-[var(--radius-4)]" />
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
+                      <ThanhQuanLyPhaiPhongSkeleton coTheQuanLyBoTri={coTheQuanLyBoTri} />
                     ) : banDangChon ? (
                       (() => {
                         const ramHienThi = banDangChon.may.ramGb
@@ -2088,49 +2053,7 @@ function NoiDungPanelPhai3D({
                         data-bv3d-room-empty="true"
                         className="flex min-h-[240px] flex-1 flex-col items-center justify-center px-4 pb-12 text-center"
                       >
-                        <svg
-                          viewBox="0 0 64 52"
-                          fill="none"
-                          aria-hidden="true"
-                          className="h-[58px] w-[72px] shrink-0 text-[var(--text-primary)] opacity-45"
-                        >
-                          <rect
-                            x="6"
-                            y="5"
-                            width="52"
-                            height="34"
-                            rx="5.5"
-                            stroke="currentColor"
-                            strokeWidth="2.4"
-                          />
-                          <line
-                            x1="32"
-                            y1="39"
-                            x2="32"
-                            y2="47"
-                            stroke="currentColor"
-                            strokeWidth="2.4"
-                            strokeLinecap="round"
-                          />
-                          <line
-                            x1="20"
-                            y1="47"
-                            x2="44"
-                            y2="47"
-                            stroke="currentColor"
-                            strokeWidth="2.4"
-                            strokeLinecap="round"
-                          />
-                          <rect
-                            x="27.25"
-                            y="14.25"
-                            width="9.5"
-                            height="15.5"
-                            rx="4.75"
-                            stroke="currentColor"
-                            strokeWidth="2.2"
-                          />
-                        </svg>
+                        <IconMayTinh coMay={false} size={64} />
                         <p className="mt-4 text-[length:var(--text-field)] font-medium leading-snug text-[var(--text-primary)] opacity-75 text-balance">
                           Phòng này chưa có máy tính nào.
                         </p>
@@ -2356,7 +2279,7 @@ export const ThanhQuanLyPhai3D = memo(function ThanhQuanLyPhai3D(props: ThanhQua
               snapshot={props}
               snapshotSignature={incomingSig}
               open={hienThanhPhai}
-              layerClassName="gap-3 px-4 pb-4 pt-3"
+              layerClassName="gap-3 px-4 pt-4 pb-0"
               currentLayerClassName="no-scrollbar overflow-x-hidden xl:overflow-y-auto overscroll-contain"
               renderView={(viewProps, { isExiting }) => (
                 <NoiDungPanelPhai3D props={viewProps} isExiting={isExiting} />

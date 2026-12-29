@@ -336,7 +336,22 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                             .filter((p) => p.tenPhong.toLowerCase().includes('quầy thu'))
                             .reduce((acc, p) => acc + p.soMayTheoCay, 0),
                       )
-                    : khoa.tongMayTinh;
+                    : khoa.maKhoaPhong === 'PCSKH' && tangDangChon.thuTu === 2
+                      ? Math.max(
+                          1,
+                          khoa.tongMayTinh -
+                            khoa.phongLamViec
+                              .filter((p) => {
+                                const n = p.tenPhong.toLowerCase();
+                                return (
+                                  n.includes('phát triển dịch vụ') ||
+                                  n.includes('ptdv') ||
+                                  n.includes('tư vấn')
+                                );
+                              })
+                              .reduce((acc, p) => acc + p.soMayTheoCay, 0),
+                        )
+                      : khoa.tongMayTinh;
             return (
               <button
                 key={khoa.id}

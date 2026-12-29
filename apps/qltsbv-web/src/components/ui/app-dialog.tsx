@@ -4,20 +4,6 @@ import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 import Image from 'next/image';
 import * as React from 'react';
 import {
-  AlertTriangle,
-  ArrowLeftRight,
-  CheckCircle2,
-  InfoCircle,
-  KeyRevoke,
-  KeyRound,
-  Lock,
-  LogOut,
-  Save,
-  ShieldAlert,
-  Trash2,
-  Unlock,
-} from '@/components/icons/qltsbv-icons';
-import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -54,7 +40,13 @@ export type AppDialogMyDncIconName =
   | 'dang-xuat'
   | 'dat-lai-mat-khau'
   | 'doi-vi-tri-may'
-  | 'go-may-khoi-so-do';
+  | 'go-may-khoi-so-do'
+  | 'luu-thay-doi'
+  | 'dieu-chuyen'
+  | 'can-chu-y'
+  | 'xac-nhan'
+  | 'chan-truy-cap'
+  | 'thong-tin';
 
 export type AppDialogIconName =
   | 'logo'
@@ -72,11 +64,9 @@ export type AppDialogIconName =
   | 'info'
   | AppDialogMyDncIconName;
 
-const DIALOG_APP_ICON_MAP: Partial<
-  Record<
-    AppDialogIconName,
-    { id: MyDncAppIconId; minimalId?: MyDncIconId; tone: 'primary' | 'danger' | 'warning' }
-  >
+const DIALOG_APP_ICON_MAP: Record<
+  Exclude<AppDialogIconName, 'logo'>,
+  { id: MyDncAppIconId; minimalId: MyDncIconId; tone: 'primary' | 'danger' | 'warning' | 'success' }
 > = {
   'hoan-tat-thu-hoi': { id: 'hoan-tat-thu-hoi', minimalId: 'hoan-tat-thu-hoi', tone: 'primary' },
   'khoi-phuc-nhan-vien': {
@@ -118,12 +108,24 @@ const DIALOG_APP_ICON_MAP: Partial<
   'dat-lai-mat-khau': { id: 'dat-lai-mat-khau', minimalId: 'dat-lai-mat-khau', tone: 'primary' },
   'doi-vi-tri-may': { id: 'doi-vi-tri-may', minimalId: 'doi-vi-tri-may', tone: 'primary' },
   'go-may-khoi-so-do': { id: 'go-may-khoi-so-do', minimalId: 'go-may-khoi-so-do', tone: 'danger' },
+  'luu-thay-doi': { id: 'luu-thay-doi', minimalId: 'luu-thay-doi', tone: 'primary' },
+  'dieu-chuyen': { id: 'dieu-chuyen', minimalId: 'dieu-chuyen', tone: 'primary' },
+  'can-chu-y': { id: 'can-chu-y', minimalId: 'can-chu-y', tone: 'warning' },
+  'xac-nhan': { id: 'xac-nhan', minimalId: 'xac-nhan', tone: 'success' },
+  'chan-truy-cap': { id: 'chan-truy-cap', minimalId: 'chan-truy-cap', tone: 'danger' },
+  'thong-tin': { id: 'thong-tin', minimalId: 'thong-tin', tone: 'primary' },
   delete: { id: 'xoa-thung-rac', minimalId: 'xoa-thung-rac', tone: 'danger' },
   key: { id: 'dat-lai-mat-khau', minimalId: 'dat-lai-mat-khau', tone: 'primary' },
   logout: { id: 'dang-xuat', minimalId: 'dang-xuat', tone: 'danger' },
   lock: { id: 'khoa-tai-khoan', minimalId: 'khoa-tai-khoan', tone: 'danger' },
   unlock: { id: 'mo-khoa', minimalId: 'mo-khoa', tone: 'primary' },
   revoke: { id: 'thu-hoi-dich-vu', minimalId: 'thu-hoi-dich-vu', tone: 'danger' },
+  save: { id: 'luu-thay-doi', minimalId: 'luu-thay-doi', tone: 'primary' },
+  transfer: { id: 'dieu-chuyen', minimalId: 'dieu-chuyen', tone: 'primary' },
+  warning: { id: 'can-chu-y', minimalId: 'can-chu-y', tone: 'warning' },
+  success: { id: 'xac-nhan', minimalId: 'xac-nhan', tone: 'success' },
+  error: { id: 'chan-truy-cap', minimalId: 'chan-truy-cap', tone: 'danger' },
+  info: { id: 'thong-tin', minimalId: 'thong-tin', tone: 'primary' },
 };
 
 export type AppDialogSize = 'confirm' | 'alert' | 'form-sm' | 'form-lg' | 'detail' | 'auto';
@@ -137,27 +139,10 @@ const SIZE_CLASS_MAP: Record<AppDialogSize, string> = {
   auto: 'max-w-[var(--dialog-max-w)]',
 };
 
-type LegacyDialogIconName = Exclude<AppDialogIconName, 'logo' | AppDialogMyDncIconName>;
-
-const ICON_TONE_CLASS: Record<LegacyDialogIconName, string> = {
-  logout: 'mac-popup-app-icon-primary',
-  delete: 'mac-popup-app-icon-danger',
-  lock: 'mac-popup-app-icon-danger',
-  unlock: 'mac-popup-app-icon-primary',
-  key: 'mac-popup-app-icon-primary',
-  transfer: 'mac-popup-app-icon-primary',
-  revoke: 'mac-popup-app-icon-danger',
-  save: 'mac-popup-app-icon-primary',
-  warning: 'mac-popup-app-icon-warning',
-  success: 'mac-popup-app-icon-success',
-  error: 'mac-popup-app-icon-danger',
-  info: 'mac-popup-app-icon-primary',
-};
-
 /**
  * Biểu tượng đặt phía trên tiêu đề trong mọi popup xác nhận / thông báo,
  * tự chuyển giữa 2 phong cách theo cài đặt Giao diện → Bộ biểu tượng:
- * - `kinh-mo`: khung App Icon 64×64px bo 16px bọc icon 30×30px căn giữa.
+ * - `kinh-mo`: khung App Icon 64×64px bo 16px bọc icon SVG 30×30px căn giữa (Sáng/Tối thật).
  * - `toi-gian`: biểu tượng SVG hai màu 48×48px đặt trực tiếp trên nền trong suốt.
  */
 export function AppDialogIcon({
@@ -168,37 +153,6 @@ export function AppDialogIcon({
   className?: string;
 }) {
   const boBieuTuong = useGiaoDienStore((s) => s.boBieuTuong);
-  const appIcon = DIALOG_APP_ICON_MAP[icon];
-  if (appIcon) {
-    if (boBieuTuong === 'toi-gian') {
-      if (appIcon.minimalId) {
-        return <MyDncIcon id={appIcon.minimalId} size={48} className={cn('shrink-0', className)} />;
-      }
-      return (
-        <MyDncAppIcon
-          id={appIcon.id}
-          variant="trong-suot"
-          theoCaiDat={false}
-          size={44}
-          className={cn('shrink-0', className)}
-        />
-      );
-    }
-
-    return (
-      <span
-        aria-hidden="true"
-        className={cn('mac-popup-app-icon', `mac-popup-app-icon-${appIcon.tone}`, className)}
-      >
-        <MyDncAppIcon
-          id={appIcon.id}
-          variant="trong-suot"
-          theoCaiDat={false}
-          size={30}
-        />
-      </span>
-    );
-  }
 
   if (icon === 'logo') {
     return (
@@ -215,44 +169,28 @@ export function AppDialogIcon({
     );
   }
 
-  const iconCls = 'h-[30px] w-[30px]';
-  const legacyIcon = icon as LegacyDialogIconName;
-  const glyph = (() => {
-    switch (legacyIcon) {
-      case 'logout':
-        return <LogOut className={iconCls} strokeWidth={1.9} />;
-      case 'delete':
-        return <Trash2 className={iconCls} strokeWidth={1.9} />;
-      case 'lock':
-        return <Lock className={iconCls} strokeWidth={1.9} />;
-      case 'unlock':
-        return <Unlock className={iconCls} strokeWidth={1.9} />;
-      case 'key':
-        return <KeyRound className={iconCls} strokeWidth={1.9} />;
-      case 'transfer':
-        return <ArrowLeftRight className={iconCls} strokeWidth={1.9} />;
-      case 'revoke':
-        return <KeyRevoke className={iconCls} strokeWidth={1.9} />;
-      case 'save':
-        return <Save className={iconCls} strokeWidth={1.9} />;
-      case 'warning':
-        return <AlertTriangle className={iconCls} strokeWidth={1.9} />;
-      case 'success':
-        return <CheckCircle2 className={iconCls} strokeWidth={1.9} />;
-      case 'error':
-        return <ShieldAlert className={iconCls} strokeWidth={1.9} />;
-      case 'info':
-      default:
-        return <InfoCircle className={iconCls} strokeWidth={1.9} />;
-    }
-  })();
+  const appIcon = DIALOG_APP_ICON_MAP[icon] ?? DIALOG_APP_ICON_MAP.info;
+  if (boBieuTuong === 'toi-gian') {
+    return (
+      <MyDncIcon
+        id={appIcon.minimalId}
+        size={48}
+        className={cn('shrink-0', className)}
+      />
+    );
+  }
 
   return (
     <span
       aria-hidden="true"
-      className={cn('mac-popup-app-icon', ICON_TONE_CLASS[legacyIcon], className)}
+      className={cn('mac-popup-app-icon', `mac-popup-app-icon-${appIcon.tone}`, className)}
     >
-      {glyph}
+      <MyDncAppIcon
+        id={appIcon.id}
+        variant="trong-suot"
+        theoCaiDat={false}
+        size={30}
+      />
     </span>
   );
 }
@@ -379,7 +317,8 @@ export function suyLuanBieuTuongXacNhan({
   bienThe: 'destructive' | 'primary';
 }): AppDialogIconName {
   const text = `${tieuDe} ${nhanXacNhan}`.toLowerCase();
-  if (text.includes('đăng xuất') || text.includes('qlht-it')) return 'logo';
+  if (text.includes('đăng xuất')) return 'dang-xuat';
+  if (text.includes('qlht-it')) return 'logo';
   if (text.includes('hoàn tất thu hồi')) return 'hoan-tat-thu-hoi';
   if (text.includes('hoàn tác thu hồi')) return 'cho-thu-hoi';
   if (text.includes('về đang làm việc') || text.includes('khôi phục nhân viên')) {
@@ -507,6 +446,7 @@ export function AppConfirmDialog({
   onConfirm: () => void;
 }) {
   const token = React.useId();
+  const kinhNoiHopThoai = useGiaoDienStore((s) => s.kinhNoiHopThoai);
   const activeId = React.useSyncExternalStore(
     dangKyActiveConfirm,
     layActiveConfirmSnapshot,
@@ -572,6 +512,7 @@ export function AppConfirmDialog({
 
   const cancelBtnRef = React.useRef<HTMLButtonElement | null>(null);
   const confirmBtnRef = React.useRef<HTMLButtonElement | null>(null);
+  const pointerDownOnOverlayRef = React.useRef(false);
 
   return (
     <AlertDialogPrimitive.Root
@@ -584,7 +525,17 @@ export function AppConfirmDialog({
       <AlertDialogPrimitive.Portal>
         <AlertDialogPrimitive.Overlay
           data-panel-mode="center"
-          className="mac-dialog-overlay-el mac-overlay-backdrop mac-alert-overlay fixed inset-0 z-[var(--z-overlay-top)]"
+          onPointerDown={(e) => {
+            pointerDownOnOverlayRef.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            const shouldClose = pointerDownOnOverlayRef.current && e.target === e.currentTarget;
+            pointerDownOnOverlayRef.current = false;
+            if (!shouldClose || dangXuLy) return;
+            e.stopPropagation();
+            onOpenChange(false);
+          }}
+          className="mac-dialog-overlay-el mac-overlay-backdrop mac-alert-overlay pointer-events-auto fixed inset-0 z-[var(--z-overlay-top)]"
         />
         <AlertDialogPrimitive.Content
           data-panel-mode="center"
@@ -599,7 +550,10 @@ export function AppConfirmDialog({
           onEscapeKeyDown={(e) => {
             if (dangXuLy) e.preventDefault();
           }}
-          className="mac-dialog-shell mac-liquid-glass mac-alert-content mac-scroll-clean pointer-events-auto w-[calc(100vw-2rem)] max-w-[var(--popup-w-confirm)] max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--popup-radius-alert)] p-6 sm:p-7 outline-none"
+          className={cn(
+            'mac-dialog-shell mac-liquid-glass mac-alert-content mac-scroll-clean pointer-events-auto w-[calc(100vw-2rem)] max-w-[var(--popup-w-confirm)] max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--popup-radius-alert)] p-6 sm:p-7 outline-none',
+            kinhNoiHopThoai && 'qlht-glass',
+          )}
         >
           <div className="flex flex-col items-start text-left">
             <AppDialogIcon icon={iconHienThi} />
@@ -662,6 +616,8 @@ export function AppAlertDialog({
   children?: React.ReactNode;
 }) {
   const closeBtnRef = React.useRef<HTMLButtonElement | null>(null);
+  const pointerDownOnOverlayRef = React.useRef(false);
+  const kinhNoiHopThoai = useGiaoDienStore((s) => s.kinhNoiHopThoai);
 
   React.useEffect(() => {
     ensurePointerTracker();
@@ -672,7 +628,17 @@ export function AppAlertDialog({
       <AlertDialogPrimitive.Portal>
         <AlertDialogPrimitive.Overlay
           data-panel-mode="center"
-          className="mac-dialog-overlay-el mac-overlay-backdrop mac-alert-overlay fixed inset-0 z-[var(--z-overlay-top)]"
+          onPointerDown={(e) => {
+            pointerDownOnOverlayRef.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            const shouldClose = pointerDownOnOverlayRef.current && e.target === e.currentTarget;
+            pointerDownOnOverlayRef.current = false;
+            if (!shouldClose) return;
+            e.stopPropagation();
+            onOpenChange(false);
+          }}
+          className="mac-dialog-overlay-el mac-overlay-backdrop mac-alert-overlay pointer-events-auto fixed inset-0 z-[var(--z-overlay-top)]"
         />
         <AlertDialogPrimitive.Content
           data-panel-mode="center"
@@ -682,7 +648,10 @@ export function AppAlertDialog({
             e.preventDefault();
             focusPopupButtonSafely(closeBtnRef.current);
           }}
-          className="mac-dialog-shell mac-liquid-glass mac-alert-content mac-scroll-clean pointer-events-auto w-[calc(100vw-2rem)] max-w-[var(--popup-w-alert)] max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--popup-radius-alert)] p-6 sm:p-7 outline-none"
+          className={cn(
+            'mac-dialog-shell mac-liquid-glass mac-alert-content mac-scroll-clean pointer-events-auto w-[calc(100vw-2rem)] max-w-[var(--popup-w-alert)] max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--popup-radius-alert)] p-6 sm:p-7 outline-none',
+            kinhNoiHopThoai && 'qlht-glass',
+          )}
         >
           <div className="flex flex-col items-start text-left">
             <AppDialogIcon icon={icon} />
@@ -706,7 +675,7 @@ export function AppAlertDialog({
             <AlertDialogPrimitive.Cancel asChild>
               <AppDialogButton
                 ref={closeBtnRef}
-                tone={hanhDongPhu ? 'primary' : 'primary'}
+                tone="primary"
               >
                 {nhanDong}
               </AppDialogButton>
@@ -773,7 +742,7 @@ export function AppFormDialog(
     size?: 'form-sm' | 'form-lg';
   },
 ) {
-  return <AppDialog size={props.size ?? 'form-lg'} chanBamNgoai {...props} />;
+  return <AppDialog size={props.size ?? 'form-lg'} {...props} />;
 }
 
 export function AppDetailDialog(

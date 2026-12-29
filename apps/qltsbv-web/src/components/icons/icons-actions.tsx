@@ -1,13 +1,17 @@
 'use client';
 
 import {
+  LucideAlignLeft,
   LucideArrowDown,
   LucideArrowDownUp,
   LucideArrowLeft,
   LucideArrowLeftRight,
+  LucideArrowLeftToLine,
   LucideArrowRight,
+  LucideArrowRightToLine,
   LucideArrowUp,
   LucideBell,
+  LucideBlend,
   LucideCalendar,
   LucideCheck,
   LucideChevronDown,
@@ -17,6 +21,7 @@ import {
   LucideChevronsLeft,
   LucideChevronsRight,
   LucideChevronsUpDown,
+  LucideCircleDot,
   LucideCircleMinus,
   LucideClock,
   LucideCopy,
@@ -27,7 +32,9 @@ import {
   LucideEye,
   LucideEyeOff,
   LucideFlashlight,
+  LucideHash,
   LucideImage,
+  LucideInfinity,
   LucideListFilter,
   LucideLock,
   LucideLockOpen,
@@ -43,6 +50,7 @@ import {
   LucidePause,
   LucidePencil,
   LucidePhone,
+  LucidePinOff,
   LucidePlay,
   LucidePlus,
   LucidePrinter,
@@ -56,6 +64,7 @@ import {
   LucideSquarePen,
   LucideSun,
   LucideTrash2,
+  LucideType,
   LucideUpload,
   LucideX,
 } from 'lucide-react';
@@ -274,6 +283,9 @@ export const Moon = createLucideMacIcon(LucideMoon, {
   displayName: 'Moon',
 });
 
+/** Hiệu ứng kính mờ / độ trong mờ (Lucide: blend) */
+export const Blend = createLucideMacIcon(LucideBlend, { displayName: 'Blend' });
+
 /** Hiệu ứng giao diện & chuyển động — Quả cầu kèm 3 vệt chuyển động chéo 45° chuẩn lưới quang học 24×24 */
 export function MotionComet({ filled = false, ...props }: MacIconProps) {
   return (
@@ -306,5 +318,21 @@ export const Send = createLucideMacIcon(LucideSend, { displayName: 'Send' });
 /** Biểu tượng địa chỉ Email / hộp thư (Lucide: mail) */
 export const Mail = createLucideMacIcon(LucideMail, { displayName: 'Mail' });
 
+/** Biểu tượng tiêu đề cột bảng dữ liệu & ghim cột (chuẩn nét 1.75px) */
+export const AlignLeft = createLucideMacIcon(LucideAlignLeft, { displayName: 'AlignLeft' });
+export const ArrowLeftToLine = createLucideMacIcon(LucideArrowLeftToLine, {
+  displayName: 'ArrowLeftToLine',
+});
+export const ArrowRightToLine = createLucideMacIcon(LucideArrowRightToLine, {
+  displayName: 'ArrowRightToLine',
+});
+export const CircleDot = createLucideMacIcon(LucideCircleDot, { displayName: 'CircleDot' });
+export const Hash = createLucideMacIcon(LucideHash, { displayName: 'Hash' });
+export const PinOff = createLucideMacIcon(LucidePinOff, { displayName: 'PinOff' });
+export const Type = createLucideMacIcon(LucideType, { displayName: 'Type' });
+
 /** Chọn ảnh từ thư viện (Lucide: image) */
 export const ImagePhoto = createLucideMacIcon(LucideImage, { displayName: 'ImagePhoto' });
+
+/** Không thời hạn / vô hạn (Lucide: infinity) */
+export const InfinityIcon = createLucideMacIcon(LucideInfinity, { displayName: 'InfinityIcon' });

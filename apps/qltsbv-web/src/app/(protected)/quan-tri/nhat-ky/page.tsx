@@ -15,6 +15,7 @@ import {
   useMobileHeaderSearch,
 } from '@/components/layout/mobile-header-slot';
 import { BaoVeTrang } from '@/components/phan-quyen/bao-ve-quyen';
+import { NhatKyDataSkeleton, NhatKyPageSkeleton } from '@/components/quan-tri/nhat-ky-skeleton';
 import { Button } from '@/components/ui/button';
 import { DataTablePagination } from '@/components/ui/data-table';
 import {
@@ -34,18 +35,19 @@ import {
   useDialogValue,
 } from '@/components/ui/dialog';
 import { EmptyState, ErrorState } from '@/components/ui/empty-error-state';
-import {
-  DataTableSkeleton,
-  MobileListSkeleton,
-  type DataTableSkeletonColumn,
-} from '@/components/ui/skeleton-patterns';
 import { FormActions } from '@/components/ui/form-section';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { PageHeader } from '@/components/ui/page-header';
+import {
+  SegmentedCardGroup,
+  SegmentedKeyValueRow,
+  lopThePhanDoan,
+} from '@/components/ui/segmented-card-group';
 import { TableActionIconButton } from '@/components/ui/table-action-button';
 import { TableClearFilterButton, TableToolbar } from '@/components/ui/table-toolbar';
 import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
 import { useIsMobile } from '@/hooks/use-mobile-viewport';
+import { useNhanTimKiemOmni } from '@/hooks/use-tim-kiem-omni';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangNgayGio, dinhDangSo } from '@/lib/format';
 import {
@@ -83,9 +85,6 @@ function dinhDangNguoiThucHienNhatKy(ten?: string | null): string {
   return chuan;
 }
 
-const LOP_THE_PHAN_DOAN =
-  'bg-[var(--bg-subtle)] px-4 py-3 in-data-[ui-panel-mode=right]:bg-[var(--right-sheet-card-bg)] in-data-[ui-panel-mode=right]:shadow-[var(--right-sheet-card-shadow)]';
-
 /**
  * Tách phần ghi chú trong ngoặc cuối chuỗi (ví dụ "Không (chỉ trong phiên hiện tại)", "::1 (Máy chủ nội bộ)")
  * để giá trị chính nổi bật rõ ràng còn phần giải thích dịu nhẹ dễ quét.
@@ -116,36 +115,6 @@ function GiaTriNhatKy({
   );
 }
 
-/**
- * Nhóm thẻ phân đoạn xếp tầng đồng bộ với Ngăn Cài đặt tài khoản & Hồ sơ máy tính:
- * - Tiêu đề nhóm màu thương hiệu ở ngoài;
- * - Từng dòng là 1 thẻ nổi tách nhau 2px, bo lớn 16px ở 2 đầu và bo nhẹ 4px ở cạnh tiếp giáp, không lồng hộp xám phụ.
- */
-function NhomTheNhatKy({
-  tieuDe,
-  laDanhSach = true,
-  children,
-}: {
-  tieuDe: string;
-  laDanhSach?: boolean;
-  children: ReactNode;
-}) {
-  const lopKhung =
-    'flex flex-col gap-[2px] [&>*]:rounded-[var(--radius-seg-inner)] [&>*:first-child]:rounded-t-[var(--radius-8)] [&>*:last-child]:rounded-b-[var(--radius-8)]';
-  return (
-    <section className="space-y-1.5">
-      <h3 className="px-3 text-[length:var(--text-label)] font-semibold leading-snug text-[var(--primary)]">
-        {tieuDe}
-      </h3>
-      {laDanhSach ? (
-        <dl className={lopKhung}>{children}</dl>
-      ) : (
-        <div className={lopKhung}>{children}</div>
-      )}
-    </section>
-  );
-}
-
 function DongTheNhatKy({
   nhan,
   giaTri,
@@ -160,29 +129,18 @@ function DongTheNhatKy({
   daThayDoi?: boolean;
 }) {
   return (
-    <div
-      className={cn(
-        LOP_THE_PHAN_DOAN,
-        'flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4',
-      )}
-    >
-      <dt className="shrink-0 text-[length:var(--text-label)] font-normal leading-snug text-[var(--text-primary)] opacity-75">
-        {nhan}
-      </dt>
-      <dd
-        className={cn(
-          'min-w-0 text-[length:var(--text-label)] leading-snug tabular-nums [overflow-wrap:anywhere] sm:text-right',
-          mono && 'font-mono text-[length:var(--text-caption)] sm:text-[length:var(--text-label)]',
-          selectAll && 'select-all',
-        )}
-      >
-        {typeof giaTri === 'string' ? (
+    <SegmentedKeyValueRow
+      nhan={nhan}
+      mono={mono}
+      selectAll={selectAll}
+      giaTri={
+        typeof giaTri === 'string' ? (
           <GiaTriNhatKy giaTri={giaTri} daThayDoi={daThayDoi} />
         ) : (
           giaTri
-        )}
-      </dd>
-    </div>
+        )
+      }
+    />
   );
 }
 
@@ -196,7 +154,7 @@ function BangDongChiTietNhatKy({
   banDoDoiChieu?: Map<string, string>;
 }) {
   return (
-    <NhomTheNhatKy tieuDe={tieuDe}>
+    <SegmentedCardGroup tieuDe={tieuDe} asDl>
       {danhSach.map((dong) => {
         const giaTriDoiChieu = banDoDoiChieu?.get(dong.khoa);
         const daThayDoi =
@@ -211,7 +169,7 @@ function BangDongChiTietNhatKy({
           />
         );
       })}
-    </NhomTheNhatKy>
+    </SegmentedCardGroup>
   );
 }
 
@@ -224,6 +182,11 @@ function NhatKyHoatDongNoiDung() {
   const [timKiem, setTimKiem] = useState('');
   const [chiTiet, setChiTiet] = useState<NhatKyHoatDongItem | null>(null);
   const chiTietHienThi = useDialogValue(chiTiet, Boolean(chiTiet));
+
+  useNhanTimKiemOmni('/quan-tri/nhat-ky', (q) => {
+    setTimKiem(q);
+    setTrang(1);
+  });
 
   const params = new URLSearchParams({
     trang: String(trang),
@@ -245,6 +208,7 @@ function NhatKyHoatDongNoiDung() {
   const sttBatDauNhatKy = (Math.max(1, trangHienThiNhatKy) - 1) * kichThuocTrang;
 
   const gridLayout = useNocoGridLayout({
+    storageKey: 'nhat-ky',
     defaultPinning: {
       left: [NOCO_INDEX_COLUMN_ID, 'ngayTao'],
       right: ['chiTiet'],
@@ -480,30 +444,7 @@ function NhatKyHoatDongNoiDung() {
       />
 
       {query.isLoading ? (
-        <>
-          <DataTableSkeleton
-            columns={
-              [
-                { width: '16%', variant: 'date' },
-                { width: '20%', variant: 'primary-sub' },
-                { width: '15%', variant: 'badge' },
-                { width: '19%', variant: 'text' },
-                { width: '23%', variant: 'text' },
-                { width: '7%', variant: 'actions', align: 'right', actionCount: 1 },
-              ] satisfies DataTableSkeletonColumn[]
-            }
-            rows={12}
-            ariaLabel="Đang tải nhật ký hoạt động"
-            className="hidden md:flex"
-          />
-          <MobileListSkeleton
-            rows={5}
-            leading="none"
-            lines={3}
-            trailing="chevron"
-            className="md:hidden"
-          />
-        </>
+        <NhatKyDataSkeleton />
       ) : query.isError ? (
         <ErrorState
           tieuDe="Chưa tải được nhật ký hoạt động"
@@ -656,9 +597,9 @@ function NhatKyHoatDongNoiDung() {
               Thông tin chi tiết và dữ liệu trước, sau khi thực hiện thao tác.
             </DialogDescription>
           </DialogHeader>
-          <div className="mac-scroll-clean min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[48px] [scroll-padding-bottom:80px] [scroll-padding-top:56px] sm:px-4">
+          <div className="mac-scroll-clean min-h-0 flex-1 space-y-[var(--seg-section-gap)] overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[50px] [scroll-padding-bottom:80px] [scroll-padding-top:56px] sm:px-4">
             {chiTietHienThi ? (
-              <NhomTheNhatKy tieuDe="Thông tin chung">
+              <SegmentedCardGroup tieuDe="Thông tin chung" asDl>
                 <DongTheNhatKy
                   nhan="Người thực hiện"
                   giaTri={dinhDangNguoiThucHienNhatKy(chiTietHienThi.tenNguoiThucHien)}
@@ -697,7 +638,7 @@ function NhatKyHoatDongNoiDung() {
                   mono
                   selectAll
                 />
-              </NhomTheNhatKy>
+              </SegmentedCardGroup>
             ) : null}
             {(() => {
               const mucTruoc = phanTichDuLieuNhatKy(chiTietHienThi?.duLieuTruoc);
@@ -741,13 +682,13 @@ function NhatKyHoatDongNoiDung() {
               }
 
               return (
-                <NhomTheNhatKy tieuDe="Chi tiết ghi nhận" laDanhSach={false}>
-                  <div className={cn(LOP_THE_PHAN_DOAN, 'py-3.5')}>
-                    <p className="text-[length:var(--text-label)] leading-relaxed text-[var(--text-primary)] opacity-75 text-pretty">
+                <SegmentedCardGroup tieuDe="Chi tiết ghi nhận">
+                  <div className={lopThePhanDoan('sheet')}>
+                    <p className="text-[length:var(--seg-card-text-size)] leading-relaxed text-[var(--text-primary)] opacity-75 text-pretty">
                       Thao tác này không phát sinh dữ liệu thay đổi chi tiết kèm theo.
                     </p>
                   </div>
-                </NhomTheNhatKy>
+                </SegmentedCardGroup>
               );
             })()}
           </div>
@@ -772,7 +713,11 @@ function NhatKyHoatDongNoiDung() {
 
 export default function NhatKyHoatDongPage() {
   return (
-    <BaoVeTrang quyenYeuCau={MA_QUYEN.NHAT_KY_XEM} tenChucNang="Xem nhật ký hoạt động">
+    <BaoVeTrang
+      quyenYeuCau={MA_QUYEN.NHAT_KY_XEM}
+      tenChucNang="Xem nhật ký hoạt động"
+      fallback={<NhatKyPageSkeleton />}
+    >
       <NhatKyHoatDongNoiDung />
     </BaoVeTrang>
   );

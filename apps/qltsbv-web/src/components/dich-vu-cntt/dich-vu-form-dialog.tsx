@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,8 +24,17 @@ import { Input } from '@/components/ui/input';
 import { MacDatePicker } from '@/components/ui/mac-date-picker';
 import { MacFluidDisclosure, MacFluidSwap } from '@/components/ui/mac-fluid-disclosure';
 import { MacSelect } from '@/components/ui/mac-select';
+import { MacSuggestInput } from '@/components/ui/mac-suggest-input';
 import { MyDncAppIcon } from '@/components/ui/mydnc-icon';
 import { boDauTiengViet, type KetQuaPhanTichQrCccd } from '@/lib/dich-vu-cntt/cccd-qr';
+import { docCheDoTestDichVu } from '@/lib/dich-vu-cntt/du-lieu-test';
+import {
+  taoGoiYChucDanh,
+  taoGoiYEmailNhacHan,
+  taoGoiYNguoiPhuTrach,
+  taoGoiYTruongDongDichVu,
+} from '@/lib/dich-vu-cntt/goi-y-nhap';
+import { docBanNhapForm, luuBanNhapForm, xoaBanNhapForm } from '@/lib/form-draft';
 import {
   NHAN_TINH_TRANG_THU_HOI,
   canKiemTraTrungThongTinDichVu,
@@ -43,7 +52,6 @@ import {
   type DichVuHeThong,
   type DinhNghiaDichVu,
   type GioiTinhNhanVien,
-  type HopDongDichVu,
   type KetQuaTrungThongTinDichVu,
   type KhoaPhongNode,
   type LuuDichVuNhanVienDto,
@@ -64,7 +72,6 @@ export interface DichVuFormDialogProps {
   onOpenChange: (open: boolean) => void;
   nhanVien: NhanVienDichVu | null;
   dinhNghia: DinhNghiaDichVu | null;
-  hopDongList: ReadonlyArray<HopDongDichVu>;
   danhMucMap?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'maKhoa'>>;
   danhSachNhanVien?: ReadonlyArray<NhanVienDichVu>;
   dichVuHeThongList?: ReadonlyArray<DichVuHeThong>;
@@ -98,7 +105,6 @@ function kiemTraUrlHopLe(raw: string): boolean {
 function DichVuFormNoiDung({
   nhanVien,
   dinhNghia,
-  hopDongList,
   danhMucMap,
   danhSachNhanVien,
   dichVuHeThongList,
@@ -111,7 +117,6 @@ function DichVuFormNoiDung({
 }: {
   nhanVien: NhanVienDichVu;
   dinhNghia: DinhNghiaDichVu;
-  hopDongList: ReadonlyArray<HopDongDichVu>;
   danhMucMap?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'maKhoa'>>;
   danhSachNhanVien?: ReadonlyArray<NhanVienDichVu>;
   dichVuHeThongList?: ReadonlyArray<DichVuHeThong>;
@@ -137,11 +142,10 @@ function DichVuFormNoiDung({
       taoGiaTriMacDinhCapDichVu({
         nhanVien,
         dinhNghia,
-        hopDongList,
         danhMucMap,
         emailNhacHanMacDinh,
       }),
-    [nhanVien, dinhNghia, hopDongList, danhMucMap, emailNhacHanMacDinh],
+    [nhanVien, dinhNghia, danhMucMap, emailNhacHanMacDinh],
   );
 
   const canKiemTraTrung = canKiemTraTrungThongTinDichVu(dinhNghia);
@@ -164,45 +168,199 @@ function DichVuFormNoiDung({
     return `${dinhNghia.nhanThongTinChinh} "${giaTri}" đang được dùng chung tại ${trung.moTa}. Vui lòng chọn giá trị khác.`;
   };
 
+  const [draftKey] = useState(() => {
+    const cheDo = docCheDoTestDichVu() ? 'test' : 'real';
+    return `dich-vu-nhan-vien:${cheDo}:${nhanVien.id}:${dinhNghia.id}`;
+  });
+  interface DraftDichVuNv {
+    daCap: boolean;
+    daKichHoat: boolean;
+    thongTinQuanLy: string;
+    giaTriTruong: Record<string, string>;
+    ngayCap: string;
+    ngayHetHan: string;
+    nguoiPhuTrach: string;
+    emailThongBaoRaw: string;
+    tinhTrangThuHoi: TinhTrangThuHoi;
+    ghiChu: string;
+  }
+  const [banNhapBanDau] = useState<DraftDichVuNv | null>(
+    () => docBanNhapForm<DraftDichVuNv>(draftKey)?.data ?? null,
+  );
+  const [daKhoiPhucBanNhap, setDaKhoiPhucBanNhap] = useState(() => Boolean(banNhapBanDau));
+
   const thongTinKhoiTao = dangCapLanDau
     ? hienTai.thongTinQuanLy.trim() || macDinhCapMoi.thongTinQuanLy
     : hienTai.thongTinQuanLy;
 
-  const [daCap, setDaCap] = useState<boolean>(dangCapLanDau ? true : hienTai.daCap);
+  const baselineDraft = useMemo<DraftDichVuNv>(
+    () => ({
+      daCap: dangCapLanDau ? true : hienTai.daCap,
+      daKichHoat: dangCapLanDau ? true : hienTai.daKichHoat,
+      thongTinQuanLy: thongTinKhoiTao,
+      giaTriTruong: dangCapLanDau
+        ? { ...macDinhCapMoi.giaTriTruong, ...(hienTai.giaTriTruong ?? {}) }
+        : { ...(hienTai.giaTriTruong ?? {}) },
+      ngayCap: hienTai.ngayCap ?? ngayHienTaiIso,
+      ngayHetHan: hienTai.ngayHetHan ?? '',
+      nguoiPhuTrach:
+        hienTai.nguoiPhuTrach ??
+        (dangCapLanDau ? macDinhCapMoi.nguoiPhuTrach : dinhNghia.nguoiPhuTrachMacDinh ?? ''),
+      emailThongBaoRaw:
+        hienTai.emailThongBao.length > 0
+          ? hienTai.emailThongBao.join(', ')
+          : dangCapLanDau
+            ? macDinhCapMoi.emailThongBao.join(', ')
+            : dinhNghia.emailThongBaoMacDinh.join(', '),
+      tinhTrangThuHoi: dangCapLanDau
+        ? 'CHUA_THU_HOI'
+        : hienTai.daCap
+          ? hienTai.tinhTrangThuHoi
+          : 'KHONG_AP_DUNG',
+      ghiChu: hienTai.ghiChu ?? '',
+    }),
+    [dangCapLanDau, dinhNghia, hienTai, macDinhCapMoi, ngayHienTaiIso, thongTinKhoiTao],
+  );
+  const baselineJson = useMemo(() => JSON.stringify(baselineDraft), [baselineDraft]);
+
+  const [daCap, setDaCap] = useState<boolean>(() => banNhapBanDau?.daCap ?? baselineDraft.daCap);
   const [daKichHoat, setDaKichHoat] = useState<boolean>(
-    dangCapLanDau ? true : hienTai.daKichHoat,
+    () => banNhapBanDau?.daKichHoat ?? baselineDraft.daKichHoat,
   );
-  const [thongTinQuanLy, setThongTinQuanLy] = useState<string>(thongTinKhoiTao);
+  const [thongTinQuanLy, setThongTinQuanLy] = useState<string>(
+    () => banNhapBanDau?.thongTinQuanLy ?? baselineDraft.thongTinQuanLy,
+  );
   const [giaTriTruong, setGiaTriTruong] = useState<Record<string, string>>(() =>
-    dangCapLanDau
-      ? { ...macDinhCapMoi.giaTriTruong, ...(hienTai.giaTriTruong ?? {}) }
-      : { ...(hienTai.giaTriTruong ?? {}) },
+    banNhapBanDau?.giaTriTruong
+      ? { ...banNhapBanDau.giaTriTruong }
+      : { ...baselineDraft.giaTriTruong },
   );
-  const [ngayCap, setNgayCap] = useState<string>(hienTai.ngayCap ?? ngayHienTaiIso);
+  const [ngayCap, setNgayCap] = useState<string>(
+    () => banNhapBanDau?.ngayCap ?? baselineDraft.ngayCap,
+  );
   // Mặc định Không thời hạn khi cấp dịch vụ mới; người dùng tự bấm +1/+2 năm hoặc chọn ngày khi cần
-  const [ngayHetHan, setNgayHetHan] = useState<string>(hienTai.ngayHetHan ?? '');
-  const [hopDongId, setHopDongId] = useState<string>(
-    hienTai.hopDongId ?? (dangCapLanDau ? macDinhCapMoi.hopDongId : ''),
+  const [ngayHetHan, setNgayHetHan] = useState<string>(
+    () => banNhapBanDau?.ngayHetHan ?? baselineDraft.ngayHetHan,
   );
   const [nguoiPhuTrach, setNguoiPhuTrach] = useState<string>(
-    hienTai.nguoiPhuTrach ??
-      (dangCapLanDau ? macDinhCapMoi.nguoiPhuTrach : dinhNghia.nguoiPhuTrachMacDinh ?? ''),
+    () => banNhapBanDau?.nguoiPhuTrach ?? baselineDraft.nguoiPhuTrach,
   );
   const [emailThongBaoRaw, setEmailThongBaoRaw] = useState<string>(
-    hienTai.emailThongBao.length > 0
-      ? hienTai.emailThongBao.join(', ')
-      : dangCapLanDau
-        ? macDinhCapMoi.emailThongBao.join(', ')
-        : dinhNghia.emailThongBaoMacDinh.join(', '),
+    () => banNhapBanDau?.emailThongBaoRaw ?? baselineDraft.emailThongBaoRaw,
   );
   const [tinhTrangThuHoi, setTinhTrangThuHoi] = useState<TinhTrangThuHoi>(
-    dangCapLanDau
-      ? 'CHUA_THU_HOI'
-      : hienTai.daCap
-        ? hienTai.tinhTrangThuHoi
-        : 'KHONG_AP_DUNG',
+    () => banNhapBanDau?.tinhTrangThuHoi ?? baselineDraft.tinhTrangThuHoi,
   );
-  const [ghiChu, setGhiChu] = useState<string>(hienTai.ghiChu ?? '');
+  const [ghiChu, setGhiChu] = useState<string>(
+    () => banNhapBanDau?.ghiChu ?? baselineDraft.ghiChu,
+  );
+
+  const daLuuHoacHuyRef = useRef(false);
+  const currentDraft = useMemo<DraftDichVuNv>(
+    () => ({
+      daCap,
+      daKichHoat,
+      thongTinQuanLy,
+      giaTriTruong,
+      ngayCap,
+      ngayHetHan,
+      nguoiPhuTrach,
+      emailThongBaoRaw,
+      tinhTrangThuHoi,
+      ghiChu,
+    }),
+    [
+      daCap,
+      daKichHoat,
+      emailThongBaoRaw,
+      ghiChu,
+      giaTriTruong,
+      ngayCap,
+      ngayHetHan,
+      nguoiPhuTrach,
+      thongTinQuanLy,
+      tinhTrangThuHoi,
+    ],
+  );
+  const currentDraftRef = useRef(currentDraft);
+  const baselineJsonRef = useRef(baselineJson);
+  useEffect(() => {
+    currentDraftRef.current = currentDraft;
+    baselineJsonRef.current = baselineJson;
+  }, [baselineJson, currentDraft]);
+
+  useEffect(() => {
+    if (daLuuHoacHuyRef.current) return;
+    const snapJson = JSON.stringify(currentDraft);
+    const timer = window.setTimeout(() => {
+      if (daLuuHoacHuyRef.current) return;
+      if (snapJson === baselineJson) {
+        xoaBanNhapForm(draftKey);
+      } else {
+        luuBanNhapForm(draftKey, currentDraft);
+      }
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [baselineJson, currentDraft, draftKey]);
+
+  useEffect(() => {
+    return () => {
+      if (daLuuHoacHuyRef.current) return;
+      const latest = currentDraftRef.current;
+      if (JSON.stringify(latest) === baselineJsonRef.current) {
+        xoaBanNhapForm(draftKey);
+      } else {
+        luuBanNhapForm(draftKey, latest);
+      }
+    };
+  }, [draftKey]);
+
+  const xuLyHuyVaXoaNhap = useCallback(() => {
+    daLuuHoacHuyRef.current = true;
+    xoaBanNhapForm(draftKey);
+    onDong();
+  }, [draftKey, onDong]);
+
+  const goiYNguoiPhuTrach = useMemo(
+    () =>
+      taoGoiYNguoiPhuTrach({
+        dinhNghia,
+        dichVuHeThongList,
+        danhSachNhanVien,
+      }),
+    [danhSachNhanVien, dichVuHeThongList, dinhNghia],
+  );
+
+  const goiYEmailNhacHan = useMemo(
+    () =>
+      taoGoiYEmailNhacHan({
+        dinhNghia,
+        emailNhacHanMacDinh,
+        dichVuHeThongList,
+        danhSachNhanVien,
+      }),
+    [danhSachNhanVien, dichVuHeThongList, dinhNghia, emailNhacHanMacDinh],
+  );
+
+  const goiYTruongDongMap = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof taoGoiYTruongDongDichVu>>();
+    const laOffice = dinhNghia.maKhoa === 'MICROSOFT_OFFICE';
+    for (const tr of dinhNghia.truongThongTin) {
+      if (tr.loai === 'date' || (tr.loai === 'select' && tr.tuyChon?.length)) continue;
+      map.set(
+        tr.maTruong,
+        taoGoiYTruongDongDichVu({
+          maTruong: tr.maTruong,
+          placeholder: tr.placeholder,
+          danhMucId: dinhNghia.id,
+          laOffice,
+          dichVuHeThongList,
+          danhSachNhanVien,
+        }),
+      );
+    }
+    return map;
+  }, [danhSachNhanVien, dichVuHeThongList, dinhNghia]);
   const [loi, setLoi] = useState<LoiFormDichVu>(() => {
     if (dangCapLanDau && thongTinKhoiTao.trim()) {
       const trungBanDau = kiemTraTrungTaiKhoan(thongTinKhoiTao);
@@ -215,6 +373,22 @@ function DichVuFormNoiDung({
     }
     return { truong: {} };
   });
+
+  const xuLyXoaBanNhap = useCallback(() => {
+    xoaBanNhapForm(draftKey);
+    setDaKhoiPhucBanNhap(false);
+    setDaCap(baselineDraft.daCap);
+    setDaKichHoat(baselineDraft.daKichHoat);
+    setThongTinQuanLy(baselineDraft.thongTinQuanLy);
+    setGiaTriTruong({ ...baselineDraft.giaTriTruong });
+    setNgayCap(baselineDraft.ngayCap);
+    setNgayHetHan(baselineDraft.ngayHetHan);
+    setNguoiPhuTrach(baselineDraft.nguoiPhuTrach);
+    setEmailThongBaoRaw(baselineDraft.emailThongBaoRaw);
+    setTinhTrangThuHoi(baselineDraft.tinhTrangThuHoi);
+    setGhiChu(baselineDraft.ghiChu);
+    setLoi({ truong: {} });
+  }, [baselineDraft, draftKey]);
   const [payloadChoGoCapPhat, setPayloadChoGoCapPhat] = useState<LuuDichVuNhanVienDto | null>(
     null,
   );
@@ -347,7 +521,6 @@ function DichVuFormNoiDung({
       giaTriTruong: giaTriTruongClean,
       ngayCap: daCap ? ngayCap || ngayHienTaiIso : null,
       ngayHetHan: daCap && ngayHetHan ? ngayHetHan : null,
-      hopDongId: daCap && hopDongId ? hopDongId : null,
       nguoiPhuTrach: daCap && nguoiPhuTrach.trim() ? nguoiPhuTrach.trim() : null,
       emailThongBao: emailList,
       tinhTrangThuHoi: daCap
@@ -379,6 +552,8 @@ function DichVuFormNoiDung({
   const thucHienLuu = async (payload: LuuDichVuNhanVienDto) => {
     try {
       await onLuu(nhanVien.id, dinhNghia.id, payload);
+      daLuuHoacHuyRef.current = true;
+      xoaBanNhapForm(draftKey);
       setPayloadChoGoCapPhat(null);
       onDong();
     } catch {
@@ -396,6 +571,24 @@ function DichVuFormNoiDung({
       >
       <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[54px] [scroll-padding-bottom:80px] [scroll-padding-top:62px] sm:px-4">
         <AnimatedErrorBanner loi={loiServer} />
+
+        {daKhoiPhucBanNhap ? (
+          <div
+            role="status"
+            className="flex items-center justify-between gap-2 rounded-[var(--radius-item)] bg-[var(--primary-soft)] px-3.5 py-2 text-[length:var(--text-caption)] text-[var(--primary)]"
+          >
+            <span className="min-w-0 font-medium">
+              Đang tiếp tục nội dung bạn đã nhập trước đó
+            </span>
+            <button
+              type="button"
+              onClick={xuLyXoaBanNhap}
+              className="shrink-0 cursor-pointer rounded-[var(--radius-pill)] px-2.5 py-1 font-semibold transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+            >
+              Xóa nháp
+            </button>
+          </div>
+        ) : null}
 
         {/* Thẻ tóm tắt thông tin nhân viên đồng bộ với hộp thoại Đánh dấu nghỉ việc */}
         <div className="mac-inset flex items-center gap-3.5 p-4">
@@ -635,11 +828,13 @@ function DichVuFormNoiDung({
                             }}
                           />
                         ) : (
-                          <Input
+                          <MacSuggestInput
                             ref={(el) => {
                               truongRefs.current[tr.maTruong] = el;
                             }}
                             id={fieldId}
+                            suggestions={goiYTruongDongMap.get(tr.maTruong) ?? []}
+                            ariaLabelSuggestions={`Gợi ý ${tr.nhan.toLowerCase()}`}
                             kieuNhap={
                               tr.loai === 'number'
                                 ? 'so-thap-phan'
@@ -658,8 +853,8 @@ function DichVuFormNoiDung({
                             placeholder={tr.placeholder ?? `Nhập ${tr.nhan.toLowerCase()}...`}
                             aria-invalid={Boolean(errTruong) || undefined}
                             aria-describedby={errTruong ? errId : undefined}
-                            onChange={(e) => {
-                              const nextMap = { ...giaTriTruong, [tr.maTruong]: e.target.value };
+                            onChange={(val) => {
+                              const nextMap = { ...giaTriTruong, [tr.maTruong]: val };
                               setGiaTriTruong(nextMap);
                               if (errTruong) {
                                 setLoi((prev) => {
@@ -694,7 +889,7 @@ function DichVuFormNoiDung({
           renderView={(viewKey) =>
             viewKey === 'da-cap' ? (
           <FormSection
-            tieuDe="Thời hạn, phụ trách & hợp đồng"
+            tieuDe="Thời hạn & phụ trách"
             hanhDong={
               <div className="flex flex-wrap items-center gap-0.5">
                 <Button
@@ -785,32 +980,15 @@ function DichVuFormNoiDung({
               </FormField>
             </div>
 
-            {hopDongList.length > 0 ? (
-              <FormField nhan="Hợp đồng liên quan">
-                <MacSelect
-                  value={hopDongId}
-                  placeholder="Không gắn hợp đồng"
-                  className="w-full"
-                  onChange={setHopDongId}
-                  options={[
-                    { value: '', label: 'Không gắn hợp đồng' },
-                    ...hopDongList.map((hd) => ({
-                      value: hd.id,
-                      label: `${hd.maHopDong} · ${hd.tenHopDong}`,
-                    })),
-                  ]}
-                  ariaLabel="Chọn hợp đồng liên quan"
-                />
-              </FormField>
-            ) : null}
-
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <FormField nhan="Người phụ trách" htmlFor="dv-phu-trach">
-                <Input
+                <MacSuggestInput
                   id="dv-phu-trach"
                   value={nguoiPhuTrach}
+                  suggestions={goiYNguoiPhuTrach}
+                  ariaLabelSuggestions="Gợi ý người phụ trách"
                   placeholder="Nhập họ tên người phụ trách"
-                  onChange={(e) => setNguoiPhuTrach(e.target.value)}
+                  onChange={setNguoiPhuTrach}
                 />
               </FormField>
 
@@ -820,15 +998,17 @@ function DichVuFormNoiDung({
                 loi={loi.emailThongBao}
                 loiId="dv-email-nhac-loi"
               >
-                <Input
+                <MacSuggestInput
                   ref={emailRef}
                   id="dv-email-nhac"
                   value={emailThongBaoRaw}
+                  suggestions={goiYEmailNhacHan}
+                  ariaLabelSuggestions="Gợi ý email nhận nhắc hạn"
                   placeholder="Nhập email, phân tách bằng dấu phẩy"
                   aria-invalid={Boolean(loi.emailThongBao) || undefined}
                   aria-describedby={loi.emailThongBao ? 'dv-email-nhac-loi' : undefined}
-                  onChange={(e) => {
-                    setEmailThongBaoRaw(e.target.value);
+                  onChange={(val) => {
+                    setEmailThongBaoRaw(val);
                     if (loi.emailThongBao) {
                       setLoi((prev) => ({ ...prev, emailThongBao: undefined }));
                     }
@@ -918,7 +1098,7 @@ function DichVuFormNoiDung({
             type="button"
             variant="control"
             disabled={dangLuu}
-            onClick={onDong}
+            onClick={xuLyHuyVaXoaNhap}
             className="min-w-[80px] font-medium"
           >
             Hủy
@@ -959,7 +1139,6 @@ export function DichVuFormDialog({
   onOpenChange,
   nhanVien,
   dinhNghia,
-  hopDongList,
   danhMucMap,
   danhSachNhanVien,
   dichVuHeThongList,
@@ -997,6 +1176,7 @@ export function DichVuFormDialog({
       }}
     >
       <DialogContent
+        choPhepThuKhiDangNhap
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           (e.currentTarget as HTMLElement).focus();
@@ -1014,7 +1194,6 @@ export function DichVuFormDialog({
             key={sessionKey}
             nhanVien={latchedNv}
             dinhNghia={latchedDm}
-            hopDongList={hopDongList}
             danhMucMap={danhMucMap}
             danhSachNhanVien={danhSachNhanVien}
             dichVuHeThongList={dichVuHeThongList}
@@ -1106,16 +1285,118 @@ function NhanVienFormNoiDung({
     return { id: '', ten: chinhSua.khoaPhong.trim() };
   }, [chinhSua, khoaPhongList]);
 
-  const [maNhanVien, setMaNhanVien] = useState(
+  const [draftKey] = useState(() => {
+    const cheDo = docCheDoTestDichVu() ? 'test' : 'real';
+    return chinhSua
+      ? `nhan-vien:${cheDo}:sua:${chinhSua.id}`
+      : duLieuQr
+        ? `nhan-vien:${cheDo}:qr:${duLieuQr.soCccd}`
+        : `nhan-vien:${cheDo}:them`;
+  });
+  interface DraftNhanVien {
+    maNhanVien: string;
+    soCccd: string;
+    hoTen: string;
+    khoaPhongId: string;
+    tenKhoaPhong: string;
+    chucDanh: string;
+    soDienThoai: string;
+  }
+  const [banNhapBanDau] = useState<DraftNhanVien | null>(
+    () => docBanNhapForm<DraftNhanVien>(draftKey)?.data ?? null,
+  );
+  const [daKhoiPhucBanNhap, setDaKhoiPhucBanNhap] = useState(() => Boolean(banNhapBanDau));
+
+  const [maNhanVienMacDinh] = useState(
     () => chinhSua?.maNhanVien ?? taoMaNhanVienTiepTheo(danhSachHienCo),
   );
-  const [soCccd, setSoCccd] = useState(() => chinhSua?.soCccd ?? duLieuQr?.soCccd ?? '');
-  const [hoTen, setHoTen] = useState(() => chinhSua?.hoTen ?? duLieuQr?.hoTen ?? '');
-  const [khoaPhongId, setKhoaPhongId] = useState<string>(khoaBanDau.id);
-  const [tenKhoaPhong, setTenKhoaPhong] = useState<string>(khoaBanDau.ten);
-  const [chucDanh, setChucDanh] = useState<string>(chinhSua?.chucDanh ?? '');
-  const [soDienThoai, setSoDienThoai] = useState<string>(() =>
-    (chinhSua?.soDienThoai ?? '').replace(/\D/g, '').slice(0, 11),
+  const baselineDraft = useMemo<DraftNhanVien>(
+    () => ({
+      maNhanVien: maNhanVienMacDinh,
+      soCccd: chinhSua?.soCccd ?? duLieuQr?.soCccd ?? '',
+      hoTen: chinhSua?.hoTen ?? duLieuQr?.hoTen ?? '',
+      khoaPhongId: khoaBanDau.id,
+      tenKhoaPhong: khoaBanDau.ten,
+      chucDanh: chinhSua?.chucDanh ?? '',
+      soDienThoai: (chinhSua?.soDienThoai ?? '').replace(/\D/g, '').slice(0, 11),
+    }),
+    [chinhSua, duLieuQr, khoaBanDau, maNhanVienMacDinh],
+  );
+  const baselineJson = useMemo(() => JSON.stringify(baselineDraft), [baselineDraft]);
+
+  const [maNhanVien, setMaNhanVien] = useState(
+    () => banNhapBanDau?.maNhanVien ?? baselineDraft.maNhanVien,
+  );
+  const [soCccd, setSoCccd] = useState(() => banNhapBanDau?.soCccd ?? baselineDraft.soCccd);
+  const [hoTen, setHoTen] = useState(() => banNhapBanDau?.hoTen ?? baselineDraft.hoTen);
+  const [khoaPhongId, setKhoaPhongId] = useState<string>(
+    () => banNhapBanDau?.khoaPhongId ?? baselineDraft.khoaPhongId,
+  );
+  const [tenKhoaPhong, setTenKhoaPhong] = useState<string>(
+    () => banNhapBanDau?.tenKhoaPhong ?? baselineDraft.tenKhoaPhong,
+  );
+  const [chucDanh, setChucDanh] = useState<string>(
+    () => banNhapBanDau?.chucDanh ?? baselineDraft.chucDanh,
+  );
+  const [soDienThoai, setSoDienThoai] = useState<string>(
+    () => banNhapBanDau?.soDienThoai ?? baselineDraft.soDienThoai,
+  );
+
+  const daLuuHoacHuyRef = useRef(false);
+  const currentDraft = useMemo<DraftNhanVien>(
+    () => ({
+      maNhanVien,
+      soCccd,
+      hoTen,
+      khoaPhongId,
+      tenKhoaPhong,
+      chucDanh,
+      soDienThoai,
+    }),
+    [chucDanh, hoTen, khoaPhongId, maNhanVien, soCccd, soDienThoai, tenKhoaPhong],
+  );
+  const currentDraftRef = useRef(currentDraft);
+  const baselineJsonRef = useRef(baselineJson);
+  useEffect(() => {
+    currentDraftRef.current = currentDraft;
+    baselineJsonRef.current = baselineJson;
+  }, [baselineJson, currentDraft]);
+
+  useEffect(() => {
+    if (daLuuHoacHuyRef.current) return;
+    const snapJson = JSON.stringify(currentDraft);
+    const timer = window.setTimeout(() => {
+      if (daLuuHoacHuyRef.current) return;
+      if (snapJson === baselineJson) {
+        xoaBanNhapForm(draftKey);
+      } else {
+        luuBanNhapForm(draftKey, currentDraft);
+      }
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [baselineJson, currentDraft, draftKey]);
+
+  useEffect(() => {
+    return () => {
+      if (daLuuHoacHuyRef.current) return;
+      const latest = currentDraftRef.current;
+      if (JSON.stringify(latest) === baselineJsonRef.current) {
+        xoaBanNhapForm(draftKey);
+      } else {
+        luuBanNhapForm(draftKey, latest);
+      }
+    };
+  }, [draftKey]);
+
+  const xuLyHuyVaXoaNhap = useCallback(() => {
+    daLuuHoacHuyRef.current = true;
+    xoaBanNhapForm(draftKey);
+    onDong();
+  }, [draftKey, onDong]);
+
+  const goiYChucDanh = useMemo(
+    () => taoGoiYChucDanh(danhSachHienCo),
+    [danhSachHienCo],
   );
   const [loi, setLoi] = useState<{
     maNhanVien?: string;
@@ -1124,6 +1405,19 @@ function NhanVienFormNoiDung({
     khoaPhong?: string;
     soDienThoai?: string;
   }>({});
+
+  const xuLyXoaBanNhap = useCallback(() => {
+    xoaBanNhapForm(draftKey);
+    setDaKhoiPhucBanNhap(false);
+    setMaNhanVien(baselineDraft.maNhanVien);
+    setSoCccd(baselineDraft.soCccd);
+    setHoTen(baselineDraft.hoTen);
+    setKhoaPhongId(baselineDraft.khoaPhongId);
+    setTenKhoaPhong(baselineDraft.tenKhoaPhong);
+    setChucDanh(baselineDraft.chucDanh);
+    setSoDienThoai(baselineDraft.soDienThoai);
+    setLoi({});
+  }, [baselineDraft, draftKey]);
 
   const maNvRef = useRef<HTMLInputElement | null>(null);
   const cccdRef = useRef<HTMLInputElement | null>(null);
@@ -1258,6 +1552,8 @@ function NhanVienFormNoiDung({
         id: chinhSua?.id,
         body,
       });
+      daLuuHoacHuyRef.current = true;
+      xoaBanNhapForm(draftKey);
       onDong();
     } catch {
       // Lỗi đã được parent / toast hoặc loiServer hiển thị — giữ nguyên giá trị nhập
@@ -1272,6 +1568,24 @@ function NhanVienFormNoiDung({
     >
       <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[54px] [scroll-padding-bottom:80px] [scroll-padding-top:62px] sm:px-4">
         <AnimatedErrorBanner loi={loiServer} />
+
+        {daKhoiPhucBanNhap ? (
+          <div
+            role="status"
+            className="flex items-center justify-between gap-2 rounded-[var(--radius-item)] bg-[var(--primary-soft)] px-3.5 py-2 text-[length:var(--text-caption)] text-[var(--primary)]"
+          >
+            <span className="min-w-0 font-medium">
+              Đang tiếp tục nội dung bạn đã nhập trước đó
+            </span>
+            <button
+              type="button"
+              onClick={xuLyXoaBanNhap}
+              className="shrink-0 cursor-pointer rounded-[var(--radius-pill)] px-2.5 py-1 font-semibold transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+            >
+              Xóa nháp
+            </button>
+          </div>
+        ) : null}
 
         <FormSection tieuDe="Thông tin nhân viên" batBuoc>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1391,11 +1705,13 @@ function NhanVienFormNoiDung({
             </FormField>
 
             <FormField nhan="Chức danh" htmlFor="nv-chuc-danh">
-              <Input
+              <MacSuggestInput
                 id="nv-chuc-danh"
                 value={chucDanh}
+                suggestions={goiYChucDanh}
+                ariaLabelSuggestions="Gợi ý chức danh"
                 placeholder="Ví dụ: Bác sĩ, Điều dưỡng..."
-                onChange={(e) => setChucDanh(e.target.value)}
+                onChange={setChucDanh}
               />
             </FormField>
           </div>
@@ -1433,7 +1749,7 @@ function NhanVienFormNoiDung({
             type="button"
             variant="control"
             disabled={dangLuu}
-            onClick={onDong}
+            onClick={xuLyHuyVaXoaNhap}
             className="min-w-[80px] font-medium"
           >
             Hủy
@@ -1478,6 +1794,7 @@ export function NhanVienFormDialog({
       }}
     >
       <DialogContent
+        choPhepThuKhiDangNhap
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           (e.currentTarget as HTMLElement).focus();

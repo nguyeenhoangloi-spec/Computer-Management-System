@@ -118,6 +118,7 @@ export function DialogContent({
   khongTruotPhai = false,
   khongSheetMobile = false,
   chanBamNgoai = false,
+  choPhepThuKhiDangNhap = false,
   tuDongFocusNoiDung = false,
   cheDoMobile,
   onOpenAutoFocus,
@@ -136,12 +137,15 @@ export function DialogContent({
   khongSheetMobile?: boolean;
   /** Chặn bấm ra ngoài làm đóng hộp thoại để tránh mất dữ liệu đang nhập */
   chanBamNgoai?: boolean;
+  /** Cho phép bấm ra ngoài để thu gọn hộp thoại ngay cả khi đang nhập liệu (dùng kèm lưu nháp tạm) */
+  choPhepThuKhiDangNhap?: boolean;
   /** Cho phép Radix tự focus phần tử đầu tiên bên trong khi mở (mặc định tắt để không chọn sẵn ô nhập đầu tiên) */
   tuDongFocusNoiDung?: boolean;
   /** Chế độ hiển thị riêng trên mobile (< 768px): 'sheet' (mặc định), 'full' (toàn màn hình đẩy ngang), hoặc 'center' */
   cheDoMobile?: 'sheet' | 'full' | 'center';
 }) {
   const bangTruotPhai = useGiaoDienStore((s) => s.bangTruotPhai);
+  const kinhNoiHopThoai = useGiaoDienStore((s) => s.kinhNoiHopThoai);
   const isMobile = useIsMobile();
   const kichHoatThanhCuon = bangTruotPhai && !khongTruotPhai;
   const contentRef = React.useRef<HTMLDivElement | null>(null);
@@ -317,6 +321,7 @@ export function DialogContent({
         data-mobile-mode={modeMobileThucTe !== 'sheet' ? modeMobileThucTe : undefined}
         className={cn(
           'mac-dialog-shell mac-glass-surface mac-scroll-clean pointer-events-auto w-[calc(100vw-1.5rem)] sm:w-[calc(100vw-2.5rem)] max-w-[var(--dialog-max-w)] max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] md:max-h-[var(--dialog-max-h)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-[var(--popup-radius)] text-[var(--text-primary)] focus:outline-none',
+          kinhNoiHopThoai && !laSpotlight && 'qlht-glass',
           !khongDem && (modeMobileThucTe === 'sheet' ? 'p-5 pt-6 md:pt-5 sm:p-6' : 'p-5 sm:p-6'),
           !khongHieuUng && 'mac-dialog-content',
           className,
@@ -337,21 +342,29 @@ export function DialogContent({
         }}
         onPointerDownOutside={(e) => {
           const target = e.target instanceof Element ? e.target : null;
-          if (chanBamNgoai || daSuaFormRef.current || target?.closest('[data-tg-bottom-sheet="true"]')) {
+          if (
+            chanBamNgoai ||
+            (!choPhepThuKhiDangNhap && daSuaFormRef.current) ||
+            target?.closest('[data-tg-bottom-sheet="true"], [data-dialog-keep-open="true"]')
+          ) {
             e.preventDefault();
           }
           onPointerDownOutside?.(e);
         }}
         onInteractOutside={(e) => {
           const target = e.target instanceof Element ? e.target : null;
-          if (chanBamNgoai || daSuaFormRef.current || target?.closest('[data-tg-bottom-sheet="true"]')) {
+          if (
+            chanBamNgoai ||
+            (!choPhepThuKhiDangNhap && daSuaFormRef.current) ||
+            target?.closest('[data-tg-bottom-sheet="true"], [data-dialog-keep-open="true"]')
+          ) {
             e.preventDefault();
           }
           onInteractOutside?.(e);
         }}
         onFocusOutside={(e) => {
           const target = e.target instanceof Element ? e.target : null;
-          if (target?.closest('[data-tg-bottom-sheet="true"]')) {
+          if (target?.closest('[data-tg-bottom-sheet="true"], [data-dialog-keep-open="true"]')) {
             e.preventDefault();
           }
           onFocusOutside?.(e);

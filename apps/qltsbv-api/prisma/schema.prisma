@@ -97,13 +97,6 @@ enum PhamViDichVuCntt {
   DON_VI_HE_THONG
 }
 
-enum TrangThaiHopDongCntt {
-  HIEU_LUC
-  SAP_HET_HAN
-  HET_HAN
-  THANH_LY
-}
-
 enum TrangThaiLamViec {
   DANG_LAM_VIEC
   DA_NGHI_VIEC
@@ -424,7 +417,6 @@ model NhaCungCap {
 
   taiSan             TaiSan[]
   baoHanh            BaoHanh[]
-  hopDongDichVuCntt  HopDongDichVuCntt[]
 
   @@map("nha_cung_cap")
 }
@@ -1108,54 +1100,12 @@ model DanhMucDichVuCntt {
   ngayCapNhat              DateTime         @updatedAt @map("ngay_cap_nhat") @db.Timestamptz(6)
   ngayLuuTru               DateTime?        @map("ngay_luu_tru") @db.Timestamptz(6)
 
-  hopDongLienKet           HopDongDichVuLienKet[]
   dichVuNhanVien           DichVuNhanVien[]
   dichVuHeThong            DichVuHeThongCntt[]
 
   @@index([dangSuDung, thuTu])
   @@index([ngayLuuTru])
   @@map("danh_muc_dich_vu_cntt")
-}
-
-model HopDongDichVuCntt {
-  id             String               @id @default(uuid()) @db.Uuid
-  maHopDong      String               @unique @map("ma_hop_dong") @db.VarChar(80)
-  tenHopDong     String               @map("ten_hop_dong") @db.VarChar(300)
-  nhaCungCap     String               @map("nha_cung_cap") @db.VarChar(240)
-  nhaCungCapId   String?              @map("nha_cung_cap_id") @db.Uuid
-  giaTriVnd      Decimal              @default(0) @map("gia_tri_vnd") @db.Decimal(16, 2)
-  ngayKy         DateTime             @map("ngay_ky") @db.Date
-  ngayBatDau     DateTime             @map("ngay_bat_dau") @db.Date
-  ngayHetHan     DateTime             @map("ngay_het_han") @db.Date
-  nguoiPhuTrach  String               @default("") @map("nguoi_phu_trach") @db.VarChar(160)
-  emailLienHe    String?              @map("email_lien_he") @db.VarChar(200)
-  trangThai      TrangThaiHopDongCntt @default(HIEU_LUC) @map("trang_thai")
-  ghiChu         String?              @map("ghi_chu") @db.Text
-  ngayTao        DateTime             @default(now()) @map("ngay_tao") @db.Timestamptz(6)
-  ngayCapNhat    DateTime             @updatedAt @map("ngay_cap_nhat") @db.Timestamptz(6)
-  ngayLuuTru     DateTime?            @map("ngay_luu_tru") @db.Timestamptz(6)
-
-  nhaCungCapRef  NhaCungCap?          @relation(fields: [nhaCungCapId], references: [id], onDelete: SetNull)
-  dichVuLienKet  HopDongDichVuLienKet[]
-  dichVuNhanVien DichVuNhanVien[]
-  dichVuHeThong  DichVuHeThongCntt[]
-
-  @@index([ngayHetHan, ngayLuuTru])
-  @@index([trangThai, ngayLuuTru])
-  @@map("hop_dong_dich_vu_cntt")
-}
-
-model HopDongDichVuLienKet {
-  id              String            @id @default(uuid()) @db.Uuid
-  hopDongId       String            @map("hop_dong_id") @db.Uuid
-  danhMucDichVuId String            @map("danh_muc_dich_vu_id") @db.Uuid
-
-  hopDong         HopDongDichVuCntt @relation(fields: [hopDongId], references: [id], onDelete: Cascade)
-  danhMucDichVu   DanhMucDichVuCntt @relation(fields: [danhMucDichVuId], references: [id], onDelete: Cascade)
-
-  @@unique([hopDongId, danhMucDichVuId])
-  @@index([danhMucDichVuId])
-  @@map("hop_dong_dich_vu_lien_ket")
 }
 
 model NhanVienBenhVien {
@@ -1193,7 +1143,6 @@ model DichVuNhanVien {
   id              String                @id @default(uuid()) @db.Uuid
   nhanVienId      String                @map("nhan_vien_id") @db.Uuid
   danhMucDichVuId String                @map("danh_muc_dich_vu_id") @db.Uuid
-  hopDongId       String?               @map("hop_dong_id") @db.Uuid
   daCap           Boolean               @default(false) @map("da_cap")
   daKichHoat      Boolean               @default(false) @map("da_kich_hoat")
   thongTinQuanLy  String                @default("") @map("thong_tin_quan_ly") @db.VarChar(400)
@@ -1212,13 +1161,11 @@ model DichVuNhanVien {
 
   nhanVien        NhanVienBenhVien      @relation(fields: [nhanVienId], references: [id], onDelete: Cascade)
   danhMucDichVu   DanhMucDichVuCntt     @relation(fields: [danhMucDichVuId], references: [id], onDelete: Restrict)
-  hopDong         HopDongDichVuCntt?    @relation(fields: [hopDongId], references: [id], onDelete: SetNull)
   lichSuGiaHan    LichSuGiaHanDichVu[]
 
   @@unique([nhanVienId, danhMucDichVuId])
   @@index([ngayHetHan, daCap, daKichHoat])
   @@index([danhMucDichVuId])
-  @@index([hopDongId])
   @@map("dich_vu_nhan_vien")
 }
 
@@ -1233,7 +1180,6 @@ model DichVuHeThongCntt {
   daKichHoat      Boolean              @default(true) @map("da_kich_hoat")
   ngayBatDau      DateTime?            @map("ngay_bat_dau") @db.Date
   ngayHetHan      DateTime?            @map("ngay_het_han") @db.Date
-  hopDongId       String?              @map("hop_dong_id") @db.Uuid
   nguoiPhuTrach   String               @default("") @map("nguoi_phu_trach") @db.VarChar(160)
   emailThongBao   String[]             @default([]) @map("email_thong_bao")
   giaTriTruong    Json                 @default("{}") @map("gia_tri_truong")
@@ -1244,13 +1190,11 @@ model DichVuHeThongCntt {
 
   danhMucDichVu   DanhMucDichVuCntt    @relation(fields: [danhMucDichVuId], references: [id], onDelete: Restrict)
   khoaPhong       KhoaPhong?           @relation(fields: [khoaPhongId], references: [id], onDelete: SetNull)
-  hopDong         HopDongDichVuCntt?   @relation(fields: [hopDongId], references: [id], onDelete: SetNull)
   lichSuGiaHan    LichSuGiaHanDichVu[]
 
   @@index([ngayHetHan, daKichHoat, ngayLuuTru])
   @@index([danhMucDichVuId, ngayLuuTru])
   @@index([khoaPhongId])
-  @@index([hopDongId])
   @@map("dich_vu_he_thong_cntt")
 }
 

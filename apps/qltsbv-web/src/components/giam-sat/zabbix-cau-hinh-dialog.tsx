@@ -25,8 +25,10 @@ import {
   DialogScrollEdge,
   DialogTitle,
   useDialogSessionKey,
+  useDialogValue,
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/empty-error-state';
+import { SkeletonRegion } from '@/components/ui/skeleton-patterns';
 import {
   AnimatedErrorBanner,
   FormActions,
@@ -34,7 +36,9 @@ import {
   FormSection,
 } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
+import { MacFluidDisclosure } from '@/components/ui/mac-fluid-disclosure';
 import { MacSegmentedControl } from '@/components/ui/segmented-control';
+import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
 import { ApiClientError, goiApi } from '@/lib/api-client';
 import { dinhDangSo } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -67,10 +71,12 @@ function kiemTraDashboardId(raw: string): string | undefined {
 
 function ZabbixCauHinhForm({
   initialData,
+  reveal = false,
   onClose,
   onDaLuu,
 }: {
   initialData?: CauHinhZabbixTrangThai;
+  reveal?: boolean;
   onClose: () => void;
   onDaLuu: () => void;
 }) {
@@ -88,6 +94,7 @@ function ZabbixCauHinhForm({
   const [loi, setLoi] = useState<LoiForm>({});
   const [loiChung, setLoiChung] = useState<string | null>(null);
   const [ketQuaKiemTra, setKetQuaKiemTra] = useState<ZabbixTestConnectionResponse | null>(null);
+  const ketQuaKiemTraHienThi = useDialogValue(ketQuaKiemTra, Boolean(ketQuaKiemTra));
 
   const urlRef = useRef<HTMLInputElement | null>(null);
   const dashRef = useRef<HTMLInputElement | null>(null);
@@ -213,7 +220,10 @@ function ZabbixCauHinhForm({
     <form
       onSubmit={xuLySubmit}
       noValidate
-      className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
+      className={cn(
+        'relative flex min-h-0 flex-1 flex-col overflow-hidden',
+        reveal && 'mac-content-reveal',
+      )}
     >
       <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[76px] pt-[54px] [scroll-padding-bottom:84px] [scroll-padding-top:60px] sm:px-4">
         <AnimatedErrorBanner loi={loiChung} />
@@ -283,7 +293,7 @@ function ZabbixCauHinhForm({
           </div>
         </FormSection>
 
-        <FormSection tieuDe="Phương thức xác thực">
+        <FormSection data-disclosure-card="true" tieuDe="Phương thức xác thực">
           <MacSegmentedControl<ZabbixAuthMode>
             nhanAria="Chọn phương thức xác thực Zabbix"
             fullWidth
@@ -301,7 +311,11 @@ function ZabbixCauHinhForm({
             ]}
           />
 
-          {cheDoXacThuc === 'USER_PASSWORD' && (
+          <MacFluidDisclosure
+            open={cheDoXacThuc === 'USER_PASSWORD'}
+            contentClassName="pt-3"
+            clipRadius="16px"
+          >
             <FormField
               nhan="Tên tài khoản chỉ đọc"
               htmlFor={`${formId}-user`}
@@ -332,7 +346,7 @@ function ZabbixCauHinhForm({
                 }}
               />
             </FormField>
-          )}
+          </MacFluidDisclosure>
 
           <FormField
             nhan={cheDoXacThuc === 'API_TOKEN' ? 'API token Zabbix' : 'Mật khẩu Zabbix'}
@@ -390,35 +404,37 @@ function ZabbixCauHinhForm({
           </FormField>
         </FormSection>
 
-        {ketQuaKiemTra && (
-          <div
-            role="status"
-            aria-live="polite"
-            className={cn(
-              'flex items-start gap-2.5 rounded-[var(--radius-item)] px-3.5 py-2.5 text-[length:var(--text-label)] leading-snug',
-              ketQuaKiemTra.thanhCong
-                ? 'bg-[var(--success-soft)] text-[var(--success)]'
-                : 'bg-[var(--error-soft)] text-[var(--error)]',
-            )}
-          >
-            {ketQuaKiemTra.thanhCong ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            ) : (
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            )}
-            <div className="min-w-0 space-y-0.5">
-              <p className="font-medium">{ketQuaKiemTra.thongBao}</p>
-              {ketQuaKiemTra.thanhCong && ketQuaKiemTra.tenDashboard && (
-                <p className="text-[length:var(--text-caption)] opacity-85">
-                  Bảng giám sát: {ketQuaKiemTra.tenDashboard}
-                  {ketQuaKiemTra.soSuCoDangMo !== null
-                    ? ` · ${dinhDangSo(ketQuaKiemTra.soSuCoDangMo)} sự cố đang mở`
-                    : ''}
-                </p>
+        <MacFluidDisclosure open={Boolean(ketQuaKiemTra)} contentClassName="pt-3" clipRadius="16px">
+          {ketQuaKiemTraHienThi ? (
+            <div
+              role="status"
+              aria-live="polite"
+              className={cn(
+                'flex items-start gap-2.5 rounded-[var(--radius-item)] px-3.5 py-2.5 text-[length:var(--text-label)] leading-snug',
+                ketQuaKiemTraHienThi.thanhCong
+                  ? 'bg-[var(--success-soft)] text-[var(--success)]'
+                  : 'bg-[var(--error-soft)] text-[var(--error)]',
               )}
+            >
+              {ketQuaKiemTraHienThi.thanhCong ? (
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              )}
+              <div className="min-w-0 space-y-0.5">
+                <p className="font-medium">{ketQuaKiemTraHienThi.thongBao}</p>
+                {ketQuaKiemTraHienThi.thanhCong && ketQuaKiemTraHienThi.tenDashboard && (
+                  <p className="text-[length:var(--text-caption)] opacity-85">
+                    Bảng giám sát: {ketQuaKiemTraHienThi.tenDashboard}
+                    {ketQuaKiemTraHienThi.soSuCoDangMo !== null
+                      ? ` · ${dinhDangSo(ketQuaKiemTraHienThi.soSuCoDangMo)} sự cố đang mở`
+                      : ''}
+                  </p>
+                )}
+              </div>
             </div>
-          </div>
-        )}
+          ) : null}
+        </MacFluidDisclosure>
       </div>
 
       <DialogScrollEdge viTri="bottom" />
@@ -476,6 +492,11 @@ export function ZabbixCauHinhDialog({
     staleTime: 0,
   });
 
+  const canRevealForm = useHienSauTaiLanh(
+    cauHinhQuery.isLoading && !cauHinhQuery.data,
+    open ? 'zabbix-cau-hinh' : null,
+  );
+
   const sessionKey = useDialogSessionKey(
     open,
     cauHinhQuery.data
@@ -495,36 +516,122 @@ export function ZabbixCauHinhDialog({
         </DialogHeader>
 
         {cauHinhQuery.isLoading && !cauHinhQuery.data ? (
-          <div
-            className="mac-skeleton-delayed mac-scroll-clean min-h-0 flex-1 space-y-4 overflow-y-auto px-3.5 pb-6 pt-[54px] sm:px-4"
-            aria-busy="true"
+          <SkeletonRegion
+            treHienThi={false}
+            ariaLabel="Đang tải cấu hình kết nối Zabbix"
+            className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
           >
-            <div className="mac-card space-y-3 p-4">
-              <Skeleton className="h-4 w-36 rounded-[var(--radius-4)]" />
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Skeleton className="h-3.5 w-28 rounded-[var(--radius-4)]" />
-                  <Skeleton className="h-10 w-full rounded-[var(--radius-field)]" />
+            <div
+              aria-hidden="true"
+              className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[76px] pt-[54px] sm:px-4"
+            >
+              {/* Section 1: Máy chủ Zabbix — khớp FormSection + tiêu đề tự xuống dòng trên mobile + grid 1fr | 124px + Input 48px */}
+              <section
+                data-skeleton-surface="surface"
+                className="mac-inset space-y-4 p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex h-[22px] items-center">
+                    <Skeleton className="h-4 w-32 rounded-[var(--radius-4)]" />
+                  </div>
+                  <div className="flex h-[18px] items-center">
+                    <Skeleton className="h-3.5 w-[224px] max-w-full rounded-[var(--radius-4)]" />
+                  </div>
                 </div>
-                <div className="space-y-1.5">
-                  <Skeleton className="h-3.5 w-24 rounded-[var(--radius-4)]" />
-                  <Skeleton className="h-10 w-full rounded-[var(--radius-field)]" />
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-[minmax(0,1fr)_124px]">
+                  <div className="space-y-2">
+                    <div className="flex h-[20px] items-center">
+                      <Skeleton className="h-3.5 w-32 rounded-[var(--radius-4)]" />
+                    </div>
+                    <div
+                      data-skeleton-surface="canvas"
+                      className="flex h-[var(--control-h-field)] min-h-[var(--control-h-field)] w-full items-center rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4 shadow-[var(--shadow-input-rest)]"
+                    >
+                      <Skeleton className="h-3.5 w-44 max-w-full rounded-[var(--radius-4)]" />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex h-[20px] items-center">
+                      <Skeleton className="h-3.5 w-24 rounded-[var(--radius-4)]" />
+                    </div>
+                    <div
+                      data-skeleton-surface="canvas"
+                      className="flex h-[var(--control-h-field)] min-h-[var(--control-h-field)] w-full items-center rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4 shadow-[var(--shadow-input-rest)]"
+                    >
+                      <Skeleton className="h-3.5 w-6 rounded-[var(--radius-4)]" />
+                    </div>
+                  </div>
                 </div>
-              </div>
+              </section>
+
+              {/* Section 2: Phương thức xác thực — khớp FormSection + MacSegmentedControl group (2 nút nối liền khe 3px) + 2 trường xác thực + ghi chú */}
+              <section
+                data-skeleton-surface="surface"
+                className="mac-inset space-y-4 p-4"
+              >
+                <div className="flex h-[22px] items-center">
+                  <Skeleton className="h-4 w-40 rounded-[var(--radius-4)]" />
+                </div>
+                <div className="flex w-full items-center gap-[var(--seg-group-gap)]">
+                  <span className="inline-flex min-h-[var(--control-h-toolbar)] flex-1 items-center justify-center rounded-l-[var(--seg-group-radius-outer-mobile)] rounded-r-[var(--seg-group-radius-inner)] bg-[var(--bg-track)] px-2 sm:px-3.5 md:h-[var(--control-h-toolbar)] md:rounded-l-[var(--seg-group-radius-outer)] md:rounded-r-[var(--seg-group-radius-inner)]">
+                    <Skeleton className="h-3.5 w-16 rounded-[var(--radius-4)]" />
+                  </span>
+                  <span className="inline-flex min-h-[var(--control-h-toolbar)] flex-1 items-center justify-center rounded-[var(--seg-group-radius-outer-mobile)] bg-[var(--bg-track)] px-2 sm:px-3.5 md:h-[var(--control-h-toolbar)] md:rounded-[var(--seg-group-radius-outer)]">
+                    <Skeleton className="h-3.5 w-28 max-w-full rounded-[var(--radius-4)]" />
+                  </span>
+                </div>
+                <div className="space-y-2 pt-3">
+                  <div className="flex h-[20px] items-center">
+                    <Skeleton className="h-3.5 w-36 rounded-[var(--radius-4)]" />
+                  </div>
+                  <div
+                    data-skeleton-surface="canvas"
+                    className="flex h-[var(--control-h-field)] min-h-[var(--control-h-field)] w-full items-center rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4 shadow-[var(--shadow-input-rest)]"
+                  >
+                    <Skeleton className="h-3.5 w-24 rounded-[var(--radius-4)]" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex h-[20px] items-center">
+                    <Skeleton className="h-3.5 w-32 rounded-[var(--radius-4)]" />
+                  </div>
+                  <div
+                    data-skeleton-surface="canvas"
+                    className="flex h-[var(--control-h-field)] min-h-[var(--control-h-field)] w-full items-center justify-between gap-2 rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4 shadow-[var(--shadow-input-rest)]"
+                  >
+                    <Skeleton className="h-3.5 w-52 max-w-[80%] rounded-[var(--radius-4)]" />
+                    <Skeleton className="h-4 w-4 shrink-0 rounded-full" />
+                  </div>
+                  <div className="flex items-start gap-1.5 pt-1">
+                    <Skeleton className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded-[var(--radius-4)]" />
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <Skeleton className="h-3.5 w-full rounded-[var(--radius-4)]" />
+                      <Skeleton className="h-3.5 w-2/3 sm:w-1/3 rounded-[var(--radius-4)]" />
+                    </div>
+                  </div>
+                </div>
+              </section>
             </div>
-            <div className="mac-card space-y-3 p-4">
-              <Skeleton className="h-4 w-40 rounded-[var(--radius-4)]" />
-              <Skeleton className="h-9 w-full rounded-full" />
-              <div className="space-y-1.5">
-                <Skeleton className="h-3.5 w-32 rounded-[var(--radius-4)]" />
-                <Skeleton className="h-10 w-full rounded-[var(--radius-field)]" />
-              </div>
+
+            <DialogScrollEdge viTri="bottom" />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4"
+            >
+              <FormActions className="flex-wrap justify-between gap-2 pt-0 sm:flex-nowrap">
+                <Skeleton className="h-[var(--control-h-button)] w-[114px] rounded-[var(--radius-pill)]" />
+                <div className="flex items-center gap-2">
+                  <Skeleton className="h-[var(--control-h-button)] w-[68px] rounded-[var(--radius-pill)] sm:w-[80px]" />
+                  <Skeleton className="h-[var(--control-h-button)] w-[124px] rounded-[var(--radius-pill)]" />
+                </div>
+              </FormActions>
             </div>
-          </div>
+          </SkeletonRegion>
         ) : (
           <ZabbixCauHinhForm
             key={sessionKey}
             initialData={cauHinhQuery.data}
+            reveal={canRevealForm}
             onClose={() => onOpenChange(false)}
             onDaLuu={onDaLuu}
           />

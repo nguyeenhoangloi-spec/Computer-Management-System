@@ -4,6 +4,7 @@ import { MA_QUYEN } from '@qltsbv/types';
 import { useEffect } from 'react';
 import { Settings2 } from '@/components/icons/qltsbv-icons';
 import { BaoVeTrang } from '@/components/phan-quyen/bao-ve-quyen';
+import { CauHinhPageSkeleton } from '@/components/quan-tri/cau-hinh-skeleton';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-error-state';
 import { PageHeader } from '@/components/ui/page-header';
@@ -39,7 +40,11 @@ function CauHinhHeThongChuyenHuongNoiDung() {
 
 export default function CauHinhHeThongPage() {
   return (
-    <BaoVeTrang quyenYeuCau={MA_QUYEN.CAU_HINH_QUAN_LY} tenChucNang="Quản lý cấu hình hệ thống">
+    <BaoVeTrang
+      quyenYeuCau={MA_QUYEN.CAU_HINH_QUAN_LY}
+      tenChucNang="Quản lý cấu hình hệ thống"
+      fallback={<CauHinhPageSkeleton />}
+    >
       <CauHinhHeThongChuyenHuongNoiDung />
     </BaoVeTrang>
   );

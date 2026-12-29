@@ -9,7 +9,7 @@ import {
   type MayTinhChiTiet,
   type TrangThaiTaiSan,
 } from '@qltsbv/types';
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   Check,
@@ -22,6 +22,7 @@ import {
   MapPin,
   MoreVertical,
   QrCode,
+  Trash2,
   UserCheck,
 } from '@/components/icons/qltsbv-icons';
 import {
@@ -42,9 +43,11 @@ import { InTemQrDialog } from '@/components/may-tinh/in-tem-qr-dialog';
 import { MayTinhFormDialog } from '@/components/may-tinh/may-tinh-form-dialog';
 import { BaoVeTrang, ChucNangTheoQuyen } from '@/components/phan-quyen/bao-ve-quyen';
 import { KhongCoQuyenPanel } from '@/components/phan-quyen/khong-co-quyen-panel';
+import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
-import { ErrorState, Skeleton } from '@/components/ui/empty-error-state';
+import { ErrorState } from '@/components/ui/empty-error-state';
+import { MayTinhChiTietPageSkeleton } from './may-tinh-chi-tiet-skeleton';
 import { IconKhoaPhong } from '@/components/ui/icon-khoa-phong';
 import { ComputerStatusIcon, StatusBadge } from '@/components/ui/status-badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -94,6 +97,9 @@ function rutGonTenPhong(tenPhong: string | null | undefined): string | null {
 const LOP_THE_HO_SO =
   'khoi-tranh-cat-in rounded-[var(--radius-mobile-card)] bg-[var(--tg-mobile-card)] p-4 shadow-[var(--tg-card-shadow)] md:rounded-[var(--radius-8)] md:border md:border-[color-mix(in_srgb,var(--border-strong)_72%,transparent)] md:bg-[var(--bg-canvas)] md:p-5 md:shadow-none dark:md:border-[var(--border)] dark:md:bg-[var(--bg-surface)] print:border print:border-[var(--border)] print:bg-white';
 
+const LOP_TIEU_DE_THE =
+  'border-b border-[var(--tg-mobile-hairline)] pb-3 text-[length:var(--text-section-title)] font-semibold leading-snug text-[var(--text-primary)] md:border-b-0 md:pb-0';
+
 const DOT_LICH_SU_TRANG_THAI: Record<TrangThaiTaiSan, string> = {
   [TRANG_THAI_TAI_SAN.DANG_SU_DUNG]: 'bg-[var(--primary)]',
   [TRANG_THAI_TAI_SAN.DU_PHONG]: 'bg-[var(--info)]',
@@ -128,13 +134,13 @@ function DongThongTin({
   className?: string;
 }) {
   return (
-    <div className={cn('min-w-0', className)}>
-      <dt className="text-[length:var(--text-caption)] font-normal text-[var(--text-primary)] opacity-75">
+    <div className={cn('min-w-0 py-2.5 first:pt-0 last:pb-0 sm:py-0', className)}>
+      <dt className="text-[13px] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
         {nhan}
       </dt>
       <dd
         className={cn(
-          'mt-1 text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)] tabular-nums [overflow-wrap:anywhere]',
+          'mt-0.5 text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)] tabular-nums [overflow-wrap:anywhere] md:mt-1',
           mono && 'font-mono',
         )}
       >
@@ -200,7 +206,7 @@ const MayTinhChiTietTabs = memo(function MayTinhChiTietTabs({
   }, []);
 
   return (
-    <Tabs keepVisited value={tabHienTai} onValueChange={setTabHienTai}>
+    <Tabs keepVisited value={tabHienTai} onValueChange={setTabHienTai} className="!mt-5 md:!mt-4">
       <TabsList className="khong-in">
         <TabsTrigger value="tong-quan">Tổng quan</TabsTrigger>
         <TabsTrigger value="phan-cung">Phần cứng</TabsTrigger>
@@ -211,15 +217,13 @@ const MayTinhChiTietTabs = memo(function MayTinhChiTietTabs({
         <TabsTrigger value="lich-su">Lịch sử</TabsTrigger>
       </TabsList>
 
-      <TabsContent value="tong-quan">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <TabsContent value="tong-quan" className="mt-3 md:mt-4">
+        <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-3">
           <div className={cn(LOP_THE_HO_SO, 'lg:col-span-2')}>
-            <div className="space-y-5">
-              <h2 className="text-[length:var(--text-section-title)] font-semibold text-[var(--text-primary)]">
-                Thông tin định danh & quản lý
-              </h2>
+            <div className="md:space-y-5">
+              <h2 className={LOP_TIEU_DE_THE}>Thông tin định danh & quản lý</h2>
 
-              <dl className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+              <dl className="grid grid-cols-1 divide-y divide-[var(--tg-mobile-hairline)] pt-3 sm:grid-cols-2 sm:divide-y-0 sm:gap-x-6 sm:gap-y-5 md:pt-0 lg:grid-cols-3">
                 <DongThongTin nhan="Mã tài sản" giaTri={m.maTaiSan} mono />
                 <DongThongTin nhan="Mã máy tính" giaTri={m.maMayTinh} mono />
                 <DongThongTin nhan="Tên mạng (Hostname)" giaTri={m.hostname} mono />
@@ -262,16 +266,14 @@ const MayTinhChiTietTabs = memo(function MayTinhChiTietTabs({
           </div>
 
           <div className={LOP_THE_HO_SO}>
-            <div className="space-y-4">
-              <h2 className="text-[length:var(--text-section-title)] font-semibold text-[var(--text-primary)]">
-                Lịch sử trạng thái
-              </h2>
+            <div className="md:space-y-4">
+              <h2 className={LOP_TIEU_DE_THE}>Lịch sử trạng thái</h2>
               {m.lichSuTrangThai.length === 0 ? (
-                <p className="text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75">
+                <p className="pt-3 text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75 md:pt-0">
                   Chưa có biến động trạng thái.
                 </p>
               ) : (
-                <ol className="space-y-4">
+                <ol className="space-y-3.5 pt-3 md:space-y-4 md:pt-0">
                   {m.lichSuTrangThai.map((ls) => {
                     const dotClass =
                       DOT_LICH_SU_TRANG_THAI[ls.trangThaiSau] ?? 'bg-[var(--apple-gray-1)]';
@@ -313,14 +315,12 @@ const MayTinhChiTietTabs = memo(function MayTinhChiTietTabs({
         </div>
       </TabsContent>
 
-      <TabsContent value="phan-cung">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <TabsContent value="phan-cung" className="mt-3 md:mt-4">
+        <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-2">
           <div className={LOP_THE_HO_SO}>
-            <div className="space-y-5">
-              <h2 className="text-[length:var(--text-section-title)] font-semibold text-[var(--text-primary)]">
-                Bộ xử lý & bo mạch
-              </h2>
-              <dl className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
+            <div className="md:space-y-5">
+              <h2 className={LOP_TIEU_DE_THE}>Bộ xử lý & bo mạch</h2>
+              <dl className="grid grid-cols-1 divide-y divide-[var(--tg-mobile-hairline)] pt-3 sm:grid-cols-2 sm:divide-y-0 sm:gap-x-6 sm:gap-y-5 md:pt-0">
                 <DongThongTin
                   nhan="Bộ xử lý (CPU)"
                   giaTri={cpuThongSo}
@@ -363,16 +363,14 @@ const MayTinhChiTietTabs = memo(function MayTinhChiTietTabs({
           </div>
 
           <div className={LOP_THE_HO_SO}>
-            <div className="space-y-4">
-              <h2 className="text-[length:var(--text-section-title)] font-semibold text-[var(--text-primary)]">
-                Danh sách ổ cứng
-              </h2>
+            <div className="md:space-y-4">
+              <h2 className={LOP_TIEU_DE_THE}>Danh sách ổ cứng</h2>
               {m.oCung.length === 0 ? (
-                <p className="text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75">
+                <p className="pt-3 text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75 md:pt-0">
                   Chưa ghi nhận ổ cứng.
                 </p>
               ) : (
-                <div className="divide-y divide-[var(--border)]">
+                <div className="divide-y divide-[var(--tg-mobile-hairline)] pt-3 md:divide-[var(--border)] md:pt-0">
                   {m.oCung.map((o, i) => (
                     <div
                       key={o.id ?? i}
@@ -403,13 +401,11 @@ const MayTinhChiTietTabs = memo(function MayTinhChiTietTabs({
         </div>
       </TabsContent>
 
-      <TabsContent value="phan-mem">
+      <TabsContent value="phan-mem" className="mt-3 md:mt-4">
         <div className={LOP_THE_HO_SO}>
-          <div className="space-y-5">
-            <h2 className="text-[length:var(--text-section-title)] font-semibold text-[var(--text-primary)]">
-              Hệ điều hành & bảo mật
-            </h2>
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="md:space-y-5">
+            <h2 className={LOP_TIEU_DE_THE}>Hệ điều hành & bảo mật</h2>
+            <dl className="grid grid-cols-1 divide-y divide-[var(--tg-mobile-hairline)] pt-3 sm:grid-cols-2 sm:divide-y-0 sm:gap-x-6 sm:gap-y-5 md:pt-0 lg:grid-cols-3">
               <DongThongTin nhan="Hệ điều hành" giaTri={m.cauHinh?.heDieuHanh ?? '—'} />
               <DongThongTin
                 nhan="Trạng thái bản quyền"
@@ -442,22 +438,20 @@ const MayTinhChiTietTabs = memo(function MayTinhChiTietTabs({
         </div>
       </TabsContent>
 
-      <TabsContent value="mang">
+      <TabsContent value="mang" className="mt-3 md:mt-4">
         <div className={LOP_THE_HO_SO}>
-          <div className="space-y-4">
-            <h2 className="text-[length:var(--text-section-title)] font-semibold text-[var(--text-primary)]">
-              Card mạng & địa chỉ IP
-            </h2>
+          <div className="md:space-y-4">
+            <h2 className={LOP_TIEU_DE_THE}>Card mạng & địa chỉ IP</h2>
             {m.cardMang.length === 0 ? (
-              <p className="text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75">
+              <p className="pt-3 text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75 md:pt-0">
                 Chưa có thông tin card mạng.
               </p>
             ) : (
-              <div className="divide-y divide-[var(--border)]">
+              <div className="divide-y divide-[var(--tg-mobile-hairline)] pt-3 md:divide-[var(--border)] md:pt-0">
                 {m.cardMang.map((c, i) => (
                   <div
                     key={c.id ?? i}
-                    className="grid grid-cols-1 gap-4 py-3.5 first:pt-0 last:pb-0 sm:grid-cols-2 lg:grid-cols-4"
+                    className="grid grid-cols-1 gap-2.5 py-3.5 first:pt-0 last:pb-0 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4"
                   >
                     <div className="min-w-0">
                       <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
@@ -514,18 +508,16 @@ const MayTinhChiTietTabs = memo(function MayTinhChiTietTabs({
         </div>
       </TabsContent>
 
-      <TabsContent value="ngoai-vi">
+      <TabsContent value="ngoai-vi" className="mt-3 md:mt-4">
         <div className={LOP_THE_HO_SO}>
-          <div className="space-y-4">
-            <h2 className="text-[length:var(--text-section-title)] font-semibold text-[var(--text-primary)]">
-              Thiết bị ngoại vi
-            </h2>
+          <div className="md:space-y-4">
+            <h2 className={LOP_TIEU_DE_THE}>Thiết bị ngoại vi</h2>
             {m.thietBiNgoaiVi.length === 0 ? (
-              <p className="text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75">
+              <p className="pt-3 text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75 md:pt-0">
                 Chưa ghi nhận thiết bị ngoại vi đính kèm.
               </p>
             ) : (
-              <div className="divide-y divide-[var(--border)]">
+              <div className="divide-y divide-[var(--tg-mobile-hairline)] pt-3 md:divide-[var(--border)] md:pt-0">
                 {m.thietBiNgoaiVi.map((tb, i) => (
                   <div
                     key={tb.id ?? i}
@@ -554,18 +546,16 @@ const MayTinhChiTietTabs = memo(function MayTinhChiTietTabs({
         </div>
       </TabsContent>
 
-      <TabsContent value="bao-hanh">
+      <TabsContent value="bao-hanh" className="mt-3 md:mt-4">
         <div className={LOP_THE_HO_SO}>
-          <div className="space-y-4">
-            <h2 className="text-[length:var(--text-section-title)] font-semibold text-[var(--text-primary)]">
-              Hợp đồng bảo hành
-            </h2>
+          <div className="md:space-y-4">
+            <h2 className={LOP_TIEU_DE_THE}>Hợp đồng bảo hành</h2>
             {m.baoHanh.length === 0 ? (
-              <p className="text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75">
+              <p className="pt-3 text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75 md:pt-0">
                 Chưa có thông tin hợp đồng bảo hành.
               </p>
             ) : (
-              <div className="divide-y divide-[var(--border)]">
+              <div className="divide-y divide-[var(--tg-mobile-hairline)] pt-3 md:divide-[var(--border)] md:pt-0">
                 {m.baoHanh.map((bh) => {
                   const trangThaiBh = tinhTrangThaiBaoHanh(bh.ngayKetThuc);
                   const khoangNgay =
@@ -616,18 +606,16 @@ const MayTinhChiTietTabs = memo(function MayTinhChiTietTabs({
         </div>
       </TabsContent>
 
-      <TabsContent value="lich-su">
+      <TabsContent value="lich-su" className="mt-3 md:mt-4">
         <div className={LOP_THE_HO_SO}>
-          <div className="space-y-4">
-            <h2 className="text-[length:var(--text-section-title)] font-semibold text-[var(--text-primary)]">
-              Nhật ký thao tác gần đây
-            </h2>
+          <div className="md:space-y-4">
+            <h2 className={LOP_TIEU_DE_THE}>Nhật ký thao tác gần đây</h2>
             {m.nhatKyGanDay.length === 0 ? (
-              <p className="text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75">
+              <p className="pt-3 text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75 md:pt-0">
                 Chưa có nhật ký thao tác gần đây.
               </p>
             ) : (
-              <div className="divide-y divide-[var(--border)]">
+              <div className="divide-y divide-[var(--tg-mobile-hairline)] pt-3 md:divide-[var(--border)] md:pt-0">
                 {m.nhatKyGanDay.map((nk) => (
                   <div
                     key={nk.id}
@@ -664,6 +652,8 @@ function ChiTietMayTinhNoiDung() {
   const { nguoiDung, coQuyen } = useNguoiDungHienTai();
   const [moSua, setMoSua] = useState(false);
   const [moQr, setMoQr] = useState(false);
+  const [moXacNhanXoa, setMoXacNhanXoa] = useState(false);
+  const [daXoa, setDaXoa] = useState(false);
   const [daSaoChepMa, setDaSaoChepMa] = useState(false);
 
   const saoChepMaTaiSan = async (ma: string) => {
@@ -678,15 +668,40 @@ function ChiTietMayTinhNoiDung() {
   };
 
   const coQuyenSua = coQuyen(MA_QUYEN.MAY_TINH_CAP_NHAT);
+  const coQuyenXoa = coQuyen(MA_QUYEN.TAI_SAN_LUU_TRU);
   const coQuyenXuatQr = coQuyen(MA_QUYEN.TAI_SAN_XUAT_DU_LIEU);
   const coQuyenXemKhoa = coQuyen(MA_QUYEN.KHOA_PHONG_XEM);
   const coQuyenXem3D = coQuyen(MA_QUYEN.TONG_QUAN_XEM) && coQuyenXemKhoa;
+
+  const xoaMutation = useMutation({
+    mutationFn: () =>
+      goiApi(`/may-tinh/${params.id}?lyDo=${encodeURIComponent('Xóa từ hồ sơ chi tiết máy tính')}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: () => {
+      setDaXoa(true);
+      toast.success(`Đã xóa máy tính "${boGhiChuNgoac(detailQuery.data?.tenMay ?? '')}".`);
+      setMoXacNhanXoa(false);
+      void queryClient.cancelQueries({ queryKey: ['may-tinh', 'detail', params.id] });
+      void queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey[0] === 'may-tinh' && query.queryKey[1] !== 'detail',
+      });
+      void queryClient.invalidateQueries({ queryKey: ['khoa-phong'] });
+      void queryClient.invalidateQueries({ queryKey: ['tai-san'] });
+      router.replace('/may-tinh');
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : 'Không thể xóa máy tính. Vui lòng thử lại.');
+    },
+  });
 
   const detailQuery = useQuery<MayTinhChiTiet>({
     queryKey: ['may-tinh', 'detail', params.id],
     queryFn: () => goiApi<MayTinhChiTiet>(`/may-tinh/${params.id}`, { boQuaHopThoai403: true }),
     placeholderData: keepPreviousData,
     staleTime: 30_000,
+    enabled: Boolean(params.id) && !daXoa,
   });
 
   // Chỉ bật crossfade .mac-content-reveal khi tải lạnh (từ isLoading → có dữ liệu) để không chớp kép với nhịp trượt route đã prefetch
@@ -735,97 +750,12 @@ function ChiTietMayTinhNoiDung() {
 
   if (detailQuery.isLoading) {
     return (
-      <div
-        aria-busy="true"
-        aria-label="Đang tải hồ sơ máy tính"
-        className="mac-skeleton-delayed space-y-4"
-      >
-        {/* Thanh điều hướng phụ khớp breadcrumb + thời gian cập nhật (Desktop) */}
-        <div className="hidden items-center justify-between gap-2 md:flex">
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-8 w-8 rounded-full" />
-            <Skeleton className="h-4 w-36 rounded-[var(--radius-4)]" />
-          </div>
-          <Skeleton className="h-3.5 w-40 rounded-[var(--radius-4)]" />
-        </div>
-
-        {/* Hero Mobile (< 768px) khớp thẻ .tg-list-card thật */}
-        <div className="tg-list-card p-4 md:hidden">
-          <div className="flex items-center gap-3">
-            <Skeleton className="h-11 w-11 shrink-0 rounded-[var(--radius-8)]" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <Skeleton className="h-5 w-40 rounded-[var(--radius-4)]" />
-                <Skeleton className="h-5 w-20 shrink-0 rounded-full" />
-              </div>
-              <Skeleton className="h-3.5 w-32 rounded-[var(--radius-4)]" />
-            </div>
-          </div>
-          <div className="mt-3.5 space-y-2 border-t border-[var(--tg-mobile-hairline)] pt-3">
-            <Skeleton className="h-4 w-48 rounded-[var(--radius-4)]" />
-            <Skeleton className="h-4 w-56 rounded-[var(--radius-4)]" />
-            <Skeleton className="h-4 w-44 rounded-[var(--radius-4)]" />
-          </div>
-        </div>
-
-        {/* Hero Desktop/Tablet (>= 768px) khớp tiêu đề + cụm nút hành động phải */}
-        <div className="hidden flex-col justify-between gap-4 pb-1 pt-0.5 md:flex xl:flex-row xl:items-center">
-          <div className="flex min-w-0 items-start gap-4">
-            <Skeleton className="mt-0.5 h-[52px] w-[52px] shrink-0 rounded-[var(--radius-8)]" />
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <Skeleton className="h-7 w-60 max-w-full rounded-[var(--radius-6)]" />
-                <Skeleton className="h-6 w-24 rounded-full" />
-              </div>
-              <Skeleton className="h-4 w-44 rounded-[var(--radius-4)]" />
-              <Skeleton className="h-4 w-80 max-w-full rounded-[var(--radius-4)]" />
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <Skeleton className="h-9 w-28 rounded-full" />
-            <Skeleton className="h-9 w-28 rounded-full" />
-            <Skeleton className="h-9 w-28 rounded-full" />
-          </div>
-        </div>
-
-        {/* Dải 6 thông số nhanh khớp 1:1 thanh kẻ ngang trên/dưới chia 6 cột (xl) / 3×2 (sm) */}
-        <div className="rounded-[var(--radius-mobile-card)] bg-[var(--tg-mobile-card)] p-4 shadow-[var(--tg-card-shadow)] md:rounded-none md:border-y md:border-[var(--border)] md:bg-transparent md:px-0 md:py-4 md:shadow-none">
-          <div className="grid grid-cols-2 gap-x-4 gap-y-3.5 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,0.85fr)_minmax(0,1.25fr)_minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,1.05fr)] xl:gap-x-0 xl:gap-y-0">
-            {[82, 54, 74, 68, 62, 70].map((w, idx) => (
-              <div
-                key={idx}
-                className={cn(
-                  'relative min-w-0 space-y-1.5',
-                  idx === 0
-                    ? 'xl:pr-5'
-                    : 'xl:px-5 xl:before:absolute xl:before:bottom-0.5 xl:before:left-0 xl:before:top-0.5 xl:before:w-px xl:before:bg-[var(--border)]',
-                )}
-              >
-                <Skeleton className="h-3.5 w-16 rounded-[var(--radius-4)]" />
-                <Skeleton className="h-4 rounded-[var(--radius-4)]" style={{ width: `${w}%` }} />
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Thanh 7 tab viên thuốc */}
-        <Skeleton className="h-[var(--control-h-toolbar)] w-full max-w-[680px] rounded-full" />
-
-        {/* Khung thẻ hồ sơ full-width (LOP_THE_HO_SO) khớp 1:1 bố cục lưới 3 cột */}
-        <div className={LOP_THE_HO_SO}>
-          <div className="space-y-4">
-            <Skeleton className="h-5 w-52 rounded-[var(--radius-4)]" />
-            <div className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-              {[76, 64, 82, 58, 70, 62, 74, 54, 68].map((w, idx) => (
-                <div key={idx} className="space-y-1.5">
-                  <Skeleton className="h-3.5 w-24 rounded-[var(--radius-4)]" />
-                  <Skeleton className="h-4 rounded-[var(--radius-4)]" style={{ width: `${w}%` }} />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+      <MayTinhChiTietPageSkeleton
+        coQuyenXem3D={coQuyenXem3D}
+        coQuyenXuatQr={coQuyenXuatQr}
+        coQuyenSua={coQuyenSua}
+        coQuyenXoa={coQuyenXoa}
+      />
     );
   }
 
@@ -883,7 +813,7 @@ function ChiTietMayTinhNoiDung() {
   })();
 
   return (
-    <div className={cn('space-y-4', canRevealSauTaiLanh && 'mac-content-reveal')}>
+    <div className={cn('space-y-2.5 md:space-y-4', canRevealSauTaiLanh && 'mac-content-reveal')}>
       {/* Mobile (< 1024px): Gom toàn bộ nút hành động lên 1 viên thuốc góc trên phải [✎ Sửa | ⋮ Khác] chuẩn Telegram */}
       <MobileTopPillActions>
         {coQuyenSua ? (
@@ -927,6 +857,15 @@ function ChiTietMayTinhNoiDung() {
               )}
               {daSaoChepMa ? 'Đã sao chép mã' : 'Sao chép mã tài sản'}
             </DropdownMenuItem>
+            {coQuyenXoa ? (
+              <DropdownMenuItem
+                onSelect={() => setMoXacNhanXoa(true)}
+                className="text-[var(--error)] focus:bg-[var(--error-soft)] focus:text-[var(--error)]"
+              >
+                <Trash2 className="h-4 w-4 shrink-0 text-[var(--error)]" aria-hidden="true" />
+                Xóa máy tính
+              </DropdownMenuItem>
+            ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
       </MobileTopPillActions>
@@ -1132,69 +1071,84 @@ function ChiTietMayTinhNoiDung() {
                 <Edit className="h-4 w-4" /> Chỉnh sửa
               </Button>
             </ChucNangTheoQuyen>
+            <ChucNangTheoQuyen
+              quyen={MA_QUYEN.TAI_SAN_LUU_TRU}
+              tenChucNang="Xóa máy tính"
+              nhanKhiKhoa="Xóa"
+            >
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="px-3 text-[var(--error)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--error-soft)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--error)]"
+                onClick={() => setMoXacNhanXoa(true)}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" /> Xóa
+              </Button>
+            </ChucNangTheoQuyen>
           </div>
         </div>
       </section>
 
-      {/* Dải 6 thông số nhanh: thanh kẻ mảnh trên/dưới chia 6 cột từ xl (>= 1280px), 3×2 trên Tablet/Laptop nhỏ & thẻ gộp trắng bo 22px trên Mobile */}
+      {/* Dải 6 thông số nhanh: thanh kẻ mảnh trên/dưới chia 6 cột từ xl (>= 1280px), 3×2 trên Tablet/Laptop nhỏ & thẻ gộp chia 3 tầng kẻ mảnh trên Mobile */}
       <section className="khoi-tranh-cat-in rounded-[var(--radius-mobile-card)] bg-[var(--tg-mobile-card)] p-4 shadow-[var(--tg-card-shadow)] md:rounded-none md:border-y md:border-[var(--border)] md:bg-transparent md:px-0 md:py-4 md:shadow-none">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3.5 sm:grid-cols-3 sm:gap-x-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,0.85fr)_minmax(0,1.25fr)_minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,1.05fr)] xl:gap-x-0 xl:gap-y-0">
-          <div className="min-w-0 xl:pr-5">
-            <dt className="text-[length:var(--text-caption)] font-normal text-[var(--text-primary)] opacity-75">
+        <dl className="grid grid-cols-2 gap-x-0 gap-y-0 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-3.5 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,0.85fr)_minmax(0,1.25fr)_minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,1.05fr)] xl:gap-x-0 xl:gap-y-0">
+          <div className="min-w-0 pb-3 pr-2.5 sm:p-0 xl:pr-5">
+            <dt className="text-[13px] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
               CPU
             </dt>
             <dd
               title={m.cauHinh?.cpu ?? undefined}
-              className="mt-1 text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere] md:truncate"
+              className="mt-0.5 text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere] md:mt-1 md:truncate"
             >
               {m.cauHinh?.cpu ?? '—'}
             </dd>
           </div>
 
-          <div className="relative min-w-0 xl:px-5 xl:before:absolute xl:before:bottom-0.5 xl:before:left-0 xl:before:top-0.5 xl:before:w-px xl:before:bg-[var(--border)]">
-            <dt className="text-[length:var(--text-caption)] font-normal text-[var(--text-primary)] opacity-75">
+          <div className="relative min-w-0 pb-3 pl-2.5 sm:p-0 xl:px-5 xl:before:absolute xl:before:bottom-0.5 xl:before:left-0 xl:before:top-0.5 xl:before:w-px xl:before:bg-[var(--border)]">
+            <dt className="text-[13px] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
               RAM
             </dt>
             <dd
               title={ramHienThi}
-              className="mt-1 truncate text-[length:var(--text-body)] font-semibold tabular-nums text-[var(--text-primary)]"
+              className="mt-0.5 truncate text-[length:var(--text-body)] font-semibold tabular-nums text-[var(--text-primary)] md:mt-1"
             >
               {ramHienThi}
             </dd>
           </div>
 
-          <div className="relative min-w-0 xl:px-5 xl:before:absolute xl:before:bottom-0.5 xl:before:left-0 xl:before:top-0.5 xl:before:w-px xl:before:bg-[var(--border)]">
-            <dt className="text-[length:var(--text-caption)] font-normal text-[var(--text-primary)] opacity-75">
+          <div className="relative min-w-0 border-t border-[var(--tg-mobile-hairline)] py-3 pr-2.5 sm:border-t-0 sm:p-0 xl:px-5 xl:before:absolute xl:before:bottom-0.5 xl:before:left-0 xl:before:top-0.5 xl:before:w-px xl:before:bg-[var(--border)]">
+            <dt className="text-[13px] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
               Ổ cứng
             </dt>
             <dd
               title={oCungTomTatHienThi !== '—' ? oCungTomTatHienThi : undefined}
-              className="mt-1 text-[length:var(--text-body)] font-semibold leading-snug tabular-nums text-[var(--text-primary)] [overflow-wrap:anywhere] md:truncate"
+              className="mt-0.5 text-[length:var(--text-body)] font-semibold leading-snug tabular-nums text-[var(--text-primary)] [overflow-wrap:anywhere] md:mt-1 md:truncate"
             >
               {oCungTomTatHienThi}
             </dd>
           </div>
 
-          <div className="relative min-w-0 xl:px-5 xl:before:absolute xl:before:bottom-0.5 xl:before:left-0 xl:before:top-0.5 xl:before:w-px xl:before:bg-[var(--border)]">
-            <dt className="text-[length:var(--text-caption)] font-normal text-[var(--text-primary)] opacity-75">
+          <div className="relative min-w-0 border-t border-[var(--tg-mobile-hairline)] py-3 pl-2.5 sm:border-t-0 sm:p-0 xl:px-5 xl:before:absolute xl:before:bottom-0.5 xl:before:left-0 xl:before:top-0.5 xl:before:w-px xl:before:bg-[var(--border)]">
+            <dt className="text-[13px] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
               Hệ điều hành
             </dt>
             <dd
               title={m.cauHinh?.heDieuHanh ?? undefined}
-              className="mt-1 truncate text-[length:var(--text-body)] font-semibold text-[var(--text-primary)]"
+              className="mt-0.5 truncate text-[length:var(--text-body)] font-semibold text-[var(--text-primary)] md:mt-1"
             >
               {m.cauHinh?.heDieuHanh ?? '—'}
             </dd>
           </div>
 
-          <div className="relative min-w-0 xl:px-5 xl:before:absolute xl:before:bottom-0.5 xl:before:left-0 xl:before:top-0.5 xl:before:w-px xl:before:bg-[var(--border)]">
-            <dt className="text-[length:var(--text-caption)] font-normal text-[var(--text-primary)] opacity-75">
+          <div className="relative min-w-0 border-t border-[var(--tg-mobile-hairline)] pr-2.5 pt-3 sm:border-t-0 sm:p-0 xl:px-5 xl:before:absolute xl:before:bottom-0.5 xl:before:left-0 xl:before:top-0.5 xl:before:w-px xl:before:bg-[var(--border)]">
+            <dt className="text-[13px] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
               Địa chỉ IP
             </dt>
             <dd
               title={m.ipChinh ?? 'Tự động (DHCP)'}
               className={cn(
-                'mt-1 truncate text-[length:var(--text-body)] font-semibold text-[var(--text-primary)]',
+                'mt-0.5 truncate text-[length:var(--text-body)] font-semibold text-[var(--text-primary)] md:mt-1',
                 m.ipChinh && 'font-mono',
               )}
             >
@@ -1202,14 +1156,14 @@ function ChiTietMayTinhNoiDung() {
             </dd>
           </div>
 
-          <div className="relative min-w-0 xl:pl-5 xl:before:absolute xl:before:bottom-0.5 xl:before:left-0 xl:before:top-0.5 xl:before:w-px xl:before:bg-[var(--border)]">
-            <dt className="text-[length:var(--text-caption)] font-normal text-[var(--text-primary)] opacity-75">
+          <div className="relative min-w-0 border-t border-[var(--tg-mobile-hairline)] pl-2.5 pt-3 sm:border-t-0 sm:p-0 xl:pl-5 xl:before:absolute xl:before:bottom-0.5 xl:before:left-0 xl:before:top-0.5 xl:before:w-px xl:before:bg-[var(--border)]">
+            <dt className="text-[13px] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
               Đánh giá cấu hình
             </dt>
             <dd
               title={m.canNangCap ? 'Cần nâng cấp' : 'Đạt chuẩn'}
               className={cn(
-                'mt-1 flex items-center gap-1.5 text-[length:var(--text-body)] font-semibold',
+                'mt-0.5 flex items-center gap-1.5 text-[length:var(--text-body)] font-semibold md:mt-1',
                 m.canNangCap ? 'text-[var(--warning)]' : 'text-[var(--text-primary)]',
               )}
             >
@@ -1251,13 +1205,31 @@ function ChiTietMayTinhNoiDung() {
           { maTaiSan: m.maTaiSan, tenMay: m.tenMay, tenKhoaPhong: m.tenKhoaPhong },
         ]}
       />
+
+      <ConfirmDestructiveDialog
+        open={moXacNhanXoa}
+        onOpenChange={(o) => {
+          if (!o && !xoaMutation.isPending) setMoXacNhanXoa(false);
+        }}
+        tieuDe={`Xóa máy tính "${tenMayHienThi}"?`}
+        moTa={`Máy tính mã ${m.maTaiSan} sẽ được chuyển khỏi danh sách đang hoạt động và lưu lịch sử kiểm toán.`}
+        nhanXacNhan="Xóa máy tính"
+        dangXuLy={xoaMutation.isPending}
+        onConfirm={() => {
+          if (!xoaMutation.isPending) xoaMutation.mutate();
+        }}
+      />
     </div>
   );
 }
 
 export default function ChiTietMayTinhPage() {
   return (
-    <BaoVeTrang quyenYeuCau={MA_QUYEN.MAY_TINH_XEM} tenChucNang="Xem hồ sơ chi tiết máy tính">
+    <BaoVeTrang
+      quyenYeuCau={MA_QUYEN.MAY_TINH_XEM}
+      tenChucNang="Xem hồ sơ chi tiết máy tính"
+      fallback={<MayTinhChiTietPageSkeleton treHienThi={false} />}
+    >
       <ChiTietMayTinhNoiDung />
     </BaoVeTrang>
   );

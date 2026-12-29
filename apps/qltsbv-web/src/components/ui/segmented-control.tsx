@@ -429,8 +429,8 @@ export function MacSegmentedControl<T extends string>({
               className={cn(
                 'relative z-[var(--z-sticky)] inline-flex whitespace-nowrap items-center justify-center gap-1.5 rounded-[var(--radius-pill)] transition-[color,background-color] duration-[var(--duration-fast)] ease-[var(--ease-out)] focus-visible:!outline-none focus-visible:!shadow-[var(--shadow-focus-inset)] [[data-input-modality="pointer"]_&]:focus-visible:!shadow-none cursor-pointer',
                 size === 'sm'
-                  ? "min-h-[var(--control-h-icon-sm)] md:h-[var(--control-h-action-sm)] md:min-h-[var(--control-h-action-sm)] py-1 px-2.5 sm:px-3 text-[length:var(--text-tab)] after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden"
-                  : 'min-h-[var(--control-h-toolbar)] md:h-[var(--control-h-action-sm)] md:min-h-[var(--control-h-action-sm)] py-1.5 md:py-1 px-3 sm:px-3.5 text-[length:var(--text-tab)]',
+                  ? "min-h-[var(--control-h-icon-sm)] md:h-[var(--control-h-action-sm)] md:min-h-[var(--control-h-action-sm)] py-1 px-2.5 sm:px-3 text-[length:var(--text-tab)] after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] md:after:content-none"
+                  : "min-h-[var(--control-h-toolbar)] md:h-[var(--control-h-action-sm)] md:min-h-[var(--control-h-action-sm)] py-1.5 md:py-1 px-3 sm:px-3.5 text-[length:var(--text-tab)] after:absolute after:-inset-y-0.5 after:inset-x-0 after:content-[''] md:after:content-none",
                 fullWidth
                   ? 'flex-auto shrink-0'
                   : cuonNgang

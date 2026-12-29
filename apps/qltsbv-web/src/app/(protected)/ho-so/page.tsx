@@ -1,7 +1,11 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CHE_DO_QUYEN_RIENG } from '@qltsbv/types';
+import {
+  CHE_DO_QUYEN_RIENG,
+  type KetQuaDoiMatKhau,
+  type KetQuaThuHoiPhien,
+} from '@qltsbv/types';
 import { doiMatKhauSchema, xacNhanMfaSchema } from '@qltsbv/validation';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -42,8 +46,11 @@ import {
 import { TheTuDongDangXuatPhienCu } from '@/components/layout/the-tu-dong-dang-xuat-phien-cu';
 import { Button } from '@/components/ui/button';
 import { RefreshSpinIcon } from '@/components/ui/refresh-spin-icon';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
-import { PageSuspenseSkeleton } from '@/components/ui/skeleton-patterns';
+import {
+  HoSoPhienListSkeleton,
+  HoSoSkeleton,
+} from '@/components/ho-so/ho-so-skeleton';
+import { EmptyState, ErrorState } from '@/components/ui/empty-error-state';
 import {
   AnimatedErrorBanner,
   FormActions,
@@ -57,8 +64,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDongBoUrlLacQuan } from '@/hooks/use-dong-bo-url-lac-quan';
 import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
 import { NGUOI_DUNG_QUERY_KEY, useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
+import {
+  phatDongBoTaiKhoanLienTab,
+  useTaiKhoanPhien,
+} from '@/hooks/use-tai-khoan-phien';
 import { goiApi } from '@/lib/api-client';
 import { dinhDangNgayGio } from '@/lib/format';
+import { xoaCookiePhienClient } from '@/lib/remember-login';
 import { thayTheUrlAnToan } from '@/lib/lich-su-dieu-huong';
 import { moTaPhamVi } from '@/lib/phan-quyen';
 import {
@@ -121,6 +133,7 @@ function HoSoNoiDung() {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { nguoiDung, lamMoiQuyen } = useNguoiDungHienTai();
+  const { apDungNguoiDungMoi } = useTaiKhoanPhien({ enabled: false });
   const [dangDongBoQuyen, setDangDongBoQuyen] = useState(false);
   const tabParam = searchParams.get('tab');
   const tabTuUrl = tabParam && TAB_HO_SO_HOP_LE.has(tabParam) ? tabParam : 'thong-tin';
@@ -181,14 +194,25 @@ function HoSoNoiDung() {
 
   const thuHoiMutation = useMutation({
     mutationFn: (phien: { id: string; laPhienHienTai: boolean }) =>
-      goiApi(`/xac-thuc/phien-dang-nhap/${phien.id}`, { method: 'DELETE' }),
-    onSuccess: (_data, phien) => {
-      toast.success(
-        phien.laPhienHienTai
-          ? 'Đã đăng xuất khỏi phiên hiện tại.'
-          : 'Đã đăng xuất từ xa khỏi phiên được chọn.',
-      );
+      goiApi<KetQuaThuHoiPhien>(`/xac-thuc/phien-dang-nhap/${phien.id}`, { method: 'DELETE' }),
+    onSuccess: async (res, phien) => {
       setPhienCanThuHoi(null);
+      if (phien.laPhienHienTai) {
+        if (res?.daChuyenSang) {
+          const ndMoi = await apDungNguoiDungMoi(res.daChuyenSang);
+          toast.success('Đã đăng xuất khỏi phiên hiện tại.', {
+            description: `Đang sử dụng tài khoản @${ndMoi.tenDangNhap}.`,
+          });
+          return;
+        }
+        toast.success('Đã đăng xuất khỏi phiên hiện tại.');
+        xoaCookiePhienClient();
+        phatDongBoTaiKhoanLienTab({ loai: 'DANG_XUAT', nguoiDungId: null });
+        queryClient.clear();
+        router.replace('/dang-nhap');
+        return;
+      }
+      toast.success('Đã đăng xuất từ xa khỏi phiên được chọn.');
       void phienQuery.refetch();
     },
     onError: (err) => {
@@ -215,15 +239,27 @@ function HoSoNoiDung() {
     setLoiDoiMkChung(null);
     let thanhCong = false;
     try {
-      await goiApi('/xac-thuc/doi-mat-khau', {
+      const res = await goiApi<KetQuaDoiMatKhau>('/xac-thuc/doi-mat-khau', {
         method: 'POST',
         body: JSON.stringify(duLieuDoiMkCanXacNhan),
       });
       thanhCong = true;
       setDuLieuDoiMkCanXacNhan(null);
+      if (res?.daChuyenSang) {
+        const ndMoi = await apDungNguoiDungMoi(res.daChuyenSang);
+        doiMkForm.reset();
+        toast.success('Đã đổi mật khẩu.', {
+          description: `Đang sử dụng tài khoản @${ndMoi.tenDangNhap}.`,
+        });
+        dangDoiMkRef.current = false;
+        setDangDoiMatKhau(false);
+        return;
+      }
       toast.success('Đã đổi mật khẩu.', {
         description: 'Vui lòng đăng nhập lại bằng mật khẩu mới.',
       });
+      xoaCookiePhienClient();
+      phatDongBoTaiKhoanLienTab({ loai: 'DANG_XUAT', nguoiDungId: null });
       queryClient.clear();
       router.replace('/dang-nhap');
     } catch (err) {
@@ -381,7 +417,7 @@ function HoSoNoiDung() {
       });
   }, [nguoiDung?.quyen]);
 
-  if (!nguoiDung) return null;
+  if (!nguoiDung) return <HoSoSkeleton tab={tabHienTai} treHienThi={false} />;
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
@@ -908,23 +944,7 @@ function HoSoNoiDung() {
         <TabsContent value="phien">
           <div className="space-y-3">
             {phienQuery.isLoading ? (
-              <div className="mac-skeleton-delayed space-y-3" aria-busy="true">
-                {Array.from({ length: 4 }).map((_, idx) => (
-                  <div
-                    key={idx}
-                    className="mac-card flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
-                  >
-                    <div className="min-w-0 flex-1 space-y-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Skeleton className="h-4 w-52 max-w-full rounded-[var(--radius-4)]" />
-                        <Skeleton className="h-5 w-24 rounded-full" />
-                      </div>
-                      <Skeleton className="h-3.5 w-60 max-w-full rounded-[var(--radius-4)]" />
-                    </div>
-                    <Skeleton className="h-8 w-28 shrink-0 self-start rounded-full sm:self-center" />
-                  </div>
-                ))}
-              </div>
+              <HoSoPhienListSkeleton rows={1} />
             ) : phienQuery.isError ? (
               <ErrorState
                 tieuDe="Chưa tải được danh sách phiên đăng nhập"
@@ -1009,7 +1029,7 @@ function HoSoNoiDung() {
       <ConfirmDestructiveDialog
         open={Boolean(phienCanThuHoi)}
         onOpenChange={(open) => !open && setPhienCanThuHoi(null)}
-        bieuTuong={phienCanThuHoi?.laPhienHienTai ? 'logo' : 'logout'}
+        bieuTuong="logout"
         tieuDe={
           phienCanThuHoi?.laPhienHienTai
             ? 'Đăng xuất khỏi QLHT-IT?'
@@ -1059,7 +1079,7 @@ function HoSoNoiDung() {
 
 export default function HoSoPage() {
   return (
-    <Suspense fallback={<PageSuspenseSkeleton variant="profile" />}>
+    <Suspense fallback={<HoSoSkeleton treHienThi={false} />}>
       <HoSoNoiDung />
     </Suspense>
   );

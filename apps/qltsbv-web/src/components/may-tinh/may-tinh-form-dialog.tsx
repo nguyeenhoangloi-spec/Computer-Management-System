@@ -304,7 +304,7 @@ function MayTinhFormBody({
   return (
     <>
       <form onSubmit={xuLyLuu} className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pb-[92px] pt-[58px] [scroll-padding-bottom:100px] [scroll-padding-top:68px] sm:px-6">
+        <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pb-[84px] pt-[58px] [scroll-padding-bottom:92px] [scroll-padding-top:68px] sm:px-6">
           <AnimatedErrorBanner
             loi={xungDotLoi}
             bannerClassName={cn(dangLuu && 'opacity-60')}
@@ -574,12 +574,12 @@ function MayTinhFormBody({
               <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Thêm ổ cứng
             </Button>
           }
-          className="space-y-2.5"
+          className="space-y-3"
         >
           <div className="hidden sm:block">
             <div
               className={cn(
-                'grid items-center gap-2.5 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-75 md:gap-4',
+                'grid items-center gap-2.5 text-[length:var(--text-label)] font-medium text-[var(--text-primary)] md:gap-4',
                 oCung.length > 1
                   ? 'grid-cols-[minmax(0,1fr)_7rem_132px_var(--control-h-touch)] md:grid-cols-[minmax(0,1fr)_7rem_132px_var(--control-h-toolbar)]'
                   : 'grid-cols-[minmax(0,1fr)_7rem_132px]',
@@ -595,7 +595,7 @@ function MayTinhFormBody({
             <div
               key={idx}
               className={cn(
-                'grid grid-cols-2 items-end gap-2.5 sm:items-center',
+                'grid grid-cols-2 items-end gap-2.5 sm:items-center md:gap-4',
                 oCung.length > 1
                   ? 'sm:grid-cols-[minmax(0,1fr)_7rem_132px_var(--control-h-touch)] md:grid-cols-[minmax(0,1fr)_7rem_132px_var(--control-h-toolbar)]'
                   : 'sm:grid-cols-[minmax(0,1fr)_7rem_132px]',
@@ -603,8 +603,8 @@ function MayTinhFormBody({
               )}
             >
               <div className="col-span-2 flex items-end gap-2 sm:contents">
-                <div className="min-w-0 flex-1 space-y-1 sm:space-y-0">
-                  <span className="block text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-75 sm:hidden">
+                <div className="min-w-0 flex-1 space-y-2 sm:space-y-0">
+                  <span className="mac-field-label block text-[length:var(--text-label)] font-medium text-[var(--text-primary)] sm:hidden">
                     Tên ổ cứng {oCung.length > 1 ? `#${idx + 1}` : ''}
                   </span>
                   <Input
@@ -634,8 +634,8 @@ function MayTinhFormBody({
                 ) : null}
               </div>
 
-              <div className="min-w-0 space-y-1 sm:space-y-0">
-                <span className="block text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-75 sm:hidden">
+              <div className="min-w-0 space-y-2 sm:space-y-0">
+                <span className="mac-field-label block text-[length:var(--text-label)] font-medium text-[var(--text-primary)] sm:hidden">
                   Loại ổ
                 </span>
                 <MacSelect
@@ -655,8 +655,8 @@ function MayTinhFormBody({
                 />
               </div>
 
-              <div className="min-w-0 space-y-1 sm:space-y-0">
-                <span className="block text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-75 sm:hidden">
+              <div className="min-w-0 space-y-2 sm:space-y-0">
+                <span className="mac-field-label block text-[length:var(--text-label)] font-medium text-[var(--text-primary)] sm:hidden">
                   Dung lượng (GB)
                 </span>
                 <Input
@@ -712,33 +712,41 @@ function MayTinhFormBody({
                 ])
               }
             >
-              <Plus className="h-3.5 w-3.5" /> Thêm card mạng
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Thêm card mạng
             </Button>
           }
-          className="space-y-2.5"
+          className="space-y-4"
         >
-          <div className="hidden sm:block">
-            <div className="grid grid-cols-4 items-center gap-2.5 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-75 md:gap-4">
-              <span className="whitespace-nowrap">Tên card mạng</span>
-              <span className="whitespace-nowrap">Địa chỉ IPv4</span>
-              <span className="whitespace-nowrap">Địa chỉ MAC</span>
-              <span className="whitespace-nowrap">VLAN</span>
-            </div>
-          </div>
           {cardMang.map((nic, idx) => (
             <div
               key={idx}
               className={cn(
-                'grid grid-cols-2 items-end gap-2.5 sm:grid-cols-4 sm:items-center',
-                idx > 0 && 'mt-3 sm:mt-0',
+                'space-y-3',
+                idx > 0 && 'border-t border-[var(--border)] pt-4',
               )}
             >
-              <div className="col-span-2 flex items-end gap-2 sm:col-span-1 sm:block">
-                <div className="min-w-0 flex-1 space-y-1 sm:space-y-0">
-                  <span className="block text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-75 sm:hidden">
-                    Tên card mạng {cardMang.length > 1 ? `#${idx + 1}` : ''}
+              {cardMang.length > 1 ? (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[length:var(--text-caption)] font-semibold text-[var(--text-primary)] opacity-75">
+                    Card mạng #{idx + 1}
                   </span>
+                  <Button
+                    type="button"
+                    variant="destructive-ghost"
+                    size="icon"
+                    aria-label={`Xóa card mạng #${idx + 1}`}
+                    className="shrink-0"
+                    onClick={() => setCardMang((prev) => prev.filter((_, i) => i !== idx))}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </div>
+              ) : null}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <FormField nhan="Tên card mạng" htmlFor={`${uid}-nic-ten-${idx}`}>
                   <Input
+                    id={`${uid}-nic-ten-${idx}`}
                     aria-label="Tên card mạng"
                     placeholder="Ví dụ: Realtek PCIe GbE"
                     value={nic.tenAdapter}
@@ -748,46 +756,11 @@ function MayTinhFormBody({
                       )
                     }
                   />
-                </div>
-                {cardMang.length > 1 ? (
-                  <Button
-                    type="button"
-                    variant="destructive-ghost"
-                    size="icon"
-                    aria-label="Xóa card mạng"
-                    className="shrink-0 sm:hidden"
-                    onClick={() => setCardMang((prev) => prev.filter((_, i) => i !== idx))}
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                ) : null}
-              </div>
+                </FormField>
 
-              <div className="min-w-0 space-y-1 sm:space-y-0">
-                <span className="block text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-75 sm:hidden">
-                  Địa chỉ IPv4
-                </span>
-                <Input
-                  aria-label="Địa chỉ IPv4"
-                  kieuNhap="dia-chi-ipv4"
-                  maxLength={15}
-                  placeholder="192.168.1.10"
-                  className="font-mono placeholder:font-sans"
-                  value={nic.diaChiIp}
-                  onChange={(e) =>
-                    setCardMang((prev) =>
-                      prev.map((n, i) => (i === idx ? { ...n, diaChiIp: e.target.value } : n)),
-                    )
-                  }
-                />
-              </div>
-
-              <div className="min-w-0 space-y-1 sm:order-4 sm:space-y-0">
-                <span className="block text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-75 sm:hidden">
-                  VLAN
-                </span>
-                <div className="flex items-center gap-2">
+                <FormField nhan="VLAN" htmlFor={`${uid}-nic-vlan-${idx}`}>
                   <Input
+                    id={`${uid}-nic-vlan-${idx}`}
                     aria-label="VLAN"
                     placeholder="Ví dụ: VLAN 10"
                     value={nic.vlan}
@@ -797,38 +770,41 @@ function MayTinhFormBody({
                       )
                     }
                   />
-                  {cardMang.length > 1 ? (
-                    <Button
-                      type="button"
-                      variant="destructive-ghost"
-                      size="icon"
-                      aria-label="Xóa card mạng"
-                      className="hidden shrink-0 sm:inline-flex"
-                      onClick={() => setCardMang((prev) => prev.filter((_, i) => i !== idx))}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Button>
-                  ) : null}
-                </div>
-              </div>
+                </FormField>
 
-              <div className="col-span-2 min-w-0 space-y-1 sm:order-3 sm:col-span-1 sm:space-y-0">
-                <span className="block text-[length:var(--text-label)] font-medium text-[var(--text-primary)] opacity-75 sm:hidden">
-                  Địa chỉ MAC
-                </span>
-                <Input
-                  aria-label="Địa chỉ MAC"
-                  kieuNhap="dia-chi-mac"
-                  maxLength={17}
-                  placeholder="AA:BB:CC:DD:EE:FF"
-                  className="font-mono placeholder:font-sans"
-                  value={nic.diaChiMac}
-                  onChange={(e) =>
-                    setCardMang((prev) =>
-                      prev.map((n, i) => (i === idx ? { ...n, diaChiMac: e.target.value } : n)),
-                    )
-                  }
-                />
+                <FormField nhan="Địa chỉ IPv4" htmlFor={`${uid}-nic-ip-${idx}`}>
+                  <Input
+                    id={`${uid}-nic-ip-${idx}`}
+                    aria-label="Địa chỉ IPv4"
+                    kieuNhap="dia-chi-ipv4"
+                    maxLength={15}
+                    placeholder="192.168.1.10"
+                    className="font-mono placeholder:font-sans"
+                    value={nic.diaChiIp}
+                    onChange={(e) =>
+                      setCardMang((prev) =>
+                        prev.map((n, i) => (i === idx ? { ...n, diaChiIp: e.target.value } : n)),
+                      )
+                    }
+                  />
+                </FormField>
+
+                <FormField nhan="Địa chỉ MAC" htmlFor={`${uid}-nic-mac-${idx}`}>
+                  <Input
+                    id={`${uid}-nic-mac-${idx}`}
+                    aria-label="Địa chỉ MAC"
+                    kieuNhap="dia-chi-mac"
+                    maxLength={17}
+                    placeholder="AA:BB:CC:DD:EE:FF"
+                    className="font-mono placeholder:font-sans"
+                    value={nic.diaChiMac}
+                    onChange={(e) =>
+                      setCardMang((prev) =>
+                        prev.map((n, i) => (i === idx ? { ...n, diaChiMac: e.target.value } : n)),
+                      )
+                    }
+                  />
+                </FormField>
               </div>
             </div>
           ))}
@@ -850,7 +826,7 @@ function MayTinhFormBody({
         </div>
 
         <DialogScrollEdge viTri="bottom" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 py-3.5 sm:px-4">
           <FormActions className="pointer-events-auto gap-2 pt-0">
             <Button
               type="button"

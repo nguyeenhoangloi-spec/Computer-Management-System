@@ -470,15 +470,6 @@ export const KIEU_TRUONG_DICH_VU_CNTT = {
 export type KieuTruongDichVuCntt =
   (typeof KIEU_TRUONG_DICH_VU_CNTT)[keyof typeof KIEU_TRUONG_DICH_VU_CNTT];
 
-export const TRANG_THAI_HOP_DONG_CNTT = {
-  HIEU_LUC: 'HIEU_LUC',
-  SAP_HET_HAN: 'SAP_HET_HAN',
-  HET_HAN: 'HET_HAN',
-  THANH_LY: 'THANH_LY',
-} as const;
-export type TrangThaiHopDongCntt =
-  (typeof TRANG_THAI_HOP_DONG_CNTT)[keyof typeof TRANG_THAI_HOP_DONG_CNTT];
-
 export const TRANG_THAI_LAM_VIEC_NV = {
   DANG_LAM_VIEC: 'DANG_LAM_VIEC',
   DA_NGHI_VIEC: 'DA_NGHI_VIEC',

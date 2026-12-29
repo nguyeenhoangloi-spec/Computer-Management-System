@@ -17,7 +17,6 @@ import type {
   TinhTrangThuHoiDv,
   ToneCanhBaoHan,
   TrangThaiGuiGmail,
-  TrangThaiHopDongCntt,
   TrangThaiLamViecNv,
   TrangThaiTaiSan,
 } from './enums';
@@ -128,6 +127,53 @@ export interface NguoiDungHienTai {
   quyenRieng: QuyenRiengItem[];
   khoaPhongPhamVi: KhoaPhongTomTat[];
   coSoPhamVi: CoSoTomTat[];
+}
+
+export const GIOI_HAN_TAI_KHOAN_SONG_SONG = 3;
+
+export interface TaiKhoanPhienItem {
+  id: string;
+  tenDangNhap: string;
+  hoTen: string;
+  email: string;
+  anhDaiDien: string | null;
+  laHienTai: boolean;
+}
+
+export interface DanhSachTaiKhoanPhienResponse {
+  danhSach: TaiKhoanPhienItem[];
+  gioiHanToiDa: number;
+}
+
+export interface KetQuaThemTaiKhoan {
+  nguoiDung: NguoiDungHienTai;
+  taiKhoan: TaiKhoanPhienItem[];
+}
+
+export interface KetQuaChuyenTaiKhoan {
+  nguoiDung: NguoiDungHienTai;
+  taiKhoan: TaiKhoanPhienItem[];
+}
+
+export interface KetQuaGoTaiKhoan {
+  daGo: true;
+  taiKhoan: TaiKhoanPhienItem[];
+}
+
+export interface KetQuaDangXuat {
+  daDangXuat: true;
+  daChuyenSang?: NguoiDungHienTai | null;
+}
+
+export interface KetQuaDoiMatKhau {
+  thanhCong: true;
+  thongBao: string;
+  daChuyenSang?: NguoiDungHienTai | null;
+}
+
+export interface KetQuaThuHoiPhien {
+  daThuHoi: true;
+  daChuyenSang?: NguoiDungHienTai | null;
 }
 
 export interface OCungDto {
@@ -669,43 +715,6 @@ export interface DoiTrangThaiDanhMucDto {
   dangSuDung: boolean;
 }
 
-export interface HopDongDichVuDto {
-  id: string;
-  maHopDong: string;
-  tenHopDong: string;
-  nhaCungCap: string;
-  nhaCungCapId: string | null;
-  giaTriVnd: number;
-  ngayKy: string;
-  ngayBatDau: string;
-  ngayHetHan: string;
-  nguoiPhuTrach: string;
-  emailLienHe: string | null;
-  trangThai: TrangThaiHopDongCntt;
-  dichVuLienQuanIds: string[];
-  ghiChu: string | null;
-  ngayTao: string;
-  ngayCapNhat: string;
-}
-
-export interface TaoHopDongDichVuDto {
-  maHopDong: string;
-  tenHopDong: string;
-  nhaCungCap: string;
-  nhaCungCapId?: string | null;
-  giaTriVnd: number;
-  ngayKy: string;
-  ngayBatDau: string;
-  ngayHetHan: string;
-  nguoiPhuTrach?: string;
-  emailLienHe?: string | null;
-  trangThai?: TrangThaiHopDongCntt;
-  dichVuLienQuanIds?: string[];
-  ghiChu?: string | null;
-}
-
-export type CapNhatHopDongDichVuDto = Partial<TaoHopDongDichVuDto>;
-
 export interface LichSuGiaHanDichVuDto {
   id: string;
   ngayGiaHan: string;
@@ -731,7 +740,6 @@ export interface DichVuNhanVienDto {
   tinhTrangThuHoi: TinhTrangThuHoiDv;
   ngayThuHoi: string | null;
   ghiChuThuHoi: string | null;
-  hopDongId: string | null;
   nguoiPhuTrach: string | null;
   emailThongBao: string[];
   giaTriTruong: Record<string, string>;
@@ -789,7 +797,6 @@ export interface LuuDichVuNhanVienDto {
   tinhTrangThuHoi?: TinhTrangThuHoiDv;
   ngayThuHoi?: string | null;
   ghiChuThuHoi?: string | null;
-  hopDongId?: string | null;
   nguoiPhuTrach?: string | null;
   emailThongBao?: string[];
   giaTriTruong?: Record<string, string>;
@@ -826,7 +833,6 @@ export interface DichVuHeThongDto {
   daKichHoat: boolean;
   ngayBatDau: string | null;
   ngayHetHan: string | null;
-  hopDongId: string | null;
   nguoiPhuTrach: string;
   emailThongBao: string[];
   giaTriTruong: Record<string, string>;
@@ -846,7 +852,6 @@ export interface TaoDichVuHeThongDto {
   daKichHoat?: boolean;
   ngayBatDau?: string | null;
   ngayHetHan?: string | null;
-  hopDongId?: string | null;
   nguoiPhuTrach?: string;
   emailThongBao?: string[];
   giaTriTruong?: Record<string, string>;
@@ -969,7 +974,6 @@ export interface KetQuaGuiNhacGmailDto {
 export interface DichVuCnttTongHopDto {
   ngayMayChuIso: string;
   danhMucDichVu: DinhNghiaDichVuDto[];
-  hopDong: HopDongDichVuDto[];
   nhanVien: NhanVienDichVuDto[];
   dichVuHeThong: DichVuHeThongDto[];
   cauHinhNhacHan: CauHinhNhacHanDto;

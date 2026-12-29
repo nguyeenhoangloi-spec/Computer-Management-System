@@ -11,14 +11,16 @@ import {
   type Table,
   type VisibilityState,
 } from '@tanstack/react-table';
-import { ArrowLeftToLine, ArrowRightToLine, PinOff } from 'lucide-react';
 import * as React from 'react';
 import {
+  ArrowLeftToLine,
+  ArrowRightToLine,
   Check,
   ChevronDown,
   Columns3,
   EyeOff,
   Maximize2,
+  PinOff,
   RotateCcw,
   Rows3,
 } from '@/components/icons/qltsbv-icons';
@@ -93,19 +95,114 @@ export interface CreateNocoIndexColumnOptions<TData> {
   expandTooltip?: string;
 }
 
+const EMPTY_COLUMN_SIZING: ColumnSizingState = {};
+
+function chuanHoaPinningDaLuu(
+  raw: unknown,
+  fallback: ColumnPinningState,
+): ColumnPinningState {
+  if (!raw || typeof raw !== 'object') {
+    return {
+      left: [...(fallback.left ?? [])],
+      right: [...(fallback.right ?? [])],
+    };
+  }
+  const obj = raw as { left?: unknown; right?: unknown };
+  const rawLeft = Array.isArray(obj.left)
+    ? obj.left.filter((x): x is string => typeof x === 'string' && x.length > 0)
+    : [...(fallback.left ?? [])];
+  const rawRight = Array.isArray(obj.right)
+    ? obj.right.filter((x): x is string => typeof x === 'string' && x.length > 0)
+    : [...(fallback.right ?? [])];
+
+  const khoaIndexDau = (fallback.left ?? [])[0] === NOCO_INDEX_COLUMN_ID;
+  const left = khoaIndexDau
+    ? [NOCO_INDEX_COLUMN_ID, ...rawLeft.filter((id) => id !== NOCO_INDEX_COLUMN_ID)]
+    : rawLeft;
+  const leftSet = new Set(left);
+  const right = rawRight.filter((id) => !leftSet.has(id));
+  return { left, right };
+}
+
+function chuanHoaSizingDaLuu(raw: unknown): ColumnSizingState {
+  if (!raw || typeof raw !== 'object') return {};
+  const next: ColumnSizingState = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (
+      k !== NOCO_INDEX_COLUMN_ID &&
+      typeof v === 'number' &&
+      Number.isFinite(v) &&
+      v >= 40 &&
+      v <= 1600
+    ) {
+      next[k] = Math.round(v);
+    }
+  }
+  return next;
+}
+
+function chuanHoaVisibilityDaLuu(
+  raw: unknown,
+  fallback: VisibilityState,
+): VisibilityState {
+  if (!raw || typeof raw !== 'object') return { ...fallback };
+  const next: VisibilityState = { ...fallback };
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (
+      k !== NOCO_INDEX_COLUMN_ID &&
+      k !== 'thaoTac' &&
+      k !== 'chiTiet' &&
+      typeof v === 'boolean'
+    ) {
+      next[k] = v;
+    }
+  }
+  return next;
+}
+
+function kiemTraBoCucKhacMacDinh(
+  pinning: ColumnPinningState,
+  sizing: ColumnSizingState,
+  visibility: VisibilityState,
+  defaults: { pinning: ColumnPinningState; visibility: VisibilityState },
+): boolean {
+  if (Object.keys(sizing).length > 0) return true;
+  const left = pinning.left ?? [];
+  const right = pinning.right ?? [];
+  const defLeft = defaults.pinning.left ?? [];
+  const defRight = defaults.pinning.right ?? [];
+  if (left.length !== defLeft.length || right.length !== defRight.length) return true;
+  if (left.some((id, idx) => id !== defLeft[idx])) return true;
+  if (right.some((id, idx) => id !== defRight[idx])) return true;
+
+  const allVisKeys = new Set([...Object.keys(defaults.visibility), ...Object.keys(visibility)]);
+  for (const k of allVisKeys) {
+    if ((visibility[k] ?? true) !== (defaults.visibility[k] ?? true)) return true;
+  }
+  return false;
+}
+
 /**
  * Hook quản lý đồng bộ chiều cao dòng (gắn với `matDoBang`), ghim cột, độ rộng cột và ẩn/hiện cột
- * cho mọi trang dùng `NocoDataGrid`.
+ * cho mọi trang dùng `NocoDataGrid`. Khi truyền `storageKey`, bố cục cột được đồng bộ bền vững qua
+ * Zustand store + `localStorage` (0 setState trong effect, an toàn tuyệt đối với SSR Hydration).
  */
 export function useNocoGridLayout({
   defaultPinning,
   defaultVisibility = {},
+  storageKey,
 }: {
   defaultPinning: ColumnPinningState;
   defaultVisibility?: VisibilityState;
+  storageKey?: string;
 }) {
   const matDoBang = useGiaoDienStore((s) => s.matDoBang);
   const setMatDoBang = useGiaoDienStore((s) => s.setMatDoBang);
+  const storedLayout = useGiaoDienStore((s) =>
+    storageKey && s.daNapBoCucBangNoco ? s.boCucBangNoco[storageKey] : undefined,
+  );
+  const luuBoCucBangNoco = useGiaoDienStore((s) => s.luuBoCucBangNoco);
+  const xoaBoCucBangNoco = useGiaoDienStore((s) => s.xoaBoCucBangNoco);
 
   const [initialDefaults] = React.useState(() => ({
     pinning: {
@@ -115,15 +212,98 @@ export function useNocoGridLayout({
     visibility: { ...defaultVisibility } satisfies VisibilityState,
   }));
 
-  const [columnPinning, setColumnPinning] = React.useState<ColumnPinningState>(() => ({
+  const [localPinning, setLocalPinning] = React.useState<ColumnPinningState>(() => ({
     left: [...(defaultPinning.left ?? [])],
     right: [...(defaultPinning.right ?? [])],
   }));
-  const [columnSizing, setColumnSizing] = React.useState<ColumnSizingState>({});
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>(() => ({
+  const [localSizing, setLocalSizing] = React.useState<ColumnSizingState>(EMPTY_COLUMN_SIZING);
+  const [localVisibility, setLocalVisibility] = React.useState<VisibilityState>(() => ({
     ...defaultVisibility,
   }));
   const [extraTall, setExtraTall] = React.useState(false);
+
+  const columnPinning = React.useMemo<ColumnPinningState>(() => {
+    if (!storageKey) return localPinning;
+    return storedLayout?.pinning
+      ? chuanHoaPinningDaLuu(storedLayout.pinning, initialDefaults.pinning)
+      : initialDefaults.pinning;
+  }, [initialDefaults, localPinning, storageKey, storedLayout]);
+
+  const columnSizing = React.useMemo<ColumnSizingState>(() => {
+    if (!storageKey) return localSizing;
+    return storedLayout?.sizing ? chuanHoaSizingDaLuu(storedLayout.sizing) : EMPTY_COLUMN_SIZING;
+  }, [localSizing, storageKey, storedLayout]);
+
+  const columnVisibility = React.useMemo<VisibilityState>(() => {
+    if (!storageKey) return localVisibility;
+    return storedLayout?.visibility
+      ? chuanHoaVisibilityDaLuu(storedLayout.visibility, initialDefaults.visibility)
+      : initialDefaults.visibility;
+  }, [initialDefaults, localVisibility, storageKey, storedLayout]);
+
+  const ghiHoacXoaBoCuc = React.useCallback(
+    (
+      nextPinning: ColumnPinningState,
+      nextSizing: ColumnSizingState,
+      nextVisibility: VisibilityState,
+    ) => {
+      if (!storageKey) return;
+      if (!kiemTraBoCucKhacMacDinh(nextPinning, nextSizing, nextVisibility, initialDefaults)) {
+        xoaBoCucBangNoco(storageKey);
+      } else {
+        luuBoCucBangNoco(storageKey, {
+          pinning: nextPinning,
+          sizing: nextSizing,
+          visibility: nextVisibility,
+        });
+      }
+    },
+    [initialDefaults, luuBoCucBangNoco, storageKey, xoaBoCucBangNoco],
+  );
+
+  const setColumnPinning = React.useCallback(
+    (updater: React.SetStateAction<ColumnPinningState>) => {
+      if (!storageKey) {
+        setLocalPinning(updater);
+        return;
+      }
+      const next = chuanHoaPinningDaLuu(
+        typeof updater === 'function' ? updater(columnPinning) : updater,
+        initialDefaults.pinning,
+      );
+      ghiHoacXoaBoCuc(next, columnSizing, columnVisibility);
+    },
+    [columnPinning, columnSizing, columnVisibility, ghiHoacXoaBoCuc, initialDefaults.pinning, storageKey],
+  );
+
+  const setColumnSizing = React.useCallback(
+    (updater: React.SetStateAction<ColumnSizingState>) => {
+      if (!storageKey) {
+        setLocalSizing(updater);
+        return;
+      }
+      const next = chuanHoaSizingDaLuu(
+        typeof updater === 'function' ? updater(columnSizing) : updater,
+      );
+      ghiHoacXoaBoCuc(columnPinning, next, columnVisibility);
+    },
+    [columnPinning, columnSizing, columnVisibility, ghiHoacXoaBoCuc, storageKey],
+  );
+
+  const setColumnVisibility = React.useCallback(
+    (updater: React.SetStateAction<VisibilityState>) => {
+      if (!storageKey) {
+        setLocalVisibility(updater);
+        return;
+      }
+      const next = chuanHoaVisibilityDaLuu(
+        typeof updater === 'function' ? updater(columnVisibility) : updater,
+        initialDefaults.visibility,
+      );
+      ghiHoacXoaBoCuc(columnPinning, columnSizing, next);
+    },
+    [columnPinning, columnSizing, columnVisibility, ghiHoacXoaBoCuc, initialDefaults.visibility, storageKey],
+  );
 
   const rowHeight: NocoRowHeight = extraTall
     ? 'extra-tall'
@@ -147,33 +327,23 @@ export function useNocoGridLayout({
     [setMatDoBang],
   );
 
-  const hasLayoutChanges = React.useMemo(() => {
-    if (Object.keys(columnSizing).length > 0) return true;
-    const defPin = initialDefaults.pinning;
-    const left = columnPinning.left ?? [];
-    const right = columnPinning.right ?? [];
-    const defLeft = defPin.left ?? [];
-    const defRight = defPin.right ?? [];
-    if (left.length !== defLeft.length || right.length !== defRight.length) return true;
-    if (left.some((id, idx) => id !== defLeft[idx])) return true;
-    if (right.some((id, idx) => id !== defRight[idx])) return true;
-
-    const defVis = initialDefaults.visibility;
-    const allVisKeys = new Set([...Object.keys(defVis), ...Object.keys(columnVisibility)]);
-    for (const k of allVisKeys) {
-      if ((columnVisibility[k] ?? true) !== (defVis[k] ?? true)) return true;
-    }
-    return false;
-  }, [columnPinning, columnSizing, columnVisibility, initialDefaults]);
+  const hasLayoutChanges = React.useMemo(
+    () => kiemTraBoCucKhacMacDinh(columnPinning, columnSizing, columnVisibility, initialDefaults),
+    [columnPinning, columnSizing, columnVisibility, initialDefaults],
+  );
 
   const resetLayout = React.useCallback(() => {
-    setColumnSizing({});
-    setColumnPinning({
-      left: [...(initialDefaults.pinning.left ?? [])],
-      right: [...(initialDefaults.pinning.right ?? [])],
-    });
-    setColumnVisibility({ ...initialDefaults.visibility });
-  }, [initialDefaults]);
+    if (!storageKey) {
+      setLocalSizing(EMPTY_COLUMN_SIZING);
+      setLocalPinning({
+        left: [...(initialDefaults.pinning.left ?? [])],
+        right: [...(initialDefaults.pinning.right ?? [])],
+      });
+      setLocalVisibility({ ...initialDefaults.visibility });
+      return;
+    }
+    xoaBoCucBangNoco(storageKey);
+  }, [initialDefaults, storageKey, xoaBoCucBangNoco]);
 
   return {
     rowHeight,
@@ -534,9 +704,6 @@ function NocoRowHeightPicker({
         </button>
       </PopoverTrigger>
       <PopoverContent side="top" align="start" sideOffset={6} collisionPadding={12} className="min-w-[var(--table-pagesize-min-w)] p-2">
-        <p className="px-2.5 pb-1.5 pt-1 text-[length:var(--text-caption)] font-semibold text-[var(--text-primary)] opacity-75">
-          Chiều cao dòng
-        </p>
         <div role="listbox" aria-label="Chọn chiều cao dòng" className="space-y-0.5">
           {NOCO_ROW_HEIGHT_OPTIONS.map((opt) => {
             const isSelected = opt.value === value;
@@ -895,6 +1062,8 @@ export function NocoDataGrid<TData>({
         <button
           type="button"
           onClick={onResetLayout}
+          aria-label="Đặt lại bố cục cột mặc định"
+          title="Đặt lại bố cục cột mặc định"
           className="inline-flex h-7 items-center gap-1 rounded-[var(--radius-4)] px-2 text-[length:var(--text-caption)] font-medium text-[var(--primary)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)]"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1066,7 +1235,7 @@ export function NocoDataGrid<TData>({
 
               <tbody
                 className={cn(
-                  'transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]',
+                  'transition-opacity duration-[var(--duration-fade-normal)] ease-[var(--ease-soft-fade)] motion-reduce:transition-none',
                   isPlaceholderData && 'opacity-75',
                 )}
               >

@@ -176,8 +176,8 @@ export function MobileFloatingDock({
       ref={stageRef}
       data-push-left={hubPushState !== 'closed' ? hubPushState : undefined}
       data-dock-hidden={anDock ? 'true' : undefined}
-      aria-hidden={anDock || undefined}
-      inert={anDock ? true : undefined}
+      aria-hidden={dangDayTrai || anDock || undefined}
+      inert={dangDayTrai || anDock ? true : undefined}
       className="tg-dock-fixed-stage khong-in pointer-events-none fixed inset-0 z-[48] lg:hidden"
     >
       {/* Đệm mờ chân đáy siêu dịu phía sau Floating Bottom Dock — thẻ lướt xuống đáy tan êm */}
@@ -678,14 +678,33 @@ export function useMobilePushDrawerDrag({
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return;
 
-    let mode: 'idle' | 'opening' | 'closing' = 'idle';
+    let mode: 'idle' | 'opening' | 'closing' | 'catching' = 'idle';
     let committed = false;
     let startX = 0;
     let startY = 0;
+    let initialX = 0;
     let drawerW = 280;
     let currentX = 0;
     let samples: Array<{ x: number; t: number }> = [];
     let handoffRaf: number | null = null;
+
+    const docTranslateXSong = (el: HTMLElement | null): number => {
+      if (!el || typeof window === 'undefined') return 0;
+      const raw = window.getComputedStyle(el).transform;
+      if (!raw || raw === 'none') return 0;
+      try {
+        if (typeof DOMMatrixReadOnly !== 'undefined') {
+          return new DOMMatrixReadOnly(raw).m41;
+        }
+      } catch {
+        // Fallback parse matrix(...)
+      }
+      const m = raw.match(/matrix(?:3d)?\(([^)]+)\)/);
+      if (!m) return 0;
+      const parts = m[1]!.split(',').map((v) => Number.parseFloat(v.trim()));
+      const tx = raw.startsWith('matrix3d') ? parts[12] : parts[4];
+      return Number.isFinite(tx) ? tx! : 0;
+    };
 
     const xoaStyleKeo = (batTransitionTruoc: boolean) => {
       const frame = shellFrameRef.current;
@@ -745,17 +764,32 @@ export function useMobilePushDrawerDrag({
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length !== 1) return;
       const { pushState: curState, isDetailRoute: curDetail } = stateRef.current;
-      if (curState === 'closing') return;
-      if (curState === 'closed' && (curDetail || coOverlayDangMo())) return;
-      if (curState === 'open' && coOverlayDangMo()) return;
+      if (coOverlayDangMo({ boQuaPushDrawer: true })) return;
+      if (curState === 'closed' && curDetail) return;
+
+      const measuredW = drawerRef.current?.offsetWidth ?? 0;
+      drawerW = measuredW > 120 ? measuredW : Math.min(window.innerWidth * 0.8, 304);
 
       const t = e.touches[0]!;
-      if (curState === 'closed') {
+      if (curState === 'closing') {
+        if (laVungKhongKeoNgang(e.target)) return;
+        const liveX = Math.max(0, Math.min(drawerW, docTranslateXSong(shellFrameRef.current)));
+        if (liveX <= 6) {
+          if (t.clientX > 26) return;
+          mode = 'opening';
+          initialX = 0;
+        } else {
+          mode = 'catching';
+          initialX = liveX;
+        }
+      } else if (curState === 'closed') {
         if (t.clientX > 26 || laVungKhongKeoNgang(e.target)) return;
         mode = 'opening';
+        initialX = 0;
       } else {
         if (laVungKhongKeoNgang(e.target)) return;
         mode = 'closing';
+        initialX = drawerW;
       }
 
       if (handoffRaf !== null) {
@@ -764,11 +798,9 @@ export function useMobilePushDrawerDrag({
         xoaStyleKeo(false);
       }
 
-      const measuredW = drawerRef.current?.offsetWidth ?? 0;
-      drawerW = measuredW > 120 ? measuredW : Math.min(window.innerWidth * 0.8, 304);
       startX = t.clientX;
       startY = t.clientY;
-      currentX = mode === 'closing' ? drawerW : 0;
+      currentX = initialX;
       committed = false;
       samples = [{ x: t.clientX, t: performance.now() }];
     };
@@ -785,9 +817,11 @@ export function useMobilePushDrawerDrag({
           return;
         }
         const okDir =
-          mode === 'opening'
-            ? dx > 8 && Math.abs(dx) > Math.abs(dy) * 1.15
-            : dx < -10 && Math.abs(dx) > Math.abs(dy) * 1.25;
+          mode === 'catching'
+            ? Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy) * 1.15
+            : mode === 'opening'
+              ? dx > 8 && Math.abs(dx) > Math.abs(dy) * 1.15
+              : dx < -10 && Math.abs(dx) > Math.abs(dy) * 1.25;
         if (!okDir) return;
         committed = true;
         if (!coGiamChuyenDongMobile()) {
@@ -802,11 +836,11 @@ export function useMobilePushDrawerDrag({
       if (samples.length > 5) samples.shift();
 
       if (coGiamChuyenDongMobile()) {
-        currentX = mode === 'opening' ? Math.max(0, dx) : Math.max(0, drawerW + dx);
+        currentX = Math.max(0, initialX + dx);
         return;
       }
 
-      apDungKhungKeo(mode === 'opening' ? dx : drawerW + dx);
+      apDungKhungKeo(initialX + dx);
     };
 
     const ketThucKeo = (cancelled: boolean) => {
@@ -831,16 +865,18 @@ export function useMobilePushDrawerDrag({
       const shouldOpen =
         curMode === 'opening'
           ? !cancelled && (projected >= drawerW * 0.42 || vx >= 0.42)
-          : cancelled || !(projected <= drawerW * 0.58 || vx <= -0.42);
+          : curMode === 'catching'
+            ? !cancelled && (projected >= drawerW * 0.45 || vx >= 0.35) && !(vx <= -0.42)
+            : cancelled || !(projected <= drawerW * 0.58 || vx <= -0.42);
 
       if (coGiamChuyenDongMobile()) {
         xoaStyleKeo(false);
-        if (curMode === 'opening' && shouldOpen) stateRef.current.onCommitOpen();
-        else if (curMode === 'closing' && !shouldOpen) stateRef.current.onCommitClose();
+        if (shouldOpen) stateRef.current.onCommitOpen();
+        else stateRef.current.onCommitClose();
         return;
       }
 
-      if (curMode === 'opening') {
+      if (curMode === 'opening' || curMode === 'catching') {
         if (shouldOpen) {
           stateRef.current.onCommitOpen();
           handoffRaf = requestAnimationFrame(() => {
