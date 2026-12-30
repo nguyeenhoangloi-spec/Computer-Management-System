@@ -23,6 +23,7 @@ import {
 } from '@prisma/client';
 import {
   KHOA_CAU_HINH_DICH_VU_CNTT,
+  MA_MAU_EMAIL_NHAC_HAN,
   PHAM_VI_DU_LIEU,
   laNguoiDungRoot,
   type BanGhiGuiGmailDto,
@@ -35,7 +36,10 @@ import {
   type GioiTinhNhanVien,
   type KetQuaGuiNhacGmailDto,
   type KetQuaKiemTraSmtpDto,
+  type KetQuaXemTruocMauEmailDto,
   type LichSuGiaHanDichVuDto,
+  type MaMauEmailNhacHan,
+  type MauEmailNhacHanDto,
   type MocCanhBaoHanDto,
   type NguonCauHinhSmtp,
   type NhanVienDichVuDto,
@@ -56,13 +60,21 @@ import type {
   TaoDanhMucDichVuInput,
   TaoDichVuHeThongInput,
   TaoNhanVienDichVuInput,
+  XemTruocMauEmailInput,
 } from '@qltsbv/validation';
 import { AuditLogService } from '../../common/audit/audit-log.service';
 import type { NguoiDungXacThuc } from '../../common/decorators/auth.decorators';
 import { kiemTraQuyenTruyCapKhoaPhong } from '../../common/guards/khoa-phong-scope.helper';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { EncryptionService } from '../../common/security/encryption.service';
-import { taoNoiDungEmailNhacHan } from './dich-vu-cntt-email-template';
+import {
+  hopNhatDanhSachMauEmail,
+  hopNhatMotMauEmail,
+  taoEmailMauXemTruoc,
+  taoNoiDungEmailNhacHan,
+  taoNoiDungEmailTongHopNgay,
+  type MucEmailTongHopNgay,
+} from './dich-vu-cntt-email-template';
 import { SmtpGmailService, type SmtpConfig } from './smtp-gmail.service';
 
 export interface RequestAuditContext {
@@ -87,12 +99,39 @@ const TAT_CA_KHOA_DVCNTT = Object.values(KHOA_CAU_HINH_DICH_VU_CNTT);
 const MS_MOI_NGAY = 24 * 60 * 60 * 1000;
 
 const MOC_CANH_BAO_MAC_DINH: MocCanhBaoHanDto[] = [
-  { id: 'moc-0', soNgayToiDa: 0, nhan: 'Hết hạn', tone: 'red', guiGmail: true },
-  { id: 'moc-3', soNgayToiDa: 3, nhan: 'Khẩn cấp', tone: 'red', guiGmail: true },
-  { id: 'moc-7', soNgayToiDa: 7, nhan: 'Sắp hết hạn', tone: 'orange', guiGmail: true },
-  { id: 'moc-15', soNgayToiDa: 15, nhan: 'Cần gia hạn', tone: 'yellow', guiGmail: true },
-  { id: 'moc-30', soNgayToiDa: 30, nhan: 'Sắp đến hạn', tone: 'blue', guiGmail: true },
+  { id: 'moc-0', soNgayToiDa: 0, nhan: 'Hết hạn', tone: 'red', guiGmail: true, mauEmailId: MA_MAU_EMAIL_NHAC_HAN.KHAN_CAP },
+  { id: 'moc-3', soNgayToiDa: 3, nhan: 'Khẩn cấp', tone: 'red', guiGmail: true, mauEmailId: MA_MAU_EMAIL_NHAC_HAN.KHAN_CAP },
+  { id: 'moc-7', soNgayToiDa: 7, nhan: 'Sắp hết hạn', tone: 'orange', guiGmail: true, mauEmailId: MA_MAU_EMAIL_NHAC_HAN.KHAN_CAP },
+  { id: 'moc-15', soNgayToiDa: 15, nhan: 'Cần gia hạn', tone: 'yellow', guiGmail: true, mauEmailId: null },
+  { id: 'moc-30', soNgayToiDa: 30, nhan: 'Sắp đến hạn', tone: 'blue', guiGmail: true, mauEmailId: null },
 ];
+
+const TAP_MA_MAU_HOP_LE = new Set<string>(Object.values(MA_MAU_EMAIL_NHAC_HAN));
+
+function chuanHoaMaMauEmail(raw: unknown): MaMauEmailNhacHan | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  return TAP_MA_MAU_HOP_LE.has(trimmed) ? (trimmed as MaMauEmailNhacHan) : null;
+}
+
+function chonMauEmailChoMoc(
+  moc: MocCanhBaoHanDto | null | undefined,
+  cauHinh: CauHinhNhacHanDto,
+): MauEmailNhacHanDto {
+  const dsMau = hopNhatDanhSachMauEmail(cauHinh.danhSachMau);
+  const byId = new Map(dsMau.map((m) => [m.id, m]));
+  const uuTien = chuanHoaMaMauEmail(moc?.mauEmailId);
+  if (uuTien && uuTien !== MA_MAU_EMAIL_NHAC_HAN.TONG_HOP_NGAY) {
+    const found = byId.get(uuTien);
+    if (found) return found;
+  }
+  const macDinh = chuanHoaMaMauEmail(cauHinh.mauMacDinhId);
+  if (macDinh && macDinh !== MA_MAU_EMAIL_NHAC_HAN.TONG_HOP_NGAY) {
+    const found = byId.get(macDinh);
+    if (found) return found;
+  }
+  return byId.get(MA_MAU_EMAIL_NHAC_HAN.HANH_CHINH) ?? dsMau[0]!;
+}
 
 const INCLUDE_NHAN_VIEN_FULL = {
   khoaPhong: { select: { id: true, coSoId: true, tenKhoaPhong: true } },
@@ -1165,7 +1204,7 @@ export class DichVuCnttService {
     }
 
     const giaTriTruong = input.daCap ? (input.giaTriTruong ?? {}) : {};
-    if (input.daCap) {
+    if (input.daCap && !input.chiDanhDauCo) {
       const truongList = parseTruongThongTin(danhMuc.truongThongTin);
       this.kiemTraTruongBatBuoc(truongList, giaTriTruong);
     }
@@ -1970,18 +2009,46 @@ export class DichVuCnttService {
                 typeof o['guiGmail'] === 'boolean'
               );
             })
-            .map((m) => ({
-              id: m.id,
-              soNgayToiDa: Math.max(0, Math.round(m.soNgayToiDa)),
-              nhan: m.nhan,
-              tone: m.tone,
-              guiGmail: m.guiGmail,
-            }))
+            .map((m) => {
+              const mauId = chuanHoaMaMauEmail(m.mauEmailId);
+              return {
+                id: m.id,
+                soNgayToiDa: Math.max(0, Math.round(m.soNgayToiDa)),
+                nhan: m.nhan,
+                tone: m.tone,
+                guiGmail: m.guiGmail,
+                ...(mauId ? { mauEmailId: mauId } : { mauEmailId: null }),
+              };
+            })
             .sort((a, b) => a.soNgayToiDa - b.soNgayToiDa);
           if (valid.length > 0) mocCanhBao = valid;
         }
       } catch {
         mocCanhBao = MOC_CANH_BAO_MAC_DINH;
+      }
+    }
+
+    let mauMacDinhId: MaMauEmailNhacHan = MA_MAU_EMAIL_NHAC_HAN.HANH_CHINH;
+    let guiTongHopHangNgay = false;
+    let danhSachMau: MauEmailNhacHanDto[] = hopNhatDanhSachMauEmail(null);
+    const templatesJson = dbMap.get(KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_TEMPLATES_JSON)?.giaTri;
+    if (templatesJson) {
+      try {
+        const parsed = JSON.parse(templatesJson) as Record<string, unknown>;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          const parsedDefault = chuanHoaMaMauEmail(parsed['mauMacDinhId']);
+          if (parsedDefault) mauMacDinhId = parsedDefault;
+          if (typeof parsed['guiTongHopHangNgay'] === 'boolean') {
+            guiTongHopHangNgay = parsed['guiTongHopHangNgay'];
+          }
+          if (Array.isArray(parsed['danhSachMau'])) {
+            danhSachMau = hopNhatDanhSachMauEmail(
+              parsed['danhSachMau'] as Array<Partial<MauEmailNhacHanDto> & { id?: string }>,
+            );
+          }
+        }
+      } catch {
+        danhSachMau = hopNhatDanhSachMauEmail(null);
       }
     }
 
@@ -2040,6 +2107,9 @@ export class DichVuCnttService {
         emailNhanMacDinh,
         gioGuiHangNgay,
         mocCanhBao,
+        mauMacDinhId,
+        guiTongHopHangNgay,
+        danhSachMau,
       },
       smtp: {
         smtpHost,
@@ -2088,15 +2158,31 @@ export class DichVuCnttService {
   ): Promise<{ cauHinhNhacHan: CauHinhNhacHanDto }> {
     const { cauHinhNhacHan: truoc } = await this.docTatCaCauHinh();
     const mocSapXep = [...input.mocCanhBao]
-      .map((m) => ({
-        id: m.id.trim(),
-        soNgayToiDa: Math.max(0, Math.round(m.soNgayToiDa)),
-        nhan: m.nhan.trim(),
-        tone: m.tone,
-        guiGmail: m.guiGmail,
-      }))
+      .map((m) => {
+        const mauId = chuanHoaMaMauEmail(m.mauEmailId);
+        return {
+          id: m.id.trim(),
+          soNgayToiDa: Math.max(0, Math.round(m.soNgayToiDa)),
+          nhan: m.nhan.trim(),
+          tone: m.tone,
+          guiGmail: m.guiGmail,
+          mauEmailId: mauId,
+        };
+      })
       .sort((a, b) => a.soNgayToiDa - b.soNgayToiDa);
     const emailMacDinh = chuanHoaDanhSachEmail(input.emailNhanMacDinh);
+    const mauMacDinhMoi =
+      chuanHoaMaMauEmail(input.mauMacDinhId) ??
+      truoc.mauMacDinhId ??
+      MA_MAU_EMAIL_NHAC_HAN.HANH_CHINH;
+    const guiTongHopMoi =
+      typeof input.guiTongHopHangNgay === 'boolean'
+        ? input.guiTongHopHangNgay
+        : Boolean(truoc.guiTongHopHangNgay);
+    const danhSachMauMoi =
+      input.danhSachMau && input.danhSachMau.length > 0
+        ? hopNhatDanhSachMauEmail(input.danhSachMau)
+        : hopNhatDanhSachMauEmail(truoc.danhSachMau);
 
     const entries: Array<{ khoaCauHinh: string; giaTri: string; moTa: string }> = [
       {
@@ -2118,6 +2204,15 @@ export class DichVuCnttService {
         khoaCauHinh: KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_MILESTONES_JSON,
         giaTri: JSON.stringify(mocSapXep),
         moTa: 'Cấu hình các mốc số ngày cảnh báo thời hạn dịch vụ CNTT (JSON array)',
+      },
+      {
+        khoaCauHinh: KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_TEMPLATES_JSON,
+        giaTri: JSON.stringify({
+          mauMacDinhId: mauMacDinhMoi,
+          guiTongHopHangNgay: guiTongHopMoi,
+          danhSachMau: danhSachMauMoi,
+        }),
+        moTa: 'Cấu hình 4 mẫu (form) email nhắc hạn dịch vụ CNTT chuẩn Bệnh viện Đại học Nam Cần Thơ',
       },
     ];
 
@@ -2159,17 +2254,51 @@ export class DichVuCnttService {
       doiTuong: 'CAU_HINH_DICH_VU_CNTT',
       diaChiIp: ctx.ip,
       requestId: ctx.requestId,
-      duLieuTruoc: truoc,
+      duLieuTruoc: {
+        batNhacGmailTuDong: truoc.batNhacGmailTuDong,
+        gioGuiHangNgay: truoc.gioGuiHangNgay,
+        emailNhanMacDinh: truoc.emailNhanMacDinh,
+        soMocCanhBao: truoc.mocCanhBao.length,
+        mauMacDinhId: truoc.mauMacDinhId,
+        guiTongHopHangNgay: truoc.guiTongHopHangNgay,
+      },
       duLieuSau: {
         batNhacGmailTuDong: input.batNhacGmailTuDong,
         gioGuiHangNgay: input.gioGuiHangNgay,
         emailNhanMacDinh: emailMacDinh,
         soMocCanhBao: mocSapXep.length,
+        mauMacDinhId: mauMacDinhMoi,
+        guiTongHopHangNgay: guiTongHopMoi,
       },
     });
 
     const { cauHinhNhacHan } = await this.docTatCaCauHinh();
     return { cauHinhNhacHan };
+  }
+
+  async xemTruocMauEmail(input: XemTruocMauEmailInput): Promise<KetQuaXemTruocMauEmailDto> {
+    const { cauHinhNhacHan, smtp } = await this.docTatCaCauHinh();
+    const dsMau = hopNhatDanhSachMauEmail(cauHinhNhacHan.danhSachMau);
+    const mauDaLuu = dsMau.find((m) => m.id === input.mauEmailId);
+    const mauHopNhat = hopNhatMotMauEmail(input.mauEmailId, {
+      ...mauDaLuu,
+      ...input.mauTuyChinh,
+    });
+
+    const noiDung = taoEmailMauXemTruoc({
+      mauEmailId: input.mauEmailId,
+      mauTuyChinh: mauHopNhat,
+      tenDonViGui: input.tenDonViGui?.trim() || smtp.fromName,
+      soNgayConLaiMau: input.soNgayConLaiMau,
+      cheDoAnh: 'preview',
+    });
+
+    return {
+      mauEmailId: input.mauEmailId,
+      subject: noiDung.subject,
+      html: noiDung.html,
+      text: noiDung.text,
+    };
   }
 
   async capNhatSmtp(
@@ -2287,12 +2416,12 @@ export class DichVuCnttService {
     actor: NguoiDungXacThuc,
     ctx: RequestAuditContext,
   ): Promise<KetQuaKiemTraSmtpDto> {
-    const { smtp: stored } = await this.docTatCaCauHinh();
+    const { cauHinhNhacHan, smtp: stored } = await this.docTatCaCauHinh();
     const host = (input.smtpHost ?? stored.smtpHost).trim();
     const port = input.smtpPort ?? stored.smtpPort;
     const secure = input.smtpSecure ?? stored.smtpSecure;
     const user = (input.smtpUser && input.smtpUser.trim() ? input.smtpUser : stored.smtpUser).trim();
-    const fromName = (input.fromName ?? stored.fromName).trim() || 'Phòng CNTT Bệnh viện';
+    const fromName = (input.fromName ?? stored.fromName).trim() || 'Phòng Công nghệ thông tin — Bệnh viện Đại học Nam Cần Thơ';
     const overridePassword = (input.appPassword ?? '').trim();
 
     let appPassword = overridePassword;
@@ -2332,20 +2461,45 @@ export class DichVuCnttService {
       fromName,
     };
 
-    const sendResult = await this.smtpGmail.kiemTraKetNoiVaGuiThu(smtpConfig, emailNhanThu);
+    let noiDungThu = undefined;
+    let nhanKiemTra = 'Kiểm tra SMTP';
+    let tieuDeLog = `[BVDNC] Kiểm tra kết nối gửi email nhắc hạn dịch vụ CNTT`;
+
+    if (input.mauEmailId) {
+      const dsMau = hopNhatDanhSachMauEmail(cauHinhNhacHan.danhSachMau);
+      const mauDaLuu = dsMau.find((m) => m.id === input.mauEmailId);
+      const mauHopNhat = hopNhatMotMauEmail(input.mauEmailId, {
+        ...mauDaLuu,
+        ...input.mauTuyChinh,
+      });
+      noiDungThu = taoEmailMauXemTruoc({
+        mauEmailId: input.mauEmailId,
+        mauTuyChinh: mauHopNhat,
+        tenDonViGui: fromName,
+        cheDoAnh: 'smtp',
+      });
+      nhanKiemTra = `Gửi thử mẫu: ${mauHopNhat.tenMau}`;
+      tieuDeLog = noiDungThu.subject.slice(0, 300);
+    }
+
+    const sendResult = await this.smtpGmail.kiemTraKetNoiVaGuiThu(
+      smtpConfig,
+      emailNhanThu,
+      noiDungThu,
+    );
 
     await this.prisma.nhatKyNhacHanGmail.create({
       data: {
         nguon: NguonNhacHanGmail.HE_THONG,
-        tenDichVu: 'Kiểm tra kết nối SMTP Gmail',
+        tenDichVu: input.mauEmailId ? nhanKiemTra : 'Kiểm tra kết nối SMTP Gmail',
         doiTuong: emailNhanThu,
-        mocId: 'kiem-tra',
-        mocNhan: 'Kiểm tra SMTP',
+        mocId: input.mauEmailId ? `thu-mau-${input.mauEmailId.toLowerCase()}` : 'kiem-tra',
+        mocNhan: nhanKiemTra,
         soNgayConLai: 0,
         ngayQuet: todayIso,
         cheDoGui: CheDoGuiNhacGmail.KIEM_TRA,
         emailNhan: [emailNhanThu],
-        tieuDe: `[${fromName}] Kiểm tra kết nối gửi email nhắc hạn dịch vụ CNTT`,
+        tieuDe: tieuDeLog,
         trangThaiGui: sendResult.ok
           ? TrangThaiGuiNhacGmail.THANH_CONG
           : TrangThaiGuiNhacGmail.THAT_BAI,
@@ -2454,6 +2608,7 @@ export class DichVuCnttService {
           continue;
         }
 
+        const mauApDung = chonMauEmailChoMoc(moc, cauHinhNhacHan);
         const noiDung = taoNoiDungEmailNhacHan({
           tenDichVu: dv.danhMucDichVu.tenDichVu,
           doiTuong: `${dv.nhanVien.hoTen} (${dv.nhanVien.maNhanVien})`,
@@ -2465,6 +2620,8 @@ export class DichVuCnttService {
           nguoiPhuTrach:
             dv.nguoiPhuTrach || dv.danhMucDichVu.nguoiPhuTrachMacDinh || 'Phòng CNTT',
           tenDonViGui: smtp.fromName,
+          mau: mauApDung,
+          cheDoAnh: 'smtp',
         });
 
         const res = await this.smtpGmail.guiEmail(smtpConfig, {
@@ -2472,6 +2629,7 @@ export class DichVuCnttService {
           subject: noiDung.subject,
           html: noiDung.html,
           text: noiDung.text,
+          inlineAttachments: noiDung.inlineAttachments,
         });
 
         const savedLog = await this.prisma.nhatKyNhacHanGmail.create({
@@ -2543,6 +2701,7 @@ export class DichVuCnttService {
           continue;
         }
 
+        const mauApDung = chonMauEmailChoMoc(moc, cauHinhNhacHan);
         const noiDung = taoNoiDungEmailNhacHan({
           tenDichVu: ht.danhMucDichVu.tenDichVu,
           doiTuong: ht.tenDoiTuong,
@@ -2554,6 +2713,8 @@ export class DichVuCnttService {
           nguoiPhuTrach:
             ht.nguoiPhuTrach || ht.danhMucDichVu.nguoiPhuTrachMacDinh || 'Phòng CNTT',
           tenDonViGui: smtp.fromName,
+          mau: mauApDung,
+          cheDoAnh: 'smtp',
         });
 
         const res = await this.smtpGmail.guiEmail(smtpConfig, {
@@ -2561,6 +2722,7 @@ export class DichVuCnttService {
           subject: noiDung.subject,
           html: noiDung.html,
           text: noiDung.text,
+          inlineAttachments: noiDung.inlineAttachments,
         });
 
         const savedLog = await this.prisma.nhatKyNhacHanGmail.create({
@@ -2762,6 +2924,19 @@ export class DichVuCnttService {
     let soThatBai = 0;
     let soBoQuaTrung = 0;
 
+    interface MucQuetCanGui {
+      nguon: NguonNhacHanGmail;
+      dedupKey: string;
+      dichVuNhanVienId?: string;
+      dichVuHeThongId?: string;
+      danhMucDichVuId: string;
+      moc: MocCanhBaoHanDto;
+      emailNhan: string[];
+      mucEmail: MucEmailTongHopNgay;
+    }
+
+    const danhSachCanGui: MucQuetCanGui[] = [];
+
     for (const dv of dvNhanVienList) {
       if (!dv.ngayHetHan) continue;
       const ngayHetHanIso = dateToIso(dv.ngayHetHan)!;
@@ -2784,53 +2959,24 @@ export class DichVuCnttService {
       );
       if (emailNhan.length === 0) continue;
 
-      const noiDung = taoNoiDungEmailNhacHan({
-        tenDichVu: dv.danhMucDichVu.tenDichVu,
-        doiTuong: `${dv.nhanVien.hoTen} (${dv.nhanVien.maNhanVien})`,
-        donVi: dv.nhanVien.khoaPhong?.tenKhoaPhong ?? dv.nhanVien.tenKhoaPhong,
-        thongTinQuanLy: dv.thongTinQuanLy,
-        ngayHetHan: ngayHetHanIso,
-        soNgayConLai,
-        mocNhan: moc.nhan,
-        nguoiPhuTrach: dv.nguoiPhuTrach || dv.danhMucDichVu.nguoiPhuTrachMacDinh || 'Phòng CNTT',
-        tenDonViGui: smtp.fromName,
-      });
-
-      const res = await this.smtpGmail.guiEmail(smtpConfig, {
-        to: emailNhan,
-        subject: noiDung.subject,
-        html: noiDung.html,
-        text: noiDung.text,
-      });
-
-      await this.prisma.nhatKyNhacHanGmail.create({
-        data: {
-          nguon: NguonNhacHanGmail.NHAN_VIEN,
-          dichVuNhanVienId: dv.id,
-          danhMucDichVuId: dv.danhMucDichVuId,
+      danhSachCanGui.push({
+        nguon: NguonNhacHanGmail.NHAN_VIEN,
+        dedupKey,
+        dichVuNhanVienId: dv.id,
+        danhMucDichVuId: dv.danhMucDichVuId,
+        moc,
+        emailNhan,
+        mucEmail: {
           tenDichVu: dv.danhMucDichVu.tenDichVu,
           doiTuong: `${dv.nhanVien.hoTen} (${dv.nhanVien.maNhanVien})`,
-          mocId: moc.id,
-          mocNhan: moc.nhan,
+          donVi: dv.nhanVien.khoaPhong?.tenKhoaPhong ?? dv.nhanVien.tenKhoaPhong,
+          thongTinQuanLy: dv.thongTinQuanLy,
+          ngayHetHan: ngayHetHanIso,
           soNgayConLai,
-          ngayQuet: todayIso,
-          cheDoGui: CheDoGuiNhacGmail.TU_DONG,
-          emailNhan,
-          tieuDe: noiDung.subject.slice(0, 300),
-          trangThaiGui: res.ok
-            ? TrangThaiGuiNhacGmail.THANH_CONG
-            : TrangThaiGuiNhacGmail.THAT_BAI,
-          smtpMessageId: res.ok ? res.messageId : null,
-          thongBaoLoi: res.ok ? null : res.thongDiep,
+          mocNhan: moc.nhan,
+          nguoiPhuTrach: dv.nguoiPhuTrach || dv.danhMucDichVu.nguoiPhuTrachMacDinh || 'Phòng CNTT',
         },
       });
-
-      if (res.ok) {
-        soThanhCong += 1;
-        sentKeys.add(dedupKey);
-      } else {
-        soThatBai += 1;
-      }
     }
 
     for (const ht of dvHeThongList) {
@@ -2855,52 +3001,152 @@ export class DichVuCnttService {
       );
       if (emailNhan.length === 0) continue;
 
-      const noiDung = taoNoiDungEmailNhacHan({
-        tenDichVu: ht.danhMucDichVu.tenDichVu,
-        doiTuong: ht.tenDoiTuong,
-        donVi: ht.khoaPhong?.tenKhoaPhong ?? ht.donViSuDung,
-        thongTinQuanLy: ht.thongTinQuanLy,
-        ngayHetHan: ngayHetHanIso,
-        soNgayConLai,
-        mocNhan: moc.nhan,
-        nguoiPhuTrach: ht.nguoiPhuTrach || ht.danhMucDichVu.nguoiPhuTrachMacDinh || 'Phòng CNTT',
-        tenDonViGui: smtp.fromName,
-      });
-
-      const res = await this.smtpGmail.guiEmail(smtpConfig, {
-        to: emailNhan,
-        subject: noiDung.subject,
-        html: noiDung.html,
-        text: noiDung.text,
-      });
-
-      await this.prisma.nhatKyNhacHanGmail.create({
-        data: {
-          nguon: NguonNhacHanGmail.HE_THONG,
-          dichVuHeThongId: ht.id,
-          danhMucDichVuId: ht.danhMucDichVuId,
+      danhSachCanGui.push({
+        nguon: NguonNhacHanGmail.HE_THONG,
+        dedupKey,
+        dichVuHeThongId: ht.id,
+        danhMucDichVuId: ht.danhMucDichVuId,
+        moc,
+        emailNhan,
+        mucEmail: {
           tenDichVu: ht.danhMucDichVu.tenDichVu,
           doiTuong: ht.tenDoiTuong,
-          mocId: moc.id,
-          mocNhan: moc.nhan,
+          donVi: ht.khoaPhong?.tenKhoaPhong ?? ht.donViSuDung,
+          thongTinQuanLy: ht.thongTinQuanLy,
+          ngayHetHan: ngayHetHanIso,
           soNgayConLai,
-          ngayQuet: todayIso,
-          cheDoGui: CheDoGuiNhacGmail.TU_DONG,
-          emailNhan,
-          tieuDe: noiDung.subject.slice(0, 300),
-          trangThaiGui: res.ok
-            ? TrangThaiGuiNhacGmail.THANH_CONG
-            : TrangThaiGuiNhacGmail.THAT_BAI,
-          smtpMessageId: res.ok ? res.messageId : null,
-          thongBaoLoi: res.ok ? null : res.thongDiep,
+          mocNhan: moc.nhan,
+          nguoiPhuTrach: ht.nguoiPhuTrach || ht.danhMucDichVu.nguoiPhuTrachMacDinh || 'Phòng CNTT',
         },
       });
+    }
 
-      if (res.ok) {
-        soThanhCong += 1;
-        sentKeys.add(dedupKey);
-      } else {
-        soThatBai += 1;
+    if (cauHinhNhacHan.guiTongHopHangNgay && danhSachCanGui.length > 0) {
+      const dsMau = hopNhatDanhSachMauEmail(cauHinhNhacHan.danhSachMau);
+      const mauTongHop = dsMau.find((m) => m.id === MA_MAU_EMAIL_NHAC_HAN.TONG_HOP_NGAY);
+      const nhomTheoEmail = new Map<string, MucQuetCanGui[]>();
+      for (const item of danhSachCanGui) {
+        for (const email of item.emailNhan) {
+          const list = nhomTheoEmail.get(email) ?? [];
+          list.push(item);
+          nhomTheoEmail.set(email, list);
+        }
+      }
+
+      const ketQuaTheoItem = new Map<
+        string,
+        { ok: boolean; subject: string; messageId: string | null; loi: string | null }
+      >();
+
+      for (const [email, items] of nhomTheoEmail.entries()) {
+        const noiDung = taoNoiDungEmailTongHopNgay({
+          ngayBaoCao: todayIso,
+          danhSachMuc: items.map((i) => i.mucEmail),
+          tenDonViGui: smtp.fromName,
+          mau: mauTongHop,
+          cheDoAnh: 'smtp',
+        });
+
+        const res = await this.smtpGmail.guiEmail(smtpConfig, {
+          to: [email],
+          subject: noiDung.subject,
+          html: noiDung.html,
+          text: noiDung.text,
+          inlineAttachments: noiDung.inlineAttachments,
+        });
+
+        for (const it of items) {
+          const prev = ketQuaTheoItem.get(it.dedupKey);
+          if (!prev || (!prev.ok && res.ok)) {
+            ketQuaTheoItem.set(it.dedupKey, {
+              ok: res.ok,
+              subject: noiDung.subject,
+              messageId: res.ok ? res.messageId : null,
+              loi: res.ok ? null : res.thongDiep,
+            });
+          }
+        }
+      }
+
+      for (const item of danhSachCanGui) {
+        const kq = ketQuaTheoItem.get(item.dedupKey);
+        if (!kq) continue;
+        await this.prisma.nhatKyNhacHanGmail.create({
+          data: {
+            nguon: item.nguon,
+            ...(item.dichVuNhanVienId ? { dichVuNhanVienId: item.dichVuNhanVienId } : {}),
+            ...(item.dichVuHeThongId ? { dichVuHeThongId: item.dichVuHeThongId } : {}),
+            danhMucDichVuId: item.danhMucDichVuId,
+            tenDichVu: item.mucEmail.tenDichVu,
+            doiTuong: item.mucEmail.doiTuong,
+            mocId: item.moc.id,
+            mocNhan: item.moc.nhan,
+            soNgayConLai: item.mucEmail.soNgayConLai,
+            ngayQuet: todayIso,
+            cheDoGui: CheDoGuiNhacGmail.TU_DONG,
+            emailNhan: item.emailNhan,
+            tieuDe: kq.subject.slice(0, 300),
+            trangThaiGui: kq.ok
+              ? TrangThaiGuiNhacGmail.THANH_CONG
+              : TrangThaiGuiNhacGmail.THAT_BAI,
+            smtpMessageId: kq.messageId,
+            thongBaoLoi: kq.loi,
+          },
+        });
+        if (kq.ok) {
+          soThanhCong += 1;
+          sentKeys.add(item.dedupKey);
+        } else {
+          soThatBai += 1;
+        }
+      }
+    } else {
+      for (const item of danhSachCanGui) {
+        const mauApDung = chonMauEmailChoMoc(item.moc, cauHinhNhacHan);
+        const noiDung = taoNoiDungEmailNhacHan({
+          ...item.mucEmail,
+          tenDonViGui: smtp.fromName,
+          mau: mauApDung,
+          cheDoAnh: 'smtp',
+        });
+
+        const res = await this.smtpGmail.guiEmail(smtpConfig, {
+          to: item.emailNhan,
+          subject: noiDung.subject,
+          html: noiDung.html,
+          text: noiDung.text,
+          inlineAttachments: noiDung.inlineAttachments,
+        });
+
+        await this.prisma.nhatKyNhacHanGmail.create({
+          data: {
+            nguon: item.nguon,
+            ...(item.dichVuNhanVienId ? { dichVuNhanVienId: item.dichVuNhanVienId } : {}),
+            ...(item.dichVuHeThongId ? { dichVuHeThongId: item.dichVuHeThongId } : {}),
+            danhMucDichVuId: item.danhMucDichVuId,
+            tenDichVu: item.mucEmail.tenDichVu,
+            doiTuong: item.mucEmail.doiTuong,
+            mocId: item.moc.id,
+            mocNhan: item.moc.nhan,
+            soNgayConLai: item.mucEmail.soNgayConLai,
+            ngayQuet: todayIso,
+            cheDoGui: CheDoGuiNhacGmail.TU_DONG,
+            emailNhan: item.emailNhan,
+            tieuDe: noiDung.subject.slice(0, 300),
+            trangThaiGui: res.ok
+              ? TrangThaiGuiNhacGmail.THANH_CONG
+              : TrangThaiGuiNhacGmail.THAT_BAI,
+            smtpMessageId: res.ok ? res.messageId : null,
+            thongBaoLoi: res.ok ? null : res.thongDiep,
+          },
+        });
+
+        if (res.ok) {
+          soThanhCong += 1;
+          sentKeys.add(item.dedupKey);
+        } else {
+          soThatBai += 1;
+        }
       }
     }
 
@@ -2909,7 +3155,13 @@ export class DichVuCnttService {
         tenNguoiThucHien: 'Hệ thống nhắc hạn tự động',
         hanhDong: 'QUET_NHAC_HAN_TU_DONG',
         doiTuong: 'NHAT_KY_NHAC_HAN_GMAIL',
-        duLieuSau: { ngayQuet: todayIso, soThanhCong, soThatBai, soBoQuaTrung },
+        duLieuSau: {
+          ngayQuet: todayIso,
+          guiTongHopHangNgay: Boolean(cauHinhNhacHan.guiTongHopHangNgay),
+          soThanhCong,
+          soThatBai,
+          soBoQuaTrung,
+        },
       });
     }
 

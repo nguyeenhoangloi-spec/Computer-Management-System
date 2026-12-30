@@ -29,14 +29,23 @@ import { toast } from 'sonner';
 import {
   ArrowLeft,
   ChevronRight,
+  Clock,
   ExternalLink,
   Eye,
   EyeOff,
+  FileText,
+  Mail,
   Save,
   Settings2,
   X,
   type MacIconProps,
 } from '@/components/icons/qltsbv-icons';
+import {
+  ManNhacHanLichMoc,
+  ManNhacHanMauEmail,
+  ManNhacHanSmtp,
+  ManNhacHanTongQuan,
+} from '@/components/layout/nhac-han-cau-hinh-views';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
@@ -53,6 +62,7 @@ import { SkeletonRegion } from '@/components/ui/skeleton-patterns';
 import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
 import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
+import { useCauHinhNhacHanQuery, type CauHinhNhacHanDayDuDto } from '@/lib/dich-vu-cntt/api';
 import { dinhDangSo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useGiaoDienStore, type ManCauHinhHeThong } from '@/stores/giao-dien.store';
@@ -88,6 +98,7 @@ const CAU_HINH_CONG_TAC_BAT_TAT = new Set<string>([
 const CAU_HINH_JSON_CHUYEN_BIET = new Set<string>([
   KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_DEFAULT_EMAILS,
   KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_MILESTONES_JSON,
+  KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_TEMPLATES_JSON,
 ]);
 
 const CAU_HINH_SO_NGUYEN_DUONG: Record<
@@ -102,13 +113,6 @@ const CAU_HINH_SO_NGUYEN_DUONG: Record<
   ZABBIX_DASHBOARD_ID: { min: 1, max: 999999999, maxLength: 9, donVi: 'ID' },
   [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_PORT]: { min: 1, max: 65535, maxLength: 5, donVi: 'cổng' },
 };
-
-const CAU_HINH_NHAC_HAN_LICH = new Set<string>([
-  KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_ENABLED,
-  KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_TIME_HHMM,
-  KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_DEFAULT_EMAILS,
-  KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_MILESTONES_JSON,
-]);
 
 const THU_TU_KHOA_CAU_HINH: Readonly<Record<string, number>> = {
   // Bảo mật & phân quyền
@@ -244,11 +248,44 @@ const TIEU_DE_MAN: Record<ManCauHinhHeThong, string> = {
   'bao-mat': 'Bảo mật & phân quyền',
   'canh-bao': 'Cảnh báo & nâng cấp',
   'dich-vu-cntt': 'Nhắc hạn & Gmail SMTP',
+  'dich-vu-cntt-lich': 'Lịch & Mốc nhắc hạn',
+  'dich-vu-cntt-mau': 'Mẫu nhắc hạn (Form)',
+  'dich-vu-cntt-smtp': 'Kết nối Gmail SMTP',
   'giam-sat': 'Giám sát & Zabbix',
   khac: 'Cấu hình khác',
 };
 
-type NhomManChiTiet = Exclude<ManCauHinhHeThong, 'goc'>;
+type NhomManChiTiet = 'bao-mat' | 'canh-bao' | 'dich-vu-cntt' | 'giam-sat' | 'khac';
+
+const LOI_TAT_TIM_KIEM_NHAC_HAN: ReadonlyArray<{
+  man: ManCauHinhHeThong;
+  icon: ComponentType<MacIconProps>;
+  nhan: string;
+  moTa: string;
+  tuKhoa: string;
+}> = [
+  {
+    man: 'dich-vu-cntt-lich',
+    icon: Clock,
+    nhan: 'Lịch & Mốc nhắc hạn',
+    moTa: 'Giờ quét, email nhận mặc định và các mốc 30, 15, 7, 3 ngày',
+    tuKhoa: 'lich nhac han moc ngay canh bao 7 ngay 30 ngay email mac dinh tu dong gop ngay',
+  },
+  {
+    man: 'dich-vu-cntt-mau',
+    icon: FileText,
+    nhan: 'Mẫu nhắc hạn (Form)',
+    moTa: '4 mẫu chuẩn Bệnh viện ĐH Nam Cần Thơ kèm logo, tùy chỉnh & xem trước',
+    tuKhoa: 'mau email form nhac han hanh chinh nhanh gon khan cap tong hop ngay logo xem truoc bvdnc',
+  },
+  {
+    man: 'dich-vu-cntt-smtp',
+    icon: Mail,
+    nhan: 'Kết nối Gmail SMTP',
+    moTa: 'Tài khoản Gmail gửi thư, mật khẩu ứng dụng và gửi thử kết nối',
+    tuKhoa: 'smtp gmail mat khau ung dung app password host port tls gui thu ket noi',
+  },
+];
 
 function phanNhomCauHinh(item: CauHinhHeThongItem): NhomManChiTiet {
   if (item.nhom === 'BAO_MAT' || item.nhom === 'PHAN_QUYEN') return 'bao-mat';
@@ -673,6 +710,8 @@ interface NganViewProps {
   nhomMap: Record<NhomManChiTiet, CauHinhHeThongItem[]>;
   trangThaiNhacHan: boolean;
   trangThaiZabbix: boolean;
+  nhacHanData?: CauHinhNhacHanDayDuDto;
+  dangTaiNhacHan: boolean;
   danhSach: CauHinhHeThongItem[];
   dangTai: boolean;
   dangTaiLaiNhe: boolean;
@@ -703,6 +742,8 @@ function NganCauHinhHeThongView({
   nhomMap,
   trangThaiNhacHan,
   trangThaiZabbix,
+  nhacHanData,
+  dangTaiNhacHan,
   danhSach,
   dangTai,
   dangTaiLaiNhe,
@@ -734,12 +775,22 @@ function NganCauHinhHeThongView({
     const q = chuanHoaTimKiem(tuKhoa);
     if (!q) return [];
     return sapXepCauHinh(danhSach).filter((item) => {
+      if (item.nhom === 'DICH_VU_CNTT') return false;
       const tt = layThongTinHienThi(item);
       const nhomTen = TIEU_DE_MAN[phanNhomCauHinh(item)];
       const hay = chuanHoaTimKiem(`${tt.tieuDe} ${tt.moTa} ${item.khoaCauHinh} ${nhomTen}`);
       return hay.includes(q);
     });
   }, [danhSach, man, tuKhoa]);
+
+  const ketQuaLoiTatNhacHan = useMemo(() => {
+    if (man !== 'goc') return [];
+    const q = chuanHoaTimKiem(tuKhoa);
+    if (!q) return [];
+    return LOI_TAT_TIM_KIEM_NHAC_HAN.filter((entry) =>
+      chuanHoaTimKiem(`${entry.nhan} ${entry.moTa} ${entry.tuKhoa}`).includes(q),
+    );
+  }, [man, tuKhoa]);
 
   const thePropsChung = {
     nhapGiaTri,
@@ -788,7 +839,13 @@ function NganCauHinhHeThongView({
             <button
               type="button"
               onClick={onQuayLai}
-              aria-label="Quay lại Cấu hình hệ thống"
+              aria-label={
+                man === 'dich-vu-cntt-lich' ||
+                man === 'dich-vu-cntt-mau' ||
+                man === 'dich-vu-cntt-smtp'
+                  ? 'Quay lại Nhắc hạn & Gmail SMTP'
+                  : 'Quay lại Cấu hình hệ thống'
+              }
               title="Quay lại (Esc)"
               className="mac-header-icon-btn"
             >
@@ -986,7 +1043,7 @@ function NganCauHinhHeThongView({
             />
 
             {tuKhoa.trim() ? (
-              ketQuaTimKiem.length === 0 ? (
+              ketQuaTimKiem.length === 0 && ketQuaLoiTatNhacHan.length === 0 ? (
                 <div className="rounded-[var(--radius-8)] bg-[var(--right-sheet-card-bg)] px-4 py-8 text-center">
                   <div className="mb-3 flex justify-center">
                     <EmptyStateDoodle loai="bo-loc/tim-kiem" className="w-[128px] sm:w-[136px]" />
@@ -995,7 +1052,7 @@ function NganCauHinhHeThongView({
                     Không tìm thấy cấu hình phù hợp
                   </p>
                   <p className="mt-1 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-70">
-                    Thử từ khóa khác như &ldquo;mật khẩu&rdquo;, &ldquo;RAM&rdquo;, &ldquo;Zabbix&rdquo; hoặc &ldquo;SMTP&rdquo;.
+                    Thử từ khóa khác như &ldquo;mẫu nhắc hạn&rdquo;, &ldquo;mật khẩu&rdquo;, &ldquo;Zabbix&rdquo; hoặc &ldquo;SMTP&rdquo;.
                   </p>
                   <Button
                     type="button"
@@ -1008,16 +1065,33 @@ function NganCauHinhHeThongView({
                   </Button>
                 </div>
               ) : (
-                <NhomTheCauHinh tieuDe={`Kết quả (${dinhDangSo(ketQuaTimKiem.length)})`}>
-                  {ketQuaTimKiem.map((item) => (
-                    <TheThamSoCauHinh
-                      key={item.id}
-                      item={item}
-                      hienNhanNhom
-                      {...thePropsChung}
-                    />
-                  ))}
-                </NhomTheCauHinh>
+                <div className="space-y-4">
+                  {ketQuaLoiTatNhacHan.length > 0 ? (
+                    <NhomTheCauHinh tieuDe="Nhắc hạn & Gmail SMTP">
+                      {ketQuaLoiTatNhacHan.map((entry) => (
+                        <MucNhomBam
+                          key={entry.man}
+                          icon={entry.icon}
+                          nhan={entry.nhan}
+                          moTa={entry.moTa}
+                          onClick={() => onChuyenMan(entry.man)}
+                        />
+                      ))}
+                    </NhomTheCauHinh>
+                  ) : null}
+                  {ketQuaTimKiem.length > 0 ? (
+                    <NhomTheCauHinh tieuDe={`Tham số hệ thống (${dinhDangSo(ketQuaTimKiem.length)})`}>
+                      {ketQuaTimKiem.map((item) => (
+                        <TheThamSoCauHinh
+                          key={item.id}
+                          item={item}
+                          hienNhanNhom
+                          {...thePropsChung}
+                        />
+                      ))}
+                    </NhomTheCauHinh>
+                  ) : null}
+                </div>
               )
             ) : (
               <>
@@ -1043,15 +1117,13 @@ function NganCauHinhHeThongView({
                 </NhomTheCauHinh>
 
                 <NhomTheCauHinh tieuDe="Tích hợp & tự động hóa">
-                  {nhomMap['dich-vu-cntt'].length > 0 ? (
-                    <MucNhomBam
-                      iconAnh={ICON_NHOM_CAU_HINH['dich-vu-cntt']}
-                      nhan="Nhắc hạn & Gmail SMTP"
-                      moTa="Lịch nhắc gia hạn và máy chủ SMTP"
-                      hauTo={renderTrangThai(trangThaiNhacHan)}
-                      onClick={() => onChuyenMan('dich-vu-cntt')}
-                    />
-                  ) : null}
+                  <MucNhomBam
+                    iconAnh={ICON_NHOM_CAU_HINH['dich-vu-cntt']}
+                    nhan="Nhắc hạn & Gmail SMTP"
+                    moTa="Lịch nhắc, 4 mẫu biểu mẫu và kết nối Gmail"
+                    hauTo={renderTrangThai(trangThaiNhacHan)}
+                    onClick={() => onChuyenMan('dich-vu-cntt')}
+                  />
                   {nhomMap['giam-sat'].length > 0 ? (
                     <MucNhomBam
                       iconAnh={ICON_NHOM_CAU_HINH['giam-sat']}
@@ -1078,31 +1150,30 @@ function NganCauHinhHeThongView({
             )}
           </div>
         ) : man === 'dich-vu-cntt' ? (
-          <>
-            {(() => {
-              const allDv = nhomMap['dich-vu-cntt'];
-              const lichItems = allDv.filter((i) => CAU_HINH_NHAC_HAN_LICH.has(i.khoaCauHinh));
-              const smtpItems = allDv.filter((i) => !CAU_HINH_NHAC_HAN_LICH.has(i.khoaCauHinh));
-              return (
-                <>
-                  {lichItems.length > 0 ? (
-                    <NhomTheCauHinh tieuDe="Lịch nhắc gia hạn">
-                      {lichItems.map((item) => (
-                        <TheThamSoCauHinh key={item.id} item={item} {...thePropsChung} />
-                      ))}
-                    </NhomTheCauHinh>
-                  ) : null}
-                  {smtpItems.length > 0 ? (
-                    <NhomTheCauHinh tieuDe="Máy chủ Gmail SMTP">
-                      {smtpItems.map((item) => (
-                        <TheThamSoCauHinh key={item.id} item={item} {...thePropsChung} />
-                      ))}
-                    </NhomTheCauHinh>
-                  ) : null}
-                </>
-              );
-            })()}
-          </>
+          <ManNhacHanTongQuan
+            cauHinh={nhacHanData?.cauHinhNhacHan}
+            trangThaiSmtp={nhacHanData?.trangThaiSmtp}
+            dangTai={dangTaiNhacHan}
+            onChuyenMan={onChuyenMan}
+            onMoTrangDichVu={onMoTrangDichVu}
+          />
+        ) : man === 'dich-vu-cntt-lich' ? (
+          <ManNhacHanLichMoc
+            cauHinh={nhacHanData?.cauHinhNhacHan}
+            dangTai={dangTaiNhacHan}
+          />
+        ) : man === 'dich-vu-cntt-mau' ? (
+          <ManNhacHanMauEmail
+            cauHinh={nhacHanData?.cauHinhNhacHan}
+            trangThaiSmtp={nhacHanData?.trangThaiSmtp}
+            dangTai={dangTaiNhacHan}
+          />
+        ) : man === 'dich-vu-cntt-smtp' ? (
+          <ManNhacHanSmtp
+            trangThaiSmtp={nhacHanData?.trangThaiSmtp}
+            emailGoiY={nhacHanData?.cauHinhNhacHan?.emailNhanMacDinh?.[0] ?? ''}
+            dangTai={dangTaiNhacHan}
+          />
         ) : (
           <>
             <NhomTheCauHinh tieuDe="Tham số áp dụng toàn hệ thống">
@@ -1298,6 +1369,8 @@ export function BangCauHinhHeThongSheet({
     enabled: mounted,
   });
 
+  const nhacHanQuery = useCauHinhNhacHanQuery({ enabled: mounted });
+
   // Phân nhóm 1 lần ở tầng Sheet cha để 2 lớp MacViewStack (đang vào & đang thoát) dùng chung kết quả, 0 sắp xếp lại lúc trượt đẩy/lùi
   const { nhomMap, trangThaiNhacHan, trangThaiZabbix } = useMemo(() => {
     const items = query.data ?? [];
@@ -1401,7 +1474,7 @@ export function BangCauHinhHeThongSheet({
 
   const moTrangDichVu = useCallback(() => {
     dong();
-    router.push('/dich-vu-cntt');
+    router.push('/dich-vu-cntt?tab=thoi-han');
   }, [dong, router]);
 
   const moTrangGiamSat = useCallback(() => {
@@ -1456,8 +1529,12 @@ export function BangCauHinhHeThongSheet({
                 <NganCauHinhHeThongView
                   man={viewMan}
                   nhomMap={nhomMap}
-                  trangThaiNhacHan={trangThaiNhacHan}
+                  trangThaiNhacHan={
+                    nhacHanQuery.data?.cauHinhNhacHan?.batNhacGmailTuDong ?? trangThaiNhacHan
+                  }
                   trangThaiZabbix={trangThaiZabbix}
+                  nhacHanData={nhacHanQuery.data}
+                  dangTaiNhacHan={nhacHanQuery.isLoading}
                   danhSach={danhSach}
                   dangTai={query.isLoading}
                   dangTaiLaiNhe={query.isPlaceholderData}

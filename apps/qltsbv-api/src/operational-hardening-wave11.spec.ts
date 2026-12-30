@@ -405,16 +405,17 @@ describe('Wave 11 — Tấn công đối kháng & hoàn thiện vận hành toà
     expect(fileName).toMatch(/\.xlsx$/);
     expect(auditPayloads[0]?.['hanhDong']).toBe('XUAT_EXCEL_DICH_VU_HE_THONG');
 
-    // Kiểm tra chống Excel Formula Injection trực tiếp trên ô đã xuất
+    // Kiểm tra chống Excel Formula Injection trực tiếp trên toàn bộ trang tính đã xuất (gồm phần đầu hành chính BVDNC + bảng dữ liệu)
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(buffer as unknown as Parameters<typeof wb.xlsx.load>[0]);
     const sheet = wb.worksheets[0]!;
-    const rawValues = sheet.getRow(2).values;
-    const cellList: unknown[] = Array.isArray(rawValues)
-      ? rawValues
-      : rawValues
-        ? Object.values(rawValues)
-        : [];
+    expect(String(sheet.getCell('A1').value ?? '')).toContain('BỆNH VIỆN ĐẠI HỌC NAM CẦN THƠ');
+    const cellList: unknown[] = [];
+    sheet.eachRow((row) => {
+      row.eachCell((cell) => {
+        cellList.push(cell.value);
+      });
+    });
     const exportedText = JSON.stringify(cellList);
     expect(exportedText).toContain('kb01@bv.test');
     expect(exportedText).not.toContain('duoc01@bv.test');

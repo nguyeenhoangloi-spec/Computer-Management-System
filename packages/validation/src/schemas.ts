@@ -5,6 +5,7 @@ import {
   KIEU_TRUONG_DICH_VU_CNTT,
   LOAI_MAY_TINH,
   LOAI_O_CUNG,
+  MA_MAU_EMAIL_NHAC_HAN,
   MUC_DO_QUAN_TRONG,
   NGUON_NHAC_HAN_GMAIL,
   NHOM_THIET_BI_CNTT,
@@ -880,6 +881,7 @@ export const luuDichVuNhanVienSchema = z
   .object({
     daCap: z.boolean(),
     daKichHoat: z.boolean(),
+    chiDanhDauCo: z.boolean().optional(),
     thongTinQuanLy: z.string().trim().max(400).optional().default(''),
     chiTietPhu: z.string().trim().max(400).nullable().optional(),
     ngayCap: ngayIsoTuyChonSchema,
@@ -894,13 +896,6 @@ export const luuDichVuNhanVienSchema = z
     lyDoGiaHan: z.string().trim().max(500).nullable().optional(),
   })
   .superRefine((data, ctx) => {
-    if (data.daCap && !data.thongTinQuanLy) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['thongTinQuanLy'],
-        message: 'Vui lòng nhập thông tin quản lý khi dịch vụ đã được cấp',
-      });
-    }
     if (data.daCap && data.ngayCap && data.ngayHetHan && data.ngayHetHan < data.ngayCap) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -989,6 +984,41 @@ export type CapNhatDichVuHeThongInput = z.infer<typeof capNhatDichVuHeThongSchem
 
 // --- 5. Cau hinh nhac han, SMTP Gmail that & Gui nhac ---
 
+const maMauEmailNhacHanValues = Object.values(MA_MAU_EMAIL_NHAC_HAN) as [
+  'HANH_CHINH',
+  'NHANH_GON',
+  'KHAN_CAP',
+  'TONG_HOP_NGAY',
+];
+
+export const maMauEmailNhacHanSchema = z.enum(maMauEmailNhacHanValues);
+
+export const mauEmailNhacHanSchema = z.object({
+  id: maMauEmailNhacHanSchema,
+  tenMau: z.string().trim().min(1, 'Tên mẫu không được để trống').max(100),
+  moTaNgan: z.string().trim().max(200).optional().default(''),
+  tieuDeMau: z.string().trim().min(1, 'Tiêu đề mẫu email không được để trống').max(240),
+  tieuDeHeader: z.string().trim().min(1, 'Tiêu đề đầu thư không được để trống').max(160),
+  loiMoDau: z.string().trim().min(1, 'Lời mở đầu không được để trống').max(1200),
+  loiNhacHanhDong: z.string().trim().max(1200).optional().default(''),
+  chuKyChanTrang: z.string().trim().max(600).optional().default(''),
+  hienThiLogo: z.boolean().optional().default(true),
+  hienThiBangChiTiet: z.boolean().optional().default(true),
+  hienThiThongTinQuanLy: z.boolean().optional().default(true),
+  hienThiNguoiPhuTrach: z.boolean().optional().default(true),
+});
+export type MauEmailNhacHanInput = z.infer<typeof mauEmailNhacHanSchema>;
+
+export const mauEmailTuyChinhSchema = mauEmailNhacHanSchema.omit({ id: true }).partial();
+
+export const xemTruocMauEmailSchema = z.object({
+  mauEmailId: maMauEmailNhacHanSchema,
+  mauTuyChinh: mauEmailTuyChinhSchema.optional(),
+  tenDonViGui: z.string().trim().max(120).optional(),
+  soNgayConLaiMau: z.number().int().min(-365).max(365).optional(),
+});
+export type XemTruocMauEmailInput = z.infer<typeof xemTruocMauEmailSchema>;
+
 export const mocCanhBaoHanSchema = z.object({
   id: z.string().trim().min(1, 'Thiếu mã mốc cảnh báo').max(64),
   soNgayToiDa: z
@@ -1000,6 +1030,7 @@ export const mocCanhBaoHanSchema = z.object({
   tone: z.enum(toneCanhBaoHanValues),
   guiGmail: z.boolean(),
   canhBaoHeThong: z.boolean().optional().default(false),
+  mauEmailId: maMauEmailNhacHanSchema.nullable().optional(),
 });
 
 export const capNhatCauHinhNhacHanSchema = z
@@ -1011,6 +1042,9 @@ export const capNhatCauHinhNhacHanSchema = z
       .array(mocCanhBaoHanSchema)
       .min(1, 'Phải có ít nhất 1 mốc cảnh báo thời hạn')
       .max(12, 'Tối đa 12 mốc cảnh báo thời hạn'),
+    mauMacDinhId: maMauEmailNhacHanSchema.optional(),
+    guiTongHopHangNgay: z.boolean().optional(),
+    danhSachMau: z.array(mauEmailNhacHanSchema).max(4).optional(),
     smtpHost: smtpHostSchema.optional(),
     smtpPort: z.number().int().min(1).max(65535).optional(),
     smtpSecure: z.boolean().optional(),
@@ -1055,6 +1089,8 @@ export const kiemTraSmtpSchema = z.object({
     .optional(),
   fromName: z.string().trim().max(120).optional(),
   appPassword: z.string().trim().max(256).optional(),
+  mauEmailId: maMauEmailNhacHanSchema.optional(),
+  mauTuyChinh: mauEmailTuyChinhSchema.optional(),
 });
 export type KiemTraSmtpInput = z.infer<typeof kiemTraSmtpSchema>;
 
@@ -1089,3 +1125,22 @@ export const guiNhacGmailSchema = z.object({
     .max(100, 'Chỉ hỗ trợ gửi tối đa 100 thư nhắc mỗi lượt'),
 });
 export type GuiNhacGmailInput = z.infer<typeof guiNhacGmailSchema>;
+
+export const kieuBoCucBaoCaoKhoaPhongValues = ['GOP_THEO_MUC', 'TACH_THEO_KHOA'] as const;
+
+export const xuatBaoCaoKhoaPhongSchema = z.object({
+  khoaPhongIds: z
+    .array(z.string().uuid('Mã khoa phòng không hợp lệ'))
+    .max(200, 'Chỉ hỗ trợ tối đa 200 khoa phòng mỗi lần xuất báo cáo')
+    .optional(),
+  kieuBoCuc: z.enum(kieuBoCucBaoCaoKhoaPhongValues).optional().default('GOP_THEO_MUC'),
+  noiDung: z
+    .object({
+      mayTinh: z.boolean().optional().default(true),
+      taiKhoanNhanVien: z.boolean().optional().default(true),
+      taiKhoanKhoaPhong: z.boolean().optional().default(true),
+      taiSanKhac: z.boolean().optional().default(true),
+    })
+    .optional(),
+});
+export type XuatBaoCaoKhoaPhongInput = z.infer<typeof xuatBaoCaoKhoaPhongSchema>;

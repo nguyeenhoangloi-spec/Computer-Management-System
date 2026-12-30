@@ -417,3 +417,91 @@ export async function taiXuongFile(
   URL.revokeObjectURL(url);
   return tenFileThucTe;
 }
+
+export async function taiXuongFilePost(
+  path: string,
+  body: unknown,
+  tenFileMacDinh: string,
+  choPhepThuLai = true,
+): Promise<string> {
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  const csrf = layCsrfCookie();
+  if (csrf) headers.set('X-CSRF-Token', csrf);
+
+  const response = await fetchCoGioiHanThoiGian(
+    `${API_BASE_URL}${path}`,
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body),
+      credentials: 'include',
+    },
+    MAC_DINH_TIMEOUT_MS * 3,
+  );
+
+  if (response.status === 401 && choPhepThuLai) {
+    const refreshed = await thuLamMoiPhien();
+    if (refreshed) {
+      return taiXuongFilePost(path, body, tenFileMacDinh, false);
+    }
+  }
+
+  const headerRequestId = response.headers.get('x-request-id') ?? undefined;
+  if (!response.ok) {
+    const contentType = response.headers.get('content-type') ?? '';
+    if (contentType.includes('application/json')) {
+      try {
+        const errPayload = (await response.json()) as ApiErrorResponse;
+        if (
+          response.status === 403 &&
+          errPayload.maLoi === 'CSRF_KHONG_HOP_LE' &&
+          choPhepThuLai
+        ) {
+          const refreshed = await thuLamMoiPhien();
+          if (refreshed) {
+            return taiXuongFilePost(path, body, tenFileMacDinh, false);
+          }
+        }
+        const err = new ApiClientError(
+          response.status,
+          errPayload.maLoi ?? 'LOI_TAI_TEP',
+          errPayload.thongDiep ?? 'Chưa thể xuất báo cáo lúc này.\nVui lòng thử lại sau ít giây.',
+          errPayload.chiTiet,
+          errPayload.requestId ?? headerRequestId,
+        );
+        if (response.status === 403) {
+          phatLoi403(err, path, 'POST');
+        }
+        throw err;
+      } catch (parsedErr) {
+        if (parsedErr instanceof ApiClientError) throw parsedErr;
+      }
+    }
+    const err = new ApiClientError(
+      response.status,
+      'LOI_TAI_TEP',
+      'Chưa thể xuất báo cáo lúc này.\nVui lòng thử lại sau ít giây.',
+      undefined,
+      headerRequestId,
+    );
+    if (response.status === 403) {
+      phatLoi403(err, path, 'POST');
+    }
+    throw err;
+  }
+
+  const tenFileThucTe = trichXuatTenFileTuDisposition(
+    response.headers.get('content-disposition'),
+    tenFileMacDinh,
+  );
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = tenFileThucTe;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  return tenFileThucTe;
+}

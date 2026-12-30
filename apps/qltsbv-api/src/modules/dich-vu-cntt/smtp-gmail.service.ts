@@ -3,7 +3,11 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import * as net from 'node:net';
 import * as os from 'node:os';
 import * as tls from 'node:tls';
-import { taoNoiDungEmailKiemTra } from './dich-vu-cntt-email-template';
+import {
+  taoNoiDungEmailKiemTra,
+  type InlineEmailAttachment,
+  type NoiDungEmail,
+} from './dich-vu-cntt-email-template';
 
 export interface SmtpConfig {
   host: string;
@@ -21,6 +25,7 @@ export interface EmailMessage {
   subject: string;
   html: string;
   text: string;
+  inlineAttachments?: InlineEmailAttachment[];
 }
 
 export type SmtpErrorCode =
@@ -846,7 +851,15 @@ export class SmtpGmailService {
 
   private validateMessage(
     message: EmailMessage,
-  ): { recipients: string[]; subject: string; html: string; text: string } | SmtpSendResult {
+  ):
+    | {
+        recipients: string[];
+        subject: string;
+        html: string;
+        text: string;
+        inlineAttachments: InlineEmailAttachment[];
+      }
+    | SmtpSendResult {
     if (!message || typeof message !== 'object') {
       return {
         ok: false,
@@ -904,6 +917,16 @@ export class SmtpGmailService {
       subject,
       html: typeof message.html === 'string' ? message.html : '',
       text: typeof message.text === 'string' ? message.text : '',
+      inlineAttachments: Array.isArray(message.inlineAttachments)
+        ? message.inlineAttachments.filter(
+            (att) =>
+              Boolean(att?.cid) &&
+              Boolean(att?.contentBase64) &&
+              !HEADER_INJECTION_REGEX.test(att.cid) &&
+              !HEADER_INJECTION_REGEX.test(att.filename) &&
+              !HEADER_INJECTION_REGEX.test(att.contentType),
+          )
+        : [],
     };
   }
 
@@ -914,6 +937,7 @@ export class SmtpGmailService {
     subject: string;
     html: string;
     text: string;
+    inlineAttachments?: InlineEmailAttachment[];
   }): { messageId: string; rawData: string } {
     const domainPart = params.user.split('@')[1]?.toLowerCase() || 'localhost';
     const safeDomain = domainPart.replace(/[^a-z0-9.-]/g, '') || 'localhost';
@@ -929,6 +953,43 @@ export class SmtpGmailService {
 
     const textBase64 = wrapBase64(Buffer.from(normalizeCrlf(params.text), 'utf8').toString('base64'));
     const htmlBase64 = wrapBase64(Buffer.from(normalizeCrlf(params.html), 'utf8').toString('base64'));
+    const attachments = params.inlineAttachments ?? [];
+
+    const htmlSectionLines: string[] = [];
+    if (attachments.length > 0) {
+      const relatedBoundary = `----=_QLTSBV_REL_${randomBytes(12).toString('hex')}`;
+      htmlSectionLines.push(
+        `Content-Type: multipart/related; boundary="${relatedBoundary}"`,
+        '',
+        `--${relatedBoundary}`,
+        'Content-Type: text/html; charset="UTF-8"',
+        'Content-Transfer-Encoding: base64',
+        '',
+        htmlBase64,
+        '',
+      );
+      for (const att of attachments) {
+        const cleanFilename = att.filename.replace(/["\\]/g, '_');
+        htmlSectionLines.push(
+          `--${relatedBoundary}`,
+          `Content-Type: ${att.contentType}; name="${cleanFilename}"`,
+          `Content-ID: <${att.cid}>`,
+          `Content-Disposition: inline; filename="${cleanFilename}"`,
+          'Content-Transfer-Encoding: base64',
+          '',
+          wrapBase64(att.contentBase64),
+          '',
+        );
+      }
+      htmlSectionLines.push(`--${relatedBoundary}--`);
+    } else {
+      htmlSectionLines.push(
+        'Content-Type: text/html; charset="UTF-8"',
+        'Content-Transfer-Encoding: base64',
+        '',
+        htmlBase64,
+      );
+    }
 
     const sections = [
       `Date: ${dateHeader}`,
@@ -946,10 +1007,7 @@ export class SmtpGmailService {
       textBase64,
       '',
       `--${boundary}`,
-      'Content-Type: text/html; charset="UTF-8"',
-      'Content-Transfer-Encoding: base64',
-      '',
-      htmlBase64,
+      ...htmlSectionLines,
       '',
       `--${boundary}--`,
       '',
@@ -1151,6 +1209,7 @@ export class SmtpGmailService {
         subject: validatedMsg.subject,
         html: validatedMsg.html,
         text: validatedMsg.text,
+        inlineAttachments: validatedMsg.inlineAttachments,
       });
 
       await conn.writeRaw(`${rawData}.\r\n`);
@@ -1193,23 +1252,27 @@ export class SmtpGmailService {
   async kiemTraKetNoiVaGuiThu(
     config: SmtpConfig,
     emailNhanThu: string,
+    noiDungTuyChinh?: NoiDungEmail,
   ): Promise<SmtpSendResult> {
     const validatedConfig = this.validateConfig(config);
     if ('ok' in validatedConfig) {
       return validatedConfig;
     }
 
-    const noiDung = taoNoiDungEmailKiemTra({
-      smtpUser: validatedConfig.user,
-      thoiGianGui: formatVietnamTimestamp(new Date()),
-      tenDonViGui: validatedConfig.fromName,
-    });
+    const noiDung =
+      noiDungTuyChinh ??
+      taoNoiDungEmailKiemTra({
+        smtpUser: validatedConfig.user,
+        thoiGianGui: formatVietnamTimestamp(new Date()),
+        tenDonViGui: validatedConfig.fromName,
+      });
 
     return this.guiEmail(config, {
       to: [emailNhanThu],
       subject: noiDung.subject,
       html: noiDung.html,
       text: noiDung.text,
+      inlineAttachments: noiDung.inlineAttachments,
     });
   }
 }

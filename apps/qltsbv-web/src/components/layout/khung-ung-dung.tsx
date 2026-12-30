@@ -30,6 +30,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileClock,
+  FileSpreadsheet,
   Hospital,
   IdCardLanyard,
   Keyboard,
@@ -65,6 +66,7 @@ import {
   X,
   type MacIconProps,
 } from '@/components/icons/qltsbv-icons';
+import { XuatBaoCaoKhoaPhongDialog } from '@/components/bao-cao/xuat-bao-cao-khoa-phong-dialog';
 import { datLaiTrangThaiPhienApi, goiApi } from '@/lib/api-client';
 import { xoaTatCaBanNhapForm } from '@/lib/form-draft';
 import { xoaCookiePhienClient } from '@/lib/remember-login';
@@ -652,6 +654,11 @@ function KhungUngDungNoiDung({
     cauHinhHeThongMo,
     moCauHinhHeThong,
     dongCauHinhHeThong,
+    xuatBaoCaoMo,
+    xuatBaoCaoKhoaIds,
+    xuatBaoCaoDangTest,
+    moXuatBaoCao,
+    dongXuatBaoCao,
   } = useGiaoDienStore();
   const batBangTruotPhai = mounted && bangTruotPhai;
   const kieuKinhHienThi: KieuKinhHopThoai = mounted ? kieuKinhHopThoai : 'mac-dinh';
@@ -1663,6 +1670,7 @@ function KhungUngDungNoiDung({
         xoaTatCaBanNhapForm();
         setCaiDatStack({ lichSu: ['goc'], huong: 'none' });
         useGiaoDienStore.getState().dongCauHinhHeThong();
+        useGiaoDienStore.getState().dongXuatBaoCao();
         const laQueryNghiepVu = (q: { queryKey: readonly unknown[] }) =>
           q.queryKey[0] !== NGUOI_DUNG_QUERY_KEY[0];
         queryClient.removeQueries({
@@ -1691,6 +1699,7 @@ function KhungUngDungNoiDung({
       if (res?.daChuyenSang) {
         setMoXacNhanDangXuat(false);
         setCaiDatStack({ lichSu: ['goc'], huong: 'none' });
+        useGiaoDienStore.getState().dongXuatBaoCao();
         if (!res.daChuyenSang.quyen.includes(MA_QUYEN.CAU_HINH_QUAN_LY)) {
           useGiaoDienStore.getState().dongCauHinhHeThong();
         }
@@ -1758,6 +1767,7 @@ function KhungUngDungNoiDung({
     | { readonly loai: 'doi-giao-dien' }
     | { readonly loai: 'cai-dat' }
     | { readonly loai: 'cau-hinh'; readonly biKhoa: boolean }
+    | { readonly loai: 'xuat-bao-cao' }
     | { readonly loai: 'phim-tat' };
 
   interface MucLenhNhanh {
@@ -1835,6 +1845,10 @@ function KhungUngDungNoiDung({
           }
           moCauHinhHeThong('goc');
           return;
+        case 'xuat-bao-cao':
+          capNhatCommandMo(false, { boTraFocus: true });
+          moXuatBaoCao();
+          return;
         case 'phim-tat':
           capNhatCommandMo(false, { boTraFocus: true });
           setMoBangPhimTat(true);
@@ -1850,6 +1864,7 @@ function KhungUngDungNoiDung({
       moCaiDatSheet,
       moCauHinhHeThong,
       moThongBaoKhoa,
+      moXuatBaoCao,
       router,
       setCaiDatStack,
       setMoBangPhimTat,
@@ -1964,6 +1979,23 @@ function KhungUngDungNoiDung({
             phimGoiY: laMacOs ? '⌘,' : 'Ctrl+,',
             phimGoiYLaPhimTat: true,
             hanhDong: { loai: 'cai-dat' } as const,
+          },
+        ]
+      : []),
+    ...(coQuyen(MA_QUYEN.KHOA_PHONG_XEM) &&
+    (coQuyen(MA_QUYEN.MAY_TINH_XEM) ||
+      coQuyen(MA_QUYEN.DICH_VU_CNTT_XEM) ||
+      coQuyen(MA_QUYEN.TAI_SAN_XEM)) &&
+    khopTuKhoa(
+      'Xuất báo cáo excel xlsx tổng hợp khoa phòng hạ tầng máy tính hệ điều hành tài khoản cntt cskh',
+    )
+      ? [
+          {
+            id: 'xuat-bao-cao-tong-hop',
+            nhom: 'Tiện ích',
+            nhan: 'Xuất báo cáo hạ tầng & tài khoản (.xlsx)',
+            icon: FileSpreadsheet,
+            hanhDong: { loai: 'xuat-bao-cao' } as const,
           },
         ]
       : []),
@@ -2942,6 +2974,16 @@ function KhungUngDungNoiDung({
             dongTimKiemHeaderMobile(false);
             moCauHinhHeThong('goc');
           }}
+          coQuyenXuatBaoCao={
+            coQuyen(MA_QUYEN.KHOA_PHONG_XEM) &&
+            (coQuyen(MA_QUYEN.MAY_TINH_XEM) ||
+              coQuyen(MA_QUYEN.DICH_VU_CNTT_XEM) ||
+              coQuyen(MA_QUYEN.TAI_SAN_XEM))
+          }
+          onOpenExportReport={() => {
+            dongTimKiemHeaderMobile(false);
+            moXuatBaoCao();
+          }}
           onLogout={() => {
             dongTimKiemHeaderMobile(false);
             setMoXacNhanDangXuat(true);
@@ -3387,8 +3429,24 @@ function KhungUngDungNoiDung({
             />
           </nav>
 
-          {/* Cụm phải: Cấu hình hệ thống (đẩy từ cạnh phải) */}
+          {/* Cụm phải: Xuất báo cáo tổng hợp & Cấu hình hệ thống */}
           <div className="relative z-10 flex shrink-0 items-center gap-0.5">
+            {coQuyen(MA_QUYEN.KHOA_PHONG_XEM) &&
+            (coQuyen(MA_QUYEN.MAY_TINH_XEM) ||
+              coQuyen(MA_QUYEN.DICH_VU_CNTT_XEM) ||
+              coQuyen(MA_QUYEN.TAI_SAN_XEM)) ? (
+              <button
+                type="button"
+                onClick={() => moXuatBaoCao()}
+                data-state={xuatBaoCaoMo ? 'open' : undefined}
+                aria-expanded={xuatBaoCaoMo}
+                aria-label="Xuất báo cáo hạ tầng & tài khoản (.xlsx)"
+                title="Xuất báo cáo hạ tầng & tài khoản (.xlsx)"
+                className="mac-header-icon-btn"
+              >
+                <FileSpreadsheet className="h-5 w-5" aria-hidden="true" />
+              </button>
+            ) : null}
             {coQuyen(MA_QUYEN.CAU_HINH_QUAN_LY) ? (
               <button
                 ref={ganRefNutCauHinhTopbar}
@@ -3859,6 +3917,13 @@ function KhungUngDungNoiDung({
         onConfirm={() => {
           void xuLyDangXuat();
         }}
+      />
+
+      <XuatBaoCaoKhoaPhongDialog
+        open={xuatBaoCaoMo}
+        onOpenChange={(next) => (next ? moXuatBaoCao() : dongXuatBaoCao())}
+        khoaMacDinhIds={xuatBaoCaoKhoaIds}
+        dangBatCheDoTest={xuatBaoCaoDangTest}
       />
 
       <HopThoaiThemTaiKhoan

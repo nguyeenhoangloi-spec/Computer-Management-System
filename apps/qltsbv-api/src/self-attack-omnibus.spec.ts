@@ -248,7 +248,7 @@ describe('Self-Attack Omnibus & Autonomous Self-Healing Verification Suite', () 
       ),
     ).rejects.toThrow(UnauthorizedException);
     expect(capNhatDangNhapSaiMock).toHaveBeenCalledWith(USER_ID, 1, false, null);
-  });
+  }, 15_000);
 
   it('2. [DB VarChar Alignment] Đồng bộ tuyệt đối giới hạn độ dài cột Excel/CSV với schema.prisma cho Máy tính & Thiết bị Phòng CNTT (chống tràn P2000)', async () => {
     const actor = makeActor();

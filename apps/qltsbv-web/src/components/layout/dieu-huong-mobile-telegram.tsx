@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, type ComponentType, type RefObject } from 'react';
 import {
   ChevronLeft,
+  FileSpreadsheet,
   LayoutGrid,
   Lock,
   LogOut,
@@ -327,6 +328,8 @@ export interface MobilePushSidebarProps {
   coQuyenCauHinh?: boolean;
   onPrefetchSystemSettings?: () => void;
   onOpenSystemSettings?: () => void;
+  coQuyenXuatBaoCao?: boolean;
+  onOpenExportReport?: () => void;
   onLogout: () => void;
   onPrefetch: (href: string) => void;
   onNavigate: (href: string) => void;
@@ -353,6 +356,8 @@ export function MobilePushSidebar({
   coQuyenCauHinh = false,
   onPrefetchSystemSettings,
   onOpenSystemSettings,
+  coQuyenXuatBaoCao = false,
+  onOpenExportReport,
   onLogout,
   onPrefetch,
   onNavigate,
@@ -543,29 +548,54 @@ export function MobilePushSidebar({
               </div>
             </section>
           ))}
-          {coQuyenCauHinh && onOpenSystemSettings ? (
-            <section aria-label="Cấu hình hệ thống">
+          {(coQuyenXuatBaoCao && onOpenExportReport) || (coQuyenCauHinh && onOpenSystemSettings) ? (
+            <section aria-label="Hệ thống">
               <p className="px-3.5 pb-1.5 text-[13px] font-medium leading-snug text-[var(--text-primary)] opacity-70">
                 Hệ thống
               </p>
               <div className="overflow-hidden rounded-[var(--radius-mobile-card)] bg-[var(--tg-mobile-card)] shadow-[var(--tg-card-shadow)]">
-                <button
-                  type="button"
-                  onPointerDown={() => onPrefetchSystemSettings?.()}
-                  onClick={() => {
-                    dongNgan();
-                    onOpenSystemSettings();
-                  }}
-                  className="relative flex min-h-[50px] w-full cursor-pointer items-center gap-3 bg-transparent px-4 py-2.5 text-left text-[var(--text-primary)] transition-colors active:bg-[var(--tg-mobile-card-active)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-inset)]"
-                >
-                  <Settings2
-                    className="h-[19px] w-[19px] shrink-0 text-[var(--text-primary)] opacity-85"
-                    aria-hidden="true"
-                  />
-                  <span className="min-w-0 flex-1 truncate text-[15px] font-medium leading-snug text-[var(--text-primary)]">
-                    Cấu hình hệ thống
-                  </span>
-                </button>
+                {coQuyenXuatBaoCao && onOpenExportReport ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dongNgan();
+                      onOpenExportReport();
+                    }}
+                    className={cn(
+                      'relative flex min-h-[50px] w-full cursor-pointer items-center gap-3 bg-transparent px-4 py-2.5 text-left text-[var(--text-primary)] transition-colors active:bg-[var(--tg-mobile-card-active)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-inset)]',
+                      coQuyenCauHinh &&
+                        onOpenSystemSettings &&
+                        'after:pointer-events-none after:absolute after:bottom-0 after:left-[48px] after:right-4 after:h-px after:bg-[var(--tg-mobile-hairline)]',
+                    )}
+                  >
+                    <FileSpreadsheet
+                      className="h-[19px] w-[19px] shrink-0 text-[var(--text-primary)] opacity-85"
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-medium leading-snug text-[var(--text-primary)]">
+                      Xuất báo cáo (.xlsx)
+                    </span>
+                  </button>
+                ) : null}
+                {coQuyenCauHinh && onOpenSystemSettings ? (
+                  <button
+                    type="button"
+                    onPointerDown={() => onPrefetchSystemSettings?.()}
+                    onClick={() => {
+                      dongNgan();
+                      onOpenSystemSettings();
+                    }}
+                    className="relative flex min-h-[50px] w-full cursor-pointer items-center gap-3 bg-transparent px-4 py-2.5 text-left text-[var(--text-primary)] transition-colors active:bg-[var(--tg-mobile-card-active)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-inset)]"
+                  >
+                    <Settings2
+                      className="h-[19px] w-[19px] shrink-0 text-[var(--text-primary)] opacity-85"
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-medium leading-snug text-[var(--text-primary)]">
+                      Cấu hình hệ thống
+                    </span>
+                  </button>
+                ) : null}
               </div>
             </section>
           ) : null}

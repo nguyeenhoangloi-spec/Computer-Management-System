@@ -72,7 +72,7 @@ export const NHOM_KHOA_NHIEU_TANG: readonly NhomKhoaNhieuTang[] = [
   {
     maNhom: 'PKHTH',
     tenKhoa: 'Phòng Kế hoạch tổng hợp',
-    maDonViThanhPhan: ['QDK', 'QTN', 'PKHTH'],
+    maDonViThanhPhan: ['QDK', 'PKHTH'],
     tuKhoaTim: ['ke hoach tong hop', 'ke hoach', 'khth', 'pkhth', 'dang ky', 'quay dang ky', 'tiep nhan', 'tiep nhap'],
   },
 ];

@@ -1619,6 +1619,78 @@ export function resolveBreakUiFixture(path: string, method: string): unknown | u
   const page = Math.max(1, Number(params.get('trang')) || 1);
   const pageSize = Math.max(1, Number(params.get('kichThuocTrang')) || 25);
 
+  // Read-only POST preview endpoint for email reminder templates (4 BVDNC forms)
+  if (pathname === '/dich-vu-cntt/nhac-han/mau/xem-truoc') {
+    return {
+      mauEmailId: 'HANH_CHINH',
+      subject: '[BVDNC · SẮP HẾT HẠN - CÒN 7 NGÀY] Chữ ký số cá nhân (VNPT-CA) — BS.CKII Trần Thị Thu Hà (Hạn 05/01/2027)',
+      html: `<!DOCTYPE html><html lang="vi"><body style="margin:0;padding:24px 12px;background:#F1F5F9;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#0F172A;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center"><table role="presentation" width="620" cellspacing="0" cellpadding="0" style="max-width:620px;width:100%;background:#FFFFFF;border:1px solid #CBD5E1;border-radius:12px;overflow:hidden;"><tr><td style="background:#0E6B45;padding:20px 24px;color:#FFFFFF;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td width="56" valign="middle" style="padding-right:14px;"><img src="/brand/logo-bvdnc.png" width="46" height="46" alt="Logo BVDNC" style="display:block;width:46px;height:46px;border-radius:50%;background:#FFFFFF;padding:2px;" /></td><td valign="middle"><div style="font-size:12px;font-weight:700;letter-spacing:0.06em;color:#D1FAE5;">BỆNH VIỆN ĐẠI HỌC NAM CẦN THƠ</div><div style="font-size:12px;font-weight:600;color:#D1FAE5;margin-top:2px;margin-bottom:4px;">Phòng Công nghệ thông tin</div><div style="font-size:18px;font-weight:700;color:#FFFFFF;">Thông báo nhắc gia hạn dịch vụ CNTT</div></td></tr></table></td></tr><tr><td style="padding:18px 24px 10px 24px;"><div style="background:#FFF7ED;border:1px solid #FDBA74;border-radius:8px;padding:12px 16px;font-size:14px;color:#9A3412;"><strong>Mức cảnh báo:</strong> Sắp hết hạn — <strong>Còn 7 ngày</strong> (Hạn sử dụng: 05/01/2027)</div></td></tr><tr><td style="padding:10px 24px;font-size:14px;line-height:1.65;color:#1E293B;"><p style="margin:0 0 10px 0;">Kính gửi Anh/Chị phụ trách và Quý Khoa/Phòng,</p><p style="margin:0;">Phòng Công nghệ thông tin — Bệnh viện Đại học Nam Cần Thơ trân trọng thông báo dịch vụ CNTT dưới đây đã đến mốc rà soát thời hạn sử dụng:</p></td></tr><tr><td style="padding:8px 24px 18px 24px;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;border:1px solid #E2E8F0;"><tr><td style="padding:10px 14px;background:#F8FAF9;border-bottom:1px solid #E2E8F0;width:36%;font-size:13px;font-weight:600;color:#475569;">Dịch vụ CNTT</td><td style="padding:10px 14px;border-bottom:1px solid #E2E8F0;font-size:14px;font-weight:700;">Chữ ký số cá nhân (VNPT-CA)</td></tr><tr><td style="padding:10px 14px;background:#F8FAF9;border-bottom:1px solid #E2E8F0;font-size:13px;font-weight:600;color:#475569;">Đối tượng sử dụng</td><td style="padding:10px 14px;border-bottom:1px solid #E2E8F0;font-size:14px;font-weight:700;">BS.CKII Trần Thị Thu Hà (NV-0102)</td></tr><tr><td style="padding:10px 14px;background:#F8FAF9;border-bottom:1px solid #E2E8F0;font-size:13px;font-weight:600;color:#475569;">Khoa / Phòng</td><td style="padding:10px 14px;border-bottom:1px solid #E2E8F0;font-size:14px;">Khoa Khám bệnh</td></tr><tr><td style="padding:10px 14px;background:#F8FAF9;font-size:13px;font-weight:600;color:#475569;">Ngày hết hạn</td><td style="padding:10px 14px;font-size:14px;font-weight:700;">05/01/2027</td></tr></table></td></tr><tr><td style="padding:14px 24px;background:#F8FAF9;border-top:1px solid #E2E8F0;font-size:12px;color:#64748B;">Phòng Công nghệ thông tin — Bệnh viện Đại học Nam Cần Thơ<br />Hệ thống Quản lý Hạ tầng &amp; Dịch vụ CNTT (QLHT-IT)</td></tr></table></td></tr></table></body></html>`,
+      text: 'BỆNH VIỆN ĐẠI HỌC NAM CẦN THƠ — Thông báo nhắc gia hạn dịch vụ CNTT',
+    };
+  }
+
+  // Read-only POST preview endpoint for multi-department Excel report dialog
+  if (pathname === '/tong-quan/bao-cao-khoa-phong/xem-truoc') {
+    return {
+      ngayBaoCaoIso: '2026-12-29',
+      tongKhoaPhong: 4,
+      tongMayTinh: 66,
+      tongNhanVien: 28,
+      tongTaiKhoanCaNhan: 72,
+      tongTaiKhoanKhoaPhong: 14,
+      tongTaiSanKhac: 9,
+      quyenXemMayTinh: true,
+      quyenXemDichVu: true,
+      quyenXemTaiSan: true,
+      chiTietKhoaPhong: [
+        {
+          khoaPhongId: '11111111-1111-4111-8111-111111111101',
+          maKhoaPhong: 'PCNTT',
+          tenKhoaPhong: 'Phòng Công nghệ thông tin',
+          soMayTinh: 16,
+          soMayDangSuDung: 15,
+          soNhanVien: 8,
+          soTaiKhoanCaNhan: 28,
+          soTaiKhoanKhoaPhong: 4,
+          soTaiSanKhac: 3,
+        },
+        {
+          khoaPhongId: '11111111-1111-4111-8111-111111111102',
+          maKhoaPhong: 'PCSKH',
+          tenKhoaPhong: 'Phòng Chăm sóc khách hàng',
+          soMayTinh: 12,
+          soMayDangSuDung: 11,
+          soNhanVien: 6,
+          soTaiKhoanCaNhan: 16,
+          soTaiKhoanKhoaPhong: 3,
+          soTaiSanKhac: 2,
+        },
+        {
+          khoaPhongId: '11111111-1111-4111-8111-111111111103',
+          maKhoaPhong: 'KKB',
+          tenKhoaPhong: 'Khoa Khám bệnh',
+          soMayTinh: 24,
+          soMayDangSuDung: 22,
+          soNhanVien: 9,
+          soTaiKhoanCaNhan: 18,
+          soTaiKhoanKhoaPhong: 5,
+          soTaiSanKhac: 2,
+        },
+        {
+          khoaPhongId: '11111111-1111-4111-8111-111111111104',
+          maKhoaPhong: 'KCC',
+          tenKhoaPhong: 'Khoa Cấp cứu',
+          soMayTinh: 14,
+          soMayDangSuDung: 14,
+          soNhanVien: 5,
+          soTaiKhoanCaNhan: 10,
+          soTaiKhoanKhoaPhong: 2,
+          soTaiSanKhac: 2,
+        },
+      ],
+    };
+  }
+
   // Guard mutations in fixture mode without calling production/local DB
   if (method !== 'GET') {
     return { thanhCong: true };
@@ -2576,9 +2648,14 @@ export function resolveBreakUiFixture(path: string, method: string): unknown | u
           ? ['bartholomew.fitzgerald@northwind-industries-holdings.example.com', 'cntt@qltsbv.test']
           : ['cntt@qltsbv.test'],
         gioGuiHangNgay: '08:00',
+        mauMacDinhId: 'HANH_CHINH' as const,
+        guiTongHopHangNgay: false,
         mocCanhBao: [
-          { id: 'moc-30', soNgayToiDa: 30, nhan: 'Còn 30 ngày', tone: 'blue', guiGmail: true },
-          { id: 'moc-7', soNgayToiDa: 7, nhan: 'Còn 7 ngày', tone: 'red', guiGmail: true },
+          { id: 'moc-30', soNgayToiDa: 30, nhan: 'Sắp đến hạn', tone: 'blue', guiGmail: true, mauEmailId: null },
+          { id: 'moc-15', soNgayToiDa: 15, nhan: 'Cần gia hạn', tone: 'yellow', guiGmail: true, mauEmailId: null },
+          { id: 'moc-7', soNgayToiDa: 7, nhan: 'Sắp hết hạn', tone: 'orange', guiGmail: true, mauEmailId: 'KHAN_CAP' as const },
+          { id: 'moc-3', soNgayToiDa: 3, nhan: 'Khẩn cấp', tone: 'red', guiGmail: true, mauEmailId: 'KHAN_CAP' as const },
+          { id: 'moc-0', soNgayToiDa: 0, nhan: 'Hết hạn', tone: 'red', guiGmail: true, mauEmailId: 'KHAN_CAP' as const },
         ],
       },
       trangThaiSmtp: {

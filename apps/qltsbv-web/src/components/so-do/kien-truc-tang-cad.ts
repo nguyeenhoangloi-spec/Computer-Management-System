@@ -1038,29 +1038,18 @@ export const HINH_HOC_SAN_TANG: Record<number, HinhHocSanTangCad> = {
         ],
       },
       // 1 dãy liên tiếp nằm GỌN TRONG khung quầy thật DWG `QUẦY TIẾP NHẬN BỆNH - THU TIỀN` (X = 65.30..83.30, dừng sát mặt kính Đông 83.40!)
+      // Quầy Đăng ký - Tiếp nhận (KHTH Tầng 1): nguyên 1 dãy quầy liền mạch 6 máy hàng ngang (65.30..77.30), không chia đôi
       QDK: {
         maKhoaPhong: 'QDK',
         daGiac: [
           [65.3, 27.8],
-          [71.3, 27.8],
-          [71.3, 31.1],
-          [65.3, 31.1],
-        ],
-        tamNhan: [68.3, 29.45],
-        nhomMau: 'tiep-don',
-        noiThat: [{ loai: 'quay-le-tan', x: 65.7, y: 28.6, w: 5.2, h: 1.7 }],
-      },
-      QTN: {
-        maKhoaPhong: 'QTN',
-        daGiac: [
-          [71.4, 27.8],
           [77.3, 27.8],
           [77.3, 31.1],
-          [71.4, 31.1],
+          [65.3, 31.1],
         ],
-        tamNhan: [74.35, 29.45],
+        tamNhan: [71.3, 29.45],
         nhomMau: 'tiep-don',
-        noiThat: [{ loai: 'quay-le-tan', x: 71.8, y: 28.6, w: 5.1, h: 1.7 }],
+        noiThat: [{ loai: 'quay-le-tan', x: 65.7, y: 28.6, w: 11.2, h: 1.7 }],
       },
       QTHU: {
         maKhoaPhong: 'QTHU',

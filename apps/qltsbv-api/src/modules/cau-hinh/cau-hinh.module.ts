@@ -270,6 +270,15 @@ export class CauHinhService {
           parsed.error.issues[0]?.message ?? 'Cấu hình mốc cảnh báo thời hạn không hợp lệ.',
         );
       }
+    } else if (khoa === KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_TEMPLATES_JSON) {
+      try {
+        const rawJson = JSON.parse(giaTriSach) as unknown;
+        if (!rawJson || typeof rawJson !== 'object' || Array.isArray(rawJson)) {
+          throw new Error('invalid');
+        }
+      } catch {
+        throw new BadRequestException('Cấu hình mẫu email nhắc hạn phải ở định dạng JSON hợp lệ.');
+      }
     } else if (khoa in GIOI_HAN_CAU_HINH_SO) {
       const bound = GIOI_HAN_CAU_HINH_SO[khoa]!;
       const n = Number(giaTriSach);

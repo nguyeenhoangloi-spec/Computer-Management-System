@@ -20,6 +20,7 @@ import type {
   KetQuaKiemTraNhapDichVuHeThongDto,
   KetQuaKiemTraSmtpDto,
   KetQuaThucHienNhapDichVuHeThongDto,
+  KetQuaXemTruocMauEmailDto,
   KhoaPhongNode,
   KiemTraSmtpDto,
   LuuDichVuNhanVienDto,
@@ -28,6 +29,7 @@ import type {
   TaoDichVuHeThongDto,
   TaoNhanVienDichVuDto,
   TrangThaiSmtpDto,
+  XemTruocMauEmailDto,
 } from '@qltsbv/types';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -378,7 +380,18 @@ export function giaHanDichVuHeThong(
 // --- Nhắc hạn & SMTP Gmail thật ---
 
 export function taiCauHinhNhacHan(): Promise<CauHinhNhacHanDayDuDto> {
-  return goiApi<CauHinhNhacHanDayDuDto>('/dich-vu-cntt/nhac-han/cau-hinh');
+  return goiApi<CauHinhNhacHanDayDuDto>('/dich-vu-cntt/nhac-han/cau-hinh', {
+    boQuaHopThoai403: true,
+  });
+}
+
+export function xemTruocMauEmailNhacHan(
+  body: XemTruocMauEmailDto,
+): Promise<KetQuaXemTruocMauEmailDto> {
+  return goiApi<KetQuaXemTruocMauEmailDto>('/dich-vu-cntt/nhac-han/mau/xem-truoc', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
 }
 
 export function capNhatCauHinhNhacHan(
@@ -570,7 +583,24 @@ export function useLuuDichVuNhanVienMutation(options?: MutationHookOptions) {
       danhMucId: string;
       body: LuuDichVuNhanVienDto;
     }) => luuDichVuNhanVien(nhanVienId, danhMucId, body),
-    onSuccess: () => {
+    onSuccess: (updatedNv, variables) => {
+      queryClient.setQueryData<DichVuCnttTongHopDto>(DICH_VU_CNTT_QUERY_KEY, (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          nhanVien: old.nhanVien.map((nv) => {
+            if (nv.id !== variables.nhanVienId) return nv;
+            const dvMoi = updatedNv.dichVu[variables.danhMucId];
+            return dvMoi
+              ? {
+                  ...nv,
+                  daHoanTatThuHoi: updatedNv.daHoanTatThuHoi,
+                  dichVu: { ...nv.dichVu, [variables.danhMucId]: dvMoi },
+                }
+              : updatedNv;
+          }),
+        };
+      });
       void queryClient.invalidateQueries({ queryKey: DICH_VU_CNTT_QUERY_KEY });
     },
     onError: (err) => baoLoiNeuCan(err, 'Không thể lưu dịch vụ của nhân viên.', options),
@@ -754,6 +784,7 @@ export function useCapNhatCauHinhNhacHanMutation(options?: MutationHookOptions) 
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: DICH_VU_CNTT_QUERY_KEY });
       void queryClient.invalidateQueries({ queryKey: DICH_VU_CNTT_CAU_HINH_NHAC_HAN_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: ['cau-hinh'] });
     },
     onError: (err) => baoLoiNeuCan(err, 'Không thể lưu cấu hình nhắc hạn.', options),
   });
@@ -766,8 +797,16 @@ export function useCapNhatSmtpMutation(options?: MutationHookOptions) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: DICH_VU_CNTT_QUERY_KEY });
       void queryClient.invalidateQueries({ queryKey: DICH_VU_CNTT_CAU_HINH_NHAC_HAN_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: ['cau-hinh'] });
     },
     onError: (err) => baoLoiNeuCan(err, 'Không thể lưu cấu hình SMTP Gmail.', options),
+  });
+}
+
+export function useXemTruocMauEmailMutation(options?: MutationHookOptions) {
+  return useMutation({
+    mutationFn: (body: XemTruocMauEmailDto) => xemTruocMauEmailNhacHan(body),
+    onError: (err) => baoLoiNeuCan(err, 'Không thể dựng bản xem trước mẫu email.', options),
   });
 }
 

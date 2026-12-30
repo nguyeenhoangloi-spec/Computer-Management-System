@@ -8,6 +8,7 @@ import type {
   KieuTruongDichVuCntt,
   LoaiMayTinh,
   LoaiOCung,
+  MaMauEmailNhacHan,
   MucDoQuanTrong,
   NguonNhacHanGmail,
   NhomThietBiCntt,
@@ -790,6 +791,8 @@ export type CapNhatNhanVienDichVuDto = Partial<TaoNhanVienDichVuDto>;
 export interface LuuDichVuNhanVienDto {
   daCap: boolean;
   daKichHoat: boolean;
+  /** Khi bật, chỉ ghi nhận nhân viên đã có dịch vụ mà chưa cần nhập thông tin chi tiết hay các trường bắt buộc */
+  chiDanhDauCo?: boolean;
   thongTinQuanLy?: string;
   chiTietPhu?: string | null;
   ngayCap?: string | null;
@@ -869,6 +872,22 @@ export interface MocCanhBaoHanDto {
   tone: ToneCanhBaoHan;
   guiGmail: boolean;
   canhBaoHeThong?: boolean;
+  mauEmailId?: MaMauEmailNhacHan | null;
+}
+
+export interface MauEmailNhacHanDto {
+  id: MaMauEmailNhacHan;
+  tenMau: string;
+  moTaNgan: string;
+  tieuDeMau: string;
+  tieuDeHeader: string;
+  loiMoDau: string;
+  loiNhacHanhDong: string;
+  chuKyChanTrang: string;
+  hienThiLogo: boolean;
+  hienThiBangChiTiet: boolean;
+  hienThiThongTinQuanLy: boolean;
+  hienThiNguoiPhuTrach: boolean;
 }
 
 export interface CauHinhNhacHanDto {
@@ -876,6 +895,9 @@ export interface CauHinhNhacHanDto {
   emailNhanMacDinh: string[];
   gioGuiHangNgay: string;
   mocCanhBao: MocCanhBaoHanDto[];
+  mauMacDinhId?: MaMauEmailNhacHan;
+  guiTongHopHangNgay?: boolean;
+  danhSachMau?: MauEmailNhacHanDto[];
 }
 
 export interface TrangThaiSmtpDto {
@@ -895,6 +917,9 @@ export interface CapNhatCauHinhNhacHanDto {
   emailNhanMacDinh: string[];
   gioGuiHangNgay: string;
   mocCanhBao: MocCanhBaoHanDto[];
+  mauMacDinhId?: MaMauEmailNhacHan;
+  guiTongHopHangNgay?: boolean;
+  danhSachMau?: MauEmailNhacHanDto[];
   smtpHost?: string;
   smtpPort?: number;
   smtpSecure?: boolean;
@@ -920,6 +945,22 @@ export interface KiemTraSmtpDto {
   smtpUser?: string;
   fromName?: string;
   appPassword?: string;
+  mauEmailId?: MaMauEmailNhacHan;
+  mauTuyChinh?: Partial<Omit<MauEmailNhacHanDto, 'id'>>;
+}
+
+export interface XemTruocMauEmailDto {
+  mauEmailId: MaMauEmailNhacHan;
+  mauTuyChinh?: Partial<Omit<MauEmailNhacHanDto, 'id'>>;
+  tenDonViGui?: string;
+  soNgayConLaiMau?: number;
+}
+
+export interface KetQuaXemTruocMauEmailDto {
+  mauEmailId: MaMauEmailNhacHan;
+  subject: string;
+  html: string;
+  text: string;
 }
 
 export interface KetQuaKiemTraSmtpDto {
@@ -1023,4 +1064,46 @@ export interface KetQuaThucHienNhapDichVuHeThongDto {
   thatBai: number;
   daBoQuaCotMatKhau: boolean;
   chiTietLoi: Array<{ soDong: number; thongTinQuanLy: string; lyDo: string }>;
+}
+
+export type KieuBoCucBaoCaoKhoaPhong = 'GOP_THEO_MUC' | 'TACH_THEO_KHOA';
+
+export interface MucNoiDungBaoCaoKhoaPhong {
+  mayTinh?: boolean;
+  taiKhoanNhanVien?: boolean;
+  taiKhoanKhoaPhong?: boolean;
+  taiSanKhac?: boolean;
+}
+
+export interface XuatBaoCaoKhoaPhongDto {
+  /** Danh sách ID khoa/phòng cần xuất; bỏ trống để xuất toàn bộ khoa/phòng trong phạm vi tài khoản */
+  khoaPhongIds?: string[];
+  kieuBoCuc?: KieuBoCucBaoCaoKhoaPhong;
+  noiDung?: MucNoiDungBaoCaoKhoaPhong;
+}
+
+export interface XemTruocBaoCaoKhoaPhongItemDto {
+  khoaPhongId: string;
+  maKhoaPhong: string;
+  tenKhoaPhong: string;
+  soMayTinh: number;
+  soMayDangSuDung: number;
+  soNhanVien: number;
+  soTaiKhoanCaNhan: number;
+  soTaiKhoanKhoaPhong: number;
+  soTaiSanKhac: number;
+}
+
+export interface XemTruocBaoCaoKhoaPhongDto {
+  ngayBaoCaoIso: string;
+  tongKhoaPhong: number;
+  tongMayTinh: number;
+  tongNhanVien: number;
+  tongTaiKhoanCaNhan: number;
+  tongTaiKhoanKhoaPhong: number;
+  tongTaiSanKhac: number;
+  quyenXemMayTinh: boolean;
+  quyenXemDichVu: boolean;
+  quyenXemTaiSan: boolean;
+  chiTietKhoaPhong: XemTruocBaoCaoKhoaPhongItemDto[];
 }

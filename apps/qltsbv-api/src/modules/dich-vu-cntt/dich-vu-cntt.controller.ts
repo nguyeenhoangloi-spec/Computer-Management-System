@@ -28,6 +28,7 @@ import {
   type KetQuaKiemTraNhapDichVuHeThongDto,
   type KetQuaKiemTraSmtpDto,
   type KetQuaThucHienNhapDichVuHeThongDto,
+  type KetQuaXemTruocMauEmailDto,
   type NhanVienDichVuDto,
   type TrangThaiSmtpDto,
 } from '@qltsbv/types';
@@ -47,6 +48,7 @@ import {
   taoDanhMucDichVuSchema,
   taoDichVuHeThongSchema,
   taoNhanVienDichVuSchema,
+  xemTruocMauEmailSchema,
   type CapNhatCauHinhNhacHanInput,
   type CapNhatDanhMucDichVuInput,
   type CapNhatDichVuHeThongInput,
@@ -58,6 +60,7 @@ import {
   type GiaHanDichVuInput,
   type GuiNhacGmailInput,
   type KiemTraSmtpInput,
+  type XemTruocMauEmailInput,
   type LuuDichVuNhanVienInput,
   type TaoDanhMucDichVuInput,
   type TaoDichVuHeThongInput,
@@ -439,6 +442,14 @@ export class DichVuCnttController {
     trangThaiSmtp: TrangThaiSmtpDto;
   }> {
     return this.service.layCauHinhNhacHanVaSmtp();
+  }
+
+  @RequirePermissions(MA_QUYEN.CAU_HINH_QUAN_LY)
+  @Post('nhac-han/mau/xem-truoc')
+  xemTruocMauEmail(
+    @Body(new ZodValidationPipe(xemTruocMauEmailSchema)) body: XemTruocMauEmailInput,
+  ): Promise<KetQuaXemTruocMauEmailDto> {
+    return this.service.xemTruocMauEmail(body);
   }
 
   @RequirePermissions(MA_QUYEN.CAU_HINH_QUAN_LY)

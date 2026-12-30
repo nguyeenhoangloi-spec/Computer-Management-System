@@ -300,6 +300,7 @@ export function KhungUngDungSkeleton({
 
           <div className="relative z-10 flex shrink-0 items-center gap-0.5">
             <Skeleton surface="surface" className="h-8 w-8 rounded-full" />
+            <Skeleton surface="surface" className="h-8 w-8 rounded-full" />
           </div>
         </div>
       </header>

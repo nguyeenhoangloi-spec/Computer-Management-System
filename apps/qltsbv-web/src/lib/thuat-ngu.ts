@@ -326,6 +326,7 @@ export const NHAN_HANH_DONG_NHAT_KY: Record<string, string> = {
   GIA_HAN_DICH_VU_HE_THONG: 'Gia hạn dịch vụ hệ thống / đơn vị',
   NHAP_EXCEL_DICH_VU_HE_THONG: 'Nhập danh sách dịch vụ khoa phòng từ Excel / CSV',
   XUAT_EXCEL_DICH_VU_HE_THONG: 'Xuất danh sách dịch vụ khoa phòng ra Excel',
+  XUAT_BAO_CAO_TONG_HOP_KHOA_PHONG: 'Xuất báo cáo tổng hợp khoa phòng',
   CAP_NHAT_CAU_HINH_NHAC_HAN: 'Cập nhật lịch nhắc gia hạn dịch vụ CNTT',
   CAP_NHAT_CAU_HINH_SMTP: 'Cập nhật cấu hình Gmail SMTP nhắc hạn',
   KIEM_TRA_SMTP_DICH_VU_CNTT: 'Kiểm tra gửi thư Gmail SMTP nhắc hạn',
@@ -369,6 +370,7 @@ export const NHAN_DOI_TUONG_NHAT_KY: Record<string, string> = {
   CAU_HINH_DICH_VU_CNTT: 'Cấu hình nhắc hạn dịch vụ CNTT',
   CAU_HINH_SMTP_DICH_VU_CNTT: 'Cấu hình SMTP nhắc hạn',
   NHAT_KY_NHAC_HAN_GMAIL: 'Nhật ký gửi Gmail nhắc hạn',
+  BAO_CAO_KHOA_PHONG: 'Báo cáo khoa phòng',
   HE_THONG: 'Hệ thống',
 };
 
@@ -550,7 +552,17 @@ const NHAN_TRUONG_NHAT_KY: Record<string, string> = {
   soLuongDaXoa: 'Số lượng chuyển lưu trữ',
   soBanGhiDatLai: 'Số vị trí đặt lại',
   tenFile: 'Tên tệp',
+  fileName: 'Tên tệp xuất',
   filename: 'Tên tệp xuất',
+  kieuBoCuc: 'Kiểu bố cục trang tính',
+  noiDung: 'Nội dung báo cáo',
+  mayTinh: 'Máy tính & Hệ điều hành',
+  taiKhoanNhanVien: 'Tài khoản nhân viên',
+  taiKhoanKhoaPhong: 'Tài khoản dùng chung khoa',
+  taiSanKhac: 'Tài sản khác',
+  tongMayTinh: 'Tổng số máy tính',
+  tongNhanVien: 'Tổng số nhân sự',
+  tongTaiKhoanKhoa: 'Tổng tài khoản dùng chung',
   dinhDang: 'Định dạng tệp',
   ghiDeTrungLap: 'Ghi đè bản ghi trùng mã',
   ghiDeTrungTen: 'Ghi đè thiết bị trùng tên',
@@ -621,6 +633,9 @@ const NHAN_TRUONG_NHAT_KY: Record<string, string> = {
   emailNhanMacDinh: 'Email nhận mặc định',
   soMocCanhBao: 'Số mốc cảnh báo',
   mocCanhBao: 'Các mốc cảnh báo',
+  mauMacDinhId: 'Mẫu email mặc định',
+  guiTongHopHangNgay: 'Gộp 1 thư tổng hợp mỗi ngày',
+  chiDanhDauCo: 'Đánh dấu nhanh đã có',
   smtpHost: 'Máy chủ SMTP',
   smtpPort: 'Cổng SMTP',
   smtpSecure: 'Kết nối TLS trực tiếp',
@@ -658,6 +673,7 @@ const NHAN_KHOA_CAU_HINH_NHAT_KY: Record<string, string> = {
   DVCNTT_REMINDER_TIME_HHMM: 'Giờ quét nhắc hạn hằng ngày',
   DVCNTT_REMINDER_DEFAULT_EMAILS: 'Danh sách email mặc định nhận nhắc hạn',
   DVCNTT_REMINDER_MILESTONES_JSON: 'Các mốc ngày cảnh báo thời hạn',
+  DVCNTT_REMINDER_TEMPLATES_JSON: 'Cấu hình các mẫu email nhắc hạn dịch vụ CNTT',
   DVCNTT_SMTP_HOST: 'Máy chủ SMTP gửi nhắc hạn',
   DVCNTT_SMTP_PORT: 'Cổng máy chủ SMTP',
   DVCNTT_SMTP_SECURE: 'Kết nối TLS trực tiếp cho SMTP',
@@ -693,6 +709,12 @@ const NHAN_GIA_TRI_ENUM_NHAT_KY: Record<string, string> = {
   KHONG_AP_DUNG: 'Không áp dụng',
   CHUA_THU_HOI: 'Chưa thu hồi',
   DANG_THU_HOI: 'Đang thu hồi',
+  GOP_THEO_MUC: 'Gộp theo từng mục',
+  TACH_THEO_KHOA: 'Tách mỗi khoa 1 sheet',
+  HANH_CHINH: 'Hành chính Bệnh viện',
+  NHANH_GON: 'Nhắc nhanh nội bộ IT',
+  KHAN_CAP: 'Cảnh báo khẩn cấp',
+  TONG_HOP_NGAY: 'Tổng hợp trong ngày',
   xlsx: 'Tệp Excel (.xlsx)',
   csv: 'Tệp CSV (.csv)',
   root: TEN_VAI_TRO_QUAN_TRI_HE_THONG,
@@ -737,6 +759,7 @@ function dinhDangBooleanTheoKhoa(khoa: string, val: boolean): string {
       return val ? 'Đã cập nhật ảnh' : 'Chưa có ảnh';
     case 'choPhepKetNoi':
     case 'batNhacGmailTuDong':
+    case 'guiTongHopHangNgay':
     case 'smtpSecure':
       return val ? 'Đang bật' : 'Tạm tắt';
     case 'dangHoatDong':

@@ -59,7 +59,7 @@ const MAP_ICON_KHOA_PHONG: Record<string, BieuTuongKhoaPhong> = {
   KKB: taoBieuTuong('kkb', 'Khu Khám 1'),
   QTM: taoBieuTuong('qtm', 'Trung tâm Thẩm mỹ'),
   QTN: taoBieuTuong('qtn', 'Quầy Tiếp nhận'),
-  QDK: taoBieuTuong('qdk', 'Quầy Đăng ký'),
+  QDK: taoBieuTuong('qdk', 'Quầy Đăng ký - Tiếp nhận'),
   QHD: taoBieuTuong('qhd', 'Quầy Hướng dẫn'),
   QTHU: taoBieuTuong('qthu', 'Quầy Thu'),
   QPT: taoBieuTuong('qpt', 'Quầy Phát thuốc'),
@@ -137,8 +137,10 @@ const TEN_CHUAN_SANG_MA_KHOA: ReadonlyMap<string, string> = (() => {
     map.set(chuanHoaTenKhoaPhong(info.nhanNhom), ma);
   }
   // Bổ sung biến thể tên thực tế trong CSDL (VD: "Quầy Tiếp nhập", "Phòng Công nghệ thông tin (IT)")
-  map.set(chuanHoaTenKhoaPhong('Quầy Tiếp nhập'), 'QTN');
-  map.set(chuanHoaTenKhoaPhong('Quầy Tiếp nhận'), 'QTN');
+  map.set(chuanHoaTenKhoaPhong('Quầy Đăng ký'), 'QDK');
+  map.set(chuanHoaTenKhoaPhong('Quầy Đăng ký - Tiếp nhận'), 'QDK');
+  map.set(chuanHoaTenKhoaPhong('Quầy Tiếp nhập'), 'QDK');
+  map.set(chuanHoaTenKhoaPhong('Quầy Tiếp nhận'), 'QDK');
   map.set(chuanHoaTenKhoaPhong('Phòng Công nghệ thông tin (IT)'), 'PCNTT');
   map.set(chuanHoaTenKhoaPhong('Trung tâm tiêm chủng'), 'TTTC');
   return map;

@@ -588,6 +588,105 @@ describe('DichVuCnttService', () => {
     ).rejects.toThrow(BadRequestException);
   });
 
+  it('luuDichVuNhanVien cho phep danh dau nhanh da co (chiDanhDauCo = true) khi chua co thongTinQuanLy va truong bat buoc', async () => {
+    const { service, mockPrisma } = createTestHarness();
+    const actor = makeActor();
+    const now = new Date('2026-12-29T08:00:00.000Z');
+    const nvBase = {
+      id: 'nv-1',
+      maNhanVien: 'NV-0001',
+      hoTen: 'BS. A',
+      soCccd: '079090000001',
+      ngaySinh: null,
+      gioiTinh: null,
+      khoaPhongId: null,
+      tenKhoaPhong: 'Khoa Nội',
+      chucDanh: 'Bác sĩ',
+      soDienThoai: null,
+      emailCaNhan: null,
+      trangThaiLamViec: TrangThaiLamViec.DANG_LAM_VIEC,
+      ngayNghiViec: null,
+      lyDoNghiViec: null,
+      daHoanTatThuHoi: false,
+      ngayHoanTatThuHoi: null,
+      nguoiXacNhanThuHoi: null,
+      ngayTao: now,
+      ngayCapNhat: now,
+      khoaPhong: null,
+      dichVu: [],
+    };
+    mockPrisma.nhanVienBenhVien.findFirst
+      .mockResolvedValueOnce(nvBase)
+      .mockResolvedValueOnce({
+        ...nvBase,
+        dichVu: [
+          {
+            id: 'dv-nv-1',
+            nhanVienId: 'nv-1',
+            danhMucDichVuId: 'dm-ai',
+            daCap: true,
+            daKichHoat: true,
+            thongTinQuanLy: '',
+            chiTietPhu: null,
+            ngayCap: new Date('2026-12-29T00:00:00.000Z'),
+            ngayHetHan: null,
+            tinhTrangThuHoi: TinhTrangThuHoiDichVu.CHUA_THU_HOI,
+            ngayThuHoi: null,
+            ghiChuThuHoi: null,
+            nguoiPhuTrach: null,
+            emailThongBao: [],
+            giaTriTruong: {},
+            ghiChu: null,
+            ngayTao: now,
+            ngayCapNhat: now,
+            lichSuGiaHan: [],
+          },
+        ],
+      });
+    mockPrisma.danhMucDichVuCntt.findFirst.mockResolvedValueOnce({
+      id: 'dm-ai',
+      tenDichVu: 'Tài khoản AI',
+      truongThongTin: [
+        {
+          id: 'ai-1',
+          maTruong: 'nenTangAi',
+          nhan: 'Nền tảng AI',
+          loai: 'select',
+          tuyChon: ['ChatGPT', 'Gemini'],
+          batBuoc: true,
+        },
+      ],
+    });
+    mockPrisma.dichVuNhanVien.upsert.mockResolvedValueOnce({ id: 'dv-nv-1' });
+
+    const res = await service.luuDichVuNhanVien(
+      'nv-1',
+      'dm-ai',
+      {
+        daCap: true,
+        daKichHoat: true,
+        chiDanhDauCo: true,
+        thongTinQuanLy: '',
+        emailThongBao: [],
+        giaTriTruong: {},
+      },
+      actor,
+      AUDIT_CTX,
+    );
+
+    expect(mockPrisma.dichVuNhanVien.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({
+          daCap: true,
+          daKichHoat: true,
+          thongTinQuanLy: '',
+        }),
+      }),
+    );
+    expect(res.dichVu['dm-ai']?.daCap).toBe(true);
+    expect(res.dichVu['dm-ai']?.thongTinQuanLy).toBe('');
+  });
+
   it('ma hoa App Password bang AES-256-GCM, che khoi response/audit va chong lo sang host khac khi kiemTraSmtp', async () => {
     const { service, configMap, encryption, auditLog, smtpGmail, sentLogs } = createTestHarness();
     const actor = makeActor();

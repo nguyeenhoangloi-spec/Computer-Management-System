@@ -246,7 +246,7 @@ export function DichVuCnttPageSkeleton({
             <DataTable className="table-fixed">
               <DataTableHead>
                 <tr>
-                  <DataTableTh icon={false} className="w-[22%] pl-6 pr-3">
+                  <DataTableTh icon={false} className="w-[26%] pl-6 pr-3">
                     <div className="flex items-center gap-1.5">
                       <Skeleton className="h-4 w-4 shrink-0 rounded-[var(--radius-4)]" />
                       <Skeleton className="h-3.5 w-16 rounded-[var(--radius-4)]" />
@@ -258,7 +258,7 @@ export function DichVuCnttPageSkeleton({
                       <Skeleton className="h-3.5 w-28 rounded-[var(--radius-4)]" />
                     </div>
                   </DataTableTh>
-                  <DataTableTh icon={false} className="w-[21%] px-3">
+                  <DataTableTh icon={false} className="w-[19%] px-3">
                     <div className="flex items-center gap-1.5">
                       <Skeleton className="h-4 w-4 shrink-0 rounded-[var(--radius-4)]" />
                       <Skeleton className="h-3.5 w-16 rounded-[var(--radius-4)]" />
@@ -283,6 +283,7 @@ export function DichVuCnttPageSkeleton({
                   <DataTableRow key={idx}>
                     <DataTableTd className="py-3 pl-6 pr-3">
                       <div className="flex items-center gap-2.5">
+                        <Skeleton className="h-[var(--checkbox-size)] w-[var(--checkbox-size)] shrink-0 rounded-[var(--radius-checkbox)]" />
                         <Skeleton className="h-[22px] w-[22px] shrink-0 rounded-[6px]" />
                         <Skeleton
                           className="h-4 rounded-[var(--radius-4)]"
@@ -349,6 +350,7 @@ export function DichVuCnttPageSkeleton({
                     : 'bg-transparent md:bg-[var(--bg-row-alt)]',
                 )}
               >
+                <Skeleton className="mt-[5px] h-[var(--checkbox-size)] w-[var(--checkbox-size)] shrink-0 rounded-[var(--radius-checkbox)] md:mt-0.5" />
                 <Skeleton className="mt-0.5 h-[26px] w-[26px] shrink-0 rounded-[7px] md:hidden" />
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">

@@ -330,34 +330,20 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
   },
   {
     ma: 'QDK',
-    ten: 'Quầy Đăng ký',
+    ten: 'Quầy Đăng ký - Tiếp nhận',
     tang: 1,
-    truongKhoa: 'Tổ trưởng Quầy Đăng ký',
+    truongKhoa: 'Tổ trưởng Quầy Đăng ký - Tiếp nhận',
     phong: [
       {
         maSuffix: '01',
-        tenPhong: 'Quầy Đăng ký Tầng 1',
+        tenPhong: 'Quầy Đăng ký - Tiếp nhận Tầng 1',
         may: [
           { viTri: 'Quầy Đăng ký 1', hostname: 'QDK-01', os: 'WIN11_HOME', mainboard: MB_H510_B2, ipCoDinh: '10.1.1.44' },
           { viTri: 'Quầy Đăng ký 2', hostname: 'QDK-02', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Quầy Đăng ký 3', hostname: 'QDK-03', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Quầy Đăng ký 4', hostname: 'QDK-Q04', os: 'WIN11_HOME', mainboard: MB_H510_E },
-        ],
-      },
-    ],
-  },
-  {
-    ma: 'QTN',
-    ten: 'Quầy Tiếp nhập',
-    tang: 1,
-    truongKhoa: 'Tổ trưởng Quầy Tiếp nhập',
-    phong: [
-      {
-        maSuffix: '01',
-        tenPhong: 'Quầy Tiếp nhập mở rộng Tầng 1',
-        may: [
-          { viTri: 'Quầy Tiếp nhập 1 (ĐK 5)', hostname: 'QDK-05', os: 'WIN11_HOME', mainboard: MB_H510_E, ipCoDinh: '10.1.1.42' },
-          { viTri: 'Quầy Tiếp nhập 2 (ĐK 6)', hostname: 'BVNCT-Q6', os: 'WIN11_HOME', mainboard: MB_H510_A, ipCoDinh: '10.1.1.45' },
+          { viTri: 'Quầy Đăng ký 5', hostname: 'QDK-05', os: 'WIN11_HOME', mainboard: MB_H510_E, ipCoDinh: '10.1.1.42' },
+          { viTri: 'Quầy Đăng ký 6', hostname: 'BVNCT-Q6', os: 'WIN11_HOME', mainboard: MB_H510_A, ipCoDinh: '10.1.1.45' },
         ],
       },
     ],

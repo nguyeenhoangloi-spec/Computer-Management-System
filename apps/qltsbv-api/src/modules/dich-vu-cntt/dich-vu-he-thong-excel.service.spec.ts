@@ -387,4 +387,73 @@ describe('DichVuHeThongExcelService', () => {
     expect(preview.danhSachXemTruoc[1]?.trangThai).toBe('LOI');
     expect(preview.danhSachXemTruoc[2]?.trangThai).toBe('LOI');
   });
+
+  it('xuatExcel sinh bieu mau hanh chinh chuan va doc nguoc (round-trip) khong loi', async () => {
+    const { service, mockPrisma } = createHarness();
+    mockPrisma.dichVuHeThongCntt.findMany
+      .mockResolvedValueOnce([
+        {
+          id: 'ht-1',
+          khoaPhongId: 'kp-kb',
+          donViSuDung: 'Khoa Khám bệnh',
+          tenDoiTuong: 'kb01 · PC-KB01',
+          thongTinQuanLy: 'kb01@bv.test',
+          chiTietPhu: 'PC-KB01',
+          daKichHoat: true,
+          ngayHetHan: new Date('2027-12-31T00:00:00.000Z'),
+          giaTriTruong: { goiBanQuyen: 'Office 365 A3', mayDangNhap: 'PC-KB01' },
+          ghiChu: 'Quầy tiếp nhận 1',
+          khoaPhong: { id: 'kp-kb', coSoId: 'cs-1', tenKhoaPhong: 'Khoa Khám bệnh' },
+          danhMucDichVu: { tenDichVu: 'Microsoft Office' },
+        },
+        {
+          id: 'ht-2',
+          khoaPhongId: 'kp-duoc',
+          donViSuDung: 'Khoa Dược',
+          tenDoiTuong: 'duoc01',
+          thongTinQuanLy: 'duoc01@bv.test',
+          chiTietPhu: null,
+          daKichHoat: false,
+          ngayHetHan: null,
+          giaTriTruong: { goiBanQuyen: 'Office 365 A3' },
+          ghiChu: null,
+          khoaPhong: { id: 'kp-duoc', coSoId: 'cs-1', tenKhoaPhong: 'Khoa Dược' },
+          danhMucDichVu: { tenDichVu: 'Microsoft Office' },
+        },
+      ] as unknown as never[])
+      .mockResolvedValueOnce([]);
+
+    const { buffer, fileName } = await service.xuatExcel(
+      MOCK_DANH_MUC_OFFICE.id,
+      makeActor(),
+      AUDIT_CTX,
+    );
+    expect(fileName).toMatch(/^dich-vu-khoa-microsoft-office-\d{4}-\d{2}-\d{2}\.xlsx$/);
+
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buffer as unknown as Parameters<typeof wb.xlsx.load>[0]);
+    const ws = wb.worksheets[0]!;
+    expect(String(ws.getCell('A1').value)).toContain('BỆNH VIỆN ĐẠI HỌC NAM CẦN THƠ');
+    expect(String(ws.getCell('A4').value)).toContain('DANH SÁCH TÀI KHOẢN');
+    expect(String(ws.getCell('A10').value)).toContain('TỔNG CỘNG: 2 tài khoản');
+
+    // Nhap nguoc lai file vua xuat -> bo qua tieu de & chan trang ky ten, doc dung 2 dong
+    const preview = await service.kiemTraNhapExcel(
+      buffer,
+      fileName,
+      MOCK_DANH_MUC_OFFICE.id,
+      makeActor(),
+    );
+    expect(preview.tongDong).toBe(2);
+    expect(preview.soLoi).toBe(0);
+    expect(preview.danhSachXemTruoc[0]).toMatchObject({
+      thongTinQuanLy: 'kb01@bv.test',
+      daKichHoat: true,
+      mayDangNhap: 'PC-KB01',
+    });
+    expect(preview.danhSachXemTruoc[1]).toMatchObject({
+      thongTinQuanLy: 'duoc01@bv.test',
+      daKichHoat: false,
+    });
+  });
 });

@@ -1532,23 +1532,61 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
     };
   }
 
-  if (maKhoaPhong === 'QDK' || maKhoaPhong === 'QTN' || maKhoaPhong === 'QTHU') {
-    const startPort = maKhoaPhong === 'QDK' ? 15 : maKhoaPhong === 'QTN' ? 19 : 23;
-    const labelZone =
-      maKhoaPhong === 'QDK'
-        ? 'DÃY QUẦY ĐĂNG KÝ KHÁM BỆNH (1–4)'
-        : maKhoaPhong === 'QTN'
-          ? 'DÃY QUẦY TIẾP NHẬN MỞ RỘNG'
-          : 'DÃY QUẦY THU TIỀN | BHYT (1–4)';
+  if (maKhoaPhong === 'QDK' || maKhoaPhong === 'QTN') {
+    const slots = [
+      { idx: 1, khopTen: ['đăng ký 1', 'qdk-01', ' 1'] },
+      { idx: 2, khopTen: ['đăng ký 2', 'qdk-02', ' 2'] },
+      { idx: 3, khopTen: ['đăng ký 3', 'qdk-03', ' 3'] },
+      { idx: 4, khopTen: ['đăng ký 4', 'qdk-q04', ' 4'] },
+      { idx: 5, khopTen: ['đăng ký 5', 'đk 5', 'qdk-05', ' 5'] },
+      { idx: 6, khopTen: ['đăng ký 6', 'đk 6', 'bvnct-q6', ' 6'] },
+    ];
+    return {
+      rw: 22.8,
+      rd: 11.5,
+      trucCadPhong: 'Trục 11.1–12.4 | D (Tầng 1 | Quầy Đăng ký – Tiếp nhận · Phòng Kế hoạch tổng hợp)',
+      huongHanhLang:
+        'Nguyên 1 dãy quầy liền mạch mặt tiền Sảnh chính (6 máy xếp 1 hàng ngang 1–6, không ngăn vách) | Nhân viên ngồi phía Bắc quay mặt xuống Nam ra Sảnh chờ',
+      loaiSan: 'gach-y-te',
+      vachNoiBo: [{ x1: 1.0, y1: 5.4, x2: 21.8, y2: 5.4, cao: 1.12, loai: 'quay' }],
+      cuaSo: [],
+      cuaRaVao: [],
+      khoangMoTuongBao: [
+        { canh: 'nam', kieu: 'mo', nhanLoi: 'Sảnh chờ tiếp nhận bệnh nhân' },
+        { canh: 'tay', kieu: 'mo', nhanLoi: '← Quầy Hướng dẫn · Khu chờ' },
+        { canh: 'dong', kieu: 'mo', nhanLoi: 'Quầy Thu tiền →' },
+      ],
+      noiThat: [
+        { loai: 'tu-ho-so', cx: 6.0, cy: 1.0, w: 6.4, d: 0.9 },
+        { loai: 'tu-ho-so', cx: 16.8, cy: 1.0, w: 6.4, d: 0.9 },
+        { loai: 'ghe-cho', cx: 4.8, cy: 8.6, w: 4.2, d: 0.95 },
+        { loai: 'ghe-cho', cx: 11.4, cy: 8.6, w: 4.2, d: 0.95 },
+        { loai: 'ghe-cho', cx: 18.0, cy: 8.6, w: 4.2, d: 0.95 },
+      ],
+      nhanKhu: [
+        { nhan: 'DÃY QUẦY ĐĂNG KÝ – TIẾP NHẬN (1–6)', x: 11.4, y: 2.3 },
+        { nhan: 'SẢNH CHỜ TIẾP NHẬN BỆNH NHÂN', x: 11.4, y: 10.5 },
+      ],
+      viTriMay: slots.map((s, i) => ({
+        khopTen: s.khopTen,
+        x: 2.9 + i * 3.4,
+        y: 4.3,
+        w: 2.0,
+        d: 1.15,
+        huongQuay: 180,
+        kieuBan: 'quay',
+        congLanCad: `T1.SW03.${String(15 + i).padStart(2, '0')}`,
+        moTaGocCad: `Quầy Đăng ký – Tiếp nhận vị trí số ${s.idx} | Dãy hàng ngang mặt tiền Sảnh chính`,
+      })),
+    };
+  }
+
+  if (maKhoaPhong === 'QTHU') {
+    const startPort = 23;
     return {
       rw: 18,
       rd: 11.5,
-      trucCadPhong:
-        maKhoaPhong === 'QDK'
-          ? 'Trục 11.1–11.8 | D (Tầng 1 | Dãy Quầy Đăng ký)'
-          : maKhoaPhong === 'QTN'
-            ? 'Trục 11.8–12.4 | D (Tầng 1 | Dãy Quầy Tiếp nhận)'
-            : 'Trục 12.4–13.1 | D (Tầng 1 | Dãy Quầy Thu tiền)',
+      trucCadPhong: 'Trục 12.4–13.1 | D (Tầng 1 | Dãy Quầy Thu tiền)',
       huongHanhLang: 'Dãy quầy ngang mặt tiền Sảnh chính | Nhân viên ngồi phía Bắc quay về Nam',
       loaiSan: 'gach-y-te',
       vachNoiBo: [{ x1: 1.4, y1: 5.4, x2: 16.6, y2: 5.4, cao: 1.12, loai: 'quay' }],
@@ -1556,8 +1594,8 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
       cuaRaVao: [],
       khoangMoTuongBao: [
         { canh: 'nam', kieu: 'mo', nhanLoi: 'Sảnh chờ tiếp nhận bệnh nhân' },
-        { canh: 'tay', kieu: 'mo', nhanLoi: '← Dãy quầy kế bên' },
-        { canh: 'dong', kieu: 'mo', nhanLoi: 'Dãy quầy kế bên →' },
+        { canh: 'tay', kieu: 'mo', nhanLoi: '← Quầy Đăng ký – Tiếp nhận' },
+        { canh: 'dong', kieu: 'mo', nhanLoi: 'Sảnh kính phía Đông →' },
       ],
       noiThat: [
         { loai: 'tu-ho-so', cx: 9.0, cy: 1.0, w: 8.4, d: 0.9 },
@@ -1565,7 +1603,7 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
         { loai: 'ghe-cho', cx: 13.2, cy: 8.6, w: 4.4, d: 1.0 },
       ],
       nhanKhu: [
-        { nhan: labelZone, x: 9.0, y: 2.3 },
+        { nhan: 'DÃY QUẦY THU TIỀN | BHYT (1–4)', x: 9.0, y: 2.3 },
         { nhan: 'SẢNH CHỜ TIẾP NHẬN BỆNH NHÂN', x: 9.0, y: 10.5 },
       ],
       viTriMay: [0, 1, 2, 3].map((i) => ({
@@ -1574,10 +1612,10 @@ function taoBanVePhongCad3D(maKhoaPhong: string, tenPhong: string): BanVePhongCa
         y: 4.3,
         w: 2.2,
         d: 1.15,
-        huongQuay: 180, // Nhân viên ngồi phía Bắc nhìn xuống Nam ra sảnh chờ!
+        huongQuay: 180,
         kieuBan: 'quay',
         congLanCad: `T1.SW03.${String(startPort + i).padStart(2, '0')}`,
-        moTaGocCad: `Ô quầy số ${i + 1} | Dãy quầy tiếp nhận mặt tiền Sảnh chính`,
+        moTaGocCad: `Ô quầy thu tiền số ${i + 1} | Dãy quầy mặt tiền Sảnh chính`,
       })),
     };
   }

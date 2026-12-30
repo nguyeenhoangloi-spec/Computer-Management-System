@@ -19,6 +19,19 @@ import type { NguoiDungXacThuc } from '../../common/decorators/auth.decorators';
 import { kiemTraQuyenTruyCapKhoaPhong } from '../../common/guards/khoa-phong-scope.helper';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import {
+  FONT_BAO_CAO,
+  MAU_EXCEL,
+  VIEN_MONG,
+  VIEN_TONG_CONG,
+  apDungToneO,
+  cauHinhInTrangA4Ngang,
+  dinhDangDongTieuDeBang,
+  dinhDangNgayVn,
+  taoPhanChanKyTen,
+  taoPhanDauBieuMau,
+  tinhChieuCaoDongTuNoiDung,
+} from '../../common/utils/bao-cao-excel.util';
+import {
   LOI_CONG_THUC_EXCEL_TOKEN,
   boDauChuThuong,
   chuanHoaKhoaCot,
@@ -337,6 +350,19 @@ function kiemTraQuyenGhiDeBanGhiHienCo(
   }
 }
 
+function laDongChanTrangDichVu(cells: string[]): boolean {
+  const nonEmpty = cells.map((c) => c.trim()).filter(Boolean);
+  if (nonEmpty.length === 0) return true;
+  const firstNorm = boDauChuThuong(nonEmpty[0]!);
+  return (
+    firstNorm.startsWith('tong cong') ||
+    firstNorm.startsWith('can tho, ngay') ||
+    firstNorm.startsWith('nguoi lap') ||
+    firstNorm.startsWith('truong phong') ||
+    firstNorm.startsWith('(ky ')
+  );
+}
+
 @Injectable()
 export class DichVuHeThongExcelService {
   constructor(
@@ -587,6 +613,9 @@ export class DichVuHeThongExcelService {
     };
 
     for (const dong of dongList) {
+      if (laDongChanTrangDichVu(dong.cells)) {
+        break;
+      }
       const loi: string[] = [];
       const canhBao: string[] = [];
 
@@ -991,34 +1020,48 @@ export class DichVuHeThongExcelService {
       orderBy: [{ donViSuDung: 'asc' }, { thongTinQuanLy: 'asc' }],
     });
 
+    const ngayIso = layNgayHomNayVietnamIso();
+    const tenMoTa = danhMuc ? danhMuc.tenDichVu : 'Tất cả dịch vụ khoa phòng';
+    const slug = danhMuc ? taoSlugTepAnToan(danhMuc.tenDichVu) : 'tat-ca';
+    const fileName = `dich-vu-khoa-${slug}-${ngayIso}.xlsx`;
+
     const workbook = new ExcelJS.Workbook();
     workbook.creator = 'QLHT-IT - Phòng Công nghệ thông tin';
     workbook.created = new Date();
 
-    const ws = workbook.addWorksheet('Tai khoan khoa phong');
-    ws.columns = [
-      ...(danhMuc ? [] : [{ header: 'Loại dịch vụ', key: 'loaiDichVu', width: 24 }]),
-      { header: 'Display name', key: 'displayName', width: 30 },
-      { header: 'Username', key: 'username', width: 34 },
-      { header: 'Tên đối tượng', key: 'tenDoiTuong', width: 28 },
-      { header: 'Licenses', key: 'licenses', width: 38 },
-      { header: 'Trạng thái', key: 'trangThai', width: 16 },
-      { header: 'Máy đăng nhập', key: 'mayDangNhap', width: 18 },
-      { header: 'Ngày hết hạn', key: 'ngayHetHan', width: 16 },
-      { header: 'Ghi chú', key: 'ghiChu', width: 28 },
+    const cols = [
+      { header: 'STT', width: 6, align: 'center' as const },
+      ...(danhMuc ? [] : [{ header: 'Loại dịch vụ', width: 22, align: 'left' as const }]),
+      { header: 'Display name', width: 28, align: 'left' as const },
+      { header: 'Username', width: 32, align: 'left' as const },
+      { header: 'Tên đối tượng', width: 24, align: 'left' as const },
+      { header: 'Licenses', width: 32, align: 'left' as const },
+      { header: 'Trạng thái', width: 14, align: 'center' as const },
+      { header: 'Máy đăng nhập', width: 16, align: 'center' as const },
+      { header: 'Ngày hết hạn', width: 14, align: 'center' as const },
+      { header: 'Ghi chú', width: 24, align: 'left' as const },
     ];
+    const colWidths = cols.map((c) => c.width);
+    const soCot = cols.length;
+    const statusColNum = danhMuc ? 6 : 7;
 
-    const headerRow = ws.getRow(1);
-    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    headerRow.fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: 'FF0E6B45' },
-    };
-    headerRow.alignment = { vertical: 'middle', horizontal: 'left' };
-    headerRow.height = 24;
+    const ws = workbook.addWorksheet('Tai khoan khoa phong');
+    ws.columns = cols.map((c) => ({ width: c.width }));
 
-    for (const row of rows) {
+    const nguoiLap = actor.hoTen?.trim() || actor.tenDangNhap;
+    const soDangDung = rows.filter((r) => r.daKichHoat).length;
+    const headerRowNum = taoPhanDauBieuMau(ws, {
+      soCot,
+      tieuDeChinh: danhMuc
+        ? `DANH SÁCH TÀI KHOẢN DÙNG CHUNG KHOA / PHÒNG — ${danhMuc.tenDichVu.toUpperCase()}`
+        : 'DANH SÁCH TÀI KHOẢN VÀ DỊCH VỤ DÙNG CHUNG KHOA / PHÒNG',
+      dongPhu: `Tổng số: ${rows.length} tài khoản (${soDangDung} đang dùng · ${rows.length - soDangDung} còn trống)  |  Ngày lập: ${dinhDangNgayVn(ngayIso)}  |  Người lập: ${nguoiLap}`,
+    });
+
+    dinhDangDongTieuDeBang(ws, headerRowNum, cols.map((c) => c.header), 28);
+
+    let r = headerRowNum + 1;
+    rows.forEach((row, idx) => {
       const truong = parseGiaTriTruongJson(row.giaTriTruong);
       const tenKhoa = row.khoaPhong?.tenKhoaPhong ?? row.donViSuDung;
       const mayDangNhap = truong['mayDangNhap'] ?? row.chiTietPhu ?? '';
@@ -1026,23 +1069,55 @@ export class DichVuHeThongExcelService {
       const tenLoaiDv =
         (row as { danhMucDichVu?: { tenDichVu?: string } | null }).danhMucDichVu?.tenDichVu ?? '';
 
-      ws.addRow({
-        ...(danhMuc ? {} : { loaiDichVu: chongExcelFormulaInjection(tenLoaiDv) }),
-        displayName: chongExcelFormulaInjection(tenKhoa),
-        username: chongExcelFormulaInjection(row.thongTinQuanLy),
-        tenDoiTuong: chongExcelFormulaInjection(row.tenDoiTuong ?? ''),
-        licenses: chongExcelFormulaInjection(goiBanQuyen),
-        trangThai: row.daKichHoat ? 'Đang dùng' : 'Còn trống',
-        mayDangNhap: chongExcelFormulaInjection(mayDangNhap),
-        ngayHetHan: chongExcelFormulaInjection(dinhDangNgayXuatExcel(row.ngayHetHan)),
-        ghiChu: chongExcelFormulaInjection(row.ghiChu ?? ''),
-      });
-    }
+      const values: Array<string | number> = [
+        idx + 1,
+        ...(danhMuc ? [] : [chongExcelFormulaInjection(tenLoaiDv)]),
+        chongExcelFormulaInjection(tenKhoa),
+        chongExcelFormulaInjection(row.thongTinQuanLy),
+        chongExcelFormulaInjection(row.tenDoiTuong ?? ''),
+        chongExcelFormulaInjection(goiBanQuyen),
+        row.daKichHoat ? 'Đang dùng' : 'Còn trống',
+        chongExcelFormulaInjection(mayDangNhap),
+        chongExcelFormulaInjection(dinhDangNgayXuatExcel(row.ngayHetHan)),
+        chongExcelFormulaInjection(row.ghiChu ?? ''),
+      ];
 
-    const ngayIso = layNgayHomNayVietnamIso();
-    const tenMoTa = danhMuc ? danhMuc.tenDichVu : 'Tất cả dịch vụ khoa phòng';
-    const slug = danhMuc ? taoSlugTepAnToan(danhMuc.tenDichVu) : 'tat-ca';
-    const fileName = `dich-vu-khoa-${slug}-${ngayIso}.xlsx`;
+      const excelRow = ws.getRow(r);
+      const isAlt = idx % 2 === 1;
+      values.forEach((val, cIdx) => {
+        const cell = excelRow.getCell(cIdx + 1);
+        cell.value = val;
+        cell.font = { name: FONT_BAO_CAO, size: 10, color: { argb: MAU_EXCEL.textPrimary } };
+        cell.alignment = { vertical: 'middle', horizontal: cols[cIdx]!.align, wrapText: true };
+        cell.border = VIEN_MONG;
+        if (isAlt) {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: MAU_EXCEL.zebraBg } };
+        }
+      });
+      apDungToneO(excelRow.getCell(statusColNum), row.daKichHoat ? 'ok' : 'warn');
+      excelRow.height = tinhChieuCaoDongTuNoiDung(values, colWidths, 22);
+      r += 1;
+    });
+
+    // Dòng TỔNG CỘNG + khung ký tên chuẩn hành chính (tự động bỏ qua khi nhập ngược lại)
+    ws.mergeCells(r, 1, r, Math.min(4, soCot));
+    const totalRow = ws.getRow(r);
+    totalRow.getCell(1).value = `TỔNG CỘNG: ${rows.length} tài khoản (${soDangDung} đang dùng · ${rows.length - soDangDung} còn trống)`;
+    totalRow.getCell(1).alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+    for (let c = 1; c <= soCot; c += 1) {
+      const cell = totalRow.getCell(c);
+      cell.font = { name: FONT_BAO_CAO, size: 10.5, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: MAU_EXCEL.totalBg } };
+      cell.border = VIEN_TONG_CONG;
+    }
+    totalRow.height = 25;
+    r += 1;
+
+    taoPhanChanKyTen(ws, r, { soCot, ngayIso, nguoiLap });
+    cauHinhInTrangA4Ngang(ws, {
+      dongTieuDeLap: `${headerRowNum}:${headerRowNum}`,
+      dongCoDinh: headerRowNum,
+    });
 
     await this.auditLog.ghi({
       nguoiThucHienId: actor.id,

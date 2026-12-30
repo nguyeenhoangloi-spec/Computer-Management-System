@@ -444,9 +444,7 @@ function DichVuFormNoiDung({
 
     if (!cDaCap) return nextLoi;
 
-    if (!cThongTin) {
-      nextLoi.thongTinQuanLy = `Vui lòng nhập ${dinhNghia.nhanThongTinChinh.toLowerCase()}.`;
-    } else {
+    if (cThongTin) {
       const trung = kiemTraTrungTaiKhoan(cThongTin);
       if (trung) {
         nextLoi.thongTinQuanLy = taoThongDiepTrung(cThongTin, trung);
@@ -691,8 +689,8 @@ function DichVuFormNoiDung({
             <div>
                 <FormField
                   nhan={dinhNghia.nhanThongTinChinh}
+                  phuNhan="Không bắt buộc"
                   htmlFor="dv-thong-tin-chinh"
-                  batBuoc
                   loi={loi.thongTinQuanLy}
                   loiId="dv-thong-tin-chinh-loi"
                 >
@@ -731,6 +729,29 @@ function DichVuFormNoiDung({
                       className="cursor-pointer font-mono font-medium text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
                     >
                       {goiYKhongTrung}
+                    </button>
+                  </div>
+                ) : !dangCapLanDau &&
+                  daCap &&
+                  !thongTinQuanLy.trim() &&
+                  macDinhCapMoi.thongTinQuanLy ? (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[length:var(--text-caption)]">
+                    <span className="text-[var(--text-primary)] opacity-75">Gợi ý theo họ tên:</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const val = macDinhCapMoi.thongTinQuanLy;
+                        setThongTinQuanLy(val);
+                        const trung = kiemTraTrungTaiKhoan(val);
+                        setLoi((prev) => ({
+                          ...prev,
+                          thongTinQuanLy: trung ? taoThongDiepTrung(val, trung) : undefined,
+                        }));
+                        thongTinRef.current?.focus();
+                      }}
+                      className="cursor-pointer font-mono font-medium text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                    >
+                      {macDinhCapMoi.thongTinQuanLy}
                     </button>
                   </div>
                 ) : null}

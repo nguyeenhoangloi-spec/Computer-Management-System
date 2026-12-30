@@ -424,22 +424,11 @@ const QUY_HOACH_SAN_THEO_MA: Record<string, ViTriKhoaTrenSan3D> = {
   QDK: {
     x: 65,
     y: 49,
-    w: 6,
+    w: 12,
     h: 6,
     khuVuc: 'mat-tien',
-    nhanViTri: 'Dãy Quầy Tiếp nhận - Thu tiền | Quầy Đăng ký khám bệnh (1–4)',
-    trucCad: 'Trục 11.1–11.8 | D',
-    nhomMau: 'tiep-don',
-    chieuCaoKhoi: 24,
-  },
-  QTN: {
-    x: 71,
-    y: 49,
-    w: 6,
-    h: 6,
-    khuVuc: 'mat-tien',
-    nhanViTri: 'Dãy Quầy Tiếp nhận - Thu tiền · Quầy Tiếp nhận mở rộng',
-    trucCad: 'Trục 11.8–12.4 | D',
+    nhanViTri: 'Dãy Quầy Tiếp nhận - Thu tiền | Quầy Đăng ký – Tiếp nhận (6 máy hàng ngang · KHTH)',
+    trucCad: 'Trục 11.1–12.4 | D',
     nhomMau: 'tiep-don',
     chieuCaoKhoi: 24,
   },
@@ -884,6 +873,7 @@ export function rutGonTenKhoa(tenKhoa: string): string {
     .replace(/^Khoa Chẩn đoán hình ảnh$/i, 'Chẩn đoán hình ảnh')
     .replace(/^Khoa Thăm dò chức năng và Nội soi$/i, 'Thăm dò chức năng & Nội soi')
     .replace(/^Khoa Khám bệnh$/i, 'Khoa Khám bệnh')
+    .replace(/^Quầy Đăng ký\s*[-–]\s*Tiếp nhận$/i, 'Quầy ĐK – Tiếp nhận')
     .replace(/^Quầy Phát thuốc$/i, 'Nhà thuốc')
     .replace(/^Khoa Nội tổng quát$/i, 'Khoa Nội tổng quát')
     .replace(/^Khoa Ngoại tổng hợp và Tạo hình thẩm mỹ$/i, 'Khoa Ngoại tổng hợp')

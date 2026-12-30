@@ -37,6 +37,7 @@ import {
   Edit,
   Eye,
   EyeOff,
+  FileSpreadsheet,
   Filter,
   History,
   Hospital,
@@ -69,6 +70,7 @@ import {
 import { BaoVeTrang } from '@/components/phan-quyen/bao-ve-quyen';
 import { ConfirmDestructiveDialog, type AppDialogIconName } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   DataTable,
   DataTableBody,
@@ -105,6 +107,7 @@ import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { useNhanTimKiemOmni } from '@/hooks/use-tim-kiem-omni';
 import { TEN_TRANG } from '@/lib/thuat-ngu';
+import { useGiaoDienStore } from '@/stores/giao-dien.store';
 import {
   layThongDiepLoiApi,
   useCapNhatCauHinhNhacHanMutation,
@@ -190,6 +193,7 @@ import {
   type DanhDauNghiViecDto,
   type DichVuCnttStoreData,
   type DichVuHeThong,
+  type DichVuNhanVien,
   type DinhNghiaDichVu,
   type KetQuaGuiNhacGmailDto,
   type KetQuaKiemTraSmtpDto,
@@ -284,6 +288,18 @@ function layCanhBaoCaoNhatNhanVien(
   return null;
 }
 
+function coThongTinChiTietDichVu(dv: DichVuNhanVien | undefined): boolean {
+  if (!dv || !dv.daCap) return false;
+  if (dv.thongTinQuanLy.trim()) return true;
+  if (dv.chiTietPhu?.trim()) return true;
+  if (dv.ngayHetHan) return true;
+  if (dv.ghiChu?.trim()) return true;
+  if (dv.nguoiPhuTrach?.trim()) return true;
+  if (dv.emailThongBao.length > 0) return true;
+  if (Object.values(dv.giaTriTruong ?? {}).some((v) => v.trim().length > 0)) return true;
+  return false;
+}
+
 function hienThiToastKetQuaGuiGmail(ketQua: KetQuaGuiNhacGmailDto, emailDon?: string): void {
   const { soThanhCong, soThatBai, soBoQua, tongYeuCau, chiTiet } = ketQua;
   const lyDoLoi =
@@ -353,6 +369,7 @@ function TrangDichVuCnttNoiDung({
   const { coQuyen } = useNguoiDungHienTai();
   const coQuyenQuanLy = coQuyen(MA_QUYEN.DICH_VU_CNTT_QUAN_LY);
   const coQuyenCauHinh = coQuyen(MA_QUYEN.CAU_HINH_QUAN_LY);
+  const coQuyenXuatBaoCaoKhoa = coQuyen(MA_QUYEN.KHOA_PHONG_XEM);
 
   const ngayHienTaiIso = store.ngayMayChuIso || layNgayHomNayIso();
   const danhSach = store.nhanVien;
@@ -420,6 +437,8 @@ function TrangDichVuCnttNoiDung({
   const [moPopoverCapThem, setMoPopoverCapThem] = useState<'mobile' | 'desktop' | null>(null);
 
   const [moCauHinhNhacHan, setMoCauHinhNhacHan] = useState(false);
+  const moCauHinhHeThong = useGiaoDienStore((s) => s.moCauHinhHeThong);
+  const moXuatBaoCaoToanCuc = useGiaoDienStore((s) => s.moXuatBaoCao);
   const [moLichSuGmail, setMoLichSuGmail] = useState(false);
   const [loiCauHinhServer, setLoiCauHinhServer] = useState<string | null>(null);
   const [moFormDichVuHeThong, setMoFormDichVuHeThong] = useState(false);
@@ -439,6 +458,9 @@ function TrangDichVuCnttNoiDung({
     dichVuId: string;
   } | null>(null);
   const [loiFormDichVu, setLoiFormDichVu] = useState<string | null>(null);
+  const [dichVuDangTickKeys, setDichVuDangTickKeys] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
 
   const [xacNhanThaoTac, setXacNhanThaoTac] = useState<ThaoTacCanXacNhan | null>(null);
 
@@ -779,6 +801,126 @@ function TrangDichVuCnttNoiDung({
       }
     },
     [cheDoTest, danhMucMap, danhSach, luuDichVuNhanVienMutation, onCapNhatStoreTest],
+  );
+
+  const thucHienLuuTickNhanh = useCallback(
+    async (nv: NhanVienDichVu, dm: DinhNghiaDichVu, nextChecked: boolean): Promise<boolean> => {
+      const rowKey = `${nv.id}:${dm.id}`;
+      const payload: LuuDichVuNhanVienDto = nextChecked
+        ? {
+            daCap: true,
+            daKichHoat: true,
+            chiDanhDauCo: true,
+            thongTinQuanLy: '',
+            ngayCap: ngayHienTaiIso,
+            ngayHetHan: null,
+            tinhTrangThuHoi: 'CHUA_THU_HOI',
+            ngayThuHoi: null,
+            ghiChuThuHoi: null,
+            nguoiPhuTrach: null,
+            emailThongBao: [],
+            giaTriTruong: {},
+            ghiChu: null,
+          }
+        : {
+            daCap: false,
+            daKichHoat: false,
+            thongTinQuanLy: '',
+            ngayCap: null,
+            ngayHetHan: null,
+            tinhTrangThuHoi: 'KHONG_AP_DUNG',
+            ngayThuHoi: null,
+            ghiChuThuHoi: null,
+            nguoiPhuTrach: null,
+            emailThongBao: [],
+            giaTriTruong: {},
+            ghiChu: null,
+          };
+
+      if (cheDoTest) {
+        onCapNhatStoreTest((prev) => testLuuDichVuNhanVien(prev, nv.id, dm.id, payload));
+        if (nextChecked) {
+          toast.success(`Đã đánh dấu có ${dm.tenDichVu}.`, { id: 'tick-dich-vu-nhanh' });
+        } else {
+          toast.info(`Đã bỏ đánh dấu ${dm.tenDichVu}.`, { id: 'tick-dich-vu-nhanh' });
+        }
+        return true;
+      }
+
+      setDichVuDangTickKeys((prev) => {
+        const next = new Set(prev);
+        next.add(rowKey);
+        return next;
+      });
+      try {
+        await luuDichVuNhanVienMutation.mutateAsync({
+          nhanVienId: nv.id,
+          danhMucId: dm.id,
+          body: payload,
+        });
+        if (nextChecked) {
+          toast.success(`Đã đánh dấu có ${dm.tenDichVu}.`, { id: 'tick-dich-vu-nhanh' });
+        } else {
+          toast.info(`Đã bỏ đánh dấu ${dm.tenDichVu}.`, { id: 'tick-dich-vu-nhanh' });
+        }
+        return true;
+      } catch (err) {
+        toast.error(
+          layThongDiepLoiApi(
+            err,
+            nextChecked
+              ? `Không thể đánh dấu dịch vụ ${dm.tenDichVu}.`
+              : `Không thể bỏ đánh dấu dịch vụ ${dm.tenDichVu}.`,
+          ),
+          { id: 'tick-dich-vu-nhanh' },
+        );
+        return false;
+      } finally {
+        setDichVuDangTickKeys((prev) => {
+          if (!prev.has(rowKey)) return prev;
+          const next = new Set(prev);
+          next.delete(rowKey);
+          return next;
+        });
+      }
+    },
+    [cheDoTest, luuDichVuNhanVienMutation, ngayHienTaiIso, onCapNhatStoreTest],
+  );
+
+  const xuLyTickNhanhDichVu = useCallback(
+    (nv: NhanVienDichVu, dm: DinhNghiaDichVu, dv: DichVuNhanVien, nextChecked: boolean) => {
+      if (!coQuyenQuanLy || nv.trangThaiLamViec === 'DA_NGHI_VIEC') return;
+      if (!nextChecked && coThongTinChiTietDichVu(dv)) {
+        const tomTat = dv.thongTinQuanLy.trim();
+        setXacNhanThaoTac({
+          bieuTuong: 'thu-hoi-dich-vu',
+          tieuDe: `Gỡ dịch vụ "${dm.tenDichVu}" của ${nv.hoTen}?`,
+          moTa: tomTat
+            ? `Dịch vụ này đang lưu thông tin "${tomTat}". Gỡ cấp phát sẽ xóa các thông tin chi tiết hiện có.`
+            : 'Dịch vụ này đang có thông tin chi tiết. Gỡ cấp phát sẽ xóa các thông tin hiện có.',
+          nhanXacNhan: 'Gỡ dịch vụ',
+          bienThe: 'destructive',
+          thucHien: async () => {
+            await thucHienLuuTickNhanh(nv, dm, false);
+          },
+        });
+        return;
+      }
+      void thucHienLuuTickNhanh(nv, dm, nextChecked);
+    },
+    [coQuyenQuanLy, thucHienLuuTickNhanh],
+  );
+
+  const xuLyTickNhanhCapThem = useCallback(
+    (nv: NhanVienDichVu, dm: DinhNghiaDichVu, soMucConLai: number) => {
+      if (!coQuyenQuanLy || nv.trangThaiLamViec === 'DA_NGHI_VIEC') return;
+      void thucHienLuuTickNhanh(nv, dm, true).then((ok) => {
+        if (ok && soMucConLai <= 1) {
+          setMoPopoverCapThem(null);
+        }
+      });
+    },
+    [coQuyenQuanLy, thucHienLuuTickNhanh],
   );
 
   const xuLyKichHoatNhanh = useCallback(
@@ -1408,6 +1550,7 @@ function TrangDichVuCnttNoiDung({
   }, [boLoc, locKhoaPhong]);
 
   const dangXuLyXacNhan =
+    luuDichVuNhanVienMutation.isPending ||
     kichHoatMutation.isPending ||
     giaHanNhanVienMutation.isPending ||
     giaHanHeThongMutation.isPending ||
@@ -1425,6 +1568,13 @@ function TrangDichVuCnttNoiDung({
   const smtpSanSang = store.trangThaiSmtp.sanSangGui;
   const hienNutGuiNhacHeader = coQuyenQuanLy && danhSachCanGuiGmail.length > 0;
 
+  const khoaMacDinhBaoCaoIds = useMemo(() => {
+    if (locKhoaPhong === 'TAT_CA') return undefined;
+    const norm = boDauTiengViet(locKhoaPhong);
+    const khop = khoaPhongList.find((k) => boDauTiengViet(k.tenKhoaPhong) === norm);
+    return khop ? [khop.id] : undefined;
+  }, [khoaPhongList, locKhoaPhong]);
+
   const hanhDongHeader =
     tabHienTai === 'NHAN_VIEN' ? (
       <>
@@ -1439,7 +1589,8 @@ function TrangDichVuCnttNoiDung({
           </Button>
         ) : null}
       </>
-    ) : tabHienTai === 'KHOA_PHONG' && (coQuyenQuanLy || store.dichVuHeThong.length > 0) ? (
+    ) : tabHienTai === 'KHOA_PHONG' &&
+      (coQuyenQuanLy || coQuyenXuatBaoCaoKhoa || store.dichVuHeThong.length > 0) ? (
       <>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -1457,6 +1608,19 @@ function TrangDichVuCnttNoiDung({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            {coQuyenXuatBaoCaoKhoa ? (
+              <DropdownMenuItem
+                onSelect={() =>
+                  moXuatBaoCaoToanCuc({
+                    khoaMacDinhIds: khoaMacDinhBaoCaoIds,
+                    dangBatCheDoTest: cheDoTest,
+                  })
+                }
+              >
+                <FileSpreadsheet className="h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
+                <span>Xuất báo cáo tổng hợp (.xlsx)</span>
+              </DropdownMenuItem>
+            ) : null}
             {coQuyenQuanLy ? (
               <DropdownMenuItem onSelect={xuLyMoNhapExcelKhoa}>
                 <Upload className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
@@ -1473,7 +1637,7 @@ function TrangDichVuCnttNoiDung({
                 }
               >
                 <Download className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                <span>{dangXuatExcelKhoa ? 'Đang xuất Excel...' : 'Xuất Excel'}</span>
+                <span>{dangXuatExcelKhoa ? 'Đang xuất Excel...' : 'Xuất Excel tài khoản khoa'}</span>
               </DropdownMenuItem>
             ) : null}
           </DropdownMenuContent>
@@ -1522,6 +1686,10 @@ function TrangDichVuCnttNoiDung({
                 size="icon"
                 aria-label="Cấu hình nhắc hạn"
                 onClick={() => {
+                  if (!cheDoTest) {
+                    moCauHinhHeThong('dich-vu-cntt');
+                    return;
+                  }
                   setLoiCauHinhServer(null);
                   setMoCauHinhNhacHan(true);
                 }}
@@ -1714,7 +1882,7 @@ function TrangDichVuCnttNoiDung({
 
         <div
           className={cn(
-            'flex w-full flex-wrap items-center justify-end gap-2 md:w-auto',
+            'flex w-full items-center justify-end gap-2 md:w-auto md:flex-wrap',
             cheDoTest && 'hidden md:flex',
           )}
         >
@@ -2340,37 +2508,69 @@ function TrangDichVuCnttNoiDung({
                               <PopoverContent
                                 align="start"
                                 sideOffset={6}
-                                className="w-[min(280px,calc(100vw-32px))] p-1.5"
+                                className="w-[min(304px,calc(100vw-32px))] p-1.5"
                               >
-                                <div className="mac-scroll-clean max-h-[240px] space-y-0.5 overflow-y-auto">
-                                  {dichVuCoTheCapThem.map((dm) => (
-                                    <button
-                                      key={dm.id}
-                                      type="button"
-                                      onClick={() => {
-                                        setMoPopoverCapThem(null);
-                                        moSuaDichVuNhanVien(nhanVienHienTai.id, dm.id);
-                                      }}
-                                      className="flex min-h-[44px] w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-6)] px-3 py-2 text-left transition-colors active:bg-[var(--tg-mobile-card-active)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
-                                    >
-                                      <IconDichVuCntt
-                                        tenDichVu={dm.tenDichVu}
-                                        maDichVu={dm.maDichVu}
-                                        maKhoa={dm.maKhoa}
-                                        size={22}
-                                      />
-                                      <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
-                                          {dm.tenDichVu}
-                                        </span>
-                                        {dm.moTaQuanLy ? (
-                                          <span className="block truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-70">
-                                            {dm.moTaQuanLy}
+                                <p className="px-2.5 pb-1.5 pt-1 text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-65">
+                                  Tick để đánh dấu có · Bấm tên để nhập
+                                </p>
+                                <div className="mac-scroll-clean max-h-[248px] space-y-0.5 overflow-y-auto">
+                                  {dichVuCoTheCapThem.map((dm) => {
+                                    const dangTickDong = dichVuDangTickKeys.has(
+                                      `${nhanVienHienTai.id}:${dm.id}`,
+                                    );
+                                    return (
+                                      <div
+                                        key={dm.id}
+                                        className="flex min-h-[44px] items-center gap-0.5 rounded-[var(--radius-6)] pr-1 transition-colors"
+                                      >
+                                        <label
+                                          title={`Đánh dấu nhanh đã có ${dm.tenDichVu}`}
+                                          className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-6)] active:bg-[var(--tg-mobile-card-active)]"
+                                        >
+                                          <Checkbox
+                                            checked={dangTickDong}
+                                            disabled={dangTickDong}
+                                            aria-label={`Đánh dấu đã có ${dm.tenDichVu} cho ${nhanVienHienTai.hoTen}`}
+                                            onCheckedChange={(checked) => {
+                                              if (checked === true) {
+                                                xuLyTickNhanhCapThem(
+                                                  nhanVienHienTai,
+                                                  dm,
+                                                  dichVuCoTheCapThem.length,
+                                                );
+                                              }
+                                            }}
+                                          />
+                                        </label>
+                                        <button
+                                          type="button"
+                                          disabled={dangTickDong}
+                                          onClick={() => {
+                                            setMoPopoverCapThem(null);
+                                            moSuaDichVuNhanVien(nhanVienHienTai.id, dm.id);
+                                          }}
+                                          className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-2 text-left transition-colors active:bg-[var(--tg-mobile-card-active)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] disabled:cursor-wait disabled:opacity-60"
+                                        >
+                                          <IconDichVuCntt
+                                            tenDichVu={dm.tenDichVu}
+                                            maDichVu={dm.maDichVu}
+                                            maKhoa={dm.maKhoa}
+                                            size={22}
+                                          />
+                                          <span className="min-w-0 flex-1">
+                                            <span className="block truncate text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
+                                              {dm.tenDichVu}
+                                            </span>
+                                            {dm.moTaQuanLy ? (
+                                              <span className="block truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-70">
+                                                {dm.moTaQuanLy}
+                                              </span>
+                                            ) : null}
                                           </span>
-                                        ) : null}
-                                      </span>
-                                    </button>
-                                  ))}
+                                        </button>
+                                      </div>
+                                    );
+                                  })}
                                 </div>
                               </PopoverContent>
                             </Popover>
@@ -2508,29 +2708,69 @@ function TrangDichVuCnttNoiDung({
                               <PopoverContent
                                 align="end"
                                 sideOffset={6}
-                                className="w-[min(260px,calc(100vw-24px))] p-1.5"
+                                className="w-[min(300px,calc(100vw-24px))] p-1.5"
                               >
-                                <div className="mac-scroll-clean max-h-[240px] space-y-0.5 overflow-y-auto">
-                                  {dichVuCoTheCapThem.map((dm) => (
-                                    <button
-                                      key={dm.id}
-                                      type="button"
-                                      onClick={() => {
-                                        setMoPopoverCapThem(null);
-                                        moSuaDichVuNhanVien(nhanVienHienTai.id, dm.id);
-                                      }}
-                                      className="flex w-full cursor-pointer flex-col rounded-[var(--radius-4)] px-3 py-2 text-left transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
-                                    >
-                                      <span className="truncate text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
-                                        {dm.tenDichVu}
-                                      </span>
-                                      {dm.moTaQuanLy ? (
-                                        <span className="truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
-                                          {dm.moTaQuanLy}
-                                        </span>
-                                      ) : null}
-                                    </button>
-                                  ))}
+                                <p className="px-2.5 pb-1.5 pt-1 text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-65">
+                                  Tick để đánh dấu có · Bấm tên để nhập
+                                </p>
+                                <div className="mac-scroll-clean max-h-[248px] space-y-0.5 overflow-y-auto">
+                                  {dichVuCoTheCapThem.map((dm) => {
+                                    const dangTickDong = dichVuDangTickKeys.has(
+                                      `${nhanVienHienTai.id}:${dm.id}`,
+                                    );
+                                    return (
+                                      <div
+                                        key={dm.id}
+                                        className="flex min-h-[44px] items-center gap-0.5 rounded-[var(--radius-4)] pr-1 transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
+                                      >
+                                        <label
+                                          title={`Đánh dấu nhanh đã có ${dm.tenDichVu}`}
+                                          className="inline-flex h-11 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-4)]"
+                                        >
+                                          <Checkbox
+                                            checked={dangTickDong}
+                                            disabled={dangTickDong}
+                                            aria-label={`Đánh dấu đã có ${dm.tenDichVu} cho ${nhanVienHienTai.hoTen}`}
+                                            onCheckedChange={(checked) => {
+                                              if (checked === true) {
+                                                xuLyTickNhanhCapThem(
+                                                  nhanVienHienTai,
+                                                  dm,
+                                                  dichVuCoTheCapThem.length,
+                                                );
+                                              }
+                                            }}
+                                          />
+                                        </label>
+                                        <button
+                                          type="button"
+                                          disabled={dangTickDong}
+                                          onClick={() => {
+                                            setMoPopoverCapThem(null);
+                                            moSuaDichVuNhanVien(nhanVienHienTai.id, dm.id);
+                                          }}
+                                          className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-[var(--radius-4)] px-1.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--primary)] disabled:cursor-wait disabled:opacity-60"
+                                        >
+                                          <IconDichVuCntt
+                                            tenDichVu={dm.tenDichVu}
+                                            maDichVu={dm.maDichVu}
+                                            maKhoa={dm.maKhoa}
+                                            size={20}
+                                          />
+                                          <span className="min-w-0 flex-1">
+                                            <span className="block truncate text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
+                                              {dm.tenDichVu}
+                                            </span>
+                                            {dm.moTaQuanLy ? (
+                                              <span className="block truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
+                                                {dm.moTaQuanLy}
+                                              </span>
+                                            ) : null}
+                                          </span>
+                                        </button>
+                                      </div>
+                                    );
+                                  })}
                                 </div>
                               </PopoverContent>
                             </Popover>
@@ -2594,19 +2834,14 @@ function TrangDichVuCnttNoiDung({
                           <DataTable className="table-fixed">
                             <DataTableHead>
                               <tr>
-                                <DataTableTh
-                                  className={cn(
-                                    'pl-6 pr-3',
-                                    coQuyenQuanLy ? 'w-[22%]' : 'w-[24%]',
-                                  )}
-                                >
+                                <DataTableTh className="w-[26%] pl-6 pr-3">
                                   Dịch vụ
                                 </DataTableTh>
                                 <DataTableTh className="px-3">
                                   Thông tin quản lý
                                 </DataTableTh>
                                 <DataTableTh
-                                  className={cn('px-3', coQuyenQuanLy ? 'w-[21%]' : 'w-[24%]')}
+                                  className={cn('px-3', coQuyenQuanLy ? 'w-[19%]' : 'w-[22%]')}
                                 >
                                   Thời hạn
                                 </DataTableTh>
@@ -2669,11 +2904,33 @@ function TrangDichVuCnttNoiDung({
                                   .join(' · ');
 
                                 const khopTimKiemDv = dichVuKhopHienTaiSet.has(dm.id);
+                                const dangTickDong = dichVuDangTickKeys.has(
+                                  `${nhanVienHienTai.id}:${dm.id}`,
+                                );
 
                                 return (
                                   <DataTableRow key={dm.id} selected={khopTimKiemDv}>
                                     <DataTableTd className="py-3 pl-6 pr-3 font-medium text-[var(--text-primary)]">
                                       <div className="flex min-w-0 items-center gap-2.5">
+                                        {coQuyenQuanLy && !dangNghiViec ? (
+                                          <Checkbox
+                                            checked={dv.daCap}
+                                            disabled={dangTickDong}
+                                            aria-label={
+                                              dv.daCap
+                                                ? `Bỏ đánh dấu có ${dm.tenDichVu} cho ${nhanVienHienTai.hoTen}`
+                                                : `Đánh dấu đã có ${dm.tenDichVu} cho ${nhanVienHienTai.hoTen}`
+                                            }
+                                            onCheckedChange={(checked) =>
+                                              xuLyTickNhanhDichVu(
+                                                nhanVienHienTai,
+                                                dm,
+                                                dv,
+                                                checked === true,
+                                              )
+                                            }
+                                          />
+                                        ) : null}
                                         <IconDichVuCntt
                                           tenDichVu={dm.tenDichVu}
                                           maDichVu={dm.maDichVu}
@@ -2706,6 +2963,8 @@ function TrangDichVuCnttNoiDung({
                                             </span>
                                           ) : null}
                                         </div>
+                                      ) : dv.daCap ? (
+                                        <span className="opacity-55">Chưa cập nhật</span>
                                       ) : (
                                         <span className="opacity-65">—</span>
                                       )}
@@ -2906,6 +3165,9 @@ function TrangDichVuCnttNoiDung({
                                 : null;
                             const tomTatTruong = tomTatTruongTuyChinh(dm, dv.giaTriTruong);
                             const khopTimKiemDv = dichVuKhopHienTaiSet.has(dm.id);
+                            const dangTickDong = dichVuDangTickKeys.has(
+                              `${nhanVienHienTai.id}:${dm.id}`,
+                            );
 
                             return (
                               <div
@@ -2919,6 +3181,28 @@ function TrangDichVuCnttNoiDung({
                                       : 'bg-transparent md:bg-[var(--bg-row-alt)]',
                                 )}
                               >
+                                {coQuyenQuanLy && !dangNghiViec ? (
+                                  <div className="mt-[5px] shrink-0 md:mt-0.5">
+                                    <Checkbox
+                                      checked={dv.daCap}
+                                      disabled={dangTickDong}
+                                      aria-label={
+                                        dv.daCap
+                                          ? `Bỏ đánh dấu có ${dm.tenDichVu} cho ${nhanVienHienTai.hoTen}`
+                                          : `Đánh dấu đã có ${dm.tenDichVu} cho ${nhanVienHienTai.hoTen}`
+                                      }
+                                      onCheckedChange={(checked) =>
+                                        xuLyTickNhanhDichVu(
+                                          nhanVienHienTai,
+                                          dm,
+                                          dv,
+                                          checked === true,
+                                        )
+                                      }
+                                    />
+                                  </div>
+                                ) : null}
+
                                 <IconDichVuCntt
                                   tenDichVu={dm.tenDichVu}
                                   maDichVu={dm.maDichVu}
@@ -2965,6 +3249,10 @@ function TrangDichVuCnttNoiDung({
                                       {tomTatTruong ? (
                                         <span className="opacity-75">{tomTatTruong}</span>
                                       ) : null}
+                                    </p>
+                                  ) : dv.daCap ? (
+                                    <p className="truncate text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-55">
+                                      Chưa cập nhật thông tin
                                     </p>
                                   ) : null}
 
@@ -3185,6 +3473,10 @@ function TrangDichVuCnttNoiDung({
                 onGuiNhacHangLoat={() => yeuCauGuiGmailHangLoat(danhSachCanGuiGmail)}
                 moCauHinh={isActive && moCauHinhNhacHan}
                 onMoCauHinhChange={(open) => {
+                  if (open && !cheDoTest) {
+                    moCauHinhHeThong('dich-vu-cntt');
+                    return;
+                  }
                   setMoCauHinhNhacHan(open);
                   if (!open) setLoiCauHinhServer(null);
                 }}

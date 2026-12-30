@@ -1,23 +1,32 @@
-import { Controller, Get, Injectable, Module, Query } from '@nestjs/common';
+import { Body, Controller, Get, Injectable, Module, Post, Query, Req, Res } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { LoaiOCung, TrangThaiPhieu, TrangThaiTaiSan } from '@prisma/client';
 import {
   MA_QUYEN,
   NHAN_TRANG_THAI_TAI_SAN,
   type DashboardTongQuanResponse,
+  type XemTruocBaoCaoKhoaPhongDto,
 } from '@qltsbv/types';
+import {
+  xuatBaoCaoKhoaPhongSchema,
+  type XuatBaoCaoKhoaPhongInput,
+} from '@qltsbv/validation';
+import type { Request, Response } from 'express';
 import {
   CurrentUser,
   RequirePermissions,
   type NguoiDungXacThuc,
 } from '../../common/decorators/auth.decorators';
 import { taoDieuKienTaiSanTheoPhamVi } from '../../common/guards/khoa-phong-scope.helper';
+import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import {
   chuanHoaKhoangNgay,
   kiemTraDanhSachUuidTuyChon,
   kiemTraUuidTuyChon,
 } from '../../common/utils/query-sanitizer.util';
+import { EXCEL_MIME_TYPE, taoContentDisposition } from '../../common/utils/spreadsheet.util';
+import { BaoCaoKhoaPhongExcelService } from './bao-cao-khoa-phong-excel.service';
 
 @Injectable()
 export class TongQuanService {
@@ -287,7 +296,10 @@ export class TongQuanService {
 @ApiTags('Tổng quan')
 @Controller('tong-quan')
 export class TongQuanController {
-  constructor(private readonly service: TongQuanService) {}
+  constructor(
+    private readonly service: TongQuanService,
+    private readonly baoCaoExcelService: BaoCaoKhoaPhongExcelService,
+  ) {}
 
   @RequirePermissions(MA_QUYEN.TONG_QUAN_XEM)
   @Get('dashboard')
@@ -311,10 +323,37 @@ export class TongQuanController {
       user,
     );
   }
+
+  @RequirePermissions(MA_QUYEN.KHOA_PHONG_XEM)
+  @Post('bao-cao-khoa-phong/xem-truoc')
+  xemTruocBaoCaoKhoaPhong(
+    @Body(new ZodValidationPipe(xuatBaoCaoKhoaPhongSchema)) body: XuatBaoCaoKhoaPhongInput,
+    @CurrentUser() user: NguoiDungXacThuc,
+  ): Promise<XemTruocBaoCaoKhoaPhongDto> {
+    return this.baoCaoExcelService.xemTruocBaoCao(body, user);
+  }
+
+  @RequirePermissions(MA_QUYEN.KHOA_PHONG_XEM)
+  @Post('bao-cao-khoa-phong/xuat-excel')
+  async xuatBaoCaoKhoaPhongExcel(
+    @Body(new ZodValidationPipe(xuatBaoCaoKhoaPhongSchema)) body: XuatBaoCaoKhoaPhongInput,
+    @CurrentUser() user: NguoiDungXacThuc,
+    @Req() req: Request & { requestId?: string },
+    @Res() res: Response,
+  ) {
+    const { buffer, fileName } = await this.baoCaoExcelService.xuatBaoCaoExcel(body, user, {
+      ip: req.ip ?? null,
+      requestId: req.requestId ?? null,
+    });
+    res.setHeader('Content-Type', EXCEL_MIME_TYPE);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Disposition', taoContentDisposition(fileName));
+    res.send(buffer);
+  }
 }
 
 @Module({
   controllers: [TongQuanController],
-  providers: [TongQuanService],
+  providers: [TongQuanService, BaoCaoKhoaPhongExcelService],
 })
 export class TongQuanModule {}

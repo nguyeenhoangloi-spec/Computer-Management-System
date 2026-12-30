@@ -9,6 +9,9 @@ export type ManCauHinhHeThong =
   | 'bao-mat'
   | 'canh-bao'
   | 'dich-vu-cntt'
+  | 'dich-vu-cntt-lich'
+  | 'dich-vu-cntt-mau'
+  | 'dich-vu-cntt-smtp'
   | 'giam-sat'
   | 'khac';
 
@@ -224,6 +227,9 @@ interface GiaoDienState {
   cauHinhHeThongMo: boolean;
   cauHinhHeThongMan: ManCauHinhHeThong;
   cauHinhHeThongHuong: 'none' | 'forward' | 'back';
+  xuatBaoCaoMo: boolean;
+  xuatBaoCaoKhoaIds?: string[];
+  xuatBaoCaoDangTest: boolean;
   toggleSidebar: () => void;
   setMatDoBang: (m: MatDoBang) => void;
   setMucHieuUng: (muc: MucHieuUngGiaoDien) => void;
@@ -249,6 +255,8 @@ interface GiaoDienState {
   chuyenManCauHinhHeThong: (man: ManCauHinhHeThong) => void;
   quayLaiCauHinhHeThong: () => void;
   dongCauHinhHeThong: () => void;
+  moXuatBaoCao: (opts?: { khoaMacDinhIds?: string[]; dangBatCheDoTest?: boolean }) => void;
+  dongXuatBaoCao: () => void;
 }
 
 export const useGiaoDienStore = create<GiaoDienState>((set, get) => ({
@@ -270,6 +278,9 @@ export const useGiaoDienStore = create<GiaoDienState>((set, get) => ({
   cauHinhHeThongMo: false,
   cauHinhHeThongMan: 'goc',
   cauHinhHeThongHuong: 'none',
+  xuatBaoCaoMo: false,
+  xuatBaoCaoKhoaIds: undefined,
+  xuatBaoCaoDangTest: false,
   toggleSidebar: () => set((s) => ({ sidebarThuGon: !s.sidebarThuGon })),
   setMatDoBang: (matDoBang) => set({ matDoBang }),
   setMucHieuUng: (muc) => {
@@ -498,11 +509,30 @@ export const useGiaoDienStore = create<GiaoDienState>((set, get) => ({
       cauHinhHeThongHuong: 'forward',
     }),
   quayLaiCauHinhHeThong: () => {
-    if (get().cauHinhHeThongMan !== 'goc') {
+    const hienTai = get().cauHinhHeThongMan;
+    if (
+      hienTai === 'dich-vu-cntt-lich' ||
+      hienTai === 'dich-vu-cntt-mau' ||
+      hienTai === 'dich-vu-cntt-smtp'
+    ) {
+      set({ cauHinhHeThongMan: 'dich-vu-cntt', cauHinhHeThongHuong: 'back' });
+      return;
+    }
+    if (hienTai !== 'goc') {
       set({ cauHinhHeThongMan: 'goc', cauHinhHeThongHuong: 'back' });
       return;
     }
     set({ cauHinhHeThongMo: false });
   },
   dongCauHinhHeThong: () => set({ cauHinhHeThongMo: false }),
+  moXuatBaoCao: (opts) =>
+    set({
+      xuatBaoCaoMo: true,
+      xuatBaoCaoKhoaIds: opts?.khoaMacDinhIds,
+      xuatBaoCaoDangTest: Boolean(opts?.dangBatCheDoTest),
+    }),
+  dongXuatBaoCao: () =>
+    set({
+      xuatBaoCaoMo: false,
+    }),
 }));

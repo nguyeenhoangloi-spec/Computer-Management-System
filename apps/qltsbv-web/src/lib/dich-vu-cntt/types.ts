@@ -2,6 +2,7 @@ import {
   CHE_DO_GUI_GMAIL,
   KIEU_TRUONG_DICH_VU_CNTT,
   KHOA_CAU_HINH_DICH_VU_CNTT,
+  MA_MAU_EMAIL_NHAC_HAN,
   NGUON_NHAC_HAN_GMAIL,
   PHAM_VI_DICH_VU_CNTT,
   TINH_TRANG_THU_HOI_DV,
@@ -29,11 +30,14 @@ import {
   type GuiNhacGmailDto,
   type KetQuaGuiNhacGmailDto,
   type KetQuaKiemTraSmtpDto,
+  type KetQuaXemTruocMauEmailDto,
   type KhoaPhongNode,
   type KiemTraSmtpDto,
   type KieuTruongDichVuCntt,
   type LichSuGiaHanDichVuDto,
   type LuuDichVuNhanVienDto,
+  type MaMauEmailNhacHan,
+  type MauEmailNhacHanDto,
   type MocCanhBaoHanDto,
   type MucGuiNhacGmailDto,
   type NguonCauHinhSmtp,
@@ -48,6 +52,7 @@ import {
   type TrangThaiGuiGmail,
   type TrangThaiLamViecNv,
   type TrangThaiSmtpDto,
+  type XemTruocMauEmailDto,
 } from '@qltsbv/types';
 import { dinhDangSo } from '@/lib/format';
 
@@ -61,6 +66,7 @@ export {
   CHE_DO_GUI_GMAIL,
   KIEU_TRUONG_DICH_VU_CNTT,
   KHOA_CAU_HINH_DICH_VU_CNTT,
+  MA_MAU_EMAIL_NHAC_HAN,
   NGUON_NHAC_HAN_GMAIL,
   PHAM_VI_DICH_VU_CNTT,
   TINH_TRANG_THU_HOI_DV,
@@ -91,11 +97,14 @@ export type {
   GuiNhacGmailDto,
   KetQuaGuiNhacGmailDto,
   KetQuaKiemTraSmtpDto,
+  KetQuaXemTruocMauEmailDto,
   KhoaPhongNode,
   KiemTraSmtpDto,
   KieuTruongDichVuCntt,
   LichSuGiaHanDichVuDto,
   LuuDichVuNhanVienDto,
+  MaMauEmailNhacHan,
+  MauEmailNhacHanDto,
   MocCanhBaoHanDto,
   MucGuiNhacGmailDto,
   NguonCauHinhSmtp,
@@ -110,6 +119,7 @@ export type {
   TrangThaiGuiGmail,
   TrangThaiLamViecNv,
   TrangThaiSmtpDto,
+  XemTruocMauEmailDto,
 };
 
 export type LoaiDichVuCntt = string;
