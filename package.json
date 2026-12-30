@@ -8,6 +8,7 @@
     "apps/*"
   ],
   "scripts": {
+    "dev": "node scripts/dev.mjs",
     "dev:api": "npm --workspace=@qltsbv/api run start:dev",
     "dev:web": "npm --workspace=@qltsbv/web run dev",
     "build": "npm --workspace=@qltsbv/types run build && npm --workspace=@qltsbv/validation run build && npm --workspace=@qltsbv/api run build && npm --workspace=@qltsbv/web run build",

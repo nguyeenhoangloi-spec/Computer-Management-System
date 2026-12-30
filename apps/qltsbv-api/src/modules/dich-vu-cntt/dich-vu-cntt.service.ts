@@ -282,6 +282,35 @@ function chuanHoaChuoiTuyChon(value: string | null | undefined): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+const EMAIL_HOP_LE_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function laDanhMucGmail(dm?: { maKhoa?: string | null; tenDichVu?: string | null } | null): boolean {
+  if (!dm) return false;
+  if ((dm.maKhoa ?? '').trim().toUpperCase() === 'GMAIL') return true;
+  const ten = boDauVietNam(dm.tenDichVu ?? '').toLowerCase();
+  return /\bgmail\b/.test(ten) || /\bemail\b/.test(ten);
+}
+
+function layGmailDuocCapTuDichVuList(
+  dsDichVu: ReadonlyArray<{
+    daCap: boolean;
+    thongTinQuanLy: string;
+    tinhTrangThuHoi?: TinhTrangThuHoiDichVu | string;
+    danhMucDichVu?: { maKhoa?: string | null; tenDichVu?: string | null } | null;
+  }>,
+): string | null {
+  for (const item of dsDichVu) {
+    if (!item.daCap) continue;
+    if (item.tinhTrangThuHoi === TinhTrangThuHoiDichVu.DA_THU_HOI) continue;
+    if (!laDanhMucGmail(item.danhMucDichVu)) continue;
+    const candidate = item.thongTinQuanLy.trim();
+    if (EMAIL_HOP_LE_REGEX.test(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
 function chuanHoaDanhSachEmail(list: readonly string[] | undefined): string[] {
   if (!list || list.length === 0) return [];
   const seen = new Set<string>();
@@ -2010,10 +2039,16 @@ export class DichVuCnttService {
               );
             })
             .map((m) => {
-              const mauId = chuanHoaMaMauEmail(m.mauEmailId);
+              const soNgay = Math.max(0, Math.round(m.soNgayToiDa));
+              const daCoTruongMau = Object.prototype.hasOwnProperty.call(m, 'mauEmailId');
+              const mauId = daCoTruongMau
+                ? chuanHoaMaMauEmail(m.mauEmailId)
+                : soNgay <= 7
+                  ? MA_MAU_EMAIL_NHAC_HAN.KHAN_CAP
+                  : null;
               return {
                 id: m.id,
-                soNgayToiDa: Math.max(0, Math.round(m.soNgayToiDa)),
+                soNgayToiDa: soNgay,
                 nhan: m.nhan,
                 tone: m.tone,
                 guiGmail: m.guiGmail,
@@ -2030,6 +2065,7 @@ export class DichVuCnttService {
 
     let mauMacDinhId: MaMauEmailNhacHan = MA_MAU_EMAIL_NHAC_HAN.HANH_CHINH;
     let guiTongHopHangNgay = false;
+    let guiToiGmailNhanVien = true;
     let danhSachMau: MauEmailNhacHanDto[] = hopNhatDanhSachMauEmail(null);
     const templatesJson = dbMap.get(KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_TEMPLATES_JSON)?.giaTri;
     if (templatesJson) {
@@ -2040,6 +2076,9 @@ export class DichVuCnttService {
           if (parsedDefault) mauMacDinhId = parsedDefault;
           if (typeof parsed['guiTongHopHangNgay'] === 'boolean') {
             guiTongHopHangNgay = parsed['guiTongHopHangNgay'];
+          }
+          if (typeof parsed['guiToiGmailNhanVien'] === 'boolean') {
+            guiToiGmailNhanVien = parsed['guiToiGmailNhanVien'];
           }
           if (Array.isArray(parsed['danhSachMau'])) {
             danhSachMau = hopNhatDanhSachMauEmail(
@@ -2109,6 +2148,7 @@ export class DichVuCnttService {
         mocCanhBao,
         mauMacDinhId,
         guiTongHopHangNgay,
+        guiToiGmailNhanVien,
         danhSachMau,
       },
       smtp: {
@@ -2179,6 +2219,10 @@ export class DichVuCnttService {
       typeof input.guiTongHopHangNgay === 'boolean'
         ? input.guiTongHopHangNgay
         : Boolean(truoc.guiTongHopHangNgay);
+    const guiToiGmailNhanVienMoi =
+      typeof input.guiToiGmailNhanVien === 'boolean'
+        ? input.guiToiGmailNhanVien
+        : truoc.guiToiGmailNhanVien !== false;
     const danhSachMauMoi =
       input.danhSachMau && input.danhSachMau.length > 0
         ? hopNhatDanhSachMauEmail(input.danhSachMau)
@@ -2210,6 +2254,7 @@ export class DichVuCnttService {
         giaTri: JSON.stringify({
           mauMacDinhId: mauMacDinhMoi,
           guiTongHopHangNgay: guiTongHopMoi,
+          guiToiGmailNhanVien: guiToiGmailNhanVienMoi,
           danhSachMau: danhSachMauMoi,
         }),
         moTa: 'Cấu hình 4 mẫu (form) email nhắc hạn dịch vụ CNTT chuẩn Bệnh viện Đại học Nam Cần Thơ',
@@ -2421,7 +2466,7 @@ export class DichVuCnttService {
     const port = input.smtpPort ?? stored.smtpPort;
     const secure = input.smtpSecure ?? stored.smtpSecure;
     const user = (input.smtpUser && input.smtpUser.trim() ? input.smtpUser : stored.smtpUser).trim();
-    const fromName = (input.fromName ?? stored.fromName).trim() || 'Phòng Công nghệ thông tin — Bệnh viện Đại học Nam Cần Thơ';
+    const fromName = (input.fromName ?? stored.fromName).trim() || 'Phòng Công nghệ thông tin, Bệnh viện Đại học Nam Cần Thơ';
     const overridePassword = (input.appPassword ?? '').trim();
 
     let appPassword = overridePassword;
@@ -2529,7 +2574,7 @@ export class DichVuCnttService {
     if (sendResult.ok) {
       return {
         thanhCong: true,
-        thongDiep: `Đã gửi thành công email kiểm tra tới ${emailNhanThu}. Vui lòng kiểm tra hộp thư đến Gmail.`,
+        thongDiep: `Đã gửi thử tới ${emailNhanThu}.`,
         messageId: sendResult.messageId,
         emailNhanThu,
         thoiGianGui: nowIso,
@@ -2578,7 +2623,17 @@ export class DichVuCnttService {
         const dv = await this.prisma.dichVuNhanVien.findUnique({
           where: { id: item.dichVuNhanVienId },
           include: {
-            nhanVien: { include: { khoaPhong: { select: { id: true, coSoId: true, tenKhoaPhong: true } } } },
+            nhanVien: {
+              include: {
+                khoaPhong: { select: { id: true, coSoId: true, tenKhoaPhong: true } },
+                dichVu: {
+                  where: { daCap: true },
+                  include: {
+                    danhMucDichVu: { select: { maKhoa: true, tenDichVu: true } },
+                  },
+                },
+              },
+            },
             danhMucDichVu: true,
           },
         });
@@ -2594,14 +2649,20 @@ export class DichVuCnttService {
         const mocId = moc?.id ?? 'thu-cong';
         const mocNhan = moc?.nhan ?? 'Nhắc hạn thủ công';
 
+        const gmailNhanVien =
+          cauHinhNhacHan.guiToiGmailNhanVien !== false
+            ? layGmailDuocCapTuDichVuList(dv.nhanVien.dichVu ?? [])
+            : null;
         const emailNhan = chuanHoaDanhSachEmail(
           item.emailNhanTuyChon && item.emailNhanTuyChon.length > 0
             ? item.emailNhanTuyChon
             : dv.emailThongBao.length > 0
               ? dv.emailThongBao
-              : dv.danhMucDichVu.emailThongBaoMacDinh.length > 0
-                ? dv.danhMucDichVu.emailThongBaoMacDinh
-                : cauHinhNhacHan.emailNhanMacDinh,
+              : gmailNhanVien
+                ? [gmailNhanVien]
+                : dv.danhMucDichVu.emailThongBaoMacDinh.length > 0
+                  ? dv.danhMucDichVu.emailThongBaoMacDinh
+                  : cauHinhNhacHan.emailNhanMacDinh,
         );
         if (emailNhan.length === 0) {
           soBoQua += 1;
@@ -2611,7 +2672,7 @@ export class DichVuCnttService {
         const mauApDung = chonMauEmailChoMoc(moc, cauHinhNhacHan);
         const noiDung = taoNoiDungEmailNhacHan({
           tenDichVu: dv.danhMucDichVu.tenDichVu,
-          doiTuong: `${dv.nhanVien.hoTen} (${dv.nhanVien.maNhanVien})`,
+          doiTuong: dv.nhanVien.hoTen,
           donVi: dv.nhanVien.khoaPhong?.tenKhoaPhong ?? dv.nhanVien.tenKhoaPhong,
           thongTinQuanLy: dv.thongTinQuanLy,
           ngayHetHan: ngayHetHanIso,
@@ -2638,7 +2699,7 @@ export class DichVuCnttService {
             dichVuNhanVienId: dv.id,
             danhMucDichVuId: dv.danhMucDichVuId,
             tenDichVu: dv.danhMucDichVu.tenDichVu,
-            doiTuong: `${dv.nhanVien.hoTen} (${dv.nhanVien.maNhanVien})`,
+            doiTuong: dv.nhanVien.hoTen,
             mocId,
             mocNhan,
             soNgayConLai,
@@ -2884,7 +2945,15 @@ export class DichVuCnttService {
         },
         include: {
           nhanVien: {
-            include: { khoaPhong: { select: { tenKhoaPhong: true } } },
+            include: {
+              khoaPhong: { select: { tenKhoaPhong: true } },
+              dichVu: {
+                where: { daCap: true },
+                include: {
+                  danhMucDichVu: { select: { maKhoa: true, tenDichVu: true } },
+                },
+              },
+            },
           },
           danhMucDichVu: true,
         },
@@ -2950,12 +3019,18 @@ export class DichVuCnttService {
         continue;
       }
 
+      const gmailNhanVien =
+        cauHinhNhacHan.guiToiGmailNhanVien !== false
+          ? layGmailDuocCapTuDichVuList(dv.nhanVien.dichVu ?? [])
+          : null;
       const emailNhan = chuanHoaDanhSachEmail(
         dv.emailThongBao.length > 0
           ? dv.emailThongBao
-          : dv.danhMucDichVu.emailThongBaoMacDinh.length > 0
-            ? dv.danhMucDichVu.emailThongBaoMacDinh
-            : cauHinhNhacHan.emailNhanMacDinh,
+          : gmailNhanVien
+            ? [gmailNhanVien]
+            : dv.danhMucDichVu.emailThongBaoMacDinh.length > 0
+              ? dv.danhMucDichVu.emailThongBaoMacDinh
+              : cauHinhNhacHan.emailNhanMacDinh,
       );
       if (emailNhan.length === 0) continue;
 
@@ -2968,7 +3043,7 @@ export class DichVuCnttService {
         emailNhan,
         mucEmail: {
           tenDichVu: dv.danhMucDichVu.tenDichVu,
-          doiTuong: `${dv.nhanVien.hoTen} (${dv.nhanVien.maNhanVien})`,
+          doiTuong: dv.nhanVien.hoTen,
           donVi: dv.nhanVien.khoaPhong?.tenKhoaPhong ?? dv.nhanVien.tenKhoaPhong,
           thongTinQuanLy: dv.thongTinQuanLy,
           ngayHetHan: ngayHetHanIso,

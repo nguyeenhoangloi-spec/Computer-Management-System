@@ -11,7 +11,7 @@ import { Lock, Plus, Trash2 } from '@/components/icons/qltsbv-icons';
 import { MobileFloatingFab } from '@/components/layout/mobile-header-slot';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import {
   BaoVeTrang,
   ChucNangTheoQuyen,
@@ -438,7 +438,7 @@ function KhoaPhongNoiDung() {
       return tenLuu;
     },
     onSuccess: (tenLuu) => {
-      toast.success(`Đã thêm khoa phòng "${tenLuu}".`);
+      thongBao.thanhCong(`Đã thêm khoa phòng "${tenLuu}".`);
       setMoThem(false);
       setMaKhoaPhong('');
       setTenKhoaPhong('');
@@ -446,9 +446,7 @@ function KhoaPhongNoiDung() {
       void queryClient.invalidateQueries({ queryKey: ['khoa-phong'] });
     },
     onError: (err) =>
-      toast.error(
-        err instanceof Error ? err.message : 'Chưa thể thêm khoa phòng. Vui lòng thử lại.',
-      ),
+      thongBao.loiApi(err, 'Không thể thêm khoa phòng.\nVui lòng thử lại.'),
   });
 
   const xoaMutation = useMutation({
@@ -457,14 +455,12 @@ function KhoaPhongNoiDung() {
       return kp.tenKhoaPhong;
     },
     onSuccess: (tenDaXoa) => {
-      toast.success(`Đã xóa khoa phòng "${boGhiChuNgoac(tenDaXoa)}".`);
+      thongBao.thanhCong(`Đã xóa khoa phòng "${boGhiChuNgoac(tenDaXoa)}".`);
       setKhoaCanXoa(null);
       void queryClient.invalidateQueries({ queryKey: ['khoa-phong'] });
     },
     onError: (err) => {
-      toast.error(
-        err instanceof Error ? err.message : 'Không thể xóa khoa phòng. Vui lòng thử lại.',
-      );
+      thongBao.loiApi(err, 'Không thể xóa khoa phòng.\nVui lòng thử lại.');
       setKhoaCanXoa(null);
     },
   });

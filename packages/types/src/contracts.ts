@@ -897,6 +897,8 @@ export interface CauHinhNhacHanDto {
   mocCanhBao: MocCanhBaoHanDto[];
   mauMacDinhId?: MaMauEmailNhacHan;
   guiTongHopHangNgay?: boolean;
+  /** Tự động lấy tài khoản Gmail đã cấp của nhân viên làm người nhận nhắc hạn khi dịch vụ không cấu hình email riêng */
+  guiToiGmailNhanVien?: boolean;
   danhSachMau?: MauEmailNhacHanDto[];
 }
 
@@ -919,6 +921,7 @@ export interface CapNhatCauHinhNhacHanDto {
   mocCanhBao: MocCanhBaoHanDto[];
   mauMacDinhId?: MaMauEmailNhacHan;
   guiTongHopHangNgay?: boolean;
+  guiToiGmailNhanVien?: boolean;
   danhSachMau?: MauEmailNhacHanDto[];
   smtpHost?: string;
   smtpPort?: number;

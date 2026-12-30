@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Search, X } from '@/components/icons/qltsbv-icons';
+import { Loader2, Search, X } from '@/components/icons/qltsbv-icons';
 import { xuLyEscOTimKiem } from '@/lib/keyboard-shortcuts';
 import { cn } from '@/lib/utils';
 
@@ -89,6 +89,12 @@ export interface ThanhTimKiemThuGon3DProps {
   placeholder?: string;
   ariaLabel?: string;
   clearAriaLabel?: string;
+  /** Hiển thị vòng xoay tải gọn ngay bên trong thanh tìm kiếm thay vì giật skeleton ngoài bảng */
+  dangTai?: boolean;
+  /** Kết nối ARIA với bảng kết quả tìm kiếm (combobox) */
+  listboxId?: string;
+  listboxOpen?: boolean;
+  activeOptionId?: string;
   onFocus?: React.FocusEventHandler<HTMLInputElement>;
   onBlur?: React.FocusEventHandler<HTMLInputElement>;
   onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
@@ -118,6 +124,10 @@ export function ThanhTimKiemThuGon3D({
   placeholder = 'Tìm tầng, khoa phòng, máy tính, IP...',
   ariaLabel = 'Tìm tầng, khoa phòng hoặc máy tính để định vị trên mô hình 3D',
   clearAriaLabel = 'Xóa từ khóa định vị',
+  dangTai = false,
+  listboxId,
+  listboxOpen = false,
+  activeOptionId,
   onFocus,
   onBlur,
   onKeyDown,
@@ -615,6 +625,11 @@ export function ThanhTimKiemThuGon3D({
             id={autoId}
             ref={inputRef}
             type="text"
+            role={listboxId ? 'combobox' : undefined}
+            aria-expanded={listboxId ? listboxOpen : undefined}
+            aria-controls={listboxId}
+            aria-autocomplete={listboxId ? 'list' : undefined}
+            aria-activedescendant={listboxId && listboxOpen ? activeOptionId : undefined}
             inputMode="search"
             enterKeyHint="search"
             autoComplete="off"
@@ -645,9 +660,19 @@ export function ThanhTimKiemThuGon3D({
             }}
             className={cn(
               'h-full w-full bg-transparent py-2 pl-[38px] md:pl-9 text-[15px] leading-[22px] md:text-[14px] md:leading-5 text-ellipsis text-[var(--text-primary)] placeholder:text-ellipsis placeholder:text-[var(--text-primary)] placeholder:opacity-65 focus:outline-none',
-              value ? 'pr-10' : 'pr-4',
+              value ? (dangTai ? 'pr-16 md:pr-14' : 'pr-10') : 'pr-4',
             )}
           />
+
+          <span
+            aria-hidden="true"
+            className={cn(
+              'pointer-events-none absolute right-9 md:right-8 top-1/2 inline-flex -translate-y-1/2 items-center justify-center text-[var(--primary)] transition-opacity duration-150',
+              expanded && dangTai ? 'delay-100 opacity-80' : 'delay-0 opacity-0',
+            )}
+          >
+            <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
+          </span>
 
           <button
             type="button"

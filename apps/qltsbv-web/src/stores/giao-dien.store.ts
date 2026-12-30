@@ -15,11 +15,24 @@ export type ManCauHinhHeThong =
   | 'giam-sat'
   | 'khac';
 
+export type ManCaiDatSidebar =
+  | 'goc'
+  | 'thong-tin'
+  | 'chinh-sua'
+  | 'quyen'
+  | 'bao-mat'
+  | 'email'
+  | 'mat-khau'
+  | 'mfa'
+  | 'phien'
+  | 'giao-dien';
+
 /**
- * 3 mức hiệu ứng giao diện của hệ thống (UI Features):
- * - 0 (Tối giản): Tắt kính mờ, sóng bấm, shader và thu phóng (tối đa hiệu năng)
- * - 1 (Cân bằng): Giữ chuyển động & sóng bấm, tắt kính mờ nặng và shader WebGL
- * - 2 (Đầy đủ): Bật trọn bộ kính mờ, viền sáng nội kính 3 lớp, chuyển động và shader
+ * 3 mức hiệu ứng giao diện của hệ thống (chỉ tác động đến chuyển động & nhịp tương tác,
+ * không thay đổi màu nền, kính mờ, viền hay bóng đổ):
+ * - 0 (Tối giản): Tắt chuyển động và sóng bấm để phản hồi tức thì 0ms
+ * - 1 (Cân bằng): Giữ chuyển động mượt gọn gàng (nhanh hơn ~22%, lược bớt độ nảy lò xo)
+ * - 2 (Đầy đủ): Bật đầy đủ chuyển động mượt và hiệu ứng tương tác
  */
 export type MucHieuUngGiaoDien = 0 | 1 | 2;
 
@@ -31,12 +44,11 @@ export type MucHieuUngGiaoDien = 0 | 1 | 2;
 export type BoBieuTuongGiaoDien = 'kinh-mo' | 'toi-gian';
 
 /**
- * 3 chế độ chất liệu nền / kính mờ cho toàn bộ hộp thoại và ngăn trượt:
+ * 2 chế độ chất liệu nền / kính mờ cho toàn bộ hộp thoại và ngăn trượt:
  * - 'mac-dinh': Nền hộp thoại chuẩn hệ thống
  * - 'kinh-trong': Lớp kính trắng trung tính có độ sâu và bóng nổi (.qlht-glass)
- * - 'kinh-xanh-ngoc': Lớp kính mờ ánh xanh ngọc dịu theo bộ nhận diện QLHT-IT
  */
-export type KieuKinhHopThoai = 'mac-dinh' | 'kinh-trong' | 'kinh-xanh-ngoc';
+export type KieuKinhHopThoai = 'mac-dinh' | 'kinh-trong';
 
 export const STORAGE_KEY_MUC_HIEU_UNG = 'qltsbv-ui-level-v1';
 export const STORAGE_KEY_BANG_TRUOT_PHAI = 'qltsbv-right-sheet-v1';
@@ -46,7 +58,6 @@ export const STORAGE_KEY_KINH_NOI_HOP_THOAI = 'qltsbv-popup-glass-v1';
 export const THU_TU_KIEU_KINH_HOP_THOAI: readonly KieuKinhHopThoai[] = [
   'mac-dinh',
   'kinh-trong',
-  'kinh-xanh-ngoc',
 ];
 
 export const NHAN_KIEU_KINH_HOP_THOAI: Record<
@@ -62,11 +73,6 @@ export const NHAN_KIEU_KINH_HOP_THOAI: Record<
     ten: 'Kính trắng',
     tenNgan: 'Kính trắng',
     moTa: 'Kính trắng trong có độ sâu và bóng nổi',
-  },
-  'kinh-xanh-ngoc': {
-    ten: 'Kính xanh ngọc',
-    tenNgan: 'Xanh ngọc',
-    moTa: 'Kính mờ ánh xanh ngọc dịu theo bộ nhận diện QLHT-IT',
   },
 };
 
@@ -88,9 +94,9 @@ export const NHAN_MUC_HIEU_UNG: Record<
   MucHieuUngGiaoDien,
   { ten: string; moTa: string }
 > = {
-  0: { ten: 'Tối giản', moTa: 'Tắt kính mờ và chuyển động để tối ưu tốc độ' },
-  1: { ten: 'Cân bằng', moTa: 'Giữ chuyển động mượt, tắt hiệu ứng kính mờ để nhẹ máy' },
-  2: { ten: 'Đầy đủ', moTa: 'Bật kính mờ và đầy đủ hiệu ứng giao diện' },
+  0: { ten: 'Tối giản', moTa: 'Tắt chuyển động để chuyển cảnh tức thì' },
+  1: { ten: 'Cân bằng', moTa: 'Giữ chuyển động mượt gọn, giảm bớt độ nảy' },
+  2: { ten: 'Đầy đủ', moTa: 'Bật đầy đủ chuyển động và hiệu ứng tương tác' },
 };
 
 function apDungMucHieuUngLenDom(muc: MucHieuUngGiaoDien) {
@@ -108,14 +114,11 @@ function apDungBoBieuTuongLenDom(bo: BoBieuTuongGiaoDien) {
   document.documentElement.dataset.uiIconPack = bo;
 }
 
-export function chuyenKieuKinhSangDataset(kieu: KieuKinhHopThoai): 'default' | 'qlht' | 'ngoc' {
-  if (kieu === 'kinh-xanh-ngoc') return 'ngoc';
-  if (kieu === 'kinh-trong') return 'qlht';
-  return 'default';
+export function chuyenKieuKinhSangDataset(kieu: KieuKinhHopThoai): 'default' | 'qlht' {
+  return kieu === 'kinh-trong' ? 'qlht' : 'default';
 }
 
 function chuanHoaKieuKinhHopThoai(raw: string | null): KieuKinhHopThoai {
-  if (raw === '2' || raw === 'kinh-xanh-ngoc' || raw === 'ngoc') return 'kinh-xanh-ngoc';
   if (raw === '1' || raw === 'kinh-trong' || raw === 'qlht') return 'kinh-trong';
   return 'mac-dinh';
 }
@@ -128,8 +131,10 @@ function apDungKinhNoiHopThoaiLenDom(kieu: KieuKinhHopThoai) {
 function ghiKinhNoiHopThoai(kieu: KieuKinhHopThoai) {
   if (typeof window === 'undefined') return;
   try {
-    const val = kieu === 'kinh-xanh-ngoc' ? '2' : kieu === 'kinh-trong' ? '1' : '0';
-    window.localStorage.setItem(STORAGE_KEY_KINH_NOI_HOP_THOAI, val);
+    window.localStorage.setItem(
+      STORAGE_KEY_KINH_NOI_HOP_THOAI,
+      kieu === 'kinh-trong' ? '1' : '0',
+    );
   } catch {
     // Bo qua neu trinh duyet chan localStorage
   }
@@ -156,7 +161,6 @@ function ghiCheDoBangPhai(bat: boolean) {
 function docMucHieuUngMacDinhTheoHeThong(): MucHieuUngGiaoDien {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 2;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
-  if (window.matchMedia('(prefers-reduced-transparency: reduce)').matches) return 1;
   return 2;
 }
 
@@ -217,7 +221,7 @@ interface GiaoDienState {
   daNapBoBieuTuong: boolean;
   /** Kiểu chất liệu kính mờ cho toàn bộ popup/hộp thoại và ngăn trượt */
   kieuKinhHopThoai: KieuKinhHopThoai;
-  /** Cờ tương thích: true khi đang dùng lớp kính nổi (Kính trắng hoặc Kính xanh ngọc) */
+  /** Cờ tương thích: true khi đang bật lớp kính trắng nổi (.qlht-glass) */
   kinhNoiHopThoai: boolean;
   daNapKinhNoiHopThoai: boolean;
   boLocDaLuu: BoLocDaLuu[];
@@ -227,9 +231,9 @@ interface GiaoDienState {
   cauHinhHeThongMo: boolean;
   cauHinhHeThongMan: ManCauHinhHeThong;
   cauHinhHeThongHuong: 'none' | 'forward' | 'back';
+  yeuCauMoCaiDatTrai: { seq: number; man: ManCaiDatSidebar } | null;
   xuatBaoCaoMo: boolean;
   xuatBaoCaoKhoaIds?: string[];
-  xuatBaoCaoDangTest: boolean;
   toggleSidebar: () => void;
   setMatDoBang: (m: MatDoBang) => void;
   setMucHieuUng: (muc: MucHieuUngGiaoDien) => void;
@@ -245,6 +249,8 @@ interface GiaoDienState {
   setKinhNoiHopThoai: (bat: boolean) => void;
   toggleKinhNoiHopThoai: () => void;
   napKinhNoiHopThoaiTuBoNho: () => void;
+  /** Đồng bộ lại toàn bộ tùy chọn giao diện (hiệu ứng, khung trượt phải, bộ biểu tượng, kính mờ) từ localStorage khi có thay đổi từ tab khác */
+  dongBoTuyChonGiaoDienTuBoNho: () => void;
   napBoLocTuBoNho: () => void;
   luuBoLoc: (item: BoLocDaLuu) => void;
   xoaBoLoc: (id: string) => void;
@@ -255,7 +261,8 @@ interface GiaoDienState {
   chuyenManCauHinhHeThong: (man: ManCauHinhHeThong) => void;
   quayLaiCauHinhHeThong: () => void;
   dongCauHinhHeThong: () => void;
-  moXuatBaoCao: (opts?: { khoaMacDinhIds?: string[]; dangBatCheDoTest?: boolean }) => void;
+  moCaiDatTaiKhoan: (man?: ManCaiDatSidebar) => void;
+  moXuatBaoCao: (opts?: { khoaMacDinhIds?: string[] }) => void;
   dongXuatBaoCao: () => void;
 }
 
@@ -278,9 +285,9 @@ export const useGiaoDienStore = create<GiaoDienState>((set, get) => ({
   cauHinhHeThongMo: false,
   cauHinhHeThongMan: 'goc',
   cauHinhHeThongHuong: 'none',
+  yeuCauMoCaiDatTrai: null,
   xuatBaoCaoMo: false,
   xuatBaoCaoKhoaIds: undefined,
-  xuatBaoCaoDangTest: false,
   toggleSidebar: () => set((s) => ({ sidebarThuGon: !s.sidebarThuGon })),
   setMatDoBang: (matDoBang) => set({ matDoBang }),
   setMucHieuUng: (muc) => {
@@ -389,9 +396,11 @@ export const useGiaoDienStore = create<GiaoDienState>((set, get) => ({
     if (get().daNapKinhNoiHopThoai || typeof window === 'undefined') return;
     let kieu: KieuKinhHopThoai = 'mac-dinh';
     try {
-      kieu = chuanHoaKieuKinhHopThoai(
-        window.localStorage.getItem(STORAGE_KEY_KINH_NOI_HOP_THOAI),
-      );
+      const raw = window.localStorage.getItem(STORAGE_KEY_KINH_NOI_HOP_THOAI);
+      kieu = chuanHoaKieuKinhHopThoai(raw);
+      if (raw !== null && raw !== '0' && raw !== '1' && raw !== 'mac-dinh' && raw !== 'kinh-trong' && raw !== 'qlht') {
+        ghiKinhNoiHopThoai(kieu);
+      }
     } catch {
       // Bo qua neu trinh duyet chan localStorage
     }
@@ -401,6 +410,61 @@ export const useGiaoDienStore = create<GiaoDienState>((set, get) => ({
       kinhNoiHopThoai: kieu !== 'mac-dinh',
       daNapKinhNoiHopThoai: true,
     });
+  },
+  dongBoTuyChonGiaoDienTuBoNho: () => {
+    if (typeof window === 'undefined') return;
+    let muc: MucHieuUngGiaoDien = docMucHieuUngMacDinhTheoHeThong();
+    let batPhai = false;
+    let bo: BoBieuTuongGiaoDien = 'kinh-mo';
+    let kieu: KieuKinhHopThoai = 'mac-dinh';
+    try {
+      const rawMuc = window.localStorage.getItem(STORAGE_KEY_MUC_HIEU_UNG);
+      if (rawMuc === '0' || rawMuc === '1' || rawMuc === '2') {
+        muc = Number(rawMuc) as MucHieuUngGiaoDien;
+      }
+      batPhai = window.localStorage.getItem(STORAGE_KEY_BANG_TRUOT_PHAI) === '1';
+      const rawBo = window.localStorage.getItem(STORAGE_KEY_BO_BIEU_TUONG);
+      if (rawBo === 'toi-gian' || rawBo === 'kinh-mo') {
+        bo = rawBo;
+      }
+      const rawKinh = window.localStorage.getItem(STORAGE_KEY_KINH_NOI_HOP_THOAI);
+      kieu = chuanHoaKieuKinhHopThoai(rawKinh);
+      if (rawKinh !== null && rawKinh !== '0' && rawKinh !== '1' && rawKinh !== 'mac-dinh' && rawKinh !== 'kinh-trong' && rawKinh !== 'qlht') {
+        ghiKinhNoiHopThoai(kieu);
+      }
+    } catch {
+      // Bo qua neu trinh duyet chan localStorage
+    }
+    apDungMucHieuUngLenDom(muc);
+    apDungCheDoBangPhaiLenDom(batPhai);
+    apDungBoBieuTuongLenDom(bo);
+    apDungKinhNoiHopThoaiLenDom(kieu);
+
+    const state = get();
+    const kinhNoi = kieu !== 'mac-dinh';
+    if (
+      state.mucHieuUng !== muc ||
+      !state.daNapMucHieuUng ||
+      state.bangTruotPhai !== batPhai ||
+      !state.daNapBangTruotPhai ||
+      state.boBieuTuong !== bo ||
+      !state.daNapBoBieuTuong ||
+      state.kieuKinhHopThoai !== kieu ||
+      state.kinhNoiHopThoai !== kinhNoi ||
+      !state.daNapKinhNoiHopThoai
+    ) {
+      set({
+        mucHieuUng: muc,
+        daNapMucHieuUng: true,
+        bangTruotPhai: batPhai,
+        daNapBangTruotPhai: true,
+        boBieuTuong: bo,
+        daNapBoBieuTuong: true,
+        kieuKinhHopThoai: kieu,
+        kinhNoiHopThoai: kinhNoi,
+        daNapKinhNoiHopThoai: true,
+      });
+    }
   },
   napBoLocTuBoNho: () => {
     if (get().daNapBoLoc || typeof window === 'undefined') return;
@@ -525,11 +589,17 @@ export const useGiaoDienStore = create<GiaoDienState>((set, get) => ({
     set({ cauHinhHeThongMo: false });
   },
   dongCauHinhHeThong: () => set({ cauHinhHeThongMo: false }),
+  moCaiDatTaiKhoan: (man = 'goc') =>
+    set((s) => ({
+      yeuCauMoCaiDatTrai: {
+        seq: (s.yeuCauMoCaiDatTrai?.seq ?? 0) + 1,
+        man,
+      },
+    })),
   moXuatBaoCao: (opts) =>
     set({
       xuatBaoCaoMo: true,
       xuatBaoCaoKhoaIds: opts?.khoaMacDinhIds,
-      xuatBaoCaoDangTest: Boolean(opts?.dangBatCheDoTest),
     }),
   dongXuatBaoCao: () =>
     set({

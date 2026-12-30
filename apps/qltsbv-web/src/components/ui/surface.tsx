@@ -13,6 +13,12 @@ export interface FloatingPopupProps extends React.HTMLAttributes<HTMLDivElement>
   /** Bật nhịp mở/đóng mượt chuẩn Select (--duration-popover, --duration-popover-out, --motion-popover-scale-in/out) */
   animated?: boolean;
   /**
+   * Kiểu nhịp chuyển động:
+   * - `select` (mặc định): nhịp mở từ góc nút cho menu/chọn
+   * - `search`: trượt êm thẳng trục (scale 0.985 -> 1) cho bảng kết quả tìm kiếm cố định khung
+   */
+  variant?: 'select' | 'search';
+  /**
    * Trạng thái mở/đóng có quản lý vòng đời mount (khớp 1:1 Radix Presence của MacSelect):
    * - Khi truyền `open`: giữ node trong DOM suốt nhịp thu gọn `--duration-popover-out` (`185ms`)
    *   và hỗ trợ ngắt ngược mượt giữa chừng khi mở lại.
@@ -40,12 +46,15 @@ function tinhOriginPopover(
   return align === 'start' ? 'top left' : align === 'end' ? 'bottom left' : 'center left';
 }
 
-function docThoiLuongDongPopoverMs(): number {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return 185;
+function docThoiLuongDongPopoverMs(variant: 'select' | 'search' = 'select'): number {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return variant === 'search' ? 145 : 185;
+  }
   if (document.documentElement.dataset.uiLevel === '0') return 0;
   const giamChuyenDong =
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!giamChuyenDong && variant === 'search') return 145;
   const tenBien = giamChuyenDong ? '--duration-reduced' : '--duration-popover-out';
   const raw = getComputedStyle(document.documentElement).getPropertyValue(tenBien).trim();
   const parsed = Number.parseFloat(raw);
@@ -60,13 +69,14 @@ function docThoiLuongDongPopoverMs(): number {
 /**
  * Bề mặt khung nổi dùng chung cho gợi ý tìm kiếm, chú giải biểu đồ và thanh gợi ý phím tắt
  * — đồng bộ 100% token nền (--glass-popover-solid), bo góc (--radius-popover), bóng đổ (--shadow-popover)
- *   và nhịp mở/đóng mượt `.mac-select-popover` của MacSelect.
+ *   và nhịp mở/đóng mượt `.mac-select-popover` hoặc `.mac-search-panel-popover`.
  */
 export const FloatingPopup = React.forwardRef<HTMLDivElement, FloatingPopupProps>(
   (
     {
       className,
       animated = false,
+      variant = 'select',
       open,
       side = 'bottom',
       align = 'center',
@@ -86,7 +96,7 @@ export const FloatingPopup = React.forwardRef<HTMLDivElement, FloatingPopupProps
 
     React.useEffect(() => {
       if (!coQuanLyOpen || open || !daGan) return;
-      const ms = animated ? docThoiLuongDongPopoverMs() : 0;
+      const ms = animated ? docThoiLuongDongPopoverMs(variant) : 0;
       const timer = window.setTimeout(
         () => {
           setDaGan(false);
@@ -94,7 +104,7 @@ export const FloatingPopup = React.forwardRef<HTMLDivElement, FloatingPopupProps
         ms === 0 ? 0 : ms + 45,
       );
       return () => window.clearTimeout(timer);
-    }, [coQuanLyOpen, open, daGan, animated]);
+    }, [coQuanLyOpen, open, daGan, animated, variant]);
 
     if (coQuanLyOpen && !open && !daGan) {
       return null;
@@ -102,12 +112,13 @@ export const FloatingPopup = React.forwardRef<HTMLDivElement, FloatingPopupProps
 
     const dangDong = coQuanLyOpen && !open;
     const stateMacDinh = coQuanLyOpen ? (open ? 'open' : 'closed') : animated ? 'open' : undefined;
-    const originStyle = animated
-      ? ({
-          '--radix-popover-content-transform-origin': tinhOriginPopover(side, align),
-          ...style,
-        } as React.CSSProperties)
-      : style;
+    const originStyle =
+      animated && variant === 'select'
+        ? ({
+            '--radix-popover-content-transform-origin': tinhOriginPopover(side, align),
+            ...style,
+          } as React.CSSProperties)
+        : style;
 
     return (
       <div
@@ -126,7 +137,7 @@ export const FloatingPopup = React.forwardRef<HTMLDivElement, FloatingPopupProps
         }}
         className={cn(
           'mac-glass-popup text-[var(--text-primary)]',
-          animated && 'mac-select-popover',
+          animated && (variant === 'search' ? 'mac-search-panel-popover' : 'mac-select-popover'),
           FLOATING_RADIUS_CLASSES[radius],
           className,
         )}

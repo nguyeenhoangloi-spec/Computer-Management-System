@@ -1,6 +1,7 @@
 import {
   CAU_HINH_NHAC_HAN_MAC_DINH,
   congNamIso,
+  layGmailDuocCapCuaNhanVien,
   layNgayHomNayIso,
   taoDichVuNhanVienTrong,
   taoIdDichVuTuTen,
@@ -1236,7 +1237,7 @@ function taoLichSuGuiGmailTest(
         dichVuHeThongId: null,
         dichVuId: 'test-dm-cks',
         tenDichVu: 'Chữ ký số',
-        doiTuong: `${nv.hoTen} (${nv.maNhanVien})`,
+        doiTuong: nv.hoTen,
         mocId: moc.mocId,
         mocNhan: moc.nhan,
         soNgayConLai: soNgay,
@@ -1808,10 +1809,15 @@ export function testCapNhatCauHinhNhacHan(
   return {
     ...store,
     cauHinhNhacHan: {
+      ...store.cauHinhNhacHan,
       batNhacGmailTuDong: body.batNhacGmailTuDong,
       emailNhanMacDinh: body.emailNhanMacDinh,
       gioGuiHangNgay: body.gioGuiHangNgay,
       mocCanhBao: body.mocCanhBao,
+      ...(body.mauMacDinhId !== undefined ? { mauMacDinhId: body.mauMacDinhId } : {}),
+      ...(body.guiTongHopHangNgay !== undefined ? { guiTongHopHangNgay: body.guiTongHopHangNgay } : {}),
+      ...(body.guiToiGmailNhanVien !== undefined ? { guiToiGmailNhanVien: body.guiToiGmailNhanVien } : {}),
+      ...(body.danhSachMau !== undefined ? { danhSachMau: body.danhSachMau } : {}),
     },
   };
 }
@@ -1870,9 +1876,14 @@ export function testGuiNhacGmail(
           const dm = dmById.get(dv.danhMucDichVuId);
           dichVuId = dm?.id ?? dv.danhMucDichVuId;
           tenDichVu = dm?.tenDichVu ?? dv.loai;
-          doiTuong = `${nv.hoTen} (${nv.maNhanVien})`;
+          doiTuong = nv.hoTen;
           ngayHetHan = dv.ngayHetHan;
+          const gmailNv =
+            store.cauHinhNhacHan.guiToiGmailNhanVien !== false
+              ? layGmailDuocCapCuaNhanVien(nv, dmById)
+              : null;
           if (dv.emailThongBao.length > 0) emailMacDinh = dv.emailThongBao;
+          else if (gmailNv) emailMacDinh = [gmailNv];
           break;
         }
       }

@@ -183,13 +183,13 @@ function DanhDauNghiViecNoiDung({
         </div>
       </section>
 
-      {/* Thanh hành động: trên Mobile dàn phẳng toàn chiều rộng khớp 2 mép thẻ, trên Desktop căn phải */}
-      <div className="flex items-center gap-2.5 pt-1.5 sm:justify-end">
+      {/* Thanh hành động chuẩn popup hệ thống: cao 54px, chữ 17px, khoảng cách 12px */}
+      <div className="grid grid-cols-[minmax(0,112fr)_minmax(0,216fr)] gap-3 pt-2 sm:grid-cols-[minmax(0,148fr)_minmax(0,264fr)] sm:pt-3">
         <AppDialogButton
           tone="cancel"
           disabled={dangXuLy}
           onClick={onDong}
-          className="!h-[46px] !min-h-[46px] flex-[0_1_116px] min-w-[92px] px-5 text-[length:var(--text-field)] sm:flex-none sm:!w-auto sm:min-w-[96px] sm:px-6 sm:text-[length:var(--text-subheading)]"
+          className="!px-4 sm:!px-6"
         >
           Hủy
         </AppDialogButton>
@@ -197,7 +197,7 @@ function DanhDauNghiViecNoiDung({
           type="submit"
           tone="danger"
           loading={dangXuLy}
-          className="!h-[46px] !min-h-[46px] flex-1 px-5 text-[length:var(--text-field)] sm:flex-none sm:!w-auto sm:px-6 sm:text-[length:var(--text-subheading)]"
+          className="!px-4 sm:!px-6"
         >
           Đánh dấu nghỉ việc
         </AppDialogButton>
@@ -229,11 +229,12 @@ export function DanhDauNghiViecDialog({
     >
       <DialogContent
         khongTruotPhai
+        cheDoMobile="center"
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           (e.currentTarget as HTMLElement).focus();
         }}
-        className="mac-grouped-modal relative flex max-w-[468px] flex-col gap-4 overflow-hidden p-5 sm:p-6"
+        className="mac-grouped-modal relative flex max-w-[var(--popup-w-form-sm)] flex-col gap-4 overflow-hidden p-5 sm:p-7"
       >
         <DialogHeader className="mb-0 pr-12">
           <DialogTitle className="truncate text-[length:var(--text-alert-title)]">

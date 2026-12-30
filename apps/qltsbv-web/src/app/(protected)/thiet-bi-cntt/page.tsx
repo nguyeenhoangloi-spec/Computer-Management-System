@@ -18,7 +18,7 @@ import {
   type ColumnDef,
 } from '@tanstack/react-table';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import {
   CheckCircle2,
   Download,
@@ -54,6 +54,7 @@ import {
   useBaoCaoThieuQuyen,
 } from '@/components/phan-quyen/bao-ve-quyen';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
+import { AppDialogIcon } from '@/components/ui/app-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -85,6 +86,7 @@ import {
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/empty-error-state';
 import { ThietBiCnttListSkeleton, ThietBiCnttPageSkeleton } from './thiet-bi-cntt-skeleton';
 import { AnimatedErrorBanner, FormField, FormSection } from '@/components/ui/form-section';
+import { MacFluidDisclosure } from '@/components/ui/mac-fluid-disclosure';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { PageHeader } from '@/components/ui/page-header';
@@ -223,6 +225,11 @@ function TrangThietBiCnttNoiDung() {
   const [dangKeoThaNhap, setDangKeoThaNhap] = useState(false);
   const [ghiDeTrungTen, setGhiDeTrungTen] = useState(false);
   const [ketQuaNhap, setKetQuaNhap] = useState<KetQuaNhapThietBiCntt | null>(null);
+  const [ketQuaNhapLuu, setKetQuaNhapLuu] = useState<KetQuaNhapThietBiCntt | null>(null);
+  if (ketQuaNhap && ketQuaNhap !== ketQuaNhapLuu) {
+    setKetQuaNhapLuu(ketQuaNhap);
+  }
+  const ketQuaNhapHienThi = ketQuaNhap ?? ketQuaNhapLuu;
   const [dangTaiMauNhap, setDangTaiMauNhap] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -300,15 +307,15 @@ function TrangThietBiCnttNoiDung() {
       setMoFormDialog(false);
       setItemDangSua(null);
       void queryClient.invalidateQueries({ queryKey: THIET_BI_CNTT_QUERY_KEY });
-      toast.success(itemDangSua ? 'Đã cập nhật thiết bị CNTT.' : 'Đã thêm thiết bị CNTT.');
+      thongBao.thanhCong(itemDangSua ? 'Đã cập nhật thiết bị CNTT.' : 'Đã thêm thiết bị CNTT.');
     },
     onError: (err) => {
       const msg =
         err instanceof ApiClientError
           ? err.message
-          : 'Không thể lưu thiết bị. Vui lòng thử lại.';
+          : 'Không thể lưu thiết bị.\nVui lòng thử lại.';
       setLoiForm(msg);
-      toast.error(msg);
+      thongBao.loi(msg);
     },
   });
 
@@ -321,12 +328,10 @@ function TrangThietBiCnttNoiDung() {
       const tenDaXoa = itemCanXoa?.tenThietBi.split('\n')[0] ?? 'thiết bị';
       setItemCanXoa(null);
       void queryClient.invalidateQueries({ queryKey: THIET_BI_CNTT_QUERY_KEY });
-      toast.success(`Đã xóa "${tenDaXoa}" khỏi danh mục thiết bị CNTT.`);
+      thongBao.thanhCong(`Đã xóa "${tenDaXoa}" khỏi danh mục thiết bị CNTT.`);
     },
     onError: (err) => {
-      toast.error(
-        err instanceof ApiClientError ? err.message : 'Không thể xóa thiết bị. Vui lòng thử lại.',
-      );
+      thongBao.loiApi(err, 'Không thể xóa thiết bị.\nVui lòng thử lại.');
     },
   });
 
@@ -343,15 +348,24 @@ function TrangThietBiCnttNoiDung() {
     onSuccess: (res) => {
       setKetQuaNhap(res);
       void queryClient.invalidateQueries({ queryKey: THIET_BI_CNTT_QUERY_KEY });
-      toast.success(
-        `Đã xử lý ${dinhDangSo(res.tongDong)} dòng: thêm ${dinhDangSo(res.daTaoMoi)}, cập nhật ${dinhDangSo(res.daCapNhat)}, bỏ qua ${dinhDangSo(res.boQua)}.`,
-      );
+      const chiTiet: string[] = [];
+      if (res.daTaoMoi > 0) chiTiet.push(`Thêm ${dinhDangSo(res.daTaoMoi)}`);
+      if (res.daCapNhat > 0) chiTiet.push(`Cập nhật ${dinhDangSo(res.daCapNhat)}`);
+      if (res.boQua > 0) chiTiet.push(`Bỏ qua ${dinhDangSo(res.boQua)}`);
+      if (res.daTaoMoi === 0 && res.daCapNhat === 0 && res.boQua > 0) {
+        thongBao.canhBao(`Đã kiểm tra ${dinhDangSo(res.tongDong)} dòng thiết bị CNTT.`, {
+          description: `Bỏ qua ${dinhDangSo(res.boQua)} dòng trùng tên hoặc không đổi.`,
+        });
+      } else {
+        thongBao.thanhCong(`Đã xử lý ${dinhDangSo(res.tongDong)} dòng thiết bị CNTT.`, {
+          description: chiTiet.length > 0 ? `${chiTiet.join(' · ')}.` : undefined,
+        });
+      }
     },
     onError: (err) => {
-      toast.error(
-        err instanceof ApiClientError
-          ? err.message
-          : 'Không thể nhập tệp. Vui lòng kiểm tra định dạng tệp .xlsx hoặc .csv.',
+      thongBao.loiApi(
+        err,
+        'Không thể nhập tệp thiết bị.\nVui lòng kiểm tra định dạng .xlsx hoặc .csv.',
       );
     },
   });
@@ -947,13 +961,9 @@ function TrangThietBiCnttNoiDung() {
         '/thiet-bi-cntt/mau-nhap',
         'mau-nhap-thiet-bi-cntt-qltsbv.xlsx',
       );
-      toast.success(`Đã tải xuống ${tenFile}.`);
+      thongBao.thanhCong('Đã tải tệp mẫu thiết bị CNTT.', { description: tenFile });
     } catch (err) {
-      toast.error(
-        err instanceof ApiClientError
-          ? err.message
-          : 'Không thể tải tệp mẫu thiết bị CNTT. Vui lòng thử lại.',
-      );
+      thongBao.loiApi(err, 'Không thể tải tệp mẫu thiết bị CNTT.\nVui lòng thử lại.');
     } finally {
       setDangTaiMauNhap(false);
     }
@@ -967,13 +977,9 @@ function TrangThietBiCnttNoiDung() {
         `/thiet-bi-cntt/xuat-phieu?dinhDang=${dinhDang}&thang=${encodeURIComponent(thangBaoCao)}&nam=${encodeURIComponent(namBaoCao)}`,
         tenFile,
       );
-      toast.success(`Đã tải xuống ${tenFile}.`);
+      thongBao.thanhCong('Đã xuất phiếu báo cáo thiết bị CNTT.', { description: tenFile });
     } catch (err) {
-      toast.error(
-        err instanceof ApiClientError
-          ? err.message
-          : 'Không thể xuất phiếu báo cáo. Vui lòng thử lại.',
-      );
+      thongBao.loiApi(err, 'Không thể xuất phiếu báo cáo.\nVui lòng thử lại.');
     } finally {
       setDangXuat(null);
     }
@@ -1578,17 +1584,26 @@ function TrangThietBiCnttNoiDung() {
 
       {/* Dialog Xuất phiếu báo cáo định kỳ */}
       <Dialog open={moDialogXuat} onOpenChange={setMoDialogXuat}>
-        <DialogContent khongTruotPhai className="relative flex max-w-[420px] flex-col overflow-hidden p-0">
-          <DialogScrollEdge viTri="top" />
-          <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
-            <DialogTitle>Xuất phiếu báo cáo</DialogTitle>
-            <DialogDescription className="sr-only">
-              Chọn kỳ báo cáo tháng và năm để xuất hoặc in phiếu tình trạng tài sản Phòng CNTT.
+        <DialogContent
+          khongTruotPhai
+          cheDoMobile="center"
+          className="max-w-[var(--popup-w-form-sm)] p-5 sm:p-7"
+        >
+          <DialogHeader className="mb-5 grid grid-cols-[48px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 pr-0 sm:mb-6 sm:grid-cols-[56px_minmax(0,1fr)] sm:gap-x-3.5 sm:gap-y-0.5">
+            <AppDialogIcon
+              icon="xac-nhan-ban-giao"
+              className="!h-12 !w-12 rounded-[14px] sm:row-span-2 sm:!h-14 sm:!w-14 sm:rounded-[16px]"
+            />
+            <DialogTitle className="pr-9 text-[19px] leading-[1.28] tracking-[-0.02em] sm:pr-10 sm:text-[length:var(--popup-title-size)]">
+              Xuất phiếu báo cáo
+            </DialogTitle>
+            <DialogDescription className="col-span-2 text-[length:var(--text-body)] font-normal leading-[1.45] opacity-80 sm:col-span-1 sm:col-start-2">
+              Kỳ báo cáo tháng {thangStr}/{namBaoCao} — Phòng CNTT
             </DialogDescription>
           </DialogHeader>
 
-          <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-4 pt-[48px] [scroll-padding-top:56px] sm:px-4">
-            <FormSection className="grid grid-cols-2 gap-3 space-y-0">
+          <div className="space-y-5">
+            <div className="grid grid-cols-2 gap-3">
               <FormField nhan="Tháng">
                 <MacSelect
                   value={thangBaoCao}
@@ -1607,9 +1622,9 @@ function TrangThietBiCnttNoiDung() {
                   className="w-full"
                 />
               </FormField>
-            </FormSection>
+            </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               <Button
                 type="button"
                 variant="primary"
@@ -1727,65 +1742,88 @@ function TrangThietBiCnttNoiDung() {
               />
             </FormSection>
 
-            {ketQuaNhap ? (
-              <div
-                className={cn(
-                  'rounded-[var(--radius-12)] p-4 text-[length:var(--text-caption)] space-y-2.5',
-                  ketQuaNhap.loi.length > 0 ? 'bg-[var(--warning-soft)]' : 'bg-[var(--success-soft)]',
-                )}
-              >
+            <MacFluidDisclosure
+              open={Boolean(ketQuaNhap)}
+              contentKey={
+                ketQuaNhapHienThi
+                  ? `${ketQuaNhapHienThi.tongDong}-${ketQuaNhapHienThi.loi.length}`
+                  : ''
+              }
+              clipRadius="var(--radius-12)"
+            >
+              {ketQuaNhapHienThi ? (
                 <div
+                  role={ketQuaNhap ? 'status' : undefined}
+                  aria-live="polite"
                   className={cn(
-                    'flex items-center gap-2 font-medium',
-                    ketQuaNhap.loi.length > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]',
+                    'rounded-[var(--radius-12)] p-4 text-[length:var(--text-caption)] space-y-2.5',
+                    ketQuaNhapHienThi.loi.length > 0
+                      ? 'bg-[var(--warning-soft)]'
+                      : 'bg-[var(--success-soft)]',
                   )}
                 >
-                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>Hoàn tất xử lý {dinhDangSo(ketQuaNhap.tongDong)} dòng dữ liệu</span>
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-center tabular-nums sm:grid-cols-4">
-                  <div className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] py-2">
-                    <p className="text-[var(--text-primary)]">Thêm mới</p>
-                    <p className="font-medium text-[var(--text-primary)]">
-                      {dinhDangSo(ketQuaNhap.daTaoMoi)}
-                    </p>
+                  <div
+                    className={cn(
+                      'flex items-center gap-2 font-medium',
+                      ketQuaNhapHienThi.loi.length > 0
+                        ? 'text-[var(--warning)]'
+                        : 'text-[var(--success)]',
+                    )}
+                  >
+                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      Hoàn tất xử lý {dinhDangSo(ketQuaNhapHienThi.tongDong)} dòng dữ liệu
+                    </span>
                   </div>
-                  <div className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] py-2">
-                    <p className="text-[var(--text-primary)]">Cập nhật</p>
-                    <p className="font-medium text-[var(--text-primary)]">
-                      {dinhDangSo(ketQuaNhap.daCapNhat)}
-                    </p>
-                  </div>
-                  <div className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] py-2">
-                    <p className="text-[var(--text-primary)]">Bỏ qua</p>
-                    <p className="font-medium text-[var(--text-primary)]">
-                      {dinhDangSo(ketQuaNhap.boQua)}
-                    </p>
-                  </div>
-                  <div className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] py-2">
-                    <p className="text-[var(--text-primary)]">Lỗi</p>
-                    <p
-                      className={cn(
-                        'font-medium',
-                        ketQuaNhap.loi.length > 0 ? 'text-[var(--error)]' : 'text-[var(--text-primary)]',
-                      )}
-                    >
-                      {dinhDangSo(ketQuaNhap.loi.length)}
-                    </p>
-                  </div>
-                </div>
-                {ketQuaNhap.loi.length > 0 ? (
-                  <div className="mac-scroll-clean max-h-28 overflow-y-auto overscroll-contain rounded-[var(--radius-6)] bg-[var(--error-soft)] p-2.5 text-[var(--error)] space-y-1">
-                    {ketQuaNhap.loi.map((l) => (
-                      <p key={`${l.soDong}-${l.tenThietBi}`} className="tabular-nums [overflow-wrap:anywhere]">
-                        Dòng {dinhDangSo(l.soDong)}
-                        {l.tenThietBi ? ` · ${l.tenThietBi}` : ''}: {l.lyDo}
+                  <div className="grid grid-cols-2 gap-2 text-center tabular-nums sm:grid-cols-4">
+                    <div className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] py-2">
+                      <p className="text-[var(--text-primary)]">Thêm mới</p>
+                      <p className="font-medium text-[var(--text-primary)]">
+                        {dinhDangSo(ketQuaNhapHienThi.daTaoMoi)}
                       </p>
-                    ))}
+                    </div>
+                    <div className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] py-2">
+                      <p className="text-[var(--text-primary)]">Cập nhật</p>
+                      <p className="font-medium text-[var(--text-primary)]">
+                        {dinhDangSo(ketQuaNhapHienThi.daCapNhat)}
+                      </p>
+                    </div>
+                    <div className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] py-2">
+                      <p className="text-[var(--text-primary)]">Bỏ qua</p>
+                      <p className="font-medium text-[var(--text-primary)]">
+                        {dinhDangSo(ketQuaNhapHienThi.boQua)}
+                      </p>
+                    </div>
+                    <div className="rounded-[var(--radius-6)] bg-[var(--bg-inset)] py-2">
+                      <p className="text-[var(--text-primary)]">Lỗi</p>
+                      <p
+                        className={cn(
+                          'font-medium',
+                          ketQuaNhapHienThi.loi.length > 0
+                            ? 'text-[var(--error)]'
+                            : 'text-[var(--text-primary)]',
+                        )}
+                      >
+                        {dinhDangSo(ketQuaNhapHienThi.loi.length)}
+                      </p>
+                    </div>
                   </div>
-                ) : null}
-              </div>
-            ) : null}
+                  {ketQuaNhapHienThi.loi.length > 0 ? (
+                    <div className="mac-scroll-clean max-h-28 overflow-y-auto overscroll-contain rounded-[var(--radius-6)] bg-[var(--error-soft)] p-2.5 text-[var(--error)] space-y-1">
+                      {ketQuaNhapHienThi.loi.map((l) => (
+                        <p
+                          key={`${l.soDong}-${l.tenThietBi}`}
+                          className="tabular-nums [overflow-wrap:anywhere]"
+                        >
+                          Dòng {dinhDangSo(l.soDong)}
+                          {l.tenThietBi ? ` · ${l.tenThietBi}` : ''}: {l.lyDo}
+                        </p>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+            </MacFluidDisclosure>
           </div>
 
           <ImportDialogFooter

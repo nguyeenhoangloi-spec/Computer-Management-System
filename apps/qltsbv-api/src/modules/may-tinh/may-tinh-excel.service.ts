@@ -1567,26 +1567,26 @@ export class MayTinhExcelService {
     ws.mergeCells(`A1:${lastColLetter}1`);
     const title1 = ws.getCell('A1');
     title1.value = `${TEN_BENH_VIEN} — ${DON_VI_QUAN_LY}`;
-    title1.font = { name: fontName, size: 11, bold: true, color: { argb: 'FF0F172A' } };
+    title1.font = { name: fontName, size: 12, bold: true, color: { argb: 'FF0F172A' } };
     title1.alignment = { vertical: 'middle', horizontal: 'left' };
-    ws.getRow(1).height = 20;
+    ws.getRow(1).height = 24;
 
     ws.mergeCells(`A2:${lastColLetter}2`);
     const title2 = ws.getCell('A2');
     const ngayXuat = new Date().toISOString().slice(0, 10);
     title2.value = `DANH SÁCH HỒ SƠ MÁY TÍNH (${mapped.length} thiết bị — Ngày xuất: ${ngayXuat})`;
-    title2.font = { name: fontName, size: 13, bold: true, color: { argb: 'FF0F172A' } };
+    title2.font = { name: fontName, size: 15, bold: true, color: { argb: 'FF0F172A' } };
     title2.alignment = { vertical: 'middle', horizontal: 'left' };
-    ws.getRow(2).height = 24;
+    ws.getRow(2).height = 28;
 
-    ws.getRow(3).height = 6;
+    ws.getRow(3).height = 8;
 
     const headerRow = ws.getRow(4);
-    headerRow.height = 28;
+    headerRow.height = 32;
     COT_CHUAN_MAY_TINH.forEach((colDef, idx) => {
       const cell = headerRow.getCell(idx + 1);
       cell.value = colDef.header;
-      cell.font = { name: fontName, size: 10, bold: true, color: { argb: 'FF0F172A' } };
+      cell.font = { name: fontName, size: 11.5, bold: true, color: { argb: 'FF0F172A' } };
       cell.fill = {
         type: 'pattern',
         pattern: 'solid',
@@ -1625,12 +1625,12 @@ export class MayTinhExcelService {
       values.forEach((val, cIdx) => {
         const cell = row.getCell(cIdx + 1);
         cell.value = val;
-        cell.font = { name: fontName, size: 10 };
+        cell.font = { name: fontName, size: 11 };
         cell.border = thinBorder;
         const isCenter = cIdx === 5 || cIdx === 13 || cIdx === 14 || cIdx === 15 || cIdx === 21;
         cell.alignment = { vertical: 'middle', horizontal: isCenter ? 'center' : 'left' };
       });
-      row.height = 21;
+      row.height = 25;
     });
 
     ws.autoFilter = {

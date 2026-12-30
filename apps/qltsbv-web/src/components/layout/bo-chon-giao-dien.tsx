@@ -33,10 +33,9 @@ const MAU_BIEU_TUONG_XEM_TRUOC: readonly MyDncAppIconId[] = [
 
 const CAC_BO_BIEU_TUONG: readonly BoBieuTuongGiaoDien[] = ['kinh-mo', 'toi-gian'];
 
-const SLUG_KINH_HOP_THOAI: Record<KieuKinhHopThoai, 'mac-dinh' | 'kinh-trang' | 'xanh-ngoc'> = {
+const SLUG_KINH_HOP_THOAI: Record<KieuKinhHopThoai, 'mac-dinh' | 'kinh-trang'> = {
   'mac-dinh': 'mac-dinh',
   'kinh-trong': 'kinh-trang',
-  'kinh-xanh-ngoc': 'xanh-ngoc',
 };
 
 const CAC_MUC_HIEU_UNG: readonly {
@@ -47,17 +46,17 @@ const CAC_MUC_HIEU_UNG: readonly {
   {
     muc: 0,
     slug: 'toi-gian',
-    nhanDoc: 'Tối giản, chuyển ngay, không dùng kính mờ',
+    nhanDoc: 'Tối giản, chuyển cảnh tức thì, tắt chuyển động',
   },
   {
     muc: 1,
     slug: 'can-bang',
-    nhanDoc: 'Cân bằng, trượt mượt trên nền đặc',
+    nhanDoc: 'Cân bằng, chuyển động mượt gọn, giảm bớt độ nảy',
   },
   {
     muc: 2,
     slug: 'day-du',
-    nhanDoc: 'Đầy đủ, chuyển động mượt và kính mờ',
+    nhanDoc: 'Đầy đủ, bật đầy đủ chuyển động và hiệu ứng tương tác',
   },
 ];
 
@@ -157,10 +156,9 @@ export function BoChonBieuTuong({ className }: { className?: string }) {
 }
 
 /**
- * Bộ chọn 3 kiểu chất liệu nền / kính mờ hộp thoại:
+ * Bộ chọn 2 kiểu chất liệu nền / kính mờ hộp thoại:
  * - Mặc định (chuẩn hệ thống)
  * - Kính trắng (lớp kính trắng trung tính bóng nổi)
- * - Kính xanh ngọc (lớp kính mờ ánh xanh ngọc dịu theo bộ nhận diện QLHT-IT)
  */
 export function BoChonKinhHopThoai({ className }: { className?: string }) {
   const headingId = useId();
@@ -183,6 +181,7 @@ export function BoChonKinhHopThoai({ className }: { className?: string }) {
       <div
         role="radiogroup"
         aria-labelledby={headingId}
+        data-fx-cols="2"
         data-fx-level={String(chiSoChon)}
         data-popup-glass-picker={kieuKinhHopThoai}
         className="qlht-ap-fx-grid"

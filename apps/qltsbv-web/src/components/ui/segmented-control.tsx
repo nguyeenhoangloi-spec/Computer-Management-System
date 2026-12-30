@@ -70,6 +70,7 @@ export function MacSegmentedControl<T extends string>({
   cuonNgang = false,
   fullWidth = false,
   size = 'md',
+  chiIcon = false,
   className,
 }: {
   danhSach: Array<MucSegmented<T>>;
@@ -80,6 +81,8 @@ export function MacSegmentedControl<T extends string>({
   cuonNgang?: boolean;
   fullWidth?: boolean;
   size?: 'sm' | 'md';
+  /** Chế độ công tắc icon gọn (chỉ hiển thị biểu tượng trong viên thuốc trượt mượt theo token --seg-icon-*) */
+  chiIcon?: boolean;
   className?: string;
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -352,7 +355,8 @@ export function MacSegmentedControl<T extends string>({
           }
         }}
         className={cn(
-          'relative inline-flex max-w-full items-center gap-0.5 sm:gap-1 rounded-[var(--radius-pill)] p-1 select-none',
+          'relative inline-flex max-w-full items-center rounded-[var(--radius-pill)] select-none',
+          chiIcon ? 'mac-seg-icon-track gap-0.5' : 'gap-0.5 sm:gap-1 p-1',
           laHudKinh ? 'mac-hud-surface mac-hud-track' : 'bg-[var(--bg-track)]',
           fullWidth && 'flex w-full',
           cuonNgang && 'no-scrollbar flex-nowrap overflow-x-auto overscroll-x-contain',
@@ -383,6 +387,8 @@ export function MacSegmentedControl<T extends string>({
               type="button"
               role="tab"
               aria-selected={dangChon}
+              aria-label={chiIcon ? item.nhan : undefined}
+              title={chiIcon ? item.nhan : undefined}
               tabIndex={dangChon ? 0 : -1}
               data-ripple-tone="track"
               onMouseDown={(e) => {
@@ -427,31 +433,40 @@ export function MacSegmentedControl<T extends string>({
                 btnRefs.current[nextItem.giaTri]?.focus({ preventScroll: true });
               }}
               className={cn(
-                'relative z-[var(--z-sticky)] inline-flex whitespace-nowrap items-center justify-center gap-1.5 rounded-[var(--radius-pill)] transition-[color,background-color] duration-[var(--duration-fast)] ease-[var(--ease-out)] focus-visible:!outline-none focus-visible:!shadow-[var(--shadow-focus-inset)] [[data-input-modality="pointer"]_&]:focus-visible:!shadow-none cursor-pointer',
-                size === 'sm'
-                  ? "min-h-[var(--control-h-icon-sm)] md:h-[var(--control-h-action-sm)] md:min-h-[var(--control-h-action-sm)] py-1 px-2.5 sm:px-3 text-[length:var(--text-tab)] after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] md:after:content-none"
-                  : "min-h-[var(--control-h-toolbar)] md:h-[var(--control-h-action-sm)] md:min-h-[var(--control-h-action-sm)] py-1.5 md:py-1 px-3 sm:px-3.5 text-[length:var(--text-tab)] after:absolute after:-inset-y-0.5 after:inset-x-0 after:content-[''] md:after:content-none",
-                fullWidth
-                  ? 'flex-auto shrink-0'
-                  : cuonNgang
-                    ? 'shrink-0'
-                    : 'min-w-0',
+                'relative z-[var(--z-sticky)] inline-flex whitespace-nowrap items-center justify-center rounded-[var(--radius-pill)] transition-[color,background-color] duration-[var(--duration-fast)] ease-[var(--ease-out)] focus-visible:!outline-none focus-visible:!shadow-[var(--shadow-focus-inset)] [[data-input-modality="pointer"]_&]:focus-visible:!shadow-none cursor-pointer',
+                chiIcon
+                  ? 'mac-seg-icon-btn shrink-0 p-0'
+                  : cn(
+                      'gap-1.5',
+                      size === 'sm'
+                        ? "min-h-[var(--control-h-icon-sm)] md:h-[var(--control-h-action-sm)] md:min-h-[var(--control-h-action-sm)] py-1 px-2.5 sm:px-3 text-[length:var(--text-tab)] after:absolute after:-inset-y-1 after:inset-x-0 after:content-[''] md:after:content-none"
+                        : "min-h-[var(--control-h-toolbar)] md:h-[var(--control-h-action-sm)] md:min-h-[var(--control-h-action-sm)] py-1.5 md:py-1 px-3 sm:px-3.5 text-[length:var(--text-tab)] after:absolute after:-inset-y-0.5 after:inset-x-0 after:content-[''] md:after:content-none",
+                      fullWidth
+                        ? 'flex-auto shrink-0'
+                        : cuonNgang
+                          ? 'shrink-0'
+                          : 'min-w-0',
+                    ),
                 dangChon
                   ? 'transition-[color] text-[var(--bg-track-thumb-text)] [[data-sliding="true"]_&]:bg-transparent bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] [[data-sliding="true"]_&]:shadow-none'
-                  : 'text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-track-hover)] [[data-scrolling="true"]_&]:hover:!bg-transparent',
+                  : 'text-[var(--text-primary)] opacity-70 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-track-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 [[data-scrolling="true"]_&]:hover:!bg-transparent',
               )}
             >
               <span className="relative z-[1] inline-flex items-center justify-center gap-1.5">
                 {typeof item.icon === 'function' ? item.icon(dangChon) : item.icon}
-                <span
-                  data-label={item.nhan}
-                  className={cn(
-                    'inline-flex flex-col items-center after:pointer-events-none after:invisible after:h-0 after:select-none after:overflow-hidden after:font-semibold after:content-[attr(data-label)]',
-                    dangChon ? 'font-semibold' : 'font-medium',
-                  )}
-                >
-                  {item.nhan}
-                </span>
+                {chiIcon ? (
+                  <span className="sr-only">{item.nhan}</span>
+                ) : (
+                  <span
+                    data-label={item.nhan}
+                    className={cn(
+                      'inline-flex flex-col items-center after:pointer-events-none after:invisible after:h-0 after:select-none after:overflow-hidden after:font-semibold after:content-[attr(data-label)]',
+                      dangChon ? 'font-semibold' : 'font-medium',
+                    )}
+                  >
+                    {item.nhan}
+                  </span>
+                )}
               </span>
             </button>
           );
@@ -468,6 +483,34 @@ export function MacSegmentedControl<T extends string>({
       aria-label={nhanAria}
       onWheel={() => huyCuonMuotDongBoTab(containerRef.current, 'left')}
       onTouchStart={() => huyCuonMuotDongBoTab(containerRef.current, 'left')}
+      onPointerDown={() => {
+        if (containerRef.current) {
+          containerRef.current.dataset.inputModality = 'pointer';
+        }
+      }}
+      onKeyDown={(e) => {
+        if (
+          e.key === 'ArrowLeft' ||
+          e.key === 'ArrowRight' ||
+          e.key === 'Home' ||
+          e.key === 'End' ||
+          e.key === 'Tab' ||
+          e.key === 'Enter' ||
+          e.key === ' '
+        ) {
+          if (containerRef.current) {
+            delete containerRef.current.dataset.inputModality;
+          }
+        }
+      }}
+      onBlur={(e) => {
+        if (
+          containerRef.current &&
+          (!e.relatedTarget || !containerRef.current.contains(e.relatedTarget as Node))
+        ) {
+          delete containerRef.current.dataset.inputModality;
+        }
+      }}
       className={cn(
         'relative inline-flex max-w-full items-center gap-[var(--seg-group-gap)] select-none',
         fullWidth && 'flex w-full',
@@ -504,14 +547,19 @@ export function MacSegmentedControl<T extends string>({
             aria-pressed={dangChon}
             data-ripple-tone={dangChon ? 'solid' : 'track'}
             onMouseDown={(e) => {
-              if (cuonNgang && e.button === 0 && !e.ctrlKey) {
-                e.preventDefault();
-                e.currentTarget.focus({ preventScroll: true });
+              if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+                if (containerRef.current) {
+                  containerRef.current.dataset.inputModality = 'pointer';
+                }
+                if (cuonNgang) {
+                  e.preventDefault();
+                  e.currentTarget.focus({ preventScroll: true });
+                }
               }
             }}
             onClick={() => onChange(item.giaTri)}
             className={cn(
-              'mac-btn-glass-press mac-seg-connected-btn relative inline-flex whitespace-nowrap items-center justify-center gap-1.5 focus-visible:!outline-none cursor-pointer',
+              'mac-btn-glass-press mac-seg-connected-btn relative inline-flex whitespace-nowrap items-center justify-center gap-1.5 focus-visible:!outline-none [[data-input-modality="pointer"]_&]:focus-visible:!shadow-none cursor-pointer',
               boGoc,
               laHudKinh
                 ? size === 'sm'
@@ -536,7 +584,7 @@ export function MacSegmentedControl<T extends string>({
                   )
                 : laHudKinh
                   ? 'mac-hud-surface text-[var(--text-primary)] focus-visible:!shadow-[var(--shadow-focus-inset)]'
-                  : 'bg-[var(--bg-track)] text-[var(--text-primary)] focus-visible:!shadow-[var(--shadow-focus-inset)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]',
+                  : 'bg-[var(--bg-track)] text-[var(--text-primary)] focus-visible:!shadow-[var(--shadow-focus-inset)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-dialog-hover)]',
             )}
           >
             <span className="relative z-[1] inline-flex items-center justify-center gap-1.5">

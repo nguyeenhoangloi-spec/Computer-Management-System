@@ -142,5 +142,59 @@ describe('dich-vu-cntt-email-template (4 mẫu chuẩn Bệnh viện Đại họ
     expect(mail.subject).toContain('[BVDNC]');
     expect(mail.html).toContain(`cid:${LOGO_BVDNC_CID}`);
     expect(mail.inlineAttachments?.length).toBe(1);
+    expect(mail.html).toContain('Kiểm tra SMTP');
+    expect(mail.html).toContain('@media only screen and (max-width: 600px)');
+  });
+
+  it('tạo bố cục đặc trưng riêng cho từng mẫu cùng preheader ẩn và không dùng thẻ SVG', () => {
+    const hanhChinh = taoEmailMauXemTruoc({ mauEmailId: MA_MAU_EMAIL_NHAC_HAN.HANH_CHINH });
+    const nhanhGon = taoEmailMauXemTruoc({ mauEmailId: MA_MAU_EMAIL_NHAC_HAN.NHANH_GON });
+    const khanCap = taoEmailMauXemTruoc({ mauEmailId: MA_MAU_EMAIL_NHAC_HAN.KHAN_CAP });
+    const tongHop = taoEmailMauXemTruoc({ mauEmailId: MA_MAU_EMAIL_NHAC_HAN.TONG_HOP_NGAY });
+
+    expect(hanhChinh.html).toContain('Thông tin dịch vụ');
+    expect(nhanhGon.html).toContain('Tóm tắt');
+    expect(khanCap.html).toContain('Cảnh báo ưu tiên cao');
+    expect(tongHop.html).toContain('Hết hạn');
+    expect(tongHop.html).toContain('≤ 7 ngày');
+
+    for (const m of [hanhChinh, nhanhGon, khanCap, tongHop]) {
+      expect(m.html).toContain('mso-hide:all');
+      expect(m.html).toContain('@media only screen and (max-width: 600px)');
+      expect(m.html).not.toContain('<svg');
+    }
+  });
+
+  it('đồng bộ đầu thư ngang căn trái chuẩn BVDNC và không dùng dấu gạch ngang dài (—) ở cả 5 loại email', () => {
+    const allMails = [
+      taoEmailMauXemTruoc({ mauEmailId: MA_MAU_EMAIL_NHAC_HAN.HANH_CHINH }),
+      taoEmailMauXemTruoc({ mauEmailId: MA_MAU_EMAIL_NHAC_HAN.NHANH_GON }),
+      taoEmailMauXemTruoc({ mauEmailId: MA_MAU_EMAIL_NHAC_HAN.KHAN_CAP }),
+      taoEmailMauXemTruoc({ mauEmailId: MA_MAU_EMAIL_NHAC_HAN.TONG_HOP_NGAY }),
+      taoNoiDungEmailKiemTra({
+        smtpUser: 'cntt@bv.nctu.edu.vn',
+        thoiGianGui: '30/12/2026 09:00:00 (GMT+7)',
+        cheDoAnh: 'preview',
+      }),
+    ];
+
+    for (const mail of allMails) {
+      // Đầu thư ngang căn trái thống nhất: logo 38x38, tên bệnh viện xanh ngọc #0E6B45, không logo căn giữa 48px
+      expect(mail.html).toContain('width="38" height="38"');
+      expect(mail.html).toContain('color:#0E6B45;line-height:1.35;">BỆNH VIỆN ĐẠI HỌC NAM CẦN THƠ');
+      expect(mail.html).not.toContain('margin:0 auto 8px auto');
+      // Nền giấy trắng liền mạch, không lồng khung xám #F5F5F5 và không đóng viền hộp bọc ngoài gây khung trong khung trên Gmail di động
+      expect(mail.html).not.toContain('#F5F5F5');
+      expect(mail.html).not.toContain('border:1px solid #E8EAED');
+      // Không dùng dấu gạch ngang dài trong tiêu đề, HTML hay text thuần
+      expect(mail.subject).not.toContain('—');
+      expect(mail.html).not.toContain('—');
+      expect(mail.html).not.toContain('&mdash;');
+      expect(mail.text).not.toContain('—');
+      // Không chèn mã nhân viên dạng (NV-xxxx) vào thông báo nhắc hạn
+      expect(mail.subject).not.toMatch(/\(NV-\d+\)/);
+      expect(mail.html).not.toMatch(/\(NV-\d+\)/);
+      expect(mail.text).not.toMatch(/\(NV-\d+\)/);
+    }
   });
 });

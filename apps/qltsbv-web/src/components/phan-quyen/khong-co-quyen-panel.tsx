@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import { Check, Copy, IconChimNen, ShieldAlert } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -46,14 +46,14 @@ export function KhongCoQuyenPanel({
     try {
       await navigator.clipboard.writeText(noiDung);
       setDaSaoChep(true);
-      toast.success('Đã sao chép thông tin gửi quản trị viên.');
+      thongBao.thanhCong('Đã sao chép thông tin gửi quản trị viên.');
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = setTimeout(() => {
         setDaSaoChep(false);
         copyTimerRef.current = null;
       }, 2400);
     } catch {
-      toast.error('Không thể sao chép tự động.', {
+      thongBao.loi('Không thể sao chép tự động.', {
         description: 'Vui lòng chụp màn hình này gửi quản trị viên.',
       });
     }

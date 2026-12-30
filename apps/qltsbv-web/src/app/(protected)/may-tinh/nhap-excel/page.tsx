@@ -8,7 +8,7 @@ import {
 import { CheckCircle2, Download, Upload, XCircle } from '@/components/icons/qltsbv-icons';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import {
   MobileTopPillActions,
   MobileTopPillButton,
@@ -95,9 +95,10 @@ function NhapExcelMayTinhNoiDung() {
     dangTaiMauRef.current = true;
     setDangTaiMau(true);
     try {
-      await taiXuongFile('/may-tinh/nhap-excel/mau', 'mau-nhap-may-tinh-qltsbv.xlsx');
+      const tenFile = await taiXuongFile('/may-tinh/nhap-excel/mau', 'mau-nhap-may-tinh-qltsbv.xlsx');
+      thongBao.thanhCong('Đã tải tệp mẫu nhập máy tính.', { description: tenFile });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể tải tệp mẫu. Vui lòng thử lại.');
+      thongBao.loiApi(err, 'Không thể tải tệp mẫu.\nVui lòng thử lại.');
     } finally {
       dangTaiMauRef.current = false;
       setDangTaiMau(false);
@@ -118,12 +119,19 @@ function NhapExcelMayTinhNoiDung() {
       setKetQuaNhap(null);
       setTrangXemTruoc(1);
       setKetQuaKiemTra(res);
-      toast.success(`Đã kiểm tra ${dinhDangSo(res.tongDong)} dòng dữ liệu.`);
+      if (res.soDongLoi > 0) {
+        thongBao.canhBao(`Đã kiểm tra ${dinhDangSo(res.tongDong)} dòng dữ liệu.`, {
+          description: `Có ${dinhDangSo(res.soDongLoi)} dòng lỗi cần kiểm tra trước khi nhập.`,
+        });
+      } else {
+        thongBao.thanhCong(`Đã kiểm tra ${dinhDangSo(res.tongDong)} dòng dữ liệu.`, {
+          description: 'Tất cả dòng đều hợp lệ.',
+        });
+      }
     } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : 'Chưa thể đọc tệp dữ liệu. Vui lòng kiểm tra định dạng .xlsx hoặc .csv.',
+      thongBao.loiApi(
+        err,
+        'Không thể đọc tệp dữ liệu.\nVui lòng kiểm tra định dạng .xlsx hoặc .csv.',
       );
     } finally {
       dangKiemTraRef.current = false;
@@ -144,11 +152,20 @@ function NhapExcelMayTinhNoiDung() {
         body: form,
       });
       setKetQuaNhap(res);
-      toast.success(
-        `Đã thêm ${dinhDangSo(res.daTaoMoi)} và cập nhật ${dinhDangSo(res.daCapNhatGhiDe)} máy tính.`,
-      );
+      const chiTiet: string[] = [];
+      if (res.daTaoMoi > 0) chiTiet.push(`Thêm mới ${dinhDangSo(res.daTaoMoi)} máy`);
+      if (res.daCapNhatGhiDe > 0) chiTiet.push(`Cập nhật ${dinhDangSo(res.daCapNhatGhiDe)} máy`);
+      if (chiTiet.length === 0) {
+        thongBao.canhBao('Chưa có máy tính nào được nhập mới.', {
+          description: 'Các dòng trong tệp đều trùng mã hoặc không hợp lệ.',
+        });
+      } else {
+        thongBao.thanhCong('Đã nhập dữ liệu máy tính.', {
+          description: `${chiTiet.join(' · ')}.`,
+        });
+      }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Không thể nhập dữ liệu. Vui lòng thử lại.');
+      thongBao.loiApi(err, 'Không thể nhập dữ liệu.\nVui lòng thử lại.');
     } finally {
       dangNhapRef.current = false;
       setDangNhap(false);
@@ -190,6 +207,9 @@ function NhapExcelMayTinhNoiDung() {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+    thongBao.thanhCong('Đã tải danh sách dòng lỗi.', {
+      description: `${dinhDangSo(dongLoi.length)} dòng cần chỉnh sửa.`,
+    });
   }
 
   const soDongThemMoi = ketQuaKiemTra

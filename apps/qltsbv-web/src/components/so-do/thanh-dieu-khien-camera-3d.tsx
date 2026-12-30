@@ -2,7 +2,6 @@
 
 import { memo, useState, type RefObject } from 'react';
 import {
-  Check,
   Eye,
   LocateFixed,
   Minus,
@@ -21,7 +20,7 @@ import { MacSegmentedControl, type MucSegmented } from '@/components/ui/segmente
 import { MacSwitchRow } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 
-export type GocNhinPreset = '3d' | 'mat-tien' | 'tren-cao' | 'bang';
+export type GocNhinPreset = '3d' | 'bang';
 
 const CHE_DO_NHANH_3D_2D: Array<{ giaTri: '3d' | 'bang'; nhan: string }> = [
   { giaTri: '3d', nhan: '3D' },
@@ -41,23 +40,12 @@ const CHE_DO_KEO_CHUOT: Array<MucSegmented<'xoay' | 'di-chuyen'>> = [
   },
 ];
 
-const DANH_SACH_GOC_NHIN: ReadonlyArray<{
-  giaTri: GocNhinPreset;
-  nhan: string;
-}> = [
-  { giaTri: '3d', nhan: '3D chuẩn' },
-  { giaTri: 'mat-tien', nhan: 'Mặt tiền' },
-  { giaTri: 'tren-cao', nhan: 'Trên cao' },
-  { giaTri: 'bang', nhan: 'Mặt bằng 2D' },
-];
-
 export interface NutTuyChinhHienThi3DProps {
   capXem: CapXem3D;
   gocNhinDangChon: GocNhinPreset | null;
   dangCheDoDiChuyen: boolean;
   tuDongXoay360: boolean;
   hienNhan: boolean;
-  onDatPreset: (preset: GocNhinPreset) => void;
   onChonCheDoXoay: () => void;
   onChonCheDoDiChuyen: () => void;
   onXoayNhanh: (deltaYaw: number) => void;
@@ -68,7 +56,7 @@ export interface NutTuyChinhHienThi3DProps {
 
 /**
  * Nút tròn gọn góc trên phải mở popover kính lỏng chuẩn macOS 27:
- * gom toàn bộ góc nhìn phụ, chế độ thao tác, xoay 45°, xoay 360° và ẩn/hiện nhãn
+ * gom chế độ thao tác, xoay 45°, xoay 360° và ẩn/hiện nhãn
  * để mặt sân khấu 3D thoáng, không rải nút phụ ra ngoài.
  */
 export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
@@ -77,7 +65,6 @@ export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
   dangCheDoDiChuyen,
   tuDongXoay360,
   hienNhan,
-  onDatPreset,
   onChonCheDoXoay,
   onChonCheDoDiChuyen,
   onXoayNhanh,
@@ -88,11 +75,7 @@ export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
   const [moPopover, setMoPopover] = useState(false);
 
   const dangCoCheDoPhu =
-    tuDongXoay360 ||
-    !hienNhan ||
-    (dangCheDoDiChuyen && gocNhinDangChon !== 'bang') ||
-    gocNhinDangChon === 'mat-tien' ||
-    gocNhinDangChon === 'tren-cao';
+    tuDongXoay360 || !hienNhan || (dangCheDoDiChuyen && gocNhinDangChon !== 'bang');
 
   const hienChipThoatNhanh =
     tuDongXoay360 || (dangCheDoDiChuyen && gocNhinDangChon !== 'bang') || !hienNhan;
@@ -169,36 +152,7 @@ export const NutTuyChinhHienThi3D = memo(function NutTuyChinhHienThi3D({
           className="w-[268px] max-w-[calc(100vw-24px)] p-3"
         >
             <div className="space-y-3.5">
-              {/* Nhóm 1: Góc nhìn nhanh */}
-              <div className="space-y-1.5">
-                <p className="px-1 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">Góc nhìn</p>
-                <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Chọn góc nhìn">
-                  {DANH_SACH_GOC_NHIN.map((preset) => {
-                    const active = gocNhinDangChon === preset.giaTri;
-                    return (
-                      <button
-                        key={preset.giaTri}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => onDatPreset(preset.giaTri)}
-                        className={cn(
-                          'mac-btn-glass-press flex min-h-[44px] md:min-h-[36px] items-center justify-between gap-1.5 rounded-[var(--radius-6)] px-3 py-1.5 text-left text-[length:var(--text-caption)] transition-colors duration-[var(--duration-fast)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
-                          active
-                            ? 'bg-[var(--primary-soft)] font-medium text-[var(--primary)]'
-                            : 'bg-[var(--bg-control)] font-normal text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]',
-                        )}
-                      >
-                        <span className="truncate">{preset.nhan}</span>
-                        {active ? (
-                          <Check className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" strokeWidth={2.4} aria-hidden="true" />
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Nhóm 2: Thao tác chuột & Xoay nhanh */}
+              {/* Nhóm 1: Thao tác chuột & Xoay nhanh */}
               <div className="space-y-1.5">
                 <p className="px-1 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)]">
                   Điều khiển góc nhìn

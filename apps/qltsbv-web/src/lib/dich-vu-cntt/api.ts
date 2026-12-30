@@ -32,7 +32,7 @@ import type {
   XemTruocMauEmailDto,
 } from '@qltsbv/types';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import { ApiClientError, goiApi, taiXuongFile } from '@/lib/api-client';
 
 /* ============================================================================
@@ -483,7 +483,7 @@ export function useLichSuGuiGmailQuery(options?: { enabled?: boolean }) {
 
 function baoLoiNeuCan(err: unknown, macDinh: string, options?: MutationHookOptions): void {
   if (!options?.imLangLoi) {
-    toast.error(layThongDiepLoiApi(err, macDinh));
+    thongBao.loiApi(err, macDinh);
   }
 }
 
@@ -665,7 +665,7 @@ export function useDanhDauNghiViecMutation(options?: MutationHookOptions) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: DICH_VU_CNTT_QUERY_KEY });
     },
-    onError: (err) => baoLoiNeuCan(err, 'Chưa thể cập nhật trạng thái nghỉ việc.', options),
+    onError: (err) => baoLoiNeuCan(err, 'Không thể cập nhật trạng thái nghỉ việc.', options),
   });
 }
 

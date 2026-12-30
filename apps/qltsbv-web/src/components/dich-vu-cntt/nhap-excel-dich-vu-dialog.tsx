@@ -6,7 +6,7 @@ import type {
   TrangThaiDongNhapDichVuHeThong,
 } from '@qltsbv/types';
 import { useId, useMemo, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import { NhapExcelDichVuPreviewSkeleton } from '@/components/dich-vu-cntt/dich-vu-cntt-skeleton';
 import {
   TonePillBadge,
@@ -149,9 +149,9 @@ function NhapExcelDichVuNoiDung({
     setDangTaiMau(true);
     try {
       await taiMauNhapExcelDichVuHeThong();
-      toast.success('Đã tải tệp mẫu Excel tài khoản dịch vụ khoa phòng.');
+      thongBao.thanhCong('Đã tải tệp mẫu nhập dịch vụ khoa phòng.');
     } catch (err) {
-      toast.error(layThongDiepLoiApi(err, 'Không thể tải tệp mẫu Excel.'));
+      thongBao.loiApi(err, 'Không thể tải tệp mẫu Excel.\nVui lòng thử lại.');
     } finally {
       setDangTaiMau(false);
     }
@@ -173,11 +173,17 @@ function NhapExcelDichVuNoiDung({
       if (res.daTaoMoi > 0) parts.push(`${dinhDangSo(res.daTaoMoi)} tạo mới`);
       if (res.daCapNhat > 0) parts.push(`${dinhDangSo(res.daCapNhat)} cập nhật`);
       if (res.boQua > 0) parts.push(`${dinhDangSo(res.boQua)} bỏ qua`);
-      toast.success(
-        parts.length > 0
-          ? `Nhập Excel ${res.tenDichVu} hoàn tất: ${parts.join(', ')}.`
-          : `Đã xử lý xong tệp nhập ${res.tenDichVu}.`,
-      );
+      if (res.daTaoMoi === 0 && res.daCapNhat === 0 && res.boQua > 0) {
+        thongBao.canhBao(`Chưa có dữ liệu mới cho ${res.tenDichVu}.`, {
+          description: `Đã bỏ qua ${dinhDangSo(res.boQua)} dòng trùng hoặc không đổi.`,
+        });
+      } else if (parts.length > 0) {
+        thongBao.thanhCong(`Đã nhập dữ liệu ${res.tenDichVu}.`, {
+          description: `${parts.join(' · ')}.`,
+        });
+      } else {
+        thongBao.thanhCong(`Đã xử lý xong tệp nhập ${res.tenDichVu}.`);
+      }
     } catch (err) {
       setMoXacNhanNhap(false);
       setLoi(layThongDiepLoiApi(err, 'Không thể nhập dữ liệu từ tệp Excel.'));
@@ -477,6 +483,7 @@ export function NhapExcelDichVuKhoaDialog({
       }}
     >
       <DialogContent
+        khongTruotPhai
         onOpenAutoFocus={(e) => {
           e.preventDefault();
           (e.currentTarget as HTMLElement).focus();

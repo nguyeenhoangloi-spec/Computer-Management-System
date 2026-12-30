@@ -245,12 +245,14 @@ export function taoGoiYNguoiPhuTrach(params: {
  * Tao goi y email nhan nhac han thuong dung.
  */
 export function taoGoiYEmailNhacHan(params: {
+  gmailDuocCap?: string | null;
   dinhNghia?: DinhNghiaDichVu;
   emailNhacHanMacDinh?: ReadonlyArray<string>;
   dichVuHeThongList?: ReadonlyArray<DichVuHeThong>;
   danhSachNhanVien?: ReadonlyArray<NhanVienDichVu>;
 }): MacSuggestOption[] {
   const {
+    gmailDuocCap,
     dinhNghia,
     emailNhacHanMacDinh = [],
     dichVuHeThongList = [],
@@ -276,7 +278,14 @@ export function taoGoiYEmailNhacHan(params: {
   for (const em of dinhNghia?.emailThongBaoMacDinh ?? []) {
     if (em.trim()) extras.push({ value: em.trim(), meta: 'Danh mục' });
   }
-  return xepHangGoiYTheoTanSuat(rawValues, extras, 8);
+  const ranked = xepHangGoiYTheoTanSuat(rawValues, extras, 8);
+  const gmailSach = gmailDuocCap?.trim();
+  if (!gmailSach) return ranked;
+  const gmailKey = chuanHoaKhoa(gmailSach);
+  return [
+    { value: gmailSach, meta: 'Gmail được cấp' },
+    ...ranked.filter((opt) => chuanHoaKhoa(opt.value) !== gmailKey),
+  ].slice(0, 8);
 }
 
 /**

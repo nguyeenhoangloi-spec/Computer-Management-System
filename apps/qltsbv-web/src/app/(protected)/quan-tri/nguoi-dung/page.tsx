@@ -21,7 +21,7 @@ import {
 } from '@tanstack/react-table';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import {
   Edit,
   Eye,
@@ -57,6 +57,7 @@ import {
   type QuyenThamChieu,
 } from '@/components/quan-tri/quyen-rieng-tai-khoan-dialog';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
+import { AppDialogButton, AppDialogIcon } from '@/components/ui/app-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DataTablePagination } from '@/components/ui/data-table';
@@ -92,7 +93,7 @@ import { TooltipTrigger } from '@/components/ui/tooltip';
 import { EmptyState, ErrorState } from '@/components/ui/empty-error-state';
 import { FormActions, FormField, FormSection, InlineFieldError } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
-import { MacFluidDisclosure } from '@/components/ui/mac-fluid-disclosure';
+import { MacFluidDisclosure, MacFluidSwap } from '@/components/ui/mac-fluid-disclosure';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
 import { PageHeader } from '@/components/ui/page-header';
@@ -276,15 +277,15 @@ function ChinhSuaTaiKhoanDialogNoiDung({
         }),
       }),
     onSuccess: () => {
-      toast.success('Đã cập nhật thông tin, vai trò và phạm vi dữ liệu tài khoản.');
+      thongBao.thanhCong('Đã cập nhật tài khoản.', {
+        description: 'Thông tin, vai trò và phạm vi dữ liệu đã được lưu.',
+      });
       void queryClient.invalidateQueries({ queryKey: ['nguoi-dung'] });
       void queryClient.invalidateQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
       onDong();
     },
     onError: (err) =>
-      toast.error(
-        err instanceof Error ? err.message : 'Không thể cập nhật tài khoản. Vui lòng thử lại.',
-      ),
+      thongBao.loiApi(err, 'Không thể cập nhật tài khoản.\nVui lòng thử lại.'),
   });
 
   useEffect(() => {
@@ -456,92 +457,100 @@ function ChinhSuaTaiKhoanDialogNoiDung({
                     </p>
                   </MacFluidDisclosure>
 
-                  <MacFluidDisclosure
-                    open={suaPhamViHieuLuc === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG}
-                    contentClassName="pt-2.5"
+                  <MacFluidSwap
+                    activeKey={suaPhamViHieuLuc}
                     clipRadius="var(--radius-field)"
-                  >
-                    <div className="flex flex-col gap-2">
-                      <Input
-                        placeholder="Tìm khoa phòng..."
-                        value={locKhoaSua}
-                        onChange={(e) => setLocKhoaSua(e.target.value)}
-                      />
-                      <div className="mac-scroll-clean relative max-h-44 overflow-y-auto overflow-x-hidden overscroll-contain rounded-[var(--radius-6)] [contain:layout_paint] pr-1">
-                        {dangTaiThamChieu && depts.length === 0 ? (
-                          <NguoiDungRefCheckboxSkeleton
-                            count={6}
-                            columns={2}
-                            ariaLabel="Đang tải danh sách khoa phòng"
-                          />
-                        ) : (
-                          <div className="grid grid-cols-1 gap-0.5 sm:grid-cols-2">
-                            {khoaLocSua.map((kp) => (
-                              <label
-                                key={kp.id}
-                                className="relative flex min-h-9 items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-1.5 text-[length:var(--text-label)] text-[var(--text-primary)] cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
-                              >
-                                <Checkbox
-                                  checked={suaKhoaPhongIds.includes(kp.id)}
-                                  onCheckedChange={(v) => {
-                                    if (loiPhamViSua) setLoiPhamViSua(undefined);
-                                    setSuaKhoaPhongIds((prev) =>
-                                      v ? [...prev, kp.id] : prev.filter((id) => id !== kp.id),
-                                    );
-                                  }}
-                                />
-                                <span className="min-w-0 truncate" title={kp.tenKhoaPhong}>{kp.tenKhoaPhong}</span>
-                              </label>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                      {suaKhoaPhongIds.length === 0 && !loiPhamViSua ? (
-                        <p className="shrink-0 text-[length:var(--text-caption)] text-[var(--warning)]">
-                          Cần chọn ít nhất 1 khoa phòng cho phạm vi này.
-                        </p>
-                      ) : null}
-                    </div>
-                  </MacFluidDisclosure>
-
-                  <MacFluidDisclosure
-                    open={suaPhamViHieuLuc === PHAM_VI_DU_LIEU.THEO_CO_SO}
-                    contentClassName="pt-2.5"
-                    clipRadius="var(--radius-field)"
-                  >
-                    {dangTaiThamChieu && coSoList.length === 0 ? (
-                      <NguoiDungRefCheckboxSkeleton
-                        count={2}
-                        columns={1}
-                        ariaLabel="Đang tải danh sách cơ sở"
-                      />
-                    ) : (
-                      <div className="-mx-2 space-y-0.5">
-                        {coSoList.map((cs) => (
-                          <label
-                            key={cs.id}
-                            className="flex min-h-9 items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-1.5 text-[length:var(--text-label)] text-[var(--text-primary)] cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
-                          >
-                            <Checkbox
-                              checked={suaCoSoIds.includes(cs.id)}
-                              onCheckedChange={(v) => {
-                                if (loiPhamViSua) setLoiPhamViSua(undefined);
-                                setSuaCoSoIds((prev) =>
-                                  v ? [...prev, cs.id] : prev.filter((id) => id !== cs.id),
-                                );
-                              }}
+                    renderView={(phamViKey) => {
+                      if (phamViKey === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG) {
+                        return (
+                          <div className="flex flex-col gap-2 pt-2.5">
+                            <Input
+                              placeholder="Tìm khoa phòng..."
+                              value={locKhoaSua}
+                              onChange={(e) => setLocKhoaSua(e.target.value)}
                             />
-                            <span className="min-w-0 [overflow-wrap:anywhere]">{cs.tenCoSo}</span>
-                          </label>
-                        ))}
-                        {suaCoSoIds.length === 0 && !loiPhamViSua ? (
-                          <p className="px-2 text-[length:var(--text-caption)] text-[var(--warning)]">
-                            Cần chọn ít nhất 1 cơ sở cho phạm vi này.
-                          </p>
-                        ) : null}
-                      </div>
-                    )}
-                  </MacFluidDisclosure>
+                            <div className="mac-scroll-clean relative max-h-44 overflow-y-auto overflow-x-hidden overscroll-contain rounded-[var(--radius-6)] [contain:layout_paint] pr-1">
+                              {dangTaiThamChieu && depts.length === 0 ? (
+                                <NguoiDungRefCheckboxSkeleton
+                                  count={6}
+                                  columns={2}
+                                  ariaLabel="Đang tải danh sách khoa phòng"
+                                />
+                              ) : (
+                                <div className="grid grid-cols-1 gap-0.5 sm:grid-cols-2">
+                                  {khoaLocSua.map((kp) => (
+                                    <label
+                                      key={kp.id}
+                                      className="relative flex min-h-9 items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-1.5 text-[length:var(--text-label)] text-[var(--text-primary)] cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
+                                    >
+                                      <Checkbox
+                                        checked={suaKhoaPhongIds.includes(kp.id)}
+                                        onCheckedChange={(v) => {
+                                          if (loiPhamViSua) setLoiPhamViSua(undefined);
+                                          setSuaKhoaPhongIds((prev) =>
+                                            v ? [...prev, kp.id] : prev.filter((id) => id !== kp.id),
+                                          );
+                                        }}
+                                      />
+                                      <span className="min-w-0 truncate" title={kp.tenKhoaPhong}>
+                                        {kp.tenKhoaPhong}
+                                      </span>
+                                    </label>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                            {suaKhoaPhongIds.length === 0 && !loiPhamViSua ? (
+                              <p className="shrink-0 text-[length:var(--text-caption)] text-[var(--warning)]">
+                                Cần chọn ít nhất 1 khoa phòng cho phạm vi này.
+                              </p>
+                            ) : null}
+                          </div>
+                        );
+                      }
+                      if (phamViKey === PHAM_VI_DU_LIEU.THEO_CO_SO) {
+                        return (
+                          <div className="pt-2.5">
+                            {dangTaiThamChieu && coSoList.length === 0 ? (
+                              <NguoiDungRefCheckboxSkeleton
+                                count={2}
+                                columns={1}
+                                ariaLabel="Đang tải danh sách cơ sở"
+                              />
+                            ) : (
+                              <div className="-mx-2 space-y-0.5">
+                                {coSoList.map((cs) => (
+                                  <label
+                                    key={cs.id}
+                                    className="flex min-h-9 items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-1.5 text-[length:var(--text-label)] text-[var(--text-primary)] cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
+                                  >
+                                    <Checkbox
+                                      checked={suaCoSoIds.includes(cs.id)}
+                                      onCheckedChange={(v) => {
+                                        if (loiPhamViSua) setLoiPhamViSua(undefined);
+                                        setSuaCoSoIds((prev) =>
+                                          v ? [...prev, cs.id] : prev.filter((id) => id !== cs.id),
+                                        );
+                                      }}
+                                    />
+                                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                                      {cs.tenCoSo}
+                                    </span>
+                                  </label>
+                                ))}
+                                {suaCoSoIds.length === 0 && !loiPhamViSua ? (
+                                  <p className="px-2 text-[length:var(--text-caption)] text-[var(--warning)]">
+                                    Cần chọn ít nhất 1 cơ sở cho phạm vi này.
+                                  </p>
+                                ) : null}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
+                      return null;
+                    }}
+                  />
 
                   <InlineFieldError loi={loiPhamViSua} />
                 </div>
@@ -1062,7 +1071,7 @@ function QuanTriNguoiDungNoiDung({
         }),
       }),
     onSuccess: (phieu) => {
-      toast.success(`Đã tạo tài khoản "${phieu.tenDangNhap}".`);
+      thongBao.thanhCong(`Đã tạo tài khoản "${phieu.tenDangNhap}".`);
       setMoTao(false);
       datLaiFormTao();
       setPhieuBanGiao({
@@ -1073,7 +1082,7 @@ function QuanTriNguoiDungNoiDung({
       void queryClient.invalidateQueries({ queryKey: ['nguoi-dung'] });
     },
     onError: (err) =>
-      toast.error(err instanceof Error ? err.message : 'Không thể tạo tài khoản. Vui lòng thử lại.'),
+      thongBao.loiApi(err, 'Không thể tạo tài khoản.\nVui lòng thử lại.'),
   });
 
   const datLaiMkMutation = useMutation({
@@ -1090,7 +1099,7 @@ function QuanTriNguoiDungNoiDung({
       });
     },
     onSuccess: (phieu) => {
-      toast.success(`Đã đặt lại mật khẩu cho "${phieu.tenDangNhap}".`);
+      thongBao.thanhCong(`Đã đặt lại mật khẩu cho "${phieu.tenDangNhap}".`);
       setTaiKhoanDatLaiMk(null);
       setResetMatKhau('');
       setPhieuBanGiao({
@@ -1101,9 +1110,7 @@ function QuanTriNguoiDungNoiDung({
       void queryClient.invalidateQueries({ queryKey: ['nguoi-dung'] });
     },
     onError: (err) =>
-      toast.error(
-        err instanceof Error ? err.message : 'Không thể đặt lại mật khẩu. Vui lòng thử lại.',
-      ),
+      thongBao.loiApi(err, 'Không thể đặt lại mật khẩu.\nVui lòng thử lại.'),
   });
 
   const khoaMutation = useMutation({
@@ -1113,19 +1120,19 @@ function QuanTriNguoiDungNoiDung({
         body: JSON.stringify({ daKhoa }),
       }),
     onSuccess: (_, vars) => {
-      toast.success(
-        vars.daKhoa ? 'Đã khóa tài khoản và thu hồi phiên đăng nhập.' : 'Đã mở khóa tài khoản.',
-      );
+      if (vars.daKhoa) {
+        thongBao.thanhCong('Đã khóa tài khoản.', {
+          description: 'Các phiên đăng nhập của tài khoản này đã được thu hồi.',
+        });
+      } else {
+        thongBao.thanhCong('Đã mở khóa tài khoản.');
+      }
       setTaiKhoanCanDoiTrangThai(null);
       void queryClient.invalidateQueries({ queryKey: ['nguoi-dung'] });
     },
     onError: (err) => {
       setTaiKhoanCanDoiTrangThai(null);
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : 'Không thể cập nhật trạng thái tài khoản. Vui lòng thử lại.',
-      );
+      thongBao.loiApi(err, 'Không thể cập nhật trạng thái tài khoản.\nVui lòng thử lại.');
     },
   });
 
@@ -1135,15 +1142,17 @@ function QuanTriNguoiDungNoiDung({
         method: 'POST',
       }),
     onSuccess: (res) => {
-      toast.success(`Đã thu hồi ${dinhDangSo(res.soPhienDaThuHoi)} phiên đăng nhập đang hoạt động.`);
+      if (res.soPhienDaThuHoi === 0) {
+        thongBao.thongTin('Tài khoản hiện không có phiên đăng nhập nào.');
+      } else {
+        thongBao.thanhCong(`Đã thu hồi ${dinhDangSo(res.soPhienDaThuHoi)} phiên đăng nhập.`);
+      }
       setTaiKhoanCanThuHoiPhien(null);
       void queryClient.invalidateQueries({ queryKey: ['nguoi-dung'] });
     },
     onError: (err) => {
       setTaiKhoanCanThuHoiPhien(null);
-      toast.error(
-        err instanceof Error ? err.message : 'Không thể thu hồi phiên đăng nhập. Vui lòng thử lại.',
-      );
+      thongBao.loiApi(err, 'Không thể thu hồi phiên đăng nhập.\nVui lòng thử lại.');
     },
   });
 
@@ -1787,92 +1796,104 @@ function QuanTriNguoiDungNoiDung({
                       </p>
                     </MacFluidDisclosure>
 
-                    <MacFluidDisclosure
-                      open={phamViTaoHieuLuc === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG}
-                      contentClassName="pt-2.5"
+                    <MacFluidSwap
+                      activeKey={phamViTaoHieuLuc}
                       clipRadius="var(--radius-field)"
-                    >
-                      <div className="flex flex-col gap-2">
-                        <Input
-                          placeholder="Tìm khoa phòng..."
-                          value={locKhoaTao}
-                          onChange={(e) => setLocKhoaTao(e.target.value)}
-                        />
-                        <div className="mac-scroll-clean relative max-h-44 overflow-y-auto overflow-x-hidden overscroll-contain rounded-[var(--radius-6)] [contain:layout_paint] pr-1">
-                          {refQuery.isLoading && depts.length === 0 ? (
-                            <NguoiDungRefCheckboxSkeleton
-                              count={6}
-                              columns={2}
-                              ariaLabel="Đang tải danh sách khoa phòng"
-                            />
-                          ) : (
-                            <div className="grid grid-cols-1 gap-0.5 sm:grid-cols-2">
-                              {khoaLocTao.map((kp) => (
-                                <label
-                                  key={kp.id}
-                                  className="relative flex min-h-9 items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-1.5 text-[length:var(--text-label)] text-[var(--text-primary)] cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
-                                >
-                                  <Checkbox
-                                    checked={khoaPhongIds.includes(kp.id)}
-                                    onCheckedChange={(v) => {
-                                      if (loiPhamViTao) setLoiPhamViTao(undefined);
-                                      setKhoaPhongIds((prev) =>
-                                        v ? [...prev, kp.id] : prev.filter((id) => id !== kp.id),
-                                      );
-                                    }}
-                                  />
-                                  <span className="min-w-0 truncate" title={kp.tenKhoaPhong}>{kp.tenKhoaPhong}</span>
-                                </label>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                        {khoaPhongIds.length === 0 && !loiPhamViTao ? (
-                          <p className="shrink-0 text-[length:var(--text-caption)] text-[var(--warning)]">
-                            Cần chọn ít nhất 1 khoa phòng cho phạm vi này.
-                          </p>
-                        ) : null}
-                      </div>
-                    </MacFluidDisclosure>
-
-                    <MacFluidDisclosure
-                      open={phamViTaoHieuLuc === PHAM_VI_DU_LIEU.THEO_CO_SO}
-                      contentClassName="pt-2.5"
-                      clipRadius="var(--radius-field)"
-                    >
-                      {refQuery.isLoading && coSoList.length === 0 ? (
-                        <NguoiDungRefCheckboxSkeleton
-                          count={2}
-                          columns={1}
-                          ariaLabel="Đang tải danh sách cơ sở"
-                        />
-                      ) : (
-                        <div className="-mx-2 space-y-0.5">
-                          {coSoList.map((cs) => (
-                            <label
-                              key={cs.id}
-                              className="flex min-h-9 items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-1.5 text-[length:var(--text-label)] text-[var(--text-primary)] cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
-                            >
-                              <Checkbox
-                                checked={coSoIds.includes(cs.id)}
-                                onCheckedChange={(v) => {
-                                  if (loiPhamViTao) setLoiPhamViTao(undefined);
-                                  setCoSoIds((prev) =>
-                                    v ? [...prev, cs.id] : prev.filter((id) => id !== cs.id),
-                                  );
-                                }}
+                      renderView={(phamViKey) => {
+                        if (phamViKey === PHAM_VI_DU_LIEU.THEO_KHOA_PHONG) {
+                          return (
+                            <div className="flex flex-col gap-2 pt-2.5">
+                              <Input
+                                placeholder="Tìm khoa phòng..."
+                                value={locKhoaTao}
+                                onChange={(e) => setLocKhoaTao(e.target.value)}
                               />
-                              <span className="min-w-0 [overflow-wrap:anywhere]">{cs.tenCoSo}</span>
-                            </label>
-                          ))}
-                          {coSoIds.length === 0 && !loiPhamViTao ? (
-                            <p className="px-2 text-[length:var(--text-caption)] text-[var(--warning)]">
-                              Cần chọn ít nhất 1 cơ sở cho phạm vi này.
-                            </p>
-                          ) : null}
-                        </div>
-                      )}
-                    </MacFluidDisclosure>
+                              <div className="mac-scroll-clean relative max-h-44 overflow-y-auto overflow-x-hidden overscroll-contain rounded-[var(--radius-6)] [contain:layout_paint] pr-1">
+                                {refQuery.isLoading && depts.length === 0 ? (
+                                  <NguoiDungRefCheckboxSkeleton
+                                    count={6}
+                                    columns={2}
+                                    ariaLabel="Đang tải danh sách khoa phòng"
+                                  />
+                                ) : (
+                                  <div className="grid grid-cols-1 gap-0.5 sm:grid-cols-2">
+                                    {khoaLocTao.map((kp) => (
+                                      <label
+                                        key={kp.id}
+                                        className="relative flex min-h-9 items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-1.5 text-[length:var(--text-label)] text-[var(--text-primary)] cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
+                                      >
+                                        <Checkbox
+                                          checked={khoaPhongIds.includes(kp.id)}
+                                          onCheckedChange={(v) => {
+                                            if (loiPhamViTao) setLoiPhamViTao(undefined);
+                                            setKhoaPhongIds((prev) =>
+                                              v
+                                                ? [...prev, kp.id]
+                                                : prev.filter((id) => id !== kp.id),
+                                            );
+                                          }}
+                                        />
+                                        <span className="min-w-0 truncate" title={kp.tenKhoaPhong}>
+                                          {kp.tenKhoaPhong}
+                                        </span>
+                                      </label>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                              {khoaPhongIds.length === 0 && !loiPhamViTao ? (
+                                <p className="shrink-0 text-[length:var(--text-caption)] text-[var(--warning)]">
+                                  Cần chọn ít nhất 1 khoa phòng cho phạm vi này.
+                                </p>
+                              ) : null}
+                            </div>
+                          );
+                        }
+                        if (phamViKey === PHAM_VI_DU_LIEU.THEO_CO_SO) {
+                          return (
+                            <div className="pt-2.5">
+                              {refQuery.isLoading && coSoList.length === 0 ? (
+                                <NguoiDungRefCheckboxSkeleton
+                                  count={2}
+                                  columns={1}
+                                  ariaLabel="Đang tải danh sách cơ sở"
+                                />
+                              ) : (
+                                <div className="-mx-2 space-y-0.5">
+                                  {coSoList.map((cs) => (
+                                    <label
+                                      key={cs.id}
+                                      className="flex min-h-9 items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-1.5 text-[length:var(--text-label)] text-[var(--text-primary)] cursor-pointer transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]"
+                                    >
+                                      <Checkbox
+                                        checked={coSoIds.includes(cs.id)}
+                                        onCheckedChange={(v) => {
+                                          if (loiPhamViTao) setLoiPhamViTao(undefined);
+                                          setCoSoIds((prev) =>
+                                            v
+                                              ? [...prev, cs.id]
+                                              : prev.filter((id) => id !== cs.id),
+                                          );
+                                        }}
+                                      />
+                                      <span className="min-w-0 [overflow-wrap:anywhere]">
+                                        {cs.tenCoSo}
+                                      </span>
+                                    </label>
+                                  ))}
+                                  {coSoIds.length === 0 && !loiPhamViTao ? (
+                                    <p className="px-2 text-[length:var(--text-caption)] text-[var(--warning)]">
+                                      Cần chọn ít nhất 1 cơ sở cho phạm vi này.
+                                    </p>
+                                  ) : null}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        }
+                        return null;
+                      }}
+                    />
 
                     <InlineFieldError loi={loiPhamViTao} />
                   </div>
@@ -1923,124 +1944,141 @@ function QuanTriNguoiDungNoiDung({
         open={Boolean(taiKhoanDatLaiMk)}
         onOpenChange={(o) => !o && !datLaiMkMutation.isPending && setTaiKhoanDatLaiMk(null)}
       >
-        <DialogContent khongTruotPhai className="relative flex max-w-[420px] flex-col overflow-hidden p-0">
-          <DialogScrollEdge viTri="top" />
-          <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
-            <DialogTitle
-              className="truncate"
-              title={`Đặt lại mật khẩu — ${chuanHoaTenNguoiDung(taiKhoanDatLaiMkHienThi?.hoTen) || taiKhoanDatLaiMkHienThi?.tenDangNhap || ''}`}
-            >
-              Đặt lại mật khẩu — {chuanHoaTenNguoiDung(taiKhoanDatLaiMkHienThi?.hoTen) || taiKhoanDatLaiMkHienThi?.tenDangNhap}
+        <DialogContent
+          khongTruotPhai
+          cheDoMobile="center"
+          data-disclosure-card="true"
+          data-disclosure-centered="true"
+          className="max-w-[var(--popup-w-form-sm)] p-5 sm:p-7"
+        >
+          <DialogHeader className="mb-5 grid grid-cols-[48px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 pr-0 sm:mb-6 sm:grid-cols-[56px_minmax(0,1fr)] sm:gap-x-3.5 sm:gap-y-0.5">
+            <AppDialogIcon
+              icon="dat-lai-mat-khau"
+              className="!h-12 !w-12 rounded-[14px] sm:row-span-2 sm:!h-14 sm:!w-14 sm:rounded-[16px]"
+            />
+            <DialogTitle className="pr-9 text-[19px] leading-[1.28] tracking-[-0.02em] sm:pr-10 sm:text-[length:var(--popup-title-size)]">
+              Đặt lại mật khẩu
             </DialogTitle>
-            <DialogDescription className="sr-only">
-              Đặt lại mật khẩu đăng nhập cho tài khoản{' '}
-              {taiKhoanDatLaiMkHienThi?.tenDangNhap ?? ''}.
+            <DialogDescription className="col-span-2 text-[length:var(--text-body)] font-normal leading-[1.45] opacity-80 sm:col-span-1 sm:col-start-2">
+              Áp dụng cho{' '}
+              <strong className="font-semibold text-[var(--primary)]">
+                {chuanHoaTenNguoiDung(taiKhoanDatLaiMkHienThi?.hoTen) ||
+                  taiKhoanDatLaiMkHienThi?.tenDangNhap}
+              </strong>
+              {taiKhoanDatLaiMkHienThi?.tenDangNhap ? (
+                <span className="ml-1 font-mono text-[length:var(--text-label)] opacity-75">
+                  (@{taiKhoanDatLaiMkHienThi.tenDangNhap})
+                </span>
+              ) : null}
             </DialogDescription>
           </DialogHeader>
+
           <form
             onSubmit={(e) => {
               e.preventDefault();
               if (datLaiMkMutation.isPending) return;
               datLaiMkMutation.mutate();
             }}
-            className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
+            className="space-y-4"
           >
-            <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[48px] [scroll-padding-bottom:80px] [scroll-padding-top:56px] sm:px-4">
-              <FormSection>
-                <FormField nhan="Chế độ mật khẩu">
-                  <MacSelect
-                    ariaLabel="Chọn chế độ đặt lại mật khẩu"
-                    value={resetCheDo}
-                    onChange={setResetCheDo}
-                    searchable={false}
-                    className="w-full"
-                    options={[
-                      {
-                        value: CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH,
-                        label: 'Mật khẩu mặc định',
-                      },
-                      {
-                        value: CHE_DO_MAT_KHAU_KHOI_TAO.NGAU_NHIEN,
-                        label: 'Tạo ngẫu nhiên',
-                      },
-                      {
-                        value: CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON,
-                        label: 'Tự nhập',
-                      },
-                    ]}
+            <FormField nhan="Chế độ mật khẩu">
+              <MacSelect
+                ariaLabel="Chọn chế độ đặt lại mật khẩu"
+                value={resetCheDo}
+                onChange={setResetCheDo}
+                searchable={false}
+                className="w-full"
+                options={[
+                  {
+                    value: CHE_DO_MAT_KHAU_KHOI_TAO.MAC_DINH,
+                    label: 'Mật khẩu mặc định',
+                  },
+                  {
+                    value: CHE_DO_MAT_KHAU_KHOI_TAO.NGAU_NHIEN,
+                    label: 'Tạo ngẫu nhiên',
+                  },
+                  {
+                    value: CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON,
+                    label: 'Tự nhập',
+                  },
+                ]}
+              />
+            </FormField>
+
+            <MacFluidDisclosure
+              open={resetCheDo === CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON}
+              contentClassName="pb-4"
+              clipRadius="var(--radius-field)"
+            >
+              <FormField nhan="Mật khẩu mới" htmlFor="reset-mk-input" batBuoc>
+                <div className="relative">
+                  <Input
+                    id="reset-mk-input"
+                    required={resetCheDo === CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON}
+                    disabled={resetCheDo !== CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON}
+                    maxLength={128}
+                    type={hienMkReset ? 'text' : 'password'}
+                    value={resetMatKhau}
+                    onChange={(e) => setResetMatKhau(e.target.value)}
+                    placeholder={
+                      resetBuocDoiMk
+                        ? 'Tối thiểu 6 ký tự'
+                        : 'Tối thiểu 12 ký tự (hoa, thường, số, ký tự đặc biệt)'
+                    }
+                    className="pr-11 font-mono placeholder:font-sans"
                   />
-                </FormField>
-
-                {resetCheDo === CHE_DO_MAT_KHAU_KHOI_TAO.TUY_CHON ? (
-                  <FormField nhan="Mật khẩu mới" htmlFor="reset-mk-input" batBuoc>
-                    <div className="relative">
-                      <Input
-                        id="reset-mk-input"
-                        required
-                        maxLength={128}
-                        type={hienMkReset ? 'text' : 'password'}
-                        value={resetMatKhau}
-                        onChange={(e) => setResetMatKhau(e.target.value)}
-                        placeholder={
-                          resetBuocDoiMk
-                            ? 'Tối thiểu 6 ký tự'
-                            : 'Tối thiểu 12 ký tự (hoa, thường, số, ký tự đặc biệt)'
-                        }
-                        className="pr-10 font-mono placeholder:font-sans"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setHienMkReset((v) => !v)}
-                        aria-label={hienMkReset ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                        className="absolute right-0.5 sm:right-1 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-[var(--radius-4)] text-[var(--text-primary)] transition-[background-color,color,scale] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] cursor-pointer"
-                      >
-                        {hienMkReset ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                    </div>
-                  </FormField>
-                ) : null}
-
-                <div className="space-y-2 pt-1">
-                  <label className="flex items-center gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] cursor-pointer">
-                    <Checkbox
-                      checked={resetBuocDoiMk}
-                      onCheckedChange={(v) => setResetBuocDoiMk(Boolean(v))}
-                    />
-                    <span>
-                      Bắt buộc đổi sang mật khẩu mạnh (tối thiểu 12 ký tự) ở lần đăng nhập tiếp
-                      theo
-                    </span>
-                  </label>
-                  <label className="flex items-center gap-2 text-[length:var(--text-caption)] text-[var(--text-primary)] cursor-pointer">
-                    <Checkbox
-                      checked={resetThuHoiPhien}
-                      onCheckedChange={(v) => setResetThuHoiPhien(Boolean(v))}
-                    />
-                    <span>Thu hồi toàn bộ phiên đăng nhập đang hoạt động trên các thiết bị</span>
-                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setHienMkReset((v) => !v)}
+                    aria-label={hienMkReset ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-full text-[var(--text-primary)] transition-[background-color,color,scale] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                  >
+                    {hienMkReset ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
-              </FormSection>
+              </FormField>
+            </MacFluidDisclosure>
+
+            <div className="space-y-3 pt-1">
+              <label className="grid min-h-11 cursor-pointer select-none grid-cols-[18px_minmax(0,1fr)] items-start gap-x-3 px-0.5 py-0.5">
+                <Checkbox
+                  checked={resetBuocDoiMk}
+                  onCheckedChange={(v) => setResetBuocDoiMk(Boolean(v))}
+                  className="mt-0.5 h-[18px] w-[18px]"
+                />
+                <span className="min-w-0 text-[length:var(--text-body)] font-medium leading-[1.45] text-[var(--text-primary)] text-pretty">
+                  Bắt buộc đổi sang mật khẩu mạnh (tối thiểu 12 ký tự) ở lần đăng nhập tiếp theo
+                </span>
+              </label>
+              <label className="grid min-h-11 cursor-pointer select-none grid-cols-[18px_minmax(0,1fr)] items-start gap-x-3 px-0.5 py-0.5">
+                <Checkbox
+                  checked={resetThuHoiPhien}
+                  onCheckedChange={(v) => setResetThuHoiPhien(Boolean(v))}
+                  className="mt-0.5 h-[18px] w-[18px]"
+                />
+                <span className="min-w-0 text-[length:var(--text-body)] font-medium leading-[1.45] text-[var(--text-primary)] text-pretty">
+                  Thu hồi toàn bộ phiên đăng nhập đang hoạt động trên các thiết bị
+                </span>
+              </label>
             </div>
 
-            <DialogScrollEdge viTri="bottom" />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
-              <FormActions className="pointer-events-auto gap-2 pt-0">
-                <Button
-                  type="button"
-                  variant="control"
-                  disabled={datLaiMkMutation.isPending}
-                  onClick={() => setTaiKhoanDatLaiMk(null)}
-                  className="min-w-[80px] font-medium"
-                >
-                  Hủy
-                </Button>
-                <Button
-                  type="submit"
-                  dangTai={datLaiMkMutation.isPending}
-                  className="min-w-[124px]">
-                  Đặt lại mật khẩu
-                </Button>
-              </FormActions>
+            <div className="grid grid-cols-[minmax(0,112fr)_minmax(0,216fr)] gap-3 pt-2 sm:grid-cols-[minmax(0,148fr)_minmax(0,264fr)] sm:pt-3">
+              <AppDialogButton
+                tone="cancel"
+                disabled={datLaiMkMutation.isPending}
+                onClick={() => setTaiKhoanDatLaiMk(null)}
+                className="!px-4 sm:!px-6"
+              >
+                Hủy
+              </AppDialogButton>
+              <AppDialogButton
+                type="submit"
+                tone="primary"
+                loading={datLaiMkMutation.isPending}
+                className="!px-4 sm:!px-6"
+              >
+                Đặt lại mật khẩu
+              </AppDialogButton>
             </div>
           </form>
         </DialogContent>

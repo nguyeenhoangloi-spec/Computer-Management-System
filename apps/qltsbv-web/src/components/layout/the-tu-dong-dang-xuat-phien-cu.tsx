@@ -9,7 +9,7 @@ import {
 } from '@qltsbv/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import { Loader2 } from '@/components/icons/qltsbv-icons';
 import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
@@ -55,11 +55,14 @@ export function TheTuDongDangXuatPhienCu({
       if (res.soPhienCuDaThuHoi > 0) {
         onDaThuHoiPhienCu?.();
         void queryClient.invalidateQueries({ queryKey: ['xac-thuc', 'phien'] });
-        toast.success(
-          `Đã đặt tự động đăng xuất sau ${NHAN_HAN_KHONG_HOAT_DONG_PHIEN[res.hanKhongHoatDongPhienNgay]} và thu hồi ${dinhDangSo(res.soPhienCuDaThuHoi)} phiên cũ.`,
+        thongBao.thanhCong(
+          `Đã đặt tự động đăng xuất sau ${NHAN_HAN_KHONG_HOAT_DONG_PHIEN[res.hanKhongHoatDongPhienNgay]}.`,
+          {
+            description: `Đồng thời đã thu hồi ${dinhDangSo(res.soPhienCuDaThuHoi)} phiên cũ.`,
+          },
         );
       } else {
-        toast.success(
+        thongBao.thanhCong(
           `Đã đặt tự động đăng xuất phiên cũ sau ${NHAN_HAN_KHONG_HOAT_DONG_PHIEN[res.hanKhongHoatDongPhienNgay]}.`,
         );
       }
@@ -67,11 +70,7 @@ export function TheTuDongDangXuatPhienCu({
     onError: (err, variables) => {
       if (variables.seq !== requestSeqRef.current) return;
       setGiaTriLacQuan(null);
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : 'Chưa thể cập nhật thời hạn tự động đăng xuất. Vui lòng thử lại.',
-      );
+      thongBao.loiApi(err, 'Không thể cập nhật thời hạn tự động đăng xuất.\nVui lòng thử lại.');
     },
   });
 

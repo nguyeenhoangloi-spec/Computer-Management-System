@@ -29,6 +29,7 @@ import type { NguoiDungXacThuc } from '../../common/decorators/auth.decorators';
 import { taoDieuKienKhoaPhongTheoPhamVi } from '../../common/guards/khoa-phong-scope.helper';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import {
+  CO_CHU_EXCEL,
   FONT_BAO_CAO,
   MAU_EXCEL,
   VIEN_MONG,
@@ -128,6 +129,8 @@ interface NhanVienBaoCaoRow {
     daCap: boolean;
     daKichHoat: boolean;
     thongTinQuanLy: string;
+    chiTietPhu?: string | null;
+    giaTriTruong?: Prisma.JsonValue;
     ngayHetHan: Date | null;
     tinhTrangThuHoi: TinhTrangThuHoiDichVu;
   }>;
@@ -245,6 +248,32 @@ function taoSlugAnToan(raw: string): string {
   );
 }
 
+const SO_NGAY_SAP_HET_HAN_EXCEL = 30;
+
+function layMoTaDichVuNhanVien(dv: NhanVienBaoCaoRow['dichVu'][number]): string {
+  const chinh = dv.thongTinQuanLy.trim();
+  if (chinh) return chinh;
+  const phu = dv.chiTietPhu?.trim();
+  if (phu) return phu;
+  const giaTriDong = Object.values(parseJsonStringMap(dv.giaTriTruong));
+  if (giaTriDong.length > 0) return giaTriDong.join(' · ');
+  return '';
+}
+
+function tinhToneHanSuDung(
+  ngayHetHan: Date | null | undefined,
+  ngayHomNayIso: string,
+): ExcelTrangThaiTone | null {
+  if (!ngayHetHan) return null;
+  const hanIso = ngayHetHan.toISOString().slice(0, 10);
+  const soNgayConLai = Math.round(
+    (Date.parse(`${hanIso}T00:00:00Z`) - Date.parse(`${ngayHomNayIso}T00:00:00Z`)) / 86_400_000,
+  );
+  if (soNgayConLai <= 0) return 'danger';
+  if (soNgayConLai <= SO_NGAY_SAP_HET_HAN_EXCEL) return 'warn';
+  return null;
+}
+
 function dinhDangODichVuNhanVien(
   dv: NhanVienBaoCaoRow['dichVu'][number] | undefined,
   ngayHomNayIso: string,
@@ -252,19 +281,18 @@ function dinhDangODichVuNhanVien(
   if (!dv || !dv.daCap) {
     return { text: '—', tone: 'muted' };
   }
+  const tk = layMoTaDichVuNhanVien(dv);
   if (dv.tinhTrangThuHoi === TinhTrangThuHoiDichVu.DA_THU_HOI) {
-    const tk = dv.thongTinQuanLy.trim();
     return { text: tk ? `${giaTriExcelAnToan(tk)}\n(Đã thu hồi)` : 'Đã thu hồi', tone: 'muted' };
   }
-  const tk = dv.thongTinQuanLy.trim();
   const hanStr = dv.ngayHetHan ? dinhDangNgayVn(dv.ngayHetHan) : '';
-  const hanIso = dv.ngayHetHan ? dv.ngayHetHan.toISOString().slice(0, 10) : '';
+  const hanTone = tinhToneHanSuDung(dv.ngayHetHan, ngayHomNayIso);
 
   let tone: ExcelTrangThaiTone = tk ? 'default' : 'info';
   if (!dv.daKichHoat) {
     tone = 'warn';
-  } else if (hanIso && hanIso <= ngayHomNayIso) {
-    tone = 'danger';
+  } else if (hanTone) {
+    tone = hanTone;
   }
 
   if (!tk) {
@@ -485,11 +513,14 @@ export class BaoCaoKhoaPhongExcelService {
                 trangThaiLamViec: true,
                 daHoanTatThuHoi: true,
                 dichVu: {
+                  where: { danhMucDichVu: { ngayLuuTru: null } },
                   select: {
                     danhMucDichVuId: true,
                     daCap: true,
                     daKichHoat: true,
                     thongTinQuanLy: true,
+                    chiTietPhu: true,
+                    giaTriTruong: true,
                     ngayHetHan: true,
                     tinhTrangThuHoi: true,
                   },
@@ -843,29 +874,37 @@ export class BaoCaoKhoaPhongExcelService {
     },
   ): void {
     const { nhomKhoa, noiDung, ngayIso, nguoiLap, dongPhu } = params;
+    const tongMay = nhomKhoa.reduce((s, k) => s + k.mayTinh.length, 0);
+    const tongDangDung = nhomKhoa.reduce((s, k) => s + k.soMayDangSuDung, 0);
+    const tongNv = nhomKhoa.reduce((s, k) => s + k.nhanVien.length, 0);
+    const tongTkCaNhan = nhomKhoa.reduce((s, k) => s + k.soTaiKhoanCaNhan, 0);
+    const tongTkKhoa = nhomKhoa.reduce((s, k) => s + k.dichVuHeThong.length, 0);
+    const tongTsKhac = nhomKhoa.reduce((s, k) => s + k.taiSanKhac.length, 0);
+    const coCotTaiSanKhac = noiDung.taiSanKhac && tongTsKhac > 0;
+
     const cols: Array<{ header: string; width: number; align: 'left' | 'center' | 'right' }> = [
-      { header: 'STT', width: 6, align: 'center' },
-      { header: 'Mã khoa', width: 13, align: 'center' },
-      { header: 'Khoa / Phòng', width: 32, align: 'left' },
-      { header: 'Tầng', width: 12, align: 'center' },
+      { header: 'STT', width: 7, align: 'center' },
+      { header: 'Mã khoa', width: 15, align: 'center' },
+      { header: 'Khoa / Phòng', width: 38, align: 'left' },
+      { header: 'Tầng', width: 14, align: 'center' },
       ...(noiDung.mayTinh
         ? [
-            { header: 'Tổng máy tính', width: 13, align: 'center' as const },
-            { header: 'Đang dùng / Dự phòng / Khác', width: 22, align: 'center' as const },
-            { header: 'Phân bổ Hệ điều hành', width: 32, align: 'left' as const },
+            { header: 'Tổng máy tính', width: 16, align: 'center' as const },
+            { header: 'Đang dùng / Dự phòng / Khác', width: 27, align: 'center' as const },
+            { header: 'Phân bổ Hệ điều hành', width: 38, align: 'left' as const },
           ]
         : []),
       ...(noiDung.taiKhoanNhanVien
         ? [
-            { header: 'Nhân sự', width: 11, align: 'center' as const },
-            { header: 'Tài khoản cá nhân', width: 15, align: 'center' as const },
+            { header: 'Nhân sự', width: 13, align: 'center' as const },
+            { header: 'Tài khoản cá nhân', width: 18, align: 'center' as const },
           ]
         : []),
       ...(noiDung.taiKhoanKhoaPhong
-        ? [{ header: 'TK dùng chung (Đang dùng/Tổng)', width: 18, align: 'center' as const }]
+        ? [{ header: 'TK dùng chung (Đang dùng/Tổng)', width: 23, align: 'center' as const }]
         : []),
-      ...(noiDung.taiSanKhac
-        ? [{ header: 'Tài sản khác', width: 13, align: 'center' as const }]
+      ...(coCotTaiSanKhac
+        ? [{ header: 'Tài sản khác', width: 15, align: 'center' as const }]
         : []),
     ];
 
@@ -881,34 +920,27 @@ export class BaoCaoKhoaPhongExcelService {
     });
 
     // Dòng tóm tắt nhanh toàn phạm vi (strip KPI 1 hàng gọn đẹp)
-    const tongMay = nhomKhoa.reduce((s, k) => s + k.mayTinh.length, 0);
-    const tongDangDung = nhomKhoa.reduce((s, k) => s + k.soMayDangSuDung, 0);
-    const tongNv = nhomKhoa.reduce((s, k) => s + k.nhanVien.length, 0);
-    const tongTkCaNhan = nhomKhoa.reduce((s, k) => s + k.soTaiKhoanCaNhan, 0);
-    const tongTkKhoa = nhomKhoa.reduce((s, k) => s + k.dichVuHeThong.length, 0);
-    const tongTsKhac = nhomKhoa.reduce((s, k) => s + k.taiSanKhac.length, 0);
-
     const kpiParts = [`Đơn vị: ${nhomKhoa.length} khoa/phòng`];
     if (noiDung.mayTinh) kpiParts.push(`Máy tính: ${tongMay} (${tongDangDung} đang dùng)`);
     if (noiDung.taiKhoanNhanVien) kpiParts.push(`Nhân sự: ${tongNv} · TK cá nhân: ${tongTkCaNhan}`);
     if (noiDung.taiKhoanKhoaPhong) kpiParts.push(`TK dùng chung: ${tongTkKhoa}`);
-    if (noiDung.taiSanKhac && tongTsKhac > 0) kpiParts.push(`Tài sản khác: ${tongTsKhac}`);
+    if (coCotTaiSanKhac) kpiParts.push(`Tài sản khác: ${tongTsKhac}`);
 
     ws.mergeCells(r, 1, r, soCot);
     const kpiCell = ws.getCell(r, 1);
     kpiCell.value = `TỔNG QUAN NHANH:   ${kpiParts.join('   |   ')}`;
-    kpiCell.font = { name: FONT_BAO_CAO, size: 10.5, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
+    kpiCell.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.nhom, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
     kpiCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1, wrapText: true };
     for (let c = 1; c <= soCot; c += 1) {
       const cell = ws.getRow(r).getCell(c);
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: MAU_EXCEL.kpiCardBg } };
       cell.border = VIEN_MONG;
     }
-    ws.getRow(r).height = 26;
+    ws.getRow(r).height = 32;
     r += 2; // 1 dòng đệm
 
     const headerRowNum = r;
-    dinhDangDongTieuDeBang(ws, headerRowNum, cols.map((c) => c.header), 30);
+    dinhDangDongTieuDeBang(ws, headerRowNum, cols.map((c) => c.header), 38);
     r += 1;
 
     nhomKhoa.forEach((item, idx) => {
@@ -938,7 +970,7 @@ export class BaoCaoKhoaPhongExcelService {
                 : '0',
             ]
           : []),
-        ...(noiDung.taiSanKhac ? [item.taiSanKhac.length] : []),
+        ...(coCotTaiSanKhac ? [item.taiSanKhac.length] : []),
       ];
 
       const row = ws.getRow(r);
@@ -948,7 +980,7 @@ export class BaoCaoKhoaPhongExcelService {
         cell.value = v;
         cell.font = {
           name: FONT_BAO_CAO,
-          size: 10,
+          size: CO_CHU_EXCEL.duLieu,
           bold: cIdx === 2,
           color: { argb: v === '—' ? MAU_EXCEL.textMuted : MAU_EXCEL.textPrimary },
         };
@@ -958,7 +990,7 @@ export class BaoCaoKhoaPhongExcelService {
           cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: MAU_EXCEL.zebraBg } };
         }
       });
-      row.height = tinhChieuCaoDongTuNoiDung(values, colWidths, 22);
+      row.height = tinhChieuCaoDongTuNoiDung(values, colWidths, 28);
       r += 1;
     });
 
@@ -993,26 +1025,26 @@ export class BaoCaoKhoaPhongExcelService {
         : []),
       ...(noiDung.taiKhoanNhanVien ? [tongNv, tongTkCaNhan] : []),
       ...(noiDung.taiKhoanKhoaPhong ? [`${tongTkKhoaDangDung} / ${tongTkKhoa}`] : []),
-      ...(noiDung.taiSanKhac ? [tongTsKhac] : []),
+      ...(coCotTaiSanKhac ? [tongTsKhac] : []),
     ];
 
     const totalRow = ws.getRow(r);
     totalValues.forEach((v, cIdx) => {
       const cell = totalRow.getCell(cIdx + 1);
       cell.value = v;
-      cell.font = { name: FONT_BAO_CAO, size: 10.5, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
+      cell.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.tongCong, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
       cell.alignment = { vertical: 'middle', horizontal: cols[cIdx]!.align, wrapText: true };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: MAU_EXCEL.totalBg } };
       cell.border = VIEN_TONG_CONG;
     });
-    totalRow.height = tinhChieuCaoDongTuNoiDung(totalValues, colWidths, 26);
+    totalRow.height = tinhChieuCaoDongTuNoiDung(totalValues, colWidths, 32);
     r += 2;
 
     // Bảng phụ: Thống kê Hệ điều hành (khi có máy tính)
     if (noiDung.mayTinh && osTongList.length > 0) {
-      taoDongNhomBang(ws, r, Math.min(soCot, 5), 'THỐNG KÊ TỔNG HỢP HỆ ĐIỀU HÀNH TOÀN PHẠM VI', 24);
+      taoDongNhomBang(ws, r, Math.min(soCot, 5), 'THỐNG KÊ TỔNG HỢP HỆ ĐIỀU HÀNH TOÀN PHẠM VI', 30);
       r += 1;
-      dinhDangDongTieuDeBang(ws, r, ['STT', 'Hệ điều hành', 'Số lượng máy', 'Tỷ lệ (%)'], 24);
+      dinhDangDongTieuDeBang(ws, r, ['STT', 'Hệ điều hành', 'Số lượng máy', 'Tỷ lệ (%)'], 32);
       r += 1;
       osTongList.forEach((o, i) => {
         const row = ws.getRow(r);
@@ -1021,14 +1053,14 @@ export class BaoCaoKhoaPhongExcelService {
         vals.forEach((val, ci) => {
           const cell = row.getCell(ci + 1);
           cell.value = val;
-          cell.font = { name: FONT_BAO_CAO, size: 10, color: { argb: MAU_EXCEL.textPrimary } };
+          cell.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.duLieu, color: { argb: MAU_EXCEL.textPrimary } };
           cell.alignment = { vertical: 'middle', horizontal: ci === 1 ? 'left' : 'center' };
           cell.border = VIEN_MONG;
           if (i % 2 === 1) {
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: MAU_EXCEL.zebraBg } };
           }
         });
-        row.height = 21;
+        row.height = 27;
         r += 1;
       });
       r += 1;
@@ -1057,19 +1089,19 @@ export class BaoCaoKhoaPhongExcelService {
   ): void {
     const { nhomKhoa, ngayIso, nguoiLap, dongPhu } = params;
     const cols = [
-      { header: 'STT', width: 6, align: 'center' as const },
-      { header: 'Mã máy / Tài sản', width: 16, align: 'center' as const },
-      { header: 'Tên máy / Hostname', width: 26, align: 'left' as const },
-      { header: 'Vị trí / Phòng', width: 22, align: 'left' as const },
-      { header: 'Loại máy', width: 14, align: 'center' as const },
-      { header: 'CPU', width: 24, align: 'left' as const },
-      { header: 'RAM', width: 9, align: 'center' as const },
-      { header: 'Ổ cứng', width: 18, align: 'left' as const },
-      { header: 'Hệ điều hành & Bản quyền', width: 26, align: 'left' as const },
-      { header: 'Địa chỉ IP', width: 15, align: 'center' as const },
-      { header: 'Người sử dụng', width: 18, align: 'left' as const },
-      { header: 'Trạng thái', width: 15, align: 'center' as const },
-      { header: 'Hạn bảo hành', width: 13, align: 'center' as const },
+      { header: 'STT', width: 7, align: 'center' as const },
+      { header: 'Mã máy / Tài sản', width: 18, align: 'center' as const },
+      { header: 'Tên máy / Hostname', width: 30, align: 'left' as const },
+      { header: 'Vị trí / Phòng', width: 25, align: 'left' as const },
+      { header: 'Loại máy', width: 16, align: 'center' as const },
+      { header: 'CPU', width: 27, align: 'left' as const },
+      { header: 'RAM', width: 11, align: 'center' as const },
+      { header: 'Ổ cứng', width: 21, align: 'left' as const },
+      { header: 'Hệ điều hành & Bản quyền', width: 30, align: 'left' as const },
+      { header: 'Địa chỉ IP', width: 17, align: 'center' as const },
+      { header: 'Người sử dụng', width: 21, align: 'left' as const },
+      { header: 'Trạng thái', width: 17, align: 'center' as const },
+      { header: 'Hạn bảo hành', width: 15, align: 'center' as const },
     ];
     const colWidths = cols.map((c) => c.width);
     const soCot = cols.length;
@@ -1083,11 +1115,13 @@ export class BaoCaoKhoaPhongExcelService {
       dongPhu,
     });
     const headerRowNum = r;
-    dinhDangDongTieuDeBang(ws, headerRowNum, cols.map((c) => c.header), 28);
+    dinhDangDongTieuDeBang(ws, headerRowNum, cols.map((c) => c.header), 36);
     r += 1;
 
     let tongMay = 0;
-    nhomKhoa.forEach((item, kIdx) => {
+    const dsCoMay = nhomKhoa.filter((item) => item.mayTinh.length > 0);
+    const nhomHienThi = nhomKhoa.length > 1 && dsCoMay.length > 0 ? dsCoMay : nhomKhoa;
+    nhomHienThi.forEach((item, kIdx) => {
       const osNote =
         item.phanBoOs.length > 0
           ? `  —  HĐH: ${item.phanBoOs.map((o) => `${o.tenOs} (${o.soLuong})`).join(', ')}`
@@ -1104,10 +1138,10 @@ export class BaoCaoKhoaPhongExcelService {
         ws.mergeCells(r, 1, r, soCot);
         const emptyCell = ws.getCell(r, 1);
         emptyCell.value = 'Chưa ghi nhận máy tính thuộc khoa/phòng này.';
-        emptyCell.font = { name: FONT_BAO_CAO, size: 10, italic: true, color: { argb: MAU_EXCEL.textMuted } };
+        emptyCell.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.duLieu, italic: true, color: { argb: MAU_EXCEL.textMuted } };
         emptyCell.alignment = { vertical: 'middle', horizontal: 'center' };
         for (let c = 1; c <= soCot; c += 1) ws.getRow(r).getCell(c).border = VIEN_MONG;
-        ws.getRow(r).height = 22;
+        ws.getRow(r).height = 28;
         r += 1;
         return;
       }
@@ -1152,7 +1186,7 @@ export class BaoCaoKhoaPhongExcelService {
           cell.value = v;
           cell.font = {
             name: FONT_BAO_CAO,
-            size: 10,
+            size: CO_CHU_EXCEL.duLieu,
             color: { argb: v === '—' || v === 'DHCP / —' ? MAU_EXCEL.textMuted : MAU_EXCEL.textPrimary },
           };
           cell.alignment = { vertical: 'middle', horizontal: cols[cIdx]!.align, wrapText: true };
@@ -1162,23 +1196,27 @@ export class BaoCaoKhoaPhongExcelService {
           }
         });
         apDungToneO(row.getCell(12), toneTrangThaiTaiSan(mt.taiSan.trangThai));
-        row.height = tinhChieuCaoDongTuNoiDung(vals, colWidths, 22);
+        row.height = tinhChieuCaoDongTuNoiDung(vals, colWidths, 28);
         r += 1;
       });
     });
 
     // Dòng tổng cộng
-    ws.mergeCells(r, 1, r, 3);
+    ws.mergeCells(r, 1, r, 4);
     const totalRow = ws.getRow(r);
-    totalRow.getCell(1).value = `TỔNG CỘNG: ${tongMay} máy tính`;
+    const ghiChuKhoaMay =
+      nhomKhoa.length > 1 && dsCoMay.length > 0 && dsCoMay.length < nhomKhoa.length
+        ? ` (${dsCoMay.length}/${nhomKhoa.length} khoa/phòng có dữ liệu)`
+        : '';
+    totalRow.getCell(1).value = `TỔNG CỘNG: ${tongMay} máy tính${ghiChuKhoaMay}`;
     totalRow.getCell(1).alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
     for (let c = 1; c <= soCot; c += 1) {
       const cell = totalRow.getCell(c);
-      cell.font = { name: FONT_BAO_CAO, size: 10.5, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
+      cell.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.tongCong, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: MAU_EXCEL.totalBg } };
       cell.border = VIEN_TONG_CONG;
     }
-    totalRow.height = 25;
+    totalRow.height = 31;
     r += 1;
 
     taoPhanChanKyTen(ws, r, { soCot, ngayIso, nguoiLap });
@@ -1205,15 +1243,15 @@ export class BaoCaoKhoaPhongExcelService {
   ): void {
     const { nhomKhoa, danhMucCaNhan, ngayIso, nguoiLap, dongPhu } = params;
     const baseCols = [
-      { header: 'STT', width: 6, align: 'center' as const },
-      { header: 'Mã NV', width: 12, align: 'center' as const },
-      { header: 'Họ và tên', width: 24, align: 'left' as const },
-      { header: 'Chức danh', width: 20, align: 'left' as const },
-      { header: 'Trạng thái LV', width: 15, align: 'center' as const },
+      { header: 'STT', width: 7, align: 'center' as const },
+      { header: 'Mã NV', width: 14, align: 'center' as const },
+      { header: 'Họ và tên', width: 27, align: 'left' as const },
+      { header: 'Chức danh', width: 23, align: 'left' as const },
+      { header: 'Trạng thái LV', width: 18, align: 'center' as const },
     ];
     const svcCols = danhMucCaNhan.map((dm) => ({
       header: dm.tenDichVu,
-      width: 24,
+      width: 28,
       align: 'left' as const,
     }));
     const cols = [...baseCols, ...svcCols];
@@ -1229,13 +1267,15 @@ export class BaoCaoKhoaPhongExcelService {
       dongPhu,
     });
     const headerRowNum = r;
-    dinhDangDongTieuDeBang(ws, headerRowNum, cols.map((c) => c.header), 28);
+    dinhDangDongTieuDeBang(ws, headerRowNum, cols.map((c) => c.header), 36);
     r += 1;
 
     let tongNv = 0;
     const demTheoDichVu = new Map<string, number>();
+    const dsCoNv = nhomKhoa.filter((item) => item.nhanVien.length > 0);
+    const nhomHienThi = nhomKhoa.length > 1 && dsCoNv.length > 0 ? dsCoNv : nhomKhoa;
 
-    nhomKhoa.forEach((item, kIdx) => {
+    nhomHienThi.forEach((item, kIdx) => {
       taoDongNhomBang(
         ws,
         r,
@@ -1248,10 +1288,10 @@ export class BaoCaoKhoaPhongExcelService {
         ws.mergeCells(r, 1, r, soCot);
         const emptyCell = ws.getCell(r, 1);
         emptyCell.value = 'Chưa có hồ sơ nhân viên dịch vụ thuộc khoa/phòng này.';
-        emptyCell.font = { name: FONT_BAO_CAO, size: 10, italic: true, color: { argb: MAU_EXCEL.textMuted } };
+        emptyCell.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.duLieu, italic: true, color: { argb: MAU_EXCEL.textMuted } };
         emptyCell.alignment = { vertical: 'middle', horizontal: 'center' };
         for (let c = 1; c <= soCot; c += 1) ws.getRow(r).getCell(c).border = VIEN_MONG;
-        ws.getRow(r).height = 22;
+        ws.getRow(r).height = 28;
         r += 1;
         return;
       }
@@ -1283,7 +1323,7 @@ export class BaoCaoKhoaPhongExcelService {
           cell.value = v;
           cell.font = {
             name: FONT_BAO_CAO,
-            size: 10,
+            size: CO_CHU_EXCEL.duLieu,
             bold: ci === 2,
             color: { argb: v === '—' ? MAU_EXCEL.textMuted : MAU_EXCEL.textPrimary },
           };
@@ -1304,7 +1344,7 @@ export class BaoCaoKhoaPhongExcelService {
           allTextVals.push(formatted.text);
           const cell = row.getCell(baseCols.length + dIdx + 1);
           cell.value = formatted.text;
-          cell.font = { name: FONT_BAO_CAO, size: 9.5, color: { argb: MAU_EXCEL.textPrimary } };
+          cell.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.chiTiet, color: { argb: MAU_EXCEL.textPrimary } };
           cell.alignment = {
             vertical: 'middle',
             horizontal: formatted.text === '—' ? 'center' : 'left',
@@ -1317,7 +1357,7 @@ export class BaoCaoKhoaPhongExcelService {
           apDungToneO(cell, formatted.tone);
         });
 
-        row.height = tinhChieuCaoDongTuNoiDung(allTextVals, colWidths, 22);
+        row.height = tinhChieuCaoDongTuNoiDung(allTextVals, colWidths, 28);
         r += 1;
       });
     });
@@ -1325,7 +1365,11 @@ export class BaoCaoKhoaPhongExcelService {
     // Dòng tổng cộng từng loại dịch vụ
     const totalRow = ws.getRow(r);
     ws.mergeCells(r, 1, r, 5);
-    totalRow.getCell(1).value = `TỔNG CỘNG (${tongNv} nhân sự)`;
+    const ghiChuKhoaNv =
+      nhomKhoa.length > 1 && dsCoNv.length > 0 && dsCoNv.length < nhomKhoa.length
+        ? ` · ${dsCoNv.length}/${nhomKhoa.length} khoa/phòng có dữ liệu`
+        : '';
+    totalRow.getCell(1).value = `TỔNG CỘNG (${tongNv} nhân sự${ghiChuKhoaNv})`;
     totalRow.getCell(1).alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
     danhMucCaNhan.forEach((dm, dIdx) => {
       const cell = totalRow.getCell(baseCols.length + dIdx + 1);
@@ -1335,11 +1379,11 @@ export class BaoCaoKhoaPhongExcelService {
     });
     for (let c = 1; c <= soCot; c += 1) {
       const cell = totalRow.getCell(c);
-      cell.font = { name: FONT_BAO_CAO, size: 10, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
+      cell.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.tongCong, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: MAU_EXCEL.totalBg } };
       cell.border = VIEN_TONG_CONG;
     }
-    totalRow.height = 25;
+    totalRow.height = 31;
     r += 1;
 
     taoPhanChanKyTen(ws, r, { soCot, ngayIso, nguoiLap });
@@ -1366,15 +1410,15 @@ export class BaoCaoKhoaPhongExcelService {
   ): void {
     const { nhomKhoa, ngayIso, nguoiLap, dongPhu } = params;
     const cols = [
-      { header: 'STT', width: 6, align: 'center' as const },
-      { header: 'Loại dịch vụ', width: 20, align: 'left' as const },
-      { header: 'Tài khoản / Thông tin quản lý', width: 30, align: 'left' as const },
-      { header: 'Gói bản quyền', width: 26, align: 'left' as const },
-      { header: 'Máy đăng nhập', width: 16, align: 'center' as const },
-      { header: 'Trạng thái', width: 14, align: 'center' as const },
-      { header: 'Hạn sử dụng', width: 13, align: 'center' as const },
-      { header: 'Người phụ trách', width: 18, align: 'left' as const },
-      { header: 'Ghi chú', width: 24, align: 'left' as const },
+      { header: 'STT', width: 7, align: 'center' as const },
+      { header: 'Loại dịch vụ', width: 23, align: 'left' as const },
+      { header: 'Tài khoản / Thông tin quản lý', width: 34, align: 'left' as const },
+      { header: 'Gói bản quyền', width: 29, align: 'left' as const },
+      { header: 'Máy đăng nhập', width: 18, align: 'center' as const },
+      { header: 'Trạng thái', width: 16, align: 'center' as const },
+      { header: 'Hạn sử dụng', width: 16, align: 'center' as const },
+      { header: 'Người phụ trách', width: 21, align: 'left' as const },
+      { header: 'Ghi chú', width: 27, align: 'left' as const },
     ];
     const colWidths = cols.map((c) => c.width);
     const soCot = cols.length;
@@ -1388,12 +1432,14 @@ export class BaoCaoKhoaPhongExcelService {
       dongPhu,
     });
     const headerRowNum = r;
-    dinhDangDongTieuDeBang(ws, headerRowNum, cols.map((c) => c.header), 28);
+    dinhDangDongTieuDeBang(ws, headerRowNum, cols.map((c) => c.header), 36);
     r += 1;
 
     let tong = 0;
     let tongDangDung = 0;
-    nhomKhoa.forEach((item, kIdx) => {
+    const dsCoHt = nhomKhoa.filter((item) => item.dichVuHeThong.length > 0);
+    const nhomHienThi = nhomKhoa.length > 1 && dsCoHt.length > 0 ? dsCoHt : nhomKhoa;
+    nhomHienThi.forEach((item, kIdx) => {
       taoDongNhomBang(
         ws,
         r,
@@ -1406,10 +1452,10 @@ export class BaoCaoKhoaPhongExcelService {
         ws.mergeCells(r, 1, r, soCot);
         const emptyCell = ws.getCell(r, 1);
         emptyCell.value = 'Chưa có tài khoản / dịch vụ dùng chung thuộc khoa/phòng này.';
-        emptyCell.font = { name: FONT_BAO_CAO, size: 10, italic: true, color: { argb: MAU_EXCEL.textMuted } };
+        emptyCell.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.duLieu, italic: true, color: { argb: MAU_EXCEL.textMuted } };
         emptyCell.alignment = { vertical: 'middle', horizontal: 'center' };
         for (let c = 1; c <= soCot; c += 1) ws.getRow(r).getCell(c).border = VIEN_MONG;
-        ws.getRow(r).height = 22;
+        ws.getRow(r).height = 28;
         r += 1;
         return;
       }
@@ -1440,7 +1486,7 @@ export class BaoCaoKhoaPhongExcelService {
           cell.value = v;
           cell.font = {
             name: FONT_BAO_CAO,
-            size: 10,
+            size: CO_CHU_EXCEL.duLieu,
             color: { argb: v === '—' ? MAU_EXCEL.textMuted : MAU_EXCEL.textPrimary },
           };
           cell.alignment = { vertical: 'middle', horizontal: cols[cIdx]!.align, wrapText: true };
@@ -1450,22 +1496,28 @@ export class BaoCaoKhoaPhongExcelService {
           }
         });
         apDungToneO(row.getCell(6), ht.daKichHoat ? 'ok' : 'warn');
-        row.height = tinhChieuCaoDongTuNoiDung(vals, colWidths, 22);
+        const hanTone = ht.daKichHoat ? tinhToneHanSuDung(ht.ngayHetHan, ngayIso) : null;
+        if (hanTone) apDungToneO(row.getCell(7), hanTone);
+        row.height = tinhChieuCaoDongTuNoiDung(vals, colWidths, 28);
         r += 1;
       });
     });
 
     const totalRow = ws.getRow(r);
     ws.mergeCells(r, 1, r, 5);
-    totalRow.getCell(1).value = `TỔNG CỘNG: ${tong} tài khoản dùng chung (${tongDangDung} đang dùng · ${tong - tongDangDung} còn trống)`;
+    const ghiChuKhoaHt =
+      nhomKhoa.length > 1 && dsCoHt.length > 0 && dsCoHt.length < nhomKhoa.length
+        ? ` · ${dsCoHt.length}/${nhomKhoa.length} khoa/phòng có dữ liệu`
+        : '';
+    totalRow.getCell(1).value = `TỔNG CỘNG: ${tong} tài khoản dùng chung (${tongDangDung} đang dùng · ${tong - tongDangDung} còn trống${ghiChuKhoaHt})`;
     totalRow.getCell(1).alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
     for (let c = 1; c <= soCot; c += 1) {
       const cell = totalRow.getCell(c);
-      cell.font = { name: FONT_BAO_CAO, size: 10.5, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
+      cell.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.tongCong, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: MAU_EXCEL.totalBg } };
       cell.border = VIEN_TONG_CONG;
     }
-    totalRow.height = 25;
+    totalRow.height = 31;
     r += 1;
 
     taoPhanChanKyTen(ws, r, { soCot, ngayIso, nguoiLap });
@@ -1491,16 +1543,16 @@ export class BaoCaoKhoaPhongExcelService {
   ): void {
     const { nhomKhoa, ngayIso, nguoiLap, dongPhu } = params;
     const cols = [
-      { header: 'STT', width: 6, align: 'center' as const },
-      { header: 'Mã tài sản', width: 16, align: 'center' as const },
-      { header: 'Tên tài sản / Thiết bị', width: 28, align: 'left' as const },
-      { header: 'Nhóm tài sản', width: 20, align: 'left' as const },
-      { header: 'Hãng / Model', width: 22, align: 'left' as const },
-      { header: 'Serial Number', width: 18, align: 'center' as const },
-      { header: 'Vị trí / Phòng', width: 20, align: 'left' as const },
-      { header: 'Người sử dụng', width: 18, align: 'left' as const },
-      { header: 'Trạng thái', width: 15, align: 'center' as const },
-      { header: 'Hạn bảo hành', width: 13, align: 'center' as const },
+      { header: 'STT', width: 7, align: 'center' as const },
+      { header: 'Mã tài sản', width: 18, align: 'center' as const },
+      { header: 'Tên tài sản / Thiết bị', width: 32, align: 'left' as const },
+      { header: 'Nhóm tài sản', width: 23, align: 'left' as const },
+      { header: 'Hãng / Model', width: 25, align: 'left' as const },
+      { header: 'Serial Number', width: 20, align: 'center' as const },
+      { header: 'Vị trí / Phòng', width: 23, align: 'left' as const },
+      { header: 'Người sử dụng', width: 21, align: 'left' as const },
+      { header: 'Trạng thái', width: 17, align: 'center' as const },
+      { header: 'Hạn bảo hành', width: 15, align: 'center' as const },
     ];
     const colWidths = cols.map((c) => c.width);
     const soCot = cols.length;
@@ -1514,7 +1566,7 @@ export class BaoCaoKhoaPhongExcelService {
       dongPhu,
     });
     const headerRowNum = r;
-    dinhDangDongTieuDeBang(ws, headerRowNum, cols.map((c) => c.header), 28);
+    dinhDangDongTieuDeBang(ws, headerRowNum, cols.map((c) => c.header), 36);
     r += 1;
 
     let tong = 0;
@@ -1550,7 +1602,7 @@ export class BaoCaoKhoaPhongExcelService {
           cell.value = v;
           cell.font = {
             name: FONT_BAO_CAO,
-            size: 10,
+            size: CO_CHU_EXCEL.duLieu,
             color: { argb: v === '—' ? MAU_EXCEL.textMuted : MAU_EXCEL.textPrimary },
           };
           cell.alignment = { vertical: 'middle', horizontal: cols[cIdx]!.align, wrapText: true };
@@ -1560,7 +1612,7 @@ export class BaoCaoKhoaPhongExcelService {
           }
         });
         apDungToneO(row.getCell(9), toneTrangThaiTaiSan(ts.trangThai));
-        row.height = tinhChieuCaoDongTuNoiDung(vals, colWidths, 22);
+        row.height = tinhChieuCaoDongTuNoiDung(vals, colWidths, 28);
         r += 1;
       });
     });
@@ -1571,11 +1623,11 @@ export class BaoCaoKhoaPhongExcelService {
     totalRow.getCell(1).alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
     for (let c = 1; c <= soCot; c += 1) {
       const cell = totalRow.getCell(c);
-      cell.font = { name: FONT_BAO_CAO, size: 10.5, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
+      cell.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.tongCong, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: MAU_EXCEL.totalBg } };
       cell.border = VIEN_TONG_CONG;
     }
-    totalRow.height = 25;
+    totalRow.height = 31;
     r += 1;
 
     taoPhanChanKyTen(ws, r, { soCot, ngayIso, nguoiLap });
@@ -1606,7 +1658,7 @@ export class BaoCaoKhoaPhongExcelService {
     const ws = wb.addWorksheet(taoTenSheetAnToan(sheetTitleRaw, tenSheetDaDung));
 
     // Lưới chuẩn 10 cột hài hòa chung cho toàn bộ các phần trong 1 sheet khoa
-    const colWidths = [6, 16, 24, 20, 22, 11, 20, 24, 15, 16];
+    const colWidths = [7, 19, 30, 24, 26, 13, 24, 30, 18, 19];
     const soCot = colWidths.length;
     ws.columns = colWidths.map((w) => ({ width: w }));
 
@@ -1637,13 +1689,13 @@ export class BaoCaoKhoaPhongExcelService {
     ws.mergeCells(r, 1, r, soCot);
     const sumCell = ws.getCell(r, 1);
     sumCell.value = `TÓM TẮT ĐƠN VỊ:  ${summaryParts.join('   |   ')}`;
-    sumCell.font = { name: FONT_BAO_CAO, size: 10, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
+    sumCell.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.nhom, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
     sumCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1, wrapText: true };
     for (let c = 1; c <= soCot; c += 1) {
       ws.getRow(r).getCell(c).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: MAU_EXCEL.kpiCardBg } };
       ws.getRow(r).getCell(c).border = VIEN_MONG;
     }
-    ws.getRow(r).height = 26;
+    ws.getRow(r).height = 32;
     r += 2;
 
     let soPhan = 0;
@@ -1652,7 +1704,7 @@ export class BaoCaoKhoaPhongExcelService {
     // PHẦN I: MÁY TÍNH & HỆ ĐIỀU HÀNH
     if (noiDung.mayTinh) {
       const muc = soLaMa[soPhan++] ?? String(soPhan);
-      taoDongNhomBang(ws, r, soCot, `${muc}. DANH SÁCH MÁY TÍNH VÀ HỆ ĐIỀU HÀNH (${item.mayTinh.length} máy)`, 25);
+      taoDongNhomBang(ws, r, soCot, `${muc}. DANH SÁCH MÁY TÍNH VÀ HỆ ĐIỀU HÀNH (${item.mayTinh.length} máy)`, 30);
       r += 1;
       const mtHeaders = [
         'STT',
@@ -1666,17 +1718,17 @@ export class BaoCaoKhoaPhongExcelService {
         'Địa chỉ IP',
         'Trạng thái',
       ];
-      dinhDangDongTieuDeBang(ws, r, mtHeaders, 26);
+      dinhDangDongTieuDeBang(ws, r, mtHeaders, 34);
       r += 1;
 
       if (item.mayTinh.length === 0) {
         ws.mergeCells(r, 1, r, soCot);
         const cEmpty = ws.getCell(r, 1);
         cEmpty.value = 'Chưa có máy tính được phân bổ tại đơn vị này.';
-        cEmpty.font = { name: FONT_BAO_CAO, size: 10, italic: true, color: { argb: MAU_EXCEL.textMuted } };
+        cEmpty.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.duLieu, italic: true, color: { argb: MAU_EXCEL.textMuted } };
         cEmpty.alignment = { vertical: 'middle', horizontal: 'center' };
         for (let c = 1; c <= soCot; c += 1) ws.getRow(r).getCell(c).border = VIEN_MONG;
-        ws.getRow(r).height = 22;
+        ws.getRow(r).height = 28;
         r += 1;
       } else {
         item.mayTinh.forEach((mt, idx) => {
@@ -1702,7 +1754,7 @@ export class BaoCaoKhoaPhongExcelService {
             cell.value = v;
             cell.font = {
               name: FONT_BAO_CAO,
-              size: 10,
+              size: CO_CHU_EXCEL.duLieu,
               color: { argb: v === '—' || v === 'DHCP / —' ? MAU_EXCEL.textMuted : MAU_EXCEL.textPrimary },
             };
             cell.alignment = {
@@ -1716,7 +1768,7 @@ export class BaoCaoKhoaPhongExcelService {
             }
           });
           apDungToneO(row.getCell(10), toneTrangThaiTaiSan(mt.taiSan.trangThai));
-          row.height = tinhChieuCaoDongTuNoiDung(vals, colWidths, 22);
+          row.height = tinhChieuCaoDongTuNoiDung(vals, colWidths, 28);
           r += 1;
         });
       }
@@ -1731,7 +1783,7 @@ export class BaoCaoKhoaPhongExcelService {
         r,
         soCot,
         `${muc}. TÀI KHOẢN VÀ DỊCH VỤ NHÂN VIÊN (${item.nhanVien.length} nhân sự · ${item.soTaiKhoanCaNhan} dịch vụ đang cấp)`,
-        25,
+        30,
       );
       r += 1;
 
@@ -1745,11 +1797,11 @@ export class BaoCaoKhoaPhongExcelService {
         'Chi tiết tài khoản / dịch vụ đã cấp',
       ];
       const headerRow = ws.getRow(r);
-      headerRow.height = 26;
+      headerRow.height = 34;
       nvHeaders.slice(0, 6).forEach((h, ci) => {
         const cell = headerRow.getCell(ci + 1);
         cell.value = h;
-        cell.font = { name: FONT_BAO_CAO, size: 10.5, bold: true, color: { argb: MAU_EXCEL.brandHeaderText } };
+        cell.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.tieuDeCot, bold: true, color: { argb: MAU_EXCEL.brandHeaderText } };
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: MAU_EXCEL.brandHeaderBg } };
         cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
         cell.border = VIEN_MONG;
@@ -1758,7 +1810,7 @@ export class BaoCaoKhoaPhongExcelService {
       for (let c = 7; c <= soCot; c += 1) {
         const cell = headerRow.getCell(c);
         if (c === 7) cell.value = nvHeaders[6];
-        cell.font = { name: FONT_BAO_CAO, size: 10.5, bold: true, color: { argb: MAU_EXCEL.brandHeaderText } };
+        cell.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.tieuDeCot, bold: true, color: { argb: MAU_EXCEL.brandHeaderText } };
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: MAU_EXCEL.brandHeaderBg } };
         cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
         cell.border = VIEN_MONG;
@@ -1771,10 +1823,10 @@ export class BaoCaoKhoaPhongExcelService {
         ws.mergeCells(r, 1, r, soCot);
         const cEmpty = ws.getCell(r, 1);
         cEmpty.value = 'Chưa có hồ sơ nhân viên dịch vụ thuộc đơn vị này.';
-        cEmpty.font = { name: FONT_BAO_CAO, size: 10, italic: true, color: { argb: MAU_EXCEL.textMuted } };
+        cEmpty.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.duLieu, italic: true, color: { argb: MAU_EXCEL.textMuted } };
         cEmpty.alignment = { vertical: 'middle', horizontal: 'center' };
         for (let c = 1; c <= soCot; c += 1) ws.getRow(r).getCell(c).border = VIEN_MONG;
-        ws.getRow(r).height = 22;
+        ws.getRow(r).height = 28;
         r += 1;
       } else {
         item.nhanVien.forEach((nv, idx) => {
@@ -1784,7 +1836,7 @@ export class BaoCaoKhoaPhongExcelService {
           );
           const chiTietLines = dvActive.map((dv) => {
             const tenDv = dmNameMap.get(dv.danhMucDichVuId) ?? 'Dịch vụ';
-            const tk = dv.thongTinQuanLy.trim();
+            const tk = layMoTaDichVuNhanVien(dv);
             const han = dv.ngayHetHan ? ` (HSD: ${dinhDangNgayVn(dv.ngayHetHan)})` : '';
             const statusSuffix = !dv.daKichHoat ? ' [Chưa kích hoạt]' : '';
             return `• ${tenDv}: ${tk ? giaTriExcelAnToan(tk) : 'Đã có (chưa cập nhật)'}${han}${statusSuffix}`;
@@ -1806,7 +1858,7 @@ export class BaoCaoKhoaPhongExcelService {
             cell.value = v;
             cell.font = {
               name: FONT_BAO_CAO,
-              size: 10,
+              size: CO_CHU_EXCEL.duLieu,
               bold: ci === 2,
               color: { argb: v === '—' ? MAU_EXCEL.textMuted : MAU_EXCEL.textPrimary },
             };
@@ -1827,7 +1879,7 @@ export class BaoCaoKhoaPhongExcelService {
             if (c === 7) cell.value = chiTietText;
             cell.font = {
               name: FONT_BAO_CAO,
-              size: 9.5,
+              size: CO_CHU_EXCEL.chiTiet,
               italic: chiTietLines.length === 0,
               color: { argb: chiTietLines.length === 0 ? MAU_EXCEL.textMuted : MAU_EXCEL.textPrimary },
             };
@@ -1841,7 +1893,7 @@ export class BaoCaoKhoaPhongExcelService {
           row.height = tinhChieuCaoDongTuNoiDung(
             [...leftVals, chiTietText],
             [...colWidths.slice(0, 6), mergedWidth],
-            22,
+            28,
           );
           r += 1;
         });
@@ -1857,7 +1909,7 @@ export class BaoCaoKhoaPhongExcelService {
         r,
         soCot,
         `${muc}. TÀI KHOẢN VÀ DỊCH VỤ DÙNG CHUNG (${item.soTaiKhoanKhoaDangDung}/${item.dichVuHeThong.length} đang dùng)`,
-        25,
+        30,
       );
       r += 1;
       const htHeaders = [
@@ -1872,11 +1924,11 @@ export class BaoCaoKhoaPhongExcelService {
         'Ghi chú',
       ];
       const headerRow = ws.getRow(r);
-      headerRow.height = 26;
+      headerRow.height = 34;
       htHeaders.slice(0, 8).forEach((h, ci) => {
         const cell = headerRow.getCell(ci + 1);
         cell.value = h;
-        cell.font = { name: FONT_BAO_CAO, size: 10.5, bold: true, color: { argb: MAU_EXCEL.brandHeaderText } };
+        cell.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.tieuDeCot, bold: true, color: { argb: MAU_EXCEL.brandHeaderText } };
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: MAU_EXCEL.brandHeaderBg } };
         cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
         cell.border = VIEN_MONG;
@@ -1885,7 +1937,7 @@ export class BaoCaoKhoaPhongExcelService {
       for (let c = 9; c <= soCot; c += 1) {
         const cell = headerRow.getCell(c);
         if (c === 9) cell.value = htHeaders[8];
-        cell.font = { name: FONT_BAO_CAO, size: 10.5, bold: true, color: { argb: MAU_EXCEL.brandHeaderText } };
+        cell.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.tieuDeCot, bold: true, color: { argb: MAU_EXCEL.brandHeaderText } };
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: MAU_EXCEL.brandHeaderBg } };
         cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
         cell.border = VIEN_MONG;
@@ -1896,10 +1948,10 @@ export class BaoCaoKhoaPhongExcelService {
         ws.mergeCells(r, 1, r, soCot);
         const cEmpty = ws.getCell(r, 1);
         cEmpty.value = 'Chưa có tài khoản dùng chung thuộc đơn vị này.';
-        cEmpty.font = { name: FONT_BAO_CAO, size: 10, italic: true, color: { argb: MAU_EXCEL.textMuted } };
+        cEmpty.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.duLieu, italic: true, color: { argb: MAU_EXCEL.textMuted } };
         cEmpty.alignment = { vertical: 'middle', horizontal: 'center' };
         for (let c = 1; c <= soCot; c += 1) ws.getRow(r).getCell(c).border = VIEN_MONG;
-        ws.getRow(r).height = 22;
+        ws.getRow(r).height = 28;
         r += 1;
       } else {
         item.dichVuHeThong.forEach((ht, idx) => {
@@ -1922,7 +1974,7 @@ export class BaoCaoKhoaPhongExcelService {
             cell.value = v;
             cell.font = {
               name: FONT_BAO_CAO,
-              size: 10,
+              size: CO_CHU_EXCEL.duLieu,
               color: { argb: v === '—' ? MAU_EXCEL.textMuted : MAU_EXCEL.textPrimary },
             };
             cell.alignment = {
@@ -1936,12 +1988,14 @@ export class BaoCaoKhoaPhongExcelService {
             }
           });
           apDungToneO(row.getCell(6), ht.daKichHoat ? 'ok' : 'warn');
+          const hanTone = ht.daKichHoat ? tinhToneHanSuDung(ht.ngayHetHan, ngayIso) : null;
+          if (hanTone) apDungToneO(row.getCell(7), hanTone);
           for (let c = 9; c <= soCot; c += 1) {
             const cell = row.getCell(c);
             if (c === 9) cell.value = ghiChuVal;
             cell.font = {
               name: FONT_BAO_CAO,
-              size: 10,
+              size: CO_CHU_EXCEL.duLieu,
               color: { argb: ghiChuVal === '—' ? MAU_EXCEL.textMuted : MAU_EXCEL.textPrimary },
             };
             cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
@@ -1953,7 +2007,7 @@ export class BaoCaoKhoaPhongExcelService {
           row.height = tinhChieuCaoDongTuNoiDung(
             [...vals, ghiChuVal],
             [...colWidths.slice(0, 8), colWidths[8]! + colWidths[9]!],
-            22,
+            28,
           );
           r += 1;
         });
@@ -1964,7 +2018,7 @@ export class BaoCaoKhoaPhongExcelService {
     // PHẦN IV: TÀI SẢN KHÁC (chỉ hiện nếu có)
     if (noiDung.taiSanKhac && item.taiSanKhac.length > 0) {
       const muc = soLaMa[soPhan++] ?? String(soPhan);
-      taoDongNhomBang(ws, r, soCot, `${muc}. TÀI SẢN VÀ THIẾT BỊ KHÁC (${item.taiSanKhac.length} tài sản)`, 25);
+      taoDongNhomBang(ws, r, soCot, `${muc}. TÀI SẢN VÀ THIẾT BỊ KHÁC (${item.taiSanKhac.length} tài sản)`, 30);
       r += 1;
       dinhDangDongTieuDeBang(
         ws,
@@ -1981,7 +2035,7 @@ export class BaoCaoKhoaPhongExcelService {
           'Trạng thái',
           'Hạn bảo hành',
         ],
-        26,
+        34,
       );
       r += 1;
       item.taiSanKhac.forEach((ts, idx) => {
@@ -2003,7 +2057,7 @@ export class BaoCaoKhoaPhongExcelService {
           cell.value = v;
           cell.font = {
             name: FONT_BAO_CAO,
-            size: 10,
+            size: CO_CHU_EXCEL.duLieu,
             color: { argb: v === '—' ? MAU_EXCEL.textMuted : MAU_EXCEL.textPrimary },
           };
           cell.alignment = {
@@ -2017,7 +2071,7 @@ export class BaoCaoKhoaPhongExcelService {
           }
         });
         apDungToneO(row.getCell(9), toneTrangThaiTaiSan(ts.trangThai));
-        row.height = tinhChieuCaoDongTuNoiDung(vals, colWidths, 22);
+        row.height = tinhChieuCaoDongTuNoiDung(vals, colWidths, 28);
         r += 1;
       });
       r += 1;

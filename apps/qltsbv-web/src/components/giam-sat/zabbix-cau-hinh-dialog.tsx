@@ -8,7 +8,7 @@ import type {
 import { kiemTraZabbixUrlAnToan } from '@qltsbv/validation';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useCallback, useId, useRef, useState, type FormEvent } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import {
   CheckCircle2,
   Eye,
@@ -36,7 +36,7 @@ import {
   FormSection,
 } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
-import { MacFluidDisclosure } from '@/components/ui/mac-fluid-disclosure';
+import { MacFluidDisclosure, MacFluidSwap } from '@/components/ui/mac-fluid-disclosure';
 import { MacSegmentedControl } from '@/components/ui/segmented-control';
 import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
 import { ApiClientError, goiApi } from '@/lib/api-client';
@@ -182,7 +182,7 @@ function ZabbixCauHinhForm({
         }),
       }),
     onSuccess: () => {
-      toast.success('Đã lưu cấu hình và kết nối lại Zabbix.');
+      thongBao.thanhCong('Đã lưu cấu hình và kết nối lại Zabbix.');
       onDaLuu();
       onClose();
     },
@@ -311,100 +311,132 @@ function ZabbixCauHinhForm({
             ]}
           />
 
-          <MacFluidDisclosure
-            open={cheDoXacThuc === 'USER_PASSWORD'}
-            contentClassName="pt-3"
-            clipRadius="16px"
-          >
-            <FormField
-              nhan="Tên tài khoản chỉ đọc"
-              htmlFor={`${formId}-user`}
-              batBuoc
-              loi={loi.tenDangNhap}
-              loiId={`${formId}-user-err`}
-            >
-              <Input
-                ref={userRef}
-                id={`${formId}-user`}
-                type="text"
-                autoComplete="off"
-                placeholder="giamsat"
-                value={tenDangNhap}
-                aria-invalid={Boolean(loi.tenDangNhap)}
-                aria-describedby={loi.tenDangNhap ? `${formId}-user-err` : undefined}
-                onChange={(e) => {
-                  setTenDangNhap(e.target.value);
-                  if (loi.tenDangNhap) setLoi((prev) => ({ ...prev, tenDangNhap: undefined }));
-                }}
-                onBlur={() => {
-                  if (!tenDangNhap.trim()) {
-                    setLoi((prev) => ({
-                      ...prev,
-                      tenDangNhap: 'Vui lòng nhập tên tài khoản chỉ đọc trên Zabbix.',
-                    }));
-                  }
-                }}
-              />
-            </FormField>
-          </MacFluidDisclosure>
+          <MacFluidSwap<ZabbixAuthMode>
+            activeKey={cheDoXacThuc}
+            clipRadius="var(--radius-field)"
+            renderView={(modeKey, { isActive }) => {
+              const coTheGiuChoMode = Boolean(
+                initialData?.daCoBiMat &&
+                  initialData.zabbixUrl?.replace(/\/+$/, '') ===
+                    zabbixUrl.trim().replace(/\/+$/, '') &&
+                  initialData.cheDoXacThuc === modeKey,
+              );
+              const laToken = modeKey === 'API_TOKEN';
+              const secretInputId = isActive ? `${formId}-secret` : undefined;
+              const secretErrId = isActive ? `${formId}-secret-err` : undefined;
+              const userInputId = isActive ? `${formId}-user` : undefined;
+              const userErrId = isActive ? `${formId}-user-err` : undefined;
+              const loiUserHienThi = isActive ? loi.tenDangNhap : undefined;
+              const loiBiMatHienThi = isActive ? loi.biMat : undefined;
 
-          <FormField
-            nhan={cheDoXacThuc === 'API_TOKEN' ? 'API token Zabbix' : 'Mật khẩu Zabbix'}
-            htmlFor={`${formId}-secret`}
-            batBuoc={!coTheGiuBiMatCu}
-            loi={loi.biMat}
-            loiId={`${formId}-secret-err`}
-          >
-            <div className="relative">
-              <Input
-                ref={secretRef}
-                id={`${formId}-secret`}
-                type={hienBiMat ? 'text' : 'password'}
-                autoComplete="new-password"
-                placeholder={
-                  coTheGiuBiMatCu
-                    ? cheDoXacThuc === 'API_TOKEN'
-                      ? 'Để trống nếu giữ nguyên API token hiện tại'
-                      : 'Để trống nếu giữ nguyên mật khẩu hiện tại'
-                    : cheDoXacThuc === 'API_TOKEN'
-                      ? 'Dán chuỗi API token chỉ đọc (64 ký tự)'
-                      : 'Nhập mật khẩu tài khoản Zabbix'
-                }
-                value={biMat}
-                aria-invalid={Boolean(loi.biMat)}
-                aria-describedby={loi.biMat ? `${formId}-secret-err` : undefined}
-                className="pr-10"
-                onChange={(e) => {
-                  setBiMat(e.target.value);
-                  if (loi.biMat) setLoi((prev) => ({ ...prev, biMat: undefined }));
-                  if (ketQuaKiemTra) setKetQuaKiemTra(null);
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setHienBiMat((v) => !v)}
-                aria-label={hienBiMat ? 'Ẩn khóa xác thực' : 'Hiện khóa xác thực'}
-                className="absolute right-0.5 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] opacity-65 transition-opacity sm:right-1.5 sm:h-7 sm:w-7 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-              >
-                {hienBiMat ? (
-                  <EyeOff className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Eye className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-            </div>
-            <p className="flex items-start gap-1.5 text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-75">
-              <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                {coTheGiuBiMatCu
-                  ? 'Thông tin xác thực đã được lưu mã hóa trên máy chủ — chỉ nhập lại khi cần thay đổi.'
-                  : 'Thông tin xác thực được lưu mã hóa an toàn trên máy chủ và chỉ dùng quyền đọc.'}
-              </span>
-            </p>
-          </FormField>
+              const khoiBiMat = (
+                <FormField
+                  nhan={laToken ? 'API token Zabbix' : 'Mật khẩu Zabbix'}
+                  htmlFor={secretInputId}
+                  batBuoc={!coTheGiuChoMode}
+                  loi={loiBiMatHienThi}
+                  loiId={secretErrId}
+                >
+                  <div className="relative">
+                    <Input
+                      ref={isActive ? secretRef : undefined}
+                      id={secretInputId}
+                      type={hienBiMat ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      placeholder={
+                        coTheGiuChoMode
+                          ? laToken
+                            ? 'Để trống nếu giữ nguyên API token hiện tại'
+                            : 'Để trống nếu giữ nguyên mật khẩu hiện tại'
+                          : laToken
+                            ? 'Dán chuỗi API token chỉ đọc (64 ký tự)'
+                            : 'Nhập mật khẩu tài khoản Zabbix'
+                      }
+                      value={isActive ? biMat : ''}
+                      aria-invalid={Boolean(loiBiMatHienThi) || undefined}
+                      aria-describedby={loiBiMatHienThi ? secretErrId : undefined}
+                      className="pr-10"
+                      onChange={(e) => {
+                        if (!isActive) return;
+                        setBiMat(e.target.value);
+                        if (loi.biMat) setLoi((prev) => ({ ...prev, biMat: undefined }));
+                        if (ketQuaKiemTra) setKetQuaKiemTra(null);
+                      }}
+                    />
+                    <button
+                      type="button"
+                      tabIndex={isActive ? undefined : -1}
+                      onClick={() => isActive && setHienBiMat((v) => !v)}
+                      aria-label={hienBiMat ? 'Ẩn khóa xác thực' : 'Hiện khóa xác thực'}
+                      className="absolute right-0.5 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] opacity-65 transition-opacity sm:right-1.5 sm:h-7 sm:w-7 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                    >
+                      {hienBiMat ? (
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                  <p className="flex items-start gap-1.5 text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-75">
+                    <KeyRound className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      {coTheGiuChoMode
+                        ? 'Thông tin xác thực đã được lưu mã hóa trên máy chủ — chỉ nhập lại khi cần thay đổi.'
+                        : 'Thông tin xác thực được lưu mã hóa an toàn trên máy chủ và chỉ dùng quyền đọc.'}
+                    </span>
+                  </p>
+                </FormField>
+              );
+
+              if (laToken) {
+                return khoiBiMat;
+              }
+
+              return (
+                <div className="space-y-4">
+                  <FormField
+                    nhan="Tên tài khoản chỉ đọc"
+                    htmlFor={userInputId}
+                    batBuoc
+                    loi={loiUserHienThi}
+                    loiId={userErrId}
+                  >
+                    <Input
+                      ref={isActive ? userRef : undefined}
+                      id={userInputId}
+                      type="text"
+                      autoComplete="off"
+                      placeholder="giamsat"
+                      value={tenDangNhap}
+                      aria-invalid={Boolean(loiUserHienThi) || undefined}
+                      aria-describedby={loiUserHienThi ? userErrId : undefined}
+                      onChange={(e) => {
+                        if (!isActive) return;
+                        setTenDangNhap(e.target.value);
+                        if (loi.tenDangNhap) {
+                          setLoi((prev) => ({ ...prev, tenDangNhap: undefined }));
+                        }
+                      }}
+                      onBlur={() => {
+                        if (!isActive) return;
+                        if (!tenDangNhap.trim()) {
+                          setLoi((prev) => ({
+                            ...prev,
+                            tenDangNhap: 'Vui lòng nhập tên tài khoản chỉ đọc trên Zabbix.',
+                          }));
+                        }
+                      }}
+                    />
+                  </FormField>
+
+                  {khoiBiMat}
+                </div>
+              );
+            }}
+          />
         </FormSection>
 
-        <MacFluidDisclosure open={Boolean(ketQuaKiemTra)} contentClassName="pt-3" clipRadius="16px">
+        <MacFluidDisclosure open={Boolean(ketQuaKiemTra)} contentClassName="pt-0" clipRadius="16px">
           {ketQuaKiemTraHienThi ? (
             <div
               role="status"
@@ -580,7 +612,7 @@ export function ZabbixCauHinhDialog({
                     <Skeleton className="h-3.5 w-28 max-w-full rounded-[var(--radius-4)]" />
                   </span>
                 </div>
-                <div className="space-y-2 pt-3">
+                <div className="space-y-2">
                   <div className="flex h-[20px] items-center">
                     <Skeleton className="h-3.5 w-36 rounded-[var(--radius-4)]" />
                   </div>

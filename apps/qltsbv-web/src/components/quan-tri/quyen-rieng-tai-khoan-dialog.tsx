@@ -9,7 +9,7 @@ import {
 } from '@qltsbv/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import { Lock, RotateCcw } from '@/components/icons/qltsbv-icons';
 import { QuyenRiengDanhSachSkeleton } from '@/components/quan-tri/quyen-rieng-skeleton';
 import { Button } from '@/components/ui/button';
@@ -196,17 +196,22 @@ function QuyenRiengTaiKhoanDialogNoiDung({
       });
     },
     onSuccess: (res) => {
-      toast.success(
-        `Đã lưu quyền riêng (${dinhDangSo(res.soQuyenCapThem)} cấp thêm, ${dinhDangSo(res.soQuyenThuHoi)} thu hồi)${res.soPhienDaThuHoi > 0 ? ` và đăng xuất ${dinhDangSo(res.soPhienDaThuHoi)} phiên` : ''}. Thay đổi có hiệu lực ngay.`,
-      );
+      const chiTiet = [
+        `${dinhDangSo(res.soQuyenCapThem)} cấp thêm`,
+        `${dinhDangSo(res.soQuyenThuHoi)} thu hồi`,
+        ...(res.soPhienDaThuHoi > 0
+          ? [`đăng xuất ${dinhDangSo(res.soPhienDaThuHoi)} phiên`]
+          : []),
+      ].join(' · ');
+      thongBao.thanhCong('Đã lưu quyền riêng.', {
+        description: `${chiTiet}. Thay đổi có hiệu lực ngay.`,
+      });
       void queryClient.invalidateQueries({ queryKey: ['nguoi-dung'] });
       void queryClient.invalidateQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
       onDong();
     },
     onError: (err) => {
-      toast.error(
-        err instanceof Error ? err.message : 'Không thể cập nhật quyền riêng. Vui lòng thử lại.',
-      );
+      thongBao.loiApi(err, 'Không thể cập nhật quyền riêng.\nVui lòng thử lại.');
     },
   });
 
@@ -232,15 +237,15 @@ function QuyenRiengTaiKhoanDialogNoiDung({
 
   function doiBatTatQuyen(perm: QuyenThamChieu, bat: boolean) {
     if (taiKhoanLaRoot) {
-      toast.warning(
-        'Tài khoản Quản trị hệ thống luôn có toàn bộ quyền và không thể điều chỉnh quyền riêng.',
-      );
+      thongBao.canhBao('Không thể điều chỉnh quyền riêng.', {
+        description: 'Tài khoản Quản trị hệ thống mặc định có toàn bộ quyền.',
+      });
       return;
     }
     if (laChinhMinh && !bat && TAP_QUYEN_COT_LOI.has(perm.maQuyen)) {
-      toast.warning(
-        `Không thể tự tắt quyền quản trị cốt lõi "${chuanHoaTenQuyen(perm.tenQuyen, perm.maQuyen)}" của chính mình.`,
-      );
+      thongBao.canhBao('Không thể tự tắt quyền cốt lõi.', {
+        description: `Quyền "${chuanHoaTenQuyen(perm.tenQuyen, perm.maQuyen)}" cần giữ lại cho tài khoản đang dùng.`,
+      });
       return;
     }
     const coTuVaiTro = rolePermSet.has(perm.maQuyen);

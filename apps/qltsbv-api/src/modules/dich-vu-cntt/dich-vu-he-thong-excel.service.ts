@@ -19,6 +19,7 @@ import type { NguoiDungXacThuc } from '../../common/decorators/auth.decorators';
 import { kiemTraQuyenTruyCapKhoaPhong } from '../../common/guards/khoa-phong-scope.helper';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import {
+  CO_CHU_EXCEL,
   FONT_BAO_CAO,
   MAU_EXCEL,
   VIEN_MONG,
@@ -1030,16 +1031,16 @@ export class DichVuHeThongExcelService {
     workbook.created = new Date();
 
     const cols = [
-      { header: 'STT', width: 6, align: 'center' as const },
-      ...(danhMuc ? [] : [{ header: 'Loại dịch vụ', width: 22, align: 'left' as const }]),
-      { header: 'Display name', width: 28, align: 'left' as const },
-      { header: 'Username', width: 32, align: 'left' as const },
-      { header: 'Tên đối tượng', width: 24, align: 'left' as const },
-      { header: 'Licenses', width: 32, align: 'left' as const },
-      { header: 'Trạng thái', width: 14, align: 'center' as const },
-      { header: 'Máy đăng nhập', width: 16, align: 'center' as const },
-      { header: 'Ngày hết hạn', width: 14, align: 'center' as const },
-      { header: 'Ghi chú', width: 24, align: 'left' as const },
+      { header: 'STT', width: 7, align: 'center' as const },
+      ...(danhMuc ? [] : [{ header: 'Loại dịch vụ', width: 25, align: 'left' as const }]),
+      { header: 'Display name', width: 32, align: 'left' as const },
+      { header: 'Username', width: 36, align: 'left' as const },
+      { header: 'Tên đối tượng', width: 27, align: 'left' as const },
+      { header: 'Licenses', width: 36, align: 'left' as const },
+      { header: 'Trạng thái', width: 16, align: 'center' as const },
+      { header: 'Máy đăng nhập', width: 18, align: 'center' as const },
+      { header: 'Ngày hết hạn', width: 16, align: 'center' as const },
+      { header: 'Ghi chú', width: 27, align: 'left' as const },
     ];
     const colWidths = cols.map((c) => c.width);
     const soCot = cols.length;
@@ -1058,7 +1059,7 @@ export class DichVuHeThongExcelService {
       dongPhu: `Tổng số: ${rows.length} tài khoản (${soDangDung} đang dùng · ${rows.length - soDangDung} còn trống)  |  Ngày lập: ${dinhDangNgayVn(ngayIso)}  |  Người lập: ${nguoiLap}`,
     });
 
-    dinhDangDongTieuDeBang(ws, headerRowNum, cols.map((c) => c.header), 28);
+    dinhDangDongTieuDeBang(ws, headerRowNum, cols.map((c) => c.header), 36);
 
     let r = headerRowNum + 1;
     rows.forEach((row, idx) => {
@@ -1087,7 +1088,7 @@ export class DichVuHeThongExcelService {
       values.forEach((val, cIdx) => {
         const cell = excelRow.getCell(cIdx + 1);
         cell.value = val;
-        cell.font = { name: FONT_BAO_CAO, size: 10, color: { argb: MAU_EXCEL.textPrimary } };
+        cell.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.duLieu, color: { argb: MAU_EXCEL.textPrimary } };
         cell.alignment = { vertical: 'middle', horizontal: cols[cIdx]!.align, wrapText: true };
         cell.border = VIEN_MONG;
         if (isAlt) {
@@ -1095,7 +1096,7 @@ export class DichVuHeThongExcelService {
         }
       });
       apDungToneO(excelRow.getCell(statusColNum), row.daKichHoat ? 'ok' : 'warn');
-      excelRow.height = tinhChieuCaoDongTuNoiDung(values, colWidths, 22);
+      excelRow.height = tinhChieuCaoDongTuNoiDung(values, colWidths, 28);
       r += 1;
     });
 
@@ -1106,11 +1107,11 @@ export class DichVuHeThongExcelService {
     totalRow.getCell(1).alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
     for (let c = 1; c <= soCot; c += 1) {
       const cell = totalRow.getCell(c);
-      cell.font = { name: FONT_BAO_CAO, size: 10.5, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
+      cell.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.tongCong, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: MAU_EXCEL.totalBg } };
       cell.border = VIEN_TONG_CONG;
     }
-    totalRow.height = 25;
+    totalRow.height = 31;
     r += 1;
 
     taoPhanChanKyTen(ws, r, { soCot, ngayIso, nguoiLap });

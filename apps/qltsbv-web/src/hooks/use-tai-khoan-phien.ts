@@ -11,9 +11,9 @@ import {
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useState } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
-import { ApiClientError, datLaiTrangThaiPhienApi, goiApi } from '@/lib/api-client';
+import { datLaiTrangThaiPhienApi, goiApi } from '@/lib/api-client';
 import { xoaTatCaBanNhapForm } from '@/lib/form-draft';
 import {
   DANH_SACH_TRANG_CO_QUYEN,
@@ -207,15 +207,11 @@ export function useTaiKhoanPhien(options?: { enabled?: boolean }) {
           boQuaHopThoai403: true,
         });
         const chuanHoa = await apDungNguoiDungMoi(res.nguoiDung, res.taiKhoan, onHoanTat);
-        toast.success(`Đã chuyển sang tài khoản @${chuanHoa.tenDangNhap}.`);
+        thongBao.thanhCong(`Đã chuyển sang tài khoản @${chuanHoa.tenDangNhap}.`);
         return true;
       } catch (err) {
         await queryClient.invalidateQueries({ queryKey: TAI_KHOAN_PHIEN_QUERY_KEY });
-        toast.error(
-          err instanceof ApiClientError
-            ? err.message
-            : 'Không thể chuyển tài khoản lúc này. Vui lòng thử lại.',
-        );
+        thongBao.loiApi(err, 'Không thể chuyển tài khoản lúc này.\nVui lòng thử lại.');
         return false;
       } finally {
         setDangChuyenId(null);
@@ -243,18 +239,14 @@ export function useTaiKhoanPhien(options?: { enabled?: boolean }) {
             gioiHanToiDa: GIOI_HAN_TAI_KHOAN_SONG_SONG,
           },
         );
-        toast.success(
+        thongBao.thanhCong(
           tenDangNhap
             ? `Đã đăng xuất tài khoản @${tenDangNhap}.`
             : 'Đã gỡ tài khoản khỏi trình duyệt.',
         );
         return true;
       } catch (err) {
-        toast.error(
-          err instanceof ApiClientError
-            ? err.message
-            : 'Không thể đăng xuất tài khoản phụ. Vui lòng thử lại.',
-        );
+        thongBao.loiApi(err, 'Không thể đăng xuất tài khoản phụ.\nVui lòng thử lại.');
         return false;
       } finally {
         setDangGoId(null);

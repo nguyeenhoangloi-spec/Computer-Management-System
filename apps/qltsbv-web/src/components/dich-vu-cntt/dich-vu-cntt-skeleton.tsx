@@ -22,7 +22,7 @@ import { SkeletonRegion } from '@/components/ui/skeleton-patterns';
 import { TEN_TRANG } from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 
-const TAB_WIDTHS = [66, 74, 56, 62] as const;
+const TAB_WIDTHS = [66, 54, 74, 56, 62] as const;
 const EMPLOYEE_ROWS = [74, 62, 82, 68, 76, 60, 72, 66] as const;
 const SERVICE_ROWS = [
   { nameW: '72%', accountW: '78%', subW: '52%', expW: 96, remW: 72, badgeW: 92 },
@@ -35,7 +35,7 @@ const SERVICE_ROWS = [
 /**
  * Skeleton 1:1 cho trang Dịch vụ CNTT (`/dich-vu-cntt`) trên Desktop (`>= 1280px`), Tablet (`768–1279px`) và Mobile (`320–767px`):
  * - Khóa chiều cao gốc `lg:h-[calc(100dvh-84px)] lg:min-h-[480px]` chống nhảy khung trên Desktop
- * - Khớp nút `Dữ liệu test` full-width `44px` trên Mobile + cụm 3 nút `40px` trên Desktop
+ * - Khớp cụm 2 nút hành động chính `40px` trên Desktop (`Quét CCCD` + `Thêm nhân viên`)
  * - Thanh công cụ Desktop (`MacSearchInput` 350px + 1 nút lọc tròn 40px) vs 1 dòng đếm trên Mobile
  * - Cột trái Danh sách nhân viên giới hạn `max-h-[268px]` trên `< lg` (có icon 38px + chevron) và full-height 272px/288px trên `lg+/xl+`
  * - Cột phải: Mobile gồm đầu hồ sơ 44px + thẻ thông tin phụ inset 3 dòng + 2 nút hành động + danh sách dịch vụ xếp dọc;
@@ -67,7 +67,7 @@ export function DichVuCnttPageSkeleton({
           <Filter className="h-[19px] w-[19px]" aria-hidden="true" />
         </MobileTopPillButton>
       </MobileTopPillActions>
-      {/* Thanh tiêu đề + 4 tab segmented + nút Dữ liệu test (cả Mobile & Desktop) + nút thao tác Desktop */}
+      {/* Thanh tiêu đề + 5 tab segmented + cụm nút thao tác Desktop */}
       <div className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2.5">
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-2">
           {hienTieuDeThat ? (
@@ -102,24 +102,10 @@ export function DichVuCnttPageSkeleton({
           </div>
         </div>
 
-        <div
-          aria-hidden="true"
-          className="flex w-full flex-wrap items-center justify-end gap-2 md:w-auto"
-        >
-          {/* Nút Dữ liệu test: thẻ pill trắng 44px trên Mobile, pill 40px trên Desktop */}
-          <div
-            data-skeleton-surface="canvas"
-            className="flex h-[var(--control-h-touch)] w-full items-center justify-center gap-2 rounded-full bg-[var(--tg-mobile-card)] shadow-[var(--tg-card-shadow)] md:hidden"
-          >
-            <Skeleton className="h-3.5 w-3.5 rounded-[4px]" />
-            <Skeleton className="h-3.5 w-20 rounded-[var(--radius-4)]" />
-          </div>
-          <Skeleton className="hidden h-[var(--control-h-toolbar)] w-[112px] rounded-full md:block" />
-          {/* Cụm nút hành động chính tab Nhân viên (chỉ Desktop >= md) */}
-          <div className="hidden items-center gap-2 md:flex">
-            <Skeleton className="h-[var(--control-h-toolbar)] w-[108px] rounded-full" />
-            <Skeleton className="h-[var(--control-h-toolbar)] w-[146px] rounded-full" />
-          </div>
+        {/* Cụm nút hành động chính tab Nhân viên (chỉ Desktop >= md) */}
+        <div aria-hidden="true" className="hidden items-center gap-2 md:flex">
+          <Skeleton className="h-[var(--control-h-toolbar)] w-[108px] rounded-full" />
+          <Skeleton className="h-[var(--control-h-toolbar)] w-[146px] rounded-full" />
         </div>
       </div>
 

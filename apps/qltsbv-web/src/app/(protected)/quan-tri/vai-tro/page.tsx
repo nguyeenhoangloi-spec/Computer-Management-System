@@ -9,7 +9,7 @@ import {
 } from '@/components/icons/qltsbv-icons';
 import Link from 'next/link';
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import {
   MobileFloatingFab,
   MobileTopPillActions,
@@ -74,7 +74,7 @@ function QuanTriVaiTroNoiDung() {
         body: JSON.stringify({ maVaiTro, tenVaiTro, moTa: moTa || null, quyenIds: [] }),
       }),
     onSuccess: () => {
-      toast.success('Đã tạo vai trò.');
+      thongBao.thanhCong('Đã tạo vai trò.');
       setMoTao(false);
       setMaVaiTro('');
       setTenVaiTro('');
@@ -82,19 +82,19 @@ function QuanTriVaiTroNoiDung() {
       void queryClient.invalidateQueries({ queryKey: ['vai-tro'] });
     },
     onError: (err) =>
-      toast.error(err instanceof Error ? err.message : 'Không thể tạo vai trò. Vui lòng thử lại.'),
+      thongBao.loiApi(err, 'Không thể tạo vai trò.\nVui lòng thử lại.'),
   });
 
   const xoaMutation = useMutation({
     mutationFn: (id: string) => goiApi(`/vai-tro/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
-      toast.success('Đã xóa vai trò.');
+      thongBao.thanhCong('Đã xóa vai trò.');
       setVaiTroCanXoa(null);
       void queryClient.invalidateQueries({ queryKey: ['vai-tro'] });
     },
     onError: (err) => {
       setVaiTroCanXoa(null);
-      toast.error(err instanceof Error ? err.message : 'Không thể xóa vai trò. Vui lòng thử lại.');
+      thongBao.loiApi(err, 'Không thể xóa vai trò.\nVui lòng thử lại.');
     },
   });
 

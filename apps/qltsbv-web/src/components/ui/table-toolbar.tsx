@@ -381,12 +381,12 @@ export function TableFilterButton({
           <DialogPrimitive.Close
             aria-label="Đóng bộ lọc"
             title="Đóng (Esc)"
-            className="khong-in mac-close-btn absolute left-[10px] top-[10px] z-30"
+            className="khong-in mac-close-btn mac-filter-sheet-close"
           >
             <X aria-hidden="true" />
           </DialogPrimitive.Close>
 
-          <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex h-[60px] items-center justify-between gap-2 pl-[60px] pr-4">
+          <div className="mac-filter-sheet-header pointer-events-none flex items-center justify-between gap-2">
             <DialogPrimitive.Title className="pointer-events-auto min-w-0 truncate text-[length:var(--text-dialog-title)] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)]">
               {title}
             </DialogPrimitive.Title>
@@ -404,7 +404,7 @@ export function TableFilterButton({
           <div
             ref={vungCuonRef}
             onScroll={(e) => dongBoTrangThaiCuon(e.currentTarget)}
-            className="mac-scroll-clean min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-5 pt-[68px] [scroll-padding-top:72px]"
+            className="mac-scroll-clean mac-filter-sheet-body min-h-0 flex-1 overflow-y-auto overscroll-contain pb-5"
           >
             <InsideSheetProvider>
               {tuDongBocThe ? (
@@ -420,7 +420,7 @@ export function TableFilterButton({
           {/* Thanh chân trạng thái Inspector chuẩn macOS 27: hiện số tiêu chí đang lọc & nút Đặt lại gọn ở đáy ngăn */}
           <div
             className={cn(
-              'relative z-20 flex min-h-[56px] shrink-0 items-center justify-between gap-3 px-5 py-2.5 transition-[background-color,box-shadow,border-color] duration-[var(--duration-fade-normal)] ease-[var(--ease-out)]',
+              'mac-filter-sheet-footer relative z-20 flex min-h-[56px] shrink-0 items-center justify-between gap-3 py-2.5 transition-[background-color,box-shadow,border-color] duration-[var(--duration-fade-normal)] ease-[var(--ease-out)]',
               conNoiDungDuoi
                 ? 'border-t border-transparent bg-[var(--right-sheet-bar-bg)] shadow-[var(--right-sheet-bar-bottom-shadow)]'
                 : 'border-t border-[var(--border)] bg-transparent',

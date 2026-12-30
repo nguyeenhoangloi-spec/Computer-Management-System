@@ -1,26 +1,81 @@
-# Hệ thống Quản lý Tài sản Bệnh viện — QLTSBV
+# Hệ thống Quản lý Tài sản Bệnh viện (QLTSBV)
 
-Nền tảng quản trị tài sản và hạ tầng CNTT bệnh viện theo định hướng **Enterprise Modular Monolith + Monorepo**, tập trung giai đoạn đầu quản lý >300 máy tính và sẵn sàng mở rộng lên >5.000 tài sản đa cơ sở, đa khoa phòng.
+## Yêu cầu trên máy mới
 
-## Kiến trúc & Công nghệ
+- **Node.js >= 24.7.0** (khuyến nghị `v26.x`)
+- **PostgreSQL 18** *(khuyến nghị cài đúng bản 18 như máy nguồn để Restore không lỗi phiên bản, cài kèm **pgAdmin 4**, cổng `5432`)*
 
-- **Frontend (`apps/qltsbv-web`)**: Next.js 16 App Router, TypeScript Strict, Tailwind CSS v4, Radix UI (`shadcn/ui` pattern), Lucide React, TanStack Query, TanStack Table, React Hook Form + Zod, Recharts, Zustand, next-intl (`vi`), Light/Dark Mode.
-- **Backend (`apps/qltsbv-api`)**: NestJS 12, TypeScript Strict, Prisma ORM, PostgreSQL 16 (46 bảng chuẩn hóa), Argon2id (`node:crypto`), JWT HttpOnly Cookie + Refresh Token Rotation, CSRF Double-Submit, MFA/TOTP, RBAC Deny-by-Default + Phạm vi khoa phòng, Structured Logging (`nestjs-pino`), Swagger/OpenAPI, Rate Limiting, Health Check.
-- **Shared Packages**: `@qltsbv/types`, `@qltsbv/validation`, `@qltsbv/ui`, `@qltsbv/config`.
-- **Infrastructure**: Docker Compose (`qltsbv-network`), Nginx TLS reverse proxy, script sao lưu mã hóa & khôi phục PostgreSQL.
+> Windows dùng `npm.cmd` (Linux/macOS dùng `npm`).
 
-## Trạng thái Triển khai
+## 1. Xuất SQL từ máy hiện tại (pgAdmin 4)
 
-- **Đã hoàn thành (Giai đoạn 1)**:
-  - Design System & 2 màn hình mẫu trên Figma (`FvBhkNDMHaqSKzpQIyWOwb`) đồng bộ sang `packages/ui/src/tokens.css`.
-  - Cơ sở dữ liệu PostgreSQL 46 bảng (`prisma/schema.prisma`), Migration SQL khởi tạo và Seed Script (20 khoa phòng, 350 máy tính giả lập, 9 vai trò, 22 quyền).
-  - Backend API `/api/v1`: `health`, `xac-thuc` (Login, Lockout, Refresh Rotation, MFA/TOTP, Phiên đăng nhập), `nguoi-dung`, `vai-tro`, `phan-quyen`, `khoa-phong`, `vi-tri`, `tai-san`, `may-tinh` (CRUD, đa ổ cứng/card mạng/ngoại vi, server-side pagination/filter/sort, Optimistic Locking, Bulk Update, Import Excel 11 bước, Export Excel/CSV chống Formula Injection), `tong-quan`, `nhat-ky`, `cau-hinh`.
-  - Frontend Web: Đăng nhập + MFA, Application Shell (Sidebar lọc theo quyền + Header + `Ctrl+K`), Dashboard Điều hành, Danh sách Máy tính Data Table nâng cao + In tem QR, Wizard Nhập Excel, Hồ sơ Chi tiết Máy tính, Cây/Bảng Khoa phòng & Vị trí, Quản trị Người dùng / Vai trò / Ma trận Phân quyền / Nhật ký / Cấu hình / Hồ sơ cá nhân.
-- **Lộ trình tiếp theo (Giai đoạn 2–4)**:
-  - Giai đoạn 2: Quy trình phê duyệt Bàn giao / Điều chuyển / Thu hồi / Thanh lý, Bảo trì định kỳ, Sửa chữa & Helpdesk SLA, Đợt kiểm kê QR, Báo cáo tổng hợp.
-  - Giai đoạn 3: Windows Inventory Agent, Heartbeat giám sát, Quản lý Phần mềm & Bản quyền mã hóa.
-  - Giai đoạn 4: Mở rộng Máy in, Máy chủ, Thiết bị mạng, Camera, UPS, Thiết bị y tế và tích hợp SSO/LDAP/HIS bệnh viện.
+1. Mở **pgAdmin 4**, chuột phải vào DB `quan_ly_tai_san_benh_vien` → **Backup...**
+2. Đặt tên file (VD: `qltsbv.backup`), chọn **Format: Custom** *(hoặc **Plain** nếu muốn file `.sql`)*.
+3. Ở tab **Data Options → Do not save**, bật **Owner** → bấm **Backup**.
+4. Chép file vừa xuất cùng thư mục dự án *(bỏ qua `node_modules`, `.next`, `dist`)* sang máy mới.
 
-## Chạy nhanh (Môi trường phát triển)
+## 2. Tạo DB & nạp SQL trên máy mới (pgAdmin 4)
 
-Xem chi tiết tại [docs/07-install-windows.md](docs/07-install-windows.md) và [docs/08-deploy-linux-lan.md](docs/08-deploy-linux-lan.md).
+1. Chuột phải **Databases → Create → Database...**, đặt tên `quan_ly_tai_san_benh_vien`.
+2. Chuột phải vào DB vừa tạo → **Restore...** → chọn file `qltsbv.backup` → tab **Data Options → Do not save**, bật **Owner** → bấm **Restore**.
+   *(Nếu xuất dạng `.sql`: mở **Query Tool** trên DB vừa tạo, mở file `.sql` và bấm **Execute**.)*
+
+## 3. Cấu hình `.env` trên máy mới
+
+Tạo 2 tệp cấu hình giống nhau từ mẫu:
+
+```powershell
+Copy-Item .env.example .env
+Copy-Item .env.example apps\qltsbv-api\.env
+```
+
+Sinh 3 khóa bí mật:
+
+```powershell
+node -e "const c=require('node:crypto'); console.log('JWT_ACCESS_SECRET='+c.randomBytes(32).toString('hex')); console.log('JWT_REFRESH_SECRET='+c.randomBytes(32).toString('hex')); console.log('APP_ENCRYPTION_KEY='+c.randomBytes(32).toString('hex'));"
+```
+
+Mở cả `.env` và `apps\qltsbv-api\.env`, sửa:
+- `DATABASE_URL` *(thay `MAT_KHAU_POSTGRES` bằng mật khẩu đặt lúc cài PostgreSQL trên máy mới)*:
+  ```env
+  DATABASE_URL=postgresql://postgres:MAT_KHAU_POSTGRES@localhost:5432/quan_ly_tai_san_benh_vien?schema=public&connection_limit=20
+  ```
+- `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `APP_ENCRYPTION_KEY`: dán 3 dòng vừa sinh.
+  *(Nếu muốn giữ nguyên cấu hình **Zabbix / Gmail SMTP / MFA** đã lưu trong DB cũ, dùng đúng `APP_ENCRYPTION_KEY` của máy nguồn.)*
+
+## 4. Cài đặt & khởi chạy
+
+Chạy tại thư mục gốc dự án *(không chạy `prisma:seed` vì dữ liệu đã được Restore ở bước 2)*:
+
+```powershell
+npm.cmd install
+npm.cmd run build --workspace=@qltsbv/types --workspace=@qltsbv/validation
+npm.cmd run prisma:generate
+```
+
+Khởi chạy cả Backend (cổng `4000`) và Frontend (cổng `3000`) chỉ bằng **1 lệnh**:
+
+```powershell
+npm.cmd run dev
+```
+
+*(Nếu muốn gõ `npm run dev` trực tiếp trên PowerShell mà không cần `.cmd`, mở PowerShell chạy 1 lần: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.)*
+
+- Truy cập: `http://localhost:3000/dang-nhap`
+- Đăng nhập bằng **tài khoản và mật khẩu đang dùng trên máy hiện tại**.
+- Nhấn `Ctrl + C` trong terminal để dừng cả Backend và Frontend cùng lúc.
+
+## 5. Cấu hình Gmail để gửi thông báo nhắc hạn
+
+### Lấy Mật khẩu ứng dụng (16 ký tự) trên Google
+
+1. Đăng nhập tài khoản Gmail dùng để gửi thư tại `https://myaccount.google.com/security`.
+2. Bật **Xác minh 2 bước (2-Step Verification)** *(bắt buộc Google mới cho tạo Mật khẩu ứng dụng)*.
+3. Mở `https://myaccount.google.com/apppasswords` *(hoặc gõ **Mật khẩu ứng dụng** / **App passwords** vào ô tìm kiếm của Tài khoản Google)*.
+4. Đặt tên (VD: `QLTSBV`) → bấm **Tạo (Create)** → sao chép chuỗi **16 ký tự** hiện ra.
+
+### Nhập vào hệ thống & gửi thử
+
+1. Trên web QLTSBV, mở **Cấu hình hệ thống → Nhắc hạn & Gmail SMTP → Gmail SMTP**.
+2. Điền **Email gửi** *(địa chỉ Gmail vừa tạo mã)*, **Tên hiển thị**, và dán chuỗi 16 ký tự vào ô **Mật khẩu ứng dụng** *(không dùng mật khẩu đăng nhập Gmail thường; giữ nguyên máy chủ mặc định `smtp.gmail.com`, cổng `465`, bật TLS)*.
+3. Bấm **Lưu kết nối**, sau đó nhập email bất kỳ ở mục **Gửi thử** → bấm **Gửi thử** để xác nhận gửi thành công.

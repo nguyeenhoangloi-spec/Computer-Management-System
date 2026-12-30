@@ -301,6 +301,25 @@ describe('BaoCaoKhoaPhongExcelService', () => {
     const wsTongHop = wb.getWorksheet('TongHop')!;
     expect(String(wsTongHop.getCell('A1').value)).toBe('BỆNH VIỆN ĐẠI HỌC NAM CẦN THƠ');
     expect(String(wsTongHop.getCell('A4').value)).toContain('BÁO CÁO TỔNG HỢP HẠ TẦNG CNTT');
+    expect(wsTongHop.getCell('A4').font?.size).toBe(16);
+    expect(wsTongHop.getCell('A1').font?.size).toBe(13);
+
+    // Đảm bảo mọi ô có đặt cỡ chữ trên toàn bộ các sheet đều đạt tối thiểu 12pt (dữ liệu chuẩn 12pt)
+    const oQuaNho: string[] = [];
+    for (const ws of wb.worksheets) {
+      ws.eachRow((row) => {
+        row.eachCell((cell) => {
+          const sz = cell.font?.size;
+          if (typeof sz === 'number' && sz < 12) {
+            oQuaNho.push(`${ws.name}:${cell.address}=${sz}`);
+          }
+        });
+      });
+    }
+    expect(oQuaNho).toEqual([]);
+    // Dòng dữ liệu đầu tiên trên TongHop và MayTinh dùng cỡ chữ chuẩn 12pt
+    expect(wsTongHop.getCell('C10').font?.size).toBe(12);
+    expect(wb.getWorksheet('MayTinh')!.getCell('C9').font?.size).toBe(12);
 
     const wsMayTinh = wb.getWorksheet('MayTinh')!;
     const mtTexts: string[] = [];
@@ -334,6 +353,18 @@ describe('BaoCaoKhoaPhongExcelService', () => {
 
     const wsCntt = wb.getWorksheet('1. PCNTT')!;
     expect(String(wsCntt.getCell('A4').value)).toContain('PHÒNG CÔNG NGHỆ THÔNG TIN');
+    const oQuaNhoTach: string[] = [];
+    for (const ws of wb.worksheets) {
+      ws.eachRow((row) => {
+        row.eachCell((cell) => {
+          const sz = cell.font?.size;
+          if (typeof sz === 'number' && sz < 12) {
+            oQuaNhoTach.push(`${ws.name}:${cell.address}=${sz}`);
+          }
+        });
+      });
+    }
+    expect(oQuaNhoTach).toEqual([]);
   });
 
   it('chan nguoi dung pham vi khoa phong xuat khoa ngoai pham vi va an phan khong co quyen', async () => {
@@ -416,5 +447,103 @@ describe('BaoCaoKhoaPhongExcelService', () => {
       });
     }
     expect(rawDangerCells).toEqual([]);
+  });
+
+  it('dong bo Dich vu khac (phamVi DON_VI_HE_THONG) da cap cho nhan vien, bo khoa trong tren sheet chi tiet va an cot Tai san khac khi bang 0', async () => {
+    const { service, mockPrisma } = createHarness();
+    mockPrisma.danhMucDichVuCntt.findMany.mockResolvedValueOnce([
+      {
+        id: 'dm-his',
+        maKhoa: 'HIS_VIETTEL',
+        maDichVu: '01',
+        tenDichVu: 'HIS Viettel',
+        phamVi: PhamViDichVuCntt.CA_NHAN,
+        dangSuDung: true,
+        thuTu: 1,
+      },
+      {
+        id: 'dm-khac',
+        maKhoa: 'DICH_VU_KHAC',
+        maDichVu: '09',
+        tenDichVu: 'Dịch vụ khác',
+        phamVi: PhamViDichVuCntt.DON_VI_HE_THONG,
+        dangSuDung: true,
+        thuTu: 9,
+      },
+    ] as never);
+    mockPrisma.nhanVienBenhVien.findMany.mockResolvedValueOnce([
+      {
+        id: 'nv-1',
+        maNhanVien: 'NV-0001',
+        hoTen: 'Nguyễn Hoàng An',
+        khoaPhongId: KP_CNTT_ID,
+        tenKhoaPhong: 'Phòng Công nghệ thông tin',
+        chucDanh: 'Chuyên viên CNTT',
+        soDienThoai: '0909000111',
+        trangThaiLamViec: TrangThaiLamViec.DANG_LAM_VIEC,
+        daHoanTatThuHoi: false,
+        dichVu: [
+          {
+            danhMucDichVuId: 'dm-his',
+            daCap: true,
+            daKichHoat: true,
+            thongTinQuanLy: 'nhan',
+            ngayHetHan: null,
+            tinhTrangThuHoi: TinhTrangThuHoiDichVu.CHUA_THU_HOI,
+          },
+          {
+            danhMucDichVuId: 'dm-khac',
+            daCap: true,
+            daKichHoat: true,
+            thongTinQuanLy: '',
+            giaTriTruong: { tenUngDung: 'VPN nội bộ' },
+            ngayHetHan: null,
+            tinhTrangThuHoi: TinhTrangThuHoiDichVu.CHUA_THU_HOI,
+          },
+        ],
+      },
+    ] as never);
+    mockPrisma.taiSan.findMany.mockResolvedValueOnce([] as never);
+
+    const { buffer } = await service.xuatBaoCaoExcel(
+      {
+        khoaPhongIds: [KP_CNTT_ID, KP_CSKH_ID],
+        kieuBoCuc: 'GOP_THEO_MUC',
+        noiDung: { mayTinh: true, taiKhoanNhanVien: true, taiKhoanKhoaPhong: true, taiSanKhac: true },
+      },
+      makeActor(),
+      { ip: '127.0.0.1', requestId: 'req-bc-sync' },
+    );
+
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buffer as unknown as Parameters<typeof wb.xlsx.load>[0]);
+    expect(wb.worksheets.map((s) => s.name)).toEqual([
+      'TongHop',
+      'MayTinh',
+      'TaiKhoanNhanVien',
+      'TaiKhoanKhoaPhong',
+    ]);
+
+    // TongHop ẩn cột Tài sản khác khi tổng = 0 nhưng vẫn đủ cả 2 khoa
+    const wsTongHop = wb.getWorksheet('TongHop')!;
+    const tongHopHeaders: string[] = [];
+    wsTongHop.getRow(9).eachCell((cell) => tongHopHeaders.push(String(cell.value ?? '')));
+    expect(tongHopHeaders).not.toContain('Tài sản khác');
+
+    // TaiKhoanNhanVien có cột "Dịch vụ khác" với giá trị từ giaTriTruong và không lặp dòng trống cho CSKH
+    const wsNv = wb.getWorksheet('TaiKhoanNhanVien')!;
+    const nvTexts: string[] = [];
+    wsNv.eachRow((row) => row.eachCell((cell) => nvTexts.push(String(cell.value ?? ''))));
+    expect(nvTexts).toContain('Dịch vụ khác');
+    expect(nvTexts).toContain('VPN nội bộ');
+    expect(nvTexts.some((t) => t.includes('Chưa có hồ sơ nhân viên'))).toBe(false);
+    expect(nvTexts.some((t) => t.includes('1/2 khoa/phòng có dữ liệu'))).toBe(true);
+
+    // TaiKhoanKhoaPhong không lặp dòng trống cho CNTT
+    const wsHt = wb.getWorksheet('TaiKhoanKhoaPhong')!;
+    const htTexts: string[] = [];
+    wsHt.eachRow((row) => row.eachCell((cell) => htTexts.push(String(cell.value ?? ''))));
+    expect(htTexts.some((t) => t.includes('Chưa có tài khoản / dịch vụ dùng chung'))).toBe(false);
+    expect(htTexts.some((t) => t.includes('1/2 khoa/phòng có dữ liệu'))).toBe(true);
   });
 });

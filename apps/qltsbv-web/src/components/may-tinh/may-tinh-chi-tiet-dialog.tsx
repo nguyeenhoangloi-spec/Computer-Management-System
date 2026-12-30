@@ -24,6 +24,7 @@ import {
   Clock,
   Cube3D,
   Edit,
+  Hospital,
   Lock,
   MapPin,
   Maximize2,
@@ -56,7 +57,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ErrorState } from '@/components/ui/empty-error-state';
 import { MayTinhChiTietDialogSkeleton } from '@/components/may-tinh/may-tinh-chi-tiet-dialog-skeleton';
-import { IconKhoaPhong } from '@/components/ui/icon-khoa-phong';
 import {
   SegmentedCardGroup,
   SegmentedStackedField,
@@ -1074,12 +1074,7 @@ const MayTinhChiTietBody = memo(function MayTinhChiTietBody({
 
             <div className="mt-3.5 space-y-2 border-t border-[var(--border)] pt-3 text-[length:var(--text-label)] text-[var(--text-primary)]">
               <div className="flex items-start gap-2.5">
-                <IconKhoaPhong
-                  tenKhoaPhong={m.tenKhoaPhong}
-                  size={18}
-                  className="mt-0.5"
-                  fallbackClassName="opacity-75"
-                />
+                <Hospital className="mt-0.5 h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
                 <span className="min-w-0 leading-snug [overflow-wrap:anywhere]">{tenKhoaHienThi}</span>
               </div>
               {tangHienThi || phongHienThi ? (

@@ -11,7 +11,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import { z } from 'zod';
 import {
   CheckCircle2,
@@ -100,12 +100,12 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
       thanhCong = true;
       if (res?.daChuyenSang) {
         const ndMoi = await apDungNguoiDungMoi(res.daChuyenSang);
-        toast.success('Đã đổi mật khẩu.', {
-          description: `Đang chuyển sang tài khoản @${ndMoi.tenDangNhap}.`,
+        thongBao.thanhCong('Đã đổi mật khẩu.', {
+          description: `Đang sử dụng tài khoản @${ndMoi.tenDangNhap}.`,
         });
         return;
       }
-      toast.success('Đã đổi mật khẩu.', {
+      thongBao.thanhCong('Đã đổi mật khẩu.', {
         description: 'Vui lòng đăng nhập lại bằng mật khẩu mới.',
       });
       phatDongBoTaiKhoanLienTab({ loai: 'DANG_XUAT', nguoiDungId: nguoiDung.id });
@@ -126,7 +126,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
       } else {
         setLoiChung(msg);
       }
-      toast.error(msg);
+      thongBao.loi(msg);
     } finally {
       if (!thanhCong) {
         dangGuiRef.current = false;
@@ -145,13 +145,16 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
       });
       if (res?.daChuyenSang) {
         const ndMoi = await apDungNguoiDungMoi(res.daChuyenSang);
-        toast.success(`Đã đăng xuất. Đang sử dụng tài khoản @${ndMoi.tenDangNhap}.`);
+        thongBao.thanhCong('Đã đăng xuất khỏi phiên hiện tại.', {
+          description: `Đang sử dụng tài khoản @${ndMoi.tenDangNhap}.`,
+        });
         setDangDangXuat(false);
         return;
       }
     } catch {
       // Bo qua loi mang
     }
+    thongBao.thongTin('Đã đăng xuất khỏi phiên hiện tại.');
     phatDongBoTaiKhoanLienTab({ loai: 'DANG_XUAT', nguoiDungId: nguoiDung.id });
     queryClient.clear();
     router.replace('/dang-nhap');
@@ -389,7 +392,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
               <Button
                 type="submit"
                 size="lg"
-                className="w-full"
+                className="min-h-[var(--control-h-auth-button)] w-full"
                 dangTai={dangGui}
                 onMouseDown={(e) => {
                   e.preventDefault();
@@ -402,7 +405,7 @@ export function BuocDoiMatKhauGate({ nguoiDung }: { nguoiDung: NguoiDungHienTai 
                 type="button"
                 variant="ghost"
                 size="lg"
-                className="w-full text-[var(--text-primary)]"
+                className="min-h-[var(--control-h-auth-button)] w-full text-[var(--text-primary)]"
                 dangTai={dangDangXuat}
                 onClick={() => void xuLyDangXuat()}
               >

@@ -8,11 +8,13 @@ import {
   type XuatBaoCaoKhoaPhongDto,
 } from '@qltsbv/types';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { thongBao } from '@/lib/thong-bao';
 import {
+  Check,
   FileSpreadsheet,
-  Hospital,
+  Monitor,
+  User,
   X,
 } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
@@ -38,18 +40,27 @@ import { MacSegmentedControl } from '@/components/ui/segmented-control';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { ApiClientError, goiApi, taiXuongFilePost } from '@/lib/api-client';
 import { boDauTiengViet } from '@/lib/dich-vu-cntt/cccd-qr';
+import { docBanNhapForm, luuBanNhapForm, xoaBanNhapForm } from '@/lib/form-draft';
 import { boGhiChuNgoac, dinhDangSo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 type PhamViChonKhoa = 'CHON_KHOA' | 'TOAN_VIEN';
+
+interface DraftXuatBaoCaoKhoaPhong {
+  phamVi: PhamViChonKhoa;
+  khoaChonIds: string[];
+  kieuBoCuc: KieuBoCucBaoCaoKhoaPhong;
+  gomMayTinh: boolean;
+  gomTaiKhoanNv: boolean;
+  gomTaiKhoanKhoa: boolean;
+  gomTaiSanKhac: boolean;
+}
 
 export interface XuatBaoCaoKhoaPhongDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Danh sách ID khoa/phòng gợi ý chọn sẵn khi mở hộp thoại */
   khoaMacDinhIds?: ReadonlyArray<string>;
-  /** Hiển thị nhắc nhẹ khi đang ở chế độ dữ liệu test cục bộ trên /dich-vu-cntt */
-  dangBatCheDoTest?: boolean;
 }
 
 function taoVietTatChuDau(ten: string): string {
@@ -85,36 +96,96 @@ function khopTimKhoaPhong(
 function XuatBaoCaoKhoaPhongForm({
   macDinhKey,
   open,
-  dangBatCheDoTest,
   dangXuat,
   onDangXuatChange,
   onDong,
 }: {
   macDinhKey: string;
   open: boolean;
-  dangBatCheDoTest: boolean;
   dangXuat: boolean;
   onDangXuatChange: (next: boolean) => void;
   onDong: () => void;
 }) {
   const { coQuyen } = useNguoiDungHienTai();
-  const [phamVi, setPhamVi] = useState<PhamViChonKhoa>('CHON_KHOA');
+  const draftKey = `xuat-bao-cao-khoa-phong:${macDinhKey || 'default'}`;
+  const baselineDraft = useMemo<DraftXuatBaoCaoKhoaPhong>(
+    () => ({
+      phamVi: 'CHON_KHOA',
+      khoaChonIds: macDinhKey ? macDinhKey.split(',').filter(Boolean) : [],
+      kieuBoCuc: 'GOP_THEO_MUC',
+      gomMayTinh: true,
+      gomTaiKhoanNv: true,
+      gomTaiKhoanKhoa: true,
+      gomTaiSanKhac: true,
+    }),
+    [macDinhKey],
+  );
+  const baselineJson = useMemo(() => JSON.stringify(baselineDraft), [baselineDraft]);
+  const [banNhapBanDau] = useState<DraftXuatBaoCaoKhoaPhong | null>(
+    () => docBanNhapForm<DraftXuatBaoCaoKhoaPhong>(draftKey)?.data ?? null,
+  );
+
+  const [phamVi, setPhamVi] = useState<PhamViChonKhoa>(
+    () => banNhapBanDau?.phamVi ?? baselineDraft.phamVi,
+  );
   const [khoaChonIds, setKhoaChonIds] = useState<string[]>(() =>
-    macDinhKey ? macDinhKey.split(',').filter(Boolean) : [],
+    Array.isArray(banNhapBanDau?.khoaChonIds)
+      ? banNhapBanDau.khoaChonIds
+      : baselineDraft.khoaChonIds,
   );
   const [tuKhoa, setTuKhoa] = useState('');
-  const [kieuBoCuc, setKieuBoCuc] = useState<KieuBoCucBaoCaoKhoaPhong>('GOP_THEO_MUC');
-  const [gomMayTinh, setGomMayTinh] = useState(true);
-  const [gomTaiKhoanNv, setGomTaiKhoanNv] = useState(true);
-  const [gomTaiKhoanKhoa, setGomTaiKhoanKhoa] = useState(true);
-  const [gomTaiSanKhac, setGomTaiSanKhac] = useState(true);
+  const [chiXemDaChon, setChiXemDaChon] = useState(false);
+  const [kieuBoCuc, setKieuBoCuc] = useState<KieuBoCucBaoCaoKhoaPhong>(
+    () => banNhapBanDau?.kieuBoCuc ?? baselineDraft.kieuBoCuc,
+  );
+  const [gomMayTinh, setGomMayTinh] = useState(
+    () => banNhapBanDau?.gomMayTinh ?? baselineDraft.gomMayTinh,
+  );
+  const [gomTaiKhoanNv, setGomTaiKhoanNv] = useState(
+    () => banNhapBanDau?.gomTaiKhoanNv ?? baselineDraft.gomTaiKhoanNv,
+  );
+  const [gomTaiKhoanKhoa, setGomTaiKhoanKhoa] = useState(
+    () => banNhapBanDau?.gomTaiKhoanKhoa ?? baselineDraft.gomTaiKhoanKhoa,
+  );
+  const [gomTaiSanKhac, setGomTaiSanKhac] = useState(
+    () => banNhapBanDau?.gomTaiSanKhac ?? baselineDraft.gomTaiSanKhac,
+  );
   const [loi, setLoi] = useState<string | null>(null);
+
+  const daXuatHoacHuyRef = useRef(false);
+  const currentDraft = useMemo<DraftXuatBaoCaoKhoaPhong>(
+    () => ({
+      phamVi,
+      khoaChonIds,
+      kieuBoCuc,
+      gomMayTinh,
+      gomTaiKhoanNv,
+      gomTaiKhoanKhoa,
+      gomTaiSanKhac,
+    }),
+    [phamVi, khoaChonIds, kieuBoCuc, gomMayTinh, gomTaiKhoanNv, gomTaiKhoanKhoa, gomTaiSanKhac],
+  );
+
+  useEffect(() => {
+    if (daXuatHoacHuyRef.current) return;
+    if (JSON.stringify(currentDraft) === baselineJson) {
+      xoaBanNhapForm(draftKey);
+    } else {
+      luuBanNhapForm(draftKey, currentDraft);
+    }
+  }, [baselineJson, currentDraft, draftKey]);
+
+  const xuLyHuyVaXoaNhap = useCallback(() => {
+    daXuatHoacHuyRef.current = true;
+    xoaBanNhapForm(draftKey);
+    onDong();
+  }, [draftKey, onDong]);
 
   const khoaQuery = useQuery<KhoaPhongNode[]>({
     queryKey: ['khoa-phong', 'list'],
     queryFn: () => goiApi<KhoaPhongNode[]>('/khoa-phong', { boQuaHopThoai403: true }),
     enabled: open,
-    staleTime: 60_000,
+    staleTime: 30_000,
   });
 
   const xemTruocQuery = useQuery<XemTruocBaoCaoKhoaPhongDto>({
@@ -125,7 +196,8 @@ function XuatBaoCaoKhoaPhongForm({
         body: JSON.stringify({}),
       }),
     enabled: open,
-    staleTime: 30_000,
+    staleTime: 0,
+    refetchOnMount: 'always',
   });
 
   const previewData = xemTruocQuery.data;
@@ -170,6 +242,26 @@ function XuatBaoCaoKhoaPhongForm({
     return danhSachKhoa.filter((k) => khoaChonSet.has(k.khoaPhongId));
   }, [danhSachKhoa, khoaChonSet, phamVi]);
 
+  const danhSachChipDaChon = useMemo(
+    () =>
+      khoaChonIds
+        .map((id) => khoaById.get(id))
+        .filter((item): item is NonNullable<typeof item> => Boolean(item)),
+    [khoaById, khoaChonIds],
+  );
+
+  const daChonToanBo =
+    danhSachKhoa.length > 0 && danhSachChipDaChon.length === danhSachKhoa.length;
+  const dangLocDaChon = chiXemDaChon && danhSachChipDaChon.length > 2 && !daChonToanBo;
+
+  const danhSachKhoaHienThi = useMemo(
+    () =>
+      dangLocDaChon
+        ? danhSachKhoaLoc.filter((item) => khoaChonSet.has(item.khoaPhongId))
+        : danhSachKhoaLoc,
+    [dangLocDaChon, danhSachKhoaLoc, khoaChonSet],
+  );
+
   const thongKeChon = useMemo(() => {
     let may = 0;
     let nv = 0;
@@ -193,6 +285,44 @@ function XuatBaoCaoKhoaPhongForm({
     };
   }, [mucDangChon]);
 
+  const mucDuKienXuat = useMemo(() => {
+    const items: Array<{ key: string; nhan: string; giaTri: number }> = [];
+    if (quyenMayTinh && gomMayTinh) {
+      items.push({ key: 'may', nhan: 'Máy tính', giaTri: thongKeChon.may });
+    }
+    if (quyenDichVu && gomTaiKhoanNv) {
+      items.push({
+        key: 'tk-nv',
+        nhan: 'Tài khoản nhân viên',
+        giaTri: thongKeChon.tkCaNhan,
+      });
+    }
+    if (quyenDichVu && gomTaiKhoanKhoa) {
+      items.push({
+        key: 'tk-khoa',
+        nhan: 'Tài khoản dùng chung',
+        giaTri: thongKeChon.tkKhoa,
+      });
+    }
+    if (quyenTaiSan && gomTaiSanKhac) {
+      items.push({
+        key: 'ts-khac',
+        nhan: 'Tài sản khác',
+        giaTri: thongKeChon.tsKhac,
+      });
+    }
+    return items;
+  }, [
+    quyenMayTinh,
+    gomMayTinh,
+    quyenDichVu,
+    gomTaiKhoanNv,
+    gomTaiKhoanKhoa,
+    quyenTaiSan,
+    gomTaiSanKhac,
+    thongKeChon,
+  ]);
+
   const toggleKhoa = (id: string, checked: boolean) => {
     setLoi(null);
     setKhoaChonIds((prev) => {
@@ -213,10 +343,11 @@ function XuatBaoCaoKhoaPhongForm({
   const boChonTatCa = () => {
     setLoi(null);
     if (tuKhoa.trim()) {
-      const locSet = new Set(danhSachKhoaLoc.map((k) => k.khoaPhongId));
+      const locSet = new Set(danhSachKhoaHienThi.map((k) => k.khoaPhongId));
       setKhoaChonIds((prev) => prev.filter((id) => !locSet.has(id)));
     } else {
       setKhoaChonIds([]);
+      setChiXemDaChon(false);
     }
   };
 
@@ -226,7 +357,7 @@ function XuatBaoCaoKhoaPhongForm({
     setLoi(null);
 
     if (phamVi === 'CHON_KHOA' && khoaChonIds.length === 0) {
-      setLoi('Vui lòng chọn ít nhất 1 khoa/phòng hoặc chuyển sang "Toàn bệnh viện".');
+      setLoi('Vui lòng chọn ít nhất 1 khoa, phòng hoặc chuyển sang "Toàn bệnh viện".');
       return;
     }
 
@@ -243,7 +374,7 @@ function XuatBaoCaoKhoaPhongForm({
       !noiDung.taiKhoanKhoaPhong &&
       !noiDung.taiSanKhac
     ) {
-      setLoi('Vui lòng chọn ít nhất 1 mục nội dung để đưa vào tệp báo cáo.');
+      setLoi('Vui lòng chọn ít nhất 1 mục nội dung báo cáo.');
       return;
     }
 
@@ -265,14 +396,18 @@ function XuatBaoCaoKhoaPhongForm({
         payload,
         `bao-cao-ha-tang-${ngay}.xlsx`,
       );
-      toast.success('Đã xuất tệp báo cáo Excel chuẩn biểu mẫu.', {
+      thongBao.thanhCong('Đã xuất báo cáo Excel chuẩn biểu mẫu.', {
         description: tenFile,
       });
+      daXuatHoacHuyRef.current = true;
+      xoaBanNhapForm(draftKey);
       onDong();
     } catch (err) {
       const msg =
         err instanceof ApiClientError
-          ? err.message
+          ? err.status === 404
+            ? 'Máy chủ API chưa nạp dịch vụ xuất báo cáo. Vui lòng khởi động lại máy chủ API rồi thử lại.'
+            : err.message
           : 'Không thể tạo tệp báo cáo lúc này. Vui lòng thử lại.';
       setLoi(msg);
     } finally {
@@ -281,6 +416,16 @@ function XuatBaoCaoKhoaPhongForm({
   };
 
   const dangTaiDanhSach = (xemTruocQuery.isLoading && !previewData) && danhSachKhoa.length === 0;
+  const daChonHetDangLoc =
+    danhSachKhoaLoc.length > 0 && danhSachKhoaLoc.every((kp) => khoaChonSet.has(kp.khoaPhongId));
+  const coChonTrongDangLoc = danhSachKhoaLoc.some((kp) => khoaChonSet.has(kp.khoaPhongId));
+  const [chipLuu, setChipLuu] = useState(danhSachChipDaChon);
+  if (danhSachChipDaChon.length > 0 && danhSachChipDaChon !== chipLuu) {
+    setChipLuu(danhSachChipDaChon);
+  }
+  const chipHienThi = danhSachChipDaChon.length > 0 ? danhSachChipDaChon : chipLuu;
+  const daChonToanBoHienThi =
+    danhSachKhoa.length > 0 && chipHienThi.length === danhSachKhoa.length;
 
   return (
     <form
@@ -288,114 +433,77 @@ function XuatBaoCaoKhoaPhongForm({
       noValidate
       className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
     >
-          <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[78px] pt-[54px] [scroll-padding-bottom:84px] [scroll-padding-top:60px] sm:px-4">
+          <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[84px] pt-[54px] [scroll-padding-bottom:92px] [scroll-padding-top:60px] sm:px-4">
             <AnimatedErrorBanner loi={loi} />
 
-            {dangBatCheDoTest ? (
-              <div
-                role="status"
-                className="rounded-[var(--radius-item)] bg-[var(--primary-soft)] px-3.5 py-2 text-[length:var(--text-caption)] leading-snug text-[var(--primary)]"
-              >
-                Báo cáo xuất luôn tổng hợp từ <strong>dữ liệu chính thức trong CSDL</strong> (không bao gồm dữ liệu test mô phỏng).
-              </div>
-            ) : null}
-
-            {/* Phần 1: Chọn phạm vi Khoa / Phòng */}
+            {/* Phần 1: Chọn phạm vi báo cáo */}
             <FormSection
               data-disclosure-card="true"
-              className="space-y-2.5 p-3.5"
-              tieuDe="Phạm vi khoa / phòng"
+              className="space-y-0!"
+              tieuDe="Phạm vi báo cáo"
               hanhDong={
                 <span className="text-[length:var(--text-caption)] font-medium tabular-nums text-[var(--text-primary)] opacity-75">
                   {phamVi === 'TOAN_VIEN'
-                    ? `Tất cả (${dinhDangSo(danhSachKhoa.length)} đơn vị)`
-                    : khoaChonIds.length > 0 && previewData
-                      ? `Đã chọn ${dinhDangSo(khoaChonIds.length)}/${dinhDangSo(danhSachKhoa.length)} · ${dinhDangSo(thongKeChon.may)} máy · ${dinhDangSo(thongKeChon.tkCaNhan + thongKeChon.tkKhoa)} TK`
-                      : `Đã chọn ${dinhDangSo(khoaChonIds.length)} / ${dinhDangSo(danhSachKhoa.length)}`}
+                    ? `Tất cả (${dinhDangSo(danhSachKhoa.length)}\u00A0khoa, phòng)`
+                    : `Đã chọn ${dinhDangSo(khoaChonIds.length)}/${dinhDangSo(danhSachKhoa.length)}`}
                 </span>
               }
             >
-              <MacSegmentedControl<PhamViChonKhoa>
-                nhanAria="Chọn phạm vi xuất báo cáo"
-                fullWidth
-                size="sm"
-                giaTri={phamVi}
-                onChange={(next) => {
-                  setPhamVi(next);
-                  setLoi(null);
-                }}
-                danhSach={[
-                  { giaTri: 'CHON_KHOA', nhan: 'Chọn khoa / phòng' },
-                  { giaTri: 'TOAN_VIEN', nhan: 'Toàn bệnh viện' },
-                ]}
-              />
+                <div className="pt-3">
+                  <MacSegmentedControl<PhamViChonKhoa>
+                    nhanAria="Chọn phạm vi xuất báo cáo"
+                    fullWidth
+                    size="sm"
+                    giaTri={phamVi}
+                    onChange={(next) => {
+                      setPhamVi(next);
+                      setLoi(null);
+                    }}
+                    danhSach={[
+                      { giaTri: 'CHON_KHOA', nhan: 'Chọn khoa / phòng' },
+                      { giaTri: 'TOAN_VIEN', nhan: 'Toàn bệnh viện' },
+                    ]}
+                  />
+                </div>
 
-              <MacFluidDisclosure
-                open={phamVi === 'CHON_KHOA'}
-                contentClassName="space-y-2.5 pt-1"
-                clipRadius="16px"
-              >
-                {/* Thẻ chip các khoa đã chọn để rà nhanh (VD: Phòng CNTT, Phòng CSKH...) */}
-                {khoaChonIds.length > 0 ? (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {khoaChonIds.slice(0, 8).map((id) => {
-                      const item = khoaById.get(id);
-                      if (!item) return null;
-                      return (
-                        <span
-                          key={id}
-                          className="inline-flex max-w-full items-center gap-1 rounded-full bg-[var(--primary-soft)] py-0.5 pl-2.5 pr-1 text-[length:var(--text-caption)] font-medium text-[var(--primary)]"
-                        >
-                          <span className="max-w-[180px] truncate">
-                            {boGhiChuNgoac(item.tenKhoaPhong)}
-                          </span>
-                          <button
-                            type="button"
-                            aria-label={`Bỏ chọn ${item.tenKhoaPhong}`}
-                            onClick={() => toggleKhoa(id, false)}
-                            className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
-                          >
-                            <X className="h-3 w-3" aria-hidden="true" />
-                          </button>
-                        </span>
-                      );
-                    })}
-                    {khoaChonIds.length > 8 ? (
-                      <span className="rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[length:var(--text-caption)] font-medium tabular-nums text-[var(--text-primary)] opacity-75">
-                        +{dinhDangSo(khoaChonIds.length - 8)} đơn vị khác
-                      </span>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                {/* Ô tìm nhanh (hỗ trợ gõ tắt CNTT, CSKH...) + nút chọn / bỏ nhanh */}
+                <MacFluidDisclosure
+                  open={phamVi === 'CHON_KHOA'}
+                  contentClassName="space-y-2.5 pt-3"
+                  clipRadius="16px"
+                >
+                {/* Ô tìm nhanh chuẩn MacSearchInput trắng có viền mảnh + thao tác chọn/bỏ nhanh */}
                 <div className="flex flex-wrap items-center gap-2">
                   <MacSearchInput
                     value={tuKhoa}
                     onValueChange={setTuKhoa}
                     onClear={() => setTuKhoa('')}
-                    placeholder="Tìm tên khoa, mã khoa (VD: CNTT, CSKH...)"
-                    aria-label="Tìm kiếm khoa phòng để đưa vào báo cáo"
-                    className="min-w-0 flex-1"
+                    phimTatTimKiem={false}
+                    placeholder="Tìm khoa, phòng..."
+                    aria-label="Tìm kiếm khoa, phòng để đưa vào báo cáo"
+                    className="min-w-0 flex-1 sm:w-auto"
+                    inputClassName="md:h-[var(--control-h-toolbar)]! md:min-h-[var(--control-h-toolbar)]!"
                   />
                   <div className="flex shrink-0 items-center gap-1">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={danhSachKhoaLoc.length === 0}
-                      onClick={chonTatCaDangLoc}
-                      className="min-h-[34px] px-2.5 text-[length:var(--text-caption)] text-[var(--primary)]"
-                    >
-                      {tuKhoa.trim() ? 'Chọn đang lọc' : 'Chọn tất cả'}
-                    </Button>
-                    {khoaChonIds.length > 0 ? (
+                    {!daChonHetDangLoc ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={danhSachKhoaLoc.length === 0}
+                        onClick={chonTatCaDangLoc}
+                        aria-label={tuKhoa.trim() ? 'Chọn tất cả kết quả đang lọc' : 'Chọn tất cả khoa, phòng'}
+                        className="min-h-[36px] px-2.5 text-[length:var(--text-caption)] text-[var(--primary)]"
+                      >
+                        {tuKhoa.trim() ? 'Chọn kết quả' : 'Tất cả'}
+                      </Button>
+                    ) : null}
+                    {(tuKhoa.trim() ? coChonTrongDangLoc : khoaChonIds.length > 0) ? (
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
                         onClick={boChonTatCa}
-                        className="min-h-[34px] px-2 text-[length:var(--text-caption)] opacity-75"
+                        className="min-h-[36px] px-2.5 text-[length:var(--text-caption)] opacity-75"
                       >
                         Bỏ chọn
                       </Button>
@@ -403,194 +511,288 @@ function XuatBaoCaoKhoaPhongForm({
                   </div>
                 </div>
 
-                {/* Danh sách checklist khoa phòng */}
+                {/* Dải đã chọn gọn đúng 1 hàng duy nhất: bung/thu mượt trên GPU khi chọn/bỏ chọn mục đầu tiên */}
+                <MacFluidDisclosure
+                  open={danhSachChipDaChon.length > 0}
+                  contentClassName="pb-2.5"
+                  clipRadius="14px"
+                >
+                  <div
+                    data-selected-strip="true"
+                    className="flex min-w-0 min-h-[28px] items-center gap-1.5"
+                  >
+                    {daChonToanBoHienThi ? (
+                      <span className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full bg-[var(--primary-soft)] pl-2.5 pr-1 text-[length:var(--text-caption)] font-medium text-[var(--primary)]">
+                        <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+                        <span className="truncate tabular-nums">
+                          Tất cả {dinhDangSo(danhSachKhoa.length)}&nbsp;khoa, phòng
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Bỏ chọn tất cả khoa, phòng"
+                          onClick={boChonTatCa}
+                          className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                        >
+                          <X className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      </span>
+                    ) : (
+                      <>
+                        <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                          {chipHienThi.slice(0, 2).map((item) => {
+                            const tenHienThi = boGhiChuNgoac(item.tenKhoaPhong);
+                            return (
+                              <span
+                                key={item.khoaPhongId}
+                                title={tenHienThi}
+                                className="inline-flex h-7 max-w-[200px] shrink-0 items-center gap-1 rounded-full bg-[var(--primary-soft)] pl-2.5 pr-1 text-[length:var(--text-caption)] font-medium text-[var(--primary)]"
+                              >
+                                <span className="truncate">{tenHienThi}</span>
+                                <button
+                                  type="button"
+                                  aria-label={`Bỏ chọn ${tenHienThi}`}
+                                  onClick={() => toggleKhoa(item.khoaPhongId, false)}
+                                  className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                                >
+                                  <X className="h-3 w-3" aria-hidden="true" />
+                                </button>
+                              </span>
+                            );
+                          })}
+                        </div>
+                        {chipHienThi.length > 2 ? (
+                          <button
+                            type="button"
+                            aria-pressed={dangLocDaChon}
+                            title={
+                              dangLocDaChon
+                                ? 'Nhấn để hiển thị lại toàn bộ danh sách khoa, phòng'
+                                : 'Nhấn để chỉ xem các khoa, phòng đã chọn'
+                            }
+                            onClick={() => setChiXemDaChon((prev) => !prev)}
+                            className={cn(
+                              'inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[length:var(--text-caption)] font-medium tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-[var(--primary)]',
+                              dangLocDaChon
+                                ? 'bg-[var(--primary-solid)] pr-2 text-[var(--text-on-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-solid-hover)]'
+                                : 'bg-[var(--bg-subtle)] text-[var(--text-primary)] opacity-80 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100',
+                            )}
+                          >
+                            <span>
+                              {dangLocDaChon
+                                ? `Đã chọn (${dinhDangSo(chipHienThi.length)})`
+                                : `+${dinhDangSo(chipHienThi.length - 2)} khác`}
+                            </span>
+                            {dangLocDaChon ? (
+                              <X className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            ) : null}
+                          </button>
+                        ) : null}
+                      </>
+                    )}
+                  </div>
+                </MacFluidDisclosure>
+
+                {/* Danh sách checklist khoa, phòng — không viền ngoài, 4 dòng trọn vẹn (56px × 4 = 224px), ghép liền khi chọn nhiều dòng */}
                 <div
                   role="group"
-                  aria-label="Danh sách khoa phòng"
-                  className="mac-scroll-clean max-h-[188px] divide-y divide-[var(--border)] overflow-y-auto overscroll-contain rounded-[var(--radius-item)] bg-[var(--bg-canvas)]"
+                  aria-label="Danh sách khoa, phòng"
+                  className="overflow-hidden rounded-[var(--radius-item)]"
                 >
-                  {dangTaiDanhSach ? (
-                    <div className="space-y-2 p-3" aria-hidden="true">
-                      {[72, 60, 78, 54].map((w, i) => (
-                        <div key={i} className="flex items-center justify-between gap-3 py-1">
-                          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                            <Skeleton className="h-[18px] w-[18px] shrink-0 rounded-[5px]" />
-                            <Skeleton className="h-4 rounded-[4px]" style={{ width: `${w}%` }} />
+                  <div className="mac-scroll-clean max-h-[224px] overflow-y-auto overscroll-contain [&_label[data-selected='true']+label[data-selected='true']]:rounded-t-none">
+                    {dangTaiDanhSach ? (
+                      <div aria-hidden="true">
+                        {[68, 56, 74, 52].map((w, i) => (
+                          <div
+                            key={i}
+                            className="flex h-[56px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-3.5"
+                          >
+                            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                              <Skeleton className="h-[var(--checkbox-size)] w-[var(--checkbox-size)] shrink-0 rounded-[5px]" />
+                              <div className="min-w-0 flex-1 space-y-1.5">
+                                <Skeleton className="h-3.5 rounded-[4px]" style={{ width: `${w}%` }} />
+                                <Skeleton className="h-3 w-14 rounded-[4px]" />
+                              </div>
+                            </div>
+                            <div className="flex min-w-[92px] shrink-0 flex-col items-start gap-1 sm:min-w-0 sm:flex-row sm:items-center sm:gap-3.5">
+                              <Skeleton className="h-3.5 w-14 rounded-[4px] sm:w-[74px]" />
+                              <Skeleton className="h-3.5 w-20 rounded-[4px] sm:w-[100px]" />
+                            </div>
                           </div>
-                          <Skeleton className="h-3.5 w-20 shrink-0 rounded-[4px]" />
-                        </div>
-                      ))}
-                    </div>
-                  ) : danhSachKhoaLoc.length === 0 ? (
-                    <p className="px-3.5 py-6 text-center text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
-                      Không tìm thấy khoa/phòng khớp từ khóa &ldquo;{tuKhoa}&rdquo;.
-                    </p>
-                  ) : (
-                    danhSachKhoaLoc.map((kp) => {
-                      const daChon = khoaChonSet.has(kp.khoaPhongId);
-                      const tongTk = kp.soTaiKhoanCaNhan + kp.soTaiKhoanKhoaPhong;
-                      return (
-                        <label
-                          key={kp.khoaPhongId}
-                          className={cn(
-                            'flex min-h-[44px] cursor-pointer items-center justify-between gap-2.5 px-3 py-2 transition-colors',
-                            daChon
-                              ? 'bg-[var(--bg-row-selected)]'
-                              : '[@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-row-hover)]',
-                          )}
-                        >
-                          <span className="flex min-w-0 flex-1 items-center gap-2.5">
-                            <Checkbox
-                              checked={daChon}
-                              onCheckedChange={(c) => toggleKhoa(kp.khoaPhongId, c === true)}
-                            />
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)]">
-                                {boGhiChuNgoac(kp.tenKhoaPhong)}
-                              </span>
-                              <span className="block font-mono text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-70">
-                                {kp.maKhoaPhong}
+                        ))}
+                      </div>
+                    ) : danhSachKhoaHienThi.length === 0 ? (
+                      <p className="px-3.5 py-7 text-center text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
+                        {dangLocDaChon
+                          ? `Không có khoa, phòng đã chọn khớp "${tuKhoa}".`
+                          : `Không tìm thấy khoa, phòng khớp từ khóa "${tuKhoa}".`}
+                      </p>
+                    ) : (
+                      danhSachKhoaHienThi.map((kp) => {
+                        const daChon = khoaChonSet.has(kp.khoaPhongId);
+                        const tongTk = kp.soTaiKhoanCaNhan + kp.soTaiKhoanKhoaPhong;
+                        return (
+                          <label
+                            key={kp.khoaPhongId}
+                            data-selected={daChon ? 'true' : undefined}
+                            onMouseDown={(e) => {
+                              // Giữ click mượt mà không kích hoạt vòng focus bàn phím thừa khi nhấn chuột
+                              e.preventDefault();
+                            }}
+                            className={cn(
+                              'relative flex h-[56px] cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-item)] px-3 transition-colors duration-[var(--duration-fast)] sm:gap-3 sm:px-3.5',
+                              'after:pointer-events-none after:absolute after:bottom-0 after:left-[calc(0.75rem+var(--checkbox-size)+0.625rem)] after:right-3 after:h-px after:transition-opacity after:duration-[var(--duration-fast)] last:after:hidden sm:after:left-[calc(0.875rem+var(--checkbox-size)+0.625rem)] sm:after:right-3.5',
+                              'has-[button:focus-visible]:z-10 has-[button:focus-visible]:outline-2 has-[button:focus-visible]:-outline-offset-2 has-[button:focus-visible]:outline-[var(--primary)] has-[button:focus-visible]:after:opacity-0! has-[+label:has(button:focus-visible)]:after:opacity-0!',
+                              '[@media(hover:hover)_and_(pointer:fine)]:hover:after:opacity-0! [@media(hover:hover)_and_(pointer:fine)]:has-[+label:hover]:after:opacity-0!',
+                              daChon
+                                ? 'bg-[var(--primary-soft)] after:bg-[color-mix(in_srgb,var(--primary)_16%,transparent)] after:opacity-0 has-[+label[data-selected="true"]]:rounded-b-none has-[+label[data-selected="true"]]:after:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)]'
+                                : 'after:bg-[var(--border)] has-[+label[data-selected="true"]]:after:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
+                            )}
+                          >
+                            <span className="flex min-w-0 flex-1 items-center gap-2.5">
+                              <Checkbox
+                                checked={daChon}
+                                className="focus-visible:outline-none"
+                                onCheckedChange={(c) => toggleKhoa(kp.khoaPhongId, c === true)}
+                              />
+                              <span className="min-w-0 flex-1">
+                                <span
+                                  data-khoa-ten="true"
+                                  className="block truncate text-[length:var(--text-label)] font-semibold leading-snug text-[var(--text-primary)]"
+                                >
+                                  {boGhiChuNgoac(kp.tenKhoaPhong)}
+                                </span>
+                                <span className="block font-mono text-[length:var(--text-caption)] leading-tight text-[var(--text-primary)] opacity-65">
+                                  {kp.maKhoaPhong}
+                                </span>
                               </span>
                             </span>
-                          </span>
 
-                          {previewData ? (
-                            <span className="shrink-0 text-right text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-70">
-                              {[
-                                quyenMayTinh ? `${dinhDangSo(kp.soMayTinh)}\u00A0máy` : null,
-                                quyenDichVu ? `${dinhDangSo(tongTk)}\u00A0TK` : null,
-                              ]
-                                .filter(Boolean)
-                                .join(' · ')}
-                            </span>
-                          ) : null}
-                        </label>
-                      );
-                    })
-                  )}
+                            {previewData && (quyenMayTinh || quyenDichVu) ? (
+                              <span className="flex min-w-[92px] shrink-0 flex-col items-start gap-0.5 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-75 sm:min-w-0 sm:flex-row sm:items-center sm:gap-3.5">
+                                {quyenMayTinh ? (
+                                  <span
+                                    data-stat-may="true"
+                                    className="inline-flex items-center gap-1.5 whitespace-nowrap sm:min-w-[74px]"
+                                  >
+                                    <Monitor className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                                    <span>{dinhDangSo(kp.soMayTinh)}&nbsp;máy</span>
+                                  </span>
+                                ) : null}
+                                {quyenDichVu ? (
+                                  <span
+                                    data-stat-tk="true"
+                                    className="inline-flex items-center gap-1.5 whitespace-nowrap sm:min-w-[100px]"
+                                  >
+                                    <User className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                                    <span>{dinhDangSo(tongTk)}&nbsp;tài khoản</span>
+                                  </span>
+                                ) : null}
+                              </span>
+                            ) : null}
+                          </label>
+                        );
+                      })
+                    )}
+                  </div>
                 </div>
               </MacFluidDisclosure>
             </FormSection>
 
-            {/* Phần 2: Chọn nội dung đưa vào tệp báo cáo */}
-            <FormSection className="space-y-2.5 p-3.5" tieuDe="Nội dung đưa vào báo cáo">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {/* Phần 2: Chọn nội dung báo cáo */}
+            <FormSection className="space-y-2" tieuDe="Nội dung báo cáo">
+              <div className="-mx-2 grid grid-cols-1 gap-x-3! gap-y-0.5! sm:grid-cols-2">
                 <label
+                  title={!quyenMayTinh ? 'Tài khoản chưa có quyền xem máy tính' : undefined}
                   className={cn(
-                    'flex min-h-[44px] items-start gap-2.5 rounded-[var(--radius-item)] bg-[var(--bg-canvas)] px-3 py-2.5 transition-colors',
-                    quyenMayTinh ? 'cursor-pointer' : 'cursor-not-allowed opacity-55',
+                    'flex min-h-9 items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-1.5 transition-colors',
+                    quyenMayTinh
+                      ? 'cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]'
+                      : 'cursor-not-allowed opacity-55',
                   )}
                 >
-                  <span className="mt-0.5 shrink-0">
-                    <Checkbox
-                      checked={quyenMayTinh && gomMayTinh}
-                      disabled={!quyenMayTinh}
-                      onCheckedChange={(c) => {
-                        setLoi(null);
-                        setGomMayTinh(c === true);
-                      }}
-                    />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)]">
-                      Máy tính &amp; Hệ điều hành
-                    </span>
-                    <span className="block text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-65">
-                      {quyenMayTinh
-                        ? 'Cấu hình CPU, RAM, ổ cứng, HĐH, IP, vị trí'
-                        : 'Tài khoản chưa có quyền xem máy tính'}
-                    </span>
+                  <Checkbox
+                    checked={quyenMayTinh && gomMayTinh}
+                    disabled={!quyenMayTinh}
+                    onCheckedChange={(c) => {
+                      setLoi(null);
+                      setGomMayTinh(c === true);
+                    }}
+                  />
+                  <span className="min-w-0 flex-1 text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)]">
+                    Máy tính &amp; hệ điều hành
                   </span>
                 </label>
 
                 <label
+                  title={!quyenDichVu ? 'Tài khoản chưa có quyền xem dịch vụ' : undefined}
                   className={cn(
-                    'flex min-h-[44px] items-start gap-2.5 rounded-[var(--radius-item)] bg-[var(--bg-canvas)] px-3 py-2.5 transition-colors',
-                    quyenDichVu ? 'cursor-pointer' : 'cursor-not-allowed opacity-55',
+                    'flex min-h-9 items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-1.5 transition-colors',
+                    quyenDichVu
+                      ? 'cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]'
+                      : 'cursor-not-allowed opacity-55',
                   )}
                 >
-                  <span className="mt-0.5 shrink-0">
-                    <Checkbox
-                      checked={quyenDichVu && gomTaiKhoanNv}
-                      disabled={!quyenDichVu}
-                      onCheckedChange={(c) => {
-                        setLoi(null);
-                        setGomTaiKhoanNv(c === true);
-                      }}
-                    />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)]">
-                      Tài khoản nhân viên
-                    </span>
-                    <span className="block text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-65">
-                      {quyenDichVu
-                        ? 'HIS, Gmail, Chữ ký số, Office, Windows...'
-                        : 'Tài khoản chưa có quyền xem dịch vụ'}
-                    </span>
+                  <Checkbox
+                    checked={quyenDichVu && gomTaiKhoanNv}
+                    disabled={!quyenDichVu}
+                    onCheckedChange={(c) => {
+                      setLoi(null);
+                      setGomTaiKhoanNv(c === true);
+                    }}
+                  />
+                  <span className="min-w-0 flex-1 text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)]">
+                    Tài khoản nhân viên
                   </span>
                 </label>
 
                 <label
+                  title={!quyenDichVu ? 'Tài khoản chưa có quyền xem dịch vụ' : undefined}
                   className={cn(
-                    'flex min-h-[44px] items-start gap-2.5 rounded-[var(--radius-item)] bg-[var(--bg-canvas)] px-3 py-2.5 transition-colors',
-                    quyenDichVu ? 'cursor-pointer' : 'cursor-not-allowed opacity-55',
+                    'flex min-h-9 items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-1.5 transition-colors',
+                    quyenDichVu
+                      ? 'cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]'
+                      : 'cursor-not-allowed opacity-55',
                   )}
                 >
-                  <span className="mt-0.5 shrink-0">
-                    <Checkbox
-                      checked={quyenDichVu && gomTaiKhoanKhoa}
-                      disabled={!quyenDichVu}
-                      onCheckedChange={(c) => {
-                        setLoi(null);
-                        setGomTaiKhoanKhoa(c === true);
-                      }}
-                    />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)]">
-                      Tài khoản dùng chung khoa
-                    </span>
-                    <span className="block text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-65">
-                      {quyenDichVu
-                        ? 'Office 365 khoa phòng, máy đăng nhập, hạn dùng'
-                        : 'Tài khoản chưa có quyền xem dịch vụ'}
-                    </span>
+                  <Checkbox
+                    checked={quyenDichVu && gomTaiKhoanKhoa}
+                    disabled={!quyenDichVu}
+                    onCheckedChange={(c) => {
+                      setLoi(null);
+                      setGomTaiKhoanKhoa(c === true);
+                    }}
+                  />
+                  <span className="min-w-0 flex-1 text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)]">
+                    Tài khoản dùng chung
                   </span>
                 </label>
 
                 <label
+                  title={!quyenTaiSan ? 'Tài khoản chưa có quyền xem tài sản' : undefined}
                   className={cn(
-                    'flex min-h-[44px] items-start gap-2.5 rounded-[var(--radius-item)] bg-[var(--bg-canvas)] px-3 py-2.5 transition-colors',
-                    quyenTaiSan ? 'cursor-pointer' : 'cursor-not-allowed opacity-55',
+                    'flex min-h-9 items-center gap-2.5 rounded-[var(--radius-6)] px-2 py-1.5 transition-colors',
+                    quyenTaiSan
+                      ? 'cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]'
+                      : 'cursor-not-allowed opacity-55',
                   )}
                 >
-                  <span className="mt-0.5 shrink-0">
-                    <Checkbox
-                      checked={quyenTaiSan && gomTaiSanKhac}
-                      disabled={!quyenTaiSan}
-                      onCheckedChange={(c) => {
-                        setLoi(null);
-                        setGomTaiSanKhac(c === true);
-                      }}
-                    />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)]">
-                      Tài sản khác thuộc khoa
-                    </span>
-                    <span className="block text-[length:var(--text-caption)] leading-snug text-[var(--text-primary)] opacity-65">
-                      {quyenTaiSan
-                        ? 'Máy in, thiết bị mạng, ngoại vi (khi có dữ liệu)'
-                        : 'Tài khoản chưa có quyền xem tài sản'}
-                    </span>
+                  <Checkbox
+                    checked={quyenTaiSan && gomTaiSanKhac}
+                    disabled={!quyenTaiSan}
+                    onCheckedChange={(c) => {
+                      setLoi(null);
+                      setGomTaiSanKhac(c === true);
+                    }}
+                  />
+                  <span className="min-w-0 flex-1 text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)]">
+                    Tài sản khác
                   </span>
                 </label>
               </div>
             </FormSection>
 
-            {/* Phần 3: Kiểu bố cục sheet trong file Excel */}
-            <FormSection className="space-y-2.5 p-3.5" tieuDe="Kiểu bố cục tệp Excel (.xlsx)">
+            {/* Phần 3: Bố cục tệp Excel */}
+            <FormSection className="space-y-3" tieuDe="Bố cục tệp Excel">
               <MacSegmentedControl<KieuBoCucBaoCaoKhoaPhong>
                 nhanAria="Chọn kiểu bố cục trang tính báo cáo Excel"
                 fullWidth
@@ -599,43 +801,87 @@ function XuatBaoCaoKhoaPhongForm({
                 onChange={setKieuBoCuc}
                 danhSach={[
                   { giaTri: 'GOP_THEO_MUC', nhan: 'Gộp theo từng mục' },
-                  { giaTri: 'TACH_THEO_KHOA', nhan: 'Tách mỗi khoa 1 sheet' },
+                  { giaTri: 'TACH_THEO_KHOA', nhan: 'Mỗi khoa 1 trang tính' },
                 ]}
               />
-              <p className="text-[length:var(--text-caption)] leading-relaxed text-[var(--text-primary)] opacity-70 text-pretty">
-                {kieuBoCuc === 'GOP_THEO_MUC'
-                  ? 'Gồm sheet Tổng hợp đầu tiên và các sheet riêng theo từng mảng (Máy tính & HĐH, Ma trận tài khoản nhân viên, Tài khoản khoa phòng), gom nhóm rõ theo từng đơn vị.'
-                  : 'Gồm sheet Tổng hợp đầu tiên và mỗi khoa/phòng 1 sheet riêng hoàn chỉnh (máy tính, nhân sự, tài khoản dùng chung, khung ký xác nhận) — tiện in phát trực tiếp cho từng khoa.'}
-              </p>
             </FormSection>
 
-            {/* Dải tóm tắt số liệu dự kiến trước khi xuất */}
-            <div className="mac-inset flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-2.5 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)]">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--primary)]">
-                <Hospital className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{dinhDangSo(thongKeChon.soKhoa)}&nbsp;khoa/phòng</span>
-              </span>
-              {xemTruocQuery.isLoading && !previewData ? (
-                <Skeleton className="h-3.5 w-48 rounded-[4px]" />
+            {/* Phần 4: Dự kiến số liệu trong tệp xuất */}
+            <FormSection
+              className="space-y-3"
+              tieuDe="Dự kiến xuất"
+              hanhDong={
+                <span
+                  className={cn(
+                    'text-[length:var(--text-caption)] font-semibold tabular-nums',
+                    thongKeChon.soKhoa > 0
+                      ? 'text-[var(--primary)]'
+                      : 'font-medium text-[var(--text-primary)] opacity-60',
+                  )}
+                >
+                  {thongKeChon.soKhoa > 0
+                    ? `${dinhDangSo(thongKeChon.soKhoa)}\u00A0khoa, phòng`
+                    : 'Chưa chọn'}
+                </span>
+              }
+            >
+              {thongKeChon.soKhoa === 0 ? (
+                <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
+                  Chọn ít nhất 1 khoa, phòng để xem số liệu dự kiến.
+                </p>
+              ) : mucDuKienXuat.length === 0 ? (
+                <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
+                  Chưa chọn nội dung báo cáo.
+                </p>
+              ) : xemTruocQuery.isLoading && !previewData ? (
+                <div className="grid grid-cols-1 gap-x-6! gap-y-2.5! sm:grid-cols-2" aria-hidden="true">
+                  {mucDuKienXuat.map((item) => (
+                    <div key={item.key} className="flex items-center justify-between gap-3">
+                      <Skeleton className="h-3.5 w-28 rounded-[4px]" />
+                      <Skeleton className="h-4 w-8 rounded-[4px]" />
+                    </div>
+                  ))}
+                </div>
+              ) : xemTruocQuery.isError && !previewData ? (
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[length:var(--text-caption)] text-[var(--danger)]">
+                    Chưa tải được số liệu xem trước.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => void xemTruocQuery.refetch()}
+                    className="min-h-[34px] shrink-0 px-2.5 text-[length:var(--text-caption)] text-[var(--primary)]"
+                  >
+                    Thử lại
+                  </Button>
+                </div>
               ) : previewData ? (
-                <>
-                  {quyenMayTinh && gomMayTinh ? (
-                    <span className="opacity-80">{dinhDangSo(thongKeChon.may)}&nbsp;máy tính</span>
-                  ) : null}
-                  {quyenDichVu && gomTaiKhoanNv ? (
-                    <span className="opacity-80">
-                      {dinhDangSo(thongKeChon.nv)}&nbsp;nhân sự ({dinhDangSo(thongKeChon.tkCaNhan)}&nbsp;TK cá nhân)
-                    </span>
-                  ) : null}
-                  {quyenDichVu && gomTaiKhoanKhoa ? (
-                    <span className="opacity-80">{dinhDangSo(thongKeChon.tkKhoa)}&nbsp;TK dùng chung</span>
-                  ) : null}
-                  {quyenTaiSan && gomTaiSanKhac && thongKeChon.tsKhac > 0 ? (
-                    <span className="opacity-80">{dinhDangSo(thongKeChon.tsKhac)}&nbsp;tài sản khác</span>
-                  ) : null}
-                </>
+                <dl className="grid grid-cols-1 gap-x-6! gap-y-2! sm:grid-cols-2">
+                  {mucDuKienXuat.map((item) => (
+                    <div
+                      key={item.key}
+                      className="flex items-baseline justify-between gap-3 text-[length:var(--text-label)]"
+                    >
+                      <dt className="truncate text-[var(--text-primary)] opacity-70">
+                        {item.nhan}
+                      </dt>
+                      <dd
+                        className={cn(
+                          'shrink-0 font-semibold tabular-nums',
+                          item.giaTri > 0
+                            ? 'text-[var(--text-primary)]'
+                            : 'font-medium text-[var(--text-primary)] opacity-45',
+                        )}
+                      >
+                        {dinhDangSo(item.giaTri)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               ) : null}
-            </div>
+            </FormSection>
           </div>
 
           <DialogScrollEdge viTri="bottom" />
@@ -645,7 +891,7 @@ function XuatBaoCaoKhoaPhongForm({
                 type="button"
                 variant="control"
                 disabled={dangXuat}
-                onClick={onDong}
+                onClick={xuLyHuyVaXoaNhap}
                 className="min-w-[76px] font-medium"
               >
                 Hủy
@@ -670,7 +916,6 @@ export function XuatBaoCaoKhoaPhongDialog({
   open,
   onOpenChange,
   khoaMacDinhIds,
-  dangBatCheDoTest = false,
 }: XuatBaoCaoKhoaPhongDialogProps) {
   const macDinhKey = (khoaMacDinhIds ?? []).filter(Boolean).join(',');
   const [dangXuat, setDangXuat] = useState(false);
@@ -678,7 +923,10 @@ export function XuatBaoCaoKhoaPhongDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !dangXuat && onOpenChange(next)}>
-      <DialogContent className="relative flex max-w-[640px] flex-col overflow-hidden p-0">
+      <DialogContent
+        choPhepThuKhiDangNhap
+        className="relative flex max-w-[640px] flex-col overflow-hidden p-0"
+      >
         <DialogScrollEdge viTri="top" />
         <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
           <DialogTitle className="truncate">Xuất báo cáo hạ tầng &amp; tài khoản</DialogTitle>
@@ -691,7 +939,6 @@ export function XuatBaoCaoKhoaPhongDialog({
           key={sessionKey}
           macDinhKey={macDinhKey}
           open={open}
-          dangBatCheDoTest={dangBatCheDoTest}
           dangXuat={dangXuat}
           onDangXuatChange={setDangXuat}
           onDong={() => onOpenChange(false)}

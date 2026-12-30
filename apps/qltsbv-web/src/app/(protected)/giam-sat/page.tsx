@@ -9,7 +9,7 @@ import {
 } from '@qltsbv/types';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import { ZabbixCauHinhDialog } from '@/components/giam-sat/zabbix-cau-hinh-dialog';
 import {
   GiamSatPageSuspenseSkeleton,
@@ -86,7 +86,7 @@ import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
 import { useIsMobile } from '@/hooks/use-mobile-viewport';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { useNhanTimKiemOmni } from '@/hooks/use-tim-kiem-omni';
-import { ApiClientError, goiApi } from '@/lib/api-client';
+import { goiApi } from '@/lib/api-client';
 import { dinhDangNgayGio, dinhDangSo } from '@/lib/format';
 import { TEN_TRANG } from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
@@ -179,20 +179,16 @@ function NoiDungGiamSat() {
         body: JSON.stringify({ choPhepKetNoi }),
       }),
     onSuccess: (res) => {
-      toast.success(
-        res.choPhepKetNoi
-          ? 'Đã kết nối lại máy chủ giám sát Zabbix.'
-          : 'Đã tạm dừng kết nối giám sát Zabbix.',
-      );
+      if (res.choPhepKetNoi) {
+        thongBao.thanhCong('Đã kết nối lại máy chủ giám sát Zabbix.');
+      } else {
+        thongBao.thongTin('Đã tạm dừng kết nối giám sát Zabbix.');
+      }
       boQuaCacheRef.current = true;
       void queryClient.invalidateQueries({ queryKey: ['giam-sat', 'zabbix'] });
     },
     onError: (err) => {
-      toast.error(
-        err instanceof ApiClientError
-          ? err.message
-          : 'Không thể cập nhật trạng thái kết nối Zabbix.',
-      );
+      thongBao.loiApi(err, 'Không thể cập nhật trạng thái kết nối Zabbix.\nVui lòng thử lại.');
     },
   });
 

@@ -48,7 +48,7 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import { InTemQrDialog } from '@/components/may-tinh/in-tem-qr-dialog';
 import { MayTinhChiTietDialog } from '@/components/may-tinh/may-tinh-chi-tiet-dialog';
 import { MayTinhFormDialog } from '@/components/may-tinh/may-tinh-form-dialog';
@@ -59,6 +59,7 @@ import {
   useBaoCaoThieuQuyen,
 } from '@/components/phan-quyen/bao-ve-quyen';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
+import { AppDialogButton, AppDialogIcon } from '@/components/ui/app-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
@@ -69,7 +70,6 @@ import {
   DialogContent,
   DialogDescription,
   DialogHeader,
-  DialogScrollEdge,
   DialogTitle,
 } from '@/components/ui/dialog';
 import {
@@ -91,7 +91,7 @@ import {
   MayTinhListSkeleton,
   MayTinhPageSuspenseSkeleton,
 } from './may-tinh-skeleton';
-import { FormActions, FormField, FormSection } from '@/components/ui/form-section';
+import { FormField } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
 import { ComputerStatusIcon, StatusBadge } from '@/components/ui/status-badge';
 import { TableActionIconButton } from '@/components/ui/table-action-button';
@@ -432,7 +432,7 @@ function DanhSachMayTinhNoiDung() {
     async (dinhDang: 'xlsx' | 'csv') => {
       if (dangXuatRef.current) return;
       dangXuatRef.current = true;
-      const toastId = toast.loading(
+      const toastId = thongBao.dangTai(
         dinhDang === 'xlsx' ? 'Đang xuất tệp Excel (.xlsx)...' : 'Đang xuất tệp CSV (.csv)...',
       );
       try {
@@ -440,12 +440,14 @@ function DanhSachMayTinhNoiDung() {
           `/may-tinh/xuat?dinhDang=${dinhDang}${exportFilterQuery}`,
           `danh-sach-may-tinh-qltsbv.${dinhDang}`,
         );
-        toast.success(`Đã tải xuống ${tenFile}.`, { id: toastId });
+        thongBao.thanhCong('Đã xuất danh sách máy tính.', {
+          id: toastId,
+          description: tenFile,
+        });
       } catch (err) {
-        toast.error(
-          err instanceof Error ? err.message : 'Không thể xuất danh sách máy tính.',
-          { id: toastId },
-        );
+        thongBao.loiApi(err, 'Không thể xuất danh sách máy tính.\nVui lòng thử lại.', {
+          id: toastId,
+        });
       } finally {
         dangXuatRef.current = false;
       }
@@ -519,7 +521,7 @@ function DanhSachMayTinhNoiDung() {
         }),
       }),
     onSuccess: () => {
-      toast.success(`Đã cập nhật ${dinhDangSo(selectedItems.length)} máy tính.`);
+      thongBao.thanhCong(`Đã cập nhật ${dinhDangSo(selectedItems.length)} máy tính.`);
       setMoXacNhanHangLoat(false);
       setMoCapNhatHangLoat(false);
       setRowSelection({});
@@ -530,11 +532,7 @@ function DanhSachMayTinhNoiDung() {
     },
     onError: (err) => {
       setMoXacNhanHangLoat(false);
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : 'Không thể cập nhật hàng loạt máy tính. Vui lòng thử lại.',
-      );
+      thongBao.loiApi(err, 'Không thể cập nhật hàng loạt máy tính.\nVui lòng thử lại.');
     },
   });
 
@@ -544,7 +542,7 @@ function DanhSachMayTinhNoiDung() {
         method: 'DELETE',
       }),
     onSuccess: (_, target) => {
-      toast.success(`Đã xóa máy tính "${boGhiChuNgoac(target.tenMay)}".`);
+      thongBao.thanhCong(`Đã xóa máy tính "${boGhiChuNgoac(target.tenMay)}".`);
       setMayCanXoa(null);
       if (mayXemChiTietId === target.id) {
         setMayXemChiTietId(null);
@@ -560,7 +558,7 @@ function DanhSachMayTinhNoiDung() {
       void queryClient.invalidateQueries({ queryKey: ['tai-san'] });
     },
     onError: (err) => {
-      toast.error(err instanceof Error ? err.message : 'Không thể xóa máy tính. Vui lòng thử lại.');
+      thongBao.loiApi(err, 'Không thể xóa máy tính.\nVui lòng thử lại.');
     },
   });
 
@@ -574,7 +572,7 @@ function DanhSachMayTinhNoiDung() {
         }),
       }),
     onSuccess: (_, ids) => {
-      toast.success(`Đã xóa ${dinhDangSo(ids.length)} máy tính.`);
+      thongBao.thanhCong(`Đã xóa ${dinhDangSo(ids.length)} máy tính.`);
       setMoXacNhanXoaHangLoat(false);
       setRowSelection({});
       if (mayXemChiTietId && ids.includes(mayXemChiTietId)) {
@@ -586,9 +584,7 @@ function DanhSachMayTinhNoiDung() {
     },
     onError: (err) => {
       setMoXacNhanXoaHangLoat(false);
-      toast.error(
-        err instanceof Error ? err.message : 'Không thể xóa các máy tính đã chọn. Vui lòng thử lại.',
-      );
+      thongBao.loiApi(err, 'Không thể xóa các máy tính đã chọn.\nVui lòng thử lại.');
     },
   });
 
@@ -621,11 +617,7 @@ function DanhSachMayTinhNoiDung() {
         setMaySuaChiTiet(detail);
         setMoFormThem(true);
       } catch (err) {
-        toast.error(
-          err instanceof Error
-            ? err.message
-            : 'Không thể tải thông tin máy tính. Vui lòng thử lại.',
-        );
+        thongBao.loiApi(err, 'Không thể tải thông tin máy tính.\nVui lòng thử lại.');
       } finally {
         dangTaiSuaRef.current = false;
       }
@@ -1352,7 +1344,7 @@ function DanhSachMayTinhNoiDung() {
       sapHetBaoHanh,
       canNangCap,
     });
-    toast.success(`Đã lưu bộ lọc "${ten}".`);
+    thongBao.thanhCong(`Đã lưu bộ lọc "${ten}".`);
   }
 
   function xuLyChonKhoa(val: string) {
@@ -2072,95 +2064,101 @@ function DanhSachMayTinhNoiDung() {
         onImported={() => void queryClient.invalidateQueries({ queryKey: ['may-tinh'] })}
       />
 
-      {/* Modal Cap nhat hang loat */}
+      {/* Modal Cập nhật hàng loạt */}
       <Dialog
         open={moCapNhatHangLoat}
         onOpenChange={(open) => {
           if (!bulkMutation.isPending && !moXacNhanHangLoat) setMoCapNhatHangLoat(open);
         }}
       >
-        <DialogContent khongTruotPhai className="relative flex max-w-[420px] flex-col overflow-hidden p-0">
-          <DialogScrollEdge viTri="top" />
-          <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
-            <DialogTitle>
-              Cập nhật hàng loạt ({dinhDangSo(selectedItems.length)} máy tính)
+        <DialogContent
+          khongTruotPhai
+          cheDoMobile="center"
+          className="max-w-[var(--popup-w-form-sm)] p-5 sm:p-7"
+        >
+          <DialogHeader className="mb-5 grid grid-cols-[48px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 pr-0 sm:mb-6 sm:grid-cols-[56px_minmax(0,1fr)] sm:gap-x-3.5 sm:gap-y-0.5">
+            <AppDialogIcon
+              icon="dieu-chuyen"
+              className="!h-12 !w-12 rounded-[14px] sm:row-span-2 sm:!h-14 sm:!w-14 sm:rounded-[16px]"
+            />
+            <DialogTitle className="pr-9 text-[19px] leading-[1.28] tracking-[-0.02em] sm:pr-10 sm:text-[length:var(--popup-title-size)]">
+              Cập nhật hàng loạt
             </DialogTitle>
-            <DialogDescription className="sr-only">
-              Thay đổi được ghi nhận vào nhật ký trạng thái và nhật ký hoạt động.
+            <DialogDescription className="col-span-2 text-[length:var(--text-body)] font-normal leading-[1.45] opacity-80 sm:col-span-1 sm:col-start-2">
+              Áp dụng cho{' '}
+              <strong className="font-semibold text-[var(--primary)]">
+                {dinhDangSo(selectedItems.length)} máy tính
+              </strong>{' '}
+              đang chọn
             </DialogDescription>
           </DialogHeader>
-          <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[72px] pt-[48px] [scroll-padding-bottom:80px] [scroll-padding-top:56px] sm:px-4">
-            <FormSection>
-              <FormField nhan="Trạng thái mới">
-                <MacSelect
-                  ariaLabel="Chọn trạng thái mới"
-                  value={bulkTrangThai}
-                  onChange={setBulkTrangThai}
-                  searchable={false}
-                  className="w-full"
-                  options={[
-                    { value: '', label: 'Giữ nguyên' },
-                    ...Object.entries(NHAN_TRANG_THAI_TAI_SAN).map(([k, v]) => ({
-                      value: k,
-                      label: v,
-                    })),
-                  ]}
-                />
-              </FormField>
-              <FormField nhan="Chuyển khoa phòng">
-                <MacSelect
-                  ariaLabel="Chọn khoa phòng đích"
-                  value={bulkKhoaPhongId}
-                  onChange={setBulkKhoaPhongId}
-                  searchPlaceholder="Tìm khoa phòng..."
-                  className="w-full"
-                  options={[
-                    { value: '', label: 'Giữ nguyên' },
-                    ...(khoaPhongQuery.data ?? []).map((k) => ({
-                      value: k.id,
-                      label: boGhiChuNgoac(k.tenKhoaPhong),
-                    })),
-                  ]}
-                />
-              </FormField>
-              <FormField nhan="Lý do thay đổi" htmlFor="may-tinh-bulk-ly-do" batBuoc>
-                <Input
-                  id="may-tinh-bulk-ly-do"
-                  value={bulkLyDo}
-                  onChange={(e) => setBulkLyDo(e.target.value)}
-                  placeholder="Ví dụ: Điều chuyển phục vụ khám bệnh"
-                />
-              </FormField>
-            </FormSection>
-            <p className="px-1 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
-              Chọn ít nhất một thông tin cần thay đổi và nhập lý do (tối thiểu 2 ký tự).
-            </p>
-          </div>
-          <DialogScrollEdge viTri="bottom" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4">
-            <FormActions className="pointer-events-auto gap-2 pt-0">
-              <Button
-                type="button"
-                variant="control"
+
+          <div className="space-y-4">
+            <FormField nhan="Trạng thái mới">
+              <MacSelect
+                ariaLabel="Chọn trạng thái mới"
+                value={bulkTrangThai}
+                onChange={setBulkTrangThai}
+                searchable={false}
+                className="w-full"
+                options={[
+                  { value: '', label: 'Giữ nguyên' },
+                  ...Object.entries(NHAN_TRANG_THAI_TAI_SAN).map(([k, v]) => ({
+                    value: k,
+                    label: v,
+                  })),
+                ]}
+              />
+            </FormField>
+
+            <FormField nhan="Chuyển khoa phòng">
+              <MacSelect
+                ariaLabel="Chọn khoa phòng đích"
+                value={bulkKhoaPhongId}
+                onChange={setBulkKhoaPhongId}
+                searchPlaceholder="Tìm khoa phòng..."
+                className="w-full"
+                options={[
+                  { value: '', label: 'Giữ nguyên' },
+                  ...(khoaPhongQuery.data ?? []).map((k) => ({
+                    value: k.id,
+                    label: boGhiChuNgoac(k.tenKhoaPhong),
+                  })),
+                ]}
+              />
+            </FormField>
+
+            <FormField nhan="Lý do thay đổi" htmlFor="may-tinh-bulk-ly-do" batBuoc>
+              <Input
+                id="may-tinh-bulk-ly-do"
+                value={bulkLyDo}
+                onChange={(e) => setBulkLyDo(e.target.value)}
+                placeholder="Ví dụ: Điều chuyển phục vụ khám bệnh"
+              />
+            </FormField>
+
+            <div className="grid grid-cols-[minmax(0,112fr)_minmax(0,216fr)] gap-3 pt-2 sm:grid-cols-[minmax(0,148fr)_minmax(0,264fr)] sm:pt-3">
+              <AppDialogButton
+                tone="cancel"
                 disabled={bulkMutation.isPending}
                 onClick={() => setMoCapNhatHangLoat(false)}
-                className="min-w-[80px] font-medium"
+                className="!px-4 sm:!px-6"
               >
                 Hủy
-              </Button>
-              <Button
-                type="button"
+              </AppDialogButton>
+              <AppDialogButton
+                tone="primary"
                 disabled={
                   bulkLyDo.trim().length < 2 ||
                   (!bulkTrangThai && !bulkKhoaPhongId) ||
                   bulkMutation.isPending
                 }
                 onClick={() => setMoXacNhanHangLoat(true)}
-                className="min-w-[104px]"
+                className="!px-4 sm:!px-6"
               >
                 Tiếp tục
-              </Button>
-            </FormActions>
+              </AppDialogButton>
+            </div>
           </div>
         </DialogContent>
       </Dialog>
@@ -2207,7 +2205,7 @@ function DanhSachMayTinhNoiDung() {
         onConfirm={() => {
           if (!boLocCanXoa) return;
           xoaBoLoc(boLocCanXoa.id);
-          toast.success(`Đã xóa bộ lọc "${boLocCanXoa.ten}".`);
+          thongBao.thanhCong(`Đã xóa bộ lọc "${boLocCanXoa.ten}".`);
           setBoLocCanXoa(null);
         }}
       />

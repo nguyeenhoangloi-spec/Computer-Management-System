@@ -21,6 +21,7 @@ import {
   DialogTitle,
   useDialogValue,
 } from '@/components/ui/dialog';
+import { FormActions, FormSection } from '@/components/ui/form-section';
 import { MacSegmentedControl } from '@/components/ui/segmented-control';
 import { boGhiChuNgoac, dinhDangSo } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -46,6 +47,7 @@ interface SnapshotCoDanQr {
   readonly headerTop: number | null;
   readonly footerBottom: number | null;
   readonly scrollerTop: number | null;
+  readonly previewH: number | null;
   readonly cards: Map<
     string,
     {
@@ -60,8 +62,10 @@ const CAU_HINH_TEM_QR: Record<
   KichThuocTemQr,
   {
     qrDisplayPx: number;
+    moTaKhoIn: string;
     imgClass: string;
     gridClass: string;
+    singleCardMaxWClass: string;
     cardClass: string;
     unitClass: string;
     codeClass: string;
@@ -71,30 +75,36 @@ const CAU_HINH_TEM_QR: Record<
 > = {
   nho: {
     qrDisplayPx: 60,
+    moTaKhoIn: '3 tem / hàng · Khổ A4',
     imgClass: 'h-[56px] w-[56px] sm:h-[60px] sm:w-[60px]',
-    gridClass: 'grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-2.5 lg:grid-cols-3',
-    cardClass: 'gap-2.5 p-2.5',
-    unitClass: 'text-[12px] tracking-[0.02em] leading-tight opacity-70 line-clamp-2',
+    gridClass: 'grid-cols-1 gap-2.5 sm:grid-cols-2',
+    singleCardMaxWClass: 'max-w-[280px]',
+    cardClass: 'gap-2.5 p-3',
+    unitClass: 'text-[12px] tracking-[0.015em] leading-tight opacity-65 line-clamp-2',
     codeClass: 'text-[length:var(--text-caption)] font-semibold leading-snug',
     nameClass: 'text-[13px] font-medium leading-snug line-clamp-2',
-    deptClass: 'text-[12px] leading-snug opacity-75 line-clamp-1',
+    deptClass: 'text-[12px] leading-snug opacity-75 line-clamp-2',
   },
   vua: {
     qrDisplayPx: 84,
+    moTaKhoIn: '2 tem / hàng · Khổ A4',
     imgClass: 'h-[76px] w-[76px] sm:h-[84px] sm:w-[84px]',
     gridClass: 'grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3',
-    cardClass: 'gap-3 p-3',
-    unitClass: 'text-[12px] tracking-[0.03em] leading-tight opacity-70 truncate',
+    singleCardMaxWClass: 'max-w-[364px]',
+    cardClass: 'gap-3 p-3.5',
+    unitClass: 'text-[12px] tracking-[0.015em] leading-tight opacity-65 line-clamp-2',
     codeClass: 'text-[length:var(--text-body)] font-semibold leading-snug',
     nameClass: 'text-[length:var(--text-caption)] font-medium leading-snug line-clamp-2',
     deptClass: 'text-[13px] leading-snug opacity-75 line-clamp-2',
   },
   lon: {
     qrDisplayPx: 112,
-    imgClass: 'h-[96px] w-[96px] sm:h-[112px] sm:w-[112px]',
-    gridClass: 'grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5',
-    cardClass: 'gap-3.5 p-3.5 sm:p-4',
-    unitClass: 'text-[12px] tracking-[0.03em] leading-snug opacity-70 line-clamp-2',
+    moTaKhoIn: '2 tem / hàng · Khổ A4',
+    imgClass: 'h-[92px] w-[92px] sm:h-[112px] sm:w-[112px]',
+    gridClass: 'grid-cols-1 gap-3',
+    singleCardMaxWClass: 'max-w-[456px]',
+    cardClass: 'gap-3.5 p-4',
+    unitClass: 'text-[12px] tracking-[0.03em] leading-snug opacity-65 line-clamp-2',
     codeClass: 'text-[length:var(--text-subheading)] font-semibold leading-snug',
     nameClass: 'text-[length:var(--text-body)] font-medium leading-snug line-clamp-2',
     deptClass: 'text-[length:var(--text-caption)] leading-snug opacity-75 line-clamp-2',
@@ -170,9 +180,9 @@ function docClipInsetDocPx(el: HTMLElement): { top: number; bottom: number } {
   };
 }
 
-function docBoGocHopThoai(el: HTMLElement): string {
+function docBoGocPhanTu(el: HTMLElement, fallback = '28px'): string {
   const cs = window.getComputedStyle(el);
-  const tl = cs.borderTopLeftRadius || '28px';
+  const tl = cs.borderTopLeftRadius || fallback;
   const tr = cs.borderTopRightRadius || tl;
   const br = cs.borderBottomRightRadius || tl;
   const bl = cs.borderBottomLeftRadius || tr;
@@ -198,6 +208,7 @@ export function InTemQrDialog({
   const cauHinh = CAU_HINH_TEM_QR[kichThuoc];
 
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const previewSectionRef = useRef<HTMLElement | null>(null);
   const footerRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const pendingSnapRef = useRef<SnapshotCoDanQr | null>(null);
@@ -222,9 +233,12 @@ export function InTemQrDialog({
     if (dlg) {
       dlg.style.minHeight = '';
     }
+    if (previewSectionRef.current) {
+      previewSectionRef.current.style.minHeight = '';
+    }
   }, [layHopThoai]);
 
-  // Sinh mã QR vector đồng bộ ngay khi mở để hộp thoại có đúng chiều cao từ khung hình #0 (không bị đẩy bật khi mở)
+  // Sinh mã QR vector đồng bộ ngay khi mở để khung không bị đẩy bật khi hiển thị
   const temList = useMemo(() => {
     if (danhSachHienThi.length === 0) return [];
     return danhSachHienThi.map((m) => ({
@@ -234,6 +248,8 @@ export function InTemQrDialog({
       qr: taoSvgQrDongBo(m.maTaiSan),
     }));
   }, [danhSachHienThi]);
+
+  const laDonLe = temList.length === 1;
 
   useEffect(() => {
     if (!open) {
@@ -251,11 +267,26 @@ export function InTemQrDialog({
 
   useEffect(() => () => huyChuyenDongDangChay(), [huyChuyenDongDangChay]);
 
+  // Đồng bộ lại bóng mép cuộn đầu/chân hộp thoại khi đổi kích thước tem hoặc số lượng tem
+  useEffect(() => {
+    if (!open) return;
+    const dongBoCuon = () => {
+      scrollerRef.current?.dispatchEvent(new Event('scroll'));
+    };
+    const raf = requestAnimationFrame(dongBoCuon);
+    const timer = window.setTimeout(dongBoCuon, 280);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [open, kichThuoc, temList.length]);
+
   const xuLyDoiKichThuoc = useCallback(
     (next: KichThuocTemQr) => {
       if (next === kichThuoc) return;
       const dlg = layHopThoai();
       const scroller = scrollerRef.current;
+      const previewEl = previewSectionRef.current;
       const headerEl = dlg?.querySelector<HTMLElement>('.mac-dialog-header') ?? null;
       if (dlg && !nenGiamChuyenDong()) {
         const dr = dlg.getBoundingClientRect();
@@ -263,6 +294,13 @@ export function InTemQrDialog({
         const dlgVisualTop = dr.top + clip.top;
         const dlgVisualBottom = dr.bottom - clip.bottom;
         const dlgVisualH = Math.max(1, dlgVisualBottom - dlgVisualTop);
+
+        let previewH: number | null = null;
+        if (previewEl) {
+          const pr = previewEl.getBoundingClientRect();
+          const pClip = docClipInsetDocPx(previewEl);
+          previewH = Math.max(1, pr.height - pClip.top - pClip.bottom);
+        }
 
         const scrollerRect = scroller?.getBoundingClientRect() ?? dr;
         const cards = new Map<
@@ -301,6 +339,7 @@ export function InTemQrDialog({
           headerTop: headerEl ? headerEl.getBoundingClientRect().top : null,
           footerBottom: footerRef.current ? footerRef.current.getBoundingClientRect().bottom : null,
           scrollerTop: scroller ? scroller.getBoundingClientRect().top : null,
+          previewH,
           cards,
         };
       } else {
@@ -311,7 +350,7 @@ export function InTemQrDialog({
     [kichThuoc, layHopThoai],
   );
 
-  // Co dãn mượt 100% GPU (WAAPI FLIP: clip-path + transform + opacity) khi đổi kích thước Nhỏ / Vừa / Lớn
+  // Co dãn mượt 100% GPU (WAAPI FLIP: clip-path + transform + opacity) cho cả Khung trượt phải và Hộp thoại giữa
   useLayoutEffect(() => {
     const snap = pendingSnapRef.current;
     pendingSnapRef.current = null;
@@ -319,6 +358,7 @@ export function InTemQrDialog({
 
     const dlg = layHopThoai();
     const scroller = scrollerRef.current;
+    const previewEl = previewSectionRef.current;
     if (!dlg || !scroller || typeof dlg.animate !== 'function') return;
 
     huyChuyenDongDangChay();
@@ -341,20 +381,26 @@ export function InTemQrDialog({
     const coDoiChieuCao = Math.abs(deltaH) >= 1.5;
     const dangThuNho = deltaH < -1.5;
 
+    const nextPreviewH = previewEl ? previewEl.getBoundingClientRect().height : null;
+    const deltaPreviewH =
+      nextPreviewH !== null && snap.previewH !== null ? nextPreviewH - snap.previewH : 0;
+    const coDoiChieuCaoPreview = !coDoiChieuCao && Math.abs(deltaPreviewH) >= 1.5;
+    const previewDangThuNho = deltaPreviewH < -1.5;
+
+    const dangCoLai = coDoiChieuCao ? dangThuNho : previewDangThuNho;
     const duration = docTokenMs(
-      dangThuNho ? '--duration-disclosure-close' : '--duration-disclosure-open',
-      dangThuNho ? 210 : 240,
+      dangCoLai ? '--duration-disclosure-close' : '--duration-disclosure-open',
+      dangCoLai ? 210 : 240,
     );
     const ease = docTokenCss('--ease-panel', 'cubic-bezier(0.22, 1, 0.36, 1)');
     const easeFade = docTokenCss('--ease-soft-fade', 'cubic-bezier(0.33, 1, 0.68, 1)');
-    const radius = docBoGocHopThoai(dlg);
+    const radius = docBoGocPhanTu(dlg, '28px');
 
     const anims: Animation[] = [];
     let scrollerStartY = 0;
 
     if (coDoiChieuCao) {
       if (dangThuNho) {
-        // Giữ tạm minHeight bằng chiều cao trước khi thu để clip-path co mượt vào đúng tâm, rồi gỡ đồng bộ lúc kết thúc
         dlg.style.minHeight = `${Math.ceil(snap.dlgVisualH)}px`;
         const heldDlgRect = dlg.getBoundingClientRect();
         const heldHeaderTop = headerEl ? headerEl.getBoundingClientRect().top : heldDlgRect.top;
@@ -422,7 +468,6 @@ export function InTemQrDialog({
           ),
         );
       } else {
-        // Phình to mượt từ biên cũ ra biên mới đối xứng theo tâm hộp thoại
         const clipTopStart = Math.max(0, snap.dlgVisualTop - nextDlgRect.top);
         const clipBottomStart = Math.max(0, nextDlgRect.bottom - snap.dlgVisualBottom);
 
@@ -481,9 +526,43 @@ export function InTemQrDialog({
           );
         }
       }
+    } else if (
+      coDoiChieuCaoPreview &&
+      previewEl &&
+      snap.previewH !== null &&
+      nextPreviewH !== null &&
+      typeof previewEl.animate === 'function'
+    ) {
+      // Trong Khung trượt phải (chiều cao cố định 100dvh), co dãn riêng khung thẻ Xem trước bằng clip-path GPU
+      const previewRadius = docBoGocPhanTu(previewEl, '18px');
+      if (previewDangThuNho) {
+        previewEl.style.minHeight = `${Math.ceil(snap.previewH)}px`;
+        const heldH = previewEl.getBoundingClientRect().height;
+        const clipEnd = Math.max(0, heldH - nextPreviewH);
+        anims.push(
+          previewEl.animate(
+            [
+              { clipPath: `inset(0px 0px 0px 0px round ${previewRadius})` },
+              { clipPath: `inset(0px 0px ${clipEnd.toFixed(2)}px 0px round ${previewRadius})` },
+            ],
+            { duration, easing: ease, fill: 'forwards' },
+          ),
+        );
+      } else {
+        const clipStart = Math.max(0, nextPreviewH - snap.previewH);
+        anims.push(
+          previewEl.animate(
+            [
+              { clipPath: `inset(0px 0px ${clipStart.toFixed(2)}px 0px round ${previewRadius})` },
+              { clipPath: `inset(0px 0px 0px 0px round ${previewRadius})` },
+            ],
+            { duration, easing: ease },
+          ),
+        );
+      }
     }
 
-    // Co dãn mượt từng thẻ tem QR: vị trí thẻ trượt về ô mới, nền thẻ co dãn không méo chữ, mã QR thu phóng tỉ lệ 1:1
+    // Co dãn mượt từng thẻ tem QR: vị trí thẻ trượt về ô mới, khung nét đứt co dãn không méo chữ, mã QR thu phóng 1:1
     for (const [key, prev] of snap.cards.entries()) {
       const cardEl = cardRefs.current.get(key);
       if (!cardEl || typeof cardEl.animate !== 'function') continue;
@@ -601,15 +680,14 @@ export function InTemQrDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        khongTruotPhai
         cheDoMobile="full"
-        className="khung-in-tem-qr relative flex max-w-[820px] flex-col overflow-hidden p-0 print:static print:translate-x-0 print:translate-y-0"
+        className="khung-in-tem-qr relative flex max-w-[640px] flex-col overflow-hidden p-0 print:static print:translate-x-0 print:translate-y-0"
       >
         <DialogScrollEdge viTri="top" />
-        <DialogHeader
-          className="khong-in pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12"
-        >
-          <DialogTitle>In tem QR ({dinhDangSo(danhSachHienThi.length)} máy tính)</DialogTitle>
+        <DialogHeader className="khong-in pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
+          <DialogTitle className="truncate">
+            In tem QR ({dinhDangSo(danhSachHienThi.length)} máy tính)
+          </DialogTitle>
           <DialogDescription className="sr-only">
             Mã QR chỉ chứa mã tài sản định danh — không chứa địa chỉ IP nội bộ hoặc dữ liệu nhạy
             cảm.
@@ -618,102 +696,162 @@ export function InTemQrDialog({
 
         <div
           ref={scrollerRef}
-          className="mac-scroll-clean min-h-0 flex-1 overflow-y-auto overscroll-contain px-3.5 pb-[144px] pt-[52px] [scroll-padding-bottom:148px] [scroll-padding-top:60px] sm:px-6 sm:pb-[84px]"
+          className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[84px] pt-[54px] [scroll-padding-bottom:92px] [scroll-padding-top:60px] sm:px-4"
         >
-          <div data-size={kichThuoc} className={cn('luoi-tem-qr grid', cauHinh.gridClass)}>
-            {temList.map((t) => (
+          {/* Khối 1: Chọn kích thước tem in đồng bộ FormSection + MacSegmentedControl toàn chiều rộng */}
+          <FormSection
+            className="khong-in space-y-3"
+            tieuDe="Kích thước tem"
+            hanhDong={
+              <span className="text-[length:var(--text-caption)] font-medium tabular-nums text-[var(--text-primary)] opacity-75">
+                {cauHinh.moTaKhoIn}
+              </span>
+            }
+          >
+            <MacSegmentedControl<KichThuocTemQr>
+              nhanAria="Chọn kích thước tem QR"
+              giaTri={kichThuoc}
+              onChange={xuLyDoiKichThuoc}
+              fullWidth
+              size="sm"
+              danhSach={[
+                { giaTri: 'nho', nhan: 'Nhỏ' },
+                { giaTri: 'vua', nhan: 'Vừa' },
+                { giaTri: 'lon', nhan: 'Lớn' },
+              ]}
+            />
+          </FormSection>
+
+          {/* Khối 2: Xem trước tem in thực tế với đường cắt nét đứt (khi in A4 tự gỡ vỏ khối) */}
+          <section
+            ref={previewSectionRef}
+            className="mac-inset space-y-3.5 p-4 print:m-0 print:bg-transparent print:p-0"
+          >
+            <div className="khong-in flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-[length:var(--text-subheading)] font-semibold text-[var(--text-primary)]">
+                Xem trước bản in
+              </h3>
+              <span className="text-[length:var(--text-caption)] font-medium tabular-nums text-[var(--text-primary)] opacity-75">
+                {dinhDangSo(temList.length)}&nbsp;tem
+              </span>
+            </div>
+
+            {temList.length === 0 ? (
+              <p className="khong-in py-6 text-center text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
+                Chưa có máy tính nào để tạo tem QR.
+              </p>
+            ) : (
               <div
-                key={t.maTaiSan}
-                ref={(node) => {
-                  if (node) cardRefs.current.set(t.maTaiSan, node);
-                  else cardRefs.current.delete(t.maTaiSan);
-                }}
+                data-size={kichThuoc}
                 className={cn(
-                  'the-tem-qr relative flex min-w-0 w-full items-center rounded-[var(--radius-8)] text-[var(--text-primary)] print:bg-white',
-                  cauHinh.cardClass,
+                  'luoi-tem-qr grid',
+                  laDonLe ? 'grid-cols-1 justify-items-center py-2 sm:py-3' : cauHinh.gridClass,
                 )}
               >
-                <span
-                  aria-hidden="true"
-                  data-qr-card-bg="true"
-                  className="pointer-events-none absolute inset-0 rounded-[inherit] bg-[var(--bg-inset)] print:hidden"
-                />
-                <span
-                  data-qr-box="true"
-                  className="relative z-[1] shrink-0 overflow-hidden rounded-[8px] bg-white p-1 print:p-0"
-                >
-                  <svg
-                    role="img"
-                    aria-label={`Tem QR ${t.maTaiSan}`}
-                    viewBox={`0 0 ${t.qr.viewBoxSize} ${t.qr.viewBoxSize}`}
-                    width={cauHinh.qrDisplayPx}
-                    height={cauHinh.qrDisplayPx}
-                    shapeRendering="crispEdges"
-                    className={cn('block shrink-0', cauHinh.imgClass)}
+                {temList.map((t) => (
+                  <div
+                    key={t.maTaiSan}
+                    ref={(node) => {
+                      if (node) cardRefs.current.set(t.maTaiSan, node);
+                      else cardRefs.current.delete(t.maTaiSan);
+                    }}
+                    className={cn(
+                      'the-tem-qr relative flex min-w-0 w-full items-center rounded-[var(--radius-12)] text-[var(--text-primary)] print:bg-white',
+                      laDonLe && cauHinh.singleCardMaxWClass,
+                      cauHinh.cardClass,
+                    )}
                   >
-                    <rect width={t.qr.viewBoxSize} height={t.qr.viewBoxSize} fill="#ffffff" />
-                    <path d={t.qr.pathData} fill="#000000" />
-                  </svg>
-                </span>
-                <div data-qr-text="true" className="relative z-[1] min-w-0 flex-1 space-y-0.5">
-                  <p className={cn('font-medium uppercase text-[var(--text-primary)]', cauHinh.unitClass)}>
-                    Bệnh viện ĐH Nam Cần Thơ
-                  </p>
-                  <p
-                    title={t.maTaiSan}
-                    className={cn('truncate font-mono text-[var(--text-primary)]', cauHinh.codeClass)}
-                  >
-                    {t.maTaiSan}
-                  </p>
-                  <p
-                    title={t.tenMay}
-                    className={cn('text-[var(--text-primary)] [overflow-wrap:anywhere]', cauHinh.nameClass)}
-                  >
-                    {t.tenMay}
-                  </p>
-                  <p
-                    title={t.tenKhoaPhong}
-                    className={cn('text-[var(--text-primary)] [overflow-wrap:anywhere]', cauHinh.deptClass)}
-                  >
-                    {t.tenKhoaPhong}
-                  </p>
-                </div>
+                    <span
+                      aria-hidden="true"
+                      data-qr-card-bg="true"
+                      className="pointer-events-none absolute inset-0 rounded-[inherit] border border-dashed border-[var(--border-strong)] print:hidden"
+                    />
+                    <span
+                      data-qr-box="true"
+                      className="relative z-[1] shrink-0 overflow-hidden rounded-[8px] bg-white p-1.5 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.06)] print:rounded-none print:p-0 print:shadow-none"
+                    >
+                      <svg
+                        role="img"
+                        aria-label={`Tem QR ${t.maTaiSan}`}
+                        viewBox={`0 0 ${t.qr.viewBoxSize} ${t.qr.viewBoxSize}`}
+                        width={cauHinh.qrDisplayPx}
+                        height={cauHinh.qrDisplayPx}
+                        shapeRendering="crispEdges"
+                        className={cn('block shrink-0', cauHinh.imgClass)}
+                      >
+                        <rect width={t.qr.viewBoxSize} height={t.qr.viewBoxSize} fill="#ffffff" />
+                        <path d={t.qr.pathData} fill="#000000" />
+                      </svg>
+                    </span>
+                    <div data-qr-text="true" className="relative z-[1] min-w-0 flex-1 space-y-0.5">
+                      <p
+                        className={cn(
+                          'font-medium uppercase text-[var(--text-primary)]',
+                          cauHinh.unitClass,
+                        )}
+                      >
+                        Bệnh viện ĐH Nam Cần Thơ
+                      </p>
+                      <p
+                        title={t.maTaiSan}
+                        className={cn(
+                          'truncate font-mono text-[var(--text-primary)]',
+                          cauHinh.codeClass,
+                        )}
+                      >
+                        {t.maTaiSan}
+                      </p>
+                      <p
+                        title={t.tenMay}
+                        className={cn(
+                          'text-[var(--text-primary)] [overflow-wrap:anywhere]',
+                          cauHinh.nameClass,
+                        )}
+                      >
+                        {t.tenMay}
+                      </p>
+                      <p
+                        title={t.tenKhoaPhong}
+                        className={cn(
+                          'text-[var(--text-primary)] [overflow-wrap:anywhere]',
+                          cauHinh.deptClass,
+                        )}
+                      >
+                        {t.tenKhoaPhong}
+                      </p>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </section>
         </div>
 
-        <DialogScrollEdge viTri="bottom" className="!h-[156px] sm:!h-[70px]" />
+        <DialogScrollEdge viTri="bottom" />
         <div
           ref={footerRef}
-          className="khong-in pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-3.5 sm:px-6 sm:py-3.5"
+          className="khong-in pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4"
         >
-          <div className="pointer-events-auto flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <div className="flex items-center justify-between gap-2 text-[length:var(--text-caption)] sm:justify-start sm:gap-2.5">
-              <span className="shrink-0 font-medium text-[var(--text-primary)]">Kích thước tem</span>
-              <MacSegmentedControl
-                nhanAria="Chọn kích thước tem QR"
-                giaTri={kichThuoc}
-                onChange={xuLyDoiKichThuoc}
-                size="sm"
-                cuonNgang
-                danhSach={[
-                  { giaTri: 'nho', nhan: 'Nhỏ' },
-                  { giaTri: 'vua', nhan: 'Vừa' },
-                  { giaTri: 'lon', nhan: 'Lớn' },
-                ]}
-              />
-            </div>
+          <FormActions className="pointer-events-auto justify-end gap-2 pt-0">
             <Button
               type="button"
-              size="sm"
-              onClick={() => window.print()}
-              className="w-full sm:w-auto sm:min-w-[128px]"
+              variant="control"
+              onClick={() => onOpenChange(false)}
+              className="min-w-[76px] font-medium"
             >
-              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-              In tem QR
+              Đóng
             </Button>
-          </div>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => window.print()}
+              disabled={temList.length === 0}
+              className="min-w-[136px]"
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              <span>In tem QR</span>
+            </Button>
+          </FormActions>
         </div>
       </DialogContent>
     </Dialog>

@@ -118,6 +118,14 @@ export function MacUiLevelVisual({
       aria-hidden="true"
       data-level={level}
       data-no-ripple="true"
+      onPointerDown={(e) => {
+        if (!onSelectLevel) return;
+        e.stopPropagation();
+      }}
+      onPointerUp={(e) => {
+        if (!onSelectLevel) return;
+        e.stopPropagation();
+      }}
       onClick={(e) => {
         if (!onSelectLevel) return;
         e.stopPropagation();

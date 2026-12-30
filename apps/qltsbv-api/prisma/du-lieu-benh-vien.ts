@@ -154,7 +154,7 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
         maSuffix: 'HC',
         tenPhong: 'Phòng Hành chính',
         may: [
-          { viTri: 'Hành chính 1', hostname: 'KCDHA-HC01', os: 'WIN11_HOME', mainboard: MB_H510_E },
+          { viTri: 'Hành chính 1', hostname: 'KCDHA-HC01', os: 'WIN11_HOME', mainboard: MB_H510_E, ipCoDinh: '10.1.1.20' },
         ],
       },
       {
@@ -163,7 +163,7 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
         may: [
           { viTri: 'Máy eFilm 1', hostname: 'KHOACDHA-W1', os: 'WIN10_PRO', mainboard: MB_GIGA_H410, cpu: 'Intel Core i5-10400 @ 2.90GHz', ipCoDinh: '10.1.1.15' },
           { viTri: 'Máy eFilm 2', hostname: 'KHOACDHA-W2', os: 'WIN10_PRO', mainboard: MB_H510_A, ipCoDinh: '10.1.1.16' },
-          { viTri: 'Phòng X-Quang & CT', hostname: 'KCDHA-XQ01', os: 'WIN10_PRO', mainboard: MB_H610_E, cpu: 'Intel Core i5-10400 @ 2.90GHz' },
+          { viTri: 'Phòng X-Quang & CT', hostname: 'KCDHA-XQ01', os: 'WIN10_PRO', mainboard: MB_H610_E, cpu: 'Intel Core i5-10400 @ 2.90GHz', ipCoDinh: '10.1.1.30' },
         ],
       },
       {
@@ -197,10 +197,11 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
       },
       {
         maSuffix: 'TDCN',
-        tenPhong: 'Phòng Điện tim & Điện cơ',
+        tenPhong: 'Phòng Điện tim, Điện cơ & Điện não',
         may: [
           { viTri: 'Phòng Điện tim', hostname: 'KKB-PDT', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Phòng Điện cơ', hostname: 'KNS-DC', os: 'WIN11_HOME', mainboard: MB_H510_E },
+          { viTri: 'Phòng Điện não', hostname: 'KNS-DN', os: 'LINUX', mainboard: MB_H510_E },
         ],
       },
       {
@@ -339,7 +340,7 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
         tenPhong: 'Quầy Đăng ký - Tiếp nhận Tầng 1',
         may: [
           { viTri: 'Quầy Đăng ký 1', hostname: 'QDK-01', os: 'WIN11_HOME', mainboard: MB_H510_B2, ipCoDinh: '10.1.1.44' },
-          { viTri: 'Quầy Đăng ký 2', hostname: 'QDK-02', os: 'WIN11_HOME', mainboard: MB_H510_E },
+          { viTri: 'Quầy Đăng ký 2', hostname: 'QDK-02', os: 'WIN11_HOME', mainboard: MB_H510_E, ipCoDinh: '10.1.1.23' },
           { viTri: 'Quầy Đăng ký 3', hostname: 'QDK-03', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Quầy Đăng ký 4', hostname: 'QDK-Q04', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Quầy Đăng ký 5', hostname: 'QDK-05', os: 'WIN11_HOME', mainboard: MB_H510_E, ipCoDinh: '10.1.1.42' },
@@ -392,7 +393,7 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
       },
       {
         maSuffix: 'PK',
-        tenPhong: 'Phòng khám 9–37',
+        tenPhong: 'Phòng khám 9–17 & Niệu đồ',
         may: [
           { viTri: 'Phòng 9', hostname: 'KKB-PK09', os: 'WIN11_HOME', mainboard: MB_H510_A },
           { viTri: 'Phòng 10-1', hostname: 'KKB-P10-SOI', os: 'WIN11_HOME', mainboard: MB_GIGA_H410, ipCoDinh: '10.1.2.47' },
@@ -403,7 +404,7 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
           { viTri: 'Phòng 14', hostname: 'KKB-P14', os: 'WIN11_HOME', mainboard: MB_H610_E },
           { viTri: 'Phòng 16', hostname: 'KKB-PK16', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Phòng 17', hostname: 'KKB-P17', os: 'WIN11_HOME', mainboard: MB_H510_E },
-          { viTri: 'Phòng 37', hostname: 'KKB-P37', os: 'WIN11_HOME', mainboard: MB_H510_A },
+          { viTri: 'Phòng Niệu đồ', hostname: 'KKB-P37', os: 'WIN11_HOME', mainboard: MB_H510_A },
         ],
       },
       {
@@ -431,7 +432,6 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
         tenPhong: 'Bàn đo sinh hiệu Khu 3',
         may: [
           { viTri: 'Bàn đo sinh hiệu Tầng 2-2', hostname: 'KKB-QTNK03', os: 'WIN11_HOME', mainboard: MB_H510_B },
-          { viTri: 'Bàn sinh hiệu gần Xét nghiệm', hostname: 'KKB-TN2-KK3', os: 'WIN11_HOME', mainboard: MB_H610_E },
           { viTri: 'Phòng sinh hiệu kế P.19', hostname: 'KKB-TN-KK3', os: 'WIN11_HOME', mainboard: MB_H510_E },
         ],
       },
@@ -452,10 +452,11 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
       },
       {
         maSuffix: 'P29',
-        tenPhong: 'Phòng khám 29–36',
+        tenPhong: 'Phòng khám Sản & 30–36',
         may: [
-          { viTri: 'Phòng 29 (Soi cổ tử cung)', hostname: 'KKB-P29-COL', os: 'WIN10_PRO', mainboard: MB_H510_E },
+          { viTri: 'Phòng Sản', hostname: 'KKB-P29-COL', os: 'WIN10_PRO', mainboard: MB_H510_E },
           { viTri: 'Phòng 30', hostname: 'KKB-P30', os: 'WIN11_HOME', mainboard: MB_H510_E },
+          { viTri: 'Phòng 31', hostname: 'KKB-TN2-KK3', os: 'WIN11_HOME', mainboard: MB_H610_E },
           { viTri: 'Phòng 32', hostname: 'KKB-P32', os: 'WIN11_HOME', mainboard: MB_H510_B },
           { viTri: 'Phòng 33', hostname: 'KKB-P33', os: 'WIN11_HOME', mainboard: MB_H510_A },
           { viTri: 'Phòng 34', hostname: 'KKB-P34', os: 'WIN11_HOME', mainboard: MB_H510_B },
@@ -531,9 +532,9 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
         may: [
           { viTri: 'Trưởng phòng', hostname: 'PTT-TP', os: 'LINUX', mainboard: MB_B760_E },
           { viTri: 'Phó phòng', hostname: 'PTT-PP', os: 'WIN11_HOME', mainboard: MB_H510_E, ipCoDinh: '10.1.2.34' },
-          { viTri: 'Máy thiết kế 1', hostname: 'PTT-M01', os: 'WIN11_HOME', mainboard: MB_B760_E, ipCoDinh: '10.1.2.32' },
-          { viTri: 'Máy thiết kế 2', hostname: 'PTT-M02', os: 'WIN11_HOME', mainboard: MB_B760_E, ipCoDinh: '10.1.2.33' },
-          { viTri: 'Máy chiếu TV Truyền thông', hostname: 'PTT-M03', os: 'WIN11_HOME', mainboard: MB_H510_E, ipCoDinh: '10.1.2.24' },
+          { viTri: 'Hành chính 1', hostname: 'PTT-M01', os: 'WIN11_HOME', mainboard: MB_B760_E, ipCoDinh: '10.1.2.32' },
+          { viTri: 'Hành chính 2', hostname: 'PTT-M02', os: 'WIN11_HOME', mainboard: MB_B760_E, ipCoDinh: '10.1.2.33' },
+          { viTri: 'Hành chính 3', hostname: 'PTT-M03', os: 'WIN11_HOME', mainboard: MB_H510_E, ipCoDinh: '10.1.2.24' },
         ],
       },
     ],
@@ -553,7 +554,7 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
           { viTri: 'Hành chính 2', hostname: 'PKHTH-MAY01', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Hành chính 3', hostname: 'PKHTH-HC03', os: 'LINUX', mainboard: MB_H510_E },
           { viTri: 'Hành chính 4', hostname: 'PKHTH-HC04', os: 'LINUX', mainboard: MB_H510_E },
-          { viTri: 'Hành chính 5', hostname: 'PKHTH-HC05', os: 'LINUX', mainboard: MB_H510_E },
+          { viTri: 'Hành chính 5', hostname: 'PKHTH-HC05', os: 'LINUX_MINT', mainboard: MB_H510_E },
         ],
       },
       {
@@ -577,7 +578,7 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
         may: [
           { viTri: 'Phó phòng', hostname: 'TCHC-PP', os: 'LINUX', mainboard: MB_H510_E },
           { viTri: 'Hành chính 1', hostname: 'TCHC-HC01', os: 'WIN11_HOME', mainboard: MB_H510_E, ipCoDinh: '10.1.2.8' },
-          { viTri: 'Hành chính 2', hostname: 'TCHC-HC02', os: 'LINUX', mainboard: MB_H510_E },
+          { viTri: 'Hành chính 2', hostname: 'TCHC-HC02', os: 'LINUX', mainboard: MB_H510_E, ipCoDinh: '10.1.2.17' },
           { viTri: 'Hành chính 3', hostname: 'TCHC-HC03', os: 'LINUX', mainboard: MB_H510_E },
         ],
       },
@@ -597,8 +598,8 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
           { viTri: 'Phó phòng', hostname: 'PQTTB-PP', os: 'WIN11_HOME', mainboard: MB_H410_VH },
           { viTri: 'Hành chính 1', hostname: 'PQTTB-HC01', os: 'LINUX_MINT', mainboard: MB_H510_E },
           { viTri: 'Hành chính 2', hostname: 'PQTTB-HC02', os: 'LINUX_MINT', mainboard: MB_H510_E },
-          { viTri: 'Hành chính 3', hostname: 'PQTTB-HC03', os: 'WIN11_HOME', mainboard: MB_H510_E },
-          { viTri: 'Hành chính 4', hostname: 'PQTTB-HC04', os: 'WIN11_HOME', mainboard: MB_H310_VDH },
+          { viTri: 'Hành chính 3', hostname: 'PQTTB-HC03', os: 'WIN11_HOME', mainboard: MB_H510_E, ipCoDinh: '10.1.2.13' },
+          { viTri: 'Hành chính 4', hostname: 'PQTTB-HC04', os: 'WIN11_HOME', mainboard: MB_H310_VDH, ipCoDinh: '10.1.2.36' },
           { viTri: 'Hành chính 5', hostname: 'PQTTB-HC05', os: 'LINUX', mainboard: MB_H510_E },
           { viTri: 'Hành chính 6', hostname: 'PQTTB-HC06', os: 'LINUX', mainboard: MB_H510_E },
         ],
@@ -624,11 +625,11 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
         may: [
           { viTri: 'Trưởng phòng', hostname: 'PTCKT-TP', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Phó phòng', hostname: 'PTCKT-PP', os: 'WIN10_PRO', mainboard: MB_H510_E, kichHoat: 'Bản quyền OEM' },
-          { viTri: 'Hành chính 1', hostname: 'PTCKT-HC01', os: 'WIN11_HOME', mainboard: MB_H510_E, ipCoDinh: '10.1.2.13' },
-          { viTri: 'Hành chính 2', hostname: 'PTCKT-HC02', os: 'WIN11_HOME', mainboard: MB_H510_A, ipCoDinh: '10.1.2.14' },
+          { viTri: 'Hành chính 1', hostname: 'PTCKT-HC01', os: 'WIN11_HOME', mainboard: MB_H510_E, ipCoDinh: '10.1.2.21' },
+          { viTri: 'Hành chính 2', hostname: 'PTCKT-HC02', os: 'WIN11_HOME', mainboard: MB_H510_A },
           { viTri: 'Hành chính 3', hostname: 'PTCKT-HC03', os: 'LINUX_MINT', mainboard: MB_H510_E },
           { viTri: 'Hành chính 4', hostname: 'PTCKT-HC04', os: 'LINUX', mainboard: MB_H510_E },
-          { viTri: 'Hành chính 5', hostname: 'PTCKT-HC05', os: 'WIN11_HOME', mainboard: MB_H510_E, ipCoDinh: '10.1.2.21' },
+          { viTri: 'Hành chính 5', hostname: 'PTCKT-HC05', os: 'WIN11_HOME', mainboard: MB_H510_E, ipCoDinh: '10.1.2.14' },
           { viTri: 'Hành chính 6', hostname: 'PTCKT-HC06', os: 'LINUX', mainboard: MB_H510_E },
         ],
       },
@@ -712,7 +713,7 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
         maSuffix: 'PTDV',
         tenPhong: 'Phòng Phát triển dịch vụ',
         may: [
-          { viTri: 'Phát triển dịch vụ 1', hostname: 'PTDV-01', os: 'LINUX_MINT', mainboard: MB_H510_E },
+          { viTri: 'Phát triển dịch vụ 1', hostname: 'PTDV-01', os: 'LINUX_MINT', mainboard: MB_H510_E, ipCoDinh: '10.1.2.37' },
           { viTri: 'Phát triển dịch vụ 2', hostname: 'PTDV-02', os: 'LINUX_MINT', mainboard: MB_H510_E },
           { viTri: 'Phát triển dịch vụ 3', hostname: 'PTDV-03', os: 'WIN11_HOME', mainboard: MB_H510_E },
         ],
@@ -797,7 +798,7 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
         maSuffix: 'PGD',
         tenPhong: 'Phòng Phó Giám đốc',
         may: [
-          { viTri: 'Phó Giám đốc 1', hostname: 'PGD-01', os: 'LINUX', mainboard: MB_H510_E },
+          { viTri: 'Phó Giám đốc 1', hostname: 'PGD-01', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Phó Giám đốc 2', hostname: 'PGD-02', os: 'WIN11_HOME', mainboard: MB_H510_E },
           { viTri: 'Phó Giám đốc 3', hostname: 'PGD-03', os: 'WIN11_HOME', mainboard: MB_H510_E },
         ],
@@ -951,7 +952,7 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
         maSuffix: 'DSA',
         tenPhong: 'Phòng Can thiệp DSA',
         may: [
-          { viTri: 'Phòng DSA', hostname: 'KTM-DSA', os: 'LINUX', mainboard: MB_H510_E },
+          { viTri: 'Phòng DSA', hostname: 'KTM-DSA', os: 'LINUX', mainboard: MB_H510_E, ipCoDinh: '10.1.4.45' },
         ],
       },
     ],
@@ -1096,8 +1097,23 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
   },
 
   // ==========================================================================
-  // TANG 8 (1 don vi - 1 may)
+  // TANG 8 (2 don vi - 2 may)
   // ==========================================================================
+  {
+    ma: 'CTY',
+    ten: 'Công ty TNHH MTV Bệnh viện Đại học Nam Cần Thơ',
+    tang: 8,
+    truongKhoa: 'Chủ tịch Công ty',
+    phong: [
+      {
+        maSuffix: '01',
+        tenPhong: 'Phòng Chủ tịch',
+        may: [
+          { viTri: 'Phòng Chủ tịch', hostname: 'CTY-PCT', os: 'LINUX', mainboard: MB_B760_E },
+        ],
+      },
+    ],
+  },
   {
     ma: 'TDD',
     ten: 'Tổ Dinh dưỡng',
@@ -1115,23 +1131,8 @@ export const DU_LIEU_9_TANG_BVDHNCT: DonViThucTeSeed[] = [
   },
 
   // ==========================================================================
-  // TANG 9 (2 don vi - 3 may)
+  // TANG 9 (1 don vi - 2 may)
   // ==========================================================================
-  {
-    ma: 'CTY',
-    ten: 'Công ty TNHH MTV Bệnh viện Đại học Nam Cần Thơ',
-    tang: 9,
-    truongKhoa: 'Chủ tịch Công ty',
-    phong: [
-      {
-        maSuffix: '01',
-        tenPhong: 'Phòng Chủ tịch',
-        may: [
-          { viTri: 'Phòng Chủ tịch', hostname: 'CTY-PCT', os: 'LINUX', mainboard: MB_B760_E },
-        ],
-      },
-    ],
-  },
   {
     ma: 'BTLCC',
     ten: 'Ban Trợ lý cấp cao',

@@ -13,7 +13,7 @@ import {
 } from '@qltsbv/types';
 import { useQuery } from '@tanstack/react-query';
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import { Plus, Trash2 } from '@/components/icons/qltsbv-icons';
 import { ConfirmDestructiveDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
@@ -270,13 +270,13 @@ function MayTinhFormBody({
             lyDoThayDoi: lyDoThayDoi.trim() || 'Cập nhật thông tin máy tính',
           }),
         });
-        toast.success(`Đã cập nhật máy tính ${mayTinhSua.maTaiSan}.`);
+        thongBao.thanhCong(`Đã cập nhật máy tính ${mayTinhSua.maTaiSan}.`);
       } else {
         await goiApi('/may-tinh', {
           method: 'POST',
           body: JSON.stringify(payload),
         });
-        toast.success(`Đã thêm máy tính ${maTaiSan.toUpperCase()}.`);
+        thongBao.thanhCong(`Đã thêm máy tính ${maTaiSan.toUpperCase()}.`);
       }
       setXungDotLoi(null);
       setMoXacNhanThayDoi(false);
@@ -289,11 +289,7 @@ function MayTinhFormBody({
         setXungDotLoi(err.message);
       } else {
         setXungDotLoi(null);
-        toast.error(
-          err instanceof Error
-            ? err.message
-            : 'Không thể lưu thông tin máy tính. Vui lòng thử lại.',
-        );
+        thongBao.loiApi(err, 'Không thể lưu thông tin máy tính.\nVui lòng thử lại.');
       }
     } finally {
       dangLuuRef.current = false;

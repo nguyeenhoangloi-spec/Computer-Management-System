@@ -21,7 +21,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import {
   ArrowLeft,
   ArrowRight,
@@ -100,7 +100,6 @@ import {
   NHAN_BO_BIEU_TUONG,
   NHAN_KIEU_KINH_HOP_THOAI,
   NHAN_MUC_HIEU_UNG,
-  THU_TU_KIEU_KINH_HOP_THOAI,
   useGiaoDienStore,
   type BoBieuTuongGiaoDien,
   type KieuKinhHopThoai,
@@ -647,7 +646,6 @@ function KhungUngDungNoiDung({
     bangTruotPhai,
     toggleBangTruotPhai,
     kieuKinhHopThoai,
-    setKieuKinhHopThoai,
     xoayVongKieuKinhHopThoai,
     boBieuTuong,
     setBoBieuTuong,
@@ -656,16 +654,11 @@ function KhungUngDungNoiDung({
     dongCauHinhHeThong,
     xuatBaoCaoMo,
     xuatBaoCaoKhoaIds,
-    xuatBaoCaoDangTest,
     moXuatBaoCao,
     dongXuatBaoCao,
   } = useGiaoDienStore();
   const batBangTruotPhai = mounted && bangTruotPhai;
   const kieuKinhHienThi: KieuKinhHopThoai = mounted ? kieuKinhHopThoai : 'mac-dinh';
-  const chiSoKieuKinh = Math.max(
-    0,
-    THU_TU_KIEU_KINH_HOP_THOAI.indexOf(kieuKinhHienThi),
-  ) as 0 | 1 | 2;
   const thongTinKieuKinh = NHAN_KIEU_KINH_HOP_THOAI[kieuKinhHienThi];
   const boBieuTuongHienThi: BoBieuTuongGiaoDien = mounted ? boBieuTuong : 'kinh-mo';
   const thongTinBoBieuTuong = NHAN_BO_BIEU_TUONG[boBieuTuongHienThi];
@@ -1137,10 +1130,24 @@ function KhungUngDungNoiDung({
     dongCauHinhHeThong();
     lamAmCaiDatTrai();
     setHubPushState((prev) => (prev === 'open' ? 'closing' : prev));
-    setCaiDatStack({ lichSu: man === 'goc' ? ['goc'] : ['goc', man], huong: 'none' });
+    const lichSu: ManCaiDatSidebar[] =
+      man === 'goc'
+        ? ['goc']
+        : man === 'email' || man === 'mat-khau' || man === 'mfa'
+          ? ['goc', 'bao-mat', man]
+          : ['goc', man];
+    setCaiDatStack({ lichSu, huong: 'none' });
     setCaiDatMounted(true);
     setCaiDatState('open');
   }, [dongCauHinhHeThong, lamAmCaiDatTrai]);
+
+  const yeuCauMoCaiDatTrai = useGiaoDienStore((s) => s.yeuCauMoCaiDatTrai);
+  const lastCaiDatReqSeqRef = useRef(0);
+  useEffect(() => {
+    if (!yeuCauMoCaiDatTrai || yeuCauMoCaiDatTrai.seq === lastCaiDatReqSeqRef.current) return;
+    lastCaiDatReqSeqRef.current = yeuCauMoCaiDatTrai.seq;
+    moCaiDatSheet(yeuCauMoCaiDatTrai.man);
+  }, [yeuCauMoCaiDatTrai, moCaiDatSheet]);
 
   useEffect(() => {
     return useGiaoDienStore.subscribe((state, prevState) => {
@@ -1704,7 +1711,9 @@ function KhungUngDungNoiDung({
           useGiaoDienStore.getState().dongCauHinhHeThong();
         }
         const ndMoi = await apDungNguoiDungMoi(res.daChuyenSang);
-        toast.success(`Đã đăng xuất. Đang sử dụng tài khoản @${ndMoi.tenDangNhap}.`);
+        thongBao.thanhCong('Đã đăng xuất khỏi phiên hiện tại.', {
+          description: `Đang sử dụng tài khoản @${ndMoi.tenDangNhap}.`,
+        });
         return;
       }
     } catch {
@@ -1713,6 +1722,7 @@ function KhungUngDungNoiDung({
       dangDangXuatRef.current = false;
       setDangDangXuat(false);
     }
+    thongBao.thongTin('Đã đăng xuất khỏi phiên hiện tại.');
     xoaCookiePhienClient();
     phatDongBoTaiKhoanLienTab({ loai: 'DANG_XUAT', nguoiDungId: nguoiDung?.id ?? null });
     queryClient.clear();
@@ -2738,12 +2748,7 @@ function KhungUngDungNoiDung({
                       </span>
                     </span>
                   </span>
-                  <MacUiLevelVisual
-                    level={chiSoKieuKinh}
-                    onSelectLevel={(idx) =>
-                      setKieuKinhHopThoai(THU_TU_KIEU_KINH_HOP_THOAI[idx])
-                    }
-                  />
+                  <MacSwitchVisual checked={kieuKinhHienThi === 'kinh-trong'} />
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onSelect={(e) => {
@@ -3923,7 +3928,6 @@ function KhungUngDungNoiDung({
         open={xuatBaoCaoMo}
         onOpenChange={(next) => (next ? moXuatBaoCao() : dongXuatBaoCao())}
         khoaMacDinhIds={xuatBaoCaoKhoaIds}
-        dangBatCheDoTest={xuatBaoCaoDangTest}
       />
 
       <HopThoaiThemTaiKhoan
@@ -3936,7 +3940,9 @@ function KhungUngDungNoiDung({
             useGiaoDienStore.getState().dongCauHinhHeThong();
           }
           const ndMoi = await apDungNguoiDungMoi(res.nguoiDung, res.taiKhoan);
-          toast.success(`Đã thêm và chuyển sang tài khoản @${ndMoi.tenDangNhap}.`);
+          thongBao.thanhCong('Đã thêm tài khoản.', {
+            description: `Đang sử dụng tài khoản @${ndMoi.tenDangNhap}.`,
+          });
         }}
       />
     </>

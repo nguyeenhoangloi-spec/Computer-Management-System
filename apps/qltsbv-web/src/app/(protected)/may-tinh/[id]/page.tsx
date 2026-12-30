@@ -19,6 +19,7 @@ import {
   Copy,
   Cube3D,
   Edit,
+  Hospital,
   MapPin,
   MoreVertical,
   QrCode,
@@ -38,7 +39,7 @@ import {
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { memo, useEffect, useState, type ReactNode } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import { InTemQrDialog } from '@/components/may-tinh/in-tem-qr-dialog';
 import { MayTinhFormDialog } from '@/components/may-tinh/may-tinh-form-dialog';
 import { BaoVeTrang, ChucNangTheoQuyen } from '@/components/phan-quyen/bao-ve-quyen';
@@ -48,7 +49,6 @@ import { BackLink } from '@/components/ui/back-link';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/empty-error-state';
 import { MayTinhChiTietPageSkeleton } from './may-tinh-chi-tiet-skeleton';
-import { IconKhoaPhong } from '@/components/ui/icon-khoa-phong';
 import { ComputerStatusIcon, StatusBadge } from '@/components/ui/status-badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
@@ -660,10 +660,12 @@ function ChiTietMayTinhNoiDung() {
     try {
       await navigator.clipboard.writeText(ma);
       setDaSaoChepMa(true);
-      toast.success(`Đã sao chép mã ${ma}.`);
+      thongBao.thanhCong(`Đã sao chép mã ${ma}.`);
       window.setTimeout(() => setDaSaoChepMa(false), 1600);
     } catch {
-      toast.error('Không thể sao chép mã tài sản. Vui lòng thử lại.');
+      thongBao.loi('Không thể sao chép tự động.', {
+        description: 'Vui lòng chọn mã tài sản để sao chép thủ công.',
+      });
     }
   };
 
@@ -680,7 +682,7 @@ function ChiTietMayTinhNoiDung() {
       }),
     onSuccess: () => {
       setDaXoa(true);
-      toast.success(`Đã xóa máy tính "${boGhiChuNgoac(detailQuery.data?.tenMay ?? '')}".`);
+      thongBao.thanhCong(`Đã xóa máy tính "${boGhiChuNgoac(detailQuery.data?.tenMay ?? '')}".`);
       setMoXacNhanXoa(false);
       void queryClient.cancelQueries({ queryKey: ['may-tinh', 'detail', params.id] });
       void queryClient.invalidateQueries({
@@ -692,7 +694,7 @@ function ChiTietMayTinhNoiDung() {
       router.replace('/may-tinh');
     },
     onError: (err) => {
-      toast.error(err instanceof Error ? err.message : 'Không thể xóa máy tính. Vui lòng thử lại.');
+      thongBao.loiApi(err, 'Không thể xóa máy tính.\nVui lòng thử lại.');
     },
   });
 
@@ -909,12 +911,7 @@ function ChiTietMayTinhNoiDung() {
 
           <div className="mt-3.5 space-y-2 border-t border-[var(--tg-mobile-hairline)] pt-3 text-[length:var(--text-label)] text-[var(--text-primary)]">
             <div className="flex items-start gap-2.5">
-              <IconKhoaPhong
-                tenKhoaPhong={m.tenKhoaPhong}
-                size={18}
-                className="mt-0.5"
-                fallbackClassName="opacity-75"
-              />
+              <Hospital className="mt-0.5 h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
               <span className="min-w-0 leading-snug [overflow-wrap:anywhere]">{tenKhoaHienThi}</span>
             </div>
             {tangHienThi || phongHienThi ? (
@@ -984,11 +981,7 @@ function ChiTietMayTinhNoiDung() {
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-0.5 text-[length:var(--text-label)] text-[var(--text-primary)] opacity-80">
                 <span className="inline-flex min-w-0 items-center gap-1.5">
-                  <IconKhoaPhong
-                    tenKhoaPhong={m.tenKhoaPhong}
-                    size={18}
-                    fallbackClassName="opacity-75"
-                  />
+                  <Hospital className="h-4 w-4 shrink-0 opacity-75" aria-hidden="true" />
                   <span className="min-w-0 [overflow-wrap:anywhere]">{tenKhoaHienThi}</span>
                 </span>
                 {tangHienThi || phongHienThi ? (

@@ -56,6 +56,9 @@ function ThongBaoTruongThemTaiKhoan({
   return (
     <MacFluidDisclosure
       open={dangCo}
+      contentKey={textGiu}
+      durationPreset="field-error"
+      fieldErrorSlot
       contentClassName="pt-2"
       clipRadius="8px"
     >
@@ -105,6 +108,7 @@ export function HopThoaiThemTaiKhoan({
 }: HopThoaiThemTaiKhoanProps) {
   const idPrefix = useId();
   const boBieuTuong = useGiaoDienStore((s) => s.boBieuTuong);
+  const kinhNoiHopThoai = useGiaoDienStore((s) => s.kinhNoiHopThoai);
   const [tenDangNhap, setTenDangNhap] = useState('');
   const [matKhau, setMatKhau] = useState('');
   const [ghiNho, setGhiNho] = useState(true);
@@ -120,7 +124,8 @@ export function HopThoaiThemTaiKhoan({
   const mfaRef = useRef<HTMLInputElement | null>(null);
   const dangGuiRef = useRef(false);
 
-  // Đặt lại biểu mẫu khi đóng hộp thoại để lần mở sau luôn sạch sẽ
+  // Đặt lại biểu mẫu sau khi hiệu ứng đóng hộp thoại (--duration-modal-out: 205ms) hoàn tất
+  // để tránh kích hoạt thu gọn dòng lỗi giữa nhịp đóng gây giật khung
   useEffect(() => {
     if (open) return;
     const timer = window.setTimeout(() => {
@@ -132,7 +137,7 @@ export function HopThoaiThemTaiKhoan({
       setHienMatKhau(false);
       setLoiTruong({});
       setLoiChung(null);
-    }, 180);
+    }, 280);
     return () => window.clearTimeout(timer);
   }, [open]);
 
@@ -145,15 +150,23 @@ export function HopThoaiThemTaiKhoan({
     return () => cancelAnimationFrame(raf);
   }, [yeuCauMfa]);
 
-  const kiemTraTenDangNhap = (val: string): string | undefined => {
+  const kiemTraTenDangNhap = (val: string, kiemTraTrungHienTai = true): string | undefined => {
     const sach = val.trim();
     if (!sach) return 'Vui lòng nhập tên đăng nhập.';
     if (sach.length < 3) return 'Tên đăng nhập tối thiểu 3 ký tự.';
     if (sach.length > 64) return 'Tên đăng nhập tối đa 64 ký tự.';
-    if (sach.toLowerCase() === tenDangNhapHienTai.trim().toLowerCase()) {
+    if (
+      kiemTraTrungHienTai &&
+      sach.toLowerCase() === tenDangNhapHienTai.trim().toLowerCase()
+    ) {
       return 'Tài khoản này đang được sử dụng trên trình duyệt.';
     }
     return undefined;
+  };
+
+  const dangRoiDeHuy = (relatedTarget: EventTarget | null): boolean => {
+    if (!(relatedTarget instanceof HTMLElement)) return true;
+    return Boolean(relatedTarget.closest('[data-dialog-dismiss="true"], .mac-close-btn'));
   };
 
   const kiemTraMatKhau = (val: string): string | undefined => {
@@ -271,9 +284,18 @@ export function HopThoaiThemTaiKhoan({
           e.preventDefault();
           tenRef.current?.focus({ preventScroll: true });
         }}
-        className="tk-add max-w-[var(--popup-w-form-sm)] p-5 sm:p-7"
+        className="tk-add tk-smooth-shell max-w-[var(--popup-w-form-sm)] p-5 sm:p-7"
       >
-        <div className="tk-header">
+        <div
+          data-smooth-card-bg="true"
+          aria-hidden="true"
+          className={cn(
+            'mac-glass-surface pointer-events-none absolute inset-0 -z-10',
+            kinhNoiHopThoai && 'qlht-glass',
+          )}
+        />
+        <div className="mac-scroll-clean relative max-h-[calc(100dvh-max(2rem,env(safe-area-inset-top)+env(safe-area-inset-bottom)))] md:max-h-[var(--dialog-max-h)] overflow-y-auto overflow-x-hidden rounded-[inherit] p-5 sm:p-7">
+          <div className="tk-header">
           <IconHeroThemTaiKhoan boBieuTuong={boBieuTuong} />
           <DialogTitle className="tk-title">Thêm tài khoản</DialogTitle>
           <DialogDescription className="tk-summary">
@@ -324,10 +346,11 @@ export function HopThoaiThemTaiKhoan({
                   }
                 }}
                 onBlur={(e) => {
+                  if (dangRoiDeHuy(e.relatedTarget)) return;
                   if (!e.target.value.trim() && !loiTruong.tenDangNhap) return;
                   setLoiTruong((prev) => ({
                     ...prev,
-                    tenDangNhap: kiemTraTenDangNhap(e.target.value),
+                    tenDangNhap: kiemTraTenDangNhap(e.target.value, false),
                   }));
                 }}
               />
@@ -365,12 +388,14 @@ export function HopThoaiThemTaiKhoan({
                   if (loiChung) setLoiChung(null);
                 }}
                 onBlur={(e) => {
+                  if (dangRoiDeHuy(e.relatedTarget)) return;
                   if (!e.target.value && !loiTruong.matKhau) return;
                   setLoiTruong((prev) => ({ ...prev, matKhau: kiemTraMatKhau(e.target.value) }));
                 }}
               />
               <button
                 type="button"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => setHienMatKhau((prev) => !prev)}
                 aria-label={hienMatKhau ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                 className="absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 sm:h-10 sm:w-10 items-center justify-center rounded-full text-[var(--text-primary)] transition-[background-color,color,scale] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] cursor-pointer"
@@ -434,9 +459,11 @@ export function HopThoaiThemTaiKhoan({
                     }
                     if (loiChung) setLoiChung(null);
                   }}
-                  onBlur={(e) =>
-                    setLoiTruong((prev) => ({ ...prev, maMfa: kiemTraMfa(e.target.value) }))
-                  }
+                  onBlur={(e) => {
+                    if (dangRoiDeHuy(e.relatedTarget)) return;
+                    if (!e.target.value.trim() && !loiTruong.maMfa) return;
+                    setLoiTruong((prev) => ({ ...prev, maMfa: kiemTraMfa(e.target.value) }));
+                  }}
                 />
               </div>
               <ThongBaoTruongThemTaiKhoan id={mfaLoiId} noiDung={loiTruong.maMfa} />
@@ -459,7 +486,9 @@ export function HopThoaiThemTaiKhoan({
           <div className="tk-actions">
             <AppDialogButton
               tone="cancel"
+              data-dialog-dismiss="true"
               disabled={dangGui}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => onOpenChange(false)}
             >
               Hủy
@@ -474,6 +503,7 @@ export function HopThoaiThemTaiKhoan({
             </AppDialogButton>
           </div>
         </form>
+        </div>
       </DialogContent>
     </Dialog>
   );

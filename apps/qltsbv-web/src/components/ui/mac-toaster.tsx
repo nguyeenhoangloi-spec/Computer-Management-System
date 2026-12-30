@@ -15,7 +15,7 @@ import {
 /**
  * Hệ thống thông báo Kính lỏng (Liquid Glass) gọn ở giữa phía trên chuẩn macOS 27:
  * - Không viền cứng, trong mờ đa tầng, biểu tượng khối ngọc chuyên nghiệp có nét vẽ mượt.
- * - Tự căn vừa khít nội dung, hiển thị ngắn 2,5 giây rồi mờ tan êm ái.
+ * - Tự căn vừa khít nội dung, thời lượng mặc định 3 giây (tự kéo dài hơn với cảnh báo/lỗi 2 dòng).
  * - Đồng bộ tự động với chế độ Sáng/Tối, mức hiệu ứng giao diện và Reduced Motion.
  */
 export function MacToaster() {
@@ -29,7 +29,7 @@ export function MacToaster() {
       closeButton={false}
       visibleToasts={3}
       gap={10}
-      duration={2500}
+      duration={3000}
       swipeDirections={['top']}
       containerAriaLabel="Thông báo hệ thống"
       offset={{ top: 'max(56px, calc(env(safe-area-inset-top) + 56px))' }}

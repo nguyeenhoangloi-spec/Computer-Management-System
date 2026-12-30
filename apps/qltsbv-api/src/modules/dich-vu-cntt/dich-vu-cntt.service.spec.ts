@@ -186,7 +186,7 @@ function createTestHarness() {
   };
   const smtpGmail = {
     guiEmail: vi.fn(
-      async (): Promise<SmtpSendResult> => ({
+      async (_config?: unknown, _msg?: { to: string[]; subject?: string }): Promise<SmtpSendResult> => ({
         ok: true,
         messageId: '<msg-1@gmail.com>',
         accepted: ['cntt@benhvien.local'],
@@ -961,6 +961,47 @@ describe('DichVuCnttService', () => {
       soBoQuaTrung: 1,
     });
     expect(smtpGmail.guiEmail).toHaveBeenCalledTimes(1);
+
+    // Kiem tra tu dong lay Gmail duoc cap cua nhan vien lam nguoi nhan khi dv.emailThongBao trong
+    smtpGmail.guiEmail.mockClear();
+    mockPrisma.dichVuNhanVien.findMany.mockResolvedValueOnce([
+      {
+        id: 'dv-cks-loi',
+        danhMucDichVuId: 'dm-cks',
+        thongTinQuanLy: 'CTS-LOI-01',
+        ngayHetHan: new Date('2026-12-20T00:00:00.000Z'), // con 1 ngay -> moc-3
+        nguoiPhuTrach: 'CNTT',
+        emailThongBao: [],
+        nhanVien: {
+          maNhanVien: 'NV-0001',
+          hoTen: 'Nguyễn Hoàng Lợi',
+          tenKhoaPhong: 'Phòng CNTT',
+          khoaPhong: null,
+          dichVu: [
+            {
+              daCap: true,
+              tinhTrangThuHoi: TinhTrangThuHoiDichVu.CHUA_THU_HOI,
+              thongTinQuanLy: 'nguyenhoangloi070904@gmail.com',
+              danhMucDichVu: { maKhoa: 'GMAIL', tenDichVu: 'Gmail' },
+            },
+          ],
+        },
+        danhMucDichVu: {
+          tenDichVu: 'Chữ ký số',
+          nguoiPhuTrachMacDinh: null,
+          emailThongBaoMacDinh: [],
+        },
+      },
+    ]);
+    mockPrisma.dichVuHeThongCntt.findMany.mockResolvedValueOnce([]);
+    mockPrisma.nhatKyNhacHanGmail.findMany.mockResolvedValueOnce([]);
+
+    const resGmailCap = await service.chayQuetNhacHanTuDong(new Date('2026-12-19T01:20:00.000Z'));
+    expect(resGmailCap.soThanhCong).toBe(1);
+    expect(smtpGmail.guiEmail).toHaveBeenCalledTimes(1);
+    expect(smtpGmail.guiEmail.mock.calls[0]?.[1]?.to).toEqual([
+      'nguyenhoangloi070904@gmail.com',
+    ]);
 
     // Kiem tra mutex cua DichVuCnttSchedulerService chong chay chong
     let resolvePending!: () => void;

@@ -9,7 +9,6 @@ import {
 import {
   capNhatHoSoCaNhanSchema,
   doiMatKhauSchema,
-  xacNhanMfaSchema,
 } from '@qltsbv/validation';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from 'next-themes';
@@ -25,7 +24,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useForm } from 'react-hook-form';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import { z } from 'zod';
 import {
   ArrowDown,
@@ -81,8 +80,7 @@ import { Skeleton } from '@/components/ui/empty-error-state';
 import { SkeletonRegion } from '@/components/ui/skeleton-patterns';
 import { AnimatedErrorBanner } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
-import { OtpInput } from '@/components/ui/otp-input';
-import { MacFluidDisclosure, MacFluidSwap } from '@/components/ui/mac-fluid-disclosure';
+import { MacFluidDisclosure } from '@/components/ui/mac-fluid-disclosure';
 import {
   SegmentedCardGroup,
   lopThePhanDoan,
@@ -94,7 +92,7 @@ import {
   BoChonKinhHopThoai,
 } from './bo-chon-giao-dien';
 import {
-  KhoiThietLapMfaQr,
+  TheXacThucHaiLop,
   layMfaSetupDangCho,
   luuMfaSetupDangCho,
   taoAnhQrMfa,
@@ -126,19 +124,10 @@ import { cn } from '@/lib/utils';
 import {
   NHAN_KIEU_KINH_HOP_THOAI,
   useGiaoDienStore,
+  type ManCaiDatSidebar,
 } from '@/stores/giao-dien.store';
 
-export type ManCaiDatSidebar =
-  | 'goc'
-  | 'thong-tin'
-  | 'chinh-sua'
-  | 'quyen'
-  | 'bao-mat'
-  | 'email'
-  | 'mat-khau'
-  | 'mfa'
-  | 'phien'
-  | 'giao-dien';
+export type { ManCaiDatSidebar };
 
 interface PhienDangNhapItem {
   id: string;
@@ -326,9 +315,10 @@ function LoiTruongNganCaiDat({
   return (
     <MacFluidDisclosure
       open={Boolean(loi)}
+      contentKey={noiDung}
+      durationPreset="field-error"
       clipRadius="0px"
-      openDurationMs={210}
-      closeDurationMs={165}
+      fieldErrorSlot
       className={className}
       contentClassName="pt-1.5"
     >
@@ -595,7 +585,7 @@ function ManChinhSuaHoSo({
       sdtMoi !== (nguoiDung.soDienThoai ?? null);
 
     if (!coThayDoiTruong && !anhDaDoi) {
-      toast.info('Chưa có thay đổi nào để lưu.');
+      thongBao.thongTin('Chưa có thay đổi nào để lưu.');
       return;
     }
 
@@ -614,18 +604,18 @@ function ManChinhSuaHoSo({
       });
       await queryClient.invalidateQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
       await queryClient.refetchQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
-      toast.success('Đã cập nhật hồ sơ cá nhân.');
+      thongBao.thanhCong('Đã cập nhật hồ sơ cá nhân.');
       onThanhCong();
     } catch (err) {
       const msg =
         err instanceof Error
           ? err.message
-          : 'Chưa thể lưu thay đổi hồ sơ. Vui lòng kiểm tra thông tin và thử lại.';
+          : 'Không thể lưu thay đổi hồ sơ.\nVui lòng kiểm tra thông tin và thử lại.';
       if (msg.toLowerCase().includes('email')) {
         form.setError('email', { message: msg });
         form.setFocus('email');
       } else {
-        toast.error(msg);
+        thongBao.loi(msg);
       }
     } finally {
       dangLuuRef.current = false;
@@ -884,7 +874,7 @@ function ManCapNhatEmail({
     setLoiChung(null);
     const emailMoi = vals.email.trim().toLowerCase();
     if (emailMoi === nguoiDung.email.toLowerCase()) {
-      toast.info('Địa chỉ email không thay đổi.');
+      thongBao.thongTin('Địa chỉ email không thay đổi.');
       return;
     }
 
@@ -900,7 +890,7 @@ function ManCapNhatEmail({
       });
       await queryClient.invalidateQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
       await queryClient.refetchQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
-      toast.success('Đã cập nhật địa chỉ email.');
+      thongBao.thanhCong('Đã cập nhật địa chỉ email.');
       onThanhCong();
     } catch (err) {
       const msg =
@@ -1037,14 +1027,14 @@ function ManDoiMatKhau({
         const ndMoi = await apDungNguoiDungMoi(res.daChuyenSang, undefined, () => {
           onDaChuyenTaiKhoan?.();
         });
-        toast.success('Đã đổi mật khẩu.', {
+        thongBao.thanhCong('Đã đổi mật khẩu.', {
           description: `Đang sử dụng tài khoản @${ndMoi.tenDangNhap}.`,
         });
         dangGuiRef.current = false;
         setDangGui(false);
         return;
       }
-      toast.success('Đã đổi mật khẩu.', {
+      thongBao.thanhCong('Đã đổi mật khẩu.', {
         description: 'Vui lòng đăng nhập lại bằng mật khẩu mới.',
       });
       xoaCookiePhienClient();
@@ -1067,7 +1057,7 @@ function ManDoiMatKhau({
       } else {
         setLoiChung(msg);
       }
-      toast.error(msg);
+      thongBao.loi(msg);
     } finally {
       if (!thanhCong) {
         dangGuiRef.current = false;
@@ -1295,20 +1285,15 @@ function ManDoiMatKhau({
 
 function ManXacThucMfa({
   nguoiDung,
-  idPrefix,
   isExiting,
 }: {
   nguoiDung: NguoiDungHienTai;
-  idPrefix: string;
   isExiting: boolean;
 }) {
   const queryClient = useQueryClient();
   const [mfaSetup, setMfaSetup] = useState<DuLieuThietLapMfa | null>(null);
-  const [lastMfaSetup, setLastMfaSetup] = useState<DuLieuThietLapMfa | null>(null);
-  if (mfaSetup && lastMfaSetup !== mfaSetup) {
-    setLastMfaSetup(mfaSetup);
-  }
   const [maTotpCanTat, setMaTotpCanTat] = useState<string | null>(null);
+  const [loiTatMfa, setLoiTatMfa] = useState<{ seq: number; thongDiep: string } | null>(null);
   const [dangThietLap, setDangThietLap] = useState(false);
   const [dangXacNhan, setDangXacNhan] = useState(false);
   const [dangTat, setDangTat] = useState(false);
@@ -1321,11 +1306,6 @@ function ManXacThucMfa({
       xoaMfaSetupDangCho(nguoiDung.id);
     }
   }, [nguoiDung.id, nguoiDung.mfaDaBat]);
-
-  const mfaForm = useForm<z.infer<typeof xacNhanMfaSchema>>({
-    resolver: zodResolver(xacNhanMfaSchema),
-    defaultValues: { maTotp: '' },
-  });
 
   async function batDauThietLap() {
     if (dangThietLapRef.current) return;
@@ -1346,46 +1326,41 @@ function ManXacThucMfa({
       luuMfaSetupDangCho(nguoiDung.id, nextSetup);
       setMfaSetup(nextSetup);
     } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : 'Chưa thể thiết lập xác thực 2 lớp. Vui lòng thử lại.',
-      );
+      thongBao.loiApi(err, 'Không thể thiết lập xác thực 2 lớp.\nVui lòng thử lại.');
     } finally {
       dangThietLapRef.current = false;
       setDangThietLap(false);
     }
   }
 
-  async function xacNhanMfa(values: z.infer<typeof xacNhanMfaSchema>) {
-    if (nguoiDung.mfaDaBat) {
-      if (dangTatRef.current) return;
-      setMaTotpCanTat(values.maTotp);
-      return;
-    }
-    if (dangXacNhanRef.current) return;
+  async function xacNhanBatMfa(maTotp: string): Promise<string | null> {
+    if (dangXacNhanRef.current) return null;
     dangXacNhanRef.current = true;
     setDangXacNhan(true);
     try {
       await goiApi('/xac-thuc/mfa/xac-nhan', {
         method: 'POST',
-        body: JSON.stringify(values),
+        body: JSON.stringify({ maTotp }),
       });
-      toast.success('Đã bật xác thực 2 lớp.');
+      thongBao.thanhCong('Đã bật xác thực 2 lớp.');
       xoaMfaSetupDangCho(nguoiDung.id);
       setMfaSetup(null);
-      mfaForm.reset();
       await queryClient.invalidateQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
+      return null;
     } catch (err) {
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : 'Mã xác thực 6 chữ số chưa đúng hoặc đã hết hạn. Vui lòng thử lại.',
-      );
+      return err instanceof Error && err.message.trim().length > 0
+        ? err.message.trim()
+        : 'Mã xác thực 6 chữ số chưa đúng hoặc đã hết hạn.';
     } finally {
       dangXacNhanRef.current = false;
       setDangXacNhan(false);
     }
+  }
+
+  function yeuCauTatMfa(maTotp: string): string | null {
+    if (dangTatRef.current) return null;
+    setMaTotpCanTat(maTotp);
+    return null;
   }
 
   async function thucHienTatMfa() {
@@ -1397,168 +1372,38 @@ function ManXacThucMfa({
         method: 'POST',
         body: JSON.stringify({ maTotp: maTotpCanTat }),
       });
-      toast.success('Đã tắt xác thực 2 lớp.');
+      thongBao.thanhCong('Đã tắt xác thực 2 lớp.');
       xoaMfaSetupDangCho(nguoiDung.id);
       setMaTotpCanTat(null);
-      mfaForm.reset();
       await queryClient.invalidateQueries({ queryKey: NGUOI_DUNG_QUERY_KEY });
     } catch (err) {
       setMaTotpCanTat(null);
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : 'Mã xác thực 6 chữ số chưa đúng hoặc đã hết hạn. Vui lòng thử lại.',
-      );
+      const thongDiep =
+        err instanceof Error && err.message.trim().length > 0
+          ? err.message.trim()
+          : 'Mã xác thực 6 chữ số chưa đúng hoặc đã hết hạn.';
+      setLoiTatMfa((prev) => ({ seq: (prev?.seq ?? 0) + 1, thongDiep }));
     } finally {
       dangTatRef.current = false;
       setDangTat(false);
     }
   }
 
-  const otpId = `${idPrefix}-mfa-otp`;
-  const mfaViewKey: 'intro' | 'setup' | 'enabled' = nguoiDung.mfaDaBat
-    ? 'enabled'
-    : mfaSetup
-      ? 'setup'
-      : 'intro';
-
   return (
     <>
-      <div className="space-y-4">
-        <NhomNganCaiDat tieuDe="Trạng thái bảo vệ">
-          <div className="flex items-center justify-between gap-2 bg-[var(--bg-settings-cell)] px-3.5 py-3">
-            <span className="text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
-              Xác thực 2 lớp
-            </span>
-            <span
-              className={cn(
-                'shrink-0 rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-normal transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)]',
-                nguoiDung.mfaDaBat
-                  ? 'bg-[var(--success-soft)] text-[var(--success)]'
-                  : 'bg-[var(--bg-subtle)] text-[var(--text-primary)] opacity-80',
-              )}
-            >
-              {nguoiDung.mfaDaBat ? 'Đang bật' : 'Chưa bật'}
-            </span>
-          </div>
-        </NhomNganCaiDat>
-
-        <MacFluidSwap
-          activeKey={mfaViewKey}
-          clipRadius="16px"
-          renderView={(viewKey, { isExiting: isSwapExiting }) => {
-            const voHieuLopThoat = isExiting || isSwapExiting;
-            if (viewKey === 'intro') {
-              return (
-                <div className="space-y-3">
-                  <NhomNganCaiDat>
-                    <div className="bg-[var(--bg-settings-cell)] p-3.5 text-[length:var(--text-label)] leading-relaxed text-[var(--text-primary)] opacity-80 text-pretty">
-                      Dùng Google hoặc Microsoft Authenticator để thêm lớp mã 6 chữ số mỗi khi đăng nhập.
-                    </div>
-                  </NhomNganCaiDat>
-                  <Button
-                    type="button"
-                    size="lg"
-                    dangTai={dangThietLap}
-                    onClick={() => void batDauThietLap()}
-                    className="w-full"
-                  >
-                    Bật xác thực 2 lớp
-                  </Button>
-                </div>
-              );
-            }
-
-            if (viewKey === 'setup') {
-              const setupData = mfaSetup ?? lastMfaSetup;
-              if (!setupData) return null;
-              return (
-                <KhoiThietLapMfaQr
-                  qrDataUrl={setupData.qrDataUrl}
-                  secretThuCong={setupData.secretThuCong}
-                  otpInputId={voHieuLopThoat ? `${otpId}-exiting` : otpId}
-                  otpInputProps={
-                    voHieuLopThoat
-                      ? { name: 'maTotp-exiting', readOnly: true, tabIndex: -1 }
-                      : mfaForm.register('maTotp')
-                  }
-                  otpError={voHieuLopThoat ? undefined : mfaForm.formState.errors.maTotp?.message}
-                  dangXacNhan={dangXacNhan}
-                  onSubmit={(e) => {
-                    if (voHieuLopThoat) {
-                      e.preventDefault();
-                      return;
-                    }
-                    void mfaForm.handleSubmit(xacNhanMfa)(e);
-                  }}
-                  onHuy={() => {
-                    setMfaSetup(null);
-                    mfaForm.reset();
-                  }}
-                />
-              );
-            }
-
-            return (
-              <form
-                onSubmit={(e) => {
-                  if (voHieuLopThoat) {
-                    e.preventDefault();
-                    return;
-                  }
-                  void mfaForm.handleSubmit(xacNhanMfa)(e);
-                }}
-                className="space-y-3.5"
-              >
-                <NhomNganCaiDat tieuDe="Tắt xác thực 2 lớp">
-                  <div
-                    data-disclosure-card="true"
-                    className="space-y-2 bg-[var(--bg-settings-cell)] p-3.5"
-                  >
-                    <label
-                      htmlFor={voHieuLopThoat ? `${otpId}-enabled-exiting` : otpId}
-                      className="block text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)] opacity-85"
-                    >
-                      Nhập mã 6 chữ số từ ứng dụng xác thực để tắt
-                    </label>
-                    <OtpInput
-                      id={voHieuLopThoat ? `${otpId}-enabled-exiting` : otpId}
-                      soO={6}
-                      aria-invalid={
-                        (!voHieuLopThoat && Boolean(mfaForm.formState.errors.maTotp)) || undefined
-                      }
-                      aria-describedby={
-                        !voHieuLopThoat && mfaForm.formState.errors.maTotp
-                          ? `${otpId}-err`
-                          : undefined
-                      }
-                      {...(voHieuLopThoat
-                        ? { name: 'maTotp-enabled-exiting', readOnly: true, tabIndex: -1 }
-                        : mfaForm.register('maTotp'))}
-                    />
-                    <LoiTruongNganCaiDat
-                      id={`${otpId}-err`}
-                      loi={!voHieuLopThoat ? mfaForm.formState.errors.maTotp?.message : undefined}
-                    />
-                  </div>
-                </NhomNganCaiDat>
-                <Button
-                  type="submit"
-                  variant="destructive"
-                  size="lg"
-                  dangTai={dangTat}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                  }}
-                  className="w-full"
-                >
-                  Tắt xác thực 2 lớp
-                </Button>
-              </form>
-            );
-          }}
-        />
-      </div>
+      <TheXacThucHaiLop
+        mfaDaBat={nguoiDung.mfaDaBat}
+        mfaSetup={mfaSetup}
+        dangThietLap={dangThietLap}
+        dangXuLy={dangXacNhan || dangTat}
+        voHieu={isExiting}
+        kieuKhung="ngan-cai-dat"
+        onBatDauThietLap={batDauThietLap}
+        onXacNhanBat={xacNhanBatMfa}
+        onHuyThietLap={() => setMfaSetup(null)}
+        onYeuCauTat={yeuCauTatMfa}
+        loiTatTuBenNgoai={loiTatMfa}
+      />
 
       {!isExiting ? (
         <ConfirmDestructiveDialog
@@ -1723,6 +1568,34 @@ interface PendingExpandSnapshot {
   tuNgatThuGon?: boolean;
 }
 
+/**
+ * Đo đúng sàn dính (sticky floor) của .mac-floating-more-wrap bên trong vùng cuộn:
+ * - Khi pill đang dính thực tế (đã xóa transform inline trước đó), lấy thẳng tọa độ thật từ trình duyệt.
+ * - Khi pill chưa chạm sàn dính, trừ đúng padding-bottom của scroller (pb-5 = 20px) để khớp 0.00px
+ *   với vị trí CSS sticky khi thu gọn / mở rộng kết thúc.
+ */
+function tinhStickyFloorNutNoi(
+  scroller: HTMLElement | null,
+  scrollerRect: DOMRect | null,
+  pillWrapEl: HTMLElement | null,
+  naturalPillLayoutTop: number,
+  scrollTop: number,
+  pillH: number,
+  pillStickyBottom: number,
+  viewportH: number,
+): number {
+  const scrollerPadBottom = scroller
+    ? Number.parseFloat(getComputedStyle(scroller).paddingBottom) || 0
+    : 0;
+  const fallbackFloor = viewportH - scrollerPadBottom - pillStickyBottom - pillH;
+  if (!pillWrapEl || !scrollerRect) return fallbackFloor;
+  const actualPillTop = pillWrapEl.getBoundingClientRect().top - scrollerRect.top;
+  if (naturalPillLayoutTop - scrollTop > actualPillTop + 0.5) {
+    return actualPillTop;
+  }
+  return fallbackFloor;
+}
+
 function ManPhienDangNhap({
   nguoiDung,
   isExiting,
@@ -1817,20 +1690,21 @@ function ManPhienDangNhap({
 
       if (!cardEl || typeof window === 'undefined') return;
 
-      const H_new = cardEl.offsetHeight;
+      const scrollerRect = scroller?.getBoundingClientRect() ?? null;
+      const cardRect = cardEl.getBoundingClientRect();
+      const H_new = cardRect.height;
       const H_start = Math.max(0, Math.min(H_new, pending.prevVisibleCardH));
       const deltaH = H_new - H_start;
 
       if (deltaH <= 1) return;
 
-      const scrollerRect = scroller?.getBoundingClientRect() ?? null;
-      const cardRect = cardEl.getBoundingClientRect();
       const V = scroller?.clientHeight ?? window.innerHeight;
       const S_start = scroller ? scroller.scrollTop : pending.prevScrollTop;
       const cardTopInContent =
         scroller && scrollerRect ? cardRect.top - scrollerRect.top + S_start : cardRect.top;
+      const cardRadius = getComputedStyle(cardEl).borderBottomLeftRadius || '18px';
 
-      const pillH = pillWrapEl?.offsetHeight ?? 0;
+      const pillH = pillWrapEl ? pillWrapEl.getBoundingClientRect().height : 0;
       const pillStickyBottom = pillWrapEl
         ? Number.parseFloat(getComputedStyle(pillWrapEl).bottom) || 0
         : 0;
@@ -1838,6 +1712,16 @@ function ManPhienDangNhap({
         ? Math.abs(Number.parseFloat(getComputedStyle(pillWrapEl).marginTop) || 20)
         : 20;
       const naturalPillLayoutTop = cardTopInContent + H_new - pillOverlap;
+      const stickyFloor = tinhStickyFloorNutNoi(
+        scroller,
+        scrollerRect,
+        pillWrapEl,
+        naturalPillLayoutTop,
+        S_start,
+        pillH,
+        pillStickyBottom,
+        V,
+      );
 
       // Tính toán đích cuộn thông minh theo đúng dữ liệu mới lộ ra (không cuộn mù 180px)
       let S_target = S_start;
@@ -1916,7 +1800,7 @@ function ManPhienDangNhap({
         const curH = H_start + (H_new - H_start) * p;
         const clipB = Math.max(0, H_new - curH);
         cardEl.style.clipPath =
-          clipB > 0.25 ? `inset(0px 0px ${clipB.toFixed(2)}px 0px round 18px)` : '';
+          clipB > 0.25 ? `inset(0px 0px ${clipB.toFixed(2)}px 0px round ${cardRadius})` : '';
 
         const belowDy = -(H_new - curH);
         if (belowEl) {
@@ -1930,7 +1814,6 @@ function ManPhienDangNhap({
         const curS = scroller ? scroller.scrollTop : 0;
 
         if (pillWrapEl) {
-          const stickyFloor = V - pillStickyBottom - pillH;
           const cssStickyY = Math.min(naturalPillLayoutTop - curS, stickyFloor);
           const desiredY = Math.min(cardTopInContent + curH - pillOverlap - curS, stickyFloor);
           const pillDy = desiredY - cssStickyY;
@@ -2007,7 +1890,7 @@ function ManPhienDangNhap({
     mutationFn: (phien: { id: string; laPhienHienTai: boolean }) =>
       goiApi(`/xac-thuc/phien-dang-nhap/${phien.id}`, { method: 'DELETE' }),
     onSuccess: (_data, phien) => {
-      toast.success(
+      thongBao.thanhCong(
         phien.laPhienHienTai
           ? 'Đã đăng xuất khỏi thiết bị này.'
           : 'Đã đăng xuất thiết bị được chọn.',
@@ -2017,9 +1900,7 @@ function ManPhienDangNhap({
     },
     onError: (err) => {
       setPhienCanThuHoi(null);
-      toast.error(
-        err instanceof Error ? err.message : 'Chưa thể đăng xuất thiết bị này. Vui lòng thử lại.',
-      );
+      thongBao.loiApi(err, 'Không thể đăng xuất thiết bị này.\nVui lòng thử lại.');
     },
   });
 
@@ -2061,23 +1942,19 @@ function ManPhienDangNhap({
       setDangThuGon(false);
       setSoPhienKhacHienThi(SO_PHIEN_KHAC_MAC_DINH);
       if (thatBai > 0) {
-        toast.warning(`Đã đăng xuất ${dinhDangSo(thanhCong)} thiết bị.`, {
+        thongBao.canhBao(`Đã đăng xuất ${dinhDangSo(thanhCong)} thiết bị.`, {
           description: biGioiHanTocDo
-            ? `Còn ${dinhDangSo(thatBai)} phiên chưa xử lý do giới hạn tốc độ. Thử lại sau 1 phút.`
-            : `Còn ${dinhDangSo(thatBai)} phiên chưa xử lý được.`,
+            ? `Còn ${dinhDangSo(thatBai)} phiên chưa xử lý do giới hạn tốc độ. Vui lòng thử lại sau 1 phút.`
+            : `Còn ${dinhDangSo(thatBai)} phiên chưa thể xử lý.`,
         });
       } else {
-        toast.success(`Đã đăng xuất tất cả ${dinhDangSo(thanhCong)} thiết bị khác.`);
+        thongBao.thanhCong(`Đã đăng xuất tất cả ${dinhDangSo(thanhCong)} thiết bị khác.`);
       }
       void phienQuery.refetch();
     },
     onError: (err) => {
       setMoXacNhanThuHoiTatCa(false);
-      toast.error(
-        err instanceof Error
-          ? err.message
-          : 'Chưa thể đăng xuất các thiết bị khác. Vui lòng thử lại.',
-      );
+      thongBao.loiApi(err, 'Không thể đăng xuất các thiết bị khác.\nVui lòng thử lại.');
     },
   });
 
@@ -2213,7 +2090,8 @@ function ManPhienDangNhap({
 
     // Ngắt giữa nhịp đang thu gọn → nối đà mở ngược ra ngay từ chiều cao sống hiện tại
     if (dangThuGon) {
-      const liveH = motionRef.current?.liveCardH ?? cardRef.current?.offsetHeight ?? 0;
+      const liveH =
+        motionRef.current?.liveCardH ?? cardRef.current?.getBoundingClientRect().height ?? 0;
       const prevMainLeft = mainContentRef.current?.getBoundingClientRect().left ?? null;
       const prevScrollTop = scroller?.scrollTop ?? 0;
       pendingCollapseCleanRef.current = false;
@@ -2244,7 +2122,8 @@ function ManPhienDangNhap({
       return;
     }
 
-    const liveH = motionRef.current?.liveCardH ?? cardRef.current?.offsetHeight ?? 0;
+    const liveH =
+      motionRef.current?.liveCardH ?? cardRef.current?.getBoundingClientRect().height ?? 0;
     const prevMainLeft = mainContentRef.current?.getBoundingClientRect().left ?? null;
     const prevScrollTop = scroller?.scrollTop ?? 0;
     pendingExpandRef.current = {
@@ -2272,16 +2151,15 @@ function ManPhienDangNhap({
       return;
     }
 
-    const H_full = cardEl.offsetHeight;
+    const cardRectBefore = cardEl.getBoundingClientRect();
+    const H_full = cardRectBefore.height;
     const H_start = motionRef.current ? motionRef.current.liveCardH : H_full;
     const lastKeptRow = rowRefs.current.get(SO_PHIEN_KHAC_MAC_DINH - 1);
     const cardPadBottom = Number.parseFloat(getComputedStyle(cardEl).paddingBottom) || 28;
     const H_target = lastKeptRow
       ? Math.min(
           H_full,
-          lastKeptRow.getBoundingClientRect().bottom -
-            cardEl.getBoundingClientRect().top +
-            cardPadBottom,
+          lastKeptRow.getBoundingClientRect().bottom - cardRectBefore.top + cardPadBottom,
         )
       : H_full;
 
@@ -2306,7 +2184,8 @@ function ManPhienDangNhap({
     const V = scroller?.clientHeight ?? window.innerHeight;
     const cardTopInContent =
       scroller && scrollerRect ? cardRect.top - scrollerRect.top + S_start : cardRect.top;
-    const pillH = pillWrapEl?.offsetHeight ?? 0;
+    const cardRadius = getComputedStyle(cardEl).borderBottomLeftRadius || '18px';
+    const pillH = pillWrapEl ? pillWrapEl.getBoundingClientRect().height : 0;
     const pillStickyBottom = pillWrapEl
       ? Number.parseFloat(getComputedStyle(pillWrapEl).bottom) || 0
       : 0;
@@ -2314,6 +2193,16 @@ function ManPhienDangNhap({
       ? Math.abs(Number.parseFloat(getComputedStyle(pillWrapEl).marginTop) || 20)
       : 20;
     const naturalPillLayoutTop = cardTopInContent + H_full - pillOverlap;
+    const stickyFloor = tinhStickyFloorNutNoi(
+      scroller,
+      scrollerRect,
+      pillWrapEl,
+      naturalPillLayoutTop,
+      S_start,
+      pillH,
+      pillStickyBottom,
+      V,
+    );
 
     const travel = Math.max(deltaH, S_start);
     const duration = Math.round(Math.min(380, Math.max(270, 235 + travel * 0.15)));
@@ -2362,7 +2251,7 @@ function ManPhienDangNhap({
       const curH = H_start - (H_start - H_target) * p;
       const clipB = Math.max(0, H_full - curH);
       cardEl.style.clipPath =
-        clipB > 0.25 ? `inset(0px 0px ${clipB.toFixed(2)}px 0px round 18px)` : '';
+        clipB > 0.25 ? `inset(0px 0px ${clipB.toFixed(2)}px 0px round ${cardRadius})` : '';
 
       const belowDy = -(H_full - curH);
       if (belowEl) {
@@ -2376,7 +2265,6 @@ function ManPhienDangNhap({
       const curS = scroller ? scroller.scrollTop : 0;
 
       if (pillWrapEl) {
-        const stickyFloor = V - pillStickyBottom - pillH;
         const cssStickyY = Math.min(naturalPillLayoutTop - curS, stickyFloor);
         const desiredY = Math.min(cardTopInContent + curH - pillOverlap - curS, stickyFloor);
         const pillDy = desiredY - cssStickyY;
@@ -2881,7 +2769,7 @@ export function NganCaiDatTaiKhoan({
         nhan: `Hiệu ứng kính mờ · ${NHAN_KIEU_KINH_HOP_THOAI[kieuKinhHopThoai].ten}`,
         phuDe: NHAN_KIEU_KINH_HOP_THOAI[kieuKinhHopThoai].moTa,
         tuKhoa:
-          'hieu ung kinh mo kinh trang kinh xanh ngoc mac dinh nen hop thoai ngan truot popup dialog glass qlht-glass',
+          'hieu ung kinh mo kinh trang mac dinh nen hop thoai ngan truot popup dialog glass qlht-glass',
         icon: Blend,
         onSelect: xoayVongKieuKinhHopThoai,
       },
@@ -3156,7 +3044,9 @@ export function NganCaiDatTaiKhoan({
                   setDangDongBoQuyen(true);
                   try {
                     await lamMoiQuyen();
-                    toast.success('Đã đồng bộ phân quyền mới nhất.');
+                    thongBao.thanhCong('Đã đồng bộ phân quyền mới nhất.');
+                  } catch (err) {
+                    thongBao.loiApi(err, 'Không thể đồng bộ phân quyền.\nVui lòng thử lại.');
                   } finally {
                     setDangDongBoQuyen(false);
                   }
@@ -3284,26 +3174,21 @@ export function NganCaiDatTaiKhoan({
         </div>
       ) : null}
 
-      {/* Thanh tiêu đề khung trượt trái Desktop (>= 1024px) — giữ nguyên 100% chuẩn macOS 27 */}
-      <div className="mac-left-sheet-header hidden items-center justify-between gap-2 px-4 lg:flex">
-        <div className="flex min-w-0 items-center gap-1.5">
+      {/* Thanh tiêu đề khung trượt trái Desktop (>= 1024px) — đồng bộ 1:1 theo token --right-sheet-body-px & --right-sheet-header-px */}
+      <div className="mac-left-sheet-header hidden items-center justify-between gap-2 px-[var(--right-sheet-body-px)] lg:flex">
+        <div className="flex min-w-0 items-center gap-2.5">
           {man !== 'goc' ? (
             <button
               type="button"
               onClick={onQuayLai}
               aria-label="Quay lại"
               title="Quay lại (Esc)"
-              className="mac-header-icon-btn -ml-1.5"
+              className="mac-header-icon-btn -ml-[6px]"
             >
               <ArrowLeft className="h-[22px] w-[22px]" aria-hidden="true" />
             </button>
           ) : null}
-          <h2
-            className={cn(
-              'truncate font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)]',
-              man === 'goc' ? 'pl-0.5 text-[length:var(--text-dialog-title)]' : 'text-[length:var(--text-dialog-title)]',
-            )}
-          >
+          <h2 className="truncate text-[length:var(--text-dialog-title)] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)]">
             {TIEU_DE_MAN[man]}
           </h2>
         </div>
@@ -3331,7 +3216,9 @@ export function NganCaiDatTaiKhoan({
                 setDangDongBoQuyen(true);
                 try {
                   await lamMoiQuyen();
-                  toast.success('Đã đồng bộ phân quyền mới nhất.');
+                  thongBao.thanhCong('Đã đồng bộ phân quyền mới nhất.');
+                } catch (err) {
+                  thongBao.loiApi(err, 'Không thể đồng bộ phân quyền.\nVui lòng thử lại.');
                 } finally {
                   setDangDongBoQuyen(false);
                 }
@@ -3402,14 +3289,14 @@ export function NganCaiDatTaiKhoan({
             onClick={onDong}
             aria-label="Đóng cài đặt"
             title="Đóng cài đặt (Esc)"
-            className="mac-close-btn -mr-1.5"
+            className="mac-close-btn -mr-[6px]"
           >
             <X aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {/* Nội dung cuộn dọc trượt phía sau thanh tiêu đề */}
+      {/* Nội dung cuộn dọc trượt phía sau thanh tiêu đề — giữ 1 trục lề ngang --right-sheet-body-px ở mọi màn con */}
       <div
         data-settings-man={man}
         onScroll={(e) => {
@@ -3417,8 +3304,8 @@ export function NganCaiDatTaiKhoan({
           setDaCuonDinh((prev) => (prev === daCuon ? prev : daCuon));
         }}
         className={cn(
-          'mac-scroll-clean h-full w-full overflow-y-auto overscroll-contain px-4 pb-5',
-          man === 'goc' || man === 'giao-dien' ? '' : 'space-y-4 lg:px-3.5',
+          'mac-scroll-clean h-full w-full overflow-y-auto overscroll-contain px-[var(--right-sheet-body-px)] pb-5',
+          man === 'goc' || man === 'giao-dien' ? '' : 'space-y-4',
         )}
       >
         {man === 'goc' ? (
@@ -3886,17 +3773,10 @@ export function NganCaiDatTaiKhoan({
                 onMouseEnter={lamAmPhienDangNhap}
                 onPointerDown={lamAmPhienDangNhap}
                 hauTo={
-                  <span className="inline-flex shrink-0 items-center gap-1.5">
-                    {soThietBi !== null ? (
-                      <span className="whitespace-nowrap text-[length:var(--text-label)] font-medium leading-snug tabular-nums text-[var(--primary)]">
-                        {dinhDangSo(soThietBi)}
-                      </span>
-                    ) : null}
-                    <ChevronRight
-                      className="h-4 w-4 shrink-0 text-[var(--text-primary)] opacity-45"
-                      aria-hidden="true"
-                    />
-                  </span>
+                  <ChevronRight
+                    className="h-4 w-4 shrink-0 text-[var(--text-primary)] opacity-45"
+                    aria-hidden="true"
+                  />
                 }
               />
             </NhomNganCaiDat>
@@ -3933,7 +3813,7 @@ export function NganCaiDatTaiKhoan({
         ) : null}
 
         {man === 'mfa' ? (
-          <ManXacThucMfa nguoiDung={nguoiDung} idPrefix={idPrefix} isExiting={isExiting} />
+          <ManXacThucMfa nguoiDung={nguoiDung} isExiting={isExiting} />
         ) : null}
 
         {man === 'phien' ? (

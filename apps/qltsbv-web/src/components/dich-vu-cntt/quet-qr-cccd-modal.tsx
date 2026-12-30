@@ -2,7 +2,7 @@
 
 import jsQR from 'jsqr';
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import {
   AlertTriangle,
   Flashlight,
@@ -169,19 +169,25 @@ function QuetQrCccdNoiDung({
     async (file: File | null) => {
       if (!file) return;
       if (!file.type.startsWith('image/')) {
-        toast.error('Vui lòng chọn tệp hình ảnh (PNG, JPG, WebP).');
+        thongBao.loi('Tệp đã chọn chưa đúng định dạng ảnh.', {
+          description: 'Vui lòng chọn ảnh PNG, JPG hoặc WebP.',
+        });
         return;
       }
       setDangDocAnh(true);
       try {
         const data = await giaiMaQrTuFileAnh(file);
         if (!data) {
-          toast.error('Không nhận diện được mã QR trong ảnh. Hãy thử ảnh rõ nét hơn.');
+          thongBao.loi('Không nhận diện được mã QR trong ảnh.', {
+            description: 'Vui lòng chọn ảnh rõ nét hơn.',
+          });
           return;
         }
         xuLyKetQua(data, 'thu-vien');
       } catch {
-        toast.error('Không thể đọc tệp ảnh đã chọn.');
+        thongBao.loi('Không thể đọc tệp ảnh đã chọn.', {
+          description: 'Vui lòng chọn lại tệp ảnh khác.',
+        });
       } finally {
         setDangDocAnh(false);
         if (fileInputRef.current) {
@@ -240,7 +246,10 @@ function QuetQrCccdNoiDung({
         setTrangThaiCamera('khong-ho-tro');
         setThongBaoLoi('Kéo thả ảnh vào khung hoặc chọn ảnh QR bên dưới');
         if (dangThuLai) {
-          toast.error('Không tìm thấy camera trên thiết bị.', { id: 'qr-camera-retry' });
+          thongBao.loi('Không tìm thấy camera trên thiết bị.', {
+            id: 'qr-camera-retry',
+            description: 'Vui lòng tải ảnh chứa mã QR bên dưới.',
+          });
         }
         return;
       }
@@ -357,20 +366,27 @@ function QuetQrCccdNoiDung({
           setTrangThaiCamera('bi-tu-choi');
           setThongBaoLoi('Cấp quyền camera trên trình duyệt hoặc chọn ảnh QR bên dưới');
           if (dangThuLai) {
-            toast.error('Trình duyệt vẫn đang chặn quyền camera.', { id: 'qr-camera-retry' });
+            thongBao.loi('Trình duyệt vẫn đang chặn quyền camera.', {
+              id: 'qr-camera-retry',
+              description: 'Vui lòng cấp quyền camera trên thanh địa chỉ rồi thử lại.',
+            });
           }
         } else if (errorName === 'NotFoundError' || errorName === 'DevicesNotFoundError') {
           setTrangThaiCamera('khong-ho-tro');
           setThongBaoLoi('Kéo thả ảnh vào khung hoặc chọn ảnh QR bên dưới');
           if (dangThuLai) {
-            toast.error('Không tìm thấy camera trên thiết bị.', { id: 'qr-camera-retry' });
+            thongBao.loi('Không tìm thấy camera trên thiết bị.', {
+              id: 'qr-camera-retry',
+              description: 'Vui lòng tải ảnh chứa mã QR bên dưới.',
+            });
           }
         } else {
           setTrangThaiCamera('loi');
           setThongBaoLoi('Thử bật lại camera hoặc chọn ảnh QR bên dưới');
           if (dangThuLai) {
-            toast.error('Chưa mở được camera. Vui lòng kiểm tra thiết bị.', {
+            thongBao.loi('Không thể mở camera.', {
               id: 'qr-camera-retry',
+              description: 'Vui lòng kiểm tra kết nối camera trên thiết bị.',
             });
           }
         }
@@ -414,7 +430,7 @@ function QuetQrCccdNoiDung({
       });
       setBatDenPin(nextState);
     } catch {
-      toast.error('Không thể bật/tắt đèn pin trên thiết bị này.');
+      thongBao.loi('Không thể bật hoặc tắt đèn pin trên thiết bị này.');
     }
   };
 

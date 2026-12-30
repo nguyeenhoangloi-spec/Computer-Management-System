@@ -25,16 +25,13 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import {
   ArrowLeft,
   ChevronRight,
-  Clock,
   ExternalLink,
   Eye,
   EyeOff,
-  FileText,
-  Mail,
   Save,
   Settings2,
   X,
@@ -63,6 +60,7 @@ import { useHienSauTaiLanh } from '@/hooks/use-hien-sau-tai-lanh';
 import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
 import { goiApi } from '@/lib/api-client';
 import { useCauHinhNhacHanQuery, type CauHinhNhacHanDayDuDto } from '@/lib/dich-vu-cntt/api';
+import { layDuongDanMyDncIcon, type MyDncIconId } from '@/lib/mydnc-icons';
 import { dinhDangSo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useGiaoDienStore, type ManCauHinhHeThong } from '@/stores/giao-dien.store';
@@ -155,91 +153,91 @@ function sapXepCauHinh(items: CauHinhHeThongItem[]): CauHinhHeThongItem[] {
 const THONG_TIN_HIEN_THI_CAU_HINH: Record<string, { tieuDe: string; moTa: string }> = {
   [KHOA_CAU_HINH_PHAN_QUYEN.BUOC_DOI_MAT_KHAU_LAN_DAU]: {
     tieuDe: 'Bắt buộc đổi mật khẩu lần đầu',
-    moTa: 'Yêu cầu tài khoản mới tạo hoặc đặt lại đổi sang mật khẩu mạnh (tối thiểu 12 ký tự) ở lần đăng nhập đầu tiên.',
+    moTa: 'Yêu cầu đổi mật khẩu (tối thiểu 12 ký tự) khi đăng nhập lần đầu.',
   },
   KHOA_TAI_KHOAN_SO_LAN_SAI: {
-    tieuDe: 'Giới hạn đăng nhập sai (lần)',
-    moTa: 'Số lần nhập sai mật khẩu liên tiếp tối đa trước khi tạm khóa tài khoản (từ 3 đến 50 lần).',
+    tieuDe: 'Giới hạn nhập sai mật khẩu (lần)',
+    moTa: 'Tạm khóa tài khoản sau số lần nhập sai liên tiếp (3–50 lần).',
   },
   [KHOA_CAU_HINH_PHAN_QUYEN.MAT_KHAU_MAC_DINH_TAI_KHOAN]: {
     tieuDe: 'Mật khẩu mặc định',
-    moTa: 'Áp dụng khi tạo tài khoản mới hoặc đặt lại mật khẩu theo chế độ mặc định (từ 6 đến 64 ký tự).',
+    moTa: 'Dùng khi tạo mới hoặc đặt lại tài khoản (6–64 ký tự).',
   },
   CANH_BAO_BAO_HANH_NGAY: {
-    tieuDe: 'Cảnh báo sắp hết bảo hành (ngày)',
-    moTa: 'Số ngày cảnh báo trước khi thiết bị hết hạn bảo hành.',
+    tieuDe: 'Nhắc sắp hết bảo hành (ngày)',
+    moTa: 'Số ngày báo trước khi thiết bị hết hạn bảo hành.',
   },
   HEARTBEAT_MAT_LIEN_LAC_PHUT: {
-    tieuDe: 'Thời gian mất tín hiệu thiết bị (phút)',
-    moTa: 'Số phút không nhận tín hiệu trước khi đánh dấu thiết bị ngoại tuyến.',
+    tieuDe: 'Ngưỡng mất tín hiệu (phút)',
+    moTa: 'Số phút không có tín hiệu trước khi báo ngoại tuyến.',
   },
   NANG_CAP_RAM_TOI_THIEU_GB: {
     tieuDe: 'Ngưỡng RAM tối thiểu (GB)',
-    moTa: 'Máy tính có dung lượng RAM thấp hơn mức này sẽ được đề xuất nâng cấp.',
+    moTa: 'Đề xuất nâng cấp máy có dung lượng RAM thấp hơn mức này.',
   },
   NANG_CAP_TUOI_DOI_NAM: {
-    tieuDe: 'Ngưỡng tuổi thiết bị cần thay thế (năm)',
-    moTa: 'Số năm sử dụng trước khi đề xuất nâng cấp hoặc thay thế thiết bị.',
+    tieuDe: 'Ngưỡng tuổi máy (năm)',
+    moTa: 'Số năm sử dụng trước khi đề xuất nâng cấp hoặc thay thế.',
   },
   [KHOA_CAU_HINH_PHAN_QUYEN.CHE_DO_HIEN_THI_KHONG_CO_QUYEN]: {
-    tieuDe: 'Hiển thị chức năng chưa được cấp quyền',
-    moTa: 'Chọn ẩn hoàn toàn hoặc hiện kèm biểu tượng ổ khóa để người dùng biết và gửi yêu cầu cấp quyền.',
+    tieuDe: 'Mục chưa được cấp quyền',
+    moTa: 'Ẩn hoàn toàn hoặc hiện kèm biểu tượng ổ khóa.',
   },
   ZABBIX_ENABLED: {
-    tieuDe: 'Kết nối giám sát Zabbix',
-    moTa: 'Bật hoặc tạm dừng đồng bộ dữ liệu giám sát từ máy chủ Zabbix.',
+    tieuDe: 'Giám sát Zabbix',
+    moTa: 'Bật hoặc tạm dừng đồng bộ dữ liệu từ Zabbix.',
   },
   ZABBIX_URL: {
     tieuDe: 'Địa chỉ máy chủ Zabbix',
-    moTa: 'Đường dẫn máy chủ Zabbix dùng để lấy dữ liệu giám sát.',
+    moTa: 'Đường dẫn kết nối tới máy chủ Zabbix.',
   },
   ZABBIX_DASHBOARD_ID: {
-    tieuDe: 'Mã bảng giám sát Zabbix mặc định',
-    moTa: 'Mã bảng điều khiển hiển thị mặc định tại trang Giám sát.',
+    tieuDe: 'Mã bảng giám sát mặc định',
+    moTa: 'ID bảng điều khiển hiển thị tại trang Giám sát.',
   },
   ZABBIX_AUTH_MODE: {
-    tieuDe: 'Phương thức xác thực Zabbix',
-    moTa: 'Cách thức xác thực khi kết nối tới máy chủ Zabbix (API token hoặc tài khoản chỉ đọc).',
+    tieuDe: 'Phương thức xác thực',
+    moTa: 'Xác thực bằng API token hoặc tài khoản chỉ đọc.',
   },
   ZABBIX_USERNAME: {
     tieuDe: 'Tài khoản chỉ đọc Zabbix',
-    moTa: 'Tên đăng nhập tài khoản chỉ đọc dùng khi kết nối Zabbix bằng tài khoản và mật khẩu.',
+    moTa: 'Tên đăng nhập khi xác thực bằng tài khoản và mật khẩu.',
   },
   [KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_ENABLED]: {
-    tieuDe: 'Tự động gửi Gmail nhắc gia hạn',
-    moTa: 'Bật hoặc tắt lịch quét và gửi email nhắc gia hạn tự động hằng ngày cho chữ ký số, tên miền, SSL và hợp đồng.',
+    tieuDe: 'Tự động gửi Gmail nhắc hạn',
+    moTa: 'Bật hoặc tắt lịch gửi email nhắc gia hạn tự động hằng ngày.',
   },
   [KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_TIME_HHMM]: {
-    tieuDe: 'Giờ quét nhắc gia hạn hằng ngày (HH:mm)',
-    moTa: 'Khung giờ hệ thống tự động quét thời hạn dịch vụ CNTT theo múi giờ Việt Nam (định dạng 24 giờ, ví dụ 08:00).',
+    tieuDe: 'Giờ gửi nhắc hạn hằng ngày (HH:mm)',
+    moTa: 'Khung giờ tự động quét và gửi thư theo giờ Việt Nam (VD: 08:00).',
   },
   [KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_DEFAULT_EMAILS]: {
-    tieuDe: 'Danh sách email mặc định nhận nhắc hạn',
-    moTa: 'Các hộp thư nhận cảnh báo mặc định khi dịch vụ sắp hết hạn. Chỉnh sửa trực quan tại trang Dịch vụ.',
+    tieuDe: 'Email nhận nhắc hạn mặc định',
+    moTa: 'Hộp thư nhận cảnh báo mặc định khi dịch vụ sắp hết hạn.',
   },
   [KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_MILESTONES_JSON]: {
-    tieuDe: 'Các mốc ngày cảnh báo thời hạn dịch vụ',
-    moTa: 'Danh sách mốc số ngày cảnh báo trước hạn (30, 15, 7, 3 ngày...). Chỉnh sửa trực quan tại trang Dịch vụ.',
+    tieuDe: 'Mốc ngày cảnh báo thời hạn',
+    moTa: 'Danh sách mốc số ngày báo trước hạn (30, 15, 7, 3, 0 ngày).',
   },
   [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_HOST]: {
-    tieuDe: 'Máy chủ SMTP gửi nhắc hạn',
-    moTa: 'Địa chỉ máy chủ SMTP dùng để gửi thư nhắc gia hạn dịch vụ CNTT (ví dụ smtp.gmail.com).',
+    tieuDe: 'Máy chủ SMTP',
+    moTa: 'Địa chỉ máy chủ gửi email (VD: smtp.gmail.com).',
   },
   [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_PORT]: {
-    tieuDe: 'Cổng máy chủ SMTP',
-    moTa: 'Cổng kết nối SMTP (thường là 465 cho TLS trực tiếp hoặc 587 cho STARTTLS).',
+    tieuDe: 'Cổng SMTP',
+    moTa: 'Cổng kết nối SMTP (465 cho TLS hoặc 587 cho STARTTLS).',
   },
   [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_SECURE]: {
-    tieuDe: 'Kết nối TLS trực tiếp cho SMTP',
-    moTa: 'Bật khi dùng cổng SMTPS 465; tắt khi dùng STARTTLS trên cổng 587.',
+    tieuDe: 'Kết nối TLS trực tiếp',
+    moTa: 'Bật cho cổng 465; tắt khi dùng STARTTLS trên cổng 587.',
   },
   [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_USER]: {
-    tieuDe: 'Tài khoản Gmail gửi nhắc hạn',
-    moTa: 'Địa chỉ hộp thư dùng để gửi email cảnh báo gia hạn dịch vụ CNTT.',
+    tieuDe: 'Email gửi nhắc hạn',
+    moTa: 'Tài khoản Gmail dùng để gửi thông báo nhắc hạn.',
   },
   [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_FROM_NAME]: {
-    tieuDe: 'Tên hiển thị người gửi email nhắc hạn',
-    moTa: 'Tên đơn vị hiển thị ở mục Người gửi trong email cảnh báo thời hạn dịch vụ CNTT.',
+    tieuDe: 'Tên hiển thị người gửi',
+    moTa: 'Tên đơn vị hiển thị ở mục Người gửi trong email.',
   },
 };
 
@@ -248,41 +246,48 @@ const TIEU_DE_MAN: Record<ManCauHinhHeThong, string> = {
   'bao-mat': 'Bảo mật & phân quyền',
   'canh-bao': 'Cảnh báo & nâng cấp',
   'dich-vu-cntt': 'Nhắc hạn & Gmail SMTP',
-  'dich-vu-cntt-lich': 'Lịch & Mốc nhắc hạn',
-  'dich-vu-cntt-mau': 'Mẫu nhắc hạn (Form)',
-  'dich-vu-cntt-smtp': 'Kết nối Gmail SMTP',
+  'dich-vu-cntt-lich': 'Lịch & mốc nhắc hạn',
+  'dich-vu-cntt-mau': 'Mẫu nhắc hạn',
+  'dich-vu-cntt-smtp': 'Gmail SMTP',
   'giam-sat': 'Giám sát & Zabbix',
   khac: 'Cấu hình khác',
 };
 
 type NhomManChiTiet = 'bao-mat' | 'canh-bao' | 'dich-vu-cntt' | 'giam-sat' | 'khac';
 
+const TIEU_DE_NHOM_THAM_SO: Record<Exclude<NhomManChiTiet, 'dich-vu-cntt'>, string> = {
+  'bao-mat': 'Tham số bảo mật',
+  'canh-bao': 'Ngưỡng cảnh báo',
+  'giam-sat': 'Kết nối Zabbix',
+  khac: 'Tham số bổ sung',
+};
+
 const LOI_TAT_TIM_KIEM_NHAC_HAN: ReadonlyArray<{
   man: ManCauHinhHeThong;
-  icon: ComponentType<MacIconProps>;
+  iconMyDnc: MyDncIconId;
   nhan: string;
   moTa: string;
   tuKhoa: string;
 }> = [
   {
     man: 'dich-vu-cntt-lich',
-    icon: Clock,
-    nhan: 'Lịch & Mốc nhắc hạn',
-    moTa: 'Giờ quét, email nhận mặc định và các mốc 30, 15, 7, 3 ngày',
+    iconMyDnc: 'lich-gia-han',
+    nhan: 'Lịch & mốc nhắc hạn',
+    moTa: 'Giờ gửi, email nhận và mốc cảnh báo',
     tuKhoa: 'lich nhac han moc ngay canh bao 7 ngay 30 ngay email mac dinh tu dong gop ngay',
   },
   {
     man: 'dich-vu-cntt-mau',
-    icon: FileText,
-    nhan: 'Mẫu nhắc hạn (Form)',
-    moTa: '4 mẫu chuẩn Bệnh viện ĐH Nam Cần Thơ kèm logo, tùy chỉnh & xem trước',
+    iconMyDnc: 'ly-do-quyet-dinh',
+    nhan: 'Mẫu nhắc hạn',
+    moTa: '4 mẫu thư chuẩn BVDNC',
     tuKhoa: 'mau email form nhac han hanh chinh nhanh gon khan cap tong hop ngay logo xem truoc bvdnc',
   },
   {
     man: 'dich-vu-cntt-smtp',
-    icon: Mail,
-    nhan: 'Kết nối Gmail SMTP',
-    moTa: 'Tài khoản Gmail gửi thư, mật khẩu ứng dụng và gửi thử kết nối',
+    iconMyDnc: 'thu-dien-tu',
+    nhan: 'Gmail SMTP',
+    moTa: 'Tài khoản gửi và kiểm tra kết nối',
     tuKhoa: 'smtp gmail mat khau ung dung app password host port tls gui thu ket noi',
   },
 ];
@@ -540,7 +545,10 @@ function TheThamSoCauHinh({
   const nhomChiTiet = phanNhomCauHinh(item);
 
   return (
-    <div className="space-y-2.5 bg-[var(--right-sheet-card-bg)] px-3.5 py-3.5 [--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]">
+    <div
+      data-disclosure-card="true"
+      className="space-y-3 bg-[var(--right-sheet-card-bg)] px-[var(--seg-card-px)] py-[var(--seg-card-py)] [--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
+    >
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <p className="text-[length:var(--text-label)] font-medium leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
@@ -832,8 +840,8 @@ function NganCauHinhHeThongView({
     >
       <div aria-hidden="true" className="mac-system-sheet-edge-top" />
 
-      {/* Thanh tiêu đề nổi đồng bộ 1:1 với Khung trượt phải (nút đóng/quay lại góc trên trái 10px, cân đối 10px phải) */}
-      <div className="mac-system-sheet-header pointer-events-none flex items-center justify-between gap-2 pl-[10px] pr-[10px] md:pl-3.5 md:pr-3.5 pt-[env(safe-area-inset-top)]">
+      {/* Thanh tiêu đề nổi đồng bộ 1:1 theo token --right-sheet-header-px (10px đồng tâm góc bo 38px) */}
+      <div className="mac-system-sheet-header pointer-events-none flex items-center justify-between gap-2 px-[var(--right-sheet-header-px)] pt-[env(safe-area-inset-top)]">
         <div className="pointer-events-auto flex min-w-0 items-center gap-2.5">
           {man !== 'goc' ? (
             <button
@@ -880,19 +888,19 @@ function NganCauHinhHeThongView({
         ) : null}
       </div>
 
-      {/* Vùng cuộn dọc nội dung — khóa lề ngang thoáng cân đối */}
+      {/* Vùng cuộn dọc nội dung — khóa lề ngang chuẩn 1 trục theo token --right-sheet-body-px */}
       <div
         onScroll={(e) => {
           const daCuon = e.currentTarget.scrollTop > 4;
           setDaCuonDinh((prev) => (prev === daCuon ? prev : daCuon));
         }}
-        className="mac-scroll-clean min-h-0 w-full flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 md:px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[calc(64px+env(safe-area-inset-top))] [scroll-padding-top:70px]"
+        className="mac-scroll-clean min-h-0 w-full flex-1 space-y-[var(--seg-section-gap)] overflow-y-auto overscroll-contain px-[var(--right-sheet-body-px)] pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[calc(var(--right-sheet-body-pt)+env(safe-area-inset-top))] [scroll-padding-top:calc(var(--right-sheet-body-pt)+6px)]"
       >
         {dangTai ? (
           <SkeletonRegion
             treHienThi={false}
             ariaLabel="Đang tải cấu hình hệ thống"
-            className="space-y-4"
+            className="space-y-[var(--seg-section-gap)]"
           >
             {man === 'goc' ? (
               <>
@@ -968,7 +976,7 @@ function NganCauHinhHeThongView({
                     {Array.from({ length: grp.count }).map((_, rIdx) => (
                       <div
                         key={rIdx}
-                        className="space-y-2.5 bg-[var(--right-sheet-card-bg)] px-3.5 py-3.5"
+                        className="space-y-3 bg-[var(--right-sheet-card-bg)] px-[var(--seg-card-px)] py-[var(--seg-card-py)]"
                       >
                         <div className="space-y-1.5">
                           <Skeleton
@@ -995,10 +1003,9 @@ function NganCauHinhHeThongView({
                 ))}
 
                 {man === 'giam-sat' ? (
-                  <div className="flex items-center justify-between gap-3 rounded-[var(--radius-8)] bg-[var(--right-sheet-card-bg)] px-3.5 py-3">
+                  <div className="flex items-center justify-between gap-3 rounded-[var(--radius-card-sheet)] bg-[var(--right-sheet-card-bg)] px-[var(--seg-card-px)] py-[var(--seg-card-py)]">
                     <div className="min-w-0 flex-1 space-y-1.5">
-                      <Skeleton surface="canvas" className="h-3.5 w-full rounded-[var(--radius-4)]" />
-                      <Skeleton surface="canvas" className="h-3.5 w-2/3 rounded-[var(--radius-4)]" />
+                      <Skeleton surface="canvas" className="h-3.5 w-3/4 rounded-[var(--radius-4)]" />
                     </div>
                     <Skeleton
                       surface="canvas"
@@ -1024,7 +1031,7 @@ function NganCauHinhHeThongView({
         ) : man === 'goc' ? (
           <div
             className={cn(
-              'space-y-4 transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]',
+              'space-y-[var(--seg-section-gap)] transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]',
               canReveal && 'mac-content-reveal',
               dangTaiLaiNhe && 'opacity-75',
             )}
@@ -1036,7 +1043,7 @@ function NganCauHinhHeThongView({
               onClear={() => onDoiTuKhoa('')}
               phimTatTimKiem={false}
               clearAriaLabel="Xóa từ khóa tìm cấu hình"
-              placeholder="Tìm mật khẩu, bảo hành, RAM, Zabbix, SMTP..."
+              placeholder="Tìm cấu hình, mật khẩu, Zabbix, SMTP..."
               aria-label="Tìm kiếm cấu hình hệ thống"
               className="w-full sm:w-full"
               inputClassName="bg-[var(--right-sheet-card-bg)] shadow-none focus-visible:bg-[var(--right-sheet-card-bg)]"
@@ -1044,7 +1051,7 @@ function NganCauHinhHeThongView({
 
             {tuKhoa.trim() ? (
               ketQuaTimKiem.length === 0 && ketQuaLoiTatNhacHan.length === 0 ? (
-                <div className="rounded-[var(--radius-8)] bg-[var(--right-sheet-card-bg)] px-4 py-8 text-center">
+                <div className="rounded-[var(--radius-card-sheet)] bg-[var(--right-sheet-card-bg)] px-[var(--seg-card-px)] py-8 text-center shadow-[var(--right-sheet-card-shadow)]">
                   <div className="mb-3 flex justify-center">
                     <EmptyStateDoodle loai="bo-loc/tim-kiem" className="w-[128px] sm:w-[136px]" />
                   </div>
@@ -1065,13 +1072,13 @@ function NganCauHinhHeThongView({
                   </Button>
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-[var(--seg-section-gap)]">
                   {ketQuaLoiTatNhacHan.length > 0 ? (
                     <NhomTheCauHinh tieuDe="Nhắc hạn & Gmail SMTP">
                       {ketQuaLoiTatNhacHan.map((entry) => (
                         <MucNhomBam
                           key={entry.man}
-                          icon={entry.icon}
+                          iconAnh={layDuongDanMyDncIcon(entry.iconMyDnc, 36)}
                           nhan={entry.nhan}
                           moTa={entry.moTa}
                           onClick={() => onChuyenMan(entry.man)}
@@ -1109,7 +1116,7 @@ function NganCauHinhHeThongView({
                     <MucNhomBam
                       iconAnh={ICON_NHOM_CAU_HINH['canh-bao']}
                       nhan="Cảnh báo & nâng cấp"
-                      moTa="Hạn bảo hành, ngưỡng RAM và tuổi máy"
+                      moTa="Bảo hành, ngưỡng RAM và tuổi máy"
                       hauTo={renderSoMuc(nhomMap['canh-bao'].length)}
                       onClick={() => onChuyenMan('canh-bao')}
                     />
@@ -1120,7 +1127,7 @@ function NganCauHinhHeThongView({
                   <MucNhomBam
                     iconAnh={ICON_NHOM_CAU_HINH['dich-vu-cntt']}
                     nhan="Nhắc hạn & Gmail SMTP"
-                    moTa="Lịch nhắc, 4 mẫu biểu mẫu và kết nối Gmail"
+                    moTa="Lịch gửi, mẫu thư và Gmail SMTP"
                     hauTo={renderTrangThai(trangThaiNhacHan)}
                     onClick={() => onChuyenMan('dich-vu-cntt')}
                   />
@@ -1176,21 +1183,21 @@ function NganCauHinhHeThongView({
           />
         ) : (
           <>
-            <NhomTheCauHinh tieuDe="Tham số áp dụng toàn hệ thống">
+            <NhomTheCauHinh tieuDe={TIEU_DE_NHOM_THAM_SO[man]}>
               {nhomMap[man].map((item) => (
                 <TheThamSoCauHinh key={item.id} item={item} {...thePropsChung} />
               ))}
             </NhomTheCauHinh>
 
             {man === 'giam-sat' ? (
-              <div className="flex items-center justify-between gap-3 rounded-[var(--radius-8)] bg-[var(--right-sheet-card-bg)] px-3.5 py-3">
-                <p className="min-w-0 text-[length:var(--text-caption)] leading-relaxed text-[var(--text-primary)] opacity-80">
-                  Kiểm thử kết nối và nhập mã truy cập Zabbix trực tiếp tại trang Giám sát.
+              <div className="flex items-center justify-between gap-3 rounded-[var(--radius-card-sheet)] bg-[var(--right-sheet-card-bg)] px-[var(--seg-card-px)] py-[var(--seg-card-py)] shadow-[var(--right-sheet-card-shadow)]">
+                <p className="min-w-0 truncate text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-80">
+                  Kiểm tra kết nối &amp; API token Zabbix
                 </p>
                 <Button
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   className="shrink-0"
                   onClick={onMoTrangGiamSat}
                 >
@@ -1403,7 +1410,7 @@ export function BangCauHinhHeThongSheet({
         body: JSON.stringify({ giaTri }),
       }),
     onSuccess: (_, vars) => {
-      toast.success(`Đã lưu cấu hình "${vars.tieuDe}".`);
+      thongBao.thanhCong(`Đã lưu cấu hình "${vars.tieuDe}".`);
       setCauHinhCanLuu(null);
       setNhapGiaTri((prev) => {
         const next = { ...prev };
@@ -1418,7 +1425,7 @@ export function BangCauHinhHeThongSheet({
     },
     onError: (err) => {
       setCauHinhCanLuu(null);
-      toast.error(err instanceof Error ? err.message : 'Không thể lưu cấu hình. Vui lòng thử lại.');
+      thongBao.loiApi(err, 'Không thể lưu cấu hình.\nVui lòng thử lại.');
     },
   });
 

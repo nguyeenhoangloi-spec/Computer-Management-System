@@ -23,7 +23,7 @@ import {
   type MouseEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import {
   Cube3D,
   Edit,
@@ -1145,7 +1145,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     onSuccess: (created) => {
       const tangChon =
         danhSachTangTrongDb.find((t) => t.id === tangIdMoi) ?? danhSachTangTrongDb[0];
-      toast.success(`Đã thêm khoa phòng "${tenKhoaMoi.trim()}".`);
+      thongBao.thanhCong(`Đã thêm khoa phòng "${tenKhoaMoi.trim()}".`);
       if (tangChon) setTangThuTuLoc(String(tangChon.thuTu));
       setKhoaDangChonId(created.id);
       const nextTangLoc = tangChon ? String(tangChon.thuTu) : tangThuTuLoc;
@@ -1171,9 +1171,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
       lamMoiDuLieuSauThaoTac();
     },
     onError: (err) =>
-      toast.error(
-        err instanceof Error ? err.message : 'Chưa thể tạo khoa phòng. Vui lòng thử lại.',
-      ),
+      thongBao.loiApi(err, 'Không thể thêm khoa phòng.\nVui lòng thử lại.'),
   });
 
   const taoPhongMutation = useMutation({
@@ -1185,14 +1183,14 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
       });
     },
     onSuccess: () => {
-      toast.success(`Đã tạo phòng "${tenPhongMoi.trim()}".`);
+      thongBao.thanhCong(`Đã tạo phòng "${tenPhongMoi.trim()}".`);
       setMoThemPhong(false);
       setMaPhongMoi('');
       setTenPhongMoi('');
       lamMoiDuLieuSauThaoTac();
     },
     onError: (err) =>
-      toast.error(err instanceof Error ? err.message : 'Chưa thể tạo phòng. Vui lòng thử lại.'),
+      thongBao.loiApi(err, 'Không thể tạo phòng.\nVui lòng thử lại.'),
   });
 
   const xoaMutation = useMutation({
@@ -1224,13 +1222,13 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
     },
     onSuccess: (_, target) => {
       if (target.loai === 'may') {
-        toast.success(`Đã xóa máy tính "${boGhiChuNgoac(target.mayTinh.tenMay)}".`);
+        thongBao.thanhCong(`Đã xóa máy tính "${boGhiChuNgoac(target.mayTinh.tenMay)}".`);
       } else if (target.loai === 'phong') {
-        toast.success(
+        thongBao.thanhCong(
           `Đã xóa tất cả ${dinhDangSo(target.soLuong)} máy tính trong "${boGhiChuNgoac(target.tenPhong)}".`,
         );
       } else {
-        toast.success(
+        thongBao.thanhCong(
           `Đã xóa tất cả ${dinhDangSo(target.soLuong)} máy tính trong "${boGhiChuNgoac(target.tenKhoa)}".`,
         );
       }
@@ -1244,7 +1242,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
       lamMoiDuLieuSauThaoTac();
     },
     onError: (err) =>
-      toast.error(err instanceof Error ? err.message : 'Không thể xóa máy tính. Vui lòng thử lại.'),
+      thongBao.loiApi(err, 'Không thể xóa máy tính.\nVui lòng thử lại.'),
   });
 
   const danhSachMayTrongKhoa = useMemo(() => {
@@ -1382,9 +1380,7 @@ const SoDoCayBenhVienNoiDung = memo(function SoDoCayBenhVienNoiDung({
       setMacDinhViTriId(detail.viTriId ?? undefined);
       setMoFormMay(true);
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : 'Không thể tải thông tin máy tính. Vui lòng thử lại.',
-      );
+      thongBao.loiApi(err, 'Không thể tải thông tin máy tính.\nVui lòng thử lại.');
     }
   }
 

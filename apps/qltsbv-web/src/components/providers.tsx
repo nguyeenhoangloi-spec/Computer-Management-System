@@ -10,7 +10,14 @@ import { lamAmAnhMinhHoaLoi } from '@/components/ui/anh-minh-hoa-loi';
 import { GlobalRipple } from '@/components/ui/global-ripple';
 import { MacToaster } from '@/components/ui/mac-toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { chuyenKieuKinhSangDataset, useGiaoDienStore } from '@/stores/giao-dien.store';
+import {
+  STORAGE_KEY_BANG_TRUOT_PHAI,
+  STORAGE_KEY_BO_BIEU_TUONG,
+  STORAGE_KEY_KINH_NOI_HOP_THOAI,
+  STORAGE_KEY_MUC_HIEU_UNG,
+  chuyenKieuKinhSangDataset,
+  useGiaoDienStore,
+} from '@/stores/giao-dien.store';
 
 function DongBoMauGiaoDien() {
   const { resolvedTheme, forcedTheme } = useTheme();
@@ -27,6 +34,7 @@ function DongBoMauGiaoDien() {
   const kieuKinhHopThoai = useGiaoDienStore((s) => s.kieuKinhHopThoai);
   const daNapKinhNoiHopThoai = useGiaoDienStore((s) => s.daNapKinhNoiHopThoai);
   const napKinhNoiHopThoaiTuBoNho = useGiaoDienStore((s) => s.napKinhNoiHopThoaiTuBoNho);
+  const dongBoTuyChonGiaoDienTuBoNho = useGiaoDienStore((s) => s.dongBoTuyChonGiaoDienTuBoNho);
   const napBoCucBangNocoTuBoNho = useGiaoDienStore((s) => s.napBoCucBangNocoTuBoNho);
 
   // Đồng bộ thanh địa chỉ / status bar di động (meta theme-color) khi đổi Sáng/Tối hoặc đổi ngưỡng Mobile ↔ Desktop
@@ -80,6 +88,32 @@ function DongBoMauGiaoDien() {
     napKinhNoiHopThoaiTuBoNho,
     napBoCucBangNocoTuBoNho,
   ]);
+
+  // Đồng bộ tức thì khi người dùng đổi Hiệu ứng kính mờ / giao diện ở tab khác hoặc quay lại tab này
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (
+        e.key === null ||
+        e.key === STORAGE_KEY_KINH_NOI_HOP_THOAI ||
+        e.key === STORAGE_KEY_MUC_HIEU_UNG ||
+        e.key === STORAGE_KEY_BANG_TRUOT_PHAI ||
+        e.key === STORAGE_KEY_BO_BIEU_TUONG
+      ) {
+        dongBoTuyChonGiaoDienTuBoNho();
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        dongBoTuyChonGiaoDienTuBoNho();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [dongBoTuyChonGiaoDienTuBoNho]);
 
   // Làm ấm sẵn 2 ảnh minh họa lỗi (~35 KB) lúc trình duyệt rảnh để không vỡ ảnh khi máy chủ mất kết nối
   useEffect(() => {

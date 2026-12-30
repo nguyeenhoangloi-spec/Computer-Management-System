@@ -27,7 +27,6 @@ import { MacSelect } from '@/components/ui/mac-select';
 import { MacSuggestInput } from '@/components/ui/mac-suggest-input';
 import { MyDncAppIcon } from '@/components/ui/mydnc-icon';
 import { boDauTiengViet, type KetQuaPhanTichQrCccd } from '@/lib/dich-vu-cntt/cccd-qr';
-import { docCheDoTestDichVu } from '@/lib/dich-vu-cntt/du-lieu-test';
 import {
   taoGoiYChucDanh,
   taoGoiYEmailNhacHan,
@@ -42,6 +41,7 @@ import {
   dinhDangNgayIso,
   goiYThongTinKhongTrung,
   kiemTraEmailHopLe,
+  layGmailDuocCapCuaNhanVien,
   parseDanhSachEmail,
   taoDichVuNhanVienTrong,
   taoGiaTriMacDinhCapDichVu,
@@ -72,7 +72,7 @@ export interface DichVuFormDialogProps {
   onOpenChange: (open: boolean) => void;
   nhanVien: NhanVienDichVu | null;
   dinhNghia: DinhNghiaDichVu | null;
-  danhMucMap?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'maKhoa'>>;
+  danhMucMap?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'maKhoa'> & Partial<Pick<DinhNghiaDichVu, 'tenDichVu'>>>;
   danhSachNhanVien?: ReadonlyArray<NhanVienDichVu>;
   dichVuHeThongList?: ReadonlyArray<DichVuHeThong>;
   emailNhacHanMacDinh?: ReadonlyArray<string>;
@@ -117,7 +117,7 @@ function DichVuFormNoiDung({
 }: {
   nhanVien: NhanVienDichVu;
   dinhNghia: DinhNghiaDichVu;
-  danhMucMap?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'maKhoa'>>;
+  danhMucMap?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'maKhoa'> & Partial<Pick<DinhNghiaDichVu, 'tenDichVu'>>>;
   danhSachNhanVien?: ReadonlyArray<NhanVienDichVu>;
   dichVuHeThongList?: ReadonlyArray<DichVuHeThong>;
   emailNhacHanMacDinh?: ReadonlyArray<string>;
@@ -136,6 +136,11 @@ function DichVuFormNoiDung({
   const hienTruongThuHoi =
     nhanVien.trangThaiLamViec === 'DA_NGHI_VIEC' ||
     (hienTai.tinhTrangThuHoi !== 'CHUA_THU_HOI' && hienTai.tinhTrangThuHoi !== 'KHONG_AP_DUNG');
+
+  const gmailDuocCap = useMemo(
+    () => layGmailDuocCapCuaNhanVien(nhanVien, danhMucMap) ?? '',
+    [nhanVien, danhMucMap],
+  );
 
   const macDinhCapMoi = useMemo(
     () =>
@@ -168,10 +173,9 @@ function DichVuFormNoiDung({
     return `${dinhNghia.nhanThongTinChinh} "${giaTri}" đang được dùng chung tại ${trung.moTa}. Vui lòng chọn giá trị khác.`;
   };
 
-  const [draftKey] = useState(() => {
-    const cheDo = docCheDoTestDichVu() ? 'test' : 'real';
-    return `dich-vu-nhan-vien:${cheDo}:${nhanVien.id}:${dinhNghia.id}`;
-  });
+  const [draftKey] = useState(
+    () => `dich-vu-nhan-vien:real:${nhanVien.id}:${dinhNghia.id}`,
+  );
   interface DraftDichVuNv {
     daCap: boolean;
     daKichHoat: boolean;
@@ -209,9 +213,7 @@ function DichVuFormNoiDung({
       emailThongBaoRaw:
         hienTai.emailThongBao.length > 0
           ? hienTai.emailThongBao.join(', ')
-          : dangCapLanDau
-            ? macDinhCapMoi.emailThongBao.join(', ')
-            : dinhNghia.emailThongBaoMacDinh.join(', '),
+          : gmailDuocCap,
       tinhTrangThuHoi: dangCapLanDau
         ? 'CHUA_THU_HOI'
         : hienTai.daCap
@@ -219,7 +221,7 @@ function DichVuFormNoiDung({
           : 'KHONG_AP_DUNG',
       ghiChu: hienTai.ghiChu ?? '',
     }),
-    [dangCapLanDau, dinhNghia, hienTai, macDinhCapMoi, ngayHienTaiIso, thongTinKhoiTao],
+    [dangCapLanDau, dinhNghia, gmailDuocCap, hienTai, macDinhCapMoi, ngayHienTaiIso, thongTinKhoiTao],
   );
   const baselineJson = useMemo(() => JSON.stringify(baselineDraft), [baselineDraft]);
 
@@ -334,12 +336,13 @@ function DichVuFormNoiDung({
   const goiYEmailNhacHan = useMemo(
     () =>
       taoGoiYEmailNhacHan({
+        gmailDuocCap,
         dinhNghia,
         emailNhacHanMacDinh,
         dichVuHeThongList,
         danhSachNhanVien,
       }),
-    [danhSachNhanVien, dichVuHeThongList, dinhNghia, emailNhacHanMacDinh],
+    [danhSachNhanVien, dichVuHeThongList, dinhNghia, emailNhacHanMacDinh, gmailDuocCap],
   );
 
   const goiYTruongDongMap = useMemo(() => {
@@ -475,7 +478,13 @@ function DichVuFormNoiDung({
     e.preventDefault();
     if (dangLuu) return;
 
-    const nextLoi = kiemTraHopLe();
+    const rawEmailHieuLuc =
+      daCap && !emailThongBaoRaw.trim() && gmailDuocCap ? gmailDuocCap : emailThongBaoRaw;
+    if (rawEmailHieuLuc !== emailThongBaoRaw) {
+      setEmailThongBaoRaw(rawEmailHieuLuc);
+    }
+
+    const nextLoi = kiemTraHopLe({ emailThongBaoRaw: rawEmailHieuLuc });
     setLoi(nextLoi);
 
     if (nextLoi.thongTinQuanLy) {
@@ -510,7 +519,12 @@ function DichVuFormNoiDung({
       }
     }
 
-    const emailList = daCap ? parseDanhSachEmail(emailThongBaoRaw) : [];
+    const emailParsed = daCap ? parseDanhSachEmail(rawEmailHieuLuc) : [];
+    const trungGmailMacDinh =
+      Boolean(gmailDuocCap) &&
+      emailParsed.length === 1 &&
+      emailParsed[0]?.toLowerCase() === gmailDuocCap.toLowerCase();
+    const emailList = trungGmailMacDinh ? [] : emailParsed;
 
     const payload: LuuDichVuNhanVienDto = {
       daCap,
@@ -649,8 +663,8 @@ function DichVuFormNoiDung({
                       if (!nguoiPhuTrach.trim() && macDinhCapMoi.nguoiPhuTrach) {
                         setNguoiPhuTrach(macDinhCapMoi.nguoiPhuTrach);
                       }
-                      if (!emailThongBaoRaw.trim() && macDinhCapMoi.emailThongBao.length > 0) {
-                        setEmailThongBaoRaw(macDinhCapMoi.emailThongBao.join(', '));
+                      if (!emailThongBaoRaw.trim() && gmailDuocCap) {
+                        setEmailThongBaoRaw(gmailDuocCap);
                       }
                     }
                   }}
@@ -1025,7 +1039,11 @@ function DichVuFormNoiDung({
                   value={emailThongBaoRaw}
                   suggestions={goiYEmailNhacHan}
                   ariaLabelSuggestions="Gợi ý email nhận nhắc hạn"
-                  placeholder="Nhập email, phân tách bằng dấu phẩy"
+                  placeholder={
+                    gmailDuocCap
+                      ? `Mặc định: ${gmailDuocCap}`
+                      : 'Nhập email, phân tách bằng dấu phẩy'
+                  }
                   aria-invalid={Boolean(loi.emailThongBao) || undefined}
                   aria-describedby={loi.emailThongBao ? 'dv-email-nhac-loi' : undefined}
                   onChange={(val) => {
@@ -1035,7 +1053,12 @@ function DichVuFormNoiDung({
                     }
                   }}
                   onBlur={() => {
-                    const res = kiemTraHopLe();
+                    let nextRaw = emailThongBaoRaw;
+                    if (!nextRaw.trim() && gmailDuocCap) {
+                      nextRaw = gmailDuocCap;
+                      setEmailThongBaoRaw(gmailDuocCap);
+                    }
+                    const res = kiemTraHopLe({ emailThongBaoRaw: nextRaw });
                     setLoi((prev) => ({ ...prev, emailThongBao: res.emailThongBao }));
                   }}
                 />
@@ -1306,14 +1329,13 @@ function NhanVienFormNoiDung({
     return { id: '', ten: chinhSua.khoaPhong.trim() };
   }, [chinhSua, khoaPhongList]);
 
-  const [draftKey] = useState(() => {
-    const cheDo = docCheDoTestDichVu() ? 'test' : 'real';
-    return chinhSua
-      ? `nhan-vien:${cheDo}:sua:${chinhSua.id}`
+  const [draftKey] = useState(() =>
+    chinhSua
+      ? `nhan-vien:real:sua:${chinhSua.id}`
       : duLieuQr
-        ? `nhan-vien:${cheDo}:qr:${duLieuQr.soCccd}`
-        : `nhan-vien:${cheDo}:them`;
-  });
+        ? `nhan-vien:real:qr:${duLieuQr.soCccd}`
+        : 'nhan-vien:real:them',
+  );
   interface DraftNhanVien {
     maNhanVien: string;
     soCccd: string;

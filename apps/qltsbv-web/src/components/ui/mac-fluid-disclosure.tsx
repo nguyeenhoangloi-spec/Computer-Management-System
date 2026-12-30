@@ -4,7 +4,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { cn } from '@/lib/utils';
 
 const FALLBACK_PANEL_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
-const FALLBACK_PANEL_OUT_EASE = 'cubic-bezier(0.32, 0, 0.24, 1)';
 const FALLBACK_SOFT_FADE_EASE = 'cubic-bezier(0.33, 1, 0.68, 1)';
 const FALLBACK_FADE_EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
 
@@ -912,6 +911,16 @@ function flushFieldErrorBatch(): void {
   if (pendingErrorBatch.length === 0) return;
 
   const entries = pendingErrorBatch.splice(0, pendingErrorBatch.length);
+  const activeEntries: PendingErrorEntry[] = [];
+  for (const entry of entries) {
+    if (entry.slotEl.closest('[data-state="closed"], [data-state="closing"]')) {
+      if (!entry.isOpen) entry.onExitDone?.();
+      continue;
+    }
+    activeEntries.push(entry);
+  }
+  if (activeEntries.length === 0) return;
+
   const reduced = prefersReducedMotion();
   const isStaticLevel0 =
     typeof document !== 'undefined' &&
@@ -919,11 +928,11 @@ function flushFieldErrorBatch(): void {
 
   if (reduced) {
     const reducedMs = docTokenMs('--duration-reduced', 120);
-    for (const entry of entries) {
+    for (const entry of activeEntries) {
       const card = entry.slotEl.closest<HTMLElement>('[data-smooth-card="true"]');
       if (card) {
         smoothCardMetaMap.set(card, {
-          settledH: card.offsetHeight,
+          settledH: card.getBoundingClientRect().height || card.offsetHeight,
           settledTop: card.getBoundingClientRect().top,
         });
       }
@@ -951,13 +960,13 @@ function flushFieldErrorBatch(): void {
   const openMs = docTokenMs('--duration-field-error-open', 210);
   const closeMs = docTokenMs('--duration-field-error-close', 165);
   const ease = docTokenCss('--ease-out', FALLBACK_FADE_EASE);
-  const hasOpen = entries.some((e) => e.isOpen);
+  const hasOpen = activeEntries.some((e) => e.isOpen);
   const duration = hasOpen ? openMs : closeMs;
 
   const siblingDyMap = new Map<HTMLElement, number>();
   const cardDeltaMap = new Map<HTMLElement, number>();
 
-  for (const entry of entries) {
+  for (const entry of activeEntries) {
     const siblings = collectFollowingSiblings(entry.slotEl);
     for (const sib of siblings) {
       // Mở (+deltaH): phần tử dưới bắt đầu từ vị trí cũ (-deltaH) rồi trượt về 0
@@ -1049,7 +1058,7 @@ function flushFieldErrorBatch(): void {
   }
 
   // 3. Hiện/ẩn mượt nội dung dòng lỗi hoặc banner lỗi trên GPU
-  for (const entry of entries) {
+  for (const entry of activeEntries) {
     if (entry.isOpen && entry.contentEl && typeof entry.contentEl.animate === 'function') {
       const el = entry.contentEl;
       cancelActiveAnim(el);
@@ -1142,13 +1151,119 @@ export function scheduleFieldErrorFlip(entry: PendingErrorEntry): void {
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
+const DISCLOSURE_CARD_SELECTOR = '[data-disclosure-card="true"], [data-smooth-card="true"]';
+
+function findEnclosingDisclosureCard(el: HTMLElement): HTMLElement | null {
+  return el.closest<HTMLElement>(DISCLOSURE_CARD_SELECTOR);
+}
+
+function isCenteredDisclosureCard(card: HTMLElement): boolean {
+  if (card.getAttribute('data-disclosure-centered') === 'true') return true;
+  if (card.getAttribute('data-smooth-card') === 'true') {
+    if (typeof window === 'undefined') return true;
+    return card.offsetHeight < window.innerHeight - 48;
+  }
+  return false;
+}
+
+interface GridRowRef {
+  grid: HTMLElement;
+  rowTop: number;
+  cells: HTMLElement[];
+}
+
+function measureIntrinsicCellHeight(cell: HTMLElement): number {
+  if (typeof window === 'undefined') return cell.offsetHeight;
+  const cs = window.getComputedStyle(cell);
+  const padTop = Number.parseFloat(cs.paddingTop) || 0;
+  const padBottom = Number.parseFloat(cs.paddingBottom) || 0;
+  const borderTop = Number.parseFloat(cs.borderTopWidth) || 0;
+  const borderBottom = Number.parseFloat(cs.borderBottomWidth) || 0;
+  const cellRect = cell.getBoundingClientRect();
+  const cellLiveY = readLiveTranslateY(cell);
+  const cellLayoutTop = cellRect.top - cellLiveY;
+  let maxBottom = cellLayoutTop + borderTop + padTop;
+  let foundChild = false;
+
+  for (let i = 0; i < cell.children.length; i += 1) {
+    const ch = cell.children[i] as HTMLElement;
+    const chStyle = window.getComputedStyle(ch);
+    if (
+      chStyle.display === 'none' ||
+      chStyle.position === 'absolute' ||
+      chStyle.position === 'fixed'
+    ) {
+      continue;
+    }
+    const r = ch.getBoundingClientRect();
+    if (r.height <= 0.5) continue;
+    const mb = Number.parseFloat(chStyle.marginBottom) || 0;
+    const liveY = readLiveTranslateY(ch);
+    const layoutBottom = r.bottom - liveY + mb;
+    if (layoutBottom > maxBottom) {
+      maxBottom = layoutBottom;
+    }
+    foundChild = true;
+  }
+
+  if (!foundChild) return cell.offsetHeight;
+  const contentH = maxBottom - cellLayoutTop + padBottom + borderBottom;
+  return Math.max(0, Math.min(cell.offsetHeight, contentH));
+}
+
+function findEnclosingMultiColGridRow(
+  slotEl: HTMLElement,
+  stopAt: HTMLElement | null,
+): { row: GridRowRef; cell: HTMLElement } | null {
+  if (typeof window === 'undefined') return null;
+  let node: HTMLElement | null = slotEl;
+  while (node && node.parentElement && node !== stopAt) {
+    const parent: HTMLElement = node.parentElement;
+    if (parent === document.body || parent === document.documentElement) break;
+    const ps = window.getComputedStyle(parent);
+    if (ps.display === 'grid' || ps.display === 'inline-grid') {
+      const cellTop = node.offsetTop;
+      const cells: HTMLElement[] = [];
+      for (let i = 0; i < parent.children.length; i += 1) {
+        const ch = parent.children[i] as HTMLElement;
+        const cs = window.getComputedStyle(ch);
+        if (cs.display === 'none' || cs.position === 'absolute' || cs.position === 'fixed') {
+          continue;
+        }
+        if (Math.abs(ch.offsetTop - cellTop) <= 2) {
+          cells.push(ch);
+        }
+      }
+      if (cells.length > 1) {
+        return {
+          row: { grid: parent, rowTop: cellTop, cells },
+          cell: node,
+        };
+      }
+    }
+    if (
+      parent === stopAt ||
+      parent.getAttribute('data-disclosure-card') === 'true' ||
+      parent.getAttribute('data-smooth-card') === 'true' ||
+      parent.getAttribute('role') === 'dialog' ||
+      parent.classList.contains('mac-scroll-clean') ||
+      parent.tagName === 'MAIN'
+    ) {
+      break;
+    }
+    node = parent;
+  }
+  return null;
+}
+
 interface PendingDisclosureOp {
-  kind: 'open' | 'close';
+  kind: 'open' | 'close' | 'resize';
   freshMount: boolean;
   slotEl: HTMLElement;
   contentEl: HTMLElement;
   h: number;
   clipRadius: string;
+  durationPreset?: 'disclosure' | 'field-error';
   openDurationMs?: number;
   closeDurationMs?: number;
   onCloseDone?: () => void;
@@ -1159,6 +1274,7 @@ const closingHoldRefs = new Map<HTMLElement, Set<HTMLElement>>();
 const closingCardHoldRefs = new Map<HTMLElement, Set<HTMLElement>>();
 const activeCardClipAnimMap = new WeakMap<HTMLElement, Animation>();
 const activeCardCenterAnimMap = new WeakMap<HTMLElement, Animation>();
+const activeCardMinHeightSeqMap = new WeakMap<HTMLElement, number>();
 const contentAnimsMap = new WeakMap<HTMLElement, Animation[]>();
 const pendingDisclosureOps: PendingDisclosureOp[] = [];
 let disclosureBatchScheduled = false;
@@ -1181,6 +1297,10 @@ function cancelCardClipAnim(el: HTMLElement) {
       // Ignore detached animations
     }
     activeCardCenterAnimMap.delete(el);
+  }
+  if (activeCardMinHeightSeqMap.has(el)) {
+    activeCardMinHeightSeqMap.set(el, (activeCardMinHeightSeqMap.get(el) ?? 0) + 1);
+    el.style.minHeight = '';
   }
 }
 
@@ -1258,7 +1378,22 @@ function flushDisclosureBatch(): void {
   disclosureBatchScheduled = false;
   if (pendingDisclosureOps.length === 0) return;
 
-  const ops = pendingDisclosureOps.splice(0, pendingDisclosureOps.length);
+  const rawOps = pendingDisclosureOps.splice(0, pendingDisclosureOps.length);
+  // Bỏ qua hiệu ứng bung/thu nếu phần tử nằm trong hộp thoại / ngăn trượt đang đóng
+  // (tránh WAAPI transform đè lên nhịp thu gọn thoát [data-state="closed"] gây giật bật ngược)
+  const ops: PendingDisclosureOp[] = [];
+  for (const op of rawOps) {
+    if (op.slotEl.closest('[data-state="closed"], [data-state="closing"]')) {
+      releaseClosingHoldsForSlot(op.slotEl);
+      if (op.kind === 'close') {
+        op.onCloseDone?.();
+      }
+      continue;
+    }
+    ops.push(op);
+  }
+  if (ops.length === 0) return;
+
   const reduced = prefersReducedMotion();
   const staticZero = isStaticLevelZero();
 
@@ -1281,7 +1416,7 @@ function flushDisclosureBatch(): void {
             }
           });
         }
-      } else {
+      } else if (op.kind === 'close') {
         releaseClosingHoldsForSlot(op.slotEl);
         op.onCloseDone?.();
       }
@@ -1289,15 +1424,25 @@ function flushDisclosureBatch(): void {
     return;
   }
 
-  const defaultOpenMs = docTokenMs('--duration-disclosure-open', 240);
-  const defaultCloseMs = docTokenMs('--duration-disclosure-close', 195);
-  const easeOpen = docTokenCss('--ease-panel', FALLBACK_PANEL_EASE);
-  const easeClose = docTokenCss('--ease-panel-out', FALLBACK_PANEL_OUT_EASE);
+  const isFieldErrorBatch = ops.every((op) => op.durationPreset === 'field-error');
+  const defaultOpenMs = isFieldErrorBatch
+    ? docTokenMs('--duration-field-error-open', 210)
+    : docTokenMs('--duration-disclosure-open', 240);
+  const defaultCloseMs = isFieldErrorBatch
+    ? docTokenMs('--duration-field-error-close', 165)
+    : docTokenMs('--duration-disclosure-close', 195);
+  const modalMs = docTokenMs('--duration-modal', 320);
+  // Đồng bộ đường cong hãm êm (--ease-panel / --ease-out) cho cả nhịp mở lẫn nhịp thu bố cục tại chỗ
+  // (không dùng --ease-panel-out vốn khựng đầu và vút mạnh dành riêng cho lớp phủ rời màn hình)
+  const easeOpen = isFieldErrorBatch
+    ? docTokenCss('--ease-out', FALLBACK_FADE_EASE)
+    : docTokenCss('--ease-panel', FALLBACK_PANEL_EASE);
   const easeSoftFade = docTokenCss('--ease-soft-fade', FALLBACK_SOFT_FADE_EASE);
 
   // Cập nhật bản đồ các slot đang đóng trước khi tính toán vector cho mọi sibling & card
   const openOps: PendingDisclosureOp[] = [];
   const closeOps: PendingDisclosureOp[] = [];
+  const resizeOps: PendingDisclosureOp[] = [];
 
   for (const op of ops) {
     if (op.kind === 'open') {
@@ -1305,64 +1450,219 @@ function flushDisclosureBatch(): void {
       closingHoldRefs.delete(op.slotEl);
       closingCardHoldRefs.delete(op.slotEl);
       openOps.push(op);
-    } else {
+    } else if (op.kind === 'close') {
       activeClosingSlotHeights.set(op.slotEl, op.h);
       closeOps.push(op);
+    } else {
+      resizeOps.push(op);
     }
   }
 
-  const hasOpen = openOps.length > 0;
-  const openMs = openOps[0]?.openDurationMs ?? defaultOpenMs;
-  const closeMs = closeOps[0]?.closeDurationMs ?? defaultCloseMs;
-  const sharedDuration = hasOpen ? openMs : closeMs;
-  const sharedEase = hasOpen ? easeOpen : easeClose;
+  const hasExpand =
+    openOps.length > 0 || resizeOps.some((op) => op.h > 0);
+  const maxDisclosureDelta = isFieldErrorBatch
+    ? 0
+    : ops.reduce((acc, op) => Math.max(acc, Math.abs(op.h)), 0);
+  const autoLargeMs = !isFieldErrorBatch && maxDisclosureDelta > 80 ? modalMs : null;
+  const openMs =
+    openOps[0]?.openDurationMs ??
+    resizeOps.find((op) => op.h > 0)?.openDurationMs ??
+    autoLargeMs ??
+    defaultOpenMs;
+  const closeMs =
+    closeOps[0]?.closeDurationMs ??
+    resizeOps.find((op) => op.h < 0)?.closeDurationMs ??
+    autoLargeMs ??
+    defaultCloseMs;
+  const sharedDuration = hasExpand ? openMs : closeMs;
+  const sharedEase = easeOpen;
 
-  // Thu thập toàn bộ sibling bị ảnh hưởng + phần chiều cao mở mới từ batch này
+  // Thu thập toàn bộ sibling & card bị ảnh hưởng, có khử cộng dồn lặp cho các ô nằm cùng hàng CSS Grid nhiều cột
   const affectedSiblings = new Set<HTMLElement>();
-  const freshOpenHeightAboveSib = new Map<HTMLElement, number>();
   const affectedCards = new Set<HTMLElement>();
-  const freshOpenHeightInCard = new Map<HTMLElement, number>();
+
+  const slotAddedDeltaMap = new Map<HTMLElement, number>();
+  for (const op of openOps) {
+    if (op.freshMount) {
+      slotAddedDeltaMap.set(op.slotEl, (slotAddedDeltaMap.get(op.slotEl) ?? 0) + op.h);
+    }
+  }
+  for (const op of resizeOps) {
+    slotAddedDeltaMap.set(op.slotEl, (slotAddedDeltaMap.get(op.slotEl) ?? 0) + op.h);
+  }
+
+  // Ghi nhận các slot ảnh hưởng tới từng sibling và từng card
+  const sibBatchSlots = new Map<HTMLElement, Set<HTMLElement>>();
+  const cardBatchSlots = new Map<HTMLElement, Set<HTMLElement>>();
 
   for (const op of ops) {
     const sibs = collectFollowingSiblings(op.slotEl);
     for (const sib of sibs) {
       affectedSiblings.add(sib);
-      if (op.kind === 'open' && op.freshMount) {
-        freshOpenHeightAboveSib.set(sib, (freshOpenHeightAboveSib.get(sib) ?? 0) + op.h);
-      }
+      const set = sibBatchSlots.get(sib) ?? new Set<HTMLElement>();
+      set.add(op.slotEl);
+      sibBatchSlots.set(sib, set);
     }
-    const card = op.slotEl.closest<HTMLElement>('[data-disclosure-card="true"]');
+    const card = findEnclosingDisclosureCard(op.slotEl);
     if (card) {
       affectedCards.add(card);
-      if (op.kind === 'open' && op.freshMount) {
-        freshOpenHeightInCard.set(card, (freshOpenHeightInCard.get(card) ?? 0) + op.h);
-      }
+      const set = cardBatchSlots.get(card) ?? new Set<HTMLElement>();
+      set.add(op.slotEl);
+      cardBatchSlots.set(card, set);
     }
   }
 
-  // Tính tổng chiều cao đang đóng phía trước mỗi sibling & bên trong mỗi card
-  const closingHeightAboveSib = new Map<HTMLElement, number>();
   const closingSlotsAffectingSib = new Map<HTMLElement, HTMLElement[]>();
-  const closingHeightInCard = new Map<HTMLElement, number>();
   const closingSlotsAffectingCard = new Map<HTMLElement, HTMLElement[]>();
 
-  for (const [closingSlot, closingH] of activeClosingSlotHeights.entries()) {
+  for (const closingSlot of activeClosingSlotHeights.keys()) {
     const sibs = collectFollowingSiblings(closingSlot);
     for (const sib of sibs) {
       if (!affectedSiblings.has(sib)) continue;
-      closingHeightAboveSib.set(sib, (closingHeightAboveSib.get(sib) ?? 0) + closingH);
       const list = closingSlotsAffectingSib.get(sib) ?? [];
       list.push(closingSlot);
       closingSlotsAffectingSib.set(sib, list);
     }
-    const card = closingSlot.closest<HTMLElement>('[data-disclosure-card="true"]');
+    const card = findEnclosingDisclosureCard(closingSlot);
     if (card && affectedCards.has(card)) {
-      closingHeightInCard.set(card, (closingHeightInCard.get(card) ?? 0) + closingH);
       const list = closingSlotsAffectingCard.get(card) ?? [];
       list.push(closingSlot);
       closingSlotsAffectingCard.set(card, list);
     }
   }
+
+  // Bộ đệm chiều cao thực của từng ô lưới để dùng lại giữa mọi sibling & card trong cùng 1 batch
+  const intrinsicCellHeightCache = new WeakMap<HTMLElement, number>();
+  const getCellIntrinsicH = (cell: HTMLElement): number => {
+    const cached = intrinsicCellHeightCache.get(cell);
+    if (cached !== undefined) return cached;
+    const h = measureIntrinsicCellHeight(cell);
+    intrinsicCellHeightCache.set(cell, h);
+    return h;
+  };
+
+  /**
+   * Tính chính xác tổng biến thiên chiều cao (addedDeltaH, closingH) tác động lên 1 mục tiêu (sibling hoặc card):
+   * - Với các slot nằm đơn cột (hoặc sibling nằm bên trong chính ô lưới đó): cộng trực tiếp.
+   * - Với các slot nằm cùng 1 hàng CSS Grid nhiều cột (grid-cols-2/3): lấy hiệu theo max(chiều cao các ô cùng hàng)
+   *   để khi 2 trường cùng hàng báo lỗi/xóa lỗi song song không bị cộng gấp đôi gây giật khung.
+   */
+  const computeTargetDeltas = (
+    target: HTMLElement,
+    isCardTarget: boolean,
+    batchSlots: Iterable<HTMLElement>,
+    closingSlots: Iterable<HTMLElement>,
+  ): { addedDeltaH: number; closingH: number } => {
+    let directAdded = 0;
+    let directClosing = 0;
+
+    // Nhóm các hàng grid nhiều cột liên quan: key = Grid -> rowTop -> { cells, cellAdded, cellClosing }
+    const gridRows = new Map<
+      HTMLElement,
+      Map<
+        number,
+        {
+          cells: HTMLElement[];
+          cellAdded: Map<HTMLElement, number>;
+          cellClosing: Map<HTMLElement, number>;
+        }
+      >
+    >();
+
+    const getOrCreateRow = (row: GridRowRef) => {
+      let byTop = gridRows.get(row.grid);
+      if (!byTop) {
+        byTop = new Map();
+        gridRows.set(row.grid, byTop);
+      }
+      // Ghép theo cùng hàng nếu chênh lệch ≤ 2px
+      for (const [existingTop, entry] of byTop.entries()) {
+        if (Math.abs(existingTop - row.rowTop) <= 2) {
+          return entry;
+        }
+      }
+      const created = {
+        cells: row.cells,
+        cellAdded: new Map<HTMLElement, number>(),
+        cellClosing: new Map<HTMLElement, number>(),
+      };
+      byTop.set(row.rowTop, created);
+      return created;
+    };
+
+    const allInvolvedSlots = new Set<HTMLElement>();
+    for (const s of batchSlots) allInvolvedSlots.add(s);
+    for (const s of closingSlots) allInvolvedSlots.add(s);
+
+    const stopAt = isCardTarget ? target : null;
+
+    for (const slotEl of allInvolvedSlots) {
+      // Bỏ qua slot con nằm lồng bên trong một slot cha đang mở/đóng cùng batch (ví dụ InlineFieldError trong MacFluidDisclosure)
+      // để tránh cộng lặp chiều cao gây giật bật 2 nhịp cho thẻ cha và các sibling ngoài slot cha
+      let nestedInOuterSlot = false;
+      for (const otherSlot of allInvolvedSlots) {
+        if (otherSlot === slotEl) continue;
+        if (otherSlot.contains(slotEl) && !otherSlot.contains(target)) {
+          nestedInOuterSlot = true;
+          break;
+        }
+      }
+      if (nestedInOuterSlot) continue;
+
+      const added = slotAddedDeltaMap.get(slotEl) ?? 0;
+      const closing = activeClosingSlotHeights.get(slotEl) ?? 0;
+      if (Math.abs(added) < 0.01 && closing < 0.01) continue;
+
+      const gridMatch = findEnclosingMultiColGridRow(slotEl, stopAt);
+      // Nếu mục tiêu là sibling nằm ngay bên trong cùng ô grid thì cộng trực tiếp
+      if (!gridMatch || (!isCardTarget && gridMatch.cell.contains(target))) {
+        directAdded += added;
+        directClosing += closing;
+        continue;
+      }
+
+      const rowEntry = getOrCreateRow(gridMatch.row);
+      if (Math.abs(added) >= 0.01) {
+        rowEntry.cellAdded.set(
+          gridMatch.cell,
+          (rowEntry.cellAdded.get(gridMatch.cell) ?? 0) + added,
+        );
+      }
+      if (closing >= 0.01) {
+        rowEntry.cellClosing.set(
+          gridMatch.cell,
+          (rowEntry.cellClosing.get(gridMatch.cell) ?? 0) + closing,
+        );
+      }
+    }
+
+    let gridAdded = 0;
+    let gridClosing = 0;
+    for (const byTop of gridRows.values()) {
+      for (const rowEntry of byTop.values()) {
+        let curRowH = 0;
+        let prevRowH = 0;
+        let targetRowH = 0;
+        for (const cell of rowEntry.cells) {
+          const curH = getCellIntrinsicH(cell);
+          const cAdd = rowEntry.cellAdded.get(cell) ?? 0;
+          const cClose = rowEntry.cellClosing.get(cell) ?? 0;
+          const prevH = Math.max(0, curH - cAdd);
+          const targetH = Math.max(0, curH - cClose);
+          if (curH > curRowH) curRowH = curH;
+          if (prevH > prevRowH) prevRowH = prevH;
+          if (targetH > targetRowH) targetRowH = targetH;
+        }
+        gridAdded += curRowH - prevRowH;
+        gridClosing += Math.max(0, curRowH - targetRowH);
+      }
+    }
+
+    return {
+      addedDeltaH: directAdded + gridAdded,
+      closingH: directClosing + gridClosing,
+    };
+  };
 
   const batchCloseAnims: Animation[] = [];
 
@@ -1372,9 +1672,14 @@ function flushDisclosureBatch(): void {
     const liveY = readLiveTranslateY(sib);
     cancelActiveAnim(sib);
 
-    const addedOpenH = freshOpenHeightAboveSib.get(sib) ?? 0;
-    const endY = -(closingHeightAboveSib.get(sib) ?? 0);
-    const startY = liveY - addedOpenH;
+    const { addedDeltaH, closingH } = computeTargetDeltas(
+      sib,
+      false,
+      sibBatchSlots.get(sib) ?? [],
+      closingSlotsAffectingSib.get(sib) ?? [],
+    );
+    const endY = -closingH;
+    const startY = liveY - addedDeltaH;
 
     if (Math.abs(startY - endY) < 0.5 && Math.abs(endY) < 0.5) continue;
 
@@ -1408,39 +1713,116 @@ function flushDisclosureBatch(): void {
     }
   }
 
-  // 2. Đồng bộ mép dưới thẻ cha (`data-disclosure-card="true"`) bằng clip-path bo góc chuẩn (kênh độc lập với transform)
-  // Với hộp thoại căn giữa (`data-disclosure-centered="true"`), cộng thêm bù tâm `translate3d(0, clipB/2, 0)` để hộp thoại bung/thu đối xứng theo tâm màn hình, 0px nhảy.
+  // 2. Đồng bộ mép dưới thẻ cha (`data-disclosure-card="true"` hoặc `data-smooth-card="true"`):
+  // - Nếu thẻ tách lớp nền riêng (`> [data-smooth-card-bg="true"]`), co giãn nền bằng `scale3d` GPU để giữ trọn 4-5 lớp bóng đổ & bo góc superellipse không bị `clip-path` cắt bóng hay chớp góc.
+  // - Ngược lại dùng `clip-path: inset(...)` bo góc chuẩn (kênh độc lập với transform).
+  // - Với thẻ/hộp thoại căn giữa (`data-disclosure-centered="true"` hoặc `data-smooth-card="true"`), cộng thêm bù tâm `translate3d(0, clipB/2, 0)` để bung/thu đối xứng theo tâm màn hình, 0.00px nhảy.
   for (const card of affectedCards) {
     if (typeof card.animate !== 'function') continue;
-    const isCenteredCard = card.getAttribute('data-disclosure-centered') === 'true';
-    const liveClipB = readLiveClipBottomPx(card) ?? 0;
+    const isCenteredCard = isCenteredDisclosureCard(card);
+    const bgEl = card.querySelector<HTMLElement>(':scope > [data-smooth-card-bg="true"]');
+    const { addedDeltaH, closingH } = computeTargetDeltas(
+      card,
+      true,
+      cardBatchSlots.get(card) ?? [],
+      closingSlotsAffectingCard.get(card) ?? [],
+    );
+    const cardH = card.offsetHeight || card.getBoundingClientRect().height;
+    const liveScaleY = bgEl ? readLiveScaleY(bgEl) : 1;
+    const liveClipB = bgEl ? 0 : (readLiveClipBottomPx(card) ?? 0);
     const liveCenterY = isCenteredCard ? readLiveTranslateY(card) : 0;
     cancelCardClipAnim(card);
 
-    const addedOpenH = freshOpenHeightInCard.get(card) ?? 0;
-    const startClipB = Math.max(0, liveClipB + addedOpenH);
-    const endClipB = Math.max(0, closingHeightInCard.get(card) ?? 0);
-
-    if (Math.abs(startClipB - endClipB) < 0.5 && endClipB < 0.5) continue;
-
-    const cardRadius = readElementCornerRadius(card, '18px');
+    const endClipB = Math.max(0, closingH);
     const needsHold = endClipB >= 0.5;
-    const anim = card.animate(
-      [
-        { clipPath: `inset(0px 0px ${startClipB.toFixed(2)}px 0px round ${cardRadius})` },
-        { clipPath: `inset(0px 0px ${endClipB.toFixed(2)}px 0px round ${cardRadius})` },
-      ],
-      {
-        duration: sharedDuration,
-        easing: sharedEase,
-        fill: needsHold ? 'forwards' : 'none',
-      },
-    );
+    let anim: Animation | null = null;
+    let centerAnim: Animation | null = null;
+
+    if (bgEl && cardH > 0 && typeof bgEl.animate === 'function') {
+      const prevBaseH = Math.max(1, cardH - addedDeltaH);
+      const prevVisualH = prevBaseH * liveScaleY;
+      const targetVisualH = Math.max(1, cardH - endClipB);
+      if (Math.abs(prevVisualH - targetVisualH) >= 0.5 || needsHold) {
+        const startScaleY = Math.max(0.5, prevVisualH / cardH);
+        const endScaleY = Math.max(0.5, targetVisualH / cardH);
+        bgEl.style.transformOrigin = 'top center';
+        anim = bgEl.animate(
+          [
+            { transform: `scale3d(1, ${startScaleY.toFixed(5)}, 1)` },
+            { transform: `scale3d(1, ${endScaleY.toFixed(5)}, 1)` },
+          ],
+          {
+            duration: sharedDuration,
+            easing: sharedEase,
+            fill: needsHold ? 'forwards' : 'none',
+          },
+        );
+      }
+    } else if (cardH > 0) {
+      const cardRadius = readElementCornerRadius(card, '18px');
+      if (addedDeltaH < -0.5) {
+        // Thẻ vừa thu ngắn tức thì do resize trong khi vẫn mở: giữ minHeight tạm rồi kéo clip-path mượt xuống chiều cao mới
+        const shrinkPx = -addedDeltaH;
+        const heldMinH = Math.ceil(cardH + shrinkPx);
+        const nextSeq = (activeCardMinHeightSeqMap.get(card) ?? 0) + 1;
+        activeCardMinHeightSeqMap.set(card, nextSeq);
+        card.style.minHeight = `${heldMinH}px`;
+        const heldH = card.offsetHeight || card.getBoundingClientRect().height;
+        const startB = Math.max(0, Math.min(heldH, heldH - (cardH + shrinkPx) + liveClipB));
+        const endB = Math.max(0, Math.min(heldH, heldH - cardH + endClipB));
+        if (Math.abs(startB - endB) >= 0.5 || needsHold) {
+          anim = card.animate(
+            [
+              { clipPath: `inset(0px 0px ${startB.toFixed(2)}px 0px round ${cardRadius})` },
+              { clipPath: `inset(0px 0px ${endB.toFixed(2)}px 0px round ${cardRadius})` },
+            ],
+            {
+              duration: sharedDuration,
+              easing: sharedEase,
+              fill: 'forwards',
+            },
+          );
+          if (!needsHold) {
+            const tracked = anim;
+            void tracked.finished.catch(() => undefined).finally(() => {
+              if (activeCardMinHeightSeqMap.get(card) !== nextSeq) return;
+              card.style.minHeight = '';
+              try {
+                tracked.cancel();
+              } catch {
+                // Ignore detached animations
+              }
+              if (activeCardClipAnimMap.get(card) === tracked) {
+                activeCardClipAnimMap.delete(card);
+              }
+            });
+          }
+        } else {
+          card.style.minHeight = '';
+        }
+      } else {
+        const startClipB = Math.max(0, liveClipB + addedDeltaH);
+        if (Math.abs(startClipB - endClipB) >= 0.5 || needsHold) {
+          anim = card.animate(
+            [
+              { clipPath: `inset(0px 0px ${startClipB.toFixed(2)}px 0px round ${cardRadius})` },
+              { clipPath: `inset(0px 0px ${endClipB.toFixed(2)}px 0px round ${cardRadius})` },
+            ],
+            {
+              duration: sharedDuration,
+              easing: sharedEase,
+              fill: needsHold ? 'forwards' : 'none',
+            },
+          );
+        }
+      }
+    }
+
+    if (!anim) continue;
     activeCardClipAnimMap.set(card, anim);
 
-    let centerAnim: Animation | null = null;
     if (isCenteredCard) {
-      const startCenterY = liveCenterY + addedOpenH / 2;
+      const startCenterY = liveCenterY + addedDeltaH / 2;
       const endCenterY = endClipB / 2;
       if (Math.abs(startCenterY - endCenterY) >= 0.25 || Math.abs(endCenterY) >= 0.25) {
         centerAnim = card.animate(
@@ -1466,9 +1848,10 @@ function flushDisclosureBatch(): void {
       }
       batchCloseAnims.push(anim);
       if (centerAnim) batchCloseAnims.push(centerAnim);
-    } else {
-      void anim.finished.catch(() => undefined).finally(() => {
-        if (activeCardClipAnimMap.get(card) === anim) {
+    } else if (!activeCardMinHeightSeqMap.has(card) || card.style.minHeight === '') {
+      const trackedAnim = anim;
+      void trackedAnim.finished.catch(() => undefined).finally(() => {
+        if (activeCardClipAnimMap.get(card) === trackedAnim) {
           activeCardClipAnimMap.delete(card);
         }
       });
@@ -1488,8 +1871,9 @@ function flushDisclosureBatch(): void {
     const el = op.contentEl;
     if (typeof el.animate !== 'function') continue;
 
+    const isErrorPreset = op.durationPreset === 'field-error';
     const liveClipB = op.freshMount ? op.h : (readLiveClipBottomPx(el) ?? op.h);
-    const liveY = op.freshMount ? -10 : readLiveTranslateY(el);
+    const liveY = op.freshMount ? (isErrorPreset ? -6 : -10) : readLiveTranslateY(el);
     const liveOp = op.freshMount ? 0 : readLiveOpacity(el);
     cancelContentAnims(el);
 
@@ -1508,7 +1892,7 @@ function flushDisclosureBatch(): void {
       { duration: sharedDuration, easing: easeOpen },
     );
     const fadeAnim = el.animate([{ opacity: liveOp }, { opacity: 1 }], {
-      duration: Math.max(120, Math.round(sharedDuration * 0.78)),
+      duration: Math.max(110, Math.round(sharedDuration * 0.78)),
       easing: easeSoftFade,
     });
     const pair = [geomAnim, fadeAnim];
@@ -1516,6 +1900,27 @@ function flushDisclosureBatch(): void {
 
     void Promise.all(pair.map((a) => a.finished.catch(() => undefined))).then(() => {
       if (contentAnimsMap.get(el) === pair) {
+        contentAnimsMap.delete(el);
+      }
+    });
+  }
+
+  // 3b. Hiệu ứng đổi chiều cao khi nội dung đang mở (ví dụ dòng lỗi đổi 1 dòng ↔ 2 dòng)
+  for (const op of resizeOps) {
+    const el = op.contentEl;
+    if (typeof el.animate !== 'function' || op.h <= 0.5) continue;
+    cancelContentAnims(el);
+    const radius = op.clipRadius;
+    const anim = el.animate(
+      [
+        { clipPath: `inset(0px 0px ${op.h.toFixed(2)}px 0px round ${radius})` },
+        { clipPath: `inset(0px 0px 0px 0px round ${radius})` },
+      ],
+      { duration: sharedDuration, easing: sharedEase },
+    );
+    contentAnimsMap.set(el, [anim]);
+    void anim.finished.catch(() => undefined).finally(() => {
+      if (contentAnimsMap.get(el)?.[0] === anim) {
         contentAnimsMap.delete(el);
       }
     });
@@ -1530,6 +1935,7 @@ function flushDisclosureBatch(): void {
       continue;
     }
 
+    const isErrorPreset = op.durationPreset === 'field-error';
     const liveClipB = readLiveClipBottomPx(el) ?? 0;
     const liveY = readLiveTranslateY(el);
     const liveOp = readLiveOpacity(el);
@@ -1543,15 +1949,15 @@ function flushDisclosureBatch(): void {
           clipPath: `inset(0px 0px ${Math.max(0, liveClipB).toFixed(2)}px 0px round ${radius})`,
         },
         {
-          transform: 'translate3d(0, -8px, 0)',
+          transform: `translate3d(0, ${isErrorPreset ? -5 : -8}px, 0)`,
           clipPath: `inset(0px 0px ${Math.max(0, op.h).toFixed(2)}px 0px round ${radius})`,
         },
       ],
       { duration: sharedDuration, easing: sharedEase, fill: 'forwards' },
     );
     const fadeAnim = el.animate([{ opacity: liveOp }, { opacity: 0 }], {
-      duration: Math.max(90, Math.round(sharedDuration * 0.8)),
-      easing: easeClose,
+      duration: Math.max(90, Math.round(sharedDuration * 0.72)),
+      easing: easeSoftFade,
       fill: 'forwards',
     });
     const pair = [geomAnim, fadeAnim];
@@ -1592,32 +1998,41 @@ export interface MacFluidDisclosureProps {
   /** Trạng thái mở / thu của khối nội dung */
   open: boolean;
   children: ReactNode;
+  /** Khóa nội dung tùy chọn để kích hoạt co giãn mượt khi nội dung đang mở đổi chiều cao (VD: lỗi 1 dòng ↔ 2 dòng) */
+  contentKey?: string | number;
   /** Class cho khung slot ngoài cùng (mặc định tự triệt tiêu margin dọc để không để khoảng trống khi đóng) */
   className?: string;
   /** Class cho khối nội dung bên trong (đặt padding tạo khoảng cách như `pt-3` hoặc `pt-[3px]` tại đây) */
   contentClassName?: string;
   /** Bo góc clip-path khi bung/thu (mặc định '18px') */
   clipRadius?: string;
+  /** Bộ token thời lượng/easing: 'disclosure' (mặc định) hoặc 'field-error' cho dòng lỗi trường biểu mẫu */
+  durationPreset?: 'disclosure' | 'field-error';
   /** Thời lượng mở tùy chỉnh (ms) */
   openDurationMs?: number;
   /** Thời lượng đóng tùy chỉnh (ms) */
   closeDurationMs?: number;
+  /** Đánh dấu slot lỗi trường biểu mẫu để giữ tương thích thuộc tính DOM */
+  fieldErrorSlot?: boolean;
 }
 
 /**
  * Khối bung/thu mượt chuẩn Telegram (100% GPU WAAPI FLIP: `clip-path` + `translate3d` + `opacity`).
  * - Không bao giờ animate `height` / `grid-template-rows` / `margin` / `padding`.
- * - Tự kéo đồng pha toàn bộ thẻ/nút bên dưới và mép dưới thẻ cha (`data-disclosure-card="true"`).
+ * - Tự kéo đồng pha toàn bộ thẻ/nút bên dưới và mép dưới thẻ cha (`data-disclosure-card="true"` / `data-smooth-card="true"`).
  * - Hỗ trợ ngắt tức thì giữa chừng và tôn trọng `prefers-reduced-motion` + `data-ui-level="0"`.
  */
 export function MacFluidDisclosure({
   open,
   children,
+  contentKey,
   className,
   contentClassName,
   clipRadius = '18px',
+  durationPreset = 'disclosure',
   openDurationMs,
   closeDurationMs,
+  fieldErrorSlot = false,
 }: MacFluidDisclosureProps) {
   const [phase, setPhase] = useState<'closed' | 'open' | 'closing'>(open ? 'open' : 'closed');
 
@@ -1630,6 +2045,7 @@ export function MacFluidDisclosure({
   const slotRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const prevPhaseRef = useRef<'closed' | 'open' | 'closing'>(phase);
+  const lastOpenHRef = useRef<number>(0);
 
   useIsomorphicLayoutEffect(() => {
     const slotEl = slotRef.current;
@@ -1641,7 +2057,8 @@ export function MacFluidDisclosure({
     if (phase === 'open' && (prevPhase === 'closed' || prevPhase === 'closing')) {
       const contentEl = contentRef.current;
       if (!contentEl) return;
-      const h = contentEl.offsetHeight;
+      const h = contentEl.getBoundingClientRect().height || contentEl.offsetHeight;
+      lastOpenHRef.current = h;
       if (h <= 0.5) return;
       scheduleDisclosureOp({
         kind: 'open',
@@ -1650,19 +2067,44 @@ export function MacFluidDisclosure({
         contentEl,
         h,
         clipRadius,
+        durationPreset,
         openDurationMs,
         closeDurationMs,
       });
       return;
     }
 
+    if (phase === 'open' && prevPhase === 'open') {
+      const contentEl = contentRef.current;
+      if (!contentEl) return;
+      const nextH = contentEl.getBoundingClientRect().height || contentEl.offsetHeight;
+      const prevH = lastOpenHRef.current;
+      lastOpenHRef.current = nextH;
+      const deltaH = nextH - prevH;
+      if (prevH > 0.5 && Math.abs(deltaH) >= 1) {
+        scheduleDisclosureOp({
+          kind: 'resize',
+          freshMount: false,
+          slotEl,
+          contentEl,
+          h: deltaH,
+          clipRadius,
+          durationPreset,
+          openDurationMs,
+          closeDurationMs,
+        });
+      }
+      return;
+    }
+
     if (phase === 'closing' && prevPhase === 'open') {
       const contentEl = contentRef.current;
+      lastOpenHRef.current = 0;
       if (!contentEl) {
         setPhase('closed');
         return;
       }
-      const h = contentEl.offsetHeight;
+      const h = contentEl.getBoundingClientRect().height || contentEl.offsetHeight;
       if (h <= 0.5) {
         setPhase('closed');
         return;
@@ -1674,6 +2116,7 @@ export function MacFluidDisclosure({
         contentEl,
         h,
         clipRadius,
+        durationPreset,
         openDurationMs,
         closeDurationMs,
         onCloseDone: () => {
@@ -1684,10 +2127,11 @@ export function MacFluidDisclosure({
     }
 
     if (phase === 'closed' && prevPhase === 'closing') {
+      lastOpenHRef.current = 0;
       // Tháo hold `fill: 'forwards'` đồng bộ ngay trước paint sau khi React đã gỡ nội dung khỏi layout
       releaseClosingHoldsForSlot(slotEl);
     }
-  }, [phase, clipRadius, openDurationMs, closeDurationMs]);
+  }, [phase, contentKey, clipRadius, durationPreset, openDurationMs, closeDurationMs]);
 
   useEffect(() => {
     const slotEl = slotRef.current;
@@ -1705,8 +2149,11 @@ export function MacFluidDisclosure({
     <div
       ref={slotRef}
       data-disclosure-slot="true"
+      data-field-error-slot={fieldErrorSlot ? 'true' : undefined}
       data-open={open ? 'true' : 'false'}
-      className={cn('relative !my-0', className)}
+      data-phase={phase}
+      aria-hidden={!open || undefined}
+      className={cn('relative my-0!', className)}
     >
       {isMounted ? (
         <div
@@ -1783,6 +2230,7 @@ export function MacFluidSwap<T extends string>({
   const activePanelRef = useRef<HTMLDivElement | null>(null);
   const exitPanelRef = useRef<HTMLDivElement | null>(null);
   const lastHeightRef = useRef<number>(0);
+  const lastCardHeightRef = useRef<number>(0);
   const lastSeqAnimatedRef = useRef<number>(0);
   const lastScrollTopRef = useRef<number>(0);
 
@@ -1800,10 +2248,18 @@ export function MacFluidSwap<T extends string>({
     };
   }, []);
 
-  // Luôn cập nhật chiều cao ổn định khi không chạy chuyển cảnh (giữ đúng prevH khi kích thước thay đổi)
+  // Luôn cập nhật chiều cao ổn định của khối và thẻ cha khi không chạy chuyển cảnh
   useIsomorphicLayoutEffect(() => {
-    if (swapState.exiting === null && activePanelRef.current) {
-      lastHeightRef.current = activePanelRef.current.offsetHeight;
+    if (swapState.exiting === null) {
+      if (activePanelRef.current) {
+        lastHeightRef.current = activePanelRef.current.offsetHeight;
+      }
+      const card = rootRef.current ? findEnclosingDisclosureCard(rootRef.current) : null;
+      if (card) {
+        const liveClip = readLiveClipBottomPx(card) ?? 0;
+        const h = card.offsetHeight || card.getBoundingClientRect().height;
+        lastCardHeightRef.current = Math.max(0, h - liveClip);
+      }
     }
   });
 
@@ -1836,7 +2292,7 @@ export function MacFluidSwap<T extends string>({
       return;
     }
 
-    const prevH = exitEl?.offsetHeight || lastHeightRef.current;
+    const prevH = exitEl ? exitEl.offsetHeight : lastHeightRef.current;
     const nextH = activeEl.offsetHeight;
     lastHeightRef.current = nextH;
 
@@ -1867,15 +2323,17 @@ export function MacFluidSwap<T extends string>({
 
     const openMs = docTokenMs('--duration-disclosure-open', 240);
     const closeMs = docTokenMs('--duration-disclosure-close', 195);
+    const modalMs = docTokenMs('--duration-modal', 320);
     const easeOpen = docTokenCss('--ease-panel', FALLBACK_PANEL_EASE);
-    const easeOut = docTokenCss('--ease-out', FALLBACK_FADE_EASE);
     const easeSoftFade = docTokenCss('--ease-soft-fade', FALLBACK_SOFT_FADE_EASE);
 
     const deltaH = nextH - prevH;
-    const duration = deltaH >= 0 ? openMs : closeMs;
+    const absDelta = Math.abs(deltaH);
+    const isCollapsing = deltaH < -1;
+    const duration = absDelta > 80 ? modalMs : deltaH >= 0 ? openMs : closeMs;
 
-    // 1. Trượt GPU mượt các sibling bên dưới & mép dưới thẻ cha nếu chiều cao đổi
-    if (rootEl && Math.abs(deltaH) >= 1) {
+    // 1. Trượt GPU mượt các sibling bên dưới & co giãn mép dưới thẻ cha cả 2 chiều mở/thu
+    if (rootEl && absDelta >= 1) {
       const sibs = collectFollowingSiblings(rootEl);
       for (const sib of sibs) {
         if (typeof sib.animate !== 'function') continue;
@@ -1895,62 +2353,153 @@ export function MacFluidSwap<T extends string>({
         });
       }
 
-      const card = rootEl.closest<HTMLElement>('[data-disclosure-card="true"]');
-      if (card && deltaH > 1 && typeof card.animate === 'function') {
-        const cardRadius = readElementCornerRadius(card, clipRadius);
+      const card = findEnclosingDisclosureCard(rootEl);
+      if (card && typeof card.animate === 'function') {
+        const bgEl = card.querySelector<HTMLElement>(':scope > [data-smooth-card-bg="true"]');
+        const isCenteredCard = isCenteredDisclosureCard(card);
+        const liveScaleY = bgEl ? readLiveScaleY(bgEl) : 1;
+        const liveClipB = bgEl ? 0 : (readLiveClipBottomPx(card) ?? 0);
+        const liveCenterY = isCenteredCard ? readLiveTranslateY(card) : 0;
+        const hadActiveCardAnim =
+          activeCardClipAnimMap.has(card) || card.style.minHeight !== '';
+        const preCancelH = card.offsetHeight || card.getBoundingClientRect().height;
+        const liveVisualCardH = bgEl
+          ? preCancelH * liveScaleY
+          : Math.max(0, preCancelH - liveClipB);
+
         cancelCardClipAnim(card);
-        const anim = card.animate(
-          [
-            { clipPath: `inset(0px 0px ${deltaH.toFixed(2)}px 0px round ${cardRadius})` },
-            { clipPath: `inset(0px 0px 0px 0px round ${cardRadius})` },
-          ],
-          { duration, easing: easeOpen },
-        );
-        activeCardClipAnimMap.set(card, anim);
-        void anim.finished.catch(() => undefined).finally(() => {
-          if (activeCardClipAnimMap.get(card) === anim) activeCardClipAnimMap.delete(card);
-        });
+
+        const nextCardH = card.offsetHeight || card.getBoundingClientRect().height;
+        const prevVisualCardH = hadActiveCardAnim
+          ? liveVisualCardH
+          : lastCardHeightRef.current > 0
+            ? lastCardHeightRef.current
+            : Math.max(0, nextCardH - deltaH);
+        lastCardHeightRef.current = nextCardH;
+        const cardDeltaH = nextCardH - prevVisualCardH;
+
+        if (bgEl && nextCardH > 0 && Math.abs(cardDeltaH) >= 0.5 && typeof bgEl.animate === 'function') {
+          const startScaleY = Math.max(0.5, prevVisualCardH / nextCardH);
+          bgEl.style.transformOrigin = 'top center';
+          const anim = bgEl.animate(
+            [
+              { transform: `scale3d(1, ${startScaleY.toFixed(5)}, 1)` },
+              { transform: 'scale3d(1, 1, 1)' },
+            ],
+            { duration, easing: easeOpen },
+          );
+          activeCardClipAnimMap.set(card, anim);
+          void anim.finished.catch(() => undefined).finally(() => {
+            if (activeCardClipAnimMap.get(card) === anim) activeCardClipAnimMap.delete(card);
+          });
+        } else if (cardDeltaH > 0.5 && nextCardH > 0) {
+          const cardRadius = readElementCornerRadius(card, clipRadius);
+          const anim = card.animate(
+            [
+              { clipPath: `inset(0px 0px ${cardDeltaH.toFixed(2)}px 0px round ${cardRadius})` },
+              { clipPath: `inset(0px 0px 0px 0px round ${cardRadius})` },
+            ],
+            { duration, easing: easeOpen },
+          );
+          activeCardClipAnimMap.set(card, anim);
+          void anim.finished.catch(() => undefined).finally(() => {
+            if (activeCardClipAnimMap.get(card) === anim) activeCardClipAnimMap.delete(card);
+          });
+        } else if (cardDeltaH < -0.5 && nextCardH > 0) {
+          const cardRadius = readElementCornerRadius(card, clipRadius);
+          const nextSeq = (activeCardMinHeightSeqMap.get(card) ?? 0) + 1;
+          activeCardMinHeightSeqMap.set(card, nextSeq);
+          card.style.minHeight = `${Math.ceil(prevVisualCardH)}px`;
+          const heldH = card.offsetHeight || card.getBoundingClientRect().height;
+          const startB = Math.max(0, Math.min(heldH, heldH - prevVisualCardH));
+          const endB = Math.max(0, Math.min(heldH, heldH - nextCardH));
+          const anim = card.animate(
+            [
+              { clipPath: `inset(0px 0px ${startB.toFixed(2)}px 0px round ${cardRadius})` },
+              { clipPath: `inset(0px 0px ${endB.toFixed(2)}px 0px round ${cardRadius})` },
+            ],
+            { duration, easing: easeOpen, fill: 'forwards' },
+          );
+          activeCardClipAnimMap.set(card, anim);
+          void anim.finished.catch(() => undefined).finally(() => {
+            if (activeCardMinHeightSeqMap.get(card) !== nextSeq) return;
+            card.style.minHeight = '';
+            try {
+              anim.cancel();
+            } catch {
+              // Ignore detached animations
+            }
+            if (activeCardClipAnimMap.get(card) === anim) activeCardClipAnimMap.delete(card);
+          });
+        }
+
+        if (isCenteredCard) {
+          const startCenterY = liveCenterY + cardDeltaH / 2;
+          if (Math.abs(startCenterY) >= 0.25) {
+            const centerAnim = card.animate(
+              [
+                { transform: `translate3d(0, ${startCenterY.toFixed(2)}px, 0)` },
+                { transform: 'translate3d(0, 0, 0)' },
+              ],
+              { duration, easing: easeOpen },
+            );
+            activeCardCenterAnimMap.set(card, centerAnim);
+            void centerAnim.finished.catch(() => undefined).finally(() => {
+              if (activeCardCenterAnimMap.get(card) === centerAnim) {
+                activeCardCenterAnimMap.delete(card);
+              }
+            });
+          }
+        }
       }
     }
 
-    // 2. Lớp cũ tan mượt lên trên (bù lệch kẹp scrollTop khi khung cao → thấp để không nhảy giật ở khung #0)
-    if (exitEl && typeof exitEl.animate === 'function') {
+    // 2. Lớp cũ tan mượt đồng pha 1:1 với nhịp co khung (không để hở khoảng trắng hay lồng chữ đục)
+    if (exitEl && prevH > 0.5 && typeof exitEl.animate === 'function') {
       cancelContentAnims(exitEl);
-      const exitDuration = deltaH < -20 ? Math.round(closeMs * 0.85) : 115;
+      const exitFadeMs = Math.max(105, Math.round(duration * (isCollapsing ? 0.56 : 0.36)));
       const exitClipEnd = deltaH < -4 ? Math.abs(deltaH) : 0;
       const scrollCompY = scrollDelta < -1 ? scrollDelta : 0;
-      const exitFrames: Keyframe[] =
+      const exitShiftY = isCollapsing ? -10 : -6;
+      const exitGeomFrames: Keyframe[] =
         exitClipEnd > 0
           ? [
               {
-                opacity: 1,
-                transform: `translate3d(0, ${scrollCompY.toFixed(2)}px, 0)`,
+                transform: `translate3d(0, ${scrollCompY.toFixed(2)}px, 0) scale(1)`,
                 clipPath: `inset(0px 0px 0px 0px round ${clipRadius})`,
               },
               {
-                opacity: 0,
-                transform: `translate3d(0, ${(scrollCompY - 8).toFixed(2)}px, 0)`,
+                transform: `translate3d(0, ${(scrollCompY + exitShiftY).toFixed(2)}px, 0) scale(0.988)`,
                 clipPath: `inset(0px 0px ${exitClipEnd.toFixed(2)}px 0px round ${clipRadius})`,
               },
             ]
           : [
-              { opacity: 1, transform: `translate3d(0, ${scrollCompY.toFixed(2)}px, 0)` },
-              { opacity: 0, transform: `translate3d(0, ${(scrollCompY - 6).toFixed(2)}px, 0)` },
+              { transform: `translate3d(0, ${scrollCompY.toFixed(2)}px, 0) scale(1)` },
+              { transform: `translate3d(0, ${(scrollCompY + exitShiftY).toFixed(2)}px, 0) scale(0.988)` },
             ];
-      const outAnim = exitEl.animate(exitFrames, {
-        duration: exitDuration,
-        easing: easeOut,
+      const outGeomAnim = exitEl.animate(exitGeomFrames, {
+        duration: exitClipEnd > 0 ? duration : exitFadeMs,
+        easing: easeOpen,
         fill: 'forwards',
       });
-      contentAnimsMap.set(exitEl, [outAnim]);
+      const outFadeAnim = exitEl.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: exitFadeMs,
+        easing: easeSoftFade,
+        fill: 'forwards',
+      });
+      contentAnimsMap.set(exitEl, [outGeomAnim, outFadeAnim]);
       let cleared = false;
       const doneExit = () => {
         if (cleared) return;
         cleared = true;
         clearExit();
       };
-      const timer = window.setTimeout(doneExit, exitDuration + 80);
-      void outAnim.finished.catch(() => undefined).then(() => {
+      const exitTotalMs = exitClipEnd > 0 ? duration : exitFadeMs;
+      const timer = window.setTimeout(doneExit, exitTotalMs + 80);
+      void Promise.all([
+        outGeomAnim.finished.catch(() => undefined),
+        outFadeAnim.finished.catch(() => undefined),
+      ]).then(() => {
         window.clearTimeout(timer);
         doneExit();
       });
@@ -1958,52 +2507,61 @@ export function MacFluidSwap<T extends string>({
       clearExit();
     }
 
-    // 3. Lớp mới bung/vào mượt từ đúng đường viền cũ
+    // 3. Lớp mới trượt đồng chiều dòng chảy mở/thu (-8px đi xuống khi mở, +10px đi lên khi thu)
     cancelContentAnims(activeEl);
-    const clipStart = deltaH > 4 ? deltaH : 0;
-    const enterFrames: Keyframe[] =
-      clipStart > 0
-        ? [
-            {
-              transform: 'translate3d(0, 8px, 0)',
-              clipPath: `inset(0px 0px ${clipStart.toFixed(2)}px 0px round ${clipRadius})`,
-            },
-            {
-              transform: 'translate3d(0, 0, 0)',
-              clipPath: `inset(0px 0px 0px 0px round ${clipRadius})`,
-            },
-          ]
-        : [
-            { transform: 'translate3d(0, 6px, 0)' },
-            { transform: 'translate3d(0, 0, 0)' },
-          ];
+    if (nextH > 0.5) {
+      const clipStart = deltaH > 4 ? deltaH : 0;
+      const enterStartY = isCollapsing ? 10 : -8;
+      // Nếu trạng thái cũ rỗng (0px → có nội dung), mở ngay ở 0ms không chờ delay
+      const enterDelay = prevH <= 0.5 ? 0 : Math.round(duration * (isCollapsing ? 0.12 : 0.15));
+      const enterFrames: Keyframe[] =
+        clipStart > 0
+          ? [
+              {
+                transform: `translate3d(0, ${enterStartY}px, 0) scale(0.988)`,
+                clipPath: `inset(0px 0px ${clipStart.toFixed(2)}px 0px round ${clipRadius})`,
+              },
+              {
+                transform: 'translate3d(0, 0, 0) scale(1)',
+                clipPath: `inset(0px 0px 0px 0px round ${clipRadius})`,
+              },
+            ]
+          : [
+              { transform: `translate3d(0, ${enterStartY}px, 0) scale(0.988)` },
+              { transform: 'translate3d(0, 0, 0) scale(1)' },
+            ];
 
-    const geomAnim = activeEl.animate(enterFrames, {
-      duration,
-      easing: easeOpen,
-      fill: 'backwards',
-    });
-    const fadeAnim = activeEl.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: Math.max(130, Math.round(duration * 0.8)),
-      delay: 20,
-      easing: easeSoftFade,
-      fill: 'backwards',
-    });
-    const pair = [geomAnim, fadeAnim];
-    contentAnimsMap.set(activeEl, pair);
-    void Promise.all(pair.map((a) => a.finished.catch(() => undefined))).then(() => {
-      if (contentAnimsMap.get(activeEl) === pair) {
-        contentAnimsMap.delete(activeEl);
-      }
-    });
+      const geomAnim = activeEl.animate(enterFrames, {
+        duration: Math.max(150, duration - Math.round(enterDelay * 0.5)),
+        delay: enterDelay,
+        easing: easeOpen,
+        fill: 'backwards',
+      });
+      const fadeAnim = activeEl.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: Math.max(130, Math.round(duration * 0.78)),
+        delay: enterDelay,
+        easing: easeSoftFade,
+        fill: 'backwards',
+      });
+      const pair = [geomAnim, fadeAnim];
+      contentAnimsMap.set(activeEl, pair);
+      void Promise.all(pair.map((a) => a.finished.catch(() => undefined))).then(() => {
+        if (contentAnimsMap.get(activeEl) === pair) {
+          contentAnimsMap.delete(activeEl);
+        }
+      });
+    }
   }, [swapState.seq, clipRadius]);
 
   useEffect(() => {
+    const rootEl = rootRef.current;
     const activeEl = activePanelRef.current;
     const exitEl = exitPanelRef.current;
     return () => {
       if (activeEl) cancelContentAnims(activeEl);
       if (exitEl) cancelContentAnims(exitEl);
+      const card = rootEl ? findEnclosingDisclosureCard(rootEl) : null;
+      if (card) cancelCardClipAnim(card);
     };
   }, []);
 

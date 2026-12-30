@@ -16,6 +16,21 @@ export const TIEU_NGU_VN = 'Độc lập - Tự do - Hạnh phúc';
 
 export const FONT_BAO_CAO = 'Times New Roman';
 
+/** Thang cỡ chữ chuẩn hành chính (Times New Roman 12pt dữ liệu) giúp đọc rõ trên màn hình lẫn bản in A4 ngang */
+export const CO_CHU_EXCEL = {
+  tieuDeChinh: 16,
+  quocHieu: 13,
+  donVi: 13,
+  nhom: 13,
+  tieuDeCot: 12,
+  tongCong: 12,
+  kyTen: 12,
+  dongPhu: 12,
+  duLieu: 12,
+  chiTiet: 12,
+  ghiChu: 12,
+} as const;
+
 export const MAU_EXCEL = {
   brandHeaderBg: 'FF0E6B45',
   brandHeaderText: 'FFFFFFFF',
@@ -175,51 +190,51 @@ export function taoPhanDauBieuMau(
   ws.mergeCells(1, 1, 1, splitCol);
   const cBenhVien = ws.getCell(1, 1);
   cBenhVien.value = TEN_BENH_VIEN_BAO_CAO;
-  cBenhVien.font = { name: FONT_BAO_CAO, size: 11, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
+  cBenhVien.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.quocHieu, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
   cBenhVien.alignment = { vertical: 'middle', horizontal: 'center' };
 
   ws.mergeCells(1, splitCol + 1, 1, soCot);
   const cQuocHieu = ws.getCell(1, splitCol + 1);
   cQuocHieu.value = QUOC_HIEU_VN;
-  cQuocHieu.font = { name: FONT_BAO_CAO, size: 11, bold: true, color: { argb: MAU_EXCEL.textPrimary } };
+  cQuocHieu.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.quocHieu, bold: true, color: { argb: MAU_EXCEL.textPrimary } };
   cQuocHieu.alignment = { vertical: 'middle', horizontal: 'center' };
-  ws.getRow(1).height = 20;
+  ws.getRow(1).height = 25;
 
   // Dòng 2: Phòng CNTT | Tiêu ngữ
   ws.mergeCells(2, 1, 2, splitCol);
   const cPhong = ws.getCell(2, 1);
   cPhong.value = params.donViCon ?? TEN_PHONG_CNTT_BAO_CAO;
-  cPhong.font = { name: FONT_BAO_CAO, size: 10.5, bold: true, underline: true, color: { argb: MAU_EXCEL.textPrimary } };
+  cPhong.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.donVi, bold: true, underline: true, color: { argb: MAU_EXCEL.textPrimary } };
   cPhong.alignment = { vertical: 'middle', horizontal: 'center' };
 
   ws.mergeCells(2, splitCol + 1, 2, soCot);
   const cTieuNgu = ws.getCell(2, splitCol + 1);
   cTieuNgu.value = TIEU_NGU_VN;
-  cTieuNgu.font = { name: FONT_BAO_CAO, size: 10.5, bold: true, italic: true, underline: true, color: { argb: MAU_EXCEL.textPrimary } };
+  cTieuNgu.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.donVi, bold: true, italic: true, underline: true, color: { argb: MAU_EXCEL.textPrimary } };
   cTieuNgu.alignment = { vertical: 'middle', horizontal: 'center' };
-  ws.getRow(2).height = 19;
+  ws.getRow(2).height = 24;
 
   // Dòng 3: Khoảng nghỉ
-  ws.getRow(3).height = 7;
+  ws.getRow(3).height = 8;
 
   // Dòng 4: Tiêu đề chính báo cáo
   ws.mergeCells(4, 1, 4, soCot);
   const cTitle = ws.getCell(4, 1);
   cTitle.value = params.tieuDeChinh;
-  cTitle.font = { name: FONT_BAO_CAO, size: 14, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
+  cTitle.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.tieuDeChinh, bold: true, color: { argb: MAU_EXCEL.brandDarkText } };
   cTitle.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-  ws.getRow(4).height = 26;
+  ws.getRow(4).height = 32;
 
   // Dòng 5: Dòng phụ phạm vi, ngày lập
   ws.mergeCells(5, 1, 5, soCot);
   const cSub = ws.getCell(5, 1);
   cSub.value = params.dongPhu;
-  cSub.font = { name: FONT_BAO_CAO, size: 10, italic: true, color: { argb: MAU_EXCEL.textMuted } };
+  cSub.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.dongPhu, italic: true, color: { argb: MAU_EXCEL.textMuted } };
   cSub.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-  ws.getRow(5).height = params.dongPhu.length > 120 ? 28 : 19;
+  ws.getRow(5).height = params.dongPhu.length > 95 ? 36 : 24;
 
   // Dòng 6: Khoảng nghỉ trước nội dung
-  ws.getRow(6).height = 8;
+  ws.getRow(6).height = 10;
 
   return 7;
 }
@@ -228,7 +243,7 @@ export function dinhDangDongTieuDeBang(
   ws: ExcelJS.Worksheet,
   rowNum: number,
   headers: readonly string[],
-  height = 28,
+  height = 36,
 ): ExcelJS.Row {
   const row = ws.getRow(rowNum);
   row.height = height;
@@ -237,7 +252,7 @@ export function dinhDangDongTieuDeBang(
     cell.value = h;
     cell.font = {
       name: FONT_BAO_CAO,
-      size: 10.5,
+      size: CO_CHU_EXCEL.tieuDeCot,
       bold: true,
       color: { argb: MAU_EXCEL.brandHeaderText },
     };
@@ -257,7 +272,7 @@ export function taoDongNhomBang(
   rowNum: number,
   soCot: number,
   nhanNhom: string,
-  height = 24,
+  height = 30,
 ): ExcelJS.Row {
   ws.mergeCells(rowNum, 1, rowNum, soCot);
   const row = ws.getRow(rowNum);
@@ -266,7 +281,7 @@ export function taoDongNhomBang(
   firstCell.value = nhanNhom;
   firstCell.font = {
     name: FONT_BAO_CAO,
-    size: 10.5,
+    size: CO_CHU_EXCEL.nhom,
     bold: true,
     color: { argb: MAU_EXCEL.groupBannerText },
   };
@@ -286,7 +301,7 @@ export function taoDongNhomBang(
 export function apDungToneO(cell: ExcelJS.Cell, tone: ExcelTrangThaiTone): void {
   if (tone === 'default') return;
   if (tone === 'muted') {
-    cell.font = { ...(cell.font ?? { name: FONT_BAO_CAO, size: 10 }), italic: true, color: { argb: MAU_EXCEL.textMuted } };
+    cell.font = { ...(cell.font ?? { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.duLieu }), italic: true, color: { argb: MAU_EXCEL.textMuted } };
     return;
   }
   const map: Record<Exclude<ExcelTrangThaiTone, 'default' | 'muted'>, { bg: string; text: string }> = {
@@ -297,20 +312,20 @@ export function apDungToneO(cell: ExcelJS.Cell, tone: ExcelTrangThaiTone): void 
   };
   const style = map[tone];
   cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: style.bg } };
-  cell.font = { ...(cell.font ?? { name: FONT_BAO_CAO, size: 10 }), bold: true, color: { argb: style.text } };
+  cell.font = { ...(cell.font ?? { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.duLieu }), bold: true, color: { argb: style.text } };
 }
 
 export function tinhChieuCaoDongTuNoiDung(
   values: ReadonlyArray<string | number | null | undefined>,
   colWidths: ReadonlyArray<number>,
-  minHeight = 22,
+  minHeight = 28,
 ): number {
   let maxLines = 1;
   values.forEach((v, idx) => {
     if (v === null || v === undefined) return;
     const str = String(v);
     if (!str) return;
-    const width = Math.max(8, (colWidths[idx] ?? 18) - 2);
+    const width = Math.max(6, Math.floor(((colWidths[idx] ?? 18) - 2) / 1.18));
     const segments = str.split('\n');
     let totalLines = 0;
     for (const seg of segments) {
@@ -318,7 +333,7 @@ export function tinhChieuCaoDongTuNoiDung(
     }
     if (totalLines > maxLines) maxLines = totalLines;
   });
-  return Math.max(minHeight, maxLines * 15 + 7);
+  return Math.max(minHeight, maxLines * 19 + 9);
 }
 
 /**
@@ -339,55 +354,55 @@ export function taoPhanChanKyTen(
   const { ngay, thang, nam } = tachNgayThangNamVn(params.ngayIso);
 
   const rSpacer = startRow;
-  ws.getRow(rSpacer).height = 10;
+  ws.getRow(rSpacer).height = 12;
 
   const rDate = startRow + 1;
   ws.mergeCells(rDate, splitCol + 1, rDate, soCot);
   const cDate = ws.getCell(rDate, splitCol + 1);
   cDate.value = `Cần Thơ, ngày ${ngay} tháng ${thang} năm ${nam}`;
-  cDate.font = { name: FONT_BAO_CAO, size: 10.5, italic: true, color: { argb: MAU_EXCEL.textPrimary } };
+  cDate.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.kyTen, italic: true, color: { argb: MAU_EXCEL.textPrimary } };
   cDate.alignment = { vertical: 'middle', horizontal: 'center' };
-  ws.getRow(rDate).height = 19;
+  ws.getRow(rDate).height = 24;
 
   const rRole = startRow + 2;
   ws.mergeCells(rRole, 1, rRole, splitCol);
   const cLeftRole = ws.getCell(rRole, 1);
   cLeftRole.value = 'NGƯỜI LẬP BIỂU';
-  cLeftRole.font = { name: FONT_BAO_CAO, size: 10.5, bold: true, color: { argb: MAU_EXCEL.textPrimary } };
+  cLeftRole.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.kyTen, bold: true, color: { argb: MAU_EXCEL.textPrimary } };
   cLeftRole.alignment = { vertical: 'middle', horizontal: 'center' };
 
   ws.mergeCells(rRole, splitCol + 1, rRole, soCot);
   const cRightRole = ws.getCell(rRole, splitCol + 1);
   cRightRole.value = params.nhanBenPhai ?? 'TRƯỞNG PHÒNG CÔNG NGHỆ THÔNG TIN';
-  cRightRole.font = { name: FONT_BAO_CAO, size: 10.5, bold: true, color: { argb: MAU_EXCEL.textPrimary } };
+  cRightRole.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.kyTen, bold: true, color: { argb: MAU_EXCEL.textPrimary } };
   cRightRole.alignment = { vertical: 'middle', horizontal: 'center' };
-  ws.getRow(rRole).height = 20;
+  ws.getRow(rRole).height = 25;
 
   const rNote = startRow + 3;
   ws.mergeCells(rNote, 1, rNote, splitCol);
   const cLeftNote = ws.getCell(rNote, 1);
   cLeftNote.value = '(Ký và ghi rõ họ tên)';
-  cLeftNote.font = { name: FONT_BAO_CAO, size: 9.5, italic: true, color: { argb: MAU_EXCEL.textMuted } };
+  cLeftNote.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.ghiChu, italic: true, color: { argb: MAU_EXCEL.textMuted } };
   cLeftNote.alignment = { vertical: 'middle', horizontal: 'center' };
 
   ws.mergeCells(rNote, splitCol + 1, rNote, soCot);
   const cRightNote = ws.getCell(rNote, splitCol + 1);
   cRightNote.value = '(Ký, đóng dấu và ghi rõ họ tên)';
-  cRightNote.font = { name: FONT_BAO_CAO, size: 9.5, italic: true, color: { argb: MAU_EXCEL.textMuted } };
+  cRightNote.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.ghiChu, italic: true, color: { argb: MAU_EXCEL.textMuted } };
   cRightNote.alignment = { vertical: 'middle', horizontal: 'center' };
-  ws.getRow(rNote).height = 17;
+  ws.getRow(rNote).height = 22;
 
-  ws.getRow(startRow + 4).height = 18;
-  ws.getRow(startRow + 5).height = 18;
-  ws.getRow(startRow + 6).height = 18;
+  ws.getRow(startRow + 4).height = 20;
+  ws.getRow(startRow + 5).height = 20;
+  ws.getRow(startRow + 6).height = 20;
 
   const rName = startRow + 7;
   ws.mergeCells(rName, 1, rName, splitCol);
   const cLeftName = ws.getCell(rName, 1);
   cLeftName.value = giaTriExcelAnToan(params.nguoiLap);
-  cLeftName.font = { name: FONT_BAO_CAO, size: 10.5, bold: true, color: { argb: MAU_EXCEL.textPrimary } };
+  cLeftName.font = { name: FONT_BAO_CAO, size: CO_CHU_EXCEL.kyTen, bold: true, color: { argb: MAU_EXCEL.textPrimary } };
   cLeftName.alignment = { vertical: 'middle', horizontal: 'center' };
-  ws.getRow(rName).height = 20;
+  ws.getRow(rName).height = 25;
 
   return rName + 1;
 }

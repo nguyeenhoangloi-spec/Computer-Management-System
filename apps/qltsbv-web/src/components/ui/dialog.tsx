@@ -385,7 +385,9 @@ export function DialogContent({
         {!anNutDong ? (
           <DialogPrimitive.Close
             ref={closeTriggerRef}
+            data-dialog-dismiss="true"
             aria-label="Đóng hộp thoại"
+            onMouseDown={(e) => e.preventDefault()}
             className={cn(
               'khong-in mac-close-btn absolute z-[var(--z-close)]',
               khongDem

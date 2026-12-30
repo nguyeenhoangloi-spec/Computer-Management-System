@@ -7,7 +7,7 @@ import {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import { IconChimNen, KeyRound, Lock, Save, Search, X } from '@/components/icons/qltsbv-icons';
 import {
   MobileTopPillActions,
@@ -144,29 +144,27 @@ function MaTranPhanQuyenNoiDung() {
         void queryClient.invalidateQueries({ queryKey: ['nguoi-dung'] });
       }
       if (thatBai.length === 0) {
-        toast.success(
+        thongBao.thanhCong(
           thanhCongIds.length === 1
             ? 'Đã lưu phân quyền.'
             : `Đã lưu phân quyền cho ${dinhDangSo(thanhCongIds.length)} vai trò.`,
         );
       } else if (thanhCongIds.length === 0) {
         const loiDau = thatBai[0];
-        toast.error(
+        thongBao.loi(
           thatBai.length === 1 && loiDau
             ? loiDau.thongDiep
-            : `Không thể lưu phân quyền cho ${dinhDangSo(thatBai.length)} vai trò. Vui lòng thử lại.`,
+            : `Không thể lưu phân quyền cho ${dinhDangSo(thatBai.length)} vai trò.\nVui lòng thử lại.`,
         );
       } else {
-        toast.warning(
-          `Đã lưu ${dinhDangSo(thanhCongIds.length)} vai trò; không thể lưu ${dinhDangSo(thatBai.length)} vai trò: ${thatBai.map((x) => x.tenVaiTro).join(', ')}.`,
-        );
+        thongBao.canhBao(`Đã lưu phân quyền cho ${dinhDangSo(thanhCongIds.length)} vai trò.`, {
+          description: `Không thể lưu ${dinhDangSo(thatBai.length)} vai trò: ${thatBai.map((x) => x.tenVaiTro).join(', ')}.`,
+        });
       }
     },
     onError: (err) => {
       setMoXacNhanLuu(false);
-      toast.error(
-        err instanceof Error ? err.message : 'Không thể cập nhật phân quyền. Vui lòng thử lại.',
-      );
+      thongBao.loiApi(err, 'Không thể cập nhật phân quyền.\nVui lòng thử lại.');
     },
   });
 
@@ -245,9 +243,9 @@ function MaTranPhanQuyenNoiDung() {
   function toggleQuyen(role: VaiTroFull, perm: QuyenItem, checked: boolean) {
     if (luuMutation.isPending) return;
     if (laMaVaiTroRoot(role.maVaiTro)) {
-      toast.warning(
-        'Vai trò Quản trị hệ thống luôn có toàn bộ quyền hệ thống và không thể điều chỉnh.',
-      );
+      thongBao.canhBao('Không thể chỉnh sửa vai trò Quản trị hệ thống.', {
+        description: 'Vai trò này mặc định có toàn bộ quyền.',
+      });
       return;
     }
     setThayDoi((prev) => {

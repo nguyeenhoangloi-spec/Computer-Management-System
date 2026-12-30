@@ -34,7 +34,12 @@ export default function QuenMatKhauPage() {
             {'Hệ thống không hỗ trợ tự đặt lại mật khẩu.\nVui lòng liên hệ quản trị viên để nhận mật khẩu tạm.'}
           </p>
           <div className="mt-7 w-full">
-            <Button asChild variant="primary" size="lg" className="w-full">
+            <Button
+              asChild
+              variant="primary"
+              size="lg"
+              className="min-h-[var(--control-h-auth-button)] w-full"
+            >
               <Link href="/dang-nhap">Quay lại đăng nhập</Link>
             </Button>
           </div>

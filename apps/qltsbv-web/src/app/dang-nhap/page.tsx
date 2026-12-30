@@ -7,13 +7,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import { z } from 'zod';
 import { Eye, EyeOff, LogoQltsbv } from '@/components/icons/qltsbv-icons';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { AnimatedErrorBanner, InlineFieldError } from '@/components/ui/form-section';
 import { Input } from '@/components/ui/input';
+import { MacFluidDisclosure } from '@/components/ui/mac-fluid-disclosure';
 import { NGUOI_DUNG_QUERY_KEY } from '@/hooks/use-nguoi-dung-hien-tai';
 import { ApiClientError, goiApi } from '@/lib/api-client';
 import { batDauChuyenTiepDangNhap } from '@/lib/chuyen-tiep-dang-nhap';
@@ -33,7 +34,7 @@ import type { NguoiDungHienTai } from '@qltsbv/types';
 type FormValues = z.input<typeof dangNhapSchema>;
 
 const LOGIN_INPUT_CLASS =
-  'mac-login-input min-h-[58px] md:min-h-[58px] rounded-[var(--radius-pill)] px-[22px] py-3.5 text-[length:var(--text-subheading)] leading-6';
+  'mac-login-input min-h-[var(--control-h-auth-field)] md:min-h-[var(--control-h-auth-field)] rounded-[var(--radius-pill)] px-[22px] py-3.5 text-[length:var(--text-subheading)] leading-6';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -166,7 +167,9 @@ export default function DangNhapPage() {
       queryClient.setQueryData(NGUOI_DUNG_QUERY_KEY, res.nguoiDung);
       const trangDich = timTrangMacDinhChoPhep(res.nguoiDung);
       if (res.nguoiDung.buocDoiMatKhau) {
-        toast.info('Vui lòng đổi mật khẩu trước khi tiếp tục.');
+        thongBao.thongTin('Yêu cầu đổi mật khẩu.', {
+          description: 'Vui lòng đặt mật khẩu mới trước khi tiếp tục.',
+        });
         router.replace(trangDich);
       } else {
         const logoEl = logoDangNhapRef.current?.querySelector<HTMLElement>('[data-logo-origin="login"]');
@@ -177,7 +180,7 @@ export default function DangNhapPage() {
             rect && rect.width > 0
               ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
               : null,
-          loiChaoMung: 'Đăng nhập thành công',
+          loiChaoMung: 'Đăng nhập thành công.',
           tieuDe: 'Đang hoàn tất đăng nhập',
           moTa: 'Hệ thống đang xác nhận tài khoản và mở trang của bạn.',
         });
@@ -366,7 +369,7 @@ export default function DangNhapPage() {
               />
             </div>
 
-            {yeuCauMfa ? (
+            <MacFluidDisclosure open={yeuCauMfa} contentClassName="pb-4" clipRadius="18px">
               <div>
                 <label
                   htmlFor="maMfa"
@@ -387,7 +390,7 @@ export default function DangNhapPage() {
                   {...form.register('maMfa')}
                 />
               </div>
-            ) : null}
+            </MacFluidDisclosure>
 
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -421,7 +424,7 @@ export default function DangNhapPage() {
               <Button
                 type="submit"
                 size="lg"
-                className="w-full"
+                className="min-h-[var(--control-h-auth-button)] w-full"
                 dangTai={dangDangNhap}
               >
                 Đăng nhập

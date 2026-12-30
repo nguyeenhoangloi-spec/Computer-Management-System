@@ -91,7 +91,6 @@ import {
   type MayTinhGoiYDto,
 } from '@/lib/dich-vu-cntt/api';
 import { boDauTiengViet } from '@/lib/dich-vu-cntt/cccd-qr';
-import { docCheDoTestDichVu } from '@/lib/dich-vu-cntt/du-lieu-test';
 import {
   taoGoiYEmailNhacHan,
   taoGoiYNguoiPhuTrach,
@@ -204,6 +203,7 @@ const KhoiLichNhacTuDong = memo(function KhoiLichNhacTuDong({
   formId,
   coQuyenCauHinh,
   batTuDong,
+  guiToiGmailNhanVien,
   gioGui,
   emailList,
   emailDraft,
@@ -212,6 +212,7 @@ const KhoiLichNhacTuDong = memo(function KhoiLichNhacTuDong({
   emailMacDinhRef,
   gioRef,
   onToggleTuDong,
+  onToggleGuiToiGmailNhanVien,
   onChangeEmailDraft,
   onCommitEmails,
   onRemoveEmail,
@@ -220,6 +221,7 @@ const KhoiLichNhacTuDong = memo(function KhoiLichNhacTuDong({
   formId: string;
   coQuyenCauHinh: boolean;
   batTuDong: boolean;
+  guiToiGmailNhanVien: boolean;
   gioGui: string;
   emailList: ReadonlyArray<string>;
   emailDraft: string;
@@ -228,6 +230,7 @@ const KhoiLichNhacTuDong = memo(function KhoiLichNhacTuDong({
   emailMacDinhRef: React.RefObject<HTMLInputElement | null>;
   gioRef: React.RefObject<HTMLButtonElement | null>;
   onToggleTuDong: (next: boolean) => void;
+  onToggleGuiToiGmailNhanVien: (next: boolean) => void;
   onChangeEmailDraft: (value: string) => void;
   onCommitEmails: (raw: string) => void;
   onRemoveEmail: (email: string) => void;
@@ -256,9 +259,21 @@ const KhoiLichNhacTuDong = memo(function KhoiLichNhacTuDong({
         />
       </div>
 
-      <div className="pt-3.5">
+      <div className="space-y-3.5 pt-3.5">
+        <div className="flex items-center justify-between gap-3">
+          <span className="min-w-0 text-[length:var(--text-field)] font-normal leading-snug text-[var(--text-primary)]">
+            Gửi tới Gmail được cấp của nhân viên
+          </span>
+          <MacSwitch
+            checked={guiToiGmailNhanVien}
+            disabled={!coQuyenCauHinh}
+            onCheckedChange={onToggleGuiToiGmailNhanVien}
+            ariaLabel="Tự động gửi tới tài khoản Gmail được cấp của nhân viên"
+          />
+        </div>
+
         <FormField
-          nhan="Email nhận mặc định"
+          nhan="Email nhận mặc định (dự phòng)"
           htmlFor={`${formId}-email`}
           loi={loiEmailMacDinh}
           loiId={`${formId}-email-err`}
@@ -383,7 +398,7 @@ const KhoiLichNhacTuDong = memo(function KhoiLichNhacTuDong({
 
         <MacFluidDisclosure
           open={batTuDong}
-          contentClassName="pt-3.5"
+          contentClassName="pt-0"
           clipRadius="var(--radius-field)"
         >
           <div>
@@ -709,6 +724,9 @@ function CauHinhNhacHanNoiDung({
 
   // Lịch & mốc cảnh báo
   const [batTuDong, setBatTuDong] = useState(cauHinh.batNhacGmailTuDong);
+  const [guiToiGmailNhanVien, setGuiToiGmailNhanVien] = useState(
+    cauHinh.guiToiGmailNhanVien !== false,
+  );
   const [gioGui, setGioGui] = useState(cauHinh.gioGuiHangNgay || '08:00');
   const [emailList, setEmailList] = useState<string[]>(() =>
     parseDanhSachEmail(cauHinh.emailNhanMacDinh.join(', ')),
@@ -1060,6 +1078,7 @@ function CauHinhNhacHanNoiDung({
       }
       await onLuuCauHinh({
         batNhacGmailTuDong: batTuDong,
+        guiToiGmailNhanVien,
         gioGuiHangNgay: gioLuu,
         emailNhanMacDinh: emailMacDinh,
         mocCanhBao: [...mocHopLe].sort((a, b) => a.soNgayToiDa - b.soNgayToiDa),
@@ -1102,6 +1121,7 @@ function CauHinhNhacHanNoiDung({
           className="[--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
         >
           <div
+            data-disclosure-card="true"
             className={cn(
               'space-y-4 bg-[var(--bg-inset)] p-4 shadow-[var(--right-sheet-card-shadow)]',
               coPhanMoRongGmail ? 'rounded-t-[var(--radius-card-sheet)] rounded-b-[var(--radius-seg-inner)]' : 'rounded-[var(--radius-card-sheet)]',
@@ -1231,7 +1251,10 @@ function CauHinhNhacHanNoiDung({
             contentClassName="pt-[var(--seg-gap)]"
             clipRadius="6px 6px 18px 18px"
           >
-            <div className="space-y-3 rounded-t-[var(--radius-seg-inner)] rounded-b-[var(--radius-card-sheet)] bg-[var(--bg-inset)] p-4 shadow-[var(--right-sheet-card-shadow)]">
+            <div
+              data-disclosure-card="true"
+              className="space-y-3 rounded-t-[var(--radius-seg-inner)] rounded-b-[var(--radius-card-sheet)] bg-[var(--bg-inset)] p-4 shadow-[var(--right-sheet-card-shadow)]"
+            >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_104px]">
                 <FormField
                   nhan="Máy chủ SMTP"
@@ -1317,6 +1340,7 @@ function CauHinhNhacHanNoiDung({
           formId={formId}
           coQuyenCauHinh={coQuyenCauHinh}
           batTuDong={batTuDong}
+          guiToiGmailNhanVien={guiToiGmailNhanVien}
           gioGui={gioGui}
           emailList={emailList}
           emailDraft={emailDraft}
@@ -1325,6 +1349,7 @@ function CauHinhNhacHanNoiDung({
           emailMacDinhRef={emailMacDinhRef}
           gioRef={gioRef}
           onToggleTuDong={xuLyToggleTuDong}
+          onToggleGuiToiGmailNhanVien={setGuiToiGmailNhanVien}
           onChangeEmailDraft={xuLyDoiEmailDraft}
           onCommitEmails={xuLyThemEmails}
           onRemoveEmail={xuLyXoaEmail}
@@ -1657,12 +1682,11 @@ function DichVuHeThongFormNoiDung({
   }) => Promise<void> | void;
 }) {
   const formId = useId();
-  const [draftKey] = useState(() => {
-    const cheDo = docCheDoTestDichVu() ? 'test' : 'real';
-    return chinhSua
-      ? `dich-vu-he-thong:${cheDo}:sua:${chinhSua.id}`
-      : `dich-vu-he-thong:${cheDo}:them:${macDinhKhoaPhongId ?? 'all'}:${macDinhDanhMucId ?? 'def'}`;
-  });
+  const [draftKey] = useState(() =>
+    chinhSua
+      ? `dich-vu-he-thong:real:sua:${chinhSua.id}`
+      : `dich-vu-he-thong:real:them:${macDinhKhoaPhongId ?? 'all'}:${macDinhDanhMucId ?? 'def'}`,
+  );
   const [banNhapBanDau] = useState<DraftDichVuHeThong | null>(
     () => docBanNhapForm<DraftDichVuHeThong>(draftKey)?.data ?? null,
   );

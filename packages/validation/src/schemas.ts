@@ -1044,6 +1044,7 @@ export const capNhatCauHinhNhacHanSchema = z
       .max(12, 'Tối đa 12 mốc cảnh báo thời hạn'),
     mauMacDinhId: maMauEmailNhacHanSchema.optional(),
     guiTongHopHangNgay: z.boolean().optional(),
+    guiToiGmailNhanVien: z.boolean().optional(),
     danhSachMau: z.array(mauEmailNhacHanSchema).max(4).optional(),
     smtpHost: smtpHostSchema.optional(),
     smtpPort: z.number().int().min(1).max(65535).optional(),

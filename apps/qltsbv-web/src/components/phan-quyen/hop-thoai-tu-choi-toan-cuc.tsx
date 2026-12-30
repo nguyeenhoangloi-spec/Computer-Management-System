@@ -2,7 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import { AppAlertDialog, AppDialogButton } from '@/components/ui/app-dialog';
 import { useDialogValue } from '@/components/ui/dialog';
 import { NGUOI_DUNG_QUERY_KEY, useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
@@ -60,14 +60,14 @@ export function HopThoaiTuChoiToanCuc() {
     try {
       await navigator.clipboard.writeText(noiDung);
       setDaSaoChep(true);
-      toast.success('Đã sao chép thông tin gửi quản trị viên.');
+      thongBao.thanhCong('Đã sao chép thông tin gửi quản trị viên.');
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       copyTimerRef.current = setTimeout(() => {
         setDaSaoChep(false);
         copyTimerRef.current = null;
       }, 2400);
     } catch {
-      toast.error('Không thể sao chép tự động.', {
+      thongBao.loi('Không thể sao chép tự động.', {
         description: 'Vui lòng chụp màn hình này gửi quản trị viên.',
       });
     }

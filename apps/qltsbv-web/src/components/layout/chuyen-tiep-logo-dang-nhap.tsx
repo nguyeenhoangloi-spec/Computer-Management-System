@@ -9,7 +9,7 @@ import {
   useRef,
   useSyncExternalStore,
 } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import {
   dangKyChuyenTiepDangNhap,
   ketThucChuyenTiepDangNhap,
@@ -140,7 +140,7 @@ function PhienChuyenTiepLogo({
   const phatToastChaoMung = useCallback(() => {
     if (daBanToastRef.current || !loiChaoMung) return;
     daBanToastRef.current = true;
-    toast.success(loiChaoMung);
+    thongBao.thanhCong(loiChaoMung);
   }, [loiChaoMung]);
 
   const huyCongKhungHinhSach = useCallback(() => {

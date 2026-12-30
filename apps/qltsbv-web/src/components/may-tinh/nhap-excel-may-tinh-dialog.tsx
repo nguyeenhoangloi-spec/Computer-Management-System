@@ -5,7 +5,7 @@ import type {
   KetQuaThucHienNhapExcel,
 } from '@qltsbv/types';
 import { useId, useMemo, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import {
   CheckCircle2,
   Download,
@@ -174,12 +174,10 @@ function NhapExcelMayTinhNoiDung({
     dangTaiMauRef.current = true;
     setDangTaiMau(true);
     try {
-      await taiXuongFile('/may-tinh/nhap-excel/mau', 'mau-nhap-may-tinh-qltsbv.xlsx');
-      toast.success('Đã tải tệp mẫu nhập máy tính.');
+      const tenFile = await taiXuongFile('/may-tinh/nhap-excel/mau', 'mau-nhap-may-tinh-qltsbv.xlsx');
+      thongBao.thanhCong('Đã tải tệp mẫu nhập máy tính.', { description: tenFile });
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : 'Không thể tải tệp mẫu. Vui lòng thử lại.',
-      );
+      thongBao.loiApi(err, 'Không thể tải tệp mẫu.\nVui lòng thử lại.');
     } finally {
       dangTaiMauRef.current = false;
       setDangTaiMau(false);
@@ -206,9 +204,18 @@ function NhapExcelMayTinhNoiDung({
       if (res.daTaoMoi > 0 || res.daCapNhatGhiDe > 0) {
         onImported?.();
       }
-      toast.success(
-        `Đã thêm ${dinhDangSo(res.daTaoMoi)} và cập nhật ${dinhDangSo(res.daCapNhatGhiDe)} máy tính.`,
-      );
+      const chiTiet: string[] = [];
+      if (res.daTaoMoi > 0) chiTiet.push(`Thêm mới ${dinhDangSo(res.daTaoMoi)} máy`);
+      if (res.daCapNhatGhiDe > 0) chiTiet.push(`Cập nhật ${dinhDangSo(res.daCapNhatGhiDe)} máy`);
+      if (chiTiet.length === 0) {
+        thongBao.canhBao('Chưa có máy tính nào được nhập mới.', {
+          description: 'Các dòng trong tệp đều trùng mã hoặc không hợp lệ.',
+        });
+      } else {
+        thongBao.thanhCong('Đã nhập dữ liệu máy tính.', {
+          description: `${chiTiet.join(' · ')}.`,
+        });
+      }
     } catch (err) {
       setMoXacNhanNhap(false);
       setLoi(

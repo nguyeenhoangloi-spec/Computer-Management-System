@@ -200,6 +200,7 @@ export const CAU_HINH_NHAC_HAN_MAC_DINH: CauHinhNhacHan = {
   batNhacGmailTuDong: false,
   emailNhanMacDinh: [],
   gioGuiHangNgay: '08:00',
+  guiToiGmailNhanVien: true,
   mocCanhBao: [
     {
       id: 'moc-0',
@@ -704,6 +705,25 @@ export interface MucTheoDoiHan {
   lichSuGiaHan: LichSuGiaHan[];
 }
 
+export function layGmailDuocCapCuaNhanVien(
+  nv: Pick<NhanVienDichVu, 'dichVu'>,
+  dmById?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'maKhoa'> & Partial<Pick<DinhNghiaDichVu, 'tenDichVu'>>>,
+  dmByMaKhoa?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'maKhoa'> & Partial<Pick<DinhNghiaDichVu, 'tenDichVu'>>>,
+): string | null {
+  for (const [dvKey, dv] of Object.entries(nv.dichVu)) {
+    if (!dv.daCap || dv.tinhTrangThuHoi === 'DA_THU_HOI') continue;
+    const danhMucId = dv.danhMucDichVuId || dvKey;
+    const dm = dmById?.get(danhMucId) ?? dmByMaKhoa?.get(dv.loai);
+    const maKhoa = (dm?.maKhoa ?? dv.loai ?? '').trim().toUpperCase();
+    const tenNorm = boDauViet(dm?.tenDichVu ?? '');
+    const laGmail = maKhoa === 'GMAIL' || /\bgmail\b/.test(tenNorm) || /\bemail\b/.test(tenNorm);
+    if (!laGmail) continue;
+    const candidate = dv.thongTinQuanLy.trim();
+    if (kiemTraEmailHopLe(candidate)) return candidate;
+  }
+  return null;
+}
+
 export function layDanhSachTheoDoiHan(
   store: Pick<
     DichVuCnttStoreData,
@@ -713,10 +733,14 @@ export function layDanhSachTheoDoiHan(
 ): MucTheoDoiHan[] {
   const dmById = new Map(store.danhMucDichVu.map((d) => [d.id, d]));
   const dmByMaKhoa = new Map(store.danhMucDichVu.map((d) => [d.maKhoa, d]));
+  const uuTienGmailNhanVien = store.cauHinhNhacHan.guiToiGmailNhanVien !== false;
   const ketQua: MucTheoDoiHan[] = [];
 
   for (const nv of store.nhanVien) {
     if (nv.trangThaiLamViec === 'DA_NGHI_VIEC') continue;
+    const gmailNhanVien = uuTienGmailNhanVien
+      ? layGmailDuocCapCuaNhanVien(nv, dmById, dmByMaKhoa)
+      : null;
     for (const [dvKey, dv] of Object.entries(nv.dichVu)) {
       if (!dv.daCap || dv.tinhTrangThuHoi === 'DA_THU_HOI' || !dv.ngayHetHan) continue;
       const danhMucId = dv.danhMucDichVuId || dvKey;
@@ -727,9 +751,11 @@ export function layDanhSachTheoDoiHan(
       const emailList =
         dv.emailThongBao && dv.emailThongBao.length > 0
           ? dv.emailThongBao
-          : dm?.emailThongBaoMacDinh && dm.emailThongBaoMacDinh.length > 0
-            ? dm.emailThongBaoMacDinh
-            : store.cauHinhNhacHan.emailNhanMacDinh;
+          : gmailNhanVien
+            ? [gmailNhanVien]
+            : dm?.emailThongBaoMacDinh && dm.emailThongBaoMacDinh.length > 0
+              ? dm.emailThongBaoMacDinh
+              : store.cauHinhNhacHan.emailNhanMacDinh;
 
       ketQua.push({
         key: `nv:${nv.id}:${dm?.id ?? danhMucId}`,
@@ -739,7 +765,7 @@ export function layDanhSachTheoDoiHan(
         dichVuId: dm?.id ?? danhMucId,
         maDichVu: dm?.maDichVu ?? '—',
         tenDichVu: dm?.tenDichVu ?? danhMucId,
-        doiTuong: `${nv.hoTen} (${nv.maNhanVien})`,
+        doiTuong: nv.hoTen,
         donVi: nv.khoaPhong,
         thongTinQuanLy: dv.thongTinQuanLy || '—',
         ngayBatDau: dv.ngayCap,
@@ -1078,7 +1104,7 @@ export function timTrungThongTinDichVu(params: {
       if (dv.thongTinQuanLy.trim().toLowerCase() === norm) {
         return {
           loai: 'NHAN_VIEN',
-          moTa: `${nv.hoTen} (${nv.maNhanVien})`,
+          moTa: nv.hoTen,
         };
       }
     }
@@ -1137,29 +1163,19 @@ export interface GiaTriMacDinhCapDichVu {
  * - Tên tài khoản (HIS: hhaninh; Gmail/Office/AI: email theo họ tên hoặc email đã có).
  * - Các trường tùy chỉnh suy ra hợp lý (nhóm quyền HIS từ chức danh, gói Office 365 A3).
  * - Người phụ trách (mặc định danh mục → họ tên nhân viên).
- * - Email nhận nhắc hạn (mặc định danh mục → cấu hình nhắc hạn → email nhân viên).
+ * - Email nhận nhắc hạn: mặc định lấy Gmail đã được cấp của nhân viên; nếu chưa có thì để trống để người dùng tự nhập.
  */
 export function taoGiaTriMacDinhCapDichVu(params: {
   nhanVien: NhanVienDichVu;
   dinhNghia: DinhNghiaDichVu;
-  danhMucMap?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'maKhoa'>>;
+  danhMucMap?: ReadonlyMap<string, Pick<DinhNghiaDichVu, 'maKhoa'> & Partial<Pick<DinhNghiaDichVu, 'tenDichVu'>>>;
   emailNhacHanMacDinh?: ReadonlyArray<string>;
 }): GiaTriMacDinhCapDichVu {
-  const { nhanVien, dinhNghia, danhMucMap, emailNhacHanMacDinh } = params;
+  const { nhanVien, dinhNghia, danhMucMap } = params;
   const username = taoTenTaiKhoanTuHoTen(nhanVien.hoTen);
 
   // Tìm email thật đã có của nhân viên (ưu tiên Gmail đã cấp → email cá nhân trên hồ sơ)
-  let emailGmailDaCap = '';
-  for (const [dvKey, dv] of Object.entries(nhanVien.dichVu)) {
-    if (!dv.daCap || dv.tinhTrangThuHoi === 'DA_THU_HOI') continue;
-    const dmId = dv.danhMucDichVuId || dvKey;
-    const maKhoaDv = danhMucMap?.get(dmId)?.maKhoa?.toUpperCase();
-    const val = dv.thongTinQuanLy.trim();
-    if (maKhoaDv === 'GMAIL' && kiemTraEmailHopLe(val)) {
-      emailGmailDaCap = val;
-      break;
-    }
-  }
+  const emailGmailDaCap = layGmailDuocCapCuaNhanVien(nhanVien, danhMucMap) ?? '';
   const emailHoSo =
     nhanVien.emailCaNhan && kiemTraEmailHopLe(nhanVien.emailCaNhan)
       ? nhanVien.emailCaNhan.trim()
@@ -1212,14 +1228,7 @@ export function taoGiaTriMacDinhCapDichVu(params: {
     dinhNghia.nguoiPhuTrachMacDinh?.trim() ||
     nhanVien.hoTen.trim();
 
-  const emailThongBao =
-    dinhNghia.emailThongBaoMacDinh.length > 0
-      ? [...dinhNghia.emailThongBaoMacDinh]
-      : emailNhacHanMacDinh && emailNhacHanMacDinh.length > 0
-        ? [...emailNhacHanMacDinh]
-        : emailDaCo
-          ? [emailDaCo]
-          : [];
+  const emailThongBao = emailGmailDaCap ? [emailGmailDaCap] : [];
 
   return {
     thongTinQuanLy,

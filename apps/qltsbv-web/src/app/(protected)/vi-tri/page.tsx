@@ -11,7 +11,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import {
   ChevronRight,
   ChevronsDownUp,
@@ -607,7 +607,7 @@ function ViTriNoiDung() {
         }),
       }),
     onSuccess: (_data, variables) => {
-      toast.success(`Đã tạo phòng "${variables.tenPhong}" và vị trí đặt máy.`);
+      thongBao.thanhCong(`Đã tạo phòng "${variables.tenPhong}" và vị trí đặt máy.`);
       setMoThem(false);
       setKhoaThemId('');
       setMaPhongMoi('');
@@ -619,9 +619,11 @@ function ViTriNoiDung() {
     },
     onError: (err) => {
       const msg =
-        err instanceof Error ? err.message : 'Không thể tạo phòng và vị trí mới. Vui lòng thử lại.';
+        err instanceof Error
+          ? err.message
+          : 'Không thể tạo phòng và vị trí mới.\nVui lòng thử lại.';
       setLoiForm((prev) => ({ ...prev, chung: msg }));
-      toast.error(msg);
+      thongBao.loi(msg);
     },
     onSettled: () => {
       dangGuiThemRef.current = false;

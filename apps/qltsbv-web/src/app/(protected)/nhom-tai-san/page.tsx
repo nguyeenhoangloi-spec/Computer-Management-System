@@ -13,7 +13,7 @@ import {
   type MacIconProps,
 } from '@/components/icons/qltsbv-icons';
 import { useState, type ComponentType } from 'react';
-import { toast } from 'sonner';
+import { thongBao } from '@/lib/thong-bao';
 import { MobileFloatingFab } from '@/components/layout/mobile-header-slot';
 import { BaoVeTrang, ChucNangTheoQuyen } from '@/components/phan-quyen/bao-ve-quyen';
 import { Button } from '@/components/ui/button';
@@ -84,7 +84,7 @@ function NhomTaiSanNoiDung() {
         body: JSON.stringify({ maNhom, tenNhom, moTa: moTa || undefined }),
       }),
     onSuccess: () => {
-      toast.success('Đã thêm nhóm tài sản.');
+      thongBao.thanhCong('Đã thêm nhóm tài sản.');
       setMoThem(false);
       setMaNhom('');
       setTenNhom('');
@@ -92,9 +92,7 @@ function NhomTaiSanNoiDung() {
       void queryClient.invalidateQueries({ queryKey: ['tai-san', 'nhom'] });
     },
     onError: (err) =>
-      toast.error(
-        err instanceof Error ? err.message : 'Không thể thêm nhóm tài sản. Vui lòng thử lại.',
-      ),
+      thongBao.loiApi(err, 'Không thể thêm nhóm tài sản.\nVui lòng thử lại.'),
   });
 
   return (

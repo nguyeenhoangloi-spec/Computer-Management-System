@@ -54,15 +54,15 @@ export const DANH_SACH_MAU_EMAIL_MAC_DINH_WEB: readonly MauEmailNhacHanDto[] = [
   {
     id: MA_MAU_EMAIL_NHAC_HAN.HANH_CHINH,
     tenMau: 'Hành chính Bệnh viện',
-    moTaNgan: 'Trang trọng, đầy đủ bảng thông tin chuẩn công văn nội bộ Bệnh viện Đại học Nam Cần Thơ.',
-    tieuDeMau: '[BVDNC · {{tienToTrangThai}}] {{tenDichVu}} — {{doiTuong}} (Hạn {{ngayHetHan}})',
+    moTaNgan: 'Trang trọng, thoáng sạch chuẩn công văn điện tử Bệnh viện Đại học Nam Cần Thơ.',
+    tieuDeMau: '[BVDNC · {{tienToTrangThai}}] {{tenDichVu}} · {{doiTuong}} (Hạn {{ngayHetHan}})',
     tieuDeHeader: 'Thông báo nhắc gia hạn dịch vụ CNTT',
     loiMoDau:
-      'Kính gửi Anh/Chị phụ trách và Quý Khoa/Phòng,\n\nPhòng Công nghệ thông tin — Bệnh viện Đại học Nam Cần Thơ trân trọng thông báo dịch vụ CNTT phục vụ công tác chuyên môn dưới đây đã đến mốc rà soát thời hạn sử dụng:',
+      'Kính gửi Anh/Chị phụ trách và Quý Khoa/Phòng,\n\nPhòng Công nghệ thông tin, Bệnh viện Đại học Nam Cần Thơ thông báo dịch vụ CNTT dưới đây đã đến mốc rà soát thời hạn sử dụng.',
     loiNhacHanhDong:
-      'Đề nghị Quý Khoa/Phòng kiểm tra nhu cầu sử dụng thực tế và phản hồi về Phòng Công nghệ thông tin để thực hiện thủ tục gia hạn hoặc thu hồi đúng quy định.\nViệc xử lý kịp thời giúp hoạt động khám chữa bệnh và ký số luôn thông suốt.',
+      'Đề nghị Quý Khoa/Phòng kiểm tra nhu cầu sử dụng thực tế và phản hồi về Phòng Công nghệ thông tin để thực hiện gia hạn hoặc thu hồi đúng quy định.\nViệc xử lý kịp thời giúp hoạt động khám chữa bệnh và ký số luôn thông suốt.',
     chuKyChanTrang:
-      'Phòng Công nghệ thông tin — Bệnh viện Đại học Nam Cần Thơ\nHệ thống Quản lý Hạ tầng & Dịch vụ CNTT (QLHT-IT) · Thư gửi tự động',
+      'Phòng Công nghệ thông tin, Bệnh viện Đại học Nam Cần Thơ\nHệ thống Quản lý Hạ tầng & Dịch vụ CNTT (QLHT-IT) · Thư gửi tự động',
     hienThiLogo: true,
     hienThiBangChiTiet: true,
     hienThiThongTinQuanLy: true,
@@ -71,15 +71,15 @@ export const DANH_SACH_MAU_EMAIL_MAC_DINH_WEB: readonly MauEmailNhacHanDto[] = [
   {
     id: MA_MAU_EMAIL_NHAC_HAN.NHANH_GON,
     tenMau: 'Nhắc nhanh nội bộ IT',
-    moTaNgan: 'Gọn súc tích, nổi bật số ngày còn lại — dễ lướt nhanh trong 5 giây trên điện thoại.',
-    tieuDeMau: '[Nhắc hạn {{soNgayConLai}}] {{tenDichVu}} — {{donVi}} ({{ngayHetHan}})',
+    moTaNgan: 'Tối giản, thanh trạng thái rõ ràng và tóm tắt nhanh gọn cho điện thoại.',
+    tieuDeMau: '[Nhắc hạn {{soNgayConLai}}] {{tenDichVu}} · {{donVi}} ({{ngayHetHan}})',
     tieuDeHeader: 'Nhắc nhanh thời hạn dịch vụ CNTT',
     loiMoDau:
-      'Chào Anh/Chị,\nHệ thống QLHT-IT ghi nhận dịch vụ sau tại {{donVi}} đang đến mốc cần lưu ý:',
+      'Chào Anh/Chị,\n\nHệ thống QLHT-IT ghi nhận dịch vụ tại {{donVi}} đang đến mốc cần rà soát gia hạn.',
     loiNhacHanhDong:
-      'Vui lòng kiểm tra và cập nhật gia hạn trực tiếp trên hệ thống QLHT-IT trước ngày {{ngayHetHan}}.',
+      'Vui lòng kiểm tra và cập nhật thời hạn sử dụng trên hệ thống QLHT-IT trước ngày {{ngayHetHan}}.',
     chuKyChanTrang:
-      'Phòng CNTT — Bệnh viện Đại học Nam Cần Thơ\nThông báo nội bộ tự động từ QLHT-IT',
+      'Phòng Công nghệ thông tin, Bệnh viện Đại học Nam Cần Thơ\nThông báo nội bộ tự động từ QLHT-IT',
     hienThiLogo: true,
     hienThiBangChiTiet: true,
     hienThiThongTinQuanLy: true,
@@ -88,15 +88,15 @@ export const DANH_SACH_MAU_EMAIL_MAC_DINH_WEB: readonly MauEmailNhacHanDto[] = [
   {
     id: MA_MAU_EMAIL_NHAC_HAN.KHAN_CAP,
     tenMau: 'Cảnh báo khẩn cấp',
-    moTaNgan: 'Tông đỏ cảnh báo ưu tiên cao, phù hợp mốc ≤ 7 ngày hoặc dịch vụ đã quá hạn.',
-    tieuDeMau: '[KHẨN · {{soNgayConLai}}] {{tenDichVu}} — {{doiTuong}} (Hạn {{ngayHetHan}})',
-    tieuDeHeader: 'Cảnh báo khẩn: Dịch vụ sắp hết hạn / quá hạn',
+    moTaNgan: 'Tiêu đề lớn nổi bật cùng dải cảnh báo trên cùng, dành cho mốc ≤ 7 ngày hoặc quá hạn.',
+    tieuDeMau: '[KHẨN · {{soNgayConLai}}] {{tenDichVu}} · {{doiTuong}} (Hạn {{ngayHetHan}})',
+    tieuDeHeader: 'Cảnh báo khẩn: Dịch vụ sắp hết hạn',
     loiMoDau:
-      'Kính gửi Quý Khoa/Phòng và Anh/Chị phụ trách,\n\nDịch vụ CNTT dưới đây đã chạm ngưỡng cảnh báo khẩn cấp và có thể ảnh hưởng trực tiếp đến quy trình khám chữa bệnh, ký số hoặc vận hành tại {{donVi}}.\nĐề nghị ưu tiên rà soát và xử lý ngay trong ngày:',
+      'Kính gửi Quý Khoa/Phòng và Anh/Chị phụ trách,\n\nDịch vụ CNTT tại {{donVi}} đã chạm ngưỡng cảnh báo khẩn cấp và có thể làm gián đoạn công tác khám chữa bệnh, ký số hoặc vận hành nếu chưa gia hạn kịp thời.',
     loiNhacHanhDong:
-      '1. Xác nhận ngay nhu cầu tiếp tục sử dụng để Phòng CNTT hỗ trợ gia hạn khẩn.\n2. Nếu nhân sự đã chuyển công tác hoặc ngừng sử dụng, vui lòng báo thu hồi kịp thời để đảm bảo an toàn thông tin bệnh viện.',
+      'Xác nhận ngay nhu cầu tiếp tục sử dụng để Phòng CNTT hỗ trợ gia hạn trong ngày.\nTrường hợp nhân sự đã chuyển công tác hoặc ngừng sử dụng, vui lòng báo thu hồi để đảm bảo an toàn thông tin bệnh viện.',
     chuKyChanTrang:
-      'Phòng Công nghệ thông tin — Bệnh viện Đại học Nam Cần Thơ\nCảnh báo tự động mức ưu tiên cao · Hệ thống QLHT-IT',
+      'Phòng Công nghệ thông tin, Bệnh viện Đại học Nam Cần Thơ\nCảnh báo ưu tiên cao · Hệ thống QLHT-IT',
     hienThiLogo: true,
     hienThiBangChiTiet: true,
     hienThiThongTinQuanLy: true,
@@ -105,15 +105,15 @@ export const DANH_SACH_MAU_EMAIL_MAC_DINH_WEB: readonly MauEmailNhacHanDto[] = [
   {
     id: MA_MAU_EMAIL_NHAC_HAN.TONG_HOP_NGAY,
     tenMau: 'Tổng hợp trong ngày',
-    moTaNgan: 'Gom tất cả dịch vụ đến mốc cảnh báo trong ngày vào 1 bản tin duy nhất cho mỗi hộp thư.',
+    moTaNgan: 'Gom toàn bộ dịch vụ đến mốc trong ngày vào 1 bản tin duy nhất, trình bày sạch gọn.',
     tieuDeMau: '[BVDNC · Tổng hợp {{ngayBaoCao}}] {{soLuong}} dịch vụ CNTT đến mốc nhắc hạn',
     tieuDeHeader: 'Bản tin tổng hợp thời hạn dịch vụ CNTT',
     loiMoDau:
-      'Kính gửi Ban Lãnh đạo Phòng CNTT và Anh/Chị phụ trách,\n\nTính đến ngày {{ngayBaoCao}}, Hệ thống QLHT-IT — Bệnh viện Đại học Nam Cần Thơ ghi nhận {{soLuong}} dịch vụ CNTT đã chạm mốc cảnh báo cần rà soát:',
+      'Kính gửi Ban Lãnh đạo Phòng CNTT và Anh/Chị phụ trách,\n\nTính đến ngày {{ngayBaoCao}}, hệ thống QLHT-IT ghi nhận {{soLuong}} dịch vụ CNTT đã chạm mốc cảnh báo cần rà soát.',
     loiNhacHanhDong:
-      'Đề nghị ưu tiên xử lý trước các mục Quá hạn và Sắp hết hạn (≤ 7 ngày) trên hệ thống QLHT-IT để đảm bảo hoạt động chuyên môn tại các Khoa/Phòng không bị gián đoạn.',
+      'Đề nghị ưu tiên xử lý trước các mục đã hết hạn và sắp hết hạn (≤ 7 ngày) trên hệ thống QLHT-IT để không gián đoạn chuyên môn tại các Khoa/Phòng.',
     chuKyChanTrang:
-      'Phòng Công nghệ thông tin — Bệnh viện Đại học Nam Cần Thơ\nBản tin tổng hợp tự động hằng ngày · Hệ thống QLHT-IT',
+      'Phòng Công nghệ thông tin, Bệnh viện Đại học Nam Cần Thơ\nBản tin tổng hợp hằng ngày · Hệ thống QLHT-IT',
     hienThiLogo: true,
     hienThiBangChiTiet: true,
     hienThiThongTinQuanLy: true,
