@@ -352,7 +352,7 @@ function MayTinhFormBody({
                 placeholder="Ví dụ: Máy tiếp nhận Khoa Khám bệnh 01"
               />
             </FormField>
-            <FormField nhan="Tên mạng (Hostname)" htmlFor={`${uid}-host`} batBuoc>
+            <FormField nhan="Tên mạng" htmlFor={`${uid}-host`} batBuoc>
               <Input
                 id={`${uid}-host`}
                 required
@@ -500,7 +500,7 @@ function MayTinhFormBody({
                 onChange={(e) => setHangSanXuat(e.target.value)}
               />
             </FormField>
-            <FormField nhan="Dòng máy (Model)" htmlFor={`${uid}-model`}>
+            <FormField nhan="Dòng máy" htmlFor={`${uid}-model`}>
               <Input
                 id={`${uid}-model`}
                 placeholder="Ví dụ: OptiPlex 3090"
@@ -510,7 +510,7 @@ function MayTinhFormBody({
               />
             </FormField>
             <div className="grid grid-cols-1 gap-4 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_132px]">
-              <FormField nhan="Bộ xử lý (CPU)" htmlFor={`${uid}-cpu`}>
+              <FormField nhan="Bộ xử lý" htmlFor={`${uid}-cpu`}>
                 <Input
                   id={`${uid}-cpu`}
                   placeholder="Ví dụ: Core i5, Ryzen 5..."
@@ -531,7 +531,7 @@ function MayTinhFormBody({
                 />
               </FormField>
             </div>
-            <FormField nhan="Bo mạch chủ (Mainboard)" htmlFor={`${uid}-mb`}>
+            <FormField nhan="Bo mạch chủ" htmlFor={`${uid}-mb`}>
               <Input
                 id={`${uid}-mb`}
                 maxLength={160}
@@ -540,10 +540,10 @@ function MayTinhFormBody({
                 onChange={(e) => setMainboard(e.target.value)}
               />
             </FormField>
-            <FormField nhan="Card đồ họa (GPU)" htmlFor={`${uid}-gpu`}>
+            <FormField nhan="Card đồ họa" htmlFor={`${uid}-gpu`}>
               <Input
                 id={`${uid}-gpu`}
-                aria-label="Card đồ họa (GPU)"
+                aria-label="Card đồ họa"
                 maxLength={160}
                 placeholder="Ví dụ: Intel UHD Graphics 630, GTX 1650"
                 value={gpu}
@@ -689,7 +689,7 @@ function MayTinhFormBody({
         </FormSection>
 
         <FormSection
-          tieuDe="Danh sách card mạng (IP / MAC)"
+          tieuDe="Danh sách card mạng"
           hanhDong={
             <Button
               type="button"
@@ -912,7 +912,7 @@ export const MayTinhFormDialog = memo(function MayTinhFormDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="relative flex max-w-[640px] flex-col overflow-hidden p-0">
+      <DialogContent className="relative flex max-w-[var(--popup-w-form)] flex-col overflow-hidden p-0">
         <DialogScrollEdge viTri="top" />
         <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
           <DialogTitle>

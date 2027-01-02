@@ -4,6 +4,7 @@ import { Skeleton } from '@/components/ui/empty-error-state';
 import {
   DataTableSkeleton,
   MobileListSkeleton,
+  SearchInputSkeleton,
   type DataTableSkeletonColumn,
 } from '@/components/ui/skeleton-patterns';
 import { cn } from '@/lib/utils';
@@ -53,7 +54,9 @@ const NHAT_KY_TABLE_COLUMNS: ReadonlyArray<DataTableSkeletonColumn> = [
     headerWidth: '58px',
     renderCell: () => (
       <div className="flex items-center justify-end">
-        <Skeleton className="h-[var(--control-h-action-sm)] w-[var(--control-h-action-sm)] shrink-0 rounded-full" />
+        <span className="inline-flex h-[var(--control-h-action-sm)] w-[var(--control-h-action-sm)] shrink-0 items-center justify-center">
+          <Skeleton className="h-4 w-4 rounded-[var(--radius-4)]" />
+        </span>
       </div>
     ),
   },
@@ -66,8 +69,8 @@ const NHAT_KY_TABLE_COLUMNS: ReadonlyArray<DataTableSkeletonColumn> = [
  */
 export function NhatKyDataSkeleton({
   treHienThi = true,
-  desktopRows = 12,
-  mobileRows = 6,
+  desktopRows = 14,
+  mobileRows = 7,
 }: {
   treHienThi?: boolean;
   desktopRows?: number;
@@ -158,8 +161,8 @@ export function NhatKyPageSkeleton({
         <Skeleton className="h-7 w-48 rounded-[var(--radius-6)]" />
       </div>
 
-      <div className="hidden min-w-0 shrink-0 md:block">
-        <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-w-search)] max-w-full rounded-[var(--radius-pill)]" />
+      <div className="mac-table-toolbar hidden min-w-0 shrink-0 md:block">
+        <SearchInputSkeleton placeholderWidth={198} />
       </div>
 
       <NhatKyDataSkeleton treHienThi={treHienThi} />

@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Check, ListChevronsUpDown } from '@/components/icons/qltsbv-icons';
+import { ListChevronsUpDown } from '@/components/icons/qltsbv-icons';
 import { NavIconButton } from '@/components/ui/nav-icon-button';
 import { getNocoColumnIcon } from '@/components/ui/noco-column-icon';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -334,13 +334,6 @@ function DataTablePageSizeButton({
                   )}
                 >
                   <span>{dinhDangSo(n)} / trang</span>
-                  {isSelected ? (
-                    <Check
-                      className="h-[var(--icon-sm)] w-[var(--icon-sm)] shrink-0 text-[var(--primary)]"
-                      strokeWidth={2.4}
-                      aria-hidden="true"
-                    />
-                  ) : null}
                 </button>
               );
             })}

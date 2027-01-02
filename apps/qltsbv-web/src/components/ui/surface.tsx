@@ -15,7 +15,7 @@ export interface FloatingPopupProps extends React.HTMLAttributes<HTMLDivElement>
   /**
    * Kiểu nhịp chuyển động:
    * - `select` (mặc định): nhịp mở từ góc nút cho menu/chọn
-   * - `search`: trượt êm thẳng trục (scale 0.985 -> 1) cho bảng kết quả tìm kiếm cố định khung
+   * - `search`: nhịp bung lò xo êm từ thanh tìm kiếm (`--duration-popover` / `--ease-spring-sheet`)
    */
   variant?: 'select' | 'search';
   /**
@@ -46,15 +46,14 @@ function tinhOriginPopover(
   return align === 'start' ? 'top left' : align === 'end' ? 'bottom left' : 'center left';
 }
 
-function docThoiLuongDongPopoverMs(variant: 'select' | 'search' = 'select'): number {
+function docThoiLuongDongPopoverMs(): number {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
-    return variant === 'search' ? 145 : 185;
+    return 185;
   }
   if (document.documentElement.dataset.uiLevel === '0') return 0;
   const giamChuyenDong =
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!giamChuyenDong && variant === 'search') return 145;
   const tenBien = giamChuyenDong ? '--duration-reduced' : '--duration-popover-out';
   const raw = getComputedStyle(document.documentElement).getPropertyValue(tenBien).trim();
   const parsed = Number.parseFloat(raw);
@@ -96,7 +95,7 @@ export const FloatingPopup = React.forwardRef<HTMLDivElement, FloatingPopupProps
 
     React.useEffect(() => {
       if (!coQuanLyOpen || open || !daGan) return;
-      const ms = animated ? docThoiLuongDongPopoverMs(variant) : 0;
+      const ms = animated ? docThoiLuongDongPopoverMs() : 0;
       const timer = window.setTimeout(
         () => {
           setDaGan(false);
@@ -104,7 +103,7 @@ export const FloatingPopup = React.forwardRef<HTMLDivElement, FloatingPopupProps
         ms === 0 ? 0 : ms + 45,
       );
       return () => window.clearTimeout(timer);
-    }, [coQuanLyOpen, open, daGan, animated, variant]);
+    }, [coQuanLyOpen, open, daGan, animated]);
 
     if (coQuanLyOpen && !open && !daGan) {
       return null;
@@ -112,13 +111,12 @@ export const FloatingPopup = React.forwardRef<HTMLDivElement, FloatingPopupProps
 
     const dangDong = coQuanLyOpen && !open;
     const stateMacDinh = coQuanLyOpen ? (open ? 'open' : 'closed') : animated ? 'open' : undefined;
-    const originStyle =
-      animated && variant === 'select'
-        ? ({
-            '--radix-popover-content-transform-origin': tinhOriginPopover(side, align),
-            ...style,
-          } as React.CSSProperties)
-        : style;
+    const originStyle = animated
+      ? ({
+          '--radix-popover-content-transform-origin': tinhOriginPopover(side, align),
+          ...style,
+        } as React.CSSProperties)
+      : style;
 
     return (
       <div

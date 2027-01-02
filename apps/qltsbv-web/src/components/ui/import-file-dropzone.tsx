@@ -108,7 +108,7 @@ export function ImportFileDropzone({
 
         {dangKiemTra ? (
           <>
-            <p className="text-[length:var(--text-subheading)] font-semibold leading-snug tracking-[-0.015em] text-[var(--text-primary)] text-balance sm:text-[17px]">
+            <p className="text-[length:var(--text-subheading)] font-semibold leading-snug tracking-[-0.015em] text-[var(--text-primary)] text-balance sm:text-[length:var(--popup-body-size)]">
               {tieuDeDangKiemTra}
             </p>
             {file ? (
@@ -119,7 +119,7 @@ export function ImportFileDropzone({
           </>
         ) : file ? (
           <>
-            <p className="max-w-full text-[length:var(--text-subheading)] font-semibold leading-snug tracking-[-0.015em] text-[var(--primary)] [overflow-wrap:anywhere] sm:text-[17px]">
+            <p className="max-w-full text-[length:var(--text-subheading)] font-semibold leading-snug tracking-[-0.015em] text-[var(--primary)] [overflow-wrap:anywhere] sm:text-[length:var(--popup-body-size)]">
               {file.name}
             </p>
             <p className="mt-1 text-[length:var(--text-caption)] leading-5 text-[var(--text-primary)] opacity-75 tabular-nums">
@@ -131,7 +131,7 @@ export function ImportFileDropzone({
           </>
         ) : (
           <>
-            <p className="text-[length:var(--text-subheading)] font-semibold leading-snug tracking-[-0.015em] text-[var(--text-primary)] text-balance sm:text-[17px]">
+            <p className="text-[length:var(--text-subheading)] font-semibold leading-snug tracking-[-0.015em] text-[var(--text-primary)] text-balance sm:text-[length:var(--popup-body-size)]">
               {tieuDeMacDinh}
             </p>
             <p className="mt-1 text-[length:var(--text-caption)] leading-5 text-[var(--text-primary)] opacity-75 text-pretty">
@@ -152,7 +152,7 @@ export function ImportFileDropzone({
             size="sm"
             disabled={dangBan}
             onClick={onChonTep}
-            className="mac-import-browse-btn min-h-[40px] min-w-[132px] px-4 text-[length:var(--text-control)] font-semibold md:min-h-[40px]"
+            className="mac-import-browse-btn min-h-[var(--control-h-toolbar)] min-w-[132px] px-4 text-[length:var(--text-control)] font-semibold md:min-h-[var(--control-h-toolbar)]"
           >
             <MyDncIcon id="chon-tep" size={19} />
             <span>{file ? 'Đổi tệp' : 'Chọn tệp'}</span>
@@ -165,7 +165,7 @@ export function ImportFileDropzone({
               size="sm"
               disabled={dangBan}
               onClick={onKiemTraLai}
-              className="mac-import-browse-btn min-h-[40px] px-4 text-[length:var(--text-control)] font-semibold md:min-h-[40px]"
+              className="mac-import-browse-btn min-h-[var(--control-h-toolbar)] px-4 text-[length:var(--text-control)] font-semibold md:min-h-[var(--control-h-toolbar)]"
             >
               <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>Kiểm tra lại</span>
@@ -180,7 +180,7 @@ export function ImportFileDropzone({
               dangTai={dangTaiMau}
               disabled={dangBan}
               onClick={onTaiMau}
-              className="min-h-[40px] px-3 text-[length:var(--text-control)] font-semibold text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] md:min-h-[40px]"
+              className="min-h-[var(--control-h-toolbar)] px-3 text-[length:var(--text-control)] font-semibold text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft)] md:min-h-[var(--control-h-toolbar)]"
             >
               <MyDncIcon id="tai-tep-mau" size={19} />
               <span>Tải tệp mẫu</span>
@@ -264,7 +264,11 @@ export function ImportDialogFooter({
 }) {
   return (
     <>
-      <DialogScrollEdge viTri="bottom" className="h-[88px]" />
+      <DialogScrollEdge
+        viTri="bottom"
+        data-footer-size="lg"
+        className="h-[var(--right-sheet-footer-lg-h)]"
+      />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-4 pb-4 pt-3 sm:px-6 sm:pb-5">
         <div className="pointer-events-auto flex items-center gap-3 sm:justify-end">
           <AppDialogButton

@@ -106,6 +106,20 @@ function readLiveClipBottomPx(el: HTMLElement): number | null {
   return readLiveClipInsetPx(el)?.bottom ?? null;
 }
 
+const CONTENT_CLIP_BLEED_PX = 12;
+
+/**
+ * Tạo clip-path cắt thuần theo chiều dọc ở mép dưới cho nội dung con (MacFluidDisclosure / MacFluidSwap):
+ * - Chừa biên âm -12px ở trên, trái, phải để không bao giờ cắt cụt viền box-shadow 1–2px của Input/Select
+ *   hay khoét góc chữ trên cùng (VD chữ "T" đầu nhãn).
+ * - Khi mở trọn vẹn (bottomInsetPx <= 0.01), cạnh đáy cũng mở -12px để không chớp viền đáy Input lúc kết thúc.
+ * - Không áp `round` lên nội dung con vì đường bo góc thuộc về thẻ cha `data-disclosure-card`.
+ */
+function buildContentClipPath(bottomInsetPx: number): string {
+  const b = bottomInsetPx <= 0.01 ? -CONTENT_CLIP_BLEED_PX : bottomInsetPx;
+  return `inset(-${CONTENT_CLIP_BLEED_PX}px -${CONTENT_CLIP_BLEED_PX}px ${b.toFixed(2)}px -${CONTENT_CLIP_BLEED_PX}px)`;
+}
+
 export interface UseFlipAccordionOptions {
   /** Radius (px) used when clipping expanding/collapsing cards so corners stay concentric */
   cardRadiusPx?: number;
@@ -1067,12 +1081,12 @@ function flushFieldErrorBatch(): void {
             {
               opacity: 0,
               transform: 'translate3d(0, -6px, 0)',
-              clipPath: 'inset(0px 0px 100% 0px round var(--radius-item))',
+              clipPath: `inset(-${CONTENT_CLIP_BLEED_PX}px -${CONTENT_CLIP_BLEED_PX}px 100% -${CONTENT_CLIP_BLEED_PX}px)`,
             },
             {
               opacity: 1,
               transform: 'translate3d(0, 0, 0)',
-              clipPath: 'inset(0px 0px 0px 0px round var(--radius-item))',
+              clipPath: buildContentClipPath(0),
             },
           ]
         : [
@@ -1095,12 +1109,12 @@ function flushFieldErrorBatch(): void {
             {
               opacity: 1,
               transform: 'translate3d(0, 0, 0)',
-              clipPath: 'inset(0px 0px 0px 0px round var(--radius-item))',
+              clipPath: buildContentClipPath(0),
             },
             {
               opacity: 0,
               transform: 'translate3d(0, -4px, 0)',
-              clipPath: 'inset(0px 0px 100% 0px round var(--radius-item))',
+              clipPath: `inset(-${CONTENT_CLIP_BLEED_PX}px -${CONTENT_CLIP_BLEED_PX}px 100% -${CONTENT_CLIP_BLEED_PX}px)`,
             },
           ]
         : [
@@ -1273,8 +1287,10 @@ const activeClosingSlotHeights = new Map<HTMLElement, number>();
 const closingHoldRefs = new Map<HTMLElement, Set<HTMLElement>>();
 const closingCardHoldRefs = new Map<HTMLElement, Set<HTMLElement>>();
 const activeCardClipAnimMap = new WeakMap<HTMLElement, Animation>();
+const activeCardAnimMetaMap = new WeakMap<HTMLElement, { baseH: number }>();
 const activeCardCenterAnimMap = new WeakMap<HTMLElement, Animation>();
 const activeCardMinHeightSeqMap = new WeakMap<HTMLElement, number>();
+const activeCardHeldExternalSibsMap = new WeakMap<HTMLElement, Set<HTMLElement>>();
 const contentAnimsMap = new WeakMap<HTMLElement, Animation[]>();
 const pendingDisclosureOps: PendingDisclosureOp[] = [];
 let disclosureBatchScheduled = false;
@@ -1289,6 +1305,7 @@ function cancelCardClipAnim(el: HTMLElement) {
     }
     activeCardClipAnimMap.delete(el);
   }
+  activeCardAnimMetaMap.delete(el);
   const prevCenter = activeCardCenterAnimMap.get(el);
   if (prevCenter) {
     try {
@@ -1301,6 +1318,13 @@ function cancelCardClipAnim(el: HTMLElement) {
   if (activeCardMinHeightSeqMap.has(el)) {
     activeCardMinHeightSeqMap.set(el, (activeCardMinHeightSeqMap.get(el) ?? 0) + 1);
     el.style.minHeight = '';
+  }
+  const heldExternalSibs = activeCardHeldExternalSibsMap.get(el);
+  if (heldExternalSibs) {
+    activeCardHeldExternalSibsMap.delete(el);
+    for (const sib of heldExternalSibs) {
+      cancelActiveAnim(sib);
+    }
   }
 }
 
@@ -1666,6 +1690,23 @@ function flushDisclosureBatch(): void {
 
   const batchCloseAnims: Animation[] = [];
 
+  // Xác định trước các thẻ cha cần giữ `minHeight` khi resize thu ngắn (không có bgEl riêng)
+  // để các sibling nằm NGOÀI thẻ cha trượt đồng bộ với `minHeight` rồi gỡ cùng 1 nhịp, tránh giật 2 nhịp.
+  const cardResizeShrinkHoldMap = new Map<HTMLElement, number>();
+  for (const card of affectedCards) {
+    const bgEl = card.querySelector<HTMLElement>(':scope > [data-smooth-card-bg="true"]');
+    if (bgEl) continue;
+    const { addedDeltaH } = computeTargetDeltas(
+      card,
+      true,
+      cardBatchSlots.get(card) ?? [],
+      closingSlotsAffectingCard.get(card) ?? [],
+    );
+    if (addedDeltaH < -0.5) {
+      cardResizeShrinkHoldMap.set(card, -addedDeltaH);
+    }
+  }
+
   // 1. Trượt GPU 100% các sibling bên dưới
   for (const sib of affectedSiblings) {
     if (typeof sib.animate !== 'function') continue;
@@ -1678,8 +1719,33 @@ function flushDisclosureBatch(): void {
       sibBatchSlots.get(sib) ?? [],
       closingSlotsAffectingSib.get(sib) ?? [],
     );
-    const endY = -closingH;
-    const startY = liveY - addedDeltaH;
+
+    // Nếu sibling nằm NGOÀI một thẻ cha sắp giữ `minHeight` (+shrinkPx), trừ phần giữ layout đó khỏi startY
+    // và trượt mượt lên -shrinkPx (fill: 'forwards') cho đến khi thẻ cha gỡ minHeight đồng thời.
+    let heldShrinkPx = 0;
+    const holdingCardsForSib: HTMLElement[] = [];
+    for (const [card, shrinkPx] of cardResizeShrinkHoldMap.entries()) {
+      if (!card.contains(sib)) {
+        const cardSlots = cardBatchSlots.get(card);
+        const sibSlots = sibBatchSlots.get(sib);
+        let sharesSlot = false;
+        if (cardSlots && sibSlots) {
+          for (const s of cardSlots) {
+            if (sibSlots.has(s)) {
+              sharesSlot = true;
+              break;
+            }
+          }
+        }
+        if (sharesSlot) {
+          heldShrinkPx += shrinkPx;
+          holdingCardsForSib.push(card);
+        }
+      }
+    }
+
+    const endY = -closingH - heldShrinkPx;
+    const startY = liveY - (addedDeltaH + heldShrinkPx);
 
     if (Math.abs(startY - endY) < 0.5 && Math.abs(endY) < 0.5) continue;
 
@@ -1697,14 +1763,22 @@ function flushDisclosureBatch(): void {
     );
     activeElementAnimMap.set(sib, anim);
 
-    if (needsHold) {
+    if (holdingCardsForSib.length > 0) {
+      for (const card of holdingCardsForSib) {
+        const set = activeCardHeldExternalSibsMap.get(card) ?? new Set<HTMLElement>();
+        set.add(sib);
+        activeCardHeldExternalSibsMap.set(card, set);
+      }
+    }
+
+    if (Math.abs(closingH) >= 0.5) {
       for (const closingSlot of closingSlotsAffectingSib.get(sib) ?? []) {
         const set = closingHoldRefs.get(closingSlot) ?? new Set<HTMLElement>();
         set.add(sib);
         closingHoldRefs.set(closingSlot, set);
       }
       batchCloseAnims.push(anim);
-    } else {
+    } else if (!needsHold) {
       void anim.finished.catch(() => undefined).finally(() => {
         if (activeElementAnimMap.get(sib) === anim) {
           activeElementAnimMap.delete(sib);
@@ -1794,6 +1868,14 @@ function flushDisclosureBatch(): void {
               }
               if (activeCardClipAnimMap.get(card) === tracked) {
                 activeCardClipAnimMap.delete(card);
+                activeCardAnimMetaMap.delete(card);
+              }
+              const heldSibs = activeCardHeldExternalSibsMap.get(card);
+              if (heldSibs) {
+                activeCardHeldExternalSibsMap.delete(card);
+                for (const s of heldSibs) {
+                  cancelActiveAnim(s);
+                }
               }
             });
           }
@@ -1820,6 +1902,9 @@ function flushDisclosureBatch(): void {
 
     if (!anim) continue;
     activeCardClipAnimMap.set(card, anim);
+    activeCardAnimMetaMap.set(card, {
+      baseH: card.getBoundingClientRect().height || card.offsetHeight,
+    });
 
     if (isCenteredCard) {
       const startCenterY = liveCenterY + addedDeltaH / 2;
@@ -1853,6 +1938,7 @@ function flushDisclosureBatch(): void {
       void trackedAnim.finished.catch(() => undefined).finally(() => {
         if (activeCardClipAnimMap.get(card) === trackedAnim) {
           activeCardClipAnimMap.delete(card);
+          activeCardAnimMetaMap.delete(card);
         }
       });
       if (centerAnim) {
@@ -1877,16 +1963,15 @@ function flushDisclosureBatch(): void {
     const liveOp = op.freshMount ? 0 : readLiveOpacity(el);
     cancelContentAnims(el);
 
-    const radius = op.clipRadius;
     const geomAnim = el.animate(
       [
         {
           transform: `translate3d(0, ${liveY.toFixed(2)}px, 0)`,
-          clipPath: `inset(0px 0px ${Math.max(0, liveClipB).toFixed(2)}px 0px round ${radius})`,
+          clipPath: buildContentClipPath(Math.max(0, liveClipB)),
         },
         {
           transform: 'translate3d(0, 0, 0)',
-          clipPath: `inset(0px 0px 0px 0px round ${radius})`,
+          clipPath: buildContentClipPath(0),
         },
       ],
       { duration: sharedDuration, easing: easeOpen },
@@ -1910,11 +1995,10 @@ function flushDisclosureBatch(): void {
     const el = op.contentEl;
     if (typeof el.animate !== 'function' || op.h <= 0.5) continue;
     cancelContentAnims(el);
-    const radius = op.clipRadius;
     const anim = el.animate(
       [
-        { clipPath: `inset(0px 0px ${op.h.toFixed(2)}px 0px round ${radius})` },
-        { clipPath: `inset(0px 0px 0px 0px round ${radius})` },
+        { clipPath: buildContentClipPath(op.h) },
+        { clipPath: buildContentClipPath(0) },
       ],
       { duration: sharedDuration, easing: sharedEase },
     );
@@ -1941,16 +2025,15 @@ function flushDisclosureBatch(): void {
     const liveOp = readLiveOpacity(el);
     cancelContentAnims(el);
 
-    const radius = op.clipRadius;
     const geomAnim = el.animate(
       [
         {
           transform: `translate3d(0, ${liveY.toFixed(2)}px, 0)`,
-          clipPath: `inset(0px 0px ${Math.max(0, liveClipB).toFixed(2)}px 0px round ${radius})`,
+          clipPath: buildContentClipPath(Math.max(0, liveClipB)),
         },
         {
           transform: `translate3d(0, ${isErrorPreset ? -5 : -8}px, 0)`,
-          clipPath: `inset(0px 0px ${Math.max(0, op.h).toFixed(2)}px 0px round ${radius})`,
+          clipPath: buildContentClipPath(Math.max(0, op.h)),
         },
       ],
       { duration: sharedDuration, easing: sharedEase, fill: 'forwards' },
@@ -2189,6 +2272,11 @@ function findNearestVerticalScroller(el: HTMLElement | null): HTMLElement | null
 export interface MacFluidSwapProps<T extends string> {
   /** Khóa trạng thái đang hiển thị */
   activeKey: T;
+  /**
+   * Thứ tự khóa tùy chọn để nội dung trượt ngang tinh tế đúng chiều nút bấm
+   * (ví dụ `['API_TOKEN', 'USER_PASSWORD']`: bấm sang phải trượt từ phải vào, bấm sang trái trượt từ trái vào).
+   */
+  order?: ReadonlyArray<T>;
   /** Hàm render nội dung cho từng trạng thái */
   renderView: (key: T, meta: { isActive: boolean; isExiting: boolean }) => ReactNode;
   className?: string;
@@ -2197,12 +2285,14 @@ export interface MacFluidSwapProps<T extends string> {
 }
 
 /**
- * Chuyển đổi mượt tại chỗ giữa các khối trạng thái loại trừ nhau (ví dụ: giới thiệu MFA ↔ khối thiết lập QR).
- * - Lớp cũ tan gọn trên GPU (`opacity` + `translate3d`), lớp mới bung êm từ đúng chiều cao cũ (`clip-path` + `opacity` + `translate3d`).
- * - Tự đồng bộ kéo mượt các khối bên dưới và thẻ cha `[data-disclosure-card="true"]` nếu chiều cao thay đổi.
+ * Chuyển đổi mượt tại chỗ giữa các khối trạng thái loại trừ nhau (ví dụ: API token ↔ Tài khoản & mật khẩu).
+ * - Khóa 1 nhịp đồng pha 100% GPU (`clip-path` vỏ thẻ cha + `translate3d` & `opacity` nội dung + FLIP các khối dưới).
+ * - Cả lớp cũ và lớp mới đều dùng `flow-root` để triệt tiêu lệch margin-collapse, đảm bảo sai số chiều cao = 0.00px.
+ * - Ngắt giữa nhịp tức thì: đọc chính xác vị trí/chiều cao đang hiển thị trên màn hình, không nhảy giật, không 2 nhịp gộp.
  */
 export function MacFluidSwap<T extends string>({
   activeKey,
+  order,
   renderView,
   className,
   clipRadius = '16px',
@@ -2210,18 +2300,29 @@ export function MacFluidSwap<T extends string>({
   const [swapState, setSwapState] = useState<{
     active: T;
     exiting: { key: T; seq: number } | null;
+    dir: 1 | -1 | 0;
     seq: number;
   }>({
     active: activeKey,
     exiting: null,
+    dir: 0,
     seq: 0,
   });
 
   if (swapState.active !== activeKey) {
     const nextSeq = swapState.seq + 1;
+    let dir: 1 | -1 | 0 = 0;
+    if (order && order.length > 1) {
+      const prevIdx = order.indexOf(swapState.active);
+      const nextIdx = order.indexOf(activeKey);
+      if (prevIdx !== -1 && nextIdx !== -1 && prevIdx !== nextIdx) {
+        dir = nextIdx > prevIdx ? 1 : -1;
+      }
+    }
     setSwapState({
       active: activeKey,
       exiting: { key: swapState.active, seq: nextSeq },
+      dir,
       seq: nextSeq,
     });
   }
@@ -2233,33 +2334,57 @@ export function MacFluidSwap<T extends string>({
   const lastCardHeightRef = useRef<number>(0);
   const lastSeqAnimatedRef = useRef<number>(0);
   const lastScrollTopRef = useRef<number>(0);
+  const activeFadeAnimRef = useRef<Animation | null>(null);
+  const exitCleanupTimerRef = useRef<number | null>(null);
 
-  // Theo dõi vị trí cuộn của khung chứa gần nhất để bù chính xác phần trình duyệt kẹp scrollTop khi khối cao → thấp
+  // Theo dõi vị trí cuộn + kích thước tĩnh khi cửa sổ đổi cỡ hoặc lỗi form mở/đóng bên trong
+  // để `lastCardHeightRef` / `lastHeightRef` luôn chính xác 0.00px, không bao giờ lệch khi đổi tab sau resize.
   useEffect(() => {
-    const scroller = findNearestVerticalScroller(rootRef.current);
-    if (!scroller) return;
-    lastScrollTopRef.current = scroller.scrollTop;
+    const rootEl = rootRef.current;
+    const scroller = findNearestVerticalScroller(rootEl);
     const onScroll = () => {
-      lastScrollTopRef.current = scroller.scrollTop;
+      if (scroller) lastScrollTopRef.current = scroller.scrollTop;
     };
-    scroller.addEventListener('scroll', onScroll, { passive: true });
+    if (scroller) {
+      lastScrollTopRef.current = scroller.scrollTop;
+      scroller.addEventListener('scroll', onScroll, { passive: true });
+    }
+
+    const card = rootEl ? findEnclosingDisclosureCard(rootEl) : null;
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && (card || rootEl)) {
+      ro = new ResizeObserver(() => {
+        if (exitPanelRef.current) return;
+        const activeEl = activePanelRef.current;
+        if (activeEl && !contentAnimsMap.has(activeEl)) {
+          lastHeightRef.current = activeEl.getBoundingClientRect().height || activeEl.offsetHeight;
+        }
+        if (card && !activeCardClipAnimMap.has(card) && card.style.minHeight === '') {
+          lastCardHeightRef.current = card.getBoundingClientRect().height || card.offsetHeight;
+        }
+      });
+      if (card) ro.observe(card);
+      if (rootEl) ro.observe(rootEl);
+    }
+
     return () => {
-      scroller.removeEventListener('scroll', onScroll);
+      scroller?.removeEventListener('scroll', onScroll);
+      ro?.disconnect();
     };
   }, []);
 
-  // Luôn cập nhật chiều cao ổn định của khối và thẻ cha khi không chạy chuyển cảnh
+  // Chỉ ghi nhận chiều cao nghỉ khi KHÔNG có animation nào đang chạy trên thẻ cha hoặc nội dung
+  // (tránh ghi đè bằng chiều cao bị cắt clip-path giữa chừng khi lớp exit vừa tháo DOM ở ~45% thời lượng).
   useIsomorphicLayoutEffect(() => {
-    if (swapState.exiting === null) {
-      if (activePanelRef.current) {
-        lastHeightRef.current = activePanelRef.current.offsetHeight;
-      }
-      const card = rootRef.current ? findEnclosingDisclosureCard(rootRef.current) : null;
-      if (card) {
-        const liveClip = readLiveClipBottomPx(card) ?? 0;
-        const h = card.offsetHeight || card.getBoundingClientRect().height;
-        lastCardHeightRef.current = Math.max(0, h - liveClip);
-      }
+    if (swapState.exiting !== null) return;
+    if (activePanelRef.current && !contentAnimsMap.has(activePanelRef.current)) {
+      lastHeightRef.current =
+        activePanelRef.current.getBoundingClientRect().height ||
+        activePanelRef.current.offsetHeight;
+    }
+    const card = rootRef.current ? findEnclosingDisclosureCard(rootRef.current) : null;
+    if (card && !activeCardClipAnimMap.has(card) && card.style.minHeight === '') {
+      lastCardHeightRef.current = card.getBoundingClientRect().height || card.offsetHeight;
     }
   });
 
@@ -2267,10 +2392,16 @@ export function MacFluidSwap<T extends string>({
     if (swapState.seq === 0 || swapState.seq === lastSeqAnimatedRef.current) return;
     lastSeqAnimatedRef.current = swapState.seq;
 
+    if (exitCleanupTimerRef.current !== null) {
+      window.clearTimeout(exitCleanupTimerRef.current);
+      exitCleanupTimerRef.current = null;
+    }
+
     const rootEl = rootRef.current;
     const activeEl = activePanelRef.current;
     const exitEl = exitPanelRef.current;
     const activeSeq = swapState.seq;
+    const swapDir = swapState.dir;
     const scroller = findNearestVerticalScroller(rootEl);
     const prevScrollTop = lastScrollTopRef.current;
     const nextScrollTop = scroller ? scroller.scrollTop : 0;
@@ -2287,13 +2418,22 @@ export function MacFluidSwap<T extends string>({
     const staticZero = isStaticLevelZero();
 
     if (staticZero || !activeEl || typeof activeEl.animate !== 'function') {
-      if (activeEl) lastHeightRef.current = activeEl.offsetHeight;
+      if (activeEl) {
+        lastHeightRef.current = activeEl.getBoundingClientRect().height || activeEl.offsetHeight;
+      }
+      const card = rootEl ? findEnclosingDisclosureCard(rootEl) : null;
+      if (card) {
+        cancelCardClipAnim(card);
+        lastCardHeightRef.current = card.getBoundingClientRect().height || card.offsetHeight;
+      }
       clearExit();
       return;
     }
 
-    const prevH = exitEl ? exitEl.offsetHeight : lastHeightRef.current;
-    const nextH = activeEl.offsetHeight;
+    const prevH = exitEl
+      ? exitEl.getBoundingClientRect().height || exitEl.offsetHeight
+      : lastHeightRef.current;
+    const nextH = activeEl.getBoundingClientRect().height || activeEl.offsetHeight;
     lastHeightRef.current = nextH;
 
     if (reduced) {
@@ -2321,39 +2461,50 @@ export function MacFluidSwap<T extends string>({
       return;
     }
 
-    const openMs = docTokenMs('--duration-disclosure-open', 240);
-    const closeMs = docTokenMs('--duration-disclosure-close', 195);
-    const modalMs = docTokenMs('--duration-modal', 320);
-    const easeOpen = docTokenCss('--ease-panel', FALLBACK_PANEL_EASE);
+    const swapMs = docTokenMs('--duration-view-push', 260);
+    const swapQuickMs = docTokenMs('--duration-disclosure-close', 195);
+    // Đường cong chuẩn macOS / Apple UISpringTimingParameters (--ease-view-push: cubic-bezier(0.32, 0.72, 0, 1))
+    // cho đường chạy mượt đều suốt 260ms, không giật mạnh ở khung đầu rồi khựng đuôi.
+    const easeSwap = docTokenCss('--ease-view-push', 'cubic-bezier(0.32, 0.72, 0, 1)');
     const easeSoftFade = docTokenCss('--ease-soft-fade', FALLBACK_SOFT_FADE_EASE);
 
     const deltaH = nextH - prevH;
     const absDelta = Math.abs(deltaH);
     const isCollapsing = deltaH < -1;
-    const duration = absDelta > 80 ? modalMs : deltaH >= 0 ? openMs : closeMs;
+    // Khóa đúng 1 nhịp đồng nhất --duration-view-push (260ms) để nút chọn, vỏ thẻ trắng,
+    // các khối bên dưới và nội dung mới cùng khởi hành tại t=0 và hạ cánh cùng 1 khung hình.
+    const duration = absDelta > 12 || swapDir !== 0 ? swapMs : swapQuickMs;
 
-    // 1. Trượt GPU mượt các sibling bên dưới & co giãn mép dưới thẻ cha cả 2 chiều mở/thu
-    if (rootEl && absDelta >= 1) {
+    // Đọc độ mờ live của lớp active trước đó nếu người dùng ngắt giữa nhịp để lớp exit không nháy bật lên opacity: 1
+    let exitStartOpacity = 1;
+    const prevActiveFade = activeFadeAnimRef.current;
+    if (prevActiveFade && prevActiveFade.playState === 'running') {
+      const timing = prevActiveFade.effect?.getComputedTiming();
+      const prog = typeof timing?.progress === 'number' ? timing.progress : null;
+      if (prog !== null && Number.isFinite(prog)) {
+        exitStartOpacity = Math.max(0.18, Math.min(1, prog));
+      }
+    }
+    activeFadeAnimRef.current = null;
+
+    const card = rootEl ? findEnclosingDisclosureCard(rootEl) : null;
+    let cardHandlesClip = false;
+
+    // 1. Đo chính xác chiều cao hình học live của thẻ cha và các sibling trước khi hủy animation cũ
+    if (rootEl && (absDelta >= 0.5 || (card && (activeCardClipAnimMap.has(card) || card.style.minHeight !== '')))) {
       const sibs = collectFollowingSiblings(rootEl);
+      const sibLiveYMap = new Map<HTMLElement, number>();
       for (const sib of sibs) {
-        if (typeof sib.animate !== 'function') continue;
-        const liveY = readLiveTranslateY(sib);
-        cancelActiveAnim(sib);
-        const startY = liveY - deltaH;
-        const anim = sib.animate(
-          [
-            { transform: `translate3d(0, ${startY.toFixed(2)}px, 0)` },
-            { transform: 'translate3d(0, 0, 0)' },
-          ],
-          { duration, easing: easeOpen },
-        );
-        activeElementAnimMap.set(sib, anim);
-        void anim.finished.catch(() => undefined).finally(() => {
-          if (activeElementAnimMap.get(sib) === anim) activeElementAnimMap.delete(sib);
-        });
+        sibLiveYMap.set(sib, readLiveTranslateY(sib));
       }
 
-      const card = findEnclosingDisclosureCard(rootEl);
+      let cardUsesMinHeightHold = false;
+      let prevCardLayoutH = 0;
+      let heldCardLayoutH = 0;
+      let targetCardH = 0;
+      let cardCollapseEndY = 0;
+      let cardMinHeightSeq = 0;
+
       if (card && typeof card.animate === 'function') {
         const bgEl = card.querySelector<HTMLElement>(':scope > [data-smooth-card-bg="true"]');
         const isCenteredCard = isCenteredDisclosureCard(card);
@@ -2362,14 +2513,24 @@ export function MacFluidSwap<T extends string>({
         const liveCenterY = isCenteredCard ? readLiveTranslateY(card) : 0;
         const hadActiveCardAnim =
           activeCardClipAnimMap.has(card) || card.style.minHeight !== '';
-        const preCancelH = card.offsetHeight || card.getBoundingClientRect().height;
+        // Quan trọng khi ngắt giữa chừng: React đã thay DOM con mới trước useLayoutEffect,
+        // nên liveClipB thuộc về chiều cao gốc của animation cũ (`prevMeta.baseH`), KHÔNG phải chiều cao DOM mới!
+        const preCancelH = card.getBoundingClientRect().height || card.offsetHeight;
+        const prevMeta = activeCardAnimMetaMap.get(card);
+        const animBaseH = prevMeta ? prevMeta.baseH : preCancelH;
         const liveVisualCardH = bgEl
-          ? preCancelH * liveScaleY
-          : Math.max(0, preCancelH - liveClipB);
+          ? animBaseH * liveScaleY
+          : Math.max(0, animBaseH - liveClipB);
+        prevCardLayoutH = hadActiveCardAnim
+          ? animBaseH
+          : lastCardHeightRef.current > 0
+            ? lastCardHeightRef.current
+            : Math.max(0, preCancelH - deltaH);
 
         cancelCardClipAnim(card);
 
-        const nextCardH = card.offsetHeight || card.getBoundingClientRect().height;
+        const nextCardH = card.getBoundingClientRect().height || card.offsetHeight;
+        targetCardH = nextCardH;
         const prevVisualCardH = hadActiveCardAnim
           ? liveVisualCardH
           : lastCardHeightRef.current > 0
@@ -2386,31 +2547,46 @@ export function MacFluidSwap<T extends string>({
               { transform: `scale3d(1, ${startScaleY.toFixed(5)}, 1)` },
               { transform: 'scale3d(1, 1, 1)' },
             ],
-            { duration, easing: easeOpen },
+            { duration, easing: easeSwap },
           );
           activeCardClipAnimMap.set(card, anim);
+          activeCardAnimMetaMap.set(card, { baseH: nextCardH });
           void anim.finished.catch(() => undefined).finally(() => {
-            if (activeCardClipAnimMap.get(card) === anim) activeCardClipAnimMap.delete(card);
+            if (activeCardClipAnimMap.get(card) === anim) {
+              activeCardClipAnimMap.delete(card);
+              activeCardAnimMetaMap.delete(card);
+            }
           });
         } else if (cardDeltaH > 0.5 && nextCardH > 0) {
+          cardHandlesClip = true;
           const cardRadius = readElementCornerRadius(card, clipRadius);
           const anim = card.animate(
             [
               { clipPath: `inset(0px 0px ${cardDeltaH.toFixed(2)}px 0px round ${cardRadius})` },
               { clipPath: `inset(0px 0px 0px 0px round ${cardRadius})` },
             ],
-            { duration, easing: easeOpen },
+            { duration, easing: easeSwap },
           );
           activeCardClipAnimMap.set(card, anim);
+          activeCardAnimMetaMap.set(card, { baseH: nextCardH });
           void anim.finished.catch(() => undefined).finally(() => {
-            if (activeCardClipAnimMap.get(card) === anim) activeCardClipAnimMap.delete(card);
+            if (activeCardClipAnimMap.get(card) === anim) {
+              activeCardClipAnimMap.delete(card);
+              activeCardAnimMetaMap.delete(card);
+            }
           });
         } else if (cardDeltaH < -0.5 && nextCardH > 0) {
+          cardHandlesClip = true;
           const cardRadius = readElementCornerRadius(card, clipRadius);
           const nextSeq = (activeCardMinHeightSeqMap.get(card) ?? 0) + 1;
           activeCardMinHeightSeqMap.set(card, nextSeq);
-          card.style.minHeight = `${Math.ceil(prevVisualCardH)}px`;
-          const heldH = card.offsetHeight || card.getBoundingClientRect().height;
+          cardMinHeightSeq = nextSeq;
+          // Giữ đúng độ cao thị giác hiện tại (0.00px nhảy kể cả khi ngắt giữa chừng)
+          card.style.minHeight = `${prevVisualCardH.toFixed(2)}px`;
+          const heldH = card.getBoundingClientRect().height || card.offsetHeight;
+          cardUsesMinHeightHold = true;
+          heldCardLayoutH = heldH;
+          cardCollapseEndY = nextCardH - heldH;
           const startB = Math.max(0, Math.min(heldH, heldH - prevVisualCardH));
           const endB = Math.max(0, Math.min(heldH, heldH - nextCardH));
           const anim = card.animate(
@@ -2418,9 +2594,10 @@ export function MacFluidSwap<T extends string>({
               { clipPath: `inset(0px 0px ${startB.toFixed(2)}px 0px round ${cardRadius})` },
               { clipPath: `inset(0px 0px ${endB.toFixed(2)}px 0px round ${cardRadius})` },
             ],
-            { duration, easing: easeOpen, fill: 'forwards' },
+            { duration, easing: easeSwap, fill: 'forwards' },
           );
           activeCardClipAnimMap.set(card, anim);
+          activeCardAnimMetaMap.set(card, { baseH: heldH });
           void anim.finished.catch(() => undefined).finally(() => {
             if (activeCardMinHeightSeqMap.get(card) !== nextSeq) return;
             card.style.minHeight = '';
@@ -2429,7 +2606,17 @@ export function MacFluidSwap<T extends string>({
             } catch {
               // Ignore detached animations
             }
-            if (activeCardClipAnimMap.get(card) === anim) activeCardClipAnimMap.delete(card);
+            if (activeCardClipAnimMap.get(card) === anim) {
+              activeCardClipAnimMap.delete(card);
+              activeCardAnimMetaMap.delete(card);
+            }
+            const heldSibs = activeCardHeldExternalSibsMap.get(card);
+            if (heldSibs) {
+              activeCardHeldExternalSibsMap.delete(card);
+              for (const s of heldSibs) {
+                cancelActiveAnim(s);
+              }
+            }
           });
         }
 
@@ -2441,7 +2628,7 @@ export function MacFluidSwap<T extends string>({
                 { transform: `translate3d(0, ${startCenterY.toFixed(2)}px, 0)` },
                 { transform: 'translate3d(0, 0, 0)' },
               ],
-              { duration, easing: easeOpen },
+              { duration, easing: easeSwap },
             );
             activeCardCenterAnimMap.set(card, centerAnim);
             void centerAnim.finished.catch(() => undefined).finally(() => {
@@ -2452,112 +2639,180 @@ export function MacFluidSwap<T extends string>({
           }
         }
       }
+
+      // Trượt toàn bộ sibling bên dưới khớp 0.00px với chiều cao layout thực tế của thẻ cha
+      for (const sib of sibs) {
+        if (typeof sib.animate !== 'function') continue;
+        const liveY = sibLiveYMap.get(sib) ?? 0;
+        cancelActiveAnim(sib);
+
+        const isExternalToCard = Boolean(card && !card.contains(sib));
+        if (card && isExternalToCard && cardUsesMinHeightHold) {
+          const startY = liveY - (heldCardLayoutH - prevCardLayoutH);
+          const endY = cardCollapseEndY;
+          if (Math.abs(startY - endY) < 0.5 && Math.abs(endY) < 0.5) continue;
+          const anim = sib.animate(
+            [
+              { transform: `translate3d(0, ${startY.toFixed(2)}px, 0)` },
+              { transform: `translate3d(0, ${endY.toFixed(2)}px, 0)` },
+            ],
+            { duration, easing: easeSwap, fill: 'forwards' },
+          );
+          activeElementAnimMap.set(sib, anim);
+          if (activeCardMinHeightSeqMap.get(card) === cardMinHeightSeq) {
+            const set = activeCardHeldExternalSibsMap.get(card) ?? new Set<HTMLElement>();
+            set.add(sib);
+            activeCardHeldExternalSibsMap.set(card, set);
+          }
+        } else {
+          const layoutShift =
+            card && isExternalToCard && targetCardH > 0 && prevCardLayoutH > 0
+              ? targetCardH - prevCardLayoutH
+              : deltaH;
+          const startY = liveY - layoutShift;
+          if (Math.abs(startY) < 0.5) continue;
+          const anim = sib.animate(
+            [
+              { transform: `translate3d(0, ${startY.toFixed(2)}px, 0)` },
+              { transform: 'translate3d(0, 0, 0)' },
+            ],
+            { duration, easing: easeSwap },
+          );
+          activeElementAnimMap.set(sib, anim);
+          void anim.finished.catch(() => undefined).finally(() => {
+            if (activeElementAnimMap.get(sib) === anim) activeElementAnimMap.delete(sib);
+          });
+        }
+      }
     }
 
-    // 2. Lớp cũ tan mượt đồng pha 1:1 với nhịp co khung (không để hở khoảng trắng hay lồng chữ đục)
+    // Hướng trượt nội dung tinh tế (8px vào / 6px ra theo chiều nút bấm):
+    // - Có `order`: chỉ trượt ngang nhẹ, tách bạch hoàn toàn với chiều cao dọc để không bao giờ va chạm chữ.
+    // - Kèm hòa tan quang học nhẹ (`blur(1.5px)`) để hai bố cục khác nhau quyện thành một chuyển biến liên tục.
+    const enterStartX = swapDir !== 0 ? swapDir * 8 : 0;
+    const exitEndX = swapDir !== 0 ? -swapDir * 6 : 0;
+    const enterStartY = swapDir === 0 ? (isCollapsing ? 4 : -4) : 0;
+    const exitEndY = swapDir === 0 ? (isCollapsing ? -4 : 4) : 0;
+
+    // 2. Lớp cũ tan gọn ngay tại t=0ms và rời hoàn toàn trong ~40% đầu nhịp
     if (exitEl && prevH > 0.5 && typeof exitEl.animate === 'function') {
       cancelContentAnims(exitEl);
-      const exitFadeMs = Math.max(105, Math.round(duration * (isCollapsing ? 0.56 : 0.36)));
-      const exitClipEnd = deltaH < -4 ? Math.abs(deltaH) : 0;
+      const exitFadeMs = Math.max(85, Math.round(duration * 0.4));
+      const needsSelfClip = !cardHandlesClip && deltaH < -4;
+      const exitClipEnd = needsSelfClip ? Math.abs(deltaH) : 0;
       const scrollCompY = scrollDelta < -1 ? scrollDelta : 0;
-      const exitShiftY = isCollapsing ? -10 : -6;
-      const exitGeomFrames: Keyframe[] =
-        exitClipEnd > 0
-          ? [
-              {
-                transform: `translate3d(0, ${scrollCompY.toFixed(2)}px, 0) scale(1)`,
-                clipPath: `inset(0px 0px 0px 0px round ${clipRadius})`,
-              },
-              {
-                transform: `translate3d(0, ${(scrollCompY + exitShiftY).toFixed(2)}px, 0) scale(0.988)`,
-                clipPath: `inset(0px 0px ${exitClipEnd.toFixed(2)}px 0px round ${clipRadius})`,
-              },
-            ]
-          : [
-              { transform: `translate3d(0, ${scrollCompY.toFixed(2)}px, 0) scale(1)` },
-              { transform: `translate3d(0, ${(scrollCompY + exitShiftY).toFixed(2)}px, 0) scale(0.988)` },
-            ];
+      const exitGeomFrames: Keyframe[] = needsSelfClip
+        ? [
+            {
+              transform: `translate3d(0px, ${scrollCompY.toFixed(2)}px, 0)`,
+              clipPath: buildContentClipPath(0),
+            },
+            {
+              transform: `translate3d(${exitEndX}px, ${(scrollCompY + exitEndY).toFixed(2)}px, 0)`,
+              clipPath: buildContentClipPath(exitClipEnd),
+            },
+          ]
+        : [
+            { transform: `translate3d(0px, ${scrollCompY.toFixed(2)}px, 0)` },
+            {
+              transform: `translate3d(${exitEndX}px, ${(scrollCompY + exitEndY).toFixed(2)}px, 0)`,
+            },
+          ];
       const outGeomAnim = exitEl.animate(exitGeomFrames, {
-        duration: exitClipEnd > 0 ? duration : exitFadeMs,
-        easing: easeOpen,
+        duration: needsSelfClip ? duration : exitFadeMs,
+        easing: easeSwap,
         fill: 'forwards',
       });
-      const outFadeAnim = exitEl.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: exitFadeMs,
-        easing: easeSoftFade,
-        fill: 'forwards',
-      });
+      const outFadeAnim = exitEl.animate(
+        [
+          { opacity: exitStartOpacity, filter: 'blur(0px)' },
+          { opacity: 0, filter: 'blur(1.5px)' },
+        ],
+        {
+          duration: exitFadeMs,
+          easing: easeSoftFade,
+          fill: 'forwards',
+        },
+      );
       contentAnimsMap.set(exitEl, [outGeomAnim, outFadeAnim]);
       let cleared = false;
       const doneExit = () => {
         if (cleared) return;
         cleared = true;
+        if (exitCleanupTimerRef.current !== null) {
+          window.clearTimeout(exitCleanupTimerRef.current);
+          exitCleanupTimerRef.current = null;
+        }
         clearExit();
       };
-      const exitTotalMs = exitClipEnd > 0 ? duration : exitFadeMs;
-      const timer = window.setTimeout(doneExit, exitTotalMs + 80);
+      const exitTotalMs = needsSelfClip ? duration : exitFadeMs;
+      exitCleanupTimerRef.current = window.setTimeout(doneExit, exitTotalMs + 60);
       void Promise.all([
         outGeomAnim.finished.catch(() => undefined),
         outFadeAnim.finished.catch(() => undefined),
-      ]).then(() => {
-        window.clearTimeout(timer);
-        doneExit();
-      });
+      ]).then(doneExit);
     } else {
       clearExit();
     }
 
-    // 3. Lớp mới trượt đồng chiều dòng chảy mở/thu (-8px đi xuống khi mở, +10px đi lên khi thu)
+    // 3. Lớp mới vào ngay tại t=0ms đồng pha 1:1 với vỏ thẻ cha (cùng `duration` và `--ease-view-push`)
     cancelContentAnims(activeEl);
     if (nextH > 0.5) {
-      const clipStart = deltaH > 4 ? deltaH : 0;
-      const enterStartY = isCollapsing ? 10 : -8;
-      // Nếu trạng thái cũ rỗng (0px → có nội dung), mở ngay ở 0ms không chờ delay
-      const enterDelay = prevH <= 0.5 ? 0 : Math.round(duration * (isCollapsing ? 0.12 : 0.15));
-      const enterFrames: Keyframe[] =
-        clipStart > 0
-          ? [
-              {
-                transform: `translate3d(0, ${enterStartY}px, 0) scale(0.988)`,
-                clipPath: `inset(0px 0px ${clipStart.toFixed(2)}px 0px round ${clipRadius})`,
-              },
-              {
-                transform: 'translate3d(0, 0, 0) scale(1)',
-                clipPath: `inset(0px 0px 0px 0px round ${clipRadius})`,
-              },
-            ]
-          : [
-              { transform: `translate3d(0, ${enterStartY}px, 0) scale(0.988)` },
-              { transform: 'translate3d(0, 0, 0) scale(1)' },
-            ];
+      const needsSelfClip = !cardHandlesClip && deltaH > 4;
+      const clipStart = needsSelfClip ? deltaH : 0;
+      const enterFrames: Keyframe[] = needsSelfClip
+        ? [
+            {
+              transform: `translate3d(${enterStartX}px, ${enterStartY}px, 0)`,
+              clipPath: buildContentClipPath(clipStart),
+            },
+            {
+              transform: 'translate3d(0px, 0px, 0)',
+              clipPath: buildContentClipPath(0),
+            },
+          ]
+        : [
+            { transform: `translate3d(${enterStartX}px, ${enterStartY}px, 0)` },
+            { transform: 'translate3d(0px, 0px, 0)' },
+          ];
 
       const geomAnim = activeEl.animate(enterFrames, {
-        duration: Math.max(150, duration - Math.round(enterDelay * 0.5)),
-        delay: enterDelay,
-        easing: easeOpen,
-        fill: 'backwards',
+        duration,
+        easing: easeSwap,
       });
-      const fadeAnim = activeEl.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: Math.max(130, Math.round(duration * 0.78)),
-        delay: enterDelay,
-        easing: easeSoftFade,
-        fill: 'backwards',
-      });
+      const fadeAnim = activeEl.animate(
+        [
+          { opacity: 0, filter: 'blur(1.5px)' },
+          { opacity: 1, filter: 'blur(0px)' },
+        ],
+        {
+          duration: Math.max(150, Math.round(duration * 0.78)),
+          easing: easeSoftFade,
+        },
+      );
+      activeFadeAnimRef.current = fadeAnim;
       const pair = [geomAnim, fadeAnim];
       contentAnimsMap.set(activeEl, pair);
       void Promise.all(pair.map((a) => a.finished.catch(() => undefined))).then(() => {
         if (contentAnimsMap.get(activeEl) === pair) {
           contentAnimsMap.delete(activeEl);
         }
+        if (activeFadeAnimRef.current === fadeAnim) {
+          activeFadeAnimRef.current = null;
+        }
       });
     }
-  }, [swapState.seq, clipRadius]);
+  }, [swapState.seq, swapState.dir, clipRadius]);
 
   useEffect(() => {
     const rootEl = rootRef.current;
     const activeEl = activePanelRef.current;
     const exitEl = exitPanelRef.current;
     return () => {
+      if (exitCleanupTimerRef.current !== null) {
+        window.clearTimeout(exitCleanupTimerRef.current);
+        exitCleanupTimerRef.current = null;
+      }
       if (activeEl) cancelContentAnims(activeEl);
       if (exitEl) cancelContentAnims(exitEl);
       const card = rootEl ? findEnclosingDisclosureCard(rootEl) : null;
@@ -2566,14 +2821,14 @@ export function MacFluidSwap<T extends string>({
   }, []);
 
   return (
-    <div ref={rootRef} className={cn('relative min-w-0', className)}>
+    <div ref={rootRef} data-fluid-swap="true" className={cn('relative min-w-0', className)}>
       {swapState.exiting && swapState.exiting.key !== swapState.active ? (
         <div
           key={`exit-${swapState.exiting.key}-${swapState.exiting.seq}`}
           ref={exitPanelRef}
           aria-hidden="true"
           inert
-          className="pointer-events-none absolute inset-x-0 top-0 z-0 select-none"
+          className="pointer-events-none absolute inset-x-0 top-0 z-0 flow-root select-none"
         >
           {renderView(swapState.exiting.key, { isActive: false, isExiting: true })}
         </div>
@@ -2581,7 +2836,7 @@ export function MacFluidSwap<T extends string>({
       <div
         key={`active-${swapState.active}`}
         ref={activePanelRef}
-        className="relative z-[1]"
+        className="relative z-[1] flow-root"
       >
         {renderView(swapState.active, { isActive: true, isExiting: false })}
       </div>

@@ -70,7 +70,7 @@ export function MayTinhChiTietDialogSkeleton({
       <div
         className={cn(
           'mac-scroll-clean relative mt-[60px] min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 !pt-0 !scroll-pt-0',
-          hienNutSua ? 'pb-[84px]' : 'pb-6',
+          hienNutSua ? 'pb-[var(--right-sheet-body-pb-footer)]' : 'pb-[var(--right-sheet-body-pb)]',
         )}
       >
         <SkeletonRegion
@@ -78,7 +78,7 @@ export function MayTinhChiTietDialogSkeleton({
           ariaLabel="Đang tải hồ sơ máy tính"
           className="flex min-h-full flex-col"
         >
-          <div className="space-y-3 pb-3 pt-1" aria-hidden="true">
+          <div className="space-y-3 pb-0 pt-1.5" aria-hidden="true">
             {/* Thẻ hồ sơ đầu bảng khớp 1:1 section thật */}
             <section className="rounded-[var(--radius-card-sheet)] bg-[var(--right-sheet-card-bg)] p-4 shadow-[var(--right-sheet-card-shadow)]">
               <div className="flex items-center gap-3">
@@ -100,7 +100,7 @@ export function MayTinhChiTietDialogSkeleton({
               <div className="mt-3.5 space-y-2 border-t border-[var(--border)] pt-3">
                 {[64, 72, 52, 60].map((pct, idx) => (
                   <div key={idx} className="flex h-[20px] items-center gap-2.5">
-                    <Skeleton className="h-4 w-4 shrink-0 rounded-[4px]" />
+                    <Skeleton className="h-4 w-4 shrink-0 rounded-[var(--radius-2)]" />
                     <Skeleton
                       className="h-3.5 rounded-[var(--radius-4)]"
                       style={{ width: `${pct}%` }}
@@ -137,15 +137,16 @@ export function MayTinhChiTietDialogSkeleton({
             </section>
           </div>
 
-          {/* Thanh 7 tab viên thuốc khớp sticky top-0 pb-2.5 pt-1.5 */}
-          <div className="pb-2.5 pt-1.5" aria-hidden="true">
-            <div className="flex w-full flex-nowrap items-center gap-0.5 overflow-hidden rounded-[var(--radius-pill)] bg-[var(--bg-track)] p-1 sm:gap-1">
+          {/* Thanh 7 tab viên thuốc khớp sticky top-0 py-3 (đồng bộ nền trắng + viên thuốc xanh nhạt khi ở Khung trượt phải) */}
+          <div className="py-3" aria-hidden="true">
+            <div className="flex w-full flex-nowrap items-center gap-0.5 overflow-hidden rounded-[var(--radius-pill)] bg-[var(--bg-track)] p-1 sm:gap-1 [[data-ui-panel-mode=right]_&]:bg-[var(--right-sheet-card-bg)] [[data-ui-panel-mode=right]_&]:shadow-[var(--right-sheet-tab-shadow)]">
               {DIALOG_TAB_WIDTHS.map((w, idx) => (
                 <span
                   key={idx}
                   className={cn(
                     'inline-flex h-[var(--control-h-toolbar)] shrink-0 items-center justify-center rounded-[var(--radius-pill)] px-3 sm:px-3.5 md:h-[var(--control-h-action-sm)]',
-                    idx === 0 && 'bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)]',
+                    idx === 0 &&
+                      'bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)] [[data-ui-panel-mode=right]_&]:bg-[var(--primary-soft)] [[data-ui-panel-mode=right]_&]:shadow-none',
                   )}
                 >
                   <Skeleton className="h-3.5 rounded-[var(--radius-4)]" style={{ width: w }} />
@@ -154,12 +155,9 @@ export function MayTinhChiTietDialogSkeleton({
             </div>
           </div>
 
-          {/* Nội dung Tab Tổng quan: 2 nhóm SegmentedCardGroup */}
-          <div className="space-y-4" aria-hidden="true">
+          {/* Nội dung Tab Tổng quan: nhóm chính không lặp tiêu đề xanh + nhóm phụ Lịch sử trạng thái */}
+          <div className="space-y-[var(--seg-section-gap)]" aria-hidden="true">
             <section className="flex flex-col gap-[var(--seg-heading-gap)]">
-              <div className="flex h-[19px] items-center px-[var(--seg-heading-px)]">
-                <Skeleton className="h-3.5 w-48 max-w-full rounded-[var(--radius-4)]" />
-              </div>
               <div className="flex flex-col gap-[var(--seg-gap)] [&>*]:rounded-[var(--radius-seg-inner)] [&>*:first-child]:rounded-t-[var(--radius-card-sheet)] [&>*:last-child]:rounded-b-[var(--radius-card-sheet)]">
                 {DETAIL_CARD_PAIRS.map(([left, right], idx) => (
                   <div
@@ -229,7 +227,7 @@ export function MayTinhChiTietDialogSkeleton({
       {/* Thanh chân ghim khớp vị trí nút Chỉnh sửa */}
       {hienNutSua ? (
         <>
-          <DialogScrollEdge viTri="bottom" className="!h-[70px]" />
+          <DialogScrollEdge viTri="bottom" />
           <div
             aria-hidden="true"
             className="mac-skeleton-group pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 py-3.5 sm:px-4"

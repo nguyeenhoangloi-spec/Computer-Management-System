@@ -303,12 +303,15 @@ export function useBottomSheetDrag({
         if (sheet) {
           setElementTransition(
             sheet,
-            reduced ? 'none' : 'transform 220ms cubic-bezier(0.32, 0.72, 0, 1)',
+            reduced ? 'none' : 'transform var(--duration-side-sheet-out) var(--ease-side-sheet-out)',
           );
           setSheetTransform(sheet, 'translate3d(0, 100%, 0)');
         }
         if (overlay) {
-          setElementTransition(overlay, reduced ? 'none' : 'opacity 200ms ease-out');
+          setElementTransition(
+            overlay,
+            reduced ? 'none' : 'opacity var(--duration-side-sheet-out) var(--ease-side-sheet-out)',
+          );
           setOverlayOpacity(overlay, '0');
         }
         onDismissRef.current();
@@ -466,7 +469,7 @@ export function MobileBottomSheet({
       panel.addEventListener('transitionend', onTransitionEnd);
     }
 
-    const fallbackMs = isLevel0 ? 0 : reduced ? 140 : isLevel1 ? 190 : 260;
+    const fallbackMs = isLevel0 ? 0 : reduced ? 130 : isLevel1 ? 185 : 240;
     const timer = window.setTimeout(finish, fallbackMs);
     return () => {
       window.clearTimeout(timer);

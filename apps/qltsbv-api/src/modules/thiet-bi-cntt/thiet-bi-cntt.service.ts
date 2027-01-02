@@ -1,18 +1,34 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { NhomThietBiCntt, TanSuatSuDung, type ThietBiPhongCntt } from '@prisma/client';
 import {
+  NhomThietBiCntt,
+  TanSuatSuDung,
+  TinhTrangTraThietBi,
+  TrangThaiMuonThietBiCntt,
+  type PhieuMuonThietBiCntt,
+  type ThietBiPhongCntt,
+} from '@prisma/client';
+import {
+  MUC_THOI_GIAN_MUON,
   NHAN_NHOM_THIET_BI_CNTT,
   NHAN_TAN_SUAT_SU_DUNG,
   NHOM_THIET_BI_CNTT,
+  type DanhSachPhieuMuonThietBiCnttResponse,
   type DanhSachThietBiCnttResponse,
   type KetQuaNhapThietBiCntt,
+  type KetQuaTraThietBiCntt,
+  type MucThoiGianMuon,
+  type PhieuMuonThietBiCnttItem,
   type ThietBiPhongCnttItem,
+  type ThongKeMuonThietBiCntt,
   type ThongKeThietBiCntt,
 } from '@qltsbv/types';
 import {
+  capNhatPhieuMuonThietBiCnttSchema,
   capNhatThietBiCnttSchema,
   chongExcelFormulaInjection,
+  taoPhieuMuonThietBiCnttSchema,
   taoThietBiCnttSchema,
+  traThietBiCnttSchema,
 } from '@qltsbv/validation';
 import ExcelJS from 'exceljs';
 import type { z } from 'zod';
@@ -38,10 +54,117 @@ export interface LocThietBiCnttParams {
   tinhTrang?: string;
 }
 
+export interface LocPhieuMuonThietBiCnttParams {
+  timKiem?: string;
+  trangThai?: string;
+  thietBiId?: string;
+  khoaPhongId?: string;
+  loaiHan?: string;
+}
+
 export interface RequestContextMeta {
   ip: string | null;
   requestId: string | null;
 }
+
+const NGUONG_SAP_DEN_HAN_NGAY = 3;
+const TIMEZONE_VN = 'Asia/Ho_Chi_Minh';
+const MS_MOI_NGAY = 86_400_000;
+
+interface ThongTinMuonTheoThietBi {
+  soLuongDangMuon: number;
+  soPhieuQuaHan: number;
+}
+
+type PhieuMuonVoiThietBi = PhieuMuonThietBiCntt & {
+  thietBi: Pick<ThietBiPhongCntt, 'id' | 'tenThietBi' | 'nhomThietBi' | 'model' | 'serialNumber'>;
+};
+
+export function layNgayHomNayIsoVn(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: TIMEZONE_VN,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const year = parts.find((p) => p.type === 'year')?.value ?? '1970';
+  const month = parts.find((p) => p.type === 'month')?.value ?? '01';
+  const day = parts.find((p) => p.type === 'day')?.value ?? '01';
+  return `${year}-${month}-${day}`;
+}
+
+function dateSangIso(value: Date | null | undefined): string | null {
+  if (!value) return null;
+  const y = value.getUTCFullYear();
+  const m = String(value.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(value.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function isoSangDateUtc(iso: string): Date {
+  return new Date(`${iso}T00:00:00.000Z`);
+}
+
+function hieuNgayIso(denIso: string, tuIso: string): number {
+  return Math.round(
+    (isoSangDateUtc(denIso).getTime() - isoSangDateUtc(tuIso).getTime()) / MS_MOI_NGAY,
+  );
+}
+
+export function tinhThoiGianMuon(
+  row: Pick<PhieuMuonThietBiCntt, 'trangThai' | 'tuNgay' | 'denNgay' | 'ngayTraThucTe'>,
+  homNayIso: string,
+): {
+  mucThoiGian: MucThoiGianMuon;
+  soNgayDaMuon: number;
+  soNgayConLai: number | null;
+} {
+  const tuNgayIso = dateSangIso(row.tuNgay) ?? homNayIso;
+  const denNgayIso = dateSangIso(row.denNgay);
+  const ngayTraIso = dateSangIso(row.ngayTraThucTe);
+
+  if (row.trangThai === TrangThaiMuonThietBiCntt.DA_TRA) {
+    const mocKetThuc = ngayTraIso ?? homNayIso;
+    return {
+      mucThoiGian: MUC_THOI_GIAN_MUON.DA_TRA,
+      soNgayDaMuon: Math.max(0, hieuNgayIso(mocKetThuc, tuNgayIso)),
+      soNgayConLai: null,
+    };
+  }
+
+  const soNgayDaMuon = Math.max(0, hieuNgayIso(homNayIso, tuNgayIso));
+  if (!denNgayIso) {
+    return {
+      mucThoiGian: MUC_THOI_GIAN_MUON.KHONG_GIOI_HAN,
+      soNgayDaMuon,
+      soNgayConLai: null,
+    };
+  }
+
+  const soNgayConLai = hieuNgayIso(denNgayIso, homNayIso);
+  if (soNgayConLai < 0) {
+    return { mucThoiGian: MUC_THOI_GIAN_MUON.QUA_HAN, soNgayDaMuon, soNgayConLai };
+  }
+  if (soNgayConLai <= NGUONG_SAP_DEN_HAN_NGAY) {
+    return { mucThoiGian: MUC_THOI_GIAN_MUON.SAP_DEN_HAN, soNgayDaMuon, soNgayConLai };
+  }
+  return { mucThoiGian: MUC_THOI_GIAN_MUON.TRONG_HAN, soNgayDaMuon, soNgayConLai };
+}
+
+function tinhSoLuongHienCo(
+  row: Pick<ThietBiPhongCntt, 'soLuongBanGiao' | 'soLuongThucTe' | 'soLuongHong'>,
+): number {
+  const tong = row.soLuongThucTe ?? row.soLuongBanGiao;
+  return Math.max(0, tong - row.soLuongHong);
+}
+
+const THU_TU_UU_TIEN_MUC_HAN: Record<MucThoiGianMuon, number> = {
+  QUA_HAN: 0,
+  SAP_DEN_HAN: 1,
+  TRONG_HAN: 2,
+  KHONG_GIOI_HAN: 3,
+  DA_TRA: 4,
+};
 
 const TEN_BENH_VIEN = 'BỆNH VIỆN ĐẠI HỌC NAM CẦN THƠ';
 const DIA_CHI_BENH_VIEN =
@@ -79,7 +202,12 @@ function chuanHoaChuoiTuyChon(value: string | null | undefined): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function mapRowToItem(row: ThietBiPhongCntt): ThietBiPhongCnttItem {
+function mapRowToItem(
+  row: ThietBiPhongCntt,
+  muonMeta?: ThongTinMuonTheoThietBi,
+): ThietBiPhongCnttItem {
+  const soLuongDangMuon = muonMeta?.soLuongDangMuon ?? 0;
+  const soLuongHienCo = tinhSoLuongHienCo(row);
   return {
     id: row.id,
     thuTu: row.thuTu,
@@ -93,9 +221,46 @@ function mapRowToItem(row: ThietBiPhongCntt): ThietBiPhongCnttItem {
     soLuongBanGiao: row.soLuongBanGiao,
     soLuongThucTe: row.soLuongThucTe,
     soLuongHong: row.soLuongHong,
+    soLuongDangMuon,
+    soLuongKhaDung: Math.max(0, soLuongHienCo - soLuongDangMuon),
+    soPhieuQuaHan: muonMeta?.soPhieuQuaHan ?? 0,
     tanSuatSuDung: row.tanSuatSuDung,
     nguoiPhuTrach: row.nguoiPhuTrach,
     ghiChu: row.ghiChu,
+    ngayTao: row.ngayTao.toISOString(),
+    ngayCapNhat: row.ngayCapNhat.toISOString(),
+  };
+}
+
+function mapPhieuMuonToItem(
+  row: PhieuMuonVoiThietBi,
+  homNayIso: string,
+): PhieuMuonThietBiCnttItem {
+  const thoiGian = tinhThoiGianMuon(row, homNayIso);
+  return {
+    id: row.id,
+    thietBiId: row.thietBiId,
+    tenThietBi: row.thietBi.tenThietBi,
+    nhomThietBi: row.thietBi.nhomThietBi,
+    model: row.thietBi.model,
+    serialNumber: row.thietBi.serialNumber,
+    soLuong: row.soLuong,
+    khoaPhongId: row.khoaPhongId,
+    donViMuon: row.donViMuon,
+    nguoiMuon: row.nguoiMuon,
+    soDienThoai: row.soDienThoai,
+    tuNgay: dateSangIso(row.tuNgay) ?? homNayIso,
+    denNgay: dateSangIso(row.denNgay),
+    ngayTraThucTe: dateSangIso(row.ngayTraThucTe),
+    trangThai: row.trangThai,
+    tinhTrangLucTra: row.tinhTrangLucTra,
+    nguoiChoMuon: row.nguoiChoMuon,
+    nguoiNhanTra: row.nguoiNhanTra,
+    ghiChu: row.ghiChu,
+    ghiChuTra: row.ghiChuTra,
+    mucThoiGian: thoiGian.mucThoiGian,
+    soNgayDaMuon: thoiGian.soNgayDaMuon,
+    soNgayConLai: thoiGian.soNgayConLai,
     ngayTao: row.ngayTao.toISOString(),
     ngayCapNhat: row.ngayCapNhat.toISOString(),
   };
@@ -253,21 +418,67 @@ export class ThietBiCnttService {
     private readonly auditLog: AuditLogService,
   ) {}
 
-  async danhSach(params: LocThietBiCnttParams): Promise<DanhSachThietBiCnttResponse> {
+  async danhSach(
+    params: LocThietBiCnttParams,
+    now: Date = new Date(),
+  ): Promise<DanhSachThietBiCnttResponse> {
     const tuKhoa = chuanHoaChuoiQuery(params.timKiem, 'timKiem', 200) ?? '';
     const nhomFilter = chuanHoaChuoiQuery(params.nhomThietBi, 'nhomThietBi', 64) ?? '';
     const tanSuatFilter = chuanHoaChuoiQuery(params.tanSuatSuDung, 'tanSuatSuDung', 64) ?? '';
     const tinhTrangFilter = chuanHoaChuoiQuery(params.tinhTrang, 'tinhTrang', 64) ?? '';
+    const homNayIso = layNgayHomNayIsoVn(now);
 
-    const allRows = await this.prisma.thietBiPhongCntt.findMany({
-      where: { ngayLuuTru: null },
-      orderBy: [{ thuTu: 'asc' }, { ngayTao: 'asc' }],
+    const [allRows, activeLoans] = await Promise.all([
+      this.prisma.thietBiPhongCntt.findMany({
+        where: { ngayLuuTru: null },
+        orderBy: [{ thuTu: 'asc' }, { ngayTao: 'asc' }],
+      }),
+      this.prisma.phieuMuonThietBiCntt.findMany({
+        where: {
+          trangThai: TrangThaiMuonThietBiCntt.DANG_MUON,
+          ngayLuuTru: null,
+        },
+        select: {
+          thietBiId: true,
+          soLuong: true,
+          trangThai: true,
+          tuNgay: true,
+          denNgay: true,
+          ngayTraThucTe: true,
+        },
+      }),
+    ]);
+
+    const muonMap = new Map<string, ThongTinMuonTheoThietBi>();
+    let soPhieuDangMuon = 0;
+    let tongSoLuongDangMuon = 0;
+    let soPhieuSapDenHan = 0;
+    let soPhieuQuaHan = 0;
+
+    for (const loan of activeLoans) {
+      soPhieuDangMuon += 1;
+      tongSoLuongDangMuon += loan.soLuong;
+      const { mucThoiGian } = tinhThoiGianMuon(loan, homNayIso);
+      if (mucThoiGian === MUC_THOI_GIAN_MUON.SAP_DEN_HAN) soPhieuSapDenHan += 1;
+      if (mucThoiGian === MUC_THOI_GIAN_MUON.QUA_HAN) soPhieuQuaHan += 1;
+
+      const cur = muonMap.get(loan.thietBiId) ?? { soLuongDangMuon: 0, soPhieuQuaHan: 0 };
+      cur.soLuongDangMuon += loan.soLuong;
+      if (mucThoiGian === MUC_THOI_GIAN_MUON.QUA_HAN) cur.soPhieuQuaHan += 1;
+      muonMap.set(loan.thietBiId, cur);
+    }
+
+    const thongKe = this.tinhThongKe(allRows, {
+      soPhieuDangMuon,
+      tongSoLuongDangMuon,
+      soPhieuSapDenHan,
+      soPhieuQuaHan,
     });
-
-    const thongKe = this.tinhThongKe(allRows);
     const tuKhoaNorm = boDauTiengViet(tuKhoa);
 
     const filtered = allRows.filter((row) => {
+      const dangMuon = muonMap.get(row.id)?.soLuongDangMuon ?? 0;
+
       if (nhomFilter && row.nhomThietBi !== nhomFilter) {
         return false;
       }
@@ -284,6 +495,9 @@ export class ThietBiCnttService {
         return false;
       }
       if (tinhTrangFilter === 'chenh_lech' && !coChenhLechSoLuong(row)) {
+        return false;
+      }
+      if (tinhTrangFilter === 'dang_muon' && dangMuon <= 0) {
         return false;
       }
       if (
@@ -315,12 +529,20 @@ export class ThietBiCnttService {
     });
 
     return {
-      danhSach: filtered.map(mapRowToItem),
+      danhSach: filtered.map((row) => mapRowToItem(row, muonMap.get(row.id))),
       thongKe,
     };
   }
 
-  private tinhThongKe(rows: ThietBiPhongCntt[]): ThongKeThietBiCntt {
+  private tinhThongKe(
+    rows: ThietBiPhongCntt[],
+    muonTongHop: {
+      soPhieuDangMuon: number;
+      tongSoLuongDangMuon: number;
+      soPhieuSapDenHan: number;
+      soPhieuQuaHan: number;
+    },
+  ): ThongKeThietBiCntt {
     const nhomKeys = Object.values(NHOM_THIET_BI_CNTT);
     const theoNhomMap = new Map<NhomThietBiCntt, { soMuc: number; tongSoLuong: number }>();
     for (const k of nhomKeys) {
@@ -354,6 +576,10 @@ export class ThietBiCnttService {
       tongSoLuongHong,
       soMucHong,
       soMucChenhLech,
+      soPhieuDangMuon: muonTongHop.soPhieuDangMuon,
+      tongSoLuongDangMuon: muonTongHop.tongSoLuongDangMuon,
+      soPhieuSapDenHan: muonTongHop.soPhieuSapDenHan,
+      soPhieuQuaHan: muonTongHop.soPhieuQuaHan,
       theoNhom: nhomKeys.map((nhom) => ({
         nhom,
         soMuc: theoNhomMap.get(nhom)?.soMuc ?? 0,
@@ -454,6 +680,31 @@ export class ThietBiCnttService {
     const nextHong = input.soLuongHong ?? existing.soLuongHong;
     this.kiemTraSoLuongHopLe(nextBanGiao, nextThucTe, nextHong);
 
+    const activeLoans = await this.prisma.phieuMuonThietBiCntt.findMany({
+      where: {
+        thietBiId: id,
+        trangThai: TrangThaiMuonThietBiCntt.DANG_MUON,
+        ngayLuuTru: null,
+      },
+      select: { soLuong: true, trangThai: true, tuNgay: true, denNgay: true, ngayTraThucTe: true },
+    });
+    const soLuongDangMuon = activeLoans.reduce((sum, item) => sum + item.soLuong, 0);
+    const homNayIso = layNgayHomNayIsoVn();
+    const soPhieuQuaHan = activeLoans.filter(
+      (item) => tinhThoiGianMuon(item, homNayIso).mucThoiGian === MUC_THOI_GIAN_MUON.QUA_HAN,
+    ).length;
+    const soLuongHienCoMoi = tinhSoLuongHienCo({
+      soLuongBanGiao: nextBanGiao,
+      soLuongThucTe: nextThucTe,
+      soLuongHong: nextHong,
+    });
+    if (soLuongHienCoMoi < soLuongDangMuon) {
+      throw new BadRequestException({
+        maLoi: 'VUOT_SO_LUONG_DANG_MUON',
+        thongDiep: `Thiết bị đang có ${soLuongDangMuon} đơn vị cho mượn. Không thể cập nhật số lượng khả dụng thấp hơn lượng đang cho mượn.`,
+      });
+    }
+
     const updated = await this.prisma.thietBiPhongCntt.update({
       where: { id },
       data: {
@@ -508,7 +759,7 @@ export class ThietBiCnttService {
       },
     });
 
-    return mapRowToItem(updated);
+    return mapRowToItem(updated, { soLuongDangMuon, soPhieuQuaHan });
   }
 
   async xoaMem(
@@ -521,6 +772,22 @@ export class ThietBiCnttService {
     });
     if (!existing) {
       throw new NotFoundException('Không tìm thấy thiết bị Phòng CNTT.');
+    }
+
+    const aggMuon = await this.prisma.phieuMuonThietBiCntt.aggregate({
+      where: {
+        thietBiId: id,
+        trangThai: TrangThaiMuonThietBiCntt.DANG_MUON,
+        ngayLuuTru: null,
+      },
+      _sum: { soLuong: true },
+    });
+    const dangMuon = aggMuon._sum.soLuong ?? 0;
+    if (dangMuon > 0) {
+      throw new BadRequestException({
+        maLoi: 'THIET_BI_DANG_CHO_MUON',
+        thongDiep: `Thiết bị đang có ${dangMuon} đơn vị chưa thu hồi. Vui lòng xác nhận trả trước khi xóa.`,
+      });
     }
 
     await this.prisma.thietBiPhongCntt.update({
@@ -1014,6 +1281,22 @@ export class ThietBiCnttService {
     const existingRows = await this.prisma.thietBiPhongCntt.findMany({
       where: { ngayLuuTru: null },
     });
+    const dangMuonById = new Map<string, number>();
+    if (ghiDeTrungTen && existingRows.length > 0 && this.prisma.phieuMuonThietBiCntt) {
+      const activeLoans = await this.prisma.phieuMuonThietBiCntt.findMany({
+        where: {
+          trangThai: TrangThaiMuonThietBiCntt.DANG_MUON,
+          ngayLuuTru: null,
+        },
+        select: { thietBiId: true, soLuong: true },
+      });
+      for (const loan of activeLoans) {
+        dangMuonById.set(
+          loan.thietBiId,
+          (dangMuonById.get(loan.thietBiId) ?? 0) + loan.soLuong,
+        );
+      }
+    }
     const existingByName = new Map<string, ThietBiPhongCntt>();
     let maxThuTu = 0;
     for (const r of existingRows) {
@@ -1179,6 +1462,16 @@ export class ThietBiCnttService {
       try {
         if (existed) {
           if (ghiDeTrungTen) {
+            const dangMuon = dangMuonById.get(existed.id) ?? 0;
+            const hienCoMoi = tinhSoLuongHienCo(payload);
+            if (hienCoMoi < dangMuon) {
+              loi.push({
+                soDong,
+                tenThietBi: tenRaw,
+                lyDo: `Số lượng khả dụng (${hienCoMoi}) thấp hơn lượng đang cho mượn (${dangMuon})`,
+              });
+              continue;
+            }
             const updated = await this.prisma.thietBiPhongCntt.update({
               where: { id: existed.id },
               data: payload,
@@ -1242,5 +1535,602 @@ export class ThietBiCnttService {
       boQua,
       loi,
     };
+  }
+
+  // ============================================================================
+  // CHO MUON & THU HOI THIET BI PHONG CNTT
+  // ============================================================================
+
+  async danhSachPhieuMuon(
+    params: LocPhieuMuonThietBiCnttParams,
+    now: Date = new Date(),
+  ): Promise<DanhSachPhieuMuonThietBiCnttResponse> {
+    const tuKhoa = chuanHoaChuoiQuery(params.timKiem, 'timKiem', 200) ?? '';
+    const trangThaiFilter = chuanHoaChuoiQuery(params.trangThai, 'trangThai', 32) ?? '';
+    const thietBiIdFilter = chuanHoaChuoiQuery(params.thietBiId, 'thietBiId', 64) ?? '';
+    const khoaPhongIdFilter = chuanHoaChuoiQuery(params.khoaPhongId, 'khoaPhongId', 64) ?? '';
+    const loaiHanFilter = chuanHoaChuoiQuery(params.loaiHan, 'loaiHan', 32) ?? '';
+    const homNayIso = layNgayHomNayIsoVn(now);
+
+    const allRows = await this.prisma.phieuMuonThietBiCntt.findMany({
+      where: { ngayLuuTru: null },
+      include: {
+        thietBi: {
+          select: {
+            id: true,
+            tenThietBi: true,
+            nhomThietBi: true,
+            model: true,
+            serialNumber: true,
+          },
+        },
+      },
+      orderBy: [{ ngayTao: 'desc' }],
+    });
+
+    const mappedAll = allRows.map((row) => mapPhieuMuonToItem(row, homNayIso));
+
+    const thongKe: ThongKeMuonThietBiCntt = {
+      tongPhieu: mappedAll.length,
+      soPhieuDangMuon: 0,
+      tongSoLuongDangMuon: 0,
+      soPhieuKhongGioiHan: 0,
+      soPhieuCoHan: 0,
+      soPhieuSapDenHan: 0,
+      soPhieuQuaHan: 0,
+      soPhieuDaTra: 0,
+    };
+
+    for (const item of mappedAll) {
+      if (item.trangThai === TrangThaiMuonThietBiCntt.DA_TRA) {
+        thongKe.soPhieuDaTra += 1;
+      } else {
+        thongKe.soPhieuDangMuon += 1;
+        thongKe.tongSoLuongDangMuon += item.soLuong;
+        if (item.denNgay === null) {
+          thongKe.soPhieuKhongGioiHan += 1;
+        } else {
+          thongKe.soPhieuCoHan += 1;
+        }
+        if (item.mucThoiGian === MUC_THOI_GIAN_MUON.SAP_DEN_HAN) {
+          thongKe.soPhieuSapDenHan += 1;
+        } else if (item.mucThoiGian === MUC_THOI_GIAN_MUON.QUA_HAN) {
+          thongKe.soPhieuQuaHan += 1;
+        }
+      }
+    }
+
+    const tuKhoaNorm = boDauTiengViet(tuKhoa);
+
+    const filtered = mappedAll.filter((item) => {
+      if (trangThaiFilter && item.trangThai !== trangThaiFilter) {
+        return false;
+      }
+      if (thietBiIdFilter && item.thietBiId !== thietBiIdFilter) {
+        return false;
+      }
+      if (khoaPhongIdFilter && item.khoaPhongId !== khoaPhongIdFilter) {
+        return false;
+      }
+      if (loaiHanFilter === 'khong_gioi_han') {
+        if (item.trangThai !== TrangThaiMuonThietBiCntt.DANG_MUON || item.denNgay !== null) {
+          return false;
+        }
+      } else if (loaiHanFilter === 'co_han') {
+        if (item.trangThai !== TrangThaiMuonThietBiCntt.DANG_MUON || item.denNgay === null) {
+          return false;
+        }
+      } else if (loaiHanFilter === 'sap_den_han') {
+        if (item.mucThoiGian !== MUC_THOI_GIAN_MUON.SAP_DEN_HAN) return false;
+      } else if (loaiHanFilter === 'qua_han') {
+        if (item.mucThoiGian !== MUC_THOI_GIAN_MUON.QUA_HAN) return false;
+      } else if (loaiHanFilter === 'can_chu_y') {
+        if (
+          item.mucThoiGian !== MUC_THOI_GIAN_MUON.QUA_HAN &&
+          item.mucThoiGian !== MUC_THOI_GIAN_MUON.SAP_DEN_HAN
+        ) {
+          return false;
+        }
+      }
+
+      if (tuKhoaNorm) {
+        const haystack = boDauTiengViet(
+          [
+            item.tenThietBi,
+            item.model ?? '',
+            item.serialNumber ?? '',
+            item.donViMuon,
+            item.nguoiMuon,
+            item.soDienThoai ?? '',
+            item.nguoiChoMuon ?? '',
+            item.nguoiNhanTra ?? '',
+            item.ghiChu ?? '',
+            item.ghiChuTra ?? '',
+          ].join(' '),
+        );
+        if (!haystack.includes(tuKhoaNorm)) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+
+    filtered.sort((a, b) => {
+      const rankDiff = THU_TU_UU_TIEN_MUC_HAN[a.mucThoiGian] - THU_TU_UU_TIEN_MUC_HAN[b.mucThoiGian];
+      if (rankDiff !== 0) return rankDiff;
+
+      if (a.trangThai === TrangThaiMuonThietBiCntt.DA_TRA) {
+        const traA = a.ngayTraThucTe ?? '';
+        const traB = b.ngayTraThucTe ?? '';
+        if (traA !== traB) return traB.localeCompare(traA);
+        return b.ngayCapNhat.localeCompare(a.ngayCapNhat);
+      }
+
+      if (a.denNgay && b.denNgay && a.denNgay !== b.denNgay) {
+        return a.denNgay.localeCompare(b.denNgay);
+      }
+      if (a.tuNgay !== b.tuNgay) {
+        return b.tuNgay.localeCompare(a.tuNgay);
+      }
+      return b.ngayTao.localeCompare(a.ngayTao);
+    });
+
+    return {
+      danhSach: filtered,
+      thongKe,
+    };
+  }
+
+  async taoPhieuMuon(
+    input: z.infer<typeof taoPhieuMuonThietBiCnttSchema>,
+    actor: NguoiDungXacThuc,
+    ctx: RequestContextMeta,
+    now: Date = new Date(),
+  ): Promise<PhieuMuonThietBiCnttItem> {
+    const homNayIso = layNgayHomNayIsoVn(now);
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      const thietBi = await tx.thietBiPhongCntt.findFirst({
+        where: { id: input.thietBiId, ngayLuuTru: null },
+      });
+      if (!thietBi) {
+        throw new NotFoundException('Không tìm thấy thiết bị Phòng CNTT cần cho mượn.');
+      }
+
+      let donViMuon = input.donViMuon.trim();
+      let khoaPhongId: string | null = input.khoaPhongId ?? null;
+      if (khoaPhongId) {
+        const kp = await tx.khoaPhong.findFirst({
+          where: { id: khoaPhongId, ngayLuuTru: null },
+          select: { id: true, tenKhoaPhong: true },
+        });
+        if (!kp) {
+          khoaPhongId = null;
+        } else if (!donViMuon) {
+          donViMuon = kp.tenKhoaPhong;
+        }
+      }
+
+      const aggMuon = await tx.phieuMuonThietBiCntt.aggregate({
+        where: {
+          thietBiId: thietBi.id,
+          trangThai: TrangThaiMuonThietBiCntt.DANG_MUON,
+          ngayLuuTru: null,
+        },
+        _sum: { soLuong: true },
+      });
+      const soLuongDangMuon = aggMuon._sum.soLuong ?? 0;
+      const soLuongHienCo = tinhSoLuongHienCo(thietBi);
+      const soLuongKhaDung = Math.max(0, soLuongHienCo - soLuongDangMuon);
+
+      if (input.soLuong > soLuongKhaDung) {
+        throw new BadRequestException({
+          maLoi: 'KHONG_DU_SO_LUONG_CHO_MUON',
+          thongDiep:
+            soLuongKhaDung <= 0
+              ? `Thiết bị "${thietBi.tenThietBi.split('\n')[0]}" hiện không còn số lượng khả dụng để cho mượn.`
+              : `Số lượng cho mượn (${input.soLuong}) vượt quá số lượng còn khả dụng (${soLuongKhaDung}).`,
+        });
+      }
+
+      return tx.phieuMuonThietBiCntt.create({
+        data: {
+          thietBiId: thietBi.id,
+          soLuong: input.soLuong,
+          khoaPhongId,
+          donViMuon,
+          nguoiMuon: input.nguoiMuon.trim(),
+          soDienThoai: chuanHoaChuoiTuyChon(input.soDienThoai),
+          tuNgay: isoSangDateUtc(input.tuNgay),
+          denNgay: input.denNgay ? isoSangDateUtc(input.denNgay) : null,
+          trangThai: TrangThaiMuonThietBiCntt.DANG_MUON,
+          nguoiChoMuon: actor.hoTen,
+          ghiChu: chuanHoaChuoiTuyChon(input.ghiChu),
+          nguoiTaoId: actor.id,
+          nguoiCapNhatId: actor.id,
+        },
+        include: {
+          thietBi: {
+            select: {
+              id: true,
+              tenThietBi: true,
+              nhomThietBi: true,
+              model: true,
+              serialNumber: true,
+            },
+          },
+        },
+      });
+    });
+
+    await this.auditLog.ghi({
+      nguoiThucHienId: actor.id,
+      tenNguoiThucHien: actor.hoTen,
+      hanhDong: 'CHO_MUON_THIET_BI_CNTT',
+      doiTuong: 'PHIEU_MUON_THIET_BI_CNTT',
+      doiTuongId: created.id,
+      requestId: ctx.requestId,
+      diaChiIp: ctx.ip,
+      duLieuSau: {
+        thietBiId: created.thietBiId,
+        tenThietBi: created.thietBi.tenThietBi,
+        soLuong: created.soLuong,
+        donViMuon: created.donViMuon,
+        nguoiMuon: created.nguoiMuon,
+        tuNgay: input.tuNgay,
+        denNgay: input.denNgay ?? null,
+      },
+    });
+
+    return mapPhieuMuonToItem(created, homNayIso);
+  }
+
+  async capNhatPhieuMuon(
+    id: string,
+    input: z.infer<typeof capNhatPhieuMuonThietBiCnttSchema>,
+    actor: NguoiDungXacThuc,
+    ctx: RequestContextMeta,
+    now: Date = new Date(),
+  ): Promise<PhieuMuonThietBiCnttItem> {
+    const homNayIso = layNgayHomNayIsoVn(now);
+
+    const { before, updated } = await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.phieuMuonThietBiCntt.findFirst({
+        where: { id, ngayLuuTru: null },
+        include: { thietBi: true },
+      });
+      if (!existing) {
+        throw new NotFoundException('Không tìm thấy phiếu cho mượn thiết bị.');
+      }
+      if (existing.trangThai !== TrangThaiMuonThietBiCntt.DANG_MUON) {
+        throw new BadRequestException({
+          maLoi: 'PHIEU_DA_TRA',
+          thongDiep: 'Phiếu đã xác nhận trả thiết bị, không thể chỉnh sửa.',
+        });
+      }
+
+      const nextTuNgayIso = input.tuNgay ?? dateSangIso(existing.tuNgay) ?? homNayIso;
+      const nextDenNgayIso =
+        input.denNgay !== undefined ? input.denNgay : dateSangIso(existing.denNgay);
+
+      if (nextDenNgayIso && nextDenNgayIso < nextTuNgayIso) {
+        throw new BadRequestException({
+          maLoi: 'DU_LIEU_KHONG_HOP_LE',
+          thongDiep: 'Ngày hẹn trả không được nhỏ hơn ngày bắt đầu mượn.',
+        });
+      }
+
+      const nextSoLuong = input.soLuong ?? existing.soLuong;
+      if (nextSoLuong > existing.soLuong) {
+        const aggMuon = await tx.phieuMuonThietBiCntt.aggregate({
+          where: {
+            thietBiId: existing.thietBiId,
+            trangThai: TrangThaiMuonThietBiCntt.DANG_MUON,
+            ngayLuuTru: null,
+            id: { not: existing.id },
+          },
+          _sum: { soLuong: true },
+        });
+        const dangMuonKhac = aggMuon._sum.soLuong ?? 0;
+        const khaDungToiDa = Math.max(0, tinhSoLuongHienCo(existing.thietBi) - dangMuonKhac);
+        if (nextSoLuong > khaDungToiDa) {
+          throw new BadRequestException({
+            maLoi: 'KHONG_DU_SO_LUONG_CHO_MUON',
+            thongDiep: `Số lượng cho mượn (${nextSoLuong}) vượt quá số lượng tối đa có thể mượn (${khaDungToiDa}).`,
+          });
+        }
+      }
+
+      let nextKhoaPhongId =
+        input.khoaPhongId !== undefined ? input.khoaPhongId : existing.khoaPhongId;
+      if (nextKhoaPhongId) {
+        const kp = await tx.khoaPhong.findFirst({
+          where: { id: nextKhoaPhongId, ngayLuuTru: null },
+          select: { id: true },
+        });
+        if (!kp) nextKhoaPhongId = null;
+      }
+
+      const saved = await tx.phieuMuonThietBiCntt.update({
+        where: { id },
+        data: {
+          ...(input.soLuong !== undefined ? { soLuong: input.soLuong } : {}),
+          ...(input.khoaPhongId !== undefined ? { khoaPhongId: nextKhoaPhongId } : {}),
+          ...(input.donViMuon !== undefined ? { donViMuon: input.donViMuon.trim() } : {}),
+          ...(input.nguoiMuon !== undefined ? { nguoiMuon: input.nguoiMuon.trim() } : {}),
+          ...(input.soDienThoai !== undefined
+            ? { soDienThoai: chuanHoaChuoiTuyChon(input.soDienThoai) }
+            : {}),
+          ...(input.tuNgay !== undefined ? { tuNgay: isoSangDateUtc(input.tuNgay) } : {}),
+          ...(input.denNgay !== undefined
+            ? { denNgay: input.denNgay ? isoSangDateUtc(input.denNgay) : null }
+            : {}),
+          ...(input.ghiChu !== undefined ? { ghiChu: chuanHoaChuoiTuyChon(input.ghiChu) } : {}),
+          nguoiCapNhatId: actor.id,
+        },
+        include: {
+          thietBi: {
+            select: {
+              id: true,
+              tenThietBi: true,
+              nhomThietBi: true,
+              model: true,
+              serialNumber: true,
+            },
+          },
+        },
+      });
+
+      return { before: existing, updated: saved };
+    });
+
+    await this.auditLog.ghi({
+      nguoiThucHienId: actor.id,
+      tenNguoiThucHien: actor.hoTen,
+      hanhDong: 'CAP_NHAT_MUON_THIET_BI_CNTT',
+      doiTuong: 'PHIEU_MUON_THIET_BI_CNTT',
+      doiTuongId: id,
+      requestId: ctx.requestId,
+      diaChiIp: ctx.ip,
+      duLieuTruoc: {
+        soLuong: before.soLuong,
+        donViMuon: before.donViMuon,
+        nguoiMuon: before.nguoiMuon,
+        tuNgay: dateSangIso(before.tuNgay),
+        denNgay: dateSangIso(before.denNgay),
+        ghiChu: before.ghiChu,
+      },
+      duLieuSau: {
+        soLuong: updated.soLuong,
+        donViMuon: updated.donViMuon,
+        nguoiMuon: updated.nguoiMuon,
+        tuNgay: dateSangIso(updated.tuNgay),
+        denNgay: dateSangIso(updated.denNgay),
+        ghiChu: updated.ghiChu,
+      },
+    });
+
+    return mapPhieuMuonToItem(updated, homNayIso);
+  }
+
+  async traThietBi(
+    id: string,
+    input: z.infer<typeof traThietBiCnttSchema>,
+    actor: NguoiDungXacThuc,
+    ctx: RequestContextMeta,
+    now: Date = new Date(),
+  ): Promise<KetQuaTraThietBiCntt> {
+    const homNayIso = layNgayHomNayIsoVn(now);
+
+    const { phieuDaTraRow, phieuConLaiRow, tongTruocTra, soLuongTra } =
+      await this.prisma.$transaction(async (tx) => {
+        const existing = await tx.phieuMuonThietBiCntt.findFirst({
+          where: { id, ngayLuuTru: null },
+          include: {
+            thietBi: {
+              select: {
+                id: true,
+                tenThietBi: true,
+                nhomThietBi: true,
+                model: true,
+                serialNumber: true,
+              },
+            },
+          },
+        });
+        if (!existing) {
+          throw new NotFoundException('Không tìm thấy phiếu cho mượn thiết bị.');
+        }
+        if (existing.trangThai !== TrangThaiMuonThietBiCntt.DANG_MUON) {
+          throw new BadRequestException({
+            maLoi: 'PHIEU_DA_TRA',
+            thongDiep: 'Phiếu này đã được xác nhận trả trước đó.',
+          });
+        }
+
+        const tuNgayIso = dateSangIso(existing.tuNgay) ?? homNayIso;
+        if (input.ngayTraThucTe < tuNgayIso) {
+          throw new BadRequestException({
+            maLoi: 'DU_LIEU_KHONG_HOP_LE',
+            thongDiep: 'Ngày trả thực tế không được nhỏ hơn ngày bắt đầu mượn.',
+          });
+        }
+
+        const slTra = input.soLuongTra ?? existing.soLuong;
+        if (slTra < 1 || slTra > existing.soLuong) {
+          throw new BadRequestException({
+            maLoi: 'DU_LIEU_KHONG_HOP_LE',
+            thongDiep: `Số lượng trả (${slTra}) phải nằm trong khoảng từ 1 đến ${existing.soLuong}.`,
+          });
+        }
+
+        const tinhTrangTra = input.tinhTrangLucTra as TinhTrangTraThietBi;
+        const ghiChuTra = chuanHoaChuoiTuyChon(input.ghiChuTra);
+
+        if (slTra === existing.soLuong) {
+          const updated = await tx.phieuMuonThietBiCntt.update({
+            where: { id },
+            data: {
+              trangThai: TrangThaiMuonThietBiCntt.DA_TRA,
+              ngayTraThucTe: isoSangDateUtc(input.ngayTraThucTe),
+              tinhTrangLucTra: tinhTrangTra,
+              nguoiNhanTra: actor.hoTen,
+              ghiChuTra,
+              nguoiCapNhatId: actor.id,
+            },
+            include: {
+              thietBi: {
+                select: {
+                  id: true,
+                  tenThietBi: true,
+                  nhomThietBi: true,
+                  model: true,
+                  serialNumber: true,
+                },
+              },
+            },
+          });
+
+          return {
+            phieuDaTraRow: updated,
+            phieuConLaiRow: null,
+            tongTruocTra: existing.soLuong,
+            soLuongTra: slTra,
+          };
+        }
+
+        // Trả một phần: giảm số lượng trên phiếu đang mượn và tách bản ghi đã trả để lưu lịch sử minh bạch
+        const remaining = await tx.phieuMuonThietBiCntt.update({
+          where: { id },
+          data: {
+            soLuong: existing.soLuong - slTra,
+            nguoiCapNhatId: actor.id,
+          },
+          include: {
+            thietBi: {
+              select: {
+                id: true,
+                tenThietBi: true,
+                nhomThietBi: true,
+                model: true,
+                serialNumber: true,
+              },
+            },
+          },
+        });
+
+        const returnedRecord = await tx.phieuMuonThietBiCntt.create({
+          data: {
+            thietBiId: existing.thietBiId,
+            soLuong: slTra,
+            khoaPhongId: existing.khoaPhongId,
+            donViMuon: existing.donViMuon,
+            nguoiMuon: existing.nguoiMuon,
+            soDienThoai: existing.soDienThoai,
+            tuNgay: existing.tuNgay,
+            denNgay: existing.denNgay,
+            ngayTraThucTe: isoSangDateUtc(input.ngayTraThucTe),
+            trangThai: TrangThaiMuonThietBiCntt.DA_TRA,
+            tinhTrangLucTra: tinhTrangTra,
+            nguoiChoMuon: existing.nguoiChoMuon,
+            nguoiNhanTra: actor.hoTen,
+            ghiChu: existing.ghiChu,
+            ghiChuTra,
+            nguoiTaoId: actor.id,
+            nguoiCapNhatId: actor.id,
+          },
+          include: {
+            thietBi: {
+              select: {
+                id: true,
+                tenThietBi: true,
+                nhomThietBi: true,
+                model: true,
+                serialNumber: true,
+              },
+            },
+          },
+        });
+
+        return {
+          phieuDaTraRow: returnedRecord,
+          phieuConLaiRow: remaining,
+          tongTruocTra: existing.soLuong,
+          soLuongTra: slTra,
+        };
+      });
+
+    await this.auditLog.ghi({
+      nguoiThucHienId: actor.id,
+      tenNguoiThucHien: actor.hoTen,
+      hanhDong: 'TRA_THIET_BI_CNTT',
+      doiTuong: 'PHIEU_MUON_THIET_BI_CNTT',
+      doiTuongId: phieuDaTraRow.id,
+      requestId: ctx.requestId,
+      diaChiIp: ctx.ip,
+      duLieuTruoc: {
+        phieuGocId: id,
+        soLuongDangMuon: tongTruocTra,
+        donViMuon: phieuDaTraRow.donViMuon,
+        nguoiMuon: phieuDaTraRow.nguoiMuon,
+      },
+      duLieuSau: {
+        tenThietBi: phieuDaTraRow.thietBi.tenThietBi,
+        soLuongTra,
+        soLuongConLai: phieuConLaiRow?.soLuong ?? 0,
+        ngayTraThucTe: input.ngayTraThucTe,
+        tinhTrangLucTra: input.tinhTrangLucTra,
+        ghiChuTra: phieuDaTraRow.ghiChuTra,
+      },
+    });
+
+    return {
+      phieuDaTra: mapPhieuMuonToItem(phieuDaTraRow, homNayIso),
+      phieuConLai: phieuConLaiRow ? mapPhieuMuonToItem(phieuConLaiRow, homNayIso) : null,
+    };
+  }
+
+  async xoaPhieuMuon(
+    id: string,
+    actor: NguoiDungXacThuc,
+    ctx: RequestContextMeta,
+  ): Promise<{ thanhCong: true; id: string }> {
+    const existing = await this.prisma.phieuMuonThietBiCntt.findFirst({
+      where: { id, ngayLuuTru: null },
+      include: {
+        thietBi: { select: { tenThietBi: true } },
+      },
+    });
+    if (!existing) {
+      throw new NotFoundException('Không tìm thấy phiếu cho mượn thiết bị.');
+    }
+
+    await this.prisma.phieuMuonThietBiCntt.update({
+      where: { id },
+      data: {
+        ngayLuuTru: new Date(),
+        nguoiCapNhatId: actor.id,
+      },
+    });
+
+    await this.auditLog.ghi({
+      nguoiThucHienId: actor.id,
+      tenNguoiThucHien: actor.hoTen,
+      hanhDong: 'XOA_PHIEU_MUON_THIET_BI_CNTT',
+      doiTuong: 'PHIEU_MUON_THIET_BI_CNTT',
+      doiTuongId: id,
+      requestId: ctx.requestId,
+      diaChiIp: ctx.ip,
+      duLieuTruoc: {
+        tenThietBi: existing.thietBi.tenThietBi,
+        soLuong: existing.soLuong,
+        donViMuon: existing.donViMuon,
+        nguoiMuon: existing.nguoiMuon,
+        trangThai: existing.trangThai,
+      },
+    });
+
+    return { thanhCong: true, id };
   }
 }

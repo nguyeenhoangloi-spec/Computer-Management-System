@@ -6,7 +6,6 @@ import {
   useCallback,
   useEffect,
   useRef,
-  useState,
   type ButtonHTMLAttributes,
   type ReactNode,
 } from 'react';
@@ -238,8 +237,7 @@ export function TableFilterButton({
   onCloseAutoFocus,
 }: TableFilterButtonProps) {
   const isMobile = useIsMobile();
-  const [daCuonDinh, setDaCuonDinh] = useState(false);
-  const [conNoiDungDuoi, setConNoiDungDuoi] = useState(false);
+  const panelContentRef = useRef<HTMLDivElement | null>(null);
   const vungCuonRef = useRef<HTMLDivElement | null>(null);
   const mobileCount = mobileActiveCount ?? activeCount;
   const dangBatDesktop = activeCount > 0;
@@ -247,11 +245,17 @@ export function TableFilterButton({
   const tachReset = Boolean(onMobileReset && onMobileReset !== onReset);
 
   const dongBoTrangThaiCuon = useCallback((el: HTMLDivElement | null) => {
-    if (!el) return;
-    const scrolledTop = el.scrollTop > 4;
-    const hasMoreBottom = el.scrollHeight - el.clientHeight - el.scrollTop > 4;
-    setDaCuonDinh((prev) => (prev === scrolledTop ? prev : scrolledTop));
-    setConNoiDungDuoi((prev) => (prev === hasMoreBottom ? prev : hasMoreBottom));
+    const panel = panelContentRef.current;
+    if (!el || !panel || panel.dataset.state === 'closed') return;
+    const scrolledTop = el.scrollTop > 4 ? 'true' : 'false';
+    const hasMoreBottom =
+      el.scrollHeight - el.clientHeight - el.scrollTop > 4 ? 'true' : 'false';
+    if (panel.dataset.scrolledTop !== scrolledTop) {
+      panel.dataset.scrolledTop = scrolledTop;
+    }
+    if (panel.dataset.scrolledBottom !== hasMoreBottom) {
+      panel.dataset.scrolledBottom = hasMoreBottom;
+    }
   }, []);
 
   useEffect(() => {
@@ -329,16 +333,7 @@ export function TableFilterButton({
   }
 
   return (
-    <DialogPrimitive.Root
-      open={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) {
-          setDaCuonDinh(false);
-          setConNoiDungDuoi(false);
-        }
-        onOpenChange(nextOpen);
-      }}
-    >
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <Tooltip open={open ? false : undefined}>
         <TooltipTrigger asChild>
           <DialogPrimitive.Trigger asChild>
@@ -364,8 +359,10 @@ export function TableFilterButton({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="mac-filter-sheet-overlay mac-overlay-backdrop fixed inset-0 z-[var(--z-dialog)]" />
         <DialogPrimitive.Content
+          ref={panelContentRef}
           tabIndex={-1}
-          data-scrolled-top={daCuonDinh ? 'true' : 'false'}
+          data-scrolled-top="false"
+          data-scrolled-bottom="false"
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             (e.currentTarget as HTMLElement).focus({ preventScroll: true });
@@ -404,7 +401,7 @@ export function TableFilterButton({
           <div
             ref={vungCuonRef}
             onScroll={(e) => dongBoTrangThaiCuon(e.currentTarget)}
-            className="mac-scroll-clean mac-filter-sheet-body min-h-0 flex-1 overflow-y-auto overscroll-contain pb-5"
+            className="mac-scroll-clean mac-filter-sheet-body min-h-0 flex-1 overflow-y-auto overscroll-contain"
           >
             <InsideSheetProvider>
               {tuDongBocThe ? (
@@ -412,20 +409,13 @@ export function TableFilterButton({
                   {children}
                 </div>
               ) : (
-                <div className="space-y-3">{children}</div>
+                <div className="space-y-[var(--seg-section-gap)]">{children}</div>
               )}
             </InsideSheetProvider>
           </div>
 
-          {/* Thanh chân trạng thái Inspector chuẩn macOS 27: hiện số tiêu chí đang lọc & nút Đặt lại gọn ở đáy ngăn */}
-          <div
-            className={cn(
-              'mac-filter-sheet-footer relative z-20 flex min-h-[56px] shrink-0 items-center justify-between gap-3 py-2.5 transition-[background-color,box-shadow,border-color] duration-[var(--duration-fade-normal)] ease-[var(--ease-out)]',
-              conNoiDungDuoi
-                ? 'border-t border-transparent bg-[var(--right-sheet-bar-bg)] shadow-[var(--right-sheet-bar-bottom-shadow)]'
-                : 'border-t border-[var(--border)] bg-transparent',
-            )}
-          >
+          {/* Thanh chân trạng thái Inspector chuẩn macOS 27: hiện số tiêu chí đang lọc & nút Đặt lại gọn ở đáy ngăn (hiệu ứng nổi bằng ::before opacity 100% GPU) */}
+          <div className="mac-filter-sheet-footer relative z-20 flex min-h-[56px] shrink-0 items-center justify-between gap-3 border-t border-[var(--border)] bg-transparent py-2.5 transition-[border-color] duration-[var(--duration-fade-normal)] ease-[var(--ease-out)]">
             <div className="min-w-0 flex-1" aria-live="polite">
               {dangBatDesktop ? (
                 <span className="inline-flex max-w-full items-center gap-2 text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] tabular-nums">
@@ -463,33 +453,22 @@ export function TableFilterButton({
 export function TableFilterGroup({
   title,
   headerExtra,
-  coDuongKeTieuDe = false,
   className,
   children,
 }: {
   title?: ReactNode;
   headerExtra?: ReactNode;
-  /** Hiển thị đường kẻ phân cách mảnh bên dưới hàng tiêu đề nhóm */
+  /** Giữ tương thích ngược; tiêu đề hiện nằm ngoài thẻ trắng chuẩn khuôn khổ hệ thống */
   coDuongKeTieuDe?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <section
-      className={cn(
-        'space-y-3 md:rounded-[var(--radius-card-sheet)] md:bg-[var(--right-sheet-card-bg)] md:p-4 md:shadow-[var(--right-sheet-card-shadow)] md:[--bg-control:var(--bg-control-dialog)] md:[--bg-control-hover:var(--bg-control-dialog-hover)] md:[--shadow-control:none]',
-        className,
-      )}
-    >
+    <section className="flex flex-col gap-[var(--seg-heading-gap)]">
       {title || headerExtra ? (
-        <div
-          className={cn(
-            'flex items-center justify-between gap-2',
-            coDuongKeTieuDe && 'border-b border-[var(--border-strong)] pb-3',
-          )}
-        >
+        <div className="flex items-center justify-between gap-2 md:px-[var(--seg-heading-px)]">
           {title ? (
-            <h3 className="text-[length:var(--text-subheading)] font-semibold leading-snug tracking-[-0.015em] text-[var(--text-primary)]">
+            <h3 className="text-[length:var(--seg-heading-size)] font-semibold leading-snug tracking-[-0.015em] text-[var(--primary)]">
               {title}
             </h3>
           ) : (
@@ -498,7 +477,14 @@ export function TableFilterGroup({
           {headerExtra}
         </div>
       ) : null}
-      {children}
+      <div
+        className={cn(
+          'space-y-3 md:rounded-[var(--radius-card-sheet)] md:bg-[var(--right-sheet-card-bg)] md:p-4 md:shadow-[var(--right-sheet-card-shadow)] md:[--bg-control:var(--bg-control-dialog)] md:[--bg-control-hover:var(--bg-control-dialog-hover)] md:[--shadow-control:none]',
+          className,
+        )}
+      >
+        {children}
+      </div>
     </section>
   );
 }

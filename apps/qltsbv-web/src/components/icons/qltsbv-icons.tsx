@@ -121,6 +121,7 @@ export {
   Mail,
   Maximize2,
   Menu,
+  Minimize2,
   Minus,
   Moon,
   MoreHorizontal,

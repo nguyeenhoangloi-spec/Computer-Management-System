@@ -344,7 +344,7 @@ const ViTriFloorTableGroup = memo(function ViTriFloorTableGroup({
             type="button"
             aria-expanded={!dangThu}
             onClick={() => onToggle(group.thuTu)}
-            className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left shadow-[inset_0_1px_0_var(--border)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-table-group-hover)] active:bg-[var(--bg-table-group-hover)] sm:px-4 lg:px-6 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+            className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left shadow-[var(--shadow-hairline-top)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-table-group-hover)] active:bg-[var(--bg-table-group-hover)] sm:px-4 lg:px-6 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
           >
             <span className="inline-flex min-w-0 items-center gap-2">
               <ChevronRight
@@ -1399,7 +1399,7 @@ function ViTriNoiDung() {
       <Dialog open={Boolean(viTriDangXem)} onOpenChange={(open) => !open && dongHopThoaiViTri()}>
         <DialogContent
           cheDoMobile="full"
-          className="relative flex max-w-[560px] flex-col overflow-hidden p-0"
+          className="relative flex max-w-[var(--popup-w-md)] flex-col overflow-hidden p-0"
         >
           {viTriHienThi ? (
             <>
@@ -1531,7 +1531,7 @@ function ViTriNoiDung() {
                                     <span aria-hidden="true" className="opacity-40">
                                       │
                                     </span>
-                                    <span className="font-mono" title="Tên mạng (Hostname)">
+                                    <span className="font-mono" title="Tên mạng">
                                       {mt.hostname}
                                     </span>
                                   </>
@@ -1638,7 +1638,7 @@ function ViTriNoiDung() {
           }
         }}
       >
-        <DialogContent className="relative flex max-w-[420px] flex-col overflow-hidden p-0">
+        <DialogContent className="relative flex max-w-[var(--popup-w-xs)] flex-col overflow-hidden p-0">
           <DialogScrollEdge viTri="top" />
           <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
             <DialogTitle>Thêm phòng làm việc &amp; vị trí</DialogTitle>

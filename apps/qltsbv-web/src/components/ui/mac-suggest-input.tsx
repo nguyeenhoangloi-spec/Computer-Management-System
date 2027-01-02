@@ -374,7 +374,7 @@ export const MacSuggestInput = React.forwardRef<HTMLInputElement, MacSuggestInpu
                       </span>
                     ) : null}
                     {idx === safeActiveIdx ? (
-                      <kbd className="hidden rounded-[6px] bg-[var(--bg-canvas)]/75 px-1.5 py-0.5 font-sans text-[length:var(--text-caption)] font-semibold leading-none text-[var(--primary)] md:inline-block">
+                      <kbd className="hidden rounded-[var(--kbd-radius)] bg-[var(--bg-canvas)]/75 px-1.5 py-0.5 font-sans text-[length:var(--text-caption)] font-semibold leading-none text-[var(--primary)] md:inline-block">
                         Tab
                       </kbd>
                     ) : null}

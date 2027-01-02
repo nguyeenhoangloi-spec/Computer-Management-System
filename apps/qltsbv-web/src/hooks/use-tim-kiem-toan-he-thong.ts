@@ -2,7 +2,6 @@
 
 import {
   MA_QUYEN,
-  NHAN_TRANG_THAI_TAI_SAN,
   type DanhSachThietBiCnttResponse,
   type DichVuCnttTongHopDto,
   type GiamSatZabbixTongQuanResponse,
@@ -131,11 +130,15 @@ function khopTatCaTu(vanBan: string, cacTu: readonly string[]): boolean {
   return cacTu.every((tu) => chuan.includes(tu));
 }
 
-function ghepMoTa(parts: Array<string | null | undefined>): string | undefined {
-  const sach = parts
-    .map((p) => (p ?? '').trim())
-    .filter(Boolean);
-  return sach.length > 0 ? sach.join(' · ') : undefined;
+function ghepMaVaTen(ma?: string | null, ten?: string | null): string {
+  const maSach = (ma ?? '').trim();
+  const tenSach = (ten ?? '').trim();
+  if (!tenSach) return maSach;
+  if (!maSach) return tenSach;
+  const maNorm = boDauTimKiem(maSach);
+  const tenNorm = boDauTimKiem(tenSach);
+  if (tenNorm.includes(maNorm)) return tenSach;
+  return `${maSach} · ${tenSach}`;
 }
 
 export interface UseTimKiemToanHeThongParams {
@@ -328,7 +331,7 @@ export function useTimKiemToanHeThong({
     const out: KetQuaTimKiemTrucTiep[] = [];
     const mayTinhIds = new Set<string>();
 
-    // Máy tính
+    // Máy tính — 1 dòng gọn (Mã · Tên máy + Khoa/phòng bên phải, không lặp dữ liệu hay trạng thái dư thừa)
     for (const m of serverData.mayTinh.slice(0, 5)) {
       mayTinhIds.add(m.id);
       const tenKhoa = boGhiChuNgoac(m.tenKhoaPhong);
@@ -336,9 +339,8 @@ export function useTimKiemToanHeThong({
         id: `live-may-${m.id}`,
         loai: 'may-tinh',
         nhom: 'Máy tính',
-        nhan: `${m.maTaiSan} · ${m.tenMay}`,
-        moTa: ghepMoTa([tenKhoa, m.hostname, m.ipChinh, m.nguoiSuDung]),
-        nhanPhu: NHAN_TRANG_THAI_TAI_SAN[m.trangThai],
+        nhan: ghepMaVaTen(m.maTaiSan, m.tenMay),
+        nhanPhu: tenKhoa || m.ipChinh || undefined,
         hanhDong: { loai: 'direct', href: `/may-tinh/${m.id}` },
       });
     }
@@ -350,7 +352,6 @@ export function useTimKiemToanHeThong({
         loai: 'thiet-bi-cntt',
         nhom: 'Thiết bị CNTT',
         nhan: tb.tenThietBi,
-        moTa: ghepMoTa([tb.hangSanXuat, tb.model, tb.serialNumber, tb.nguoiPhuTrach]),
         nhanPhu: `SL ${dinhDangSo(tb.soLuongThucTe ?? tb.soLuongBanGiao)}`,
         hanhDong: { loai: 'omni', duongDan: '/thiet-bi-cntt', tuKhoa: tb.tenThietBi },
       });
@@ -367,9 +368,8 @@ export function useTimKiemToanHeThong({
         id: `live-ts-${ts.id}`,
         loai: 'tai-san',
         nhom: 'Tài sản',
-        nhan: `${ts.maTaiSan} · ${ts.tenTaiSan}`,
-        moTa: ghepMoTa([ts.nhomTaiSan.tenNhom, tenKhoa, ts.nguoiSuDung]),
-        nhanPhu: NHAN_TRANG_THAI_TAI_SAN[ts.trangThai],
+        nhan: ghepMaVaTen(ts.maTaiSan, ts.tenTaiSan),
+        nhanPhu: tenKhoa || ts.nhomTaiSan.tenNhom,
         hanhDong:
           ts.mayTinh?.id && quyenMayTinh
             ? { loai: 'direct', href: `/may-tinh/${ts.mayTinh.id}` }
@@ -391,7 +391,6 @@ export function useTimKiemToanHeThong({
           loai: 'khoa-phong',
           nhom: 'Khoa phòng',
           nhan: tenSach,
-          moTa: ghepMoTa([kp.maKhoaPhong, kp.tenTang, kp.truongKhoa]),
           nhanPhu: `${dinhDangSo(kp.tongMayTinh)} máy`,
           hanhDong: {
             loai: 'direct',
@@ -424,8 +423,7 @@ export function useTimKiemToanHeThong({
           loai: 'vi-tri',
           nhom: 'Vị trí',
           nhan: tieuDe,
-          moTa: ghepMoTa([tenKhoa, tenTang, vt.maViTri]),
-          nhanPhu: `${dinhDangSo(vt._count.taiSan)} thiết bị`,
+          nhanPhu: tenKhoa || `${dinhDangSo(vt._count.taiSan)} thiết bị`,
           hanhDong: { loai: 'direct', href: `/vi-tri?viTri=${encodeURIComponent(vt.id)}` },
         });
       }
@@ -447,8 +445,7 @@ export function useTimKiemToanHeThong({
           loai: 'dich-vu-cntt',
           nhom: 'Dịch vụ CNTT',
           nhan: nv.hoTen,
-          moTa: ghepMoTa([nv.maNhanVien, boGhiChuNgoac(nv.khoaPhong), nv.chucDanh]),
-          nhanPhu: 'Nhân viên',
+          nhanPhu: boGhiChuNgoac(nv.khoaPhong) || 'Nhân viên',
           hanhDong: { loai: 'omni', duongDan: '/dich-vu-cntt', tuKhoa: nv.hoTen },
         });
       }
@@ -462,8 +459,7 @@ export function useTimKiemToanHeThong({
           loai: 'dich-vu-cntt',
           nhom: 'Dịch vụ CNTT',
           nhan: dv.tenDoiTuong,
-          moTa: ghepMoTa([boGhiChuNgoac(dv.donViSuDung), dv.thongTinQuanLy, dv.nguoiPhuTrach]),
-          nhanPhu: 'Hệ thống',
+          nhanPhu: boGhiChuNgoac(dv.donViSuDung) || 'Hệ thống',
           hanhDong: { loai: 'omni', duongDan: '/dich-vu-cntt', tuKhoa: dv.tenDoiTuong },
         });
       }
@@ -482,7 +478,6 @@ export function useTimKiemToanHeThong({
           loai: 'nhom-tai-san',
           nhom: 'Nhóm tài sản',
           nhan: nhom.tenNhom,
-          moTa: ghepMoTa([nhom.maNhom, nhom.moTa]),
           nhanPhu: `${dinhDangSo(nhom._count.taiSan)} tài sản`,
           hanhDong: { loai: 'direct', href: '/nhom-tai-san' },
         });
@@ -502,8 +497,7 @@ export function useTimKiemToanHeThong({
           loai: 'giam-sat',
           nhom: 'Giám sát',
           nhan: host.ten,
-          moTa: ghepMoTa([host.ip, host.maHost, host.heDieuHanh]),
-          nhanPhu: host.trangThai === 'HOAT_DONG' ? 'Trực tuyến' : 'Cảnh báo',
+          nhanPhu: host.ip || (host.trangThai === 'HOAT_DONG' ? 'Trực tuyến' : 'Cảnh báo'),
           hanhDong: { loai: 'omni', duongDan: '/giam-sat', tuKhoa: host.ten },
         });
       }
@@ -511,16 +505,12 @@ export function useTimKiemToanHeThong({
 
     // Tài khoản
     for (const nd of serverData.nguoiDung.slice(0, 4)) {
-      const vaiTroText = nd.vaiTro
-        .map((vt) => chuanHoaTenVaiTro(vt.tenVaiTro, vt.maVaiTro))
-        .join(', ');
       out.push({
         id: `live-nd-${nd.id}`,
         loai: 'nguoi-dung',
         nhom: 'Tài khoản',
-        nhan: `${chuanHoaTenNguoiDung(nd.hoTen)} (@${nd.tenDangNhap})`,
-        moTa: ghepMoTa([vaiTroText, nd.chucDanh, nd.email]),
-        nhanPhu: nd.daKhoa ? 'Đã khóa' : undefined,
+        nhan: chuanHoaTenNguoiDung(nd.hoTen),
+        nhanPhu: nd.daKhoa ? 'Đã khóa' : `@${nd.tenDangNhap}`,
         hanhDong: { loai: 'omni', duongDan: '/quan-tri/nguoi-dung', tuKhoa: nd.tenDangNhap },
       });
     }
@@ -539,7 +529,6 @@ export function useTimKiemToanHeThong({
           loai: 'vai-tro',
           nhom: 'Vai trò',
           nhan: tenChuan,
-          moTa: ghepMoTa([vt.maVaiTro, vt.moTa]),
           nhanPhu: `${dinhDangSo(vt.soNguoiDung)} tài khoản`,
           hanhDong: { loai: 'direct', href: '/quan-tri/vai-tro' },
         });
@@ -553,11 +542,7 @@ export function useTimKiemToanHeThong({
         loai: 'nhat-ky',
         nhom: 'Nhật ký',
         nhan: layNhanHanhDongNhatKy(nk.hanhDong),
-        moTa: ghepMoTa([
-          chuanHoaTenNguoiDung(nk.tenNguoiThucHien),
-          nk.doiTuong,
-          dinhDangNgayGio(nk.ngayTao),
-        ]),
+        nhanPhu: dinhDangNgayGio(nk.ngayTao),
         hanhDong: { loai: 'omni', duongDan: '/quan-tri/nhat-ky', tuKhoa: qTrim },
       });
     }

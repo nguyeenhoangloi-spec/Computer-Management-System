@@ -4,6 +4,7 @@ import { Skeleton } from '@/components/ui/empty-error-state';
 import {
   DataTableSkeleton,
   MobileListSkeleton,
+  SearchInputSkeleton,
   SkeletonRegion,
   type DataTableSkeletonColumn,
 } from '@/components/ui/skeleton-patterns';
@@ -21,7 +22,7 @@ const NGUOI_DUNG_TABLE_COLUMNS: ReadonlyArray<DataTableSkeletonColumn> = [
     pinned: 'left',
     headerWidth: '72px',
     renderCell: (rowIdx) => (
-      <div className="flex w-full min-w-0 flex-col gap-0.5 py-1">
+      <div className="flex w-full min-w-0 flex-col gap-0.5">
         <div className="flex h-[21px] items-center gap-1.5">
           <Skeleton
             className="h-3.5 rounded-[var(--radius-4)]"
@@ -29,9 +30,9 @@ const NGUOI_DUNG_TABLE_COLUMNS: ReadonlyArray<DataTableSkeletonColumn> = [
               width: `${NGUOI_DUNG_USER_WIDTHS[rowIdx % NGUOI_DUNG_USER_WIDTHS.length]}%`,
             }}
           />
-          {rowIdx === 0 ? <Skeleton className="h-5 w-10 shrink-0 rounded-full" /> : null}
+          {rowIdx === 4 ? <Skeleton className="h-5 w-10 shrink-0 rounded-full" /> : null}
         </div>
-        <div className="flex h-[18px] items-center">
+        <div className="flex h-[20px] items-center">
           <Skeleton
             className="h-3 rounded-[var(--radius-4)]"
             style={{
@@ -83,7 +84,9 @@ const NGUOI_DUNG_TABLE_COLUMNS: ReadonlyArray<DataTableSkeletonColumn> = [
     headerWidth: '64px',
     renderCell: () => (
       <div className="flex items-center justify-end">
-        <Skeleton className="h-[var(--control-h-action-sm)] w-[var(--control-h-action-sm)] shrink-0 rounded-full" />
+        <span className="inline-flex h-[var(--control-h-action-sm)] w-[var(--control-h-action-sm)] shrink-0 items-center justify-center">
+          <Skeleton className="h-4 w-4 rounded-[var(--radius-4)]" />
+        </span>
       </div>
     ),
   },
@@ -127,7 +130,7 @@ export function NguoiDungDataSkeleton({
         className="md:hidden"
         renderRow={(rowIdx) => (
           <div className="flex items-center gap-3">
-            <Skeleton className="h-[34px] w-[34px] shrink-0 rounded-[10px]" />
+            <Skeleton className="h-[34px] w-[34px] shrink-0 rounded-full" />
             <div className="min-w-0 flex-1">
               <div className="flex h-[21px] items-center gap-1.5">
                 <Skeleton
@@ -136,7 +139,7 @@ export function NguoiDungDataSkeleton({
                     width: `${NGUOI_DUNG_MOBILE_NAME_WIDTHS[rowIdx % NGUOI_DUNG_MOBILE_NAME_WIDTHS.length]}%`,
                   }}
                 />
-                {rowIdx === 0 ? <Skeleton className="h-[18px] w-9 shrink-0 rounded-full" /> : null}
+                {rowIdx === rows - 1 ? <Skeleton className="h-[18px] w-9 shrink-0 rounded-full" /> : null}
               </div>
               <div className="mt-0.5 flex h-[18px] items-center">
                 <Skeleton
@@ -148,7 +151,7 @@ export function NguoiDungDataSkeleton({
               </div>
             </div>
             <div className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center">
-              <Skeleton className="h-5 w-5 rounded-full" />
+              <Skeleton className="h-4 w-1.5 rounded-full" />
             </div>
           </div>
         )}
@@ -181,16 +184,19 @@ export function NguoiDungPageSkeleton({
 
       {/* PageHeader Desktop (>= 768px; tiêu đề H1 chỉ hiện từ lg >= 1024px) */}
       <div className="hidden min-h-[var(--control-h-toolbar)] shrink-0 flex-wrap items-center justify-between gap-2 md:flex">
-        <Skeleton className="hidden h-7 w-44 rounded-[var(--radius-6)] lg:block" />
+        <Skeleton className="hidden h-7 w-28 rounded-[var(--radius-6)] lg:block" />
         <div className="flex shrink-0 items-center gap-2">
-          <Skeleton className="h-[var(--control-h-toolbar)] w-[162px] rounded-[var(--radius-pill)]" />
+          <span className="inline-flex h-[var(--control-h-toolbar)] items-center gap-1.5 px-3">
+            <Skeleton className="h-3.5 w-3.5 rounded-[var(--radius-2)]" />
+            <Skeleton className="h-3.5 w-[108px] rounded-[var(--radius-4)]" />
+          </span>
           <Skeleton className="h-[var(--control-h-toolbar)] w-[132px] rounded-[var(--radius-pill)]" />
         </div>
       </div>
 
       {/* TableToolbar Desktop (>= 768px): chỉ có ô tìm kiếm bên trái */}
-      <div className="hidden min-w-0 shrink-0 md:block">
-        <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-w-search)] max-w-full rounded-[var(--radius-pill)]" />
+      <div className="mac-table-toolbar hidden min-w-0 shrink-0 md:block">
+        <SearchInputSkeleton placeholderWidth={172} />
       </div>
 
       <NguoiDungDataSkeleton treHienThi={treHienThi} />

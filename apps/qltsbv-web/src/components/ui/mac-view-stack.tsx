@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -100,13 +101,13 @@ export interface MacViewStackProps<T> {
 }
 
 const DEFAULT_EASE_IN = 'cubic-bezier(0.22, 1, 0.36, 1)';
-const DEFAULT_EASE_VIEW_PUSH = 'cubic-bezier(0.22, 1, 0.36, 1)';
-const DEFAULT_EASE_VIEW_POP = 'cubic-bezier(0.24, 0.94, 0.32, 1)';
+const DEFAULT_EASE_VIEW_PUSH = 'cubic-bezier(0.32, 0.72, 0, 1)';
+const DEFAULT_EASE_VIEW_POP = 'cubic-bezier(0.32, 0.72, 0, 1)';
 const DEFAULT_EASE_SLIDE_LAND = 'cubic-bezier(0.25, 0.46, 0.45, 0.94)';
 const DEFAULT_EASE_SOFT_FADE = 'cubic-bezier(0.33, 1, 0.68, 1)';
 const DEFAULT_EASE_OUT = 'cubic-bezier(0.32, 0, 0.24, 1)';
-const DEFAULT_PUSH_MS = 310;
-const DEFAULT_POP_MS = 275;
+const DEFAULT_PUSH_MS = 260;
+const DEFAULT_POP_MS = 225;
 const DEFAULT_GLIDE_SLIDE_MS = 180;
 const DEFAULT_GLIDE_IN_OPACITY_MS = 205;
 const DEFAULT_GLIDE_IN_DELAY_MS = 0;
@@ -132,17 +133,26 @@ function layCheDoChuyenDongView(): 'full' | 'reduced' | 'none' {
   return 'full';
 }
 
-function docCssVar(tenBien: string): string {
+function docCssVar(tenBien: string, rootStyle?: CSSStyleDeclaration | null): string {
   if (typeof window === 'undefined') return '';
-  return window.getComputedStyle(document.documentElement).getPropertyValue(tenBien).trim();
+  const cs = rootStyle ?? window.getComputedStyle(document.documentElement);
+  return cs.getPropertyValue(tenBien).trim();
 }
 
-function docCssEasing(tenBien: string, macDinh: string): string {
-  return docCssVar(tenBien) || macDinh;
+function docCssEasing(
+  tenBien: string,
+  macDinh: string,
+  rootStyle?: CSSStyleDeclaration | null,
+): string {
+  return docCssVar(tenBien, rootStyle) || macDinh;
 }
 
-function docCssMs(tenBien: string, macDinh: number): number {
-  const raw = docCssVar(tenBien);
+function docCssMs(
+  tenBien: string,
+  macDinh: number,
+  rootStyle?: CSSStyleDeclaration | null,
+): number {
+  const raw = docCssVar(tenBien, rootStyle);
   if (!raw) return macDinh;
   if (raw.endsWith('ms')) {
     const val = Number.parseFloat(raw);
@@ -156,12 +166,33 @@ function docCssMs(tenBien: string, macDinh: number): number {
   return Number.isFinite(val) ? val : macDinh;
 }
 
-function docCssNumber(tenBien: string, macDinh: number): number {
-  const raw = docCssVar(tenBien);
+function docCssNumber(
+  tenBien: string,
+  macDinh: number,
+  rootStyle?: CSSStyleDeclaration | null,
+): number {
+  const raw = docCssVar(tenBien, rootStyle);
   if (!raw) return macDinh;
   const val = Number.parseFloat(raw);
   return Number.isFinite(val) ? val : macDinh;
 }
+
+/**
+ * Đóng băng hoàn toàn render của lớp màn cũ đang trượt thoát (inert / pointer-events-none)
+ * để tránh render kép nặng main-thread trong khung hình chuyển cảnh.
+ */
+const ExitingViewSlot = memo(
+  function ExitingViewSlot({
+    snapshot,
+    renderView,
+  }: {
+    snapshot: unknown;
+    renderView: (snapshot: unknown, meta: { isExiting: boolean }) => ReactNode;
+  }) {
+    return <>{renderView(snapshot, { isExiting: true })}</>;
+  },
+  () => true,
+);
 
 function layVectorHuong(huong: HuongChuyenView): {
   enterX: number;
@@ -317,7 +348,7 @@ export function MacViewStack<T>({
   layerClassName,
   currentLayerClassName,
   exitingLayerClassName,
-  safetyTimeoutMs = 420,
+  safetyTimeoutMs = 340,
   renderView,
 }: MacViewStackProps<T>) {
   const effectiveSig = snapshotSignature ?? activeKey ?? '';
@@ -327,6 +358,7 @@ export function MacViewStack<T>({
   const exitingLayerRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const animsRef = useRef<Map<string, ViewAnimRecord>>(new Map());
   const scrollByPathRef = useRef<Map<string, number>>(new Map());
+  const scrollPathCacheRef = useRef<WeakMap<HTMLElement, string>>(new WeakMap());
   const lastAnimatedSeqRef = useRef<number>(0);
 
   const [navState, setNavState] = useState<{
@@ -486,12 +518,13 @@ export function MacViewStack<T>({
     }
 
     const isReduced = cheDo === 'reduced';
-    const easeTab = docCssEasing('--ease-panel', DEFAULT_EASE_IN);
-    const easeSlideLand = docCssEasing('--ease-slide-land', DEFAULT_EASE_SLIDE_LAND);
-    const easeSoftFade = docCssEasing('--ease-soft-fade', DEFAULT_EASE_SOFT_FADE);
-    const easeOut = docCssEasing('--ease-panel-out', DEFAULT_EASE_OUT);
-    const reducedInMs = docCssMs('--duration-reduced-in', DEFAULT_REDUCED_IN_MS);
-    const reducedOutMs = docCssMs('--duration-reduced', DEFAULT_REDUCED_OUT_MS);
+    const rootStyle = window.getComputedStyle(document.documentElement);
+    const easeTab = docCssEasing('--ease-panel', DEFAULT_EASE_IN, rootStyle);
+    const easeSlideLand = docCssEasing('--ease-slide-land', DEFAULT_EASE_SLIDE_LAND, rootStyle);
+    const easeSoftFade = docCssEasing('--ease-soft-fade', DEFAULT_EASE_SOFT_FADE, rootStyle);
+    const easeOut = docCssEasing('--ease-panel-out', DEFAULT_EASE_OUT, rootStyle);
+    const reducedInMs = docCssMs('--duration-reduced-in', DEFAULT_REDUCED_IN_MS, rootStyle);
+    const reducedOutMs = docCssMs('--duration-reduced', DEFAULT_REDUCED_OUT_MS, rootStyle);
 
     const laPushNgang =
       !isGlide && (navState.activeDir === 'forward' || navState.activeDir === 'back');
@@ -505,16 +538,16 @@ export function MacViewStack<T>({
       const dir = navState.activeDir as 'forward' | 'back';
       const pushMs =
         dir === 'forward'
-          ? docCssMs('--duration-view-push', DEFAULT_PUSH_MS)
-          : docCssMs('--duration-view-pop', DEFAULT_POP_MS);
+          ? docCssMs('--duration-view-push', DEFAULT_PUSH_MS, rootStyle)
+          : docCssMs('--duration-view-pop', DEFAULT_POP_MS, rootStyle);
       const easePush =
         dir === 'forward'
-          ? docCssEasing('--ease-view-push', easeTab || DEFAULT_EASE_VIEW_PUSH)
-          : docCssEasing('--ease-view-pop', easeTab || DEFAULT_EASE_VIEW_POP);
+          ? docCssEasing('--ease-view-push', easeTab || DEFAULT_EASE_VIEW_PUSH, rootStyle)
+          : docCssEasing('--ease-view-pop', easeTab || DEFAULT_EASE_VIEW_POP, rootStyle);
       const parallaxPct = pageParallax
-        ? docCssNumber('--motion-page-parallax', DEFAULT_PAGE_PARALLAX_PCT)
-        : docCssNumber('--motion-panel-parallax', DEFAULT_PANEL_PARALLAX_PCT);
-      const panelDim = docCssNumber('--motion-panel-dim', DEFAULT_PANEL_DIM);
+        ? docCssNumber('--motion-page-parallax', DEFAULT_PAGE_PARALLAX_PCT, rootStyle)
+        : docCssNumber('--motion-panel-parallax', DEFAULT_PANEL_PARALLAX_PCT, rootStyle);
+      const panelDim = docCssNumber('--motion-panel-dim', DEFAULT_PANEL_DIM, rootStyle);
       // Rèm cắt mép phải khóa khít 0px với mép trái lớp trên ở mọi frame:
       // Với lớp dưới dịch `parallaxPct * p` và mép trái lớp trên ở `100% * (1 - p)`,
       // phần lộ cục bộ của lớp dưới là `100% - (100 + parallaxPct)% * p` → inset phải = `(100 + parallaxPct)% * p`.
@@ -708,12 +741,12 @@ export function MacViewStack<T>({
     // NHÁNH 2: GLIDE 2 LỚP (chuyển tầng dọc up/down, fade, hoặc variant="glide")
     // =========================================================================
     const vec = layVectorHuong(navState.activeDir);
-    const glideSlideMs = docCssMs('--duration-tab-slide', DEFAULT_GLIDE_SLIDE_MS);
-    const glideInOpacityMs = docCssMs('--duration-tab-in-opacity', DEFAULT_GLIDE_IN_OPACITY_MS);
-    const glideInDelayMs = docCssMs('--duration-tab-in-delay', DEFAULT_GLIDE_IN_DELAY_MS);
-    const glideOutMs = docCssMs('--duration-tab-out', DEFAULT_GLIDE_OUT_MS);
-    const floorInMs = docCssMs('--duration-floor-in', DEFAULT_FLOOR_IN_MS);
-    const floorOutMs = docCssMs('--duration-floor-out', DEFAULT_FLOOR_OUT_MS);
+    const glideSlideMs = docCssMs('--duration-tab-slide', DEFAULT_GLIDE_SLIDE_MS, rootStyle);
+    const glideInOpacityMs = docCssMs('--duration-tab-in-opacity', DEFAULT_GLIDE_IN_OPACITY_MS, rootStyle);
+    const glideInDelayMs = docCssMs('--duration-tab-in-delay', DEFAULT_GLIDE_IN_DELAY_MS, rootStyle);
+    const glideOutMs = docCssMs('--duration-tab-out', DEFAULT_GLIDE_OUT_MS, rootStyle);
+    const floorInMs = docCssMs('--duration-floor-in', DEFAULT_FLOOR_IN_MS, rootStyle);
+    const floorOutMs = docCssMs('--duration-floor-out', DEFAULT_FLOOR_OUT_MS, rootStyle);
 
     if (latestExit && exitEl && typeof exitEl.animate === 'function') {
       const exitKey = `exit-${latestExit.id}`;
@@ -903,7 +936,10 @@ export function MacViewStack<T>({
               : 'z-0',
           )}
         >
-          {renderView(exiting.snapshot, { isExiting: true })}
+          <ExitingViewSlot
+            snapshot={exiting.snapshot}
+            renderView={renderView as (snapshot: unknown, meta: { isExiting: boolean }) => ReactNode}
+          />
         </div>
       ))}
 
@@ -915,7 +951,13 @@ export function MacViewStack<T>({
           const root = currentLayerRef.current;
           const target = e.target;
           if (!root || !(target instanceof HTMLElement)) return;
-          const path = layDuongDanCon(root, target);
+          let path = scrollPathCacheRef.current.get(target) ?? null;
+          if (path === null) {
+            path = layDuongDanCon(root, target);
+            if (path !== null) {
+              scrollPathCacheRef.current.set(target, path);
+            }
+          }
           if (path !== null) {
             if (target.scrollTop > 0) {
               scrollByPathRef.current.set(path, target.scrollTop);

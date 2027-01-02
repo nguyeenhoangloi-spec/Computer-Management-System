@@ -370,7 +370,6 @@ function NhomNganCaiDat({
       role={role}
       tgSettingsGroup
       className={className}
-      headingClassName="px-3.5 text-[13px] font-medium text-[var(--text-primary)] opacity-75 lg:px-[var(--seg-heading-px)] lg:text-[length:var(--seg-heading-size)] lg:font-semibold lg:text-[var(--primary)] lg:opacity-100"
     >
       {children}
     </SegmentedCardGroup>
@@ -669,7 +668,7 @@ function ManChinhSuaHoSo({
               <AvatarNguoiDung
                 hoTen={nguoiDung.hoTen}
                 anhDaiDien={anhXemTruoc}
-                className="h-full w-full text-[42px]"
+                className="h-full w-full text-[length:var(--text-display-lg)]"
               />
               <span
                 aria-hidden="true"
@@ -1974,7 +1973,7 @@ function ManPhienDangNhap({
             </p>
             <div className="space-y-0.5 rounded-[var(--radius-card-sheet)] bg-[var(--bg-settings-cell)] p-1.5">
               <div className="flex items-center gap-3 rounded-[var(--radius-6)] px-2.5 py-2.5">
-                <Skeleton surface="canvas" className="h-9 w-9 shrink-0 rounded-[10px]" />
+                <Skeleton surface="canvas" className="h-9 w-9 shrink-0 rounded-[var(--radius-4)]" />
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <Skeleton surface="canvas" className="h-[18px] w-32 rounded-[var(--radius-4)]" />
                   <Skeleton surface="canvas" className="h-[17px] w-44 max-w-full rounded-[var(--radius-4)]" />
@@ -1996,7 +1995,7 @@ function ManPhienDangNhap({
                   key={idx}
                   className="flex items-center gap-3 rounded-[var(--radius-6)] px-2.5 py-2.5"
                 >
-                  <Skeleton surface="canvas" className="h-9 w-9 shrink-0 rounded-[10px]" />
+                  <Skeleton surface="canvas" className="h-9 w-9 shrink-0 rounded-[var(--radius-4)]" />
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <Skeleton
@@ -2603,7 +2602,6 @@ export function NganCaiDatTaiKhoan({
   const [dangDongBoQuyen, setDangDongBoQuyen] = useState(false);
   const [moMenuBaCham, setMoMenuBaCham] = useState(false);
   const [moMenuBaChamMobile, setMoMenuBaChamMobile] = useState(false);
-  const [daCuonDinh, setDaCuonDinh] = useState(false);
   const [moTimCaiDat, setMoTimCaiDat] = useState(false);
   const [tuKhoaCaiDat, setTuKhoaCaiDat] = useState('');
   const [prevMan, setPrevMan] = useState<ManCaiDatSidebar>(man);
@@ -2631,7 +2629,7 @@ export function NganCaiDatTaiKhoan({
     const isReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const delayMs = isLevel0 || isReduced ? 0 : 140;
+    const delayMs = isLevel0 || isReduced ? 0 : 110;
     let rafId = 0;
     const timer = window.setTimeout(() => {
       rafId = requestAnimationFrame(() => {
@@ -2645,12 +2643,14 @@ export function NganCaiDatTaiKhoan({
   }, [man, isExiting]);
 
   useLayoutEffect(() => {
-    if (man !== 'goc') return;
+    if (isExiting || man !== 'goc') return;
+    // Thanh tìm kiếm morph Mobile chỉ hiển thị dưới 1024px — bỏ qua trên Desktop để không ép reflow khi trượt màn
+    if (typeof window !== 'undefined' && window.innerWidth >= 1024) return;
     const w = mobileActionsPillRef.current?.offsetWidth;
     if (w && w > 0) {
       datBienClipCaiDat(mobileSearchPillRef.current, w);
     }
-  }, [dangTimCaiDat, man]);
+  }, [dangTimCaiDat, isExiting, man]);
 
   useEffect(() => {
     if (isExiting || !dangTimCaiDat) {
@@ -2877,7 +2877,7 @@ export function NganCaiDatTaiKhoan({
       tabIndex={-1}
       data-settings-panel="true"
       data-settings-view={man}
-      data-scrolled-top={daCuonDinh ? 'true' : 'false'}
+      data-scrolled-top="false"
       className="relative flex h-full flex-col bg-transparent outline-none"
     >
       {/* Nền kính trắng nổi lên khi cuộn qua đầu ngăn — 5 tầng Progressive Blur trên Mobile/Tablet, thanh kính sắc nét trên Desktop */}
@@ -2919,7 +2919,7 @@ export function NganCaiDatTaiKhoan({
                     ? 'Quay lại'
                     : 'Đóng cài đặt'
               }
-              className="tg-glass-top-pill relative inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] transition-transform duration-[110ms] ease-[var(--ease-out)] active:scale-[0.92] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+              className="tg-glass-top-pill relative inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] transition-transform duration-[var(--duration-press)] ease-[var(--ease-out)] active:scale-[0.92] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
             >
               {man === 'goc' ? (
                 <>
@@ -2936,13 +2936,12 @@ export function NganCaiDatTaiKhoan({
             </button>
           </div>
 
-          {/* Giữa: Tiêu đề căn chính tâm — ở màn gốc ẩn gọn trên đỉnh (giống Ảnh 1 Telegram), hiện mượt khi cuộn xuống */}
+          {/* Giữa: Tiêu đề căn chính tâm — ở màn gốc ẩn gọn trên đỉnh (điều khiển 100% qua data-scrolled-top CSS, 0 re-render), hiện mượt khi cuộn xuống */}
           <div
-            aria-hidden={dangTimCaiDat || (man === 'goc' && !daCuonDinh) || undefined}
+            aria-hidden={dangTimCaiDat || undefined}
             className={cn(
               'tg-header-center-title pointer-events-none absolute inset-y-0 z-0 flex items-center justify-center transition-[opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)]',
               man === 'goc' ? 'inset-x-[96px]' : 'inset-x-[56px]',
-              man === 'goc' && !daCuonDinh && !dangTimCaiDat && 'translate-y-1 opacity-0',
             )}
           >
             <h2 className="max-w-full truncate text-[length:var(--text-dialog-title)] font-semibold leading-snug tracking-[-0.015em] text-[var(--text-primary)]">
@@ -2962,7 +2961,7 @@ export function NganCaiDatTaiKhoan({
                   type="button"
                   onClick={() => setMoTimCaiDat(true)}
                   aria-label="Tìm kiếm trong Cài đặt"
-                  className="relative inline-flex h-[40px] w-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-transparent text-[var(--text-primary)] transition-transform duration-[110ms] ease-[var(--ease-out)] active:scale-[0.9] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+                  className="relative inline-flex h-[40px] w-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-transparent text-[var(--text-primary)] transition-transform duration-[var(--duration-press)] ease-[var(--ease-out)] active:scale-[0.9] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
                 >
                   <Search className="h-[19px] w-[19px]" aria-hidden="true" />
                 </button>
@@ -2985,7 +2984,7 @@ export function NganCaiDatTaiKhoan({
                       <button
                         type="button"
                         aria-label="Tùy chọn tài khoản"
-                        className="relative inline-flex h-[40px] w-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-transparent text-[var(--text-primary)] transition-transform duration-[110ms] ease-[var(--ease-out)] active:scale-[0.9] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+                        className="relative inline-flex h-[40px] w-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-transparent text-[var(--text-primary)] transition-transform duration-[var(--duration-press)] ease-[var(--ease-out)] active:scale-[0.9] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
                       >
                         <MoreVertical className="h-[19px] w-[19px]" aria-hidden="true" />
                       </button>
@@ -3030,7 +3029,7 @@ export function NganCaiDatTaiKhoan({
                 type="button"
                 onClick={() => onChuyenMan('chinh-sua')}
                 aria-label="Chỉnh sửa hồ sơ"
-                className="tg-glass-top-pill relative inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] transition-transform duration-[110ms] ease-[var(--ease-out)] active:scale-[0.92] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                className="tg-glass-top-pill relative inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] transition-transform duration-[var(--duration-press)] ease-[var(--ease-out)] active:scale-[0.92] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
               >
                 <Pencil className="h-[19px] w-[19px]" aria-hidden="true" />
               </button>
@@ -3052,7 +3051,7 @@ export function NganCaiDatTaiKhoan({
                   }
                 }}
                 aria-label="Đồng bộ quyền"
-                className="tg-glass-top-pill relative inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] transition-transform duration-[110ms] ease-[var(--ease-out)] active:scale-[0.92] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                className="tg-glass-top-pill relative inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] transition-transform duration-[var(--duration-press)] ease-[var(--ease-out)] active:scale-[0.92] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
               >
                 <RefreshSpinIcon dangTai={dangDongBoQuyen} className="h-[19px] w-[19px]" />
               </button>
@@ -3061,7 +3060,7 @@ export function NganCaiDatTaiKhoan({
                 type="button"
                 onClick={onDong}
                 aria-label="Đóng cài đặt"
-                className="tg-glass-top-pill relative inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] transition-transform duration-[110ms] ease-[var(--ease-out)] active:scale-[0.92] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                className="tg-glass-top-pill relative inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] transition-transform duration-[var(--duration-press)] ease-[var(--ease-out)] active:scale-[0.92] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
               >
                 <X className="h-[19px] w-[19px]" aria-hidden="true" />
               </button>
@@ -3130,7 +3129,7 @@ export function NganCaiDatTaiKhoan({
           inert={!dangTimCaiDat ? true : undefined}
           className="tg-search-overlay-stage absolute inset-0 z-[15] flex flex-col overflow-hidden lg:hidden"
         >
-          <div className="mac-scroll-clean min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[calc(68px+env(safe-area-inset-top))]">
+          <div className="mac-scroll-clean min-h-0 flex-1 overflow-y-auto overscroll-contain px-[var(--right-sheet-body-px)] pb-[max(var(--right-sheet-body-pb),env(safe-area-inset-bottom))] pt-[calc(68px+env(safe-area-inset-top))]">
             {tuKhoaCaiDat.trim() ? (
               ketQuaTimCaiDat.length === 0 ? (
                 <p className="px-4 py-12 text-center text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75">
@@ -3300,11 +3299,15 @@ export function NganCaiDatTaiKhoan({
       <div
         data-settings-man={man}
         onScroll={(e) => {
-          const daCuon = e.currentTarget.scrollTop > 4;
-          setDaCuonDinh((prev) => (prev === daCuon ? prev : daCuon));
+          const root = e.currentTarget.closest<HTMLElement>('[data-settings-panel="true"]');
+          if (!root) return;
+          const next = e.currentTarget.scrollTop > 4 ? 'true' : 'false';
+          if (root.dataset.scrolledTop !== next) {
+            root.dataset.scrolledTop = next;
+          }
         }}
         className={cn(
-          'mac-scroll-clean h-full w-full overflow-y-auto overscroll-contain px-[var(--right-sheet-body-px)] pb-5',
+          'mac-scroll-clean h-full w-full overflow-y-auto overscroll-contain px-[var(--right-sheet-body-px)] pb-[max(var(--right-sheet-body-pb),env(safe-area-inset-bottom))]',
           man === 'goc' || man === 'giao-dien' ? '' : 'space-y-4',
         )}
       >
@@ -3321,7 +3324,7 @@ export function NganCaiDatTaiKhoan({
                 <AvatarNguoiDung
                   hoTen={nguoiDung.hoTen}
                   anhDaiDien={nguoiDung.anhDaiDien}
-                  className="h-[84px] w-[84px] text-[30px] shadow-[var(--shadow-subtle)]"
+                  className="h-[84px] w-[84px] text-[length:var(--text-display-md)] shadow-[var(--shadow-subtle)]"
                 />
                 <span
                   aria-hidden="true"
@@ -3553,7 +3556,7 @@ export function NganCaiDatTaiKhoan({
               <AvatarNguoiDung
                 hoTen={nguoiDung.hoTen}
                 anhDaiDien={nguoiDung.anhDaiDien}
-                className="h-[72px] w-[72px] text-[26px] shadow-[var(--shadow-subtle)]"
+                className="h-[72px] w-[72px] text-[length:var(--text-display-sm)] shadow-[var(--shadow-subtle)]"
               />
               <p
                 title={nguoiDung.hoTen}

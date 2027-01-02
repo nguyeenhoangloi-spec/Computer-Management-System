@@ -10,15 +10,18 @@ import type {
   LoaiOCung,
   MaMauEmailNhacHan,
   MucDoQuanTrong,
+  MucThoiGianMuon,
   NguonNhacHanGmail,
   NhomThietBiCntt,
   PhamViDichVuCntt,
   PhamViDuLieu,
   TanSuatSuDung,
   TinhTrangThuHoiDv,
+  TinhTrangTraThietBi,
   ToneCanhBaoHan,
   TrangThaiGuiGmail,
   TrangThaiLamViecNv,
+  TrangThaiMuonThietBiCntt,
   TrangThaiTaiSan,
 } from './enums';
 
@@ -437,6 +440,9 @@ export interface ThietBiPhongCnttItem {
   soLuongBanGiao: number;
   soLuongThucTe: number | null;
   soLuongHong: number;
+  soLuongDangMuon: number;
+  soLuongKhaDung: number;
+  soPhieuQuaHan: number;
   tanSuatSuDung: TanSuatSuDung | null;
   nguoiPhuTrach: string | null;
   ghiChu: string | null;
@@ -451,12 +457,65 @@ export interface ThongKeThietBiCntt {
   tongSoLuongHong: number;
   soMucHong: number;
   soMucChenhLech: number;
+  soPhieuDangMuon: number;
+  tongSoLuongDangMuon: number;
+  soPhieuSapDenHan: number;
+  soPhieuQuaHan: number;
   theoNhom: Array<{ nhom: NhomThietBiCntt; soMuc: number; tongSoLuong: number }>;
 }
 
 export interface DanhSachThietBiCnttResponse {
   danhSach: ThietBiPhongCnttItem[];
   thongKe: ThongKeThietBiCntt;
+}
+
+export interface PhieuMuonThietBiCnttItem {
+  id: string;
+  thietBiId: string;
+  tenThietBi: string;
+  nhomThietBi: NhomThietBiCntt;
+  model: string | null;
+  serialNumber: string | null;
+  soLuong: number;
+  khoaPhongId: string | null;
+  donViMuon: string;
+  nguoiMuon: string;
+  soDienThoai: string | null;
+  tuNgay: string;
+  denNgay: string | null;
+  ngayTraThucTe: string | null;
+  trangThai: TrangThaiMuonThietBiCntt;
+  tinhTrangLucTra: TinhTrangTraThietBi | null;
+  nguoiChoMuon: string | null;
+  nguoiNhanTra: string | null;
+  ghiChu: string | null;
+  ghiChuTra: string | null;
+  mucThoiGian: MucThoiGianMuon;
+  soNgayDaMuon: number;
+  soNgayConLai: number | null;
+  ngayTao: string;
+  ngayCapNhat: string;
+}
+
+export interface ThongKeMuonThietBiCntt {
+  tongPhieu: number;
+  soPhieuDangMuon: number;
+  tongSoLuongDangMuon: number;
+  soPhieuKhongGioiHan: number;
+  soPhieuCoHan: number;
+  soPhieuSapDenHan: number;
+  soPhieuQuaHan: number;
+  soPhieuDaTra: number;
+}
+
+export interface DanhSachPhieuMuonThietBiCnttResponse {
+  danhSach: PhieuMuonThietBiCnttItem[];
+  thongKe: ThongKeMuonThietBiCntt;
+}
+
+export interface KetQuaTraThietBiCntt {
+  phieuDaTra: PhieuMuonThietBiCnttItem;
+  phieuConLai: PhieuMuonThietBiCnttItem | null;
 }
 
 export interface KetQuaNhapThietBiCntt {

@@ -323,7 +323,7 @@ function NhapExcelMayTinhNoiDung() {
                 <p className="font-mono text-[length:var(--text-section-title)] font-semibold tabular-nums [overflow-wrap:anywhere]">{dinhDangSo(ketQuaKiemTra.tongDong)}</p>
               </div>
               <div className="min-w-0 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-3.5">
-                <p className="text-[var(--text-primary)]">Hợp lệ (thêm mới)</p>
+                <p className="text-[var(--text-primary)]">Thêm mới</p>
                 <p className="font-mono text-[length:var(--text-section-title)] font-semibold tabular-nums text-[var(--text-primary)] [overflow-wrap:anywhere]">
                   {dinhDangSo(soDongThemMoi)}
                 </p>

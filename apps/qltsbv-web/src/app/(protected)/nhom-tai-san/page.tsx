@@ -255,7 +255,7 @@ function NhomTaiSanNoiDung() {
           if (!taoMutation.isPending) setMoThem(open);
         }}
       >
-        <DialogContent className="relative flex max-w-[420px] flex-col overflow-hidden p-0">
+        <DialogContent className="relative flex max-w-[var(--popup-w-xs)] flex-col overflow-hidden p-0">
           <DialogScrollEdge viTri="top" />
           <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
             <DialogTitle>Thêm nhóm tài sản</DialogTitle>

@@ -39,6 +39,23 @@ const BANG_PREFETCH_THEO_ROUTE: Record<string, MucPrefetch[]> = {
       quyen: MA_QUYEN.TONG_QUAN_XEM,
     },
   ],
+  '/thong-bao': [
+    {
+      queryKey: ['thiet-bi-cntt-cho-muon', 'thong-bao-can-chu-y'],
+      endpoint: '/thiet-bi-cntt/cho-muon?trangThai=DANG_MUON&loaiHan=can_chu_y',
+      quyen: MA_QUYEN.THIET_BI_CNTT_XEM,
+    },
+    {
+      queryKey: ['dich-vu-cntt', 'tong-hop'],
+      endpoint: '/dich-vu-cntt/tong-hop',
+      quyen: MA_QUYEN.DICH_VU_CNTT_XEM,
+    },
+    {
+      queryKey: ['giam-sat', 'zabbix', 'tong-quan'],
+      endpoint: '/giam-sat/zabbix/tong-quan',
+      quyen: MA_QUYEN.TONG_QUAN_XEM,
+    },
+  ],
   '/dich-vu-cntt': [
     {
       queryKey: ['dich-vu-cntt', 'tong-hop'],

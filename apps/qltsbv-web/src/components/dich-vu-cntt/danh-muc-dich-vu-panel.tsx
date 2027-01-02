@@ -558,52 +558,52 @@ function DanhMucDichVuFormNoiDung({
 
         <section
           aria-labelledby="dm-truong-title"
-          className="space-y-[var(--seg-gap)] [--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
+          className="mac-form-section flex flex-col gap-[var(--seg-heading-gap)] [--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
         >
-          <div
-            className={cn(
-              'bg-[var(--bg-inset)] px-4 shadow-[var(--right-sheet-card-shadow)]',
-              truongList.length > 0
-                ? 'rounded-t-[var(--radius-card-sheet)] rounded-b-[var(--radius-seg-inner)] py-2.5'
-                : 'rounded-[var(--radius-card-sheet)] py-3.5',
-            )}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3
-                id="dm-truong-title"
-                className="text-[length:var(--text-subheading)] font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
-              >
-                Trường bổ sung
-              </h3>
-              <TableActionIconButton
-                tooltip="Thêm trường"
-                onClick={themTruongMoi}
-                icon={<Plus className="h-4 w-4" aria-hidden="true" />}
-              />
-            </div>
-
-            {truongList.length === 0 ? (
-              <p className="mt-1.5 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
-                Chưa có trường bổ sung.
-              </p>
-            ) : null}
+          <div className="mac-form-section-head flex flex-wrap items-center justify-between gap-2 px-[var(--seg-heading-px)]">
+            <h3
+              id="dm-truong-title"
+              className="text-[length:var(--seg-heading-size)] font-semibold leading-snug tracking-[-0.015em] text-[var(--primary)]"
+            >
+              Trường bổ sung
+            </h3>
+            <TableActionIconButton
+              tooltip="Thêm trường"
+              onClick={themTruongMoi}
+              icon={<Plus className="h-4 w-4" aria-hidden="true" />}
+            />
           </div>
 
-          {truongList.map((tr, idx) => {
-            const errTr = loi.truong?.[tr.id];
-            const nhanErrId = `dm-tr-nhan-loi-${tr.id}`;
-            const optErrId = `dm-tr-opt-loi-${tr.id}`;
-            const laCuoi = idx === truongList.length - 1;
+          {truongList.length === 0 ? (
+            <div className="rounded-[var(--radius-card-sheet)] bg-[var(--bg-inset)] px-4 py-3.5 shadow-[var(--right-sheet-card-shadow)]">
+              <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
+                Chưa có trường bổ sung.
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-[var(--seg-gap)]">
+              {truongList.map((tr, idx) => {
+                const errTr = loi.truong?.[tr.id];
+                const nhanErrId = `dm-tr-nhan-loi-${tr.id}`;
+                const optErrId = `dm-tr-opt-loi-${tr.id}`;
+                const laDau = idx === 0;
+                const laCuoi = idx === truongList.length - 1;
 
-            return (
-              <div
-                key={tr.id}
-                data-disclosure-card="true"
-                className={cn(
-                  'bg-[var(--bg-inset)] px-4 py-3.5 shadow-[var(--right-sheet-card-shadow)]',
-                  laCuoi ? 'rounded-t-[var(--radius-seg-inner)] rounded-b-[var(--radius-card-sheet)]' : 'rounded-[var(--radius-seg-inner)]',
-                )}
-              >
+                return (
+                  <div
+                    key={tr.id}
+                    data-disclosure-card="true"
+                    className={cn(
+                      'bg-[var(--bg-inset)] px-4 py-3.5 shadow-[var(--right-sheet-card-shadow)]',
+                      laDau && laCuoi
+                        ? 'rounded-[var(--radius-card-sheet)]'
+                        : laDau
+                          ? 'rounded-t-[var(--radius-card-sheet)] rounded-b-[var(--radius-seg-inner)]'
+                          : laCuoi
+                            ? 'rounded-t-[var(--radius-seg-inner)] rounded-b-[var(--radius-card-sheet)]'
+                            : 'rounded-[var(--radius-seg-inner)]',
+                    )}
+                  >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] opacity-75 tabular-nums">
                     Trường #{dinhDangSo(idx + 1)}
@@ -670,7 +670,7 @@ function DanhMucDichVuFormNoiDung({
                   clipRadius="var(--radius-field)"
                 >
                   <FormField
-                    nhan="Các lựa chọn (phân tách bằng dấu phẩy)"
+                    nhan="Các lựa chọn"
                     batBuoc
                     loi={errTr?.tuyChon}
                     loiId={optErrId}
@@ -725,8 +725,10 @@ function DanhMucDichVuFormNoiDung({
                   </label>
                 </div>
               </div>
-            );
-          })}
+                );
+              })}
+            </div>
+          )}
         </section>
 
         <FormSection tieuDe="Phụ trách & nhận nhắc mặc định">
@@ -840,7 +842,7 @@ export function DanhMucDichVuDialog({
           e.preventDefault();
           (e.currentTarget as HTMLElement).focus();
         }}
-        className="flex max-w-[600px] flex-col overflow-hidden p-0"
+        className="flex max-w-[var(--popup-w-form-md)] flex-col overflow-hidden p-0"
       >
         <DialogScrollEdge viTri="top" />
         <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">

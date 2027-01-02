@@ -18,7 +18,7 @@ import {
   DataTableTh,
 } from '@/components/ui/data-table';
 import { Skeleton } from '@/components/ui/empty-error-state';
-import { SkeletonRegion } from '@/components/ui/skeleton-patterns';
+import { SearchInputSkeleton, SkeletonRegion } from '@/components/ui/skeleton-patterns';
 import { TEN_TRANG } from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 
@@ -102,9 +102,12 @@ export function DichVuCnttPageSkeleton({
           </div>
         </div>
 
-        {/* Cụm nút hành động chính tab Nhân viên (chỉ Desktop >= md) */}
+        {/* Cụm nút hành động chính tab Nhân viên (chỉ Desktop >= md): Quét CCCD ghost + Thêm nhân viên primary */}
         <div aria-hidden="true" className="hidden items-center gap-2 md:flex">
-          <Skeleton className="h-[var(--control-h-toolbar)] w-[108px] rounded-full" />
+          <span className="inline-flex h-[var(--control-h-toolbar)] items-center gap-1.5 px-3">
+            <Skeleton className="h-3.5 w-3.5 rounded-[var(--radius-2)]" />
+            <Skeleton className="h-3.5 w-[68px] rounded-[var(--radius-4)]" />
+          </span>
           <Skeleton className="h-[var(--control-h-toolbar)] w-[146px] rounded-full" />
         </div>
       </div>
@@ -115,9 +118,11 @@ export function DichVuCnttPageSkeleton({
       </div>
 
       {/* Desktop (>= 768px): TableToolbar — MacSearchInput 350px trái + 1 nút lọc tròn 40px phải */}
-      <div className="hidden items-center justify-between gap-2 md:flex" aria-hidden="true">
-        <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-w-search)] max-w-full rounded-full" />
-        <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] shrink-0 rounded-full" />
+      <div className="mac-table-toolbar hidden min-w-0 shrink-0 md:block" aria-hidden="true">
+        <div className="flex items-center justify-between gap-2">
+          <SearchInputSkeleton placeholderWidth={152} />
+          <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] shrink-0 rounded-full" />
+        </div>
       </div>
 
       {/* Bố cục chính: Mobile 2 thẻ tách rời | Desktop 2 cột split (272px / xl:288px | 1fr) */}
@@ -137,7 +142,7 @@ export function DichVuCnttPageSkeleton({
                   index === 0 && 'lg:bg-[var(--bg-row-selected)]',
                 )}
               >
-                <Skeleton className="h-[38px] w-[38px] shrink-0 rounded-[10px] lg:hidden" />
+                <Skeleton className="h-[38px] w-[38px] shrink-0 rounded-[var(--radius-4)] lg:hidden" />
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                   <Skeleton className="h-4 rounded-[var(--radius-4)]" style={{ width: `${w}%` }} />
                   <Skeleton
@@ -160,27 +165,35 @@ export function DichVuCnttPageSkeleton({
           {/* Đầu hồ sơ Mobile (< 768px): Avatar 44px + tên/mã + thẻ inset 3 dòng + 2 nút pill 44px */}
           <div className="space-y-3 px-4 py-4 md:hidden">
             <div className="flex items-start gap-3">
-              <Skeleton className="mt-0.5 h-11 w-11 shrink-0 rounded-[12px]" />
+              <Skeleton className="mt-0.5 h-11 w-11 shrink-0 rounded-[var(--radius-6)]" />
               <div className="min-w-0 flex-1 space-y-1.5 pt-0.5">
                 <Skeleton className="h-5 w-40 max-w-full rounded-[var(--radius-4)]" />
                 <Skeleton className="h-3.5 w-44 max-w-full rounded-[var(--radius-4)]" />
               </div>
               <div className="-mr-1 -mt-0.5 flex shrink-0 items-center gap-1">
-                <Skeleton className="h-9 w-9 rounded-full" />
-                <Skeleton className="h-9 w-9 rounded-full" />
+                <span className="inline-flex h-9 w-9 items-center justify-center">
+                  <Skeleton className="h-4 w-4 rounded-[var(--radius-4)]" />
+                </span>
+                <span className="inline-flex h-9 w-9 items-center justify-center">
+                  <Skeleton className="h-4 w-4 rounded-[var(--radius-4)]" />
+                </span>
               </div>
             </div>
 
             <div
               data-skeleton-surface="surface"
-              className="divide-y divide-[var(--tg-mobile-hairline)] rounded-[16px] bg-[var(--tg-mobile-inset-bg)] px-3.5"
+              className="divide-y divide-[var(--tg-mobile-hairline)] rounded-[var(--radius-8)] bg-[var(--tg-mobile-inset-bg)] px-3.5"
             >
               <div className="flex min-h-[42px] items-center justify-between gap-2 py-1.5">
                 <Skeleton className="h-3.5 w-11 rounded-[var(--radius-4)]" />
                 <div className="flex items-center gap-2">
                   <Skeleton className="h-3.5 w-24 rounded-[var(--radius-4)]" />
-                  <Skeleton className="h-6 w-6 rounded-full" />
-                  <Skeleton className="h-6 w-6 rounded-full" />
+                  <span className="inline-flex h-6 w-6 items-center justify-center">
+                    <Skeleton className="h-3.5 w-3.5 rounded-[var(--radius-2)]" />
+                  </span>
+                  <span className="inline-flex h-6 w-6 items-center justify-center">
+                    <Skeleton className="h-3.5 w-3.5 rounded-[var(--radius-2)]" />
+                  </span>
                 </div>
               </div>
               <div className="flex min-h-[38px] items-center justify-between gap-3 py-1.5">
@@ -199,31 +212,45 @@ export function DichVuCnttPageSkeleton({
             </div>
           </div>
 
-          {/* Đầu hồ sơ Tablet & Desktop (>= 768px): khớp chính xác chiều cao 3 dòng thật (25px tên + 6px + 24px NV/CCCD/Khoa + 6px + 24px Chức danh/SĐT) để bảng khớp 0px */}
+          {/* Đầu hồ sơ Tablet & Desktop (>= 768px): khớp chính xác chiều cao 3 dòng thật (25px tên + 6px + 24px NV/CCCD + 6px + 24px Khoa/Chức danh/SĐT) và cụm nút hành động ghost tinh gọn */}
           <div className="hidden shrink-0 flex-col gap-3 bg-[var(--bg-canvas)] px-4 py-4 md:flex sm:flex-row sm:items-center sm:justify-between lg:px-6">
             <div className="min-w-0">
               <div className="flex h-[26px] items-center">
-                <Skeleton className="h-[20px] w-44 rounded-[var(--radius-4)]" />
+                <Skeleton className="h-[20px] w-40 rounded-[var(--radius-4)]" />
               </div>
               <div className="mt-1.5 space-y-1.5">
                 <div className="flex h-[24px] items-center gap-2.5">
-                  <Skeleton className="h-3.5 w-16 rounded-[var(--radius-4)]" />
-                  <Skeleton className="h-3.5 w-36 rounded-[var(--radius-4)]" />
-                  <Skeleton className="h-5 w-5 rounded-full" />
-                  <Skeleton className="h-5 w-5 rounded-full" />
-                  <Skeleton className="hidden h-3.5 w-36 rounded-[var(--radius-4)] xl:block" />
+                  <Skeleton className="h-3.5 w-14 rounded-[var(--radius-4)]" />
+                  <Skeleton className="h-3.5 w-32 rounded-[var(--radius-4)]" />
+                  <span className="inline-flex h-6 w-6 items-center justify-center">
+                    <Skeleton className="h-3.5 w-3.5 rounded-[var(--radius-2)]" />
+                  </span>
+                  <span className="inline-flex h-6 w-6 items-center justify-center">
+                    <Skeleton className="h-3.5 w-3.5 rounded-[var(--radius-2)]" />
+                  </span>
                 </div>
-                <div className="flex h-[25px] flex-wrap items-center gap-x-2.5 gap-y-1">
-                  <Skeleton className="h-3.5 w-28 rounded-[var(--radius-4)]" />
+                <div className="flex h-[25px] flex-wrap items-center gap-x-3 gap-y-1">
+                  <Skeleton className="h-3.5 w-40 rounded-[var(--radius-4)]" />
+                  <Skeleton className="h-3.5 w-20 rounded-[var(--radius-4)]" />
                   <Skeleton className="h-3.5 w-28 rounded-[var(--radius-4)]" />
                 </div>
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <Skeleton className="h-[var(--control-h-toolbar)] w-[108px] rounded-full" />
-              <Skeleton className="h-8 w-8 rounded-full" />
-              <Skeleton className="h-8 w-8 rounded-full" />
-              <Skeleton className="h-[var(--control-h-toolbar)] w-[118px] rounded-full" />
+              <span className="inline-flex h-[var(--control-h-toolbar)] items-center gap-1.5 px-3">
+                <Skeleton className="h-3.5 w-3.5 rounded-[var(--radius-2)]" />
+                <Skeleton className="h-3.5 w-[68px] rounded-[var(--radius-4)]" />
+              </span>
+              <span className="inline-flex h-[var(--control-h-action-sm)] w-[var(--control-h-action-sm)] items-center justify-center">
+                <Skeleton className="h-3.5 w-3.5 rounded-[var(--radius-2)]" />
+              </span>
+              <span className="inline-flex h-[var(--control-h-action-sm)] w-[var(--control-h-action-sm)] items-center justify-center">
+                <Skeleton className="h-3.5 w-3.5 rounded-[var(--radius-2)]" />
+              </span>
+              <span className="inline-flex h-[var(--control-h-toolbar)] items-center gap-1.5 px-3">
+                <Skeleton className="h-3.5 w-3.5 rounded-[var(--radius-2)]" />
+                <Skeleton className="h-3.5 w-[82px] rounded-[var(--radius-4)]" />
+              </span>
             </div>
           </div>
 
@@ -270,7 +297,7 @@ export function DichVuCnttPageSkeleton({
                     <DataTableTd className="py-3 pl-6 pr-3">
                       <div className="flex items-center gap-2.5">
                         <Skeleton className="h-[var(--checkbox-size)] w-[var(--checkbox-size)] shrink-0 rounded-[var(--radius-checkbox)]" />
-                        <Skeleton className="h-[22px] w-[22px] shrink-0 rounded-[6px]" />
+                        <Skeleton className="h-[22px] w-[22px] shrink-0 rounded-[var(--radius-seg-inner)]" />
                         <Skeleton
                           className="h-4 rounded-[var(--radius-4)]"
                           style={{ width: row.nameW }}
@@ -278,35 +305,19 @@ export function DichVuCnttPageSkeleton({
                       </div>
                     </DataTableTd>
                     <DataTableTd className="px-3 py-3">
-                      <div className="space-y-1">
-                        <div className="flex h-[20px] items-center">
-                          <Skeleton
-                            className="h-3.5 rounded-[var(--radius-4)]"
-                            style={{ width: row.accountW }}
-                          />
-                        </div>
-                        <div className="flex h-[18px] items-center">
-                          <Skeleton
-                            className="h-3 rounded-[var(--radius-4)]"
-                            style={{ width: row.subW }}
-                          />
-                        </div>
+                      <div className="flex h-[20px] items-center">
+                        <Skeleton
+                          className="h-3.5 rounded-[var(--radius-4)]"
+                          style={{ width: row.accountW }}
+                        />
                       </div>
                     </DataTableTd>
                     <DataTableTd className="px-3 py-3">
-                      <div className="space-y-1">
-                        <div className="flex h-[20px] items-center">
-                          <Skeleton
-                            className="h-3.5 rounded-[var(--radius-4)]"
-                            style={{ width: row.expW }}
-                          />
-                        </div>
-                        <div className="flex h-[18px] items-center">
-                          <Skeleton
-                            className="h-3 rounded-[var(--radius-4)]"
-                            style={{ width: row.remW }}
-                          />
-                        </div>
+                      <div className="flex h-[20px] items-center">
+                        <Skeleton
+                          className="h-3.5 rounded-[var(--radius-4)]"
+                          style={{ width: row.expW }}
+                        />
                       </div>
                     </DataTableTd>
                     <DataTableTd className="px-3 py-3">
@@ -314,8 +325,9 @@ export function DichVuCnttPageSkeleton({
                     </DataTableTd>
                     <DataTableTd className="py-3 pl-3 pr-5 text-right">
                       <div className="inline-flex items-center justify-end gap-1">
-                        <Skeleton className="h-7 w-7 rounded-full" />
-                        <Skeleton className="h-7 w-7 rounded-full" />
+                        <span className="inline-flex h-[var(--control-h-action-sm)] w-[var(--control-h-action-sm)] items-center justify-center">
+                          <Skeleton className="h-3.5 w-3.5 rounded-[var(--radius-2)]" />
+                        </span>
                       </div>
                     </DataTableTd>
                   </DataTableRow>
@@ -337,7 +349,7 @@ export function DichVuCnttPageSkeleton({
                 )}
               >
                 <Skeleton className="mt-[5px] h-[var(--checkbox-size)] w-[var(--checkbox-size)] shrink-0 rounded-[var(--radius-checkbox)] md:mt-0.5" />
-                <Skeleton className="mt-0.5 h-[26px] w-[26px] shrink-0 rounded-[7px] md:hidden" />
+                <Skeleton className="mt-0.5 h-[26px] w-[26px] shrink-0 rounded-[var(--radius-3)] md:hidden" />
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0 flex-1">

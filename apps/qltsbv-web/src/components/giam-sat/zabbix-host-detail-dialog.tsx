@@ -259,7 +259,7 @@ export function ZabbixHostDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent cheDoMobile="full" className="relative flex max-w-[920px] flex-col overflow-hidden p-0">
+      <DialogContent cheDoMobile="full" className="relative flex max-w-[var(--popup-w-xl)] flex-col overflow-hidden p-0">
         <DialogScrollEdge viTri="top" />
         <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
           <div className="flex min-w-0 items-center gap-2">
@@ -286,7 +286,8 @@ export function ZabbixHostDetailDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-5 pt-[54px] [scroll-padding-top:60px] sm:px-4">
+        <div className="mac-scroll-clean min-h-0 flex-1 space-y-[var(--seg-section-gap)] overflow-y-auto overscroll-contain px-3.5 pb-5 pt-[54px] [scroll-padding-top:60px] sm:px-4">
+          <div className="space-y-3">
           {/* Thông tin tóm tắt & thanh chọn khoảng thời gian */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
@@ -356,7 +357,7 @@ export function ZabbixHostDetailDialog({
               <div className="mac-inset !mt-0 flex h-full min-w-0 flex-col justify-between p-3.5">
                 <div>
                   <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">CPU hiện tại</p>
-                  <p className="mt-1 text-[20px] font-medium leading-tight tabular-nums text-[var(--text-primary)]">
+                  <p className="mt-1 text-[length:var(--text-alert-title)] font-medium leading-tight tabular-nums text-[var(--text-primary)]">
                     {dinhDangPhanTram2(hostThucTe.cpuPhanTram)}
                   </p>
                 </div>
@@ -373,7 +374,7 @@ export function ZabbixHostDetailDialog({
               <div className="mac-inset !mt-0 flex h-full min-w-0 flex-col justify-between p-3.5">
                 <div>
                   <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">RAM hiện tại</p>
-                  <p className="mt-1 text-[20px] font-medium leading-tight tabular-nums text-[var(--text-primary)]">
+                  <p className="mt-1 text-[length:var(--text-alert-title)] font-medium leading-tight tabular-nums text-[var(--text-primary)]">
                     {dinhDangPhanTram2(hostThucTe.ramPhanTram)}
                   </p>
                 </div>
@@ -385,7 +386,7 @@ export function ZabbixHostDetailDialog({
               <div className="mac-inset !mt-0 flex h-full min-w-0 flex-col justify-between p-3.5">
                 <div>
                   <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">Lưu lượng mạng</p>
-                  <p className="mt-1 text-[16px] font-medium leading-tight tabular-nums text-[var(--text-primary)]">
+                  <p className="mt-1 text-[length:var(--text-subheading)] font-medium leading-tight tabular-nums text-[var(--text-primary)]">
                     <span className="text-[length:var(--text-caption)] font-normal opacity-75">Vào </span>
                     ↓ {dinhDangMang(hostThucTe.mangVaoBps)}
                   </p>
@@ -401,7 +402,7 @@ export function ZabbixHostDetailDialog({
                   <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">Sự cố đang mở</p>
                   <p
                     className={cn(
-                      'mt-1 text-[20px] font-medium leading-tight tabular-nums',
+                      'mt-1 text-[length:var(--text-alert-title)] font-medium leading-tight tabular-nums',
                       hostThucTe.soSuCo > 0 ? 'text-[var(--warning)]' : 'text-[var(--success)]',
                     )}
                   >
@@ -414,40 +415,43 @@ export function ZabbixHostDetailDialog({
               </div>
             </div>
           )}
+          </div>
 
           {/* Dung lượng từng ổ đĩa */}
           {hostThucTe && hostThucTe.oDia.length > 0 && (
-            <section className="mac-inset p-3.5">
-              <h3 className="mb-2.5 text-[length:var(--text-label)] font-semibold text-[var(--text-primary)]">
+            <section className="mac-form-section flex flex-col gap-[var(--seg-heading-gap)]">
+              <h3 className="mac-form-section-head px-[var(--seg-heading-px)] text-[length:var(--seg-heading-size)] font-semibold leading-snug tracking-[-0.015em] text-[var(--primary)]">
                 Dung lượng ổ đĩa
               </h3>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                {hostThucTe.oDia.map((disk) => {
-                  const u = dinhDangDungLuong(disk.daDungBytes);
-                  const t = dinhDangDungLuong(disk.tongBytes);
-                  return (
-                    <div
-                      key={disk.nhan}
-                      className="rounded-[var(--radius-6)] bg-[var(--bg-row-alt)] p-2.5"
-                    >
-                      <div className="mb-1.5 flex items-center justify-between gap-2 text-[length:var(--text-caption)]">
-                        <span className="truncate font-medium text-[var(--text-primary)]">
-                          {disk.nhan}
-                        </span>
-                        {u && t && (
-                          <span className="shrink-0 tabular-nums text-[var(--text-primary)] opacity-75">
-                            {u} / {t}
+              <div className="mac-inset p-3.5">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {hostThucTe.oDia.map((disk) => {
+                    const u = dinhDangDungLuong(disk.daDungBytes);
+                    const t = dinhDangDungLuong(disk.tongBytes);
+                    return (
+                      <div
+                        key={disk.nhan}
+                        className="rounded-[var(--radius-6)] bg-[var(--bg-row-alt)] p-2.5"
+                      >
+                        <div className="mb-1.5 flex items-center justify-between gap-2 text-[length:var(--text-caption)]">
+                          <span className="truncate font-medium text-[var(--text-primary)]">
+                            {disk.nhan}
                           </span>
-                        )}
+                          {u && t && (
+                            <span className="shrink-0 tabular-nums text-[var(--text-primary)] opacity-75">
+                              {u} / {t}
+                            </span>
+                          )}
+                        </div>
+                        <ZabbixLedBar
+                          value={disk.phanTramDaDung}
+                          ariaLabel={`${disk.nhan} ${hostThucTe.ten}`}
+                          className="max-w-none"
+                        />
                       </div>
-                      <ZabbixLedBar
-                        value={disk.phanTramDaDung}
-                        ariaLabel={`${disk.nhan} ${hostThucTe.ten}`}
-                        className="max-w-none"
-                      />
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             </section>
           )}
@@ -457,43 +461,68 @@ export function ZabbixHostDetailDialog({
             <SkeletonRegion
               treHienThi={false}
               ariaLabel="Đang tải lịch sử và chỉ số máy chủ"
-              className="space-y-3"
+              className="space-y-[var(--seg-section-gap)]"
             >
               <div
                 aria-hidden="true"
                 className="grid grid-cols-1 items-stretch gap-2.5 lg:grid-cols-2"
               >
                 {[
-                  { title: 'w-40', bars: [42, 62, 54, 76, 68, 84, 58, 70] },
-                  { title: 'w-44', bars: [34, 48, 66, 52, 74, 60, 44, 64] },
+                  {
+                    title: 'w-40',
+                    path: 'M 0 68 C 28 52, 54 62, 82 44 C 110 26, 142 54, 174 38 C 206 24, 240 48, 280 34 L 280 100 L 0 100 Z',
+                  },
+                  {
+                    title: 'w-44',
+                    path: 'M 0 74 C 32 58, 60 32, 92 54 C 124 72, 154 24, 186 46 C 218 66, 248 40, 280 56 L 280 100 L 0 100 Z',
+                  },
                 ].map((chart, idx) => (
                   <div
                     key={idx}
-                    data-skeleton-surface="surface"
-                    className="mac-inset !mt-0 flex h-[246px] min-w-0 flex-col p-3.5"
+                    className="flex h-full min-w-0 flex-col gap-[var(--seg-heading-gap)]"
                   >
-                    <div className="mb-2 flex items-center justify-between gap-2">
+                    <div className="mac-form-section-head flex items-center justify-between gap-2 px-[var(--seg-heading-px)]">
                       <Skeleton className={cn('h-4 rounded-[var(--radius-4)]', chart.title)} />
                       <div className="flex items-center gap-3">
                         <Skeleton className="h-3.5 w-11 rounded-full" />
                         <Skeleton className="h-3.5 w-11 rounded-full" />
                       </div>
                     </div>
-                    <div className="flex h-[190px] w-full flex-col justify-between pt-2">
-                      <div className="flex flex-1 items-end gap-2 border-b border-l border-[var(--zbx-widget-divider)] px-2 pb-1">
-                        {chart.bars.map((h, barIdx) => (
-                          <Skeleton
-                            key={barIdx}
-                            className="flex-1 rounded-t-[var(--radius-4)]"
-                            style={{ height: `${h}%` }}
-                          />
-                        ))}
-                      </div>
-                      <div className="flex items-center justify-between gap-2 pt-2">
-                        <Skeleton className="h-3 w-10 rounded-[var(--radius-4)]" />
-                        <Skeleton className="h-3 w-10 rounded-[var(--radius-4)]" />
-                        <Skeleton className="h-3 w-10 rounded-[var(--radius-4)]" />
-                        <Skeleton className="h-3 w-10 rounded-[var(--radius-4)]" />
+                    <div
+                      data-skeleton-surface="surface"
+                      className="mac-inset !mt-0 flex h-[222px] min-w-0 flex-col p-3.5"
+                    >
+                      <div className="flex h-[190px] w-full flex-col justify-between pt-1.5">
+                        <div className="flex min-h-0 flex-1 gap-2">
+                          {/* Trục Y khớp tick Recharts 4 mức */}
+                          <div className="flex w-7 shrink-0 flex-col justify-between pb-1 text-right">
+                            <Skeleton className="ml-auto h-2.5 w-6 rounded-[var(--radius-2)]" />
+                            <Skeleton className="ml-auto h-2.5 w-5 rounded-[var(--radius-2)]" />
+                            <Skeleton className="ml-auto h-2.5 w-5 rounded-[var(--radius-2)]" />
+                            <Skeleton className="ml-auto h-2.5 w-4 rounded-[var(--radius-2)]" />
+                          </div>
+                          {/* Khung lưới biểu đồ vùng (AreaChart) có shimmer lướt ngang */}
+                          <div className="relative min-h-0 flex-1 overflow-hidden border-b border-l border-[var(--zbx-widget-divider)]">
+                            <div className="pointer-events-none absolute inset-x-0 top-1/4 border-t border-dashed border-[var(--zbx-widget-divider)] opacity-75" />
+                            <div className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-[var(--zbx-widget-divider)] opacity-75" />
+                            <div className="pointer-events-none absolute inset-x-0 top-3/4 border-t border-dashed border-[var(--zbx-widget-divider)] opacity-75" />
+                            <svg
+                              viewBox="0 0 280 100"
+                              preserveAspectRatio="none"
+                              className="h-full w-full"
+                            >
+                              <path d={chart.path} fill="var(--skeleton-base)" />
+                            </svg>
+                            <div className="mac-skeleton-instant pointer-events-none absolute inset-0 bg-transparent!" />
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pl-9 pt-2">
+                          <Skeleton className="h-3 w-10 rounded-[var(--radius-4)]" />
+                          <Skeleton className="h-3 w-10 rounded-[var(--radius-4)]" />
+                          <Skeleton className="h-3 w-10 rounded-[var(--radius-4)]" />
+                          <Skeleton className="h-3 w-10 rounded-[var(--radius-4)]" />
+                          <Skeleton className="h-3 w-10 rounded-[var(--radius-4)]" />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -503,93 +532,109 @@ export function ZabbixHostDetailDialog({
               {hostThucTe && hostThucTe.soSuCo > 0 ? (
                 <section
                   aria-hidden="true"
-                  data-skeleton-surface="surface"
-                  className="mac-inset p-3.5"
+                  className="mac-form-section flex flex-col gap-[var(--seg-heading-gap)]"
                 >
-                  <Skeleton className="mb-2 h-4 w-36 rounded-[var(--radius-4)]" />
-                  <div className="space-y-1.5">
-                    {Array.from({ length: Math.min(3, hostThucTe.soSuCo) }).map((_, idx) => (
-                      <div
-                        key={idx}
-                        className="rounded-[var(--radius-6)] bg-[var(--bg-row-alt)] p-2.5"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <Skeleton
-                            className="h-7 rounded-[var(--radius-seg-inner)]"
-                            style={{ width: idx === 0 ? '82%' : idx === 1 ? '70%' : '76%' }}
-                          />
-                          <Skeleton className="h-3.5 w-20 shrink-0 rounded-[var(--radius-4)]" />
+                  <div className="mac-form-section-head px-[var(--seg-heading-px)]">
+                    <Skeleton className="h-4 w-36 rounded-[var(--radius-4)]" />
+                  </div>
+                  <div
+                    data-skeleton-surface="surface"
+                    className="mac-inset p-3.5"
+                  >
+                    <div className="space-y-1.5">
+                      {Array.from({ length: Math.min(3, hostThucTe.soSuCo) }).map((_, idx) => (
+                        <div
+                          key={idx}
+                          className="rounded-[var(--radius-6)] bg-[var(--bg-row-alt)] p-2.5"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <Skeleton
+                              className="h-7 rounded-[var(--radius-seg-inner)]"
+                              style={{ width: idx === 0 ? '82%' : idx === 1 ? '70%' : '76%' }}
+                            />
+                            <Skeleton className="h-3.5 w-20 shrink-0 rounded-[var(--radius-4)]" />
+                          </div>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                            <Skeleton className="h-5 w-16 rounded-[var(--radius-seg-inner)]" />
+                            <Skeleton className="h-5 w-28 rounded-[var(--radius-seg-inner)]" />
+                            <Skeleton className="h-5 w-36 rounded-[var(--radius-seg-inner)]" />
+                          </div>
                         </div>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                          <Skeleton className="h-5 w-16 rounded-[var(--radius-seg-inner)]" />
-                          <Skeleton className="h-5 w-28 rounded-[var(--radius-seg-inner)]" />
-                          <Skeleton className="h-5 w-36 rounded-[var(--radius-seg-inner)]" />
-                        </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 </section>
               ) : null}
 
               <section
                 aria-hidden="true"
-                data-skeleton-surface="surface"
-                className="mac-inset overflow-hidden !p-0"
+                className="mac-form-section flex flex-col gap-[var(--seg-heading-gap)]"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 [[data-ui-panel-mode=right]_&]:px-4 [[data-ui-panel-mode=right]_&]:pt-3.5">
+                <div className="mac-form-section-head flex flex-wrap items-center justify-between gap-2 px-[var(--seg-heading-px)]">
                   <Skeleton className="h-4 w-36 rounded-[var(--radius-4)]" />
-                  <Skeleton className="h-9 w-full rounded-[var(--radius-pill)] sm:w-[var(--control-w-search)]" />
+                  <div
+                    data-skeleton-surface="canvas"
+                    className="mac-field-ring flex h-9 w-full items-center gap-2 rounded-[var(--radius-pill)] bg-[var(--bg-input)] px-3.5 sm:w-[var(--control-w-search)]"
+                  >
+                    <Skeleton className="h-3.5 w-3.5 shrink-0 rounded-full" />
+                    <Skeleton className="h-3.5 w-32 rounded-[var(--radius-4)]" />
+                  </div>
                 </div>
-                <DataTableScroll
-                  data-skeleton-surface="canvas"
-                  className="max-h-[320px] min-h-0 overflow-hidden rounded-[var(--radius-6)] border border-[var(--noco-grid-border-outer)] bg-[var(--bg-canvas)] [[data-ui-panel-mode=right]_&]:rounded-none"
+                <div
+                  data-skeleton-surface="surface"
+                  className="mac-inset overflow-hidden !p-0"
                 >
-                  <DataTable className="table-fixed">
-                    <DataTableHead>
-                      <tr>
-                        <DataTableTh icon={false} className="pl-4">
-                          <Skeleton className="h-3.5 w-14 rounded-[var(--radius-4)]" />
-                        </DataTableTh>
-                        <DataTableTh
-                          icon={false}
-                          className="w-[108px] pr-4 text-right sm:w-[120px] sm:pr-[var(--table-cell-px)]"
-                        >
-                          <Skeleton className="ml-auto h-3.5 w-12 rounded-[var(--radius-4)]" />
-                        </DataTableTh>
-                        <DataTableTh
-                          icon={false}
-                          className="hidden w-[144px] pr-4 text-right sm:table-cell"
-                        >
-                          <Skeleton className="ml-auto h-3.5 w-16 rounded-[var(--radius-4)]" />
-                        </DataTableTh>
-                      </tr>
-                    </DataTableHead>
-                    <DataTableBody>
-                      {[78, 64, 84, 70, 62].map((w, idx) => (
-                        <DataTableRow key={idx}>
-                          <DataTableTd className="pl-4">
-                            <div className="space-y-1.5">
-                              <Skeleton
-                                className="h-4 rounded-[var(--radius-4)]"
-                                style={{ width: `${w}%` }}
-                              />
-                              <Skeleton
-                                className="h-3 rounded-[var(--radius-4)]"
-                                style={{ width: `${Math.max(40, w - 20)}%` }}
-                              />
-                            </div>
-                          </DataTableTd>
-                          <DataTableTd className="pr-4 text-right sm:pr-[var(--table-cell-px)]">
-                            <Skeleton className="ml-auto h-4 w-14 rounded-[var(--radius-4)]" />
-                          </DataTableTd>
-                          <DataTableTd className="hidden pr-4 text-right sm:table-cell">
-                            <Skeleton className="ml-auto h-3.5 w-24 rounded-[var(--radius-4)]" />
-                          </DataTableTd>
-                        </DataTableRow>
-                      ))}
-                    </DataTableBody>
-                  </DataTable>
-                </DataTableScroll>
+                  <DataTableScroll
+                    data-skeleton-surface="canvas"
+                    className="max-h-[320px] min-h-0 overflow-hidden rounded-[var(--radius-card-sheet)] bg-[var(--bg-canvas)]"
+                  >
+                    <DataTable className="table-fixed">
+                      <DataTableHead>
+                        <tr>
+                          <DataTableTh icon={false} className="pl-4">
+                            <Skeleton className="h-3.5 w-14 rounded-[var(--radius-4)]" />
+                          </DataTableTh>
+                          <DataTableTh
+                            icon={false}
+                            className="w-[108px] pr-4 text-right sm:w-[120px] sm:pr-[var(--table-cell-px)]"
+                          >
+                            <Skeleton className="ml-auto h-3.5 w-12 rounded-[var(--radius-4)]" />
+                          </DataTableTh>
+                          <DataTableTh
+                            icon={false}
+                            className="hidden w-[144px] pr-4 text-right sm:table-cell"
+                          >
+                            <Skeleton className="ml-auto h-3.5 w-16 rounded-[var(--radius-4)]" />
+                          </DataTableTh>
+                        </tr>
+                      </DataTableHead>
+                      <DataTableBody>
+                        {[78, 64, 84, 70, 62].map((w, idx) => (
+                          <DataTableRow key={idx}>
+                            <DataTableTd className="pl-4">
+                              <div className="space-y-1.5">
+                                <Skeleton
+                                  className="h-4 rounded-[var(--radius-4)]"
+                                  style={{ width: `${w}%` }}
+                                />
+                                <Skeleton
+                                  className="h-3 rounded-[var(--radius-4)]"
+                                  style={{ width: `${Math.max(40, w - 20)}%` }}
+                                />
+                              </div>
+                            </DataTableTd>
+                            <DataTableTd className="pr-4 text-right sm:pr-[var(--table-cell-px)]">
+                              <Skeleton className="ml-auto h-4 w-14 rounded-[var(--radius-4)]" />
+                            </DataTableTd>
+                            <DataTableTd className="hidden pr-4 text-right sm:table-cell">
+                              <Skeleton className="ml-auto h-3.5 w-24 rounded-[var(--radius-4)]" />
+                            </DataTableTd>
+                          </DataTableRow>
+                        ))}
+                      </DataTableBody>
+                    </DataTable>
+                  </DataTableScroll>
+                </div>
               </section>
             </SkeletonRegion>
           ) : detailQuery.isError && !detail ? (
@@ -605,15 +650,15 @@ export function ZabbixHostDetailDialog({
           ) : detail ? (
             <div
               className={cn(
-                'space-y-3 transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]',
+                'space-y-[var(--seg-section-gap)] transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-out)]',
                 canRevealDetail && 'mac-content-reveal',
                 detailQuery.isPlaceholderData && 'opacity-75',
               )}
             >
               <div className="grid grid-cols-1 items-stretch gap-2.5 lg:grid-cols-2">
-                <section className="mac-inset !mt-0 flex h-full min-w-0 flex-col p-3.5">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <h3 className="text-[length:var(--text-label)] font-semibold text-[var(--text-primary)]">
+                <section className="flex h-full min-w-0 flex-col gap-[var(--seg-heading-gap)]">
+                  <div className="mac-form-section-head flex items-center justify-between gap-2 px-[var(--seg-heading-px)]">
+                    <h3 className="text-[length:var(--seg-heading-size)] font-semibold leading-snug tracking-[-0.015em] text-[var(--primary)]">
                       Lịch sử CPU &amp; RAM (%)
                     </h3>
                     <div className="flex items-center gap-3 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
@@ -633,63 +678,65 @@ export function ZabbixHostDetailDialog({
                       </span>
                     </div>
                   </div>
-                  {cpuRamData.length === 0 ? (
-                    <p className="py-12 text-center text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75">
-                      Chưa có dữ liệu lịch sử trong khoảng thời gian này.
-                    </p>
-                  ) : (
-                    <div className="h-[190px] w-full">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart
-                          data={cpuRamData}
-                          margin={{ top: 6, right: 8, left: -18, bottom: 0 }}
-                        >
-                          <CartesianGrid strokeDasharray="3 3" stroke="var(--zbx-widget-divider)" />
-                          <XAxis
-                            dataKey="thoiDiem"
-                            tickFormatter={(v: string) => dinhDangMocBieuDo(v, khoangThoiGian)}
-                            tick={{ fontSize: 12, fill: 'var(--text-primary)', opacity: 0.65 }}
-                            minTickGap={28}
-                          />
-                          <YAxis
-                            domain={[0, 100]}
-                            tick={{ fontSize: 12, fill: 'var(--text-primary)', opacity: 0.65 }}
-                            unit="%"
-                          />
-                          <RechartsTooltip content={<ZabbixChartTooltip donVi="%" />} />
-                          <Area
-                            type="monotone"
-                            dataKey="cpu"
-                            name="CPU"
-                            stroke="var(--primary)"
-                            fill="var(--primary)"
-                            fillOpacity={0.14}
-                            strokeWidth={2}
-                            dot={false}
-                            connectNulls
-                            isAnimationActive={false}
-                          />
-                          <Area
-                            type="monotone"
-                            dataKey="ram"
-                            name="RAM"
-                            stroke="var(--info)"
-                            fill="var(--info)"
-                            fillOpacity={0.14}
-                            strokeWidth={2}
-                            dot={false}
-                            connectNulls
-                            isAnimationActive={false}
-                          />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </div>
-                  )}
+                  <div className="mac-inset !mt-0 flex flex-1 min-w-0 flex-col p-3.5">
+                    {cpuRamData.length === 0 ? (
+                      <p className="py-12 text-center text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75">
+                        Chưa có dữ liệu lịch sử trong khoảng thời gian này.
+                      </p>
+                    ) : (
+                      <div className="h-[190px] w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <AreaChart
+                            data={cpuRamData}
+                            margin={{ top: 6, right: 8, left: -18, bottom: 0 }}
+                          >
+                            <CartesianGrid strokeDasharray="3 3" stroke="var(--zbx-widget-divider)" />
+                            <XAxis
+                              dataKey="thoiDiem"
+                              tickFormatter={(v: string) => dinhDangMocBieuDo(v, khoangThoiGian)}
+                              tick={{ fontSize: 12, fill: 'var(--text-primary)', opacity: 0.65 }}
+                              minTickGap={28}
+                            />
+                            <YAxis
+                              domain={[0, 100]}
+                              tick={{ fontSize: 12, fill: 'var(--text-primary)', opacity: 0.65 }}
+                              unit="%"
+                            />
+                            <RechartsTooltip content={<ZabbixChartTooltip donVi="%" />} />
+                            <Area
+                              type="monotone"
+                              dataKey="cpu"
+                              name="CPU"
+                              stroke="var(--primary)"
+                              fill="var(--primary)"
+                              fillOpacity={0.14}
+                              strokeWidth={2}
+                              dot={false}
+                              connectNulls
+                              isAnimationActive={false}
+                            />
+                            <Area
+                              type="monotone"
+                              dataKey="ram"
+                              name="RAM"
+                              stroke="var(--info)"
+                              fill="var(--info)"
+                              fillOpacity={0.14}
+                              strokeWidth={2}
+                              dot={false}
+                              connectNulls
+                              isAnimationActive={false}
+                            />
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      </div>
+                    )}
+                  </div>
                 </section>
 
-                <section className="mac-inset !mt-0 flex h-full min-w-0 flex-col p-3.5">
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <h3 className="text-[length:var(--text-label)] font-semibold text-[var(--text-primary)]">
+                <section className="flex h-full min-w-0 flex-col gap-[var(--seg-heading-gap)]">
+                  <div className="mac-form-section-head flex items-center justify-between gap-2 px-[var(--seg-heading-px)]">
+                    <h3 className="text-[length:var(--seg-heading-size)] font-semibold leading-snug tracking-[-0.015em] text-[var(--primary)]">
                       Lưu lượng mạng (Mbps)
                     </h3>
                     <div className="flex items-center gap-3 text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
@@ -709,6 +756,7 @@ export function ZabbixHostDetailDialog({
                       </span>
                     </div>
                   </div>
+                  <div className="mac-inset !mt-0 flex flex-1 min-w-0 flex-col p-3.5">
                   {detail.lichSuMang.length === 0 ? (
                     <p className="py-12 text-center text-[length:var(--text-label)] text-[var(--text-primary)] opacity-75">
                       Chưa có dữ liệu lưu lượng mạng trong khoảng thời gian này.
@@ -757,85 +805,90 @@ export function ZabbixHostDetailDialog({
                       </ResponsiveContainer>
                     </div>
                   )}
+                  </div>
                 </section>
               </div>
 
               {detail.lichSuPingMs.length > 0 && (
-                <section className="mac-inset p-3.5">
-                  <h3 className="mb-2 text-[length:var(--text-label)] font-semibold text-[var(--text-primary)]">
+                <section className="mac-form-section flex flex-col gap-[var(--seg-heading-gap)]">
+                  <h3 className="mac-form-section-head px-[var(--seg-heading-px)] text-[length:var(--seg-heading-size)] font-semibold leading-snug tracking-[-0.015em] text-[var(--primary)]">
                     Độ trễ phản hồi Ping (ms)
                   </h3>
-                  <div className="h-[160px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart
-                        data={detail.lichSuPingMs}
-                        margin={{ top: 6, right: 8, left: -14, bottom: 0 }}
-                      >
-                        <CartesianGrid strokeDasharray="3 3" stroke="var(--zbx-widget-divider)" />
-                        <XAxis
-                          dataKey="thoiDiem"
-                          tickFormatter={(v: string) => dinhDangMocBieuDo(v, khoangThoiGian)}
-                          tick={{ fontSize: 12, fill: 'var(--text-primary)', opacity: 0.65 }}
-                          minTickGap={28}
-                        />
-                        <YAxis
-                          tick={{ fontSize: 12, fill: 'var(--text-primary)', opacity: 0.65 }}
-                          unit=" ms"
-                        />
-                        <RechartsTooltip content={<ZabbixChartTooltip donVi="ms" />} />
-                        <Area
-                          type="monotone"
-                          dataKey="giaTri"
-                          name="Ping"
-                          stroke="var(--primary)"
-                          fill="var(--primary)"
-                          fillOpacity={0.14}
-                          strokeWidth={2}
-                          dot={false}
-                          isAnimationActive={false}
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
+                  <div className="mac-inset p-3.5">
+                    <div className="h-[160px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart
+                          data={detail.lichSuPingMs}
+                          margin={{ top: 6, right: 8, left: -14, bottom: 0 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" stroke="var(--zbx-widget-divider)" />
+                          <XAxis
+                            dataKey="thoiDiem"
+                            tickFormatter={(v: string) => dinhDangMocBieuDo(v, khoangThoiGian)}
+                            tick={{ fontSize: 12, fill: 'var(--text-primary)', opacity: 0.65 }}
+                            minTickGap={28}
+                          />
+                          <YAxis
+                            tick={{ fontSize: 12, fill: 'var(--text-primary)', opacity: 0.65 }}
+                            unit=" ms"
+                          />
+                          <RechartsTooltip content={<ZabbixChartTooltip donVi="ms" />} />
+                          <Area
+                            type="monotone"
+                            dataKey="giaTri"
+                            name="Ping"
+                            stroke="var(--primary)"
+                            fill="var(--primary)"
+                            fillOpacity={0.14}
+                            strokeWidth={2}
+                            dot={false}
+                            isAnimationActive={false}
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    </div>
                   </div>
                 </section>
               )}
 
               {detail.suCo.length > 0 && (
-                <section className="mac-inset p-3.5">
-                  <h3 className="mb-2 text-[length:var(--text-label)] font-semibold text-[var(--text-primary)]">
+                <section className="mac-form-section flex flex-col gap-[var(--seg-heading-gap)]">
+                  <h3 className="mac-form-section-head px-[var(--seg-heading-px)] text-[length:var(--seg-heading-size)] font-semibold leading-snug tracking-[-0.015em] text-[var(--primary)]">
                     Sự cố đang mở ({dinhDangSo(detail.suCo.length)})
                   </h3>
-                  <div className="space-y-1.5">
-                    {detail.suCo.map((sc) => (
-                      <div
-                        key={sc.id}
-                        className="rounded-[var(--radius-6)] bg-[var(--bg-row-alt)] p-2.5"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <span
-                            className="inline-block rounded-[var(--radius-seg-inner)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--zbx-ink)]"
-                            style={{ backgroundColor: mauNenMucDo(sc.mucDo) }}
-                          >
-                            {sc.ten}
-                          </span>
-                          <span className="shrink-0 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-75">
-                            {dinhDangThoiLuongZabbix(sc.thoiDiem, nowMs)}
-                          </span>
-                        </div>
-                        {sc.tags.length > 0 && (
-                          <div className="mt-1.5">
-                            <ZabbixTagsCell tags={sc.tags} />
+                  <div className="mac-inset p-3.5">
+                    <div className="space-y-1.5">
+                      {detail.suCo.map((sc) => (
+                        <div
+                          key={sc.id}
+                          className="rounded-[var(--radius-6)] bg-[var(--bg-row-alt)] p-2.5"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <span
+                              className="inline-block rounded-[var(--radius-seg-inner)] px-2 py-0.5 text-[length:var(--text-caption)] font-medium text-[var(--zbx-ink)]"
+                              style={{ backgroundColor: mauNenMucDo(sc.mucDo) }}
+                            >
+                              {sc.ten}
+                            </span>
+                            <span className="shrink-0 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-75">
+                              {dinhDangThoiLuongZabbix(sc.thoiDiem, nowMs)}
+                            </span>
                           </div>
-                        )}
-                      </div>
-                    ))}
+                          {sc.tags.length > 0 && (
+                            <div className="mt-1.5">
+                              <ZabbixTagsCell tags={sc.tags} />
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </section>
               )}
 
-              <section className="mac-inset overflow-hidden !p-0">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 [[data-ui-panel-mode=right]_&]:px-4 [[data-ui-panel-mode=right]_&]:pt-3.5">
-                  <h3 className="text-[length:var(--text-label)] font-semibold text-[var(--text-primary)]">
+              <section className="mac-form-section flex flex-col gap-[var(--seg-heading-gap)]">
+                <div className="mac-form-section-head flex flex-wrap items-center justify-between gap-2 px-[var(--seg-heading-px)]">
+                  <h3 className="text-[length:var(--seg-heading-size)] font-semibold leading-snug tracking-[-0.015em] text-[var(--primary)]">
                     Chỉ số mới nhất ({dinhDangSo(latestItemsLoc.length)})
                   </h3>
                   <MacSearchInput
@@ -849,7 +902,8 @@ export function ZabbixHostDetailDialog({
                     )}
                   />
                 </div>
-                <DataTableScroll className="max-h-[320px] min-h-0 overflow-x-hidden rounded-[var(--radius-6)] border border-[var(--noco-grid-border-outer)] bg-[var(--bg-canvas)] [[data-ui-panel-mode=right]_&]:rounded-none">
+                <div className="mac-inset overflow-hidden !p-0">
+                  <DataTableScroll className="max-h-[320px] min-h-0 overflow-x-hidden rounded-[var(--radius-card-sheet)] bg-[var(--bg-canvas)]">
                   <DataTable className="table-fixed">
                     <DataTableHead>
                       <tr>
@@ -903,6 +957,7 @@ export function ZabbixHostDetailDialog({
                     </DataTableBody>
                   </DataTable>
                 </DataTableScroll>
+                </div>
               </section>
             </div>
           ) : null}

@@ -143,17 +143,17 @@ export function ManNhacHanTongQuan({
       <div className="space-y-[var(--seg-section-gap)]">
         <div className="rounded-[var(--radius-card-sheet)] bg-[var(--right-sheet-card-bg)] px-[var(--seg-card-px)] py-[var(--seg-card-py)] space-y-3 shadow-[var(--right-sheet-card-shadow)]">
           <div className="flex items-center justify-between gap-2">
-            <Skeleton surface="canvas" className="h-4 w-36 rounded-[4px]" />
+            <Skeleton surface="canvas" className="h-4 w-36 rounded-[var(--radius-2)]" />
             <Skeleton surface="canvas" className="h-5 w-16 rounded-full" />
           </div>
           <div className="grid grid-cols-2 divide-x divide-[var(--border)] border-t border-[var(--border)] pt-3">
             <div className="space-y-1.5 pr-3">
-              <Skeleton surface="canvas" className="h-3 w-14 rounded-[4px]" />
-              <Skeleton surface="canvas" className="h-4 w-24 rounded-[4px]" />
+              <Skeleton surface="canvas" className="h-3 w-14 rounded-[var(--radius-2)]" />
+              <Skeleton surface="canvas" className="h-4 w-24 rounded-[var(--radius-2)]" />
             </div>
             <div className="space-y-1.5 pl-3">
-              <Skeleton surface="canvas" className="h-3 w-14 rounded-[4px]" />
-              <Skeleton surface="canvas" className="h-4 w-24 rounded-[4px]" />
+              <Skeleton surface="canvas" className="h-3 w-14 rounded-[var(--radius-2)]" />
+              <Skeleton surface="canvas" className="h-4 w-24 rounded-[var(--radius-2)]" />
             </div>
           </div>
         </div>
@@ -163,10 +163,10 @@ export function ManNhacHanTongQuan({
               key={i}
               className="flex min-h-[60px] items-center gap-3 bg-[var(--right-sheet-card-bg)] px-[var(--seg-card-px)] py-[var(--seg-card-py)]"
             >
-              <Skeleton surface="canvas" className="h-9 w-9 shrink-0 rounded-[11px]" />
+              <Skeleton surface="canvas" className="h-9 w-9 shrink-0 rounded-[var(--radius-4)]" />
               <div className="min-w-0 flex-1 space-y-1.5">
-                <Skeleton surface="canvas" className="h-4 w-36 rounded-[4px]" />
-                <Skeleton surface="canvas" className="h-3.5 w-52 rounded-[4px]" />
+                <Skeleton surface="canvas" className="h-4 w-36 rounded-[var(--radius-2)]" />
+                <Skeleton surface="canvas" className="h-3.5 w-52 rounded-[var(--radius-2)]" />
               </div>
               <Skeleton surface="canvas" className="h-5 w-16 rounded-full" />
             </div>
@@ -510,7 +510,7 @@ function ManNhacHanLichMocForm({
                   setGioGui(next);
                   setLoiGio(undefined);
                 }}
-                className="w-[116px] shrink-0 min-h-[38px]! rounded-[12px]! px-3! py-1.5!"
+                className="w-[116px] shrink-0 min-h-[38px]! rounded-[var(--radius-6)]! px-3! py-1.5!"
               />
             </div>
             <InlineFieldError loi={loiGio} />
@@ -564,10 +564,8 @@ function ManNhacHanLichMocForm({
               if ((e.target as HTMLElement | null)?.closest('button')) return;
               emailInputRef.current?.focus();
             }}
-            className={cn(
-              'flex min-h-[var(--control-h-field)] w-full cursor-text flex-wrap items-center gap-1.5 rounded-[var(--radius-field)] bg-[var(--bg-input)] px-3 py-1.5 text-[length:var(--text-field)] text-[var(--text-primary)] shadow-[var(--shadow-input-rest)] transition-shadow focus-within:shadow-[var(--shadow-input-focus)]',
-              loiEmail && 'shadow-[var(--shadow-input-error)]',
-            )}
+            data-invalid={loiEmail ? 'true' : undefined}
+            className="mac-field-ring mac-field-ring-within flex min-h-[var(--control-h-field)] w-full cursor-text flex-wrap items-center gap-1.5 rounded-[var(--radius-field)] bg-[var(--bg-input)] px-3 py-1.5 text-[length:var(--text-field)] text-[var(--text-primary)] motion-reduce:transition-none"
           >
             {emailList.map((email) => {
               const hopLe = kiemTraEmailHopLe(email);
@@ -724,7 +722,7 @@ function ManNhacHanLichMocForm({
                 <MacFluidDisclosure open={dangSua} contentClassName="pt-3 pb-0.5" clipRadius="12px">
                   <div className="space-y-3 border-t border-[var(--border)] pt-3">
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[88px_minmax(0,1fr)_126px]">
-                      <FormField nhan="Số ngày (≤)">
+                      <FormField nhan="Số ngày">
                         <Input
                           kieuNhap="so-nguyen"
                           maxLength={4}
@@ -979,8 +977,8 @@ function XemTruocMauEmailNoiDung({
               </p>
             ) : dangTai || dangChoTai ? (
               <div className="w-full space-y-1.5 pt-0.5" aria-label="Đang tải tiêu đề thư">
-                <Skeleton className="h-3.5 w-11/12 rounded-[5px]" />
-                <Skeleton className="h-3.5 w-2/3 rounded-[5px]" />
+                <Skeleton className="h-3.5 w-11/12 rounded-[var(--radius-2)]" />
+                <Skeleton className="h-3.5 w-2/3 rounded-[var(--radius-2)]" />
               </div>
             ) : (
               <p
@@ -1038,22 +1036,22 @@ function XemTruocMauEmailNoiDung({
                 <div className="flex items-center gap-3">
                   <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    <Skeleton className="h-4 w-56 rounded-[5px]" />
-                    <Skeleton className="h-3.5 w-36 rounded-[4px]" />
+                    <Skeleton className="h-4 w-56 rounded-[var(--radius-2)]" />
+                    <Skeleton className="h-3.5 w-36 rounded-[var(--radius-2)]" />
                   </div>
                 </div>
-                <Skeleton className="h-6 w-3/4 rounded-[6px]" />
+                <Skeleton className="h-6 w-3/4 rounded-[var(--radius-seg-inner)]" />
                 <div className="space-y-2">
-                  <Skeleton className="h-4 w-full rounded-[4px]" />
-                  <Skeleton className="h-4 w-11/12 rounded-[4px]" />
+                  <Skeleton className="h-4 w-full rounded-[var(--radius-2)]" />
+                  <Skeleton className="h-4 w-11/12 rounded-[var(--radius-2)]" />
                 </div>
                 <div className="space-y-2.5 pt-2">
                   <Skeleton className="mb-3 h-px w-full rounded-none" />
-                  <Skeleton className="h-4 w-1/3 rounded-[4px]" />
-                  <Skeleton className="h-9 w-full rounded-[8px]" />
-                  <Skeleton className="h-9 w-full rounded-[8px]" />
-                  <Skeleton className="h-9 w-full rounded-[8px]" />
-                  <Skeleton className="h-9 w-4/5 rounded-[8px]" />
+                  <Skeleton className="h-4 w-1/3 rounded-[var(--radius-2)]" />
+                  <Skeleton className="h-9 w-full rounded-[var(--radius-3)]" />
+                  <Skeleton className="h-9 w-full rounded-[var(--radius-3)]" />
+                  <Skeleton className="h-9 w-full rounded-[var(--radius-3)]" />
+                  <Skeleton className="h-9 w-4/5 rounded-[var(--radius-3)]" />
                 </div>
               </div>
             ) : null}
@@ -1065,7 +1063,7 @@ function XemTruocMauEmailNoiDung({
                 srcDoc={previewHtmlPhang}
                 onLoad={() => setLoadedHtml(previewHtmlPhang)}
                 className={cn(
-                  'relative z-10 block h-full w-full border-0 bg-white transition-opacity duration-[var(--duration-fade-normal)] ease-[var(--ease-out)] motion-reduce:transition-none',
+                  'relative z-10 block h-full w-full border-0 bg-[var(--preview-paper-bg)] transition-opacity duration-[var(--duration-fade-normal)] ease-[var(--ease-out)] motion-reduce:transition-none',
                   iframeSanSang ? 'opacity-100' : 'opacity-0',
                 )}
               />
@@ -1086,7 +1084,7 @@ function XemTruocMauEmailNoiDung({
                 sandbox=""
                 srcDoc={previewHtmlPhang}
                 className={cn(
-                  'relative z-10 block h-full w-full border-0 bg-white transition-opacity duration-[var(--duration-fade-normal)] ease-[var(--ease-out)] motion-reduce:transition-none',
+                  'relative z-10 block h-full w-full border-0 bg-[var(--preview-paper-bg)] transition-opacity duration-[var(--duration-fade-normal)] ease-[var(--ease-out)] motion-reduce:transition-none',
                   iframeSanSang ? 'opacity-100' : 'opacity-0',
                 )}
               />
@@ -1210,7 +1208,7 @@ function XemTruocMauEmailDialog({
       <DialogContent
         khongTruotPhai
         data-static-embed="true"
-        className="relative flex max-w-[700px] flex-col overflow-hidden p-0"
+        className="relative flex max-w-[var(--popup-w-form-lg)] flex-col overflow-hidden p-0"
       >
         <DialogScrollEdge viTri="top" />
         <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-5 pb-2.5 pt-4 pr-12">
@@ -1448,29 +1446,29 @@ function ManNhacHanMauEmailForm({
               {/* Biểu trưng trang văn bản tối giản phản ánh đúng bố cục thực tế từng mẫu */}
               <span
                 aria-hidden="true"
-                className="flex h-10 w-9 shrink-0 flex-col justify-between overflow-hidden rounded-[6px] border border-[var(--border)] bg-[var(--bg-canvas)]"
+                className="flex h-10 w-9 shrink-0 flex-col justify-between overflow-hidden rounded-[var(--radius-seg-inner)] border border-[var(--border)] bg-[var(--bg-canvas)]"
               >
                 {mau.id === MA_MAU_EMAIL_NHAC_HAN.KHAN_CAP ? (
                   <>
-                    <span className="h-[5px] w-full shrink-0 bg-[#FCE8E6]" />
+                    <span className="h-[5px] w-full shrink-0 bg-[var(--error-soft)]" />
                     <span className="flex flex-1 flex-col justify-center gap-1 px-1.5 py-1">
                       <span className="flex items-center gap-1">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#0E6B45]" />
-                        <span className="h-1 w-4 rounded-full bg-[#0E6B45] opacity-60" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)]" />
+                        <span className="h-1 w-4 rounded-full bg-[var(--primary)] opacity-60" />
                       </span>
-                      <span className="h-1.5 w-4/5 rounded-[1px] bg-[var(--text-primary)] opacity-55" />
+                      <span className="h-1.5 w-4/5 rounded-[var(--radius-1)] bg-[var(--text-primary)] opacity-55" />
                       <span className="h-1 w-full rounded-full bg-[var(--text-primary)] opacity-20" />
                     </span>
                   </>
                 ) : mau.id === MA_MAU_EMAIL_NHAC_HAN.NHANH_GON ? (
                   <>
                     <span className="flex items-center gap-1 px-1.5 pt-1.5">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#0E6B45]" />
-                      <span className="h-1 w-4 rounded-full bg-[#0E6B45] opacity-60" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)]" />
+                      <span className="h-1 w-4 rounded-full bg-[var(--primary)] opacity-60" />
                     </span>
                     <span className="h-[5px] w-full bg-[var(--bg-subtle)]" />
                     <span className="flex flex-1 flex-col items-center justify-center gap-1 px-1.5 pb-1">
-                      <span className="h-1.5 w-4/5 rounded-[1px] bg-[#0E6B45] opacity-85" />
+                      <span className="h-1.5 w-4/5 rounded-[var(--radius-1)] bg-[var(--primary)] opacity-85" />
                       <span className="h-[1px] w-full bg-[var(--border-strong)]" />
                       <span className="h-1 w-3/4 rounded-full bg-[var(--text-primary)] opacity-20" />
                     </span>
@@ -1479,24 +1477,24 @@ function ManNhacHanMauEmailForm({
                   <>
                     <span className="flex flex-1 flex-col justify-between p-1.5">
                       <span className="flex items-center gap-1">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#0E6B45]" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)]" />
                         <span className="h-1 w-4 rounded-full bg-[var(--text-primary)] opacity-35" />
                       </span>
                       <span className="grid grid-cols-3 gap-0.5 border-y border-[var(--border)] py-0.5">
-                        <span className="h-1.5 rounded-[1px] bg-[var(--text-primary)] opacity-30" />
-                        <span className="h-1.5 rounded-[1px] bg-[#C5221F] opacity-75" />
-                        <span className="h-1.5 rounded-[1px] bg-[#B45309] opacity-70" />
+                        <span className="h-1.5 rounded-[var(--radius-1)] bg-[var(--text-primary)] opacity-30" />
+                        <span className="h-1.5 rounded-[var(--radius-1)] bg-[var(--error)] opacity-75" />
+                        <span className="h-1.5 rounded-[var(--radius-1)] bg-[var(--warning)] opacity-70" />
                       </span>
                       <span className="h-1 w-full rounded-full bg-[var(--text-primary)] opacity-20" />
                     </span>
-                    <span className="ml-auto h-[2.5px] w-4 bg-[#0E6B45]" />
+                    <span className="ml-auto h-[2.5px] w-4 bg-[var(--primary)]" />
                   </>
                 ) : (
                   <>
                     <span className="flex flex-1 flex-col justify-between p-1.5">
                       <span className="flex items-center gap-1">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#0E6B45]" />
-                        <span className="h-1 w-4 rounded-full bg-[#0E6B45] opacity-60" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)]" />
+                        <span className="h-1 w-4 rounded-full bg-[var(--primary)] opacity-60" />
                       </span>
                       <span className="flex flex-col gap-1">
                         <span className="h-1 w-full rounded-full bg-[var(--text-primary)] opacity-35" />
@@ -1504,7 +1502,7 @@ function ManNhacHanMauEmailForm({
                         <span className="h-1 w-4/5 rounded-full bg-[var(--text-primary)] opacity-20" />
                       </span>
                     </span>
-                    <span className="ml-auto h-[2.5px] w-4 bg-[#0E6B45]" />
+                    <span className="ml-auto h-[2.5px] w-4 bg-[var(--primary)]" />
                   </>
                 )}
               </span>
@@ -2061,7 +2059,7 @@ function ManNhacHanSmtpForm({
                     </span>
                     <ChevronDown
                       className={cn(
-                        'h-4 w-4 transition-transform duration-200',
+                        'h-4 w-4 transition-transform duration-[var(--duration-normal)]',
                         moNangCao && 'rotate-180',
                       )}
                       aria-hidden="true"

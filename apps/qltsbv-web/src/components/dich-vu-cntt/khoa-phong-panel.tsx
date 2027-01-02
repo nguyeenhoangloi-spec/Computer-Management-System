@@ -10,7 +10,6 @@ import {
 } from '@/components/dich-vu-cntt/trang-thai-dich-vu-badge';
 import {
   ArrowDownUp,
-  Check,
   ChevronRight,
   Download,
   Edit,
@@ -412,9 +411,6 @@ export const KhoaPhongPanel = memo(function KhoaPhongPanel({
                     <span className={cn(dangChon ? 'font-semibold' : 'font-normal')}>
                       {opt.label}
                     </span>
-                    {dangChon ? (
-                      <Check className="h-4 w-4 shrink-0 text-[var(--primary)]" strokeWidth={2.4} aria-hidden="true" />
-                    ) : null}
                   </DropdownMenuItem>
                 );
               })}

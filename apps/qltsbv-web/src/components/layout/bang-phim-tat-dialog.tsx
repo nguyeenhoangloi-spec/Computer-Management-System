@@ -118,7 +118,7 @@ function BangPhimTatNoiDung() {
       />
 
       {nhomHienThi.length === 0 ? (
-        <div className="rounded-[var(--radius-12)] bg-[var(--bg-inset)] px-4 py-8 text-center">
+        <div className="rounded-[var(--radius-card-sheet)] bg-[var(--right-sheet-card-bg)] px-4 py-8 text-center">
           <p className="text-[length:var(--text-label)] font-medium text-[var(--text-primary)]">
             Không tìm thấy phím tắt phù hợp
           </p>
@@ -127,13 +127,13 @@ function BangPhimTatNoiDung() {
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-[var(--seg-section-gap)]">
           {nhomHienThi.map((nhom) => (
-            <section key={nhom.tieuDe} className="space-y-2">
-              <h3 className="px-1 text-[length:var(--text-caption)] font-semibold leading-snug text-[var(--text-primary)] opacity-80">
+            <section key={nhom.tieuDe} className="flex flex-col gap-[var(--seg-heading-gap)]">
+              <h3 className="px-[var(--seg-heading-px)] text-[length:var(--seg-heading-size)] font-semibold leading-snug tracking-[-0.015em] text-[var(--primary)]">
                 {nhom.tieuDe}
               </h3>
-              <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-12)] bg-[var(--bg-inset)]">
+              <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-card-sheet)] bg-[var(--right-sheet-card-bg)]">
                 {nhom.muc.map((item) => {
                   const biKhoa = Boolean(item.quyen && !coQuyen(item.quyen));
                   const tatCaToHop: ToHopPhim[] = [
@@ -191,7 +191,7 @@ export function BangPhimTatDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         khongTruotPhai
-        className="khong-in relative flex max-w-[600px] flex-col overflow-hidden p-0"
+        className="khong-in relative flex max-w-[var(--popup-w-form-md)] flex-col overflow-hidden p-0"
       >
         <DialogScrollEdge viTri="top" />
         <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">

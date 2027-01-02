@@ -1,0 +1,626 @@
+/* ============================================================================
+ * Hệ chuyển động CSS thuần cho bộ biểu tượng Retro 2.5D Oblique (QLTSBV)
+ * - Chỉ animate `transform` / `scale` / `opacity` (an toàn khung hình, 0 layout thrash)
+ * - Tự đồng bộ 3 mức hiệu ứng `data-ui-level` (0: Tối giản, 1: Cân bằng, 2: Đầy đủ)
+ * - Tôn trọng `@media (prefers-reduced-motion: reduce)` và `data-no-motion="true"`
+ * - Không xung đột WAAPI của `RefreshSpinIcon` (`[data-refresh-spin="true"]`)
+ *   và không cộng dồn dịch chuyển của `.mac-nav-icon-glyph`
+ * ============================================================================ */
+
+:root {
+  --ql-retro-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ql-retro-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --ql-retro-dur-scale: 1;
+}
+
+:root[data-ui-level="1"] {
+  --ql-retro-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ql-retro-dur-scale: 0.78;
+}
+
+.ql-retro-icon {
+  display: inline-block;
+  vertical-align: middle;
+  overflow: visible;
+  transform-origin: center center;
+  transition:
+    color calc(0.2s * var(--ql-retro-dur-scale)) ease,
+    scale calc(0.24s * var(--ql-retro-dur-scale)) var(--ql-retro-ease),
+    translate calc(0.24s * var(--ql-retro-dur-scale)) var(--ql-retro-ease),
+    rotate calc(0.24s * var(--ql-retro-dur-scale)) var(--ql-retro-ease);
+}
+
+/* Đổi màu xanh thương hiệu cho icon ở mục đang được chọn / đang mở (loại trừ nút nền xanh đặc) */
+:is(
+  nav[aria-label="Điều hướng chính"] a[aria-current="page"],
+  nav[aria-label="Điều hướng chính"] button[data-state="open"],
+  .mac-header-icon-btn[data-state="open"],
+  [role="tab"][aria-selected="true"]:not([data-ripple-tone="solid"]),
+  [role="tab"][data-state="active"]:not([data-ripple-tone="solid"]),
+  [role="option"][aria-selected="true"]
+) .ql-retro-icon,
+button:not([data-ripple-tone="solid"]) .ql-retro-icon--bars.is-active {
+  color: var(--primary);
+}
+
+/* Mỏ neo transform cho các nhóm con bên trong SVG */
+.ql-retro-tile,
+.ql-retro-led,
+.ql-retro-cross,
+.ql-retro-bar-line,
+.ql-retro-dot,
+.ql-retro-knob,
+.ql-retro-chev,
+.ql-retro-copy-front,
+.ql-retro-clock-rotor {
+  transform-box: fill-box;
+  transform-origin: center center;
+}
+.ql-retro-bar {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.ql-retro-radar-sweep {
+  transform-box: view-box;
+  transform-origin: 12px 11.8px;
+}
+.ql-retro-tag-body {
+  transform-box: view-box;
+  transform-origin: 8.6px 8.7px;
+}
+.ql-retro-pin-body {
+  transform-box: view-box;
+  transform-origin: 12.3px 21.5px;
+}
+.ql-retro-badge-swing {
+  transform-box: view-box;
+  transform-origin: 12px 5px;
+}
+.ql-retro-key-body {
+  transform-box: view-box;
+  transform-origin: 8.8px 8.6px;
+}
+.ql-retro-gear-rotor,
+.ql-retro-plus-body,
+.ql-retro-sun-rays,
+.ql-retro-moon-body,
+.ql-retro-refresh-rotor,
+.ql-retro-ccw-rotor,
+.ql-retro-cw-rotor {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  transition: transform calc(0.42s * var(--ql-retro-dur-scale)) var(--ql-retro-ease-smooth);
+}
+.ql-retro-search-body {
+  transform-box: view-box;
+  transform-origin: 10.4px 10.4px;
+}
+.ql-retro-bell-body {
+  transform-box: view-box;
+  transform-origin: 12px 4px;
+}
+.ql-retro-bell-spark {
+  opacity: 0.45;
+  transform-box: fill-box;
+  transform-origin: center center;
+  transition: opacity calc(0.18s * var(--ql-retro-dur-scale)) ease;
+}
+.ql-retro-pencil-body {
+  transform-box: view-box;
+  transform-origin: 6px 18px;
+}
+.ql-retro-trash-lid {
+  transform-box: view-box;
+  transform-origin: 18px 6px;
+  transition: transform calc(0.28s * var(--ql-retro-dur-scale)) var(--ql-retro-ease);
+}
+.ql-retro-download-arrow,
+.ql-retro-upload-arrow,
+.ql-retro-nudge-left,
+.ql-retro-nudge-right,
+.ql-retro-nudge-up,
+.ql-retro-nudge-down,
+.ql-retro-plane-body {
+  transform-box: fill-box;
+  transform-origin: center center;
+  transition: transform calc(0.26s * var(--ql-retro-dur-scale)) var(--ql-retro-ease);
+}
+.ql-retro-knob {
+  transition: transform calc(0.28s * var(--ql-retro-dur-scale)) var(--ql-retro-ease);
+}
+.ql-retro-copy-front {
+  transition: transform calc(0.26s * var(--ql-retro-dur-scale)) var(--ql-retro-ease);
+}
+
+/* Trễ bậc thang (stagger) */
+.ql-retro-tile--2 { animation-delay: 50ms; }
+.ql-retro-tile--3 { animation-delay: 100ms; }
+.ql-retro-tile--4 { animation-delay: 150ms; }
+.ql-retro-bar--2  { animation-delay: 60ms; }
+.ql-retro-bar--3  { animation-delay: 120ms; }
+.ql-retro-led--2  { animation-delay: 85ms; }
+.ql-retro-bar-line--2 { animation-delay: 45ms; }
+.ql-retro-bar-line--3 { animation-delay: 90ms; }
+.ql-retro-dot--2  { animation-delay: 55ms; }
+.ql-retro-dot--3  { animation-delay: 110ms; }
+.ql-retro-chev--2 { animation-delay: 55ms; }
+
+/* --- Keyframes theo ngữ nghĩa từng icon --- */
+@keyframes qlRetroPop {
+  0%   { transform: scale(1) translateY(0); }
+  40%  { transform: scale(1.11) translateY(-1.2px); }
+  72%  { transform: scale(0.96) translateY(0.3px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+@keyframes qlRetroTileWave {
+  0%   { transform: scale(1) translateY(0); }
+  42%  { transform: scale(1.14) translateY(-1.3px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+@keyframes qlRetroBarGlide {
+  0%   { transform: translateX(0); }
+  45%  { transform: translateX(1.6px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes qlRetroDotHop {
+  0%   { transform: translateY(0) scale(1); }
+  45%  { transform: translateY(-2px) scale(1.15); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes qlRetroChevLeft {
+  0%   { transform: translateX(0); }
+  45%  { transform: translateX(-2px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes qlRetroChevRight {
+  0%   { transform: translateX(0); }
+  45%  { transform: translateX(2px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes qlRetroRadarSweep {
+  0%   { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes qlRetroBarRise {
+  0%   { transform: scaleY(1); }
+  42%  { transform: scaleY(1.22); }
+  75%  { transform: scaleY(0.95); }
+  100% { transform: scaleY(1); }
+}
+
+@keyframes qlRetroLedBlink {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  45%      { opacity: 0.35; transform: scale(1.28); }
+}
+
+@keyframes qlRetroSwing {
+  0%   { transform: rotate(0deg); }
+  28%  { transform: rotate(10deg); }
+  58%  { transform: rotate(-7deg); }
+  82%  { transform: rotate(3deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes qlRetroPinBounce {
+  0%   { transform: translateY(0) scale(1); }
+  38%  { transform: translateY(-2.4px) scale(1.06); }
+  70%  { transform: translateY(0.6px) scale(0.96); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes qlRetroHeartPulse {
+  0%   { transform: scale(1); }
+  28%  { transform: scale(1.18); }
+  52%  { transform: scale(0.96); }
+  74%  { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+@keyframes qlRetroKeyTurn {
+  0%   { transform: rotate(0deg); }
+  42%  { transform: rotate(-18deg) scale(1.06); }
+  76%  { transform: rotate(7deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes qlRetroHistorySpin {
+  0%   { transform: rotate(0deg); }
+  46%  { transform: rotate(-36deg); }
+  78%  { transform: rotate(6deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes qlRetroSearchInspect {
+  0%   { transform: translate(0, 0) rotate(0deg); }
+  40%  { transform: translate(-1.4px, -1.4px) rotate(-10deg) scale(1.06); }
+  75%  { transform: translate(0.8px, 0.5px) rotate(4deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+@keyframes qlRetroBellRing {
+  0%   { transform: rotate(0deg); }
+  18%  { transform: rotate(15deg); }
+  38%  { transform: rotate(-13deg); }
+  58%  { transform: rotate(8deg); }
+  78%  { transform: rotate(-4deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes qlRetroSparkLeft {
+  0%   { transform: translate(0, 0) scale(0.85); opacity: 0.45; }
+  45%  { transform: translate(-2px, -1px) scale(1.18); opacity: 1; }
+  100% { transform: translate(0, 0) scale(1); opacity: 0.9; }
+}
+
+@keyframes qlRetroSparkRight {
+  0%   { transform: translate(0, 0) scale(0.85); opacity: 0.45; }
+  45%  { transform: translate(2px, -1px) scale(1.18); opacity: 1; }
+  100% { transform: translate(0, 0) scale(1); opacity: 0.9; }
+}
+
+@keyframes qlRetroPencilWrite {
+  0%   { transform: rotate(0deg) translate(0, 0); }
+  28%  { transform: rotate(-10deg) translate(-1px, 0.6px); }
+  58%  { transform: rotate(6deg) translate(1px, -0.5px); }
+  82%  { transform: rotate(-4deg) translate(0, 0); }
+  100% { transform: rotate(0deg) translate(0, 0); }
+}
+
+@keyframes qlRetroAlertShake {
+  0%   { transform: rotate(0deg); }
+  22%  { transform: rotate(-9deg); }
+  46%  { transform: rotate(9deg); }
+  70%  { transform: rotate(-5deg); }
+  88%  { transform: rotate(3deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes qlRetroPlaneLaunch {
+  0%   { transform: translate(0, 0) scale(1); }
+  44%  { transform: translate(2px, -2px) scale(1.06); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+/* --- Phản hồi nhấn vật lý (:active) --- */
+:is(
+  nav a,
+  nav button,
+  button,
+  .mac-btn-glass-press,
+  .mac-header-icon-btn,
+  .mac-nav-icon,
+  .mac-seg-connected-btn,
+  .tg-glass-dock a,
+  .tg-glass-dock button
+):not(:disabled):active .ql-retro-icon:not([data-no-motion="true"]) {
+  scale: 0.88;
+  animation: none !important;
+}
+
+/* --- Hover & focus-visible (chỉ trên thiết bị có con trỏ) --- */
+@media (hover: hover) and (pointer: fine) {
+  /* Nảy lò xo mặc định cho các mục điều hướng & hành động đơn khối */
+  :is(
+    nav a,
+    nav button,
+    button,
+    a,
+    .mac-btn-glass-press,
+    .mac-header-icon-btn,
+    .mac-nav-icon,
+    .mac-seg-connected-btn,
+    [role="menuitem"],
+    [role="tab"]
+  ):not(:disabled):is(:hover, :focus-visible)
+    > :is(
+      .ql-retro-icon--pop,
+      .ql-retro-icon--monitor,
+      .ql-retro-icon--briefcase,
+      .ql-retro-icon--users,
+      .ql-retro-icon--shield,
+      .ql-retro-icon--spreadsheet,
+      .ql-retro-icon--panel-left,
+      .ql-retro-icon--panel-right
+    ):not([data-no-motion="true"]),
+  :is(nav a, nav button, .mac-btn-glass-press, .mac-header-icon-btn, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    :is(
+      .ql-retro-icon--pop,
+      .ql-retro-icon--monitor,
+      .ql-retro-icon--briefcase,
+      .ql-retro-icon--users,
+      .ql-retro-icon--shield,
+      .ql-retro-icon--spreadsheet,
+      .ql-retro-icon--panel-left,
+      .ql-retro-icon--panel-right
+    ):not([data-no-motion="true"]) {
+    animation: qlRetroPop calc(0.46s * var(--ql-retro-dur-scale)) var(--ql-retro-ease) 1;
+  }
+
+  /* Gợn sóng chéo 4 ô: Tổng quan & Lưới Hub */
+  :is(nav a, nav button, button, a, .mac-seg-connected-btn, [role="menuitem"], [role="tab"]):not(:disabled):is(:hover, :focus-visible)
+    :is(.ql-retro-icon--dashboard, .ql-retro-icon--grid):not([data-no-motion="true"]) .ql-retro-tile {
+    animation: qlRetroTileWave calc(0.44s * var(--ql-retro-dur-scale)) var(--ql-retro-ease) 1;
+  }
+
+  /* Gợn thanh ngang bậc thang: List, Menu, Filter, Rows3 */
+  :is(nav a, nav button, button, a, .mac-seg-connected-btn, [role="menuitem"], [role="tab"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--bars:not([data-no-motion="true"]) .ql-retro-bar-line {
+    animation: qlRetroBarGlide calc(0.44s * var(--ql-retro-dur-scale)) var(--ql-retro-ease) 1;
+  }
+
+  /* Nhảy 3 chấm: MoreHorizontal / MoreVertical */
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--dots:not([data-no-motion="true"]) .ql-retro-dot {
+    animation: qlRetroDotHop calc(0.44s * var(--ql-retro-dur-scale)) var(--ql-retro-ease) 1;
+  }
+
+  /* Mũi tên kép « / »: gợn bậc thang 2 mũi tên (không lặp nếu .mac-nav-icon-glyph đã trượt) */
+  :is(button, a):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--chevrons-left:not([data-no-motion="true"]) .ql-retro-chev {
+    animation: qlRetroChevLeft calc(0.44s * var(--ql-retro-dur-scale)) var(--ql-retro-ease) 1;
+  }
+  :is(button, a):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--chevrons-right:not([data-no-motion="true"]) .ql-retro-chev {
+    animation: qlRetroChevRight calc(0.44s * var(--ql-retro-dur-scale)) var(--ql-retro-ease) 1;
+  }
+
+  /* Bàn giao / Cho mượn hai chiều 2.5D: 2 mũi tên trượt ngược chiều nhịp nhàng */
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--handover:not([data-no-motion="true"]) .ql-retro-nudge-right {
+    transform: translateX(2.1px);
+  }
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--handover:not([data-no-motion="true"]) .ql-retro-nudge-left {
+    transform: translateX(-2.1px);
+  }
+
+  /* Mũi tên đơn hướng (không cộng dồn khi nằm trong .mac-nav-icon-glyph) */
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon:not([data-no-motion="true"]):not(.mac-nav-icon-glyph) .ql-retro-nudge-left {
+    transform: translateX(-2px);
+  }
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon:not([data-no-motion="true"]):not(.mac-nav-icon-glyph) .ql-retro-nudge-right {
+    transform: translateX(2px);
+  }
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon:not([data-no-motion="true"]):not(.mac-nav-icon-glyph) .ql-retro-nudge-up {
+    transform: translateY(-2px);
+  }
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon:not([data-no-motion="true"]):not(.mac-nav-icon-glyph) .ql-retro-nudge-down {
+    transform: translateY(2px);
+  }
+
+  /* Núm thanh trượt SlidersHorizontal */
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--sliders:not([data-no-motion="true"]) .ql-retro-knob--1 {
+    transform: translateX(-2.4px);
+  }
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--sliders:not([data-no-motion="true"]) .ql-retro-knob--2 {
+    transform: translateX(2.6px);
+  }
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--sliders:not([data-no-motion="true"]) .ql-retro-knob--3 {
+    transform: translateX(-2px);
+  }
+
+  /* Dấu cộng xoay nhẹ 90° */
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--plus:not([data-no-motion="true"]) .ql-retro-plus-body {
+    transform: rotate(90deg);
+  }
+
+  /* Bút chì viết: Edit & Pencil */
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--pencil:not([data-no-motion="true"]) .ql-retro-pencil-body {
+    animation: qlRetroPencilWrite calc(0.5s * var(--ql-retro-dur-scale)) var(--ql-retro-ease) 1;
+  }
+
+  /* Thùng rác: bật nắp nhẹ */
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--trash:not([data-no-motion="true"]) .ql-retro-trash-lid {
+    transform: rotate(16deg) translateY(-1px);
+  }
+
+  /* Sao chép: tách trang trước */
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--copy:not([data-no-motion="true"]) .ql-retro-copy-front {
+    transform: translate(1.2px, 1.2px);
+  }
+
+  /* Tải xuống / Tải lên */
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--download:not([data-no-motion="true"]) .ql-retro-download-arrow {
+    transform: translateY(2.1px);
+  }
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--upload:not([data-no-motion="true"]) .ql-retro-upload-arrow {
+    transform: translateY(-2.1px);
+  }
+
+  /* Máy bay giấy / Mở liên kết ngoài */
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--plane:not([data-no-motion="true"]) .ql-retro-plane-body {
+    animation: qlRetroPlaneLaunch calc(0.48s * var(--ql-retro-dur-scale)) var(--ql-retro-ease) 1;
+  }
+
+  /* Cảnh báo / Khóa lắc nhẹ */
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--alert:not([data-no-motion="true"]) {
+    animation: qlRetroAlertShake calc(0.5s * var(--ql-retro-dur-scale)) var(--ql-retro-ease) 1;
+  }
+
+  /* Mặt trời / Mặt trăng */
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--sun:not([data-no-motion="true"]) .ql-retro-sun-rays {
+    transform: rotate(32deg);
+  }
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--moon:not([data-no-motion="true"]) .ql-retro-moon-body {
+    transform: rotate(-16deg);
+  }
+
+  /* Xoay làm mới / RotateCcw / RotateCw (bỏ qua nếu nằm trong RefreshSpinIcon) */
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    > .ql-retro-icon--refresh:not([data-no-motion="true"]) .ql-retro-refresh-rotor {
+    transform: rotate(-36deg);
+  }
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--rotate-ccw:not([data-no-motion="true"]) .ql-retro-ccw-rotor {
+    transform: rotate(-28deg);
+  }
+  :is(button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--rotate-cw:not([data-no-motion="true"]) .ql-retro-cw-rotor {
+    transform: rotate(28deg);
+  }
+
+  /* Quét radar 360°: Giám sát hạ tầng */
+  :is(nav a, nav button, button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--radar:not([data-no-motion="true"]) .ql-retro-radar-sweep {
+    animation: qlRetroRadarSweep calc(0.72s * var(--ql-retro-dur-scale)) var(--ql-retro-ease-smooth) 1;
+  }
+
+  /* Dâng 3 cột biểu đồ: Tổng hợp tài sản / Báo cáo */
+  :is(nav a, nav button, button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--chart:not([data-no-motion="true"]) .ql-retro-bar {
+    animation: qlRetroBarRise calc(0.5s * var(--ql-retro-dur-scale)) var(--ql-retro-ease) 1;
+  }
+
+  /* Nháy 2 đèn trạng thái: Thiết bị CNTT */
+  :is(nav a, nav button, button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--server:not([data-no-motion="true"]) .ql-retro-led {
+    animation: qlRetroLedBlink calc(0.52s * var(--ql-retro-dur-scale)) ease 1;
+  }
+
+  /* Lắc thẻ nhãn / thẻ đeo vai trò */
+  :is(nav a, nav button, button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--tags:not([data-no-motion="true"]) .ql-retro-tag-body,
+  :is(nav a, nav button, button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--badge:not([data-no-motion="true"]) .ql-retro-badge-swing {
+    animation: qlRetroSwing calc(0.54s * var(--ql-retro-dur-scale)) var(--ql-retro-ease) 1;
+  }
+
+  /* Nhún ghim vị trí */
+  :is(nav a, nav button, button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--pin:not([data-no-motion="true"]) .ql-retro-pin-body {
+    animation: qlRetroPinBounce calc(0.5s * var(--ql-retro-dur-scale)) var(--ql-retro-ease) 1;
+  }
+
+  /* Nhịp chữ thập y tế / sóng nhịp: Khoa phòng & Zabbix */
+  :is(nav a, nav button, button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--hospital:not([data-no-motion="true"]) .ql-retro-cross {
+    animation: qlRetroHeartPulse calc(0.54s * var(--ql-retro-dur-scale)) var(--ql-retro-ease) 1;
+  }
+
+  /* Xoay chìa khóa / cờ-lê: Phân quyền & Bảo trì */
+  :is(nav a, nav button, button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--key:not([data-no-motion="true"]) .ql-retro-key-body {
+    animation: qlRetroKeyTurn calc(0.52s * var(--ql-retro-dur-scale)) var(--ql-retro-ease) 1;
+  }
+
+  /* Quay ngược đồng hồ: Nhật ký, Lịch sử & Đồng hồ */
+  :is(nav a, nav button, button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    :is(.ql-retro-icon--file-clock, .ql-retro-icon--history):not([data-no-motion="true"]) .ql-retro-clock-rotor {
+    animation: qlRetroHistorySpin calc(0.54s * var(--ql-retro-dur-scale)) var(--ql-retro-ease) 1;
+  }
+
+  /* Xoay bánh răng 90°: Cấu hình hệ thống */
+  :is(nav a, nav button, button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--gear:not([data-no-motion="true"]) .ql-retro-gear-rotor {
+    transform: rotate(90deg);
+  }
+
+  /* Soi kính lúp: Tìm kiếm nhanh */
+  :is(nav a, nav button, button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--search:not([data-no-motion="true"]) .ql-retro-search-body {
+    animation: qlRetroSearchInspect calc(0.5s * var(--ql-retro-dur-scale)) var(--ql-retro-ease) 1;
+  }
+
+  /* Rung chuông + 2 tia sáng 2 bên */
+  :is(nav a, nav button, button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--bell:not([data-no-motion="true"]) .ql-retro-bell-body {
+    animation: qlRetroBellRing calc(0.66s * var(--ql-retro-dur-scale)) var(--ql-retro-ease-smooth) 1;
+  }
+  :is(nav a, nav button, button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--bell:not([data-no-motion="true"]) .ql-retro-bell-spark--left {
+    opacity: 1;
+    animation: qlRetroSparkLeft calc(0.54s * var(--ql-retro-dur-scale)) var(--ql-retro-ease) 1;
+  }
+  :is(nav a, nav button, button, a, [role="menuitem"]):not(:disabled):is(:hover, :focus-visible)
+    .ql-retro-icon--bell:not([data-no-motion="true"]) .ql-retro-bell-spark--right {
+    opacity: 1;
+    animation: qlRetroSparkRight calc(0.54s * var(--ql-retro-dur-scale)) var(--ql-retro-ease) 1;
+  }
+}
+
+/* Tắt toàn bộ chuyển động ở mức Tối giản (0) và khi người dùng bật Reduce Motion */
+:root[data-ui-level="0"] .ql-retro-icon,
+:root[data-ui-level="0"] .ql-retro-icon * {
+  animation: none !important;
+  transition: none !important;
+}
+
+:root[data-ui-level="0"] .ql-retro-icon {
+  scale: 1 !important;
+}
+
+:root[data-ui-level="0"] .ql-retro-icon :is(
+  .ql-retro-gear-rotor,
+  .ql-retro-plus-body,
+  .ql-retro-trash-lid,
+  .ql-retro-copy-front,
+  .ql-retro-download-arrow,
+  .ql-retro-upload-arrow,
+  .ql-retro-nudge-left,
+  .ql-retro-nudge-right,
+  .ql-retro-nudge-up,
+  .ql-retro-nudge-down,
+  .ql-retro-knob,
+  .ql-retro-sun-rays,
+  .ql-retro-moon-body,
+  .ql-retro-refresh-rotor,
+  .ql-retro-ccw-rotor,
+  .ql-retro-cw-rotor
+) {
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ql-retro-icon,
+  .ql-retro-icon * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .ql-retro-icon {
+    scale: 1 !important;
+  }
+  .ql-retro-icon :is(
+    .ql-retro-gear-rotor,
+    .ql-retro-plus-body,
+    .ql-retro-trash-lid,
+    .ql-retro-copy-front,
+    .ql-retro-download-arrow,
+    .ql-retro-upload-arrow,
+    .ql-retro-nudge-left,
+    .ql-retro-nudge-right,
+    .ql-retro-nudge-up,
+    .ql-retro-nudge-down,
+    .ql-retro-knob,
+    .ql-retro-sun-rays,
+    .ql-retro-moon-body,
+    .ql-retro-refresh-rotor,
+    .ql-retro-ccw-rotor,
+    .ql-retro-cw-rotor
+  ) {
+    transform: none !important;
+  }
+}

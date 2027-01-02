@@ -538,23 +538,23 @@ function NhatKyHoatDongNoiDung() {
                     />
                     <p
                       title={nhanHanhDong}
-                      className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-snug text-[var(--text-primary)]"
+                      className="min-w-0 flex-1 truncate text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)]"
                     >
                       {nhanHanhDong}
                     </p>
                     {!thanhCong ? (
-                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-[12px] font-medium leading-none text-[var(--error)]">
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-[length:var(--text-micro)] font-medium leading-none text-[var(--error)]">
                         {NHAN_KET_QUA_NHAT_KY[nk.ketQua] ?? nk.ketQua}
                       </span>
                     ) : null}
                   </div>
                   <p
                     title={nhanDoiTuong}
-                    className="line-clamp-1 pl-4 text-[13px] leading-snug text-[var(--text-primary)] opacity-70 [overflow-wrap:anywhere]"
+                    className="line-clamp-1 pl-4 text-[length:var(--text-caption-sm)] leading-snug text-[var(--text-primary)] opacity-70 [overflow-wrap:anywhere]"
                   >
                     {nhanDoiTuong}
                   </p>
-                  <p className="truncate pl-4 text-[12.5px] leading-snug tabular-nums text-[var(--text-primary)] opacity-65">
+                  <p className="truncate pl-4 text-[length:var(--text-caption-sm)] leading-snug tabular-nums text-[var(--text-primary)] opacity-65">
                     <span className="font-medium">{dinhDangNguoiThucHienNhatKy(nk.tenNguoiThucHien)}</span>
                     <span aria-hidden="true" className="mx-1.5 opacity-45">·</span>
                     <span>{dinhDangNgayGio(nk.ngayTao)}</span>
@@ -583,7 +583,7 @@ function NhatKyHoatDongNoiDung() {
       )}
 
       <Dialog open={Boolean(chiTiet)} onOpenChange={(o) => !o && setChiTiet(null)}>
-        <DialogContent className="relative flex max-w-[600px] flex-col overflow-hidden p-0">
+        <DialogContent className="relative flex max-w-[var(--popup-w-form-md)] flex-col overflow-hidden p-0">
           <DialogScrollEdge viTri="top" />
           <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
             <DialogTitle

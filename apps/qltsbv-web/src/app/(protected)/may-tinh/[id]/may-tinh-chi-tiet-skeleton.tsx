@@ -116,9 +116,9 @@ export function MayTinhChiTietPageSkeleton({
           </div>
 
           <div className="mt-3.5 space-y-2 border-t border-[var(--tg-mobile-hairline)] pt-3">
-            {[62, 70, 50, 58].map((pct, idx) => (
+            {[54, 66, 60].map((pct, idx) => (
               <div key={idx} className="flex h-[20px] items-center gap-2.5">
-                <Skeleton className="h-4 w-4 shrink-0 rounded-[4px]" />
+                <Skeleton className="h-4 w-4 shrink-0 rounded-[var(--radius-2)]" />
                 <Skeleton
                   className="h-3.5 rounded-[var(--radius-4)]"
                   style={{ width: `${pct}%` }}
@@ -153,13 +153,19 @@ export function MayTinhChiTietPageSkeleton({
 
           <div className="flex shrink-0 flex-wrap items-center gap-1.5">
             {coQuyenXem3D ? (
-              <Skeleton className="h-[var(--control-h-toolbar)] w-[124px] rounded-full" />
+              <span className="inline-flex h-[var(--control-h-toolbar)] items-center gap-1.5 px-3">
+                <Skeleton className="h-3.5 w-3.5 rounded-[var(--radius-2)]" />
+                <Skeleton className="h-3.5 w-[72px] rounded-[var(--radius-4)]" />
+              </span>
             ) : null}
             {coQuyenXem3D && coQuyenXuatQr ? (
               <span className="mx-0.5 hidden h-5 w-px bg-[var(--border-strong)] opacity-60 sm:inline-block" />
             ) : null}
             {coQuyenXuatQr ? (
-              <Skeleton className="h-[var(--control-h-toolbar)] w-[108px] rounded-full" />
+              <span className="inline-flex h-[var(--control-h-toolbar)] items-center gap-1.5 px-3">
+                <Skeleton className="h-3.5 w-3.5 rounded-[var(--radius-2)]" />
+                <Skeleton className="h-3.5 w-[64px] rounded-[var(--radius-4)]" />
+              </span>
             ) : null}
             {(coQuyenXem3D || coQuyenXuatQr) && (coQuyenSua || coQuyenXoa) ? (
               <span className="mx-1 hidden h-5 w-px bg-[var(--border-strong)] opacity-60 sm:inline-block" />
@@ -168,7 +174,10 @@ export function MayTinhChiTietPageSkeleton({
               <Skeleton className="h-[var(--control-h-toolbar)] w-[112px] rounded-full" />
             ) : null}
             {coQuyenXoa ? (
-              <Skeleton className="h-[var(--control-h-toolbar)] w-[78px] rounded-full" />
+              <span className="inline-flex h-[var(--control-h-toolbar)] items-center gap-1.5 px-3">
+                <Skeleton className="h-3.5 w-3.5 rounded-[var(--radius-2)]" />
+                <Skeleton className="h-3.5 w-7 rounded-[var(--radius-4)]" />
+              </span>
             ) : null}
           </div>
         </div>

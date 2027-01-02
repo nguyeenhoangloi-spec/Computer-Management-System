@@ -12,7 +12,7 @@ import {
   DataTableTh,
 } from '@/components/ui/data-table';
 import { Skeleton } from '@/components/ui/empty-error-state';
-import { SkeletonRegion } from '@/components/ui/skeleton-patterns';
+import { SearchInputSkeleton, SkeletonRegion } from '@/components/ui/skeleton-patterns';
 import { cn } from '@/lib/utils';
 
 const PHAN_QUYEN_ROLE_HEADERS = [
@@ -105,7 +105,7 @@ export function PhanQuyenDataSkeleton({
                       <div className="flex items-center justify-center gap-1">
                         <Skeleton className="h-[var(--checkbox-size)] w-[var(--checkbox-size)] shrink-0 rounded-[var(--radius-checkbox)]" />
                         {role.hasLock ? (
-                          <Skeleton className="h-3 w-3 shrink-0 rounded-[3px]" />
+                          <Skeleton className="h-3 w-3 shrink-0 rounded-[var(--radius-2)]" />
                         ) : null}
                       </div>
                     </DataTableTd>
@@ -118,7 +118,10 @@ export function PhanQuyenDataSkeleton({
         <DataTableFooter className="mt-auto shrink-0 flex-nowrap">
           <div className="flex min-h-[20px] min-w-0 flex-1 items-center gap-2" />
           <div className="ml-auto flex shrink-0 items-center justify-end gap-2">
-            <Skeleton className="h-[44px] w-[132px] shrink-0 rounded-[var(--radius-pill)] md:h-[36px]" />
+            <span className="inline-flex h-[44px] items-center gap-1.5 px-3 md:h-[36px]">
+              <Skeleton className="h-3.5 w-3.5 rounded-[var(--radius-2)]" />
+              <Skeleton className="h-3.5 w-[74px] rounded-[var(--radius-4)]" />
+            </span>
           </div>
         </DataTableFooter>
       </DataTableCard>
@@ -186,8 +189,8 @@ export function PhanQuyenPageSkeleton({
       </div>
 
       {/* TableToolbar Desktop (>= 768px): chỉ có ô tìm kiếm bên trái */}
-      <div className="hidden min-w-0 shrink-0 md:block">
-        <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-w-search)] max-w-full rounded-[var(--radius-pill)]" />
+      <div className="mac-table-toolbar hidden min-w-0 shrink-0 md:block">
+        <SearchInputSkeleton placeholderWidth={180} />
       </div>
 
       <PhanQuyenDataSkeleton treHienThi={treHienThi} />

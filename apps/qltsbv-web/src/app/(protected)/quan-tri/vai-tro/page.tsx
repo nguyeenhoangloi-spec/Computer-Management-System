@@ -106,7 +106,7 @@ function QuanTriVaiTroNoiDung() {
           href="/quan-tri/phan-quyen"
           aria-label="Mở ma trận phân quyền"
           title="Ma trận phân quyền"
-          className="relative inline-flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full bg-transparent text-[var(--text-primary)] transition-transform duration-[110ms] ease-[var(--ease-out)] active:scale-[0.9] after:absolute after:-inset-0.5 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+          className="relative inline-flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full bg-transparent text-[var(--text-primary)] transition-transform duration-[var(--duration-press)] ease-[var(--ease-out)] active:scale-[0.9] after:absolute after:-inset-0.5 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
         >
           <KeyRound className="h-[19px] w-[19px]" aria-hidden="true" />
         </Link>
@@ -255,7 +255,7 @@ function QuanTriVaiTroNoiDung() {
           if (!taoMutation.isPending) setMoTao(open);
         }}
       >
-        <DialogContent className="relative flex max-w-[420px] flex-col overflow-hidden p-0">
+        <DialogContent className="relative flex max-w-[var(--popup-w-xs)] flex-col overflow-hidden p-0">
           <DialogScrollEdge viTri="top" />
           <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
             <DialogTitle>Tạo vai trò</DialogTitle>

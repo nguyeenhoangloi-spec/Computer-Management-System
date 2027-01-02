@@ -65,6 +65,7 @@ function timVungCuonChinh(root: HTMLElement): HTMLElement {
     root.querySelector<HTMLElement>(':scope > .mac-scroll-clean') ??
     root.querySelector<HTMLElement>(':scope > form > .mac-scroll-clean') ??
     root.querySelector<HTMLElement>(':scope > div > .mac-scroll-clean') ??
+    root.querySelector<HTMLElement>(':scope > div > form > .mac-scroll-clean') ??
     root
   );
 }
@@ -74,8 +75,11 @@ function laPhanTuAn(el: HTMLElement): boolean {
   if (el.dataset.macRippleLayer === 'true' || el.classList.contains('mac-ripple-wave')) return true;
   if (el.dataset.exiting === 'true' || el.dataset.tabExiting === 'true') return true;
   if (el.dataset.open === 'false') return true;
-  const style = window.getComputedStyle(el);
-  if (style.display === 'none' || style.visibility === 'hidden') return true;
+  // Tránh gọi getComputedStyle() hàng loạt trên phần tử đang ẩn display:none (offsetParent === null trừ fixed/body)
+  if (el.offsetParent === null) {
+    const style = window.getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden') return true;
+  }
   return false;
 }
 
@@ -216,6 +220,8 @@ export function DialogContent({
 
     const dongBo = () => {
       pendingRaf = null;
+      // Không bao giờ đo layout/ép reflow khi hộp thoại đang trượt thu đóng hoặc đã tháo khỏi DOM
+      if (!el.isConnected || el.dataset.state === 'closed') return;
       if (!cachedScroller.isConnected) {
         cachedScroller = timVungCuonChinh(el);
       }
@@ -241,7 +247,7 @@ export function DialogContent({
     };
 
     const lenLichDongBo = () => {
-      if (pendingRaf !== null) return;
+      if (pendingRaf !== null || el.dataset.state === 'closed') return;
       pendingRaf = requestAnimationFrame(dongBo);
     };
 
@@ -249,7 +255,7 @@ export function DialogContent({
       node instanceof HTMLElement &&
       (node.dataset.macRippleLayer === 'true' || node.classList.contains('mac-ripple-wave'));
 
-    dongBo();
+    // Trì hoãn đo đạc sang sau khung hình cất cánh đầu tiên để không ép forced layout trên frame #0 khi mở
     const initialRaf = requestAnimationFrame(dongBo);
 
     const onScroll = (ev: Event) => {
@@ -264,9 +270,11 @@ export function DialogContent({
     if (cachedScroller !== el) ro?.observe(cachedScroller);
 
     const mo = new MutationObserver((records) => {
-      // Bỏ qua hoàn toàn các thẻ sóng ripple tạm để cú chạm trong hộp thoại không kích reflow thừa
+      if (el.dataset.state === 'closed') return;
+      // Bỏ qua hoàn toàn các thẻ sóng ripple tạm và chuyển trạng thái đóng trên chính vỏ hộp thoại
       const coThayDoiNoiDung = records.some((rec) => {
         if (rec.type === 'attributes') {
+          if (rec.target === el && rec.attributeName === 'data-state') return false;
           return !(rec.target instanceof HTMLElement && laNodeRipple(rec.target));
         }
         for (let i = 0; i < rec.addedNodes.length; i += 1) {
@@ -425,9 +433,9 @@ export function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLD
 export function DialogScrollEdge({
   viTri,
   className,
-}: {
+  ...props
+}: React.HTMLAttributes<HTMLDivElement> & {
   viTri: 'top' | 'bottom';
-  className?: string;
 }) {
   return (
     <div
@@ -437,6 +445,7 @@ export function DialogScrollEdge({
         viTri === 'top' ? 'mac-sheet-edge-top' : 'mac-sheet-edge-bottom',
         className,
       )}
+      {...props}
     />
   );
 }

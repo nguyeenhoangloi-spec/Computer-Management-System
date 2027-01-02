@@ -131,6 +131,40 @@ export const NHAN_TAN_SUAT_SU_DUNG: Record<TanSuatSuDung, string> = {
   KHONG_SU_DUNG: 'Không sử dụng',
 };
 
+export const TRANG_THAI_MUON_THIET_BI_CNTT = {
+  DANG_MUON: 'DANG_MUON',
+  DA_TRA: 'DA_TRA',
+} as const;
+export type TrangThaiMuonThietBiCntt =
+  (typeof TRANG_THAI_MUON_THIET_BI_CNTT)[keyof typeof TRANG_THAI_MUON_THIET_BI_CNTT];
+
+export const NHAN_TRANG_THAI_MUON_THIET_BI_CNTT: Record<TrangThaiMuonThietBiCntt, string> = {
+  DANG_MUON: 'Đang cho mượn',
+  DA_TRA: 'Đã trả',
+};
+
+export const TINH_TRANG_TRA_THIET_BI = {
+  BINH_THUONG: 'BINH_THUONG',
+  HU_HONG: 'HU_HONG',
+} as const;
+export type TinhTrangTraThietBi =
+  (typeof TINH_TRANG_TRA_THIET_BI)[keyof typeof TINH_TRANG_TRA_THIET_BI];
+
+export const NHAN_TINH_TRANG_TRA_THIET_BI: Record<TinhTrangTraThietBi, string> = {
+  BINH_THUONG: 'Bình thường',
+  HU_HONG: 'Có hư hỏng',
+};
+
+export const MUC_THOI_GIAN_MUON = {
+  KHONG_GIOI_HAN: 'KHONG_GIOI_HAN',
+  TRONG_HAN: 'TRONG_HAN',
+  SAP_DEN_HAN: 'SAP_DEN_HAN',
+  QUA_HAN: 'QUA_HAN',
+  DA_TRA: 'DA_TRA',
+} as const;
+export type MucThoiGianMuon =
+  (typeof MUC_THOI_GIAN_MUON)[keyof typeof MUC_THOI_GIAN_MUON];
+
 export const KET_QUA_NHAT_KY = {
   THANH_CONG: 'THANH_CONG',
   THAT_BAI: 'THAT_BAI',

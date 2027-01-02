@@ -1,7 +1,7 @@
 'use client';
 
 import { Skeleton } from '@/components/ui/empty-error-state';
-import { SkeletonRegion } from '@/components/ui/skeleton-patterns';
+import { SearchInputSkeleton, SkeletonRegion } from '@/components/ui/skeleton-patterns';
 import { cn } from '@/lib/utils';
 
 const BUILDING_FLOOR_WIDTHS = [74, 84, 84, 84, 88, 92, 96, 100] as const;
@@ -30,9 +30,9 @@ const ROOM_SPEC_ROWS: ReadonlyArray<{ labelW: number; valueW: string; full?: boo
 
 /**
  * Skeleton 1:1 cho Mô hình tòa nhà 3D (`MoHinhToaNha3D`) trên cả Desktop và Mobile:
- * - Thanh công cụ tìm kiếm + nút lọc tròn hiện đồng bộ ở cả Mobile (44px) & Desktop (40px)
- * - Khung sân khấu `.bv3d-stage` đúng chiều cao (`480px / sm:620px / lg:calc(100dvh-184px)`) không viền dư
- * - HUD góc trên phải (`Tổng thể | Tách tầng` + nút tùy chỉnh tròn) và góc dưới phải (`ThanhDieuKhienCamera3D`)
+ * - Thanh công cụ ngoài: Tìm kiếm / Breadcrumb bên trái + công tắc trượt `Tổng thể | Tách tầng` (hoặc nút `Bản vẽ`) bên phải
+ * - Khung sân khấu `.bv3d-stage` đúng chiều cao (`480px / sm:620px / lg:calc(100dvh-184px)`), góc trên phải thoáng sạch
+ * - Góc dưới phải: duy nhất 1 thanh viên thuốc kính mờ chuẩn Telegram (`ThanhDieuKhienCamera3D`: 48px Mobile / 40px Desktop)
  * - Ngăn trượt phải chỉ xuất hiện khi có deep-link (`coPanelPhaiBanDau = true`) để khớp 100% trạng thái mặc định
  */
 export function MoHinh3DSkeleton({
@@ -54,8 +54,16 @@ export function MoHinh3DSkeleton({
       ariaLabel="Đang tải mô hình tòa nhà 3D"
       className={cn('space-y-2.5', className)}
     >
-      {/* Thanh công cụ: ThanhTimKiemThuGon3D bên trái + TableFilterButton tròn bên phải (hiện cả Mobile lẫn Desktop) */}
-      <div className="flex items-center justify-between gap-2" aria-hidden="true">
+      {/* Thanh công cụ ngoài: Tìm kiếm/Breadcrumb bên trái + chip lọc khoa & Tổng thể|Tách tầng (hoặc Bản vẽ) bên phải */}
+      <div
+        className={cn(
+          'flex gap-2',
+          laCapSau
+            ? 'flex-row items-center justify-between'
+            : 'flex-col sm:flex-row sm:items-center sm:justify-between',
+        )}
+        aria-hidden="true"
+      >
         {laCapSau ? (
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <Skeleton className="h-[var(--control-h-touch)] w-[var(--control-h-touch)] shrink-0 rounded-full md:h-[var(--control-h-toolbar)] md:w-[var(--control-h-toolbar)]" />
@@ -69,23 +77,46 @@ export function MoHinh3DSkeleton({
         ) : (
           <div
             data-skeleton-surface="canvas"
-            className="flex h-[var(--control-h-touch)] min-w-0 flex-1 items-center gap-2.5 rounded-full bg-[var(--tg-mobile-card)] px-3.5 shadow-[var(--tg-card-shadow)] sm:w-[280px] sm:flex-none md:h-[var(--control-h-toolbar)] md:border md:border-[var(--border)] md:bg-[var(--bg-canvas)] md:shadow-none lg:w-[320px] xl:w-[var(--control-w-search)]"
+            className="mac-field-ring flex h-[var(--control-h-touch)] min-w-0 flex-1 items-center gap-2.5 rounded-full bg-[var(--bg-input)] px-3.5 sm:w-[280px] sm:flex-none md:h-[var(--control-h-toolbar)] lg:w-[320px] xl:w-[var(--control-w-search)]"
           >
             <Skeleton className="h-4 w-4 shrink-0 rounded-full" />
             <Skeleton className="h-3.5 w-44 max-w-[75%] rounded-[var(--radius-4)]" />
           </div>
         )}
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div
+          className={cn(
+            'flex shrink-0 items-center gap-2',
+            !laCapSau && 'w-full sm:w-auto',
+          )}
+        >
           {coLocKhoa ? (
             <Skeleton className="hidden h-[32px] w-32 rounded-full lg:block" />
           ) : null}
-          <div
-            data-skeleton-surface="canvas"
-            className="inline-flex h-[var(--control-h-touch)] w-[var(--control-h-touch)] shrink-0 items-center justify-center rounded-full bg-[var(--tg-mobile-card)] shadow-[var(--tg-card-shadow)] md:h-[var(--control-h-toolbar)] md:w-[var(--control-h-toolbar)] md:bg-[var(--bg-control)] md:shadow-none"
-          >
-            <Skeleton className="h-4 w-4 rounded-[4px]" />
-          </div>
+
+          {laCapSau ? (
+            <div
+              data-skeleton-surface="surface"
+              className="inline-flex h-[var(--control-h-touch)] w-[98px] items-center justify-center rounded-full bg-[var(--bg-track)] md:h-[var(--control-h-toolbar)]"
+            >
+              <Skeleton className="h-3.5 w-14 rounded-[var(--radius-4)]" />
+            </div>
+          ) : !coLocKhoa ? (
+            <div
+              data-skeleton-surface="surface"
+              className="inline-flex h-[var(--control-h-touch)] w-full items-center gap-1 rounded-full bg-[var(--bg-track)] p-1 sm:w-[178px] md:h-[var(--control-h-toolbar)]"
+            >
+              <div
+                data-skeleton-surface="canvas"
+                className="inline-flex h-full flex-1 items-center justify-center rounded-full bg-[var(--bg-track-thumb)] shadow-[var(--shadow-track-thumb)]"
+              >
+                <Skeleton className="h-3.5 w-12 rounded-[var(--radius-4)]" />
+              </div>
+              <div className="inline-flex h-full flex-1 items-center justify-center rounded-full">
+                <Skeleton className="h-3.5 w-14 rounded-[var(--radius-4)]" />
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -95,44 +126,6 @@ export function MoHinh3DSkeleton({
           data-skeleton-surface="surface"
           className="bv3d-stage relative flex h-[480px] w-full flex-col items-center justify-center overflow-hidden rounded-[var(--radius-12)] sm:h-[620px] lg:h-[calc(100dvh-184px)] lg:min-h-[560px]"
         >
-          {/* HUD góc trên phải: Tổng thể | Tách tầng (hoặc Bản vẽ) + nút Tùy chỉnh */}
-          <div
-            className={cn(
-              'pointer-events-none absolute inset-x-3 top-3 z-20 flex items-start justify-end gap-1.5 sm:inset-x-4 sm:top-4',
-              coPanelPhaiBanDau && 'xl:pr-[332px]',
-            )}
-          >
-            {laCapSau ? (
-              <div
-                data-skeleton-surface="canvas"
-                className="mac-hud-surface inline-flex h-11 w-[94px] items-center justify-center rounded-full md:h-9"
-              >
-                <Skeleton className="h-3.5 w-12 rounded-[var(--radius-4)]" />
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-[var(--seg-group-gap)]">
-                <div
-                  data-skeleton-surface="canvas"
-                  className="mac-hud-surface inline-flex h-[var(--control-h-toolbar)] w-[82px] items-center justify-center rounded-[var(--seg-group-radius-outer-mobile)] md:h-[var(--control-h-icon-sm)] md:rounded-[var(--seg-group-radius-hud)]"
-                >
-                  <Skeleton className="h-3.5 w-11 rounded-[var(--radius-4)]" />
-                </div>
-                <div
-                  data-skeleton-surface="canvas"
-                  className="mac-hud-surface inline-flex h-[var(--control-h-toolbar)] w-[82px] items-center justify-center rounded-l-[var(--seg-group-radius-inner)] rounded-r-[var(--seg-group-radius-outer-mobile)] md:h-[var(--control-h-icon-sm)] md:rounded-r-[var(--seg-group-radius-hud)]"
-                >
-                  <Skeleton className="h-3.5 w-12 rounded-[var(--radius-4)]" />
-                </div>
-              </div>
-            )}
-            <div
-              data-skeleton-surface="canvas"
-              className="mac-hud-surface inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full md:h-9 md:w-9"
-            >
-              <Skeleton className="h-4 w-4 rounded-[4px]" />
-            </div>
-          </div>
-
           {/* Cột 11 viên thuốc chỉ dẫn tầng nổi góc phải (Mobile gọn w-[62px] | Desktop rộng w-[204px] khớp LopNhanSanKhau3D) */}
           {!laCapSau && !coPanelPhaiBanDau ? (
             <div className="pointer-events-none absolute right-3 top-[62px] z-15 flex w-[62px] flex-col gap-[5px] sm:right-4 lg:top-[60px] lg:w-[204px] lg:gap-[6px]">
@@ -176,42 +169,39 @@ export function MoHinh3DSkeleton({
             <Skeleton className="mt-1 h-2.5 w-full rounded-full opacity-75" />
           </div>
 
-          {/* HUD góc dưới phải (`ThanhDieuKhienCamera3D`): Mobile 2 nút tròn 44px | Desktop 3D/2D + Zoom + Reset */}
+          {/* HUD góc dưới phải (`ThanhDieuKhienCamera3D`): 1 thanh viên thuốc kính mờ duy nhất (Mobile 48px | Desktop 40px) */}
           <div
             className={cn(
-              'pointer-events-none absolute bottom-3 right-3 z-20 flex items-center gap-1.5 sm:bottom-3.5 sm:right-3.5',
-              coPanelPhaiBanDau && 'xl:right-[346px]',
+              'pointer-events-none absolute bottom-3 right-3 z-20 flex items-center sm:bottom-4 sm:right-4',
+              coPanelPhaiBanDau && 'xl:right-[348px]',
             )}
           >
-            {/* Mobile (< sm): nút 3D/2D tròn 44px nền kính trắng khớp ThanhDieuKhienCamera3D */}
+            {/* Mobile (< sm): [ 3D/2D | ⌖  ⛶ ] trong 1 thanh 48px */}
             <div
               data-skeleton-surface="canvas"
-              className="mac-hud-surface inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full sm:hidden"
+              className="mac-hud-surface inline-flex h-12 w-[148px] shrink-0 items-center justify-between rounded-full px-3 sm:hidden"
             >
-              <Skeleton className="h-3.5 w-5 rounded-[4px]" />
+              <Skeleton className="h-3.5 w-5 rounded-[var(--radius-4)]" />
+              <span className="h-5 w-px bg-[var(--border-strong)]" />
+              <div className="inline-flex items-center gap-3">
+                <Skeleton className="h-4 w-4 rounded-full" />
+                <Skeleton className="h-4 w-4 rounded-full" />
+              </div>
             </div>
 
-            {/* Desktop (>= sm): công tắc 3D | 2D + cụm thu phóng − / 100% / + */}
+            {/* Desktop (>= sm): [ 3D | 2D | − 100% + | ⌖  ⛶ ] trong 1 thanh 40px */}
             <div
               data-skeleton-surface="canvas"
-              className="mac-hud-surface hidden h-9 w-[82px] shrink-0 items-center justify-center gap-2 rounded-full px-2.5 sm:inline-flex"
+              className="mac-hud-surface hidden h-10 w-[282px] shrink-0 items-center justify-between rounded-full px-2 sm:inline-flex"
             >
-              <Skeleton className="h-3.5 w-5 rounded-[4px]" />
-              <Skeleton className="h-3.5 w-5 rounded-[4px]" />
-            </div>
-            <div
-              data-skeleton-surface="canvas"
-              className="mac-hud-surface hidden h-9 w-[108px] shrink-0 items-center justify-center gap-2 rounded-full px-2.5 sm:inline-flex"
-            >
-              <Skeleton className="h-3.5 w-16 rounded-[4px]" />
-            </div>
-
-            {/* Nút đặt lại góc nhìn tròn (44px mobile / 36px desktop) */}
-            <div
-              data-skeleton-surface="canvas"
-              className="mac-hud-surface inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full sm:h-9 sm:w-9"
-            >
-              <Skeleton className="h-4 w-4 rounded-full" />
+              <Skeleton className="h-7 w-[76px] rounded-full" />
+              <span className="h-4 w-px bg-[var(--border-strong)]" />
+              <Skeleton className="h-3.5 w-20 rounded-[var(--radius-4)]" />
+              <span className="h-4 w-px bg-[var(--border-strong)]" />
+              <div className="inline-flex items-center gap-2 pr-1">
+                <Skeleton className="h-4 w-4 rounded-full" />
+                <Skeleton className="h-4 w-4 rounded-full" />
+              </div>
             </div>
           </div>
         </div>
@@ -219,7 +209,7 @@ export function MoHinh3DSkeleton({
         {/* Ngăn trượt phải nổi (chỉ hiển thị khi URL đang mở sẵn tầng/phòng/lọc khoa) */}
         {coPanelPhaiBanDau ? (
           <div className="mt-3.5 xl:absolute xl:bottom-3 xl:right-3 xl:top-3 xl:z-30 xl:mt-0 xl:w-[var(--bv3d-drawer-w)]">
-            <div className="mac-drawer-sheet flex h-full w-full flex-col gap-3 rounded-[24px] p-4">
+            <div className="mac-drawer-sheet flex h-full w-full flex-col gap-3 rounded-[var(--radius-drawer)] p-4">
               <div className="flex h-10 items-center gap-2.5">
                 <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
                 <Skeleton className="h-5 w-32 rounded-[var(--radius-4)]" />
@@ -254,34 +244,24 @@ export function MoHinh3DSkeleton({
   );
 }
 
-/** Skeleton gọn cho danh sách kết quả máy tính khi đang tìm nhanh trong popup định vị 3D */
+/** Skeleton gọn 1 dòng khớp 1:1 danh sách kết quả trong popup định vị 3D (chuẩn --control-h-item 38px / touch 44px) */
 export function TimKiemMay3DSkeleton() {
   return (
     <SkeletonRegion
       treHienThi={false}
       ariaLabel="Đang tìm máy tính"
-      className="space-y-0.5 pt-1"
+      className="space-y-0.5"
     >
-      <div className="px-3 pb-1 pt-0.5" aria-hidden="true">
-        <Skeleton className="h-3.5 w-16 rounded-[var(--radius-4)]" />
+      <div className="px-3 pb-1 pt-1" aria-hidden="true">
+        <Skeleton className="h-4 w-16 rounded-[var(--radius-4)]" />
       </div>
-      {[72, 62, 78].map((w, idx) => (
+      {[68, 56, 76, 62, 70].map((w, idx) => (
         <div
           key={idx}
           aria-hidden="true"
-          className="flex items-center justify-between gap-2.5 rounded-[var(--radius-item)] px-3 py-2"
+          className="flex min-h-[var(--control-h-touch)] items-center rounded-[var(--radius-item)] px-3 py-2 md:min-h-[var(--control-h-item)]"
         >
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <Skeleton className="h-4 rounded-[var(--radius-4)]" style={{ width: `${w}%` }} />
-            <div className="flex items-center gap-1.5">
-              <Skeleton className="h-4 w-7 shrink-0 rounded" />
-              <Skeleton
-                className="h-3.5 rounded-[var(--radius-4)]"
-                style={{ width: `${Math.max(36, w - 22)}%` }}
-              />
-            </div>
-          </div>
-          <Skeleton className="h-3.5 w-16 shrink-0 rounded-[var(--radius-4)]" />
+          <Skeleton className="h-4 rounded-[var(--radius-4)]" style={{ width: `${w}%` }} />
         </div>
       ))}
     </SkeletonRegion>
@@ -369,7 +349,7 @@ export function ThanhQuanLyPhaiPhongSkeleton({
           {[76, 64, 82].map((w, idx) => (
             <div
               key={idx}
-              className="flex min-h-[52px] items-center gap-3 rounded-[12px] px-2.5 py-2"
+              className="flex min-h-[52px] items-center gap-3 rounded-[var(--radius-6)] px-2.5 py-2"
             >
               <Skeleton className="h-7 w-7 shrink-0 rounded-full" />
               <div className="min-w-0 flex-1 space-y-1.5">
@@ -407,12 +387,13 @@ export function SoDoCayTangSkeleton({
     >
       <div className="space-y-3" aria-hidden="true">
         {/* Desktop (>= md): TableToolbar */}
-        <div className="hidden items-center justify-between gap-2 md:flex">
-          <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-w-search)] max-w-full rounded-full" />
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] shrink-0 rounded-full" />
+        <div className="mac-table-toolbar hidden min-w-0 shrink-0 md:block">
+          <div className="flex items-center justify-between gap-2">
+            <SearchInputSkeleton placeholderWidth={168} />
             {hienNutThemKhoa ? (
-              <Skeleton className="h-[var(--control-h-toolbar)] w-[148px] shrink-0 rounded-full" />
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-[var(--control-h-toolbar)] w-[148px] shrink-0 rounded-full" />
+              </div>
             ) : null}
           </div>
         </div>
@@ -447,16 +428,21 @@ export function SoDoCayTangSkeleton({
 
       {/* Lưới các tầng `space-y-8` khớp `MacTabStage panelClassName="space-y-8"` */}
       <div className="space-y-8" aria-hidden="true">
-        {[5, 5].map((count, floorIdx) => (
+        {[1, 1, 4].map((count, floorIdx) => (
           <section key={floorIdx} className="space-y-3">
-            <Skeleton className="h-7 w-24 rounded-[var(--radius-4)]" />
+            <div className="flex h-[24px] items-center">
+              <Skeleton
+                className="h-5 rounded-[var(--radius-4)]"
+                style={{ width: floorIdx === 0 ? 104 : floorIdx === 1 ? 82 : 56 }}
+              />
+            </div>
             <div className="grid grid-cols-2 gap-x-2 gap-y-4 sm:grid-cols-3 sm:gap-x-3 sm:gap-y-5 lg:grid-cols-4 xl:grid-cols-5">
               {Array.from({ length: count }).map((_, tileIdx) => (
                 <div
                   key={tileIdx}
                   className="apple-store-card apple-store-card-clean flex min-w-0 flex-col items-center justify-start px-2.5 pb-3 pt-3 text-center sm:px-3 sm:pb-3.5 sm:pt-3.5"
                 >
-                  <Skeleton className="h-[96px] w-[96px] shrink-0 rounded-[22px] sm:h-[112px] sm:w-[112px] lg:h-[128px] lg:w-[128px]" />
+                  <Skeleton className="h-[96px] w-[96px] shrink-0 rounded-[var(--radius-popover)] sm:h-[112px] sm:w-[112px] lg:h-[128px] lg:w-[128px]" />
                   <Skeleton
                     className="mt-2 h-4 rounded-[var(--radius-4)]"
                     style={{ width: `${62 + ((tileIdx + floorIdx) % 3) * 11}%` }}
@@ -519,10 +505,10 @@ export function SoDoCayPhongSkeleton({
               {Array.from({ length: count }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="apple-store-card flex items-center justify-between gap-2.5 px-3.5 py-3 pr-11"
+                  className="apple-store-card flex items-center justify-between gap-2.5 px-3.5 py-3"
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3.5">
-                    <Skeleton className="h-8 w-8 shrink-0 rounded-[8px]" />
+                    <Skeleton className="h-8 w-8 shrink-0 rounded-[var(--radius-3)]" />
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <Skeleton
                         className="h-4 rounded-[var(--radius-4)]"
@@ -543,7 +529,7 @@ export function SoDoCayPhongSkeleton({
                   data-skeleton-surface="surface"
                   className="mac-workstation-tile flex h-full flex-col items-center justify-start px-3 pb-3.5 pt-3.5 text-center sm:px-3.5 sm:pb-4 sm:pt-4"
                 >
-                  <Skeleton className="h-[88px] w-[88px] shrink-0 rounded-[20px] sm:h-[104px] sm:w-[104px] lg:h-[116px] lg:w-[116px]" />
+                  <Skeleton className="h-[88px] w-[88px] shrink-0 rounded-[var(--radius-12)] sm:h-[104px] sm:w-[104px] lg:h-[116px] lg:w-[116px]" />
                   <div className="mt-2.5 flex w-full flex-col items-center space-y-1">
                     <Skeleton
                       className="h-4 rounded-[var(--radius-4)]"

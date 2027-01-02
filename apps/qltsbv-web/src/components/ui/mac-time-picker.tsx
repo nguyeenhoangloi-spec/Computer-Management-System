@@ -258,7 +258,7 @@ function MacTimePickerBody({
                 onClick={() => chonGio(hour)}
                 onKeyDown={(e) => handleHourKeyDown(e, hour)}
                 className={cn(
-                  'flex min-h-[var(--control-h-touch)] md:min-h-[32px] w-full cursor-pointer items-center justify-center rounded-[10px] text-[length:var(--text-control)] tabular-nums transition-[background-color,color] duration-[var(--duration-item)] ease-[var(--ease-out)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)] motion-reduce:transition-none',
+                  'flex min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-action-sm)] w-full cursor-pointer items-center justify-center rounded-[var(--radius-4)] text-[length:var(--text-control)] tabular-nums transition-[background-color,color] duration-[var(--duration-item)] ease-[var(--ease-out)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)] motion-reduce:transition-none',
                   isSelected
                     ? 'bg-[var(--primary-soft)] font-semibold text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)]'
                     : 'bg-transparent font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
@@ -295,7 +295,7 @@ function MacTimePickerBody({
                 onClick={() => chonPhut(minute)}
                 onKeyDown={(e) => handleMinuteKeyDown(e, minute)}
                 className={cn(
-                  'flex min-h-[var(--control-h-touch)] md:min-h-[32px] w-full cursor-pointer items-center justify-center rounded-[10px] text-[length:var(--text-control)] tabular-nums transition-[background-color,color] duration-[var(--duration-item)] ease-[var(--ease-out)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)] motion-reduce:transition-none',
+                  'flex min-h-[var(--control-h-touch)] md:min-h-[var(--control-h-action-sm)] w-full cursor-pointer items-center justify-center rounded-[var(--radius-4)] text-[length:var(--text-control)] tabular-nums transition-[background-color,color] duration-[var(--duration-item)] ease-[var(--ease-out)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)] motion-reduce:transition-none',
                   isSelected
                     ? 'bg-[var(--primary-soft)] font-semibold text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)]'
                     : 'bg-transparent font-medium text-[var(--text-primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)]',
@@ -418,12 +418,9 @@ export const MacTimePicker = React.forwardRef<HTMLButtonElement, MacTimePickerPr
             }}
             className={cn(
               laCompact
-                ? 'mac-btn-glass-press inline-flex min-h-[44px] md:min-h-[38px] shrink-0 cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-6)] border-0 bg-[var(--bg-subtle)] px-3.5 py-2 text-left text-[length:var(--text-field)] font-medium leading-snug text-[var(--text-primary)] transition-[background-color,box-shadow] duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-input-focus)] disabled:cursor-not-allowed disabled:opacity-60'
-                : 'mac-btn-glass-press inline-flex min-h-[var(--control-h-field)] w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-field)] border-0 bg-[var(--bg-input)] px-4 py-0 text-left text-[length:var(--text-field)] leading-snug text-[var(--text-primary)] shadow-[var(--shadow-input-rest)] transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-visible:bg-[var(--bg-input)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-input-focus)] disabled:cursor-not-allowed disabled:border-[1.5px] disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:shadow-none disabled:opacity-70 disabled:hover:bg-[var(--bg-control-disabled)] aria-[invalid=true]:shadow-[var(--shadow-input-error)] aria-[invalid=true]:focus-visible:shadow-[var(--shadow-input-error-focus)]',
-              open &&
-                (ariaInvalid
-                  ? 'shadow-[var(--shadow-input-error-focus)]'
-                  : 'shadow-[var(--shadow-input-focus)]'),
+                ? 'mac-btn-glass-press mac-field-ring mac-field-ring-borderless inline-flex min-h-[44px] md:min-h-[38px] shrink-0 cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-6)] border-0 bg-[var(--bg-subtle)] px-3.5 py-2 text-left text-[length:var(--text-field)] font-medium leading-snug text-[var(--text-primary)] motion-reduce:transition-none [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle-hover)] disabled:cursor-not-allowed disabled:opacity-60'
+                : 'mac-btn-glass-press mac-field-ring inline-flex min-h-[var(--control-h-field)] w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-field)] border-0 bg-[var(--bg-input)] px-4 py-0 text-left text-[length:var(--text-field)] leading-snug text-[var(--text-primary)] motion-reduce:transition-none focus-visible:bg-[var(--bg-input)] disabled:cursor-not-allowed disabled:border-[1.5px] disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:opacity-70 disabled:hover:bg-[var(--bg-control-disabled)]',
+              open && 'mac-field-ring-active',
               className,
             )}
           >

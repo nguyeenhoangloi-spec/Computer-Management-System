@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  LucideCircleCheck,
-  LucideCircleX,
-  LucideInbox,
-  LucideInfo,
-  LucideLoaderCircle,
-  LucideShieldAlert,
-  LucideTriangleAlert,
-} from 'lucide-react';
+import { LucideLoaderCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   createLucideMacIcon,
@@ -16,36 +8,32 @@ import {
   parseIconStrokeWidth,
   type MacIconProps,
 } from './icon-base';
+import {
+  RetroAlertTriangle,
+  RetroCheckCircle2,
+  RetroInbox,
+  RetroInfoCircle,
+  RetroShieldAlert,
+  RetroXCircle,
+} from './icons-retro-domain';
 
-/** Cảnh báo — Tam giác chấm than (Lucide: triangle-alert) */
-export const AlertTriangle = createLucideMacIcon(LucideTriangleAlert, {
-  displayName: 'AlertTriangle',
-});
+/** Cảnh báo — Tam giác chấm than 2.5D */
+export const AlertTriangle = RetroAlertTriangle;
 
-/** Thành công / Đang hoạt động — Vòng tròn dấu tích (Lucide: circle-check) */
-export const CheckCircle2 = createLucideMacIcon(LucideCircleCheck, {
-  displayName: 'CheckCircle2',
-});
+/** Thành công / Đang hoạt động — Vòng tròn dấu tích 2.5D */
+export const CheckCircle2 = RetroCheckCircle2;
 
-/** Lỗi — Vòng tròn gạch chéo (Lucide: circle-x) */
-export const XCircle = createLucideMacIcon(LucideCircleX, {
-  displayName: 'XCircle',
-});
+/** Lỗi — Vòng tròn gạch chéo 2.5D */
+export const XCircle = RetroXCircle;
 
-/** Thông tin — Vòng tròn chữ i (Lucide: info) */
-export const InfoCircle = createLucideMacIcon(LucideInfo, {
-  displayName: 'InfoCircle',
-});
+/** Thông tin — Vòng tròn chữ i 2.5D */
+export const InfoCircle = RetroInfoCircle;
 
-/** Cảnh báo bảo mật / từ chối quyền (Lucide: shield-alert) */
-export const ShieldAlert = createLucideMacIcon(LucideShieldAlert, {
-  displayName: 'ShieldAlert',
-});
+/** Cảnh báo bảo mật / từ chối quyền 2.5D */
+export const ShieldAlert = RetroShieldAlert;
 
-/** Khay trống mặc định (Lucide: inbox) */
-export const Inbox = createLucideMacIcon(LucideInbox, {
-  displayName: 'Inbox',
-});
+/** Khay trống mặc định 2.5D */
+export const Inbox = RetroInbox;
 
 /** Vòng tròn đang tải — tương thích `animate-spin` (Lucide: loader-circle) */
 export const Loader2 = createLucideMacIcon(LucideLoaderCircle, {

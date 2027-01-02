@@ -184,7 +184,7 @@ function ChinhSuaTaiKhoanDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !khoaDongRef.current && onDong()}>
-      <DialogContent className="relative flex max-w-[600px] flex-col overflow-hidden p-0">
+      <DialogContent className="relative flex max-w-[var(--popup-w-form-md)] flex-col overflow-hidden p-0">
         {taiKhoanHienThi ? (
           <ChinhSuaTaiKhoanDialogNoiDung
             key={sessionKey}
@@ -1418,24 +1418,24 @@ function QuanTriNguoiDungNoiDung({
                     <p
                       title={hoTenHienThi}
                       className={cn(
-                        'min-w-0 truncate text-[15px] font-semibold leading-snug text-[var(--text-primary)]',
+                        'min-w-0 truncate text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)]',
                         u.daKhoa && 'opacity-65',
                       )}
                     >
                       {hoTenHienThi}
                     </p>
                     {laChinhMinh ? (
-                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--info-soft)] px-2 py-0.5 text-[12px] font-medium leading-none text-[var(--info)]">
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--info-soft)] px-2 py-0.5 text-[length:var(--text-micro)] font-medium leading-none text-[var(--info)]">
                         Bạn
                       </span>
                     ) : null}
                     {u.daKhoa ? (
-                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-[12px] font-medium leading-none text-[var(--error)]">
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-[length:var(--text-micro)] font-medium leading-none text-[var(--error)]">
                         Đã khóa
                       </span>
                     ) : null}
                   </div>
-                  <p className="mt-0.5 truncate text-[13px] leading-snug text-[var(--text-primary)] opacity-65">
+                  <p className="mt-0.5 truncate text-[length:var(--text-caption-sm)] leading-snug text-[var(--text-primary)] opacity-65">
                     <span className="font-mono">@{u.tenDangNhap}</span>
                     {tenVaiTroChinh ? (
                       <>
@@ -1448,7 +1448,7 @@ function QuanTriNguoiDungNoiDung({
                     ) : null}
                   </p>
                   {u.buocDoiMatKhau ? (
-                    <p className="mt-0.5 text-[12px] font-medium leading-snug text-[var(--warning)]">
+                    <p className="mt-0.5 text-[length:var(--text-micro)] font-medium leading-snug text-[var(--warning)]">
                       Chờ đổi mật khẩu
                     </p>
                   ) : null}
@@ -1566,7 +1566,7 @@ function QuanTriNguoiDungNoiDung({
           if (!taoMutation.isPending) setMoTao(open);
         }}
       >
-        <DialogContent className="relative flex max-w-[600px] flex-col overflow-hidden p-0">
+        <DialogContent className="relative flex max-w-[var(--popup-w-form-md)] flex-col overflow-hidden p-0">
           <DialogScrollEdge viTri="top" />
           <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
             <DialogTitle>Tạo tài khoản mới</DialogTitle>
@@ -1692,7 +1692,7 @@ function QuanTriNguoiDungNoiDung({
                           placeholder={
                             buocDoiMatKhau
                               ? 'Tối thiểu 6 ký tự'
-                              : 'Tối thiểu 12 ký tự (hoa, thường, số, ký tự đặc biệt)'
+                              : 'Tối thiểu 12 ký tự'
                           }
                           className="pr-10 font-mono placeholder:font-sans"
                         />
@@ -1715,7 +1715,7 @@ function QuanTriNguoiDungNoiDung({
                     onCheckedChange={(v) => setBuocDoiMatKhau(Boolean(v))}
                   />
                   <span>
-                    Bắt buộc đổi sang mật khẩu mạnh (tối thiểu 12 ký tự) ở lần đăng nhập đầu tiên
+                    Bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên
                   </span>
                 </label>
               </FormSection>
@@ -1954,9 +1954,9 @@ function QuanTriNguoiDungNoiDung({
           <DialogHeader className="mb-5 grid grid-cols-[48px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 pr-0 sm:mb-6 sm:grid-cols-[56px_minmax(0,1fr)] sm:gap-x-3.5 sm:gap-y-0.5">
             <AppDialogIcon
               icon="dat-lai-mat-khau"
-              className="!h-12 !w-12 rounded-[14px] sm:row-span-2 sm:!h-14 sm:!w-14 sm:rounded-[16px]"
+              className="!h-12 !w-12 rounded-[var(--radius-item)] sm:row-span-2 sm:!h-14 sm:!w-14 sm:rounded-[var(--radius-8)]"
             />
-            <DialogTitle className="pr-9 text-[19px] leading-[1.28] tracking-[-0.02em] sm:pr-10 sm:text-[length:var(--popup-title-size)]">
+            <DialogTitle className="pr-9 text-[length:var(--text-otp)] leading-[1.28] tracking-[-0.02em] sm:pr-10 sm:text-[length:var(--popup-title-size)]">
               Đặt lại mật khẩu
             </DialogTitle>
             <DialogDescription className="col-span-2 text-[length:var(--text-body)] font-normal leading-[1.45] opacity-80 sm:col-span-1 sm:col-start-2">
@@ -2023,7 +2023,7 @@ function QuanTriNguoiDungNoiDung({
                     placeholder={
                       resetBuocDoiMk
                         ? 'Tối thiểu 6 ký tự'
-                        : 'Tối thiểu 12 ký tự (hoa, thường, số, ký tự đặc biệt)'
+                        : 'Tối thiểu 12 ký tự'
                     }
                     className="pr-11 font-mono placeholder:font-sans"
                   />
@@ -2047,7 +2047,7 @@ function QuanTriNguoiDungNoiDung({
                   className="mt-0.5 h-[18px] w-[18px]"
                 />
                 <span className="min-w-0 text-[length:var(--text-body)] font-medium leading-[1.45] text-[var(--text-primary)] text-pretty">
-                  Bắt buộc đổi sang mật khẩu mạnh (tối thiểu 12 ký tự) ở lần đăng nhập tiếp theo
+                  Bắt buộc đổi mật khẩu ở lần đăng nhập tiếp theo
                 </span>
               </label>
               <label className="grid min-h-11 cursor-pointer select-none grid-cols-[18px_minmax(0,1fr)] items-start gap-x-3 px-0.5 py-0.5">

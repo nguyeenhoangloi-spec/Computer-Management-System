@@ -87,6 +87,35 @@ export function SkeletonRegion({
   );
 }
 
+/**
+ * Ô tìm kiếm giả khớp 1:1 `MacSearchInput` (`mac-field-ring` viền mảnh, nền trắng `--bg-input`,
+ * cao `--control-h-touch` Mobile / `--control-h-toolbar` Desktop, icon kính lúp 16px và thanh chữ shimmer mảnh bên trong).
+ */
+export function SearchInputSkeleton({
+  placeholderWidth = 148,
+  className,
+}: {
+  placeholderWidth?: number | string;
+  className?: string;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      data-skeleton-surface="canvas"
+      className={cn(
+        'mac-field-ring flex h-[var(--control-h-touch)] min-h-[var(--control-h-touch)] w-full min-w-0 items-center gap-2.5 rounded-[var(--radius-pill)] bg-[var(--bg-input)] px-3.5 sm:w-[var(--control-w-search)] sm:max-w-full sm:shrink-0 md:h-[var(--control-h-toolbar)] md:min-h-[var(--control-h-toolbar)]',
+        className,
+      )}
+    >
+      <Skeleton className="h-[var(--icon-md)] w-[var(--icon-md)] shrink-0 rounded-full" />
+      <Skeleton
+        className="h-3.5 max-w-[75%] rounded-[var(--radius-4)]"
+        style={{ width: placeholderWidth }}
+      />
+    </div>
+  );
+}
+
 function renderSkeletonCellContent(
   col: DataTableSkeletonColumn,
   rowIdx: number,
@@ -214,9 +243,14 @@ function renderSkeletonCellContent(
     case 'actions': {
       const count = col.actionCount ?? 2;
       return (
-        <div className="flex items-center justify-end gap-1.5">
+        <div className="flex items-center justify-end gap-1">
           {Array.from({ length: count }).map((_, idx) => (
-            <Skeleton key={idx} className="h-7 w-7 shrink-0 rounded-full" />
+            <span
+              key={idx}
+              className="inline-flex h-[var(--control-h-action-sm)] w-[var(--control-h-action-sm)] shrink-0 items-center justify-center"
+            >
+              <Skeleton className="h-4 w-4 rounded-[var(--radius-4)]" />
+            </span>
           ))}
         </div>
       );
@@ -636,9 +670,9 @@ export function MobileListSkeleton({
             )}
           >
             {leading === 'square' ? (
-              <Skeleton className="h-9 w-9 shrink-0 rounded-[10px]" />
+              <Skeleton className="h-9 w-9 shrink-0 rounded-[var(--radius-4)]" />
             ) : leading === 'sm-square' ? (
-              <Skeleton className="h-6 w-6 shrink-0 rounded-[6px]" />
+              <Skeleton className="h-6 w-6 shrink-0 rounded-[var(--radius-checkbox)]" />
             ) : leading === 'circle' ? (
               <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
             ) : leading === 'sm-circle' ? (
@@ -906,8 +940,9 @@ export function PageSuspenseSkeleton({
           <Skeleton className="h-9 w-32 rounded-full" />
         </div>
       </div>
+      {/* Desktop & Tablet (>= 768px): TableToolbar */}
       <div className="hidden items-center justify-between gap-2 md:flex">
-        <Skeleton className="h-[var(--control-h-toolbar)] w-full max-w-[var(--control-w-search)] rounded-full" />
+        <SearchInputSkeleton placeholderWidth={148} />
         <div className="flex items-center gap-2">
           <Skeleton className="h-[var(--control-h-toolbar)] w-28 rounded-full" />
           <Skeleton className="h-[var(--control-h-toolbar)] w-24 rounded-full" />

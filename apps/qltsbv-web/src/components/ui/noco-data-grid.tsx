@@ -15,7 +15,6 @@ import * as React from 'react';
 import {
   ArrowLeftToLine,
   ArrowRightToLine,
-  Check,
   ChevronDown,
   Columns3,
   EyeOff,
@@ -728,9 +727,6 @@ function NocoRowHeightPicker({
                   <RowHeightGlyph barCount={opt.barCount} />
                   <span className="truncate">{opt.label}</span>
                 </span>
-                {isSelected ? (
-                  <Check className="h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
-                ) : null}
               </button>
             );
           })}

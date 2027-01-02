@@ -125,6 +125,16 @@ enum TrangThaiGuiNhacGmail {
   THAT_BAI
 }
 
+enum TrangThaiMuonThietBiCntt {
+  DANG_MUON
+  DA_TRA
+}
+
+enum TinhTrangTraThietBi {
+  BINH_THUONG
+  HU_HONG
+}
+
 // ============================================================================
 // 1. XAC THUC & PHAN QUYEN (7 BANG)
 // ============================================================================
@@ -352,8 +362,9 @@ model KhoaPhong {
   dieuChuyenDen DieuChuyenTaiSan[] @relation("DieuChuyenDenKhoa")
   dotKiemKe          DotKiemKe[]
   boTriSoDo          BoTriMayTrenSoDo[]
-  nhanVienBenhVien   NhanVienBenhVien[]
-  dichVuHeThongCntt  DichVuHeThongCntt[]
+  nhanVienBenhVien      NhanVienBenhVien[]
+  dichVuHeThongCntt     DichVuHeThongCntt[]
+  phieuMuonThietBiCntt  PhieuMuonThietBiCntt[]
 
   @@map("khoa_phong")
 }
@@ -1020,7 +1031,7 @@ model CauHinhHeThong {
 }
 
 // ============================================================================
-// 8. QUAN TRI THIET BI RIENG PHONG CNTT (1 BANG)
+// 8. QUAN TRI THIET BI RIENG PHONG CNTT & CHO MUON (2 BANG)
 // ============================================================================
 
 model ThietBiPhongCntt {
@@ -1045,9 +1056,44 @@ model ThietBiPhongCntt {
   nguoiCapNhatId  String?          @map("nguoi_cap_nhat_id") @db.Uuid
   ngayLuuTru      DateTime?        @map("ngay_luu_tru") @db.Timestamptz(6)
 
+  phieuMuon       PhieuMuonThietBiCntt[]
+
   @@index([nhomThietBi, ngayLuuTru])
   @@index([thuTu])
   @@map("thiet_bi_phong_cntt")
+}
+
+model PhieuMuonThietBiCntt {
+  id              String                   @id @default(uuid()) @db.Uuid
+  thietBiId       String                   @map("thiet_bi_id") @db.Uuid
+  soLuong         Int                      @default(1) @map("so_luong")
+  khoaPhongId     String?                  @map("khoa_phong_id") @db.Uuid
+  donViMuon       String                   @map("don_vi_muon") @db.VarChar(200)
+  nguoiMuon       String                   @map("nguoi_muon") @db.VarChar(160)
+  soDienThoai     String?                  @map("so_dien_thoai") @db.VarChar(32)
+  tuNgay          DateTime                 @map("tu_ngay") @db.Date
+  denNgay         DateTime?                @map("den_ngay") @db.Date
+  ngayTraThucTe   DateTime?                @map("ngay_tra_thuc_te") @db.Date
+  trangThai       TrangThaiMuonThietBiCntt @default(DANG_MUON) @map("trang_thai")
+  tinhTrangLucTra TinhTrangTraThietBi?     @map("tinh_trang_luc_tra")
+  nguoiChoMuon    String?                  @map("nguoi_cho_muon") @db.VarChar(160)
+  nguoiNhanTra    String?                  @map("nguoi_nhan_tra") @db.VarChar(160)
+  ghiChu          String?                  @map("ghi_chu") @db.Text
+  ghiChuTra       String?                  @map("ghi_chu_tra") @db.Text
+  nguoiTaoId      String?                  @map("nguoi_tao_id") @db.Uuid
+  nguoiCapNhatId  String?                  @map("nguoi_cap_nhat_id") @db.Uuid
+  ngayTao         DateTime                 @default(now()) @map("ngay_tao") @db.Timestamptz(6)
+  ngayCapNhat     DateTime                 @updatedAt @map("ngay_cap_nhat") @db.Timestamptz(6)
+  ngayLuuTru      DateTime?                @map("ngay_luu_tru") @db.Timestamptz(6)
+
+  thietBi         ThietBiPhongCntt         @relation(fields: [thietBiId], references: [id], onDelete: Restrict)
+  khoaPhong       KhoaPhong?               @relation(fields: [khoaPhongId], references: [id], onDelete: SetNull)
+
+  @@index([thietBiId, trangThai, ngayLuuTru])
+  @@index([trangThai, denNgay, ngayLuuTru])
+  @@index([tuNgay])
+  @@index([khoaPhongId])
+  @@map("phieu_muon_thiet_bi_cntt")
 }
 
 // ============================================================================

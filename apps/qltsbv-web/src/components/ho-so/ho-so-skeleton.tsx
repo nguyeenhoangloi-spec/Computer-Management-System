@@ -167,7 +167,7 @@ export function HoSoSkeleton({
             <div className="mac-card max-w-md space-y-5 p-6">
               <div
                 data-skeleton-surface="canvas"
-                className="space-y-4 rounded-[var(--radius-10)] bg-[var(--bg-inset)] p-4 md:bg-[var(--bg-canvas)]"
+                className="space-y-4 rounded-[var(--radius-8)] bg-[var(--bg-inset)] p-4 md:bg-[var(--bg-canvas)]"
               >
                 {[124, 100, 148].map((labelW, idx) => (
                   <div key={idx} className="space-y-1.5">

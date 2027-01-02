@@ -68,6 +68,7 @@ export const DANH_SACH_TRANG_CO_QUYEN: DinhNghiaTrangQuyen[] = [
     tenManHinh: `${NHOM_DIEU_HUONG.QUAN_TRI} › ${TEN_TRANG.CAU_HINH}`,
     quyenYeuCau: [MA_QUYEN.CAU_HINH_QUAN_LY],
   },
+  { prefix: '/thong-bao', tenManHinh: TEN_TRANG.THONG_BAO, quyenYeuCau: [] },
   { prefix: '/ho-so', tenManHinh: TEN_TRANG.HO_SO, quyenYeuCau: [] },
 ];
 

@@ -317,7 +317,7 @@ const HangTangAccordion3D = memo(function HangTangAccordion3D({
         onMouseLeave={() => onHoverTang(null)}
         onClick={() => onVaoSanTang(tg.thuTu)}
         className={cn(
-          'mac-btn-glass-press group/row flex min-h-[46px] w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2.5 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+          'mac-btn-glass-press group/row flex min-h-[46px] w-full items-center gap-2.5 rounded-[var(--radius-4)] px-2.5 py-2.5 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
           dangMo
             ? 'bg-[var(--primary-soft)]'
             : dangHover
@@ -931,7 +931,7 @@ function TieuDeTangTruot3D({
     <h2
       ref={titleRef}
       title={tenTang}
-      className="min-w-0 flex-1 truncate text-[18px] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)]"
+      className="min-w-0 flex-1 truncate text-[length:var(--text-dialog-title)] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)]"
     >
       {tenTang}
     </h2>
@@ -1191,7 +1191,7 @@ function NoiDungSanTang3D({
                       )
                     }
                     className={cn(
-                      'mac-btn-glass-press group/row flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-[10px] px-2.5 py-2.5 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                      'mac-btn-glass-press group/row flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-[var(--radius-4)] px-2.5 py-2.5 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                       isFocused
                         ? 'bg-[var(--primary-soft)]'
                         : isHover
@@ -1268,7 +1268,7 @@ function NoiDungSanTang3D({
                       fp.onChonPhongTrenTang(fp.taoMucTieuTuLienKet(lk, tangView))
                     }
                     className={cn(
-                      'mac-btn-glass-press group/row flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-[10px] px-2.5 py-2.5 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                      'mac-btn-glass-press group/row flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-[var(--radius-4)] px-2.5 py-2.5 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                       isFocused
                         ? 'bg-[var(--primary-soft)]'
                         : isHover
@@ -1338,7 +1338,7 @@ function NoiDungSanTang3D({
                         onMouseEnter={() => !tatTuongTac && fp.onPrefetchKhoa(may.khoaPhongId)}
                         onPointerDown={() => !tatTuongTac && fp.onPrefetchKhoa(may.khoaPhongId)}
                         onClick={() => !tatTuongTac && fp.onNhayToiMay(may)}
-                        className="mac-btn-glass-press group/row flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-[10px] bg-transparent px-2.5 py-2.5 text-left text-[length:var(--text-field)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+                        className="mac-btn-glass-press group/row flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-[var(--radius-4)] bg-transparent px-2.5 py-2.5 text-left text-[length:var(--text-field)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
                       >
                         <span className="flex min-w-0 flex-1 items-center gap-2 font-medium text-[var(--text-primary)]">
                           {may.trangThai === TRANG_THAI_TAI_SAN.HU_HONG ||
@@ -1387,7 +1387,7 @@ function NoiDungSanTang3D({
                 {idx > 0 ? <div aria-hidden="true" className="mx-2.5 my-[2px] h-px bg-[var(--border)]" /> : null}
                 <div
                   title={kg.ten}
-                  className="flex min-h-[46px] items-center justify-between gap-2.5 rounded-[10px] px-2.5 py-2.5 text-left"
+                  className="flex min-h-[46px] items-center justify-between gap-2.5 rounded-[var(--radius-4)] px-2.5 py-2.5 text-left"
                 >
                   <p className="truncate text-[length:var(--text-field)] font-medium text-[var(--text-primary)] opacity-70">
                     {kg.ten}
@@ -1494,7 +1494,7 @@ function NoiDungPanelPhai3D({
                     />
                     <h2
                       title={tenKhoaLocHienThi ?? undefined}
-                      className="min-w-0 flex-1 truncate text-[18px] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)]"
+                      className="min-w-0 flex-1 truncate text-[length:var(--text-dialog-title)] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)]"
                     >
                       {tenKhoaLocHienThi}
                     </h2>
@@ -1552,7 +1552,7 @@ function NoiDungPanelPhai3D({
                                   onMouseLeave={() => onHoverTang(null)}
                                   onPointerDown={() => onPrefetchKhoa(may.khoaPhongId)}
                                   onClick={() => onNhayToiMay(may)}
-                                  className="mac-btn-glass-press group/row flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-[10px] bg-transparent px-2.5 py-2.5 text-left text-[length:var(--text-field)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+                                  className="mac-btn-glass-press group/row flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-[var(--radius-4)] bg-transparent px-2.5 py-2.5 text-left text-[length:var(--text-field)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
                                 >
                                   <span className="flex min-w-0 flex-1 items-center gap-2 font-medium text-[var(--text-primary)]">
                                     {may.trangThai === TRANG_THAI_TAI_SAN.HU_HONG ||
@@ -1601,7 +1601,7 @@ function NoiDungPanelPhai3D({
                                       );
                                     }
                                   }}
-                                  className="mac-btn-glass-press group/row flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-[10px] bg-transparent px-2.5 py-2.5 text-left text-[length:var(--text-field)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)] disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
+                                  className="mac-btn-glass-press group/row flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-[var(--radius-4)] bg-transparent px-2.5 py-2.5 text-left text-[length:var(--text-field)] transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)] disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]"
                                 >
                                   <span className="truncate font-medium text-[var(--text-primary)]">
                                     {item.tenHienThi}
@@ -1647,7 +1647,7 @@ function NoiDungPanelPhai3D({
                     >
                       <X aria-hidden="true" />
                     </button>
-                    <h2 className="min-w-0 flex-1 truncate text-[18px] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)]">
+                    <h2 className="min-w-0 flex-1 truncate text-[length:var(--text-dialog-title)] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)]">
                       Toàn bệnh viện
                     </h2>
                     {canXuLyToanVien > 0 ? (
@@ -1709,7 +1709,7 @@ function NoiDungPanelPhai3D({
                                 onPointerDown={() => onPrefetchKhoa(kp.id)}
                                 onClick={() => onVaoGocPhong(kp)}
                                 className={cn(
-                                  'mac-btn-glass-press group/row flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-[10px] px-2.5 py-2.5 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                                  'mac-btn-glass-press group/row flex min-h-[46px] w-full items-center justify-between gap-2.5 rounded-[var(--radius-4)] px-2.5 py-2.5 text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                                   khuNgoaiHoverMa === kp.maKhoaPhong
                                     ? 'bg-[var(--primary-soft)]'
                                     : 'bg-transparent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)]',
@@ -1857,7 +1857,7 @@ function NoiDungPanelPhai3D({
                         />
                         <h2
                           title={tieuDePhong}
-                          className="min-w-0 flex-1 truncate text-[18px] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)]"
+                          className="min-w-0 flex-1 truncate text-[length:var(--text-dialog-title)] font-semibold leading-snug tracking-[-0.02em] text-[var(--text-primary)]"
                         >
                           {tieuDePhong}
                         </h2>
@@ -2102,7 +2102,7 @@ function NoiDungPanelPhai3D({
                               <div
                                 key={may.id}
                                 className={cn(
-                                  'flex items-center justify-between gap-2 rounded-[12px] px-3 py-2 transition-colors',
+                                  'flex items-center justify-between gap-2 rounded-[var(--radius-6)] px-3 py-2 transition-colors',
                                   dangDat ? 'bg-[var(--primary-soft)]' : 'bg-[var(--bg-subtle)]',
                                 )}
                               >
@@ -2163,7 +2163,7 @@ function NoiDungPanelPhai3D({
                                 onMouseLeave={() => onHoverMay(null)}
                                 onClick={() => onChonMayTrongPhong(ban.may.id)}
                                 className={cn(
-                                  'mac-btn-glass-press flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-[12px] px-2.5 py-2 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                                  'mac-btn-glass-press flex min-h-[52px] w-full items-center justify-between gap-2.5 rounded-[var(--radius-6)] px-2.5 py-2 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                                   active
                                     ? 'bg-[var(--primary-soft)]'
                                     : 'bg-transparent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-subtle)] active:bg-[var(--bg-subtle-hover)]',
@@ -2267,7 +2267,7 @@ export const ThanhQuanLyPhai3D = memo(function ThanhQuanLyPhai3D(props: ThanhQua
       className="mac-right-drawer-shell"
     >
       <div className="mac-right-drawer-inner min-w-0 pt-3.5 xl:pt-0">
-        <aside className="mac-drawer-sheet flex w-full min-w-0 flex-col overflow-hidden rounded-[24px] xl:h-full">
+        <aside className="mac-drawer-sheet flex w-full min-w-0 flex-col overflow-hidden rounded-[var(--popup-drawer-surface-radius)] xl:h-full">
           {daTungMoPanel ? (
             <MacViewStack
               variant="push"

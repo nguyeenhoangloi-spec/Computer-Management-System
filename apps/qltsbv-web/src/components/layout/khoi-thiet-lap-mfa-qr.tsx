@@ -1410,7 +1410,7 @@ export function TheXacThucHaiLop({
             <div
               ref={qrFrameRef}
               data-mfa-qr-frame="true"
-              className="relative rounded-[var(--radius-item)] bg-white p-2 shadow-[var(--shadow-subtle)]"
+              className="relative rounded-[var(--radius-item)] bg-[var(--preview-paper-bg)] p-2 shadow-[var(--shadow-subtle)]"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -1530,6 +1530,7 @@ export function TheXacThucHaiLop({
               <input
                 ref={otpInputRef}
                 id={inputId}
+                data-otp="true"
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"
@@ -1703,7 +1704,7 @@ export function TheXacThucHaiLop({
               {vuaBatThanhCong ? (
                 <span
                   aria-hidden="true"
-                  className="mac-mfa-pulse-pill pointer-events-none absolute h-2.5 w-36 rounded-full bg-white"
+                  className="mac-mfa-pulse-pill pointer-events-none absolute h-2.5 w-36 rounded-full bg-[var(--text-on-primary)]"
                 />
               ) : null}
               <span

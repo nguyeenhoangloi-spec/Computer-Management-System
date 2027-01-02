@@ -13,6 +13,7 @@ import {
   PHAM_VI_DU_LIEU,
   TAN_SUAT_SU_DUNG,
   TINH_TRANG_THU_HOI_DV,
+  TINH_TRANG_TRA_THIET_BI,
   TONE_CANH_BAO_HAN,
   TRANG_THAI_TAI_SAN,
 } from '@qltsbv/types';
@@ -25,6 +26,10 @@ const loaiOCungValues = Object.values(LOAI_O_CUNG) as [string, ...string[]];
 const phamViValues = Object.values(PHAM_VI_DU_LIEU) as [string, ...string[]];
 const nhomThietBiCnttValues = Object.values(NHOM_THIET_BI_CNTT) as [string, ...string[]];
 const tanSuatSuDungValues = Object.values(TAN_SUAT_SU_DUNG) as [string, ...string[]];
+const tinhTrangTraThietBiValues = Object.values(TINH_TRANG_TRA_THIET_BI) as [
+  string,
+  ...string[],
+];
 const cheDoMatKhauValues = Object.values(CHE_DO_MAT_KHAU_KHOI_TAO) as [string, ...string[]];
 const cheDoQuyenRiengValues = Object.values(CHE_DO_QUYEN_RIENG) as [string, ...string[]];
 
@@ -1145,3 +1150,105 @@ export const xuatBaoCaoKhoaPhongSchema = z.object({
     .optional(),
 });
 export type XuatBaoCaoKhoaPhongInput = z.infer<typeof xuatBaoCaoKhoaPhongSchema>;
+
+// ============================================================================
+// CHO MUON THIET BI PHONG CNTT
+// ============================================================================
+
+export const taoPhieuMuonThietBiCnttSchema = z
+  .object({
+    thietBiId: z.string().trim().uuid('Vui lòng chọn thiết bị hợp lệ'),
+    soLuong: z
+      .number()
+      .int('Số lượng phải là số nguyên')
+      .min(1, 'Số lượng cho mượn tối thiểu là 1')
+      .max(100000, 'Số lượng cho mượn tối đa 100.000')
+      .default(1),
+    khoaPhongId: uuidTuyChonSchema('Mã khoa phòng không hợp lệ'),
+    donViMuon: z
+      .string()
+      .trim()
+      .min(2, 'Vui lòng nhập khoa / phòng mượn')
+      .max(200, 'Tên đơn vị mượn tối đa 200 ký tự'),
+    nguoiMuon: z
+      .string()
+      .trim()
+      .min(2, 'Vui lòng nhập họ tên người mượn')
+      .max(160, 'Tên người mượn tối đa 160 ký tự'),
+    soDienThoai: z
+      .string()
+      .trim()
+      .max(32, 'Số điện thoại tối đa 32 ký tự')
+      .nullable()
+      .optional(),
+    tuNgay: ngayIsoSchema,
+    denNgay: ngayIsoTuyChonSchema,
+    ghiChu: z.string().trim().max(1500, 'Ghi chú tối đa 1.500 ký tự').nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.denNgay && data.denNgay < data.tuNgay) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['denNgay'],
+        message: 'Ngày hẹn trả không được nhỏ hơn ngày bắt đầu mượn',
+      });
+    }
+  });
+export type TaoPhieuMuonThietBiCnttInput = z.infer<typeof taoPhieuMuonThietBiCnttSchema>;
+
+export const capNhatPhieuMuonThietBiCnttSchema = z
+  .object({
+    soLuong: z
+      .number()
+      .int('Số lượng phải là số nguyên')
+      .min(1, 'Số lượng cho mượn tối thiểu là 1')
+      .max(100000, 'Số lượng cho mượn tối đa 100.000')
+      .optional(),
+    khoaPhongId: uuidTuyChonSchema('Mã khoa phòng không hợp lệ'),
+    donViMuon: z
+      .string()
+      .trim()
+      .min(2, 'Vui lòng nhập khoa / phòng mượn')
+      .max(200, 'Tên đơn vị mượn tối đa 200 ký tự')
+      .optional(),
+    nguoiMuon: z
+      .string()
+      .trim()
+      .min(2, 'Vui lòng nhập họ tên người mượn')
+      .max(160, 'Tên người mượn tối đa 160 ký tự')
+      .optional(),
+    soDienThoai: z
+      .string()
+      .trim()
+      .max(32, 'Số điện thoại tối đa 32 ký tự')
+      .nullable()
+      .optional(),
+    tuNgay: ngayIsoSchema.optional(),
+    denNgay: ngayIsoTuyChonSchema,
+    ghiChu: z.string().trim().max(1500, 'Ghi chú tối đa 1.500 ký tự').nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.tuNgay && data.denNgay && data.denNgay < data.tuNgay) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['denNgay'],
+        message: 'Ngày hẹn trả không được nhỏ hơn ngày bắt đầu mượn',
+      });
+    }
+  });
+export type CapNhatPhieuMuonThietBiCnttInput = z.infer<typeof capNhatPhieuMuonThietBiCnttSchema>;
+
+export const traThietBiCnttSchema = z.object({
+  ngayTraThucTe: ngayIsoSchema,
+  soLuongTra: z
+    .number()
+    .int('Số lượng trả phải là số nguyên')
+    .min(1, 'Số lượng trả tối thiểu là 1')
+    .max(100000, 'Số lượng trả tối đa 100.000')
+    .optional(),
+  tinhTrangLucTra: z
+    .enum(tinhTrangTraThietBiValues)
+    .default(TINH_TRANG_TRA_THIET_BI.BINH_THUONG),
+  ghiChuTra: z.string().trim().max(1500, 'Ghi chú tối đa 1.500 ký tự').nullable().optional(),
+});
+export type TraThietBiCnttInput = z.infer<typeof traThietBiCnttSchema>;

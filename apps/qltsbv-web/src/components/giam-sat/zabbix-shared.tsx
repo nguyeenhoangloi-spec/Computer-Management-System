@@ -371,7 +371,7 @@ export function ZabbixLedBar({
       aria-valuetext={dinhDangPhanTram2(clamped)}
     >
       <div
-        className="flex h-[16px] min-w-[44px] flex-1 items-center gap-[1px] rounded-[2px] border border-[var(--zbx-gauge-frame)] bg-[var(--bg-canvas)] px-[2px] py-[1.5px] 2xl:min-w-[56px]"
+        className="flex h-[16px] min-w-[44px] flex-1 items-center gap-[1px] rounded-[var(--radius-1)] border border-[var(--zbx-gauge-frame)] bg-[var(--bg-canvas)] px-[2px] py-[1.5px] 2xl:min-w-[56px]"
         aria-hidden="true"
       >
         {Array.from({ length: LED_SEGMENT_COUNT }, (_, idx) => {
@@ -379,7 +379,7 @@ export function ZabbixLedBar({
           return (
             <span
               key={idx}
-              className="h-full flex-1 rounded-[1px]"
+              className="h-full flex-1 rounded-[var(--radius-1)]"
               style={{
                 backgroundColor: mauPhanDoanLed(idx),
                 opacity: isLit ? 1 : 0.24,
@@ -389,7 +389,7 @@ export function ZabbixLedBar({
         })}
       </div>
       {!anGiaTri && (
-        <span className="min-w-[44px] shrink-0 text-right text-[13px] font-normal tabular-nums text-[var(--text-primary)] 2xl:min-w-[48px] 2xl:text-[length:var(--text-caption)]">
+        <span className="min-w-[44px] shrink-0 text-right text-[length:var(--text-caption-sm)] font-normal tabular-nums text-[var(--text-primary)] 2xl:min-w-[48px] 2xl:text-[length:var(--text-caption)]">
           {dinhDangPhanTram2(clamped)}
         </span>
       )}

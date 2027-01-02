@@ -38,6 +38,12 @@
    * -------------------------------------------------------------------------- */
   --hover-neutral: rgba(0, 0, 0, 0.055);
   --hover-neutral-active: rgba(0, 0, 0, 0.095);
+  /* Nền nở mượt kiểu YouTube Desktop (yt-touch-feedback-shape) đồng bộ cho cả thẻ icon trong suốt và thẻ nền đặc */
+  --card-bloom-bg: rgba(0, 0, 0, 0.085);
+  --card-bloom-bg-active: rgba(0, 0, 0, 0.125);
+  --card-surface-bloom-hover: #e2e2e2;
+  --card-surface-bloom-active: #d9d9d9;
+  --card-bloom-outset: 4px;
   --bg-canvas: #ffffff;
   --bg-surface: #ececec;
   --bg-surface-hover: #e5e5e5;
@@ -91,14 +97,18 @@
   --inline-pill-radius: var(--radius-pill);
   --inline-pill-action-h: calc(var(--inline-pill-h) - var(--inline-pill-pad) * 2);
 
-  /* Ô nhập liệu & ô tìm kiếm dùng chung toàn hệ thống (1 bộ token viền 2px sắc nét duy nhất) */
+  /* Ô nhập liệu & ô tìm kiếm dùng chung toàn hệ thống
+   * Dùng 1 lớp box-shadow hướng ra ngoài duy nhất (nghỉ 0 0 0 1px → focus/lỗi 0 0 0 2px):
+   * - Giữ cố định mép trong 0px, đẩy hoàn toàn phần dày thêm ra ngoài.
+   * - Nội suy subpixel liên tục từng khung hình (1.00px → 2.00px mượt 1 nhịp) và khử răng cưa góc cong siêu mịn. */
   --bg-input: var(--bg-canvas);
   --border-input: rgba(0, 0, 0, 0.42);
+  --border-input-width: 1px;
   --border-focus-width: 2px;
   --shadow-focus-inset: inset 0 0 0 var(--border-focus-width) var(--primary);
-  --shadow-input-rest: inset 0 0 0 1px var(--border-input);
-  --shadow-input-focus: var(--shadow-focus-inset);
-  --shadow-input-error: inset 0 0 0 var(--border-focus-width) var(--error);
+  --shadow-input-rest: 0 0 0 var(--border-input-width) var(--border-input);
+  --shadow-input-focus: 0 0 0 var(--border-focus-width) var(--primary);
+  --shadow-input-error: 0 0 0 var(--border-focus-width) var(--error);
   --shadow-input-error-focus: var(--shadow-input-error);
   /* Màn hình Đăng nhập dùng border liền 2px trực tiếp trên .mac-login-input nên không cộng thêm bóng loang */
   --shadow-login-rest: none;
@@ -156,7 +166,9 @@
   --font-weight-med: 500;
   --font-weight-medium: 500;
   --font-weight-semi: 600;
+  --text-micro: 12px;
   --text-kbd: 12px;
+  --text-caption-sm: 13px;
   --text-caption: 14px;
   --text-tab: 14px;
   --text-label: 14px;
@@ -167,13 +179,22 @@
   --text-subheading: 16px;
   --text-button-lg: 16px;
   --text-alert-body: 16px;
+  --text-lead: 17px;
   --text-dialog-title: 18px;
   --text-section-title: 18px;
   --text-otp: 19px;
   --text-alert-title: 20px;
+  --text-kpi: 22px;
   --text-page-title: 24px;
+  --text-display-sm: 26px;
+  --text-display-md: 30px;
+  --text-display-lg: 42px;
   --text-primary: #1d1d1f;
   --text-on-primary: #ffffff;
+  --preview-paper-bg: #ffffff;
+  --mail-status-glyph: #535554;
+  --mail-status-success: #106d52;
+  --mail-status-pending: #767976;
 
   --border: rgba(60, 60, 67, 0.09);
   --border-strong: rgba(60, 60, 67, 0.18);
@@ -291,12 +312,9 @@
   --glass-account-badge-bg: rgba(255, 255, 255, 0.92);
   --glass-account-badge-hover: var(--bg-canvas);
   --shadow-account-menu:
-    inset 0 1px 1px color-mix(in srgb, rgba(255, 255, 255, 0.94) var(--glass-light-strength), transparent),
-    inset 0 -10px 18px -14px color-mix(in srgb, rgba(255, 255, 255, 0.65) var(--glass-light-strength), transparent),
-    0 0 1px rgba(0, 0, 0, 0.065),
-    0 4px 12px -2px rgba(0, 0, 0, 0.065),
-    0 14px 32px -8px rgba(0, 0, 0, 0.095),
-    0 28px 56px -16px rgba(0, 0, 0, 0.075);
+    0 4px 14px -2px rgba(0, 0, 0, 0.085),
+    0 14px 32px -8px rgba(0, 0, 0, 0.11),
+    0 28px 56px -16px rgba(0, 0, 0, 0.08);
   --shadow-account-badge:
     inset 0 1px 1px color-mix(in srgb, rgba(255, 255, 255, 0.92) var(--glass-light-strength), transparent),
     0 0 1px rgba(0, 0, 0, 0.14),
@@ -321,7 +339,7 @@
   --bg-tooltip: var(--bg-canvas);
   --bg-overlay: rgba(0, 0, 0, 0.16);
   /* Phối màu Khung trượt phải & Ngăn Cài đặt — chế độ Mặc định nền đặc chuẩn hệ thống (Light);
-   * kính mờ được bật riêng qua Hiệu ứng kính mờ (Kính trắng) */
+   * kính mờ được bật đồng bộ qua Hiệu ứng kính mờ (Kính trắng) */
   --right-sheet-bg: var(--right-sheet-bg-solid);
   --right-sheet-bg-solid: var(--bg-surface);
   --right-sheet-blur: 28px;
@@ -390,18 +408,18 @@
   /* Đường cong trượt mượt chuẩn iOS/macOS cho Panel, Sidebar, Tab, Segmented pill & Khung trượt */
   --ease-panel: cubic-bezier(0.22, 1, 0.36, 1);
   /* Đường cong giảm tốc một chiều cực êm chuẩn QLHT-IT / Apple (0 bật lố, hạ cánh nhẹ như lụa cho Popup, Thanh bên & Ngăn trượt) */
-  --ease-glide: cubic-bezier(0.23, 0.95, 0.32, 1);
-  /* Bộ token riêng cho 2 thanh bên (đẩy ra / thu lại) và ngăn xếp đẩy/lùi vào trong — xuất phát tức thì, đuôi giảm tốc dài êm như lụa (Apple UISpringTiming critically damped) */
-  --ease-side-sheet-in: cubic-bezier(0.19, 1, 0.22, 1);
-  --ease-side-sheet-out: cubic-bezier(0.32, 0.08, 0.24, 1);
-  --ease-view-push: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-view-pop: cubic-bezier(0.24, 0.94, 0.32, 1);
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Bộ token riêng cho 2 thanh bên (đẩy ra / thu lại) và ngăn xếp đẩy/lùi vào trong — chuẩn Apple iOS/macOS sheet critically damped (cất cánh tức thì, hạ cánh gọn tay không đuôi ì) */
+  --ease-side-sheet-in: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-side-sheet-out: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-view-push: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-view-pop: cubic-bezier(0.32, 0.72, 0, 1);
   /* Đường cong hạ cánh gọn cho khối trượt chứa chữ (easeOutQuad — không kéo đuôi <0.4px dài gây mờ bilinear rồi bật nét nhịp 2) */
   --ease-slide-land: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   /* Đường cong hòa tan độ mờ êm dịu chuẩn easeOutCubic (thoát vùng mờ đục nhanh hơn, vẫn hòa tan mượt không gắt) */
   --ease-soft-fade: cubic-bezier(0.33, 1, 0.68, 1);
-  /* Đường cong thu gọn êm dịu (rời khung mượt, không hút giật ở đầu nhịp) */
-  --ease-panel-out: cubic-bezier(0.3, 0.04, 0.22, 1);
+  /* Đường cong rời khung phản hồi tức thì chuẩn Apple iOS/macOS (không trễ ease-in ở đầu nhịp đóng) */
+  --ease-panel-out: cubic-bezier(0.32, 0.72, 0, 1);
   /* Lò xo êm cố định cho Sheet / Dialog */
   --ease-spring-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-spring-sheet: linear(
@@ -449,6 +467,7 @@
     1
   );
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --duration-press: 110ms;
   --duration-item: 140ms;
   --duration-fast: 150ms;
   --duration-fade-normal: 180ms;
@@ -456,6 +475,7 @@
   --duration-focus: 220ms;
   --duration-chevron: 220ms;
   --duration-card-bloom: 300ms;
+  --duration-card-bloom-out: 220ms;
   --duration-accordion: 260ms;
   --duration-accordion-max: 285ms;
   /* Nhịp chuyển tab đồng bộ toàn hệ thống: viên thuốc trượt mượt 240ms (--duration-tab-in), nội dung trượt có hướng 12px/6px đáp chuẩn 0px ở 180ms (--duration-tab-slide, không will-change) trước khi opacity chốt êm ở 205ms */
@@ -487,29 +507,37 @@
   --duration-popover-out: 185ms;
   --duration-popover-fade: 95ms;
   --duration-panel: 240ms;
-  --duration-alert: 280ms;
-  --duration-alert-out: 185ms;
-  --duration-alert-fade: 195ms;
+  --duration-alert: 320ms;
+  --duration-alert-out: 175ms;
+  --duration-alert-fade: 130ms;
+  --duration-alert-fade-out: 130ms;
   --duration-modal: 320ms;
-  --duration-modal-out: 205ms;
-  --duration-modal-fade: 220ms;
-  --duration-right-sheet-in: 360ms;
-  --duration-right-sheet-out: 255ms;
-  --duration-side-sheet-in: 370ms;
-  --duration-side-sheet-out: 260ms;
-  --duration-view-push: 310ms;
-  --duration-view-pop: 275ms;
+  --duration-modal-out: 185ms;
+  --duration-modal-fade: 145ms;
+  --duration-modal-fade-out: 140ms;
+  --duration-right-sheet-in: 280ms;
+  --duration-right-sheet-out: 200ms;
+  --duration-side-sheet-in: 280ms;
+  --duration-side-sheet-out: 200ms;
+  --duration-view-push: 260ms;
+  --duration-view-pop: 225ms;
   --right-sheet-inset: 8px;
   --right-sheet-radius: 28px;
   --right-sheet-header-h: 60px;
   --right-sheet-header-px: 10px;
   --right-sheet-header-title-pl: 60px;
   --right-sheet-body-px: 16px;
-  --right-sheet-body-pt: 64px;
+  --right-sheet-body-pt: 66px;
+  --right-sheet-body-pb: 20px;
+  --right-sheet-footer-py: 16px;
+  --right-sheet-footer-h: 72px;
+  --right-sheet-body-pb-footer: 88px;
+  --right-sheet-footer-lg-h: 86px;
+  --right-sheet-body-pb-footer-lg: 102px;
   --left-sheet-w: 448px;
   --right-sheet-system-w: 520px;
   --right-sheet-filter-w: 400px;
-  --duration-overlay-in: 260ms;
+  --duration-overlay-in: 220ms;
   --duration-tooltip: 190ms;
   --duration-tooltip-out: 130ms;
   --duration-tooltip-fade: 85ms;
@@ -531,13 +559,13 @@
   --duration-reduced-in: 140ms;
 
   /* Motion Scale & Parallax Tokens (Select/Popover giữ hiệu ứng bung gốc 0.68–0.66 từ góc nút;
-   * Dialog & AlertDialog dùng độ nổi tinh tế 0.955–0.965 không bật lố theo chuẩn QLHT-IT / Apple macOS 27) */
+   * Dialog & AlertDialog bung nổi có độ sâu tự nhiên 0.935 / 0.91 kết hợp lò xo vật lý Apple & thu gọn dứt khoát) */
   --motion-popover-scale-in: 0.68;
   --motion-popover-scale-out: 0.66;
-  --motion-dialog-scale-in: 0.965;
-  --motion-dialog-scale-out: 0.965;
-  --motion-alert-scale-in: 0.955;
-  --motion-alert-scale-out: 0.96;
+  --motion-dialog-scale-in: 0.935;
+  --motion-dialog-scale-out: 0.95;
+  --motion-alert-scale-in: 0.91;
+  --motion-alert-scale-out: 0.93;
   --motion-tooltip-scale-in: 0.82;
   --motion-tooltip-scale-out: 0.84;
   --motion-hover-scale-in: 0.8;
@@ -646,6 +674,7 @@
   --table-scroll-min-h: 260px;
   --table-scroll-max-h: calc(100dvh - 250px);
   --table-cell-px: 14px;
+  --table-cell-py: 10px;
   --tg-row-px: 16px;
   --tg-row-py: 14px;
   --tg-row-py-compact: 12px;
@@ -685,8 +714,11 @@
   --seg-card-min-h: 52px;
   --seg-card-text-size: var(--text-body);
   --seg-card-label-size: var(--text-label);
+  --radius-1: 2px;
+  --radius-2: 4px;
   --radius-seg-inner: 6px;
   --radius-checkbox: 6px;
+  --radius-3: 8px;
   --radius-4: 10px;
   --radius-6: 12px;
   --radius-item: 14px;
@@ -698,12 +730,16 @@
   --radius-12: 20px;
   --radius-popover: 22px;
   --radius-mobile-card: 22px;
+  --radius-drawer: 24px;
   --radius-cmd: 29px;
   --radius-sheet: 26px;
   --radius-window: 28px;
   --radius-pill: 9999px;
 
   /* Elevation đa tầng trung tính thuần chuẩn macOS 27 (Light Mode) */
+  --shadow-hairline-top: inset 0 1px 0 var(--border);
+  --shadow-qr-frame: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+  --shadow-focus-ring-inset: inset 0 0 0 2px var(--primary-solid), inset 0 0 0 4px var(--text-on-primary);
   --shadow-subtle:
     0 0 1px rgba(0, 0, 0, 0.028),
     0 1px 2px rgba(0, 0, 0, 0.024),
@@ -804,6 +840,11 @@
   --qr-error-bg: rgba(255, 105, 97, 0.2);
   --qr-error-text: #ff6961;
   --qr-scrim: rgba(14, 14, 14, 0.62);
+  --qr-beam-dot-shadow: 0 0 8px var(--qr-beam);
+  --qr-title-shadow: 0 1px 12px rgba(0, 0, 0, 0.55);
+  --qr-aperture-scrim: 0 0 0 9999px var(--qr-scrim);
+  --qr-error-blur: blur(24px);
+  --qr-drop-blur: blur(4px);
 
   /* Telegram 2026 × MyDNC Mobile Tokens (Light Mode)
    * - Nền Sidebar xám mát sạch (#ecedf1) tách rõ thẻ trắng thuần (#ffffff) và đậm hơn 1 nấc nhẹ so với nền trang (#f1f2f5),
@@ -822,8 +863,8 @@
   --tg-mobile-field-disabled-bg: rgba(0, 0, 0, 0.045);
   --tg-mobile-field-border: rgba(0, 0, 0, 0.42);
   --tg-mobile-field-disabled-border: rgba(60, 60, 67, 0.36);
-  --tg-mobile-field-shadow: inset 0 0 0 1px var(--tg-mobile-field-border);
-  --tg-mobile-field-focus: var(--shadow-focus-inset);
+  --tg-mobile-field-shadow: 0 0 0 var(--border-input-width) var(--tg-mobile-field-border);
+  --tg-mobile-field-focus: 0 0 0 var(--border-focus-width) var(--primary);
   --tg-card-shadow: none;
   --tg-dock-h: 62px;
   --tg-dock-bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px));
@@ -887,6 +928,10 @@
   /* Sidebar & App Shell (Dark Mode) — 1 thang rê chuột xám trung tính thuần (--hover-neutral) */
   --hover-neutral: rgba(255, 255, 255, 0.08);
   --hover-neutral-active: rgba(255, 255, 255, 0.13);
+  --card-bloom-bg: rgba(255, 255, 255, 0.11);
+  --card-bloom-bg-active: rgba(255, 255, 255, 0.16);
+  --card-surface-bloom-hover: #353535;
+  --card-surface-bloom-active: #3d3d3d;
   --bg-shell-active: #181818;
   --bg-shell-inactive: #181818;
   --bg-shell: var(--bg-shell-active);
@@ -929,13 +974,13 @@
   --bg-track-thumb-text: var(--text-on-primary);
   --bg-inline-pill: rgba(255, 255, 255, 0.085);
 
-  /* Ô nhập liệu & ô tìm kiếm dùng chung toàn hệ thống (Dark Mode — viền nghỉ dịu tinh tế, focus sắc nét 2px) */
+  /* Ô nhập liệu & ô tìm kiếm dùng chung toàn hệ thống (Dark Mode — 1 lớp box-shadow hướng ra ngoài 1px → 2px mượt subpixel) */
   --bg-input: #191a1d;
   --border-input: rgba(255, 255, 255, 0.18);
   --shadow-focus-inset: inset 0 0 0 var(--border-focus-width) var(--primary);
-  --shadow-input-rest: inset 0 0 0 1px var(--border-input);
-  --shadow-input-focus: var(--shadow-focus-inset);
-  --shadow-input-error: inset 0 0 0 var(--border-focus-width) var(--error);
+  --shadow-input-rest: 0 0 0 var(--border-input-width) var(--border-input);
+  --shadow-input-focus: 0 0 0 var(--border-focus-width) var(--primary);
+  --shadow-input-error: 0 0 0 var(--border-focus-width) var(--error);
   --shadow-input-error-focus: var(--shadow-input-error);
   --shadow-login-rest: none;
   --shadow-login-focus: none;
@@ -1031,6 +1076,10 @@
   --mydnc-icon-accent: #55d8aa;
   --mydnc-icon-mini-stroke: #f3f7f6;
   --mydnc-icon-mini-accent: #48deab;
+  --mail-status-glyph: #c4cecb;
+  --mail-status-success: #1f9d6e;
+  --mail-status-pending: #868e8b;
+  --shadow-qr-frame: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 
   /* Vùng kéo thả tệp nhập dữ liệu Excel / CSV (Dark Mode) */
   --import-dropzone-bg: linear-gradient(
@@ -1089,11 +1138,8 @@
   --glass-account-badge-bg: rgba(48, 48, 48, 0.92);
   --glass-account-badge-hover: #3c3c3c;
   --shadow-account-menu:
-    inset 0 1px 1px color-mix(in srgb, rgba(255, 255, 255, 0.18) var(--glass-light-strength), transparent),
-    inset 0 -10px 18px -14px color-mix(in srgb, rgba(255, 255, 255, 0.08) var(--glass-light-strength), transparent),
-    0 0 1px color-mix(in srgb, rgba(255, 255, 255, 0.12) var(--glass-light-strength), transparent),
-    0 6px 16px -2px rgba(0, 0, 0, 0.3),
-    0 18px 40px -10px rgba(0, 0, 0, 0.42);
+    0 6px 18px -2px rgba(0, 0, 0, 0.36),
+    0 18px 40px -10px rgba(0, 0, 0, 0.46);
   --shadow-account-badge:
     inset 0 1px 1px color-mix(in srgb, rgba(255, 255, 255, 0.2) var(--glass-light-strength), transparent),
     0 0 1px rgba(255, 255, 255, 0.14),
@@ -1251,8 +1297,8 @@
   --tg-mobile-field-disabled-bg: rgba(255, 255, 255, 0.04);
   --tg-mobile-field-border: rgba(226, 238, 255, 0.18);
   --tg-mobile-field-disabled-border: rgba(226, 238, 255, 0.22);
-  --tg-mobile-field-shadow: inset 0 0 0 1px var(--tg-mobile-field-border);
-  --tg-mobile-field-focus: var(--shadow-focus-inset);
+  --tg-mobile-field-shadow: 0 0 0 var(--border-input-width) var(--tg-mobile-field-border);
+  --tg-mobile-field-focus: 0 0 0 var(--border-focus-width) var(--primary);
   --tg-card-shadow: none;
   --tg-dock-bg: linear-gradient(
     180deg,
@@ -1298,12 +1344,13 @@
  * không tác động đến bề mặt kính mờ, màu nền, viền hay bóng đổ */
 :root[data-ui-level="1"] {
   --ease-spring-popover: cubic-bezier(0.2, 0.75, 0.28, 1);
-  --ease-spring-sheet: cubic-bezier(0.2, 0.75, 0.28, 1);
-  --ease-spring-alert: cubic-bezier(0.2, 0.75, 0.28, 1);
-  --ease-side-sheet-in: cubic-bezier(0.2, 0.88, 0.28, 1);
-  --ease-side-sheet-out: cubic-bezier(0.32, 0.08, 0.24, 1);
-  --ease-view-push: cubic-bezier(0.2, 0.88, 0.28, 1);
-  --ease-view-pop: cubic-bezier(0.22, 0.84, 0.3, 1);
+  --ease-spring-sheet: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-spring-alert: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-side-sheet-in: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-side-sheet-out: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-view-push: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-view-pop: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-press: 90ms;
   --duration-item: 110ms;
   --duration-fast: 120ms;
   --duration-fade-normal: 145ms;
@@ -1311,6 +1358,7 @@
   --duration-focus: 165ms;
   --duration-chevron: 165ms;
   --duration-card-bloom: 210ms;
+  --duration-card-bloom-out: 155ms;
   --duration-accordion: 195ms;
   --duration-accordion-max: 215ms;
   --duration-tab: 190ms;
@@ -1337,18 +1385,20 @@
   --duration-popover-fade: 80ms;
   --duration-panel: 185ms;
   --duration-alert: 200ms;
-  --duration-alert-out: 140ms;
-  --duration-alert-fade: 70ms;
-  --duration-modal: 210ms;
+  --duration-alert-out: 135ms;
+  --duration-alert-fade: 105ms;
+  --duration-alert-fade-out: 105ms;
+  --duration-modal: 215ms;
   --duration-modal-out: 145ms;
-  --duration-modal-fade: 85ms;
-  --duration-right-sheet-in: 235ms;
-  --duration-right-sheet-out: 185ms;
-  --duration-side-sheet-in: 240ms;
-  --duration-side-sheet-out: 185ms;
-  --duration-view-push: 215ms;
-  --duration-view-pop: 190ms;
-  --duration-overlay-in: 175ms;
+  --duration-modal-fade: 115ms;
+  --duration-modal-fade-out: 115ms;
+  --duration-right-sheet-in: 195ms;
+  --duration-right-sheet-out: 145ms;
+  --duration-side-sheet-in: 195ms;
+  --duration-side-sheet-out: 145ms;
+  --duration-view-push: 185ms;
+  --duration-view-pop: 165ms;
+  --duration-overlay-in: 165ms;
   --duration-tooltip: 145ms;
   --duration-tooltip-out: 105ms;
   --duration-tooltip-fade: 70ms;
@@ -1366,6 +1416,7 @@
 
 /* Chế độ Tối giản (0): chuyển đổi tức thì 0ms, chỉ tắt chuyển động — giữ nguyên 100% nền, viền, kính và bóng đổ */
 :root[data-ui-level="0"] {
+  --duration-press: 0ms;
   --duration-item: 0ms;
   --duration-fast: 0ms;
   --duration-fade-normal: 0ms;
@@ -1373,6 +1424,8 @@
   --duration-focus: 0ms;
   --duration-chevron: 0ms;
   --duration-card-bloom: 0ms;
+  --duration-card-bloom-out: 0ms;
+  --card-bloom-outset: 0px;
   --duration-accordion: 0ms;
   --duration-accordion-max: 0ms;
   --duration-tab: 0ms;
@@ -1404,9 +1457,11 @@
   --duration-alert: 0ms;
   --duration-alert-out: 0ms;
   --duration-alert-fade: 0ms;
+  --duration-alert-fade-out: 0ms;
   --duration-modal: 0ms;
   --duration-modal-out: 0ms;
   --duration-modal-fade: 0ms;
+  --duration-modal-fade-out: 0ms;
   --duration-right-sheet-in: 0ms;
   --duration-right-sheet-out: 0ms;
   --duration-side-sheet-in: 0ms;

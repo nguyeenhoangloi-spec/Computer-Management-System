@@ -171,7 +171,7 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
               }}
               data-hover={laDangHover ? 'true' : undefined}
               className={cn(
-                "pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs leading-none will-change-transform transition-[background-color,color,opacity] after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
+                "pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[length:var(--text-micro)] leading-none will-change-transform transition-[background-color,color,opacity] after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
                 laDangChon
                   ? 'z-20 bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-glass)]'
                   : laDangHover
@@ -182,7 +182,7 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
               <span className="font-medium">{rutGonTenKhoa(kp.tenKhoaPhong)}</span>
               <span
                 className={cn(
-                  'inline-flex shrink-0 items-center gap-1 text-xs font-medium tabular-nums',
+                  'inline-flex shrink-0 items-center gap-1 text-[length:var(--text-micro)] font-medium tabular-nums',
                   laDangChon
                     ? 'text-[var(--text-on-primary)]'
                     : 'text-[var(--text-primary)] opacity-80',
@@ -246,7 +246,7 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
               }}
               data-hover={laDangHover ? 'true' : undefined}
               className={cn(
-                "pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-2 whitespace-nowrap rounded-full px-2.5 text-xs leading-none will-change-transform transition-[background-color,color,opacity] after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
+                "pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-2 whitespace-nowrap rounded-full px-2.5 text-[length:var(--text-micro)] leading-none will-change-transform transition-[background-color,color,opacity] after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
                 laManHinhRong && (tomTatLoc ? 'w-[224px]' : 'w-[204px]'),
                 laDangChon
                   ? 'z-20 bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-glass)]'
@@ -261,7 +261,7 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
               {laManHinhRong ? (
                 <span
                   className={cn(
-                    'min-w-0 flex-1 truncate text-left text-xs font-medium',
+                    'min-w-0 flex-1 truncate text-left text-[length:var(--text-micro)] font-medium',
                     laDangChon ? 'text-[var(--text-on-primary)]' : 'text-[var(--text-primary)]',
                   )}
                 >
@@ -270,7 +270,7 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
               ) : null}
               <span
                 className={cn(
-                  'inline-flex shrink-0 items-center justify-end gap-1 text-right text-xs font-medium tabular-nums',
+                  'inline-flex shrink-0 items-center justify-end gap-1 text-right text-[length:var(--text-micro)] font-medium tabular-nums',
                   laManHinhRong && 'min-w-[22px]',
                   laDangChon
                     ? 'text-[var(--text-on-primary)]'
@@ -390,7 +390,7 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                     : `Định vị ${boGhiChuNgoac(khoa.tenKhoaPhong)} trên mặt bằng tầng — ${dinhDangSo(soMayPill)} máy tính`
                 }
                 className={cn(
-                  "pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium leading-none will-change-transform transition-[background-color,color,opacity] after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
+                  "pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[length:var(--text-micro)] font-medium leading-none will-change-transform transition-[background-color,color,opacity] after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
                   isHover || isFocused || laDangCachLy
                     ? 'z-30 bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-glass)]'
                     : khoaDinhViId
@@ -421,7 +421,7 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                 </span>
                 <span
                   className={cn(
-                    'rounded-full px-1.5 py-0 text-xs font-medium tabular-nums',
+                    'rounded-full px-1.5 py-0 text-[length:var(--text-micro)] font-medium tabular-nums',
                     isHover || isFocused || laDangCachLy
                       ? 'bg-[color-mix(in_srgb,var(--text-on-primary)_16%,transparent)] text-[var(--text-on-primary)]'
                       : 'bg-[var(--bg-subtle)] text-[var(--text-primary)]',
@@ -481,7 +481,7 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                     : `Định vị ${boGhiChuNgoac(lk.tenHienThi)} trên mặt bằng tầng — ${dinhDangSo(lk.soMay)} máy tính`
                 }
                 className={cn(
-                  "pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium leading-none will-change-transform transition-[background-color,color,opacity] after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
+                  "pointer-events-auto absolute left-0 top-0 flex h-[26px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[length:var(--text-micro)] font-medium leading-none will-change-transform transition-[background-color,color,opacity] after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
                   isHover || isFocused || laDangCachLy
                     ? 'z-30 bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-glass)]'
                     : khoaDinhViId
@@ -499,7 +499,7 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                 <span className="truncate max-w-[160px]">{lk.nhanNgan}</span>
                 <span
                   className={cn(
-                    'rounded-full px-1.5 py-0 text-xs font-medium tabular-nums',
+                    'rounded-full px-1.5 py-0 text-[length:var(--text-micro)] font-medium tabular-nums',
                     isHover || isFocused || laDangCachLy
                       ? 'bg-[color-mix(in_srgb,var(--text-on-primary)_16%,transparent)] text-[var(--text-on-primary)]'
                       : 'bg-[var(--warning-soft)] text-[var(--warning)]',
@@ -558,7 +558,7 @@ export const LopNhanSanKhau3D = memo(function LopNhanSanKhau3D({
                 onChonMayTrongPhong(ban.may.id);
               }}
               className={cn(
-                "pointer-events-auto absolute left-0 top-0 flex h-[24px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium leading-none will-change-transform transition-colors after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
+                "pointer-events-auto absolute left-0 top-0 flex h-[24px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[length:var(--text-micro)] font-medium leading-none will-change-transform transition-colors after:absolute after:-inset-2 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]",
                 dangChon
                   ? 'z-30 bg-[var(--primary-solid)] text-[var(--text-on-primary)] shadow-[var(--shadow-glass)]'
                   : 'mac-pin-3d-glass z-15 text-[var(--text-primary)]',

@@ -34,6 +34,7 @@ import {
   type KhungThangBo,
   type VungKhoaKienTruc,
 } from './kien-truc-tang-cad';
+import { layLoTrinhChiDuongTang } from './lo-trinh-chi-duong-tang';
 
 export interface CameraKienTruc3D {
   /** Góc xoay ngang tự do 360° quanh trục Z (độ) */
@@ -7955,100 +7956,14 @@ function _veMatCatTang3D(params: {
   }
 
   for (const { ma: maTarget, vung: vungTarget, veGhim } of mucTieuDanDuong) {
-    const laKhuSanhChinhT1 =
-      thuTuTang === 1 && ['KIOSK', 'KIOSKTT', 'QTM_T1', 'QHD', 'QDK', 'QTN', 'QTHU'].includes(maTarget);
-    const pathsWorld: Diem2D[][] = laKhuSanhChinhT1
-      ? [
-          maTarget === 'KIOSK'
-            ? [
-                [77.4, 44.0],
-                [vungTarget.tamNhan[0], vungTarget.tamNhan[1]],
-              ]
-            : maTarget === 'QTM_T1'
-              ? [
-                  [77.4, 44.0],
-                  [66.5, 44.8],
-                  [55.0, 44.8],
-                  [vungTarget.tamNhan[0], vungTarget.tamNhan[1]],
-                ]
-              : [
-                  [77.4, 44.0],
-                  [75.4, 39.2],
-                  [vungTarget.tamNhan[0], vungTarget.tamNhan[1]],
-                ],
-        ]
-      : thuTuTang === 2 && maTarget === 'KRH'
-        ? [
-            // Nha khoa (Tầng 2): Từ Sảnh thang máy đi hành lang dọc trung tâm xuống dưới rồi rẽ trái qua hành lang Nam vào cửa Nha khoa
-            [
-              [58.3, 15.2],
-              [58.3, 19.4],
-              [56.35, 19.4],
-              [56.35, 29.3],
-              [44.85, 29.3],
-              [44.85, 26.3],
-              [vungTarget.tamNhan[0], 26.3],
-              [vungTarget.tamNhan[0], vungTarget.tamNhan[1]],
-            ],
-          ]
-        : thuTuTang === 2 && maTarget === 'KHUVIP'
-          ? [
-              // Khu VIP (Tầng 2) — Lối 1: Hành lang dọc bên trái Truyền thông & CNTT đi thẳng xuống sảnh VIP
-              [
-                [58.3, 15.2],
-                [58.3, 19.4],
-                [56.35, 19.4],
-                [56.35, 36.8],
-                [68.8, 36.8],
-                [vungTarget.tamNhan[0], vungTarget.tamNhan[1]],
-              ],
-              // Khu VIP (Tầng 2) — Lối 2: Hành lang dọc kẹp giữa CNTT (IT) và Kế hoạch TH xuyên thẳng vào cửa Khu VIP
-              [
-                [58.3, 15.2],
-                [58.3, 19.4],
-                [66.0, 19.4],
-                [66.0, 32.8],
-                [vungTarget.tamNhan[0], vungTarget.tamNhan[1]],
-              ],
-            ]
-          : thuTuTang === 2 && maTarget === 'PCNTT'
-            ? [
-                // Phòng CNTT (Tầng 2): Đi hành lang ngang -> rẽ xuống hành lang dọc kẹp giữa CNTT & KHTH -> rẽ phải qua đúng cửa chính phía Đông (y = 25.0) vào Phòng CNTT
-                [
-                  [58.3, 15.2],
-                  [58.3, 19.4],
-                  [66.0, 19.4],
-                  [66.0, 25.0],
-                  [vungTarget.tamNhan[0], 25.0],
-                  [vungTarget.tamNhan[0], vungTarget.tamNhan[1]],
-                ],
-              ]
-          : thuTuTang === 2 && maTarget === 'QTHU_T2'
-            ? [
-                // Quầy thu Tầng 2: Bước trực tiếp từ Sảnh thang máy Thang 4 sang dãy quầy thu tiền sát bên phải
-                [
-                  [27.15, 46.8],
-                  [vungTarget.tamNhan[0], 46.8],
-                  [vungTarget.tamNhan[0], vungTarget.tamNhan[1]],
-                ],
-              ]
-          : (() => {
-              const corridorY = thuTuTang === 1 ? 24.4 : thuTuTang === 0 ? 19.8 : 19.4;
-              return [
-                [
-                  [58.3, 15.2],
-                  [58.3, corridorY],
-                  [vungTarget.tamNhan[0], corridorY],
-                  [vungTarget.tamNhan[0], vungTarget.tamNhan[1]],
-                ],
-              ];
-            })();
+    const pathsWorld: Diem2D[][] = layLoTrinhChiDuongTang(thuTuTang, maTarget, vungTarget);
 
     const projectedPaths = pathsWorld.map((path) =>
       path.map(([px, py]) => chieuDiem3D(px, py, zFloor + 0.22, proj)),
     );
     const startPt = projectedPaths[0][0];
     const endPt = projectedPaths[0][projectedPaths[0].length - 1];
+    const lastWorldPt = pathsWorld[0][pathsWorld[0].length - 1];
 
     ctx.save();
     ctx.lineJoin = 'round';
@@ -8084,8 +7999,8 @@ function _veMatCatTang3D(params: {
       ctx.restore();
       veGhimViTriGoogleMaps(
         ctx,
-        vungTarget.tamNhan[0],
-        vungTarget.tamNhan[1],
+        lastWorldPt[0],
+        lastWorldPt[1],
         zFloor + 0.2,
         proj,
         isDark,

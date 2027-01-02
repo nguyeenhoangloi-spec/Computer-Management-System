@@ -23,7 +23,7 @@ const KHOA_PHONG_TABLE_COLUMNS: ReadonlyArray<DataTableSkeletonColumn> = [
   { size: 184, variant: 'text', headerWidth: '98px' },
   { size: 228, variant: 'mono', align: 'center', headerWidth: '120px' },
   { size: 276, variant: 'mono', align: 'center', headerWidth: '120px' },
-  { size: 112, pinned: 'right', variant: 'actions', align: 'right', actionCount: 1, headerWidth: '56px' },
+  { size: 112, pinned: 'right', variant: 'actions', align: 'right', actionCount: 1, hasHeaderIcon: true, headerWidth: '56px' },
 ];
 
 const MODE_TAB_WIDTHS = [74, 68, 64] as const;
@@ -36,7 +36,7 @@ export function KhoaPhongBangSkeleton({ treHienThi = true }: { treHienThi?: bool
     <>
       <DataTableSkeleton
         columns={KHOA_PHONG_TABLE_COLUMNS}
-        rows={12}
+        rows={14}
         selectable={false}
         treHienThi={treHienThi}
         ariaLabel="Đang tải danh sách khoa phòng"
@@ -44,7 +44,7 @@ export function KhoaPhongBangSkeleton({ treHienThi = true }: { treHienThi?: bool
         className="hidden min-h-0 md:flex md:flex-1 md:flex-col"
       />
       <MobileListSkeleton
-        rows={6}
+        rows={8}
         hasPagination
         hasPageSize
         treHienThi={treHienThi}
@@ -55,7 +55,7 @@ export function KhoaPhongBangSkeleton({ treHienThi = true }: { treHienThi?: bool
           const metaWidths = [68, 60, 64, 56, 66, 62] as const;
           return (
             <div className="flex w-full min-w-0 items-center gap-3">
-              <Skeleton className="h-[22px] w-[22px] shrink-0 rounded-[6px]" />
+              <Skeleton className="h-[22px] w-[22px] shrink-0 rounded-[var(--radius-seg-inner)]" />
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex h-[21px] items-center">
                   <Skeleton
@@ -71,7 +71,7 @@ export function KhoaPhongBangSkeleton({ treHienThi = true }: { treHienThi?: bool
                 </div>
               </div>
               <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center">
-                <Skeleton className="h-4 w-4 rounded-[4px]" />
+                <Skeleton className="h-4 w-4 rounded-[var(--radius-2)]" />
               </span>
             </div>
           );

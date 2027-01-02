@@ -111,24 +111,204 @@ function DongThongTinChiTiet({
   return <SegmentedStackedField nhan={nhan} giaTri={giaTri} mono={mono} className={className} />;
 }
 
+const THU_TU_TAB_HO_SO = [
+  'tong-quan',
+  'phan-cung',
+  'phan-mem',
+  'mang',
+  'ngoai-vi',
+  'bao-hanh',
+  'lich-su',
+] as const;
+
+type MaTabHoSo = (typeof THU_TU_TAB_HO_SO)[number];
+
+const TIEU_DE_TAB_HO_SO: Record<MaTabHoSo, string> = {
+  'tong-quan': 'Thông tin định danh & quản lý',
+  'phan-cung': 'Bộ xử lý & bo mạch',
+  'phan-mem': 'Hệ điều hành & bảo mật',
+  mang: 'Card mạng & địa chỉ IP',
+  'ngoai-vi': 'Thiết bị ngoại vi',
+  'bao-hanh': 'Hợp đồng bảo hành',
+  'lich-su': 'Nhật ký thao tác gần đây',
+};
+
+type KhoaTieuDeHoSo = 'root' | MaTabHoSo;
+type HuongTieuDeHoSo = 'down' | 'up' | 'forward' | 'back';
+
+function laMaTabHoSo(value: string): value is MaTabHoSo {
+  return Object.prototype.hasOwnProperty.call(TIEU_DE_TAB_HO_SO, value);
+}
+
+function lopVaoTieuDeHoSo(huong: HuongTieuDeHoSo | 'none'): string {
+  switch (huong) {
+    case 'down':
+      return 'mac-title-enter-down';
+    case 'up':
+      return 'mac-title-enter-up';
+    case 'forward':
+      return 'mac-title-enter-forward';
+    case 'back':
+      return 'mac-title-enter-back';
+    default:
+      return '';
+  }
+}
+
+function lopThoatTieuDeHoSo(huong: HuongTieuDeHoSo): string {
+  switch (huong) {
+    case 'down':
+      return 'mac-title-exit-down';
+    case 'up':
+      return 'mac-title-exit-up';
+    case 'forward':
+      return 'mac-title-exit-forward';
+    case 'back':
+      return 'mac-title-exit-back';
+  }
+}
+
+function tinhHuongTieuDeHoSo(prev: KhoaTieuDeHoSo, next: KhoaTieuDeHoSo): HuongTieuDeHoSo {
+  if (prev === 'root') return 'down';
+  if (next === 'root') return 'up';
+  return THU_TU_TAB_HO_SO.indexOf(next) >= THU_TU_TAB_HO_SO.indexOf(prev) ? 'forward' : 'back';
+}
+
+const TieuDeHoSoMayTinh = memo(function TieuDeHoSoMayTinh({
+  daGhimTab,
+  tabHienTai,
+}: {
+  daGhimTab: boolean;
+  tabHienTai: MaTabHoSo;
+}) {
+  const targetKey: KhoaTieuDeHoSo = daGhimTab ? tabHienTai : 'root';
+  const targetNhan = targetKey === 'root' ? 'Hồ sơ máy tính' : TIEU_DE_TAB_HO_SO[targetKey];
+
+  const [titleState, setTitleState] = useState<{
+    key: KhoaTieuDeHoSo;
+    nhan: string;
+    dir: HuongTieuDeHoSo | 'none';
+    seq: number;
+    exiting: { id: number; nhan: string; dir: HuongTieuDeHoSo } | null;
+  }>(() => ({
+    key: targetKey,
+    nhan: targetNhan,
+    dir: 'none',
+    seq: 0,
+    exiting: null,
+  }));
+
+  if (titleState.key !== targetKey) {
+    const dir = tinhHuongTieuDeHoSo(titleState.key, targetKey);
+    const nextSeq = titleState.seq + 1;
+    setTitleState({
+      key: targetKey,
+      nhan: targetNhan,
+      dir,
+      seq: nextSeq,
+      exiting: { id: nextSeq, nhan: titleState.nhan, dir },
+    });
+  }
+
+  const exitingId = titleState.exiting?.id ?? null;
+  useEffect(() => {
+    if (exitingId === null) return;
+    const isLevel0 = document.documentElement.dataset.uiLevel === '0';
+    const timer = window.setTimeout(
+      () => {
+        setTitleState((prev) =>
+          prev.exiting?.id === exitingId ? { ...prev, exiting: null } : prev,
+        );
+      },
+      isLevel0 ? 0 : 220,
+    );
+    return () => window.clearTimeout(timer);
+  }, [exitingId]);
+
+  const activeSeq = titleState.dir !== 'none' ? titleState.seq : null;
+  useEffect(() => {
+    if (activeSeq === null) return;
+    const isLevel0 = document.documentElement.dataset.uiLevel === '0';
+    const timer = window.setTimeout(
+      () => {
+        setTitleState((prev) =>
+          prev.seq === activeSeq && prev.dir !== 'none' ? { ...prev, dir: 'none' } : prev,
+        );
+      },
+      isLevel0 ? 0 : 300,
+    );
+    return () => window.clearTimeout(timer);
+  }, [activeSeq]);
+
+  return (
+    <DialogTitle
+      title={titleState.nhan}
+      className="relative -my-1 block min-w-0 overflow-hidden py-1"
+    >
+      {titleState.exiting ? (
+        <span
+          key={`exit-${titleState.exiting.id}`}
+          aria-hidden="true"
+          data-title-layer="exiting"
+          onAnimationEnd={(e) => {
+            if (e.target === e.currentTarget) {
+              const doneId = titleState.exiting?.id;
+              setTitleState((prev) =>
+                prev.exiting?.id === doneId ? { ...prev, exiting: null } : prev,
+              );
+            }
+          }}
+          className={cn(
+            'pointer-events-none absolute inset-x-0 top-1 block truncate',
+            lopThoatTieuDeHoSo(titleState.exiting.dir),
+          )}
+        >
+          {titleState.exiting.nhan}
+        </span>
+      ) : null}
+      <span
+        key={`cur-${titleState.seq}`}
+        data-title-layer="current"
+        onAnimationEnd={(e) => {
+          if (e.target === e.currentTarget) {
+            const doneSeq = titleState.seq;
+            setTitleState((prev) =>
+              prev.seq === doneSeq && prev.dir !== 'none' ? { ...prev, dir: 'none' } : prev,
+            );
+          }
+        }}
+        className={cn('block truncate', lopVaoTieuDeHoSo(titleState.dir))}
+      >
+        {titleState.nhan}
+      </span>
+    </DialogTitle>
+  );
+});
+
 function NhomTheChiTiet({
   tieuDe,
+  ariaLabel,
   coMuc,
   asDl = false,
   noiDungRong,
   children,
 }: {
-  tieuDe: string;
+  tieuDe?: string;
+  ariaLabel?: string;
   coMuc: boolean;
   asDl?: boolean;
   noiDungRong?: string;
   children?: ReactNode;
 }) {
   if (!coMuc && !noiDungRong) {
-    return <SegmentedCardGroup tieuDe={tieuDe}>{null}</SegmentedCardGroup>;
+    return (
+      <SegmentedCardGroup tieuDe={tieuDe} ariaLabel={ariaLabel}>
+        {null}
+      </SegmentedCardGroup>
+    );
   }
   return (
-    <SegmentedCardGroup tieuDe={tieuDe} asDl={coMuc && asDl}>
+    <SegmentedCardGroup tieuDe={tieuDe} ariaLabel={ariaLabel} asDl={coMuc && asDl}>
       {coMuc ? (
         children
       ) : (
@@ -155,20 +335,27 @@ const MayTinhChiTietDialogTabs = memo(function MayTinhChiTietDialogTabs({
   hanBaoHanhInfo,
   cpuThongSo,
   onCuonGhimThanhTab,
+  onTabChange,
 }: {
   m: MayTinhChiTiet;
   hangVaModel: string;
   hanBaoHanhInfo: ReturnType<typeof tinhTrangThaiBaoHanh>;
   cpuThongSo: string;
   onCuonGhimThanhTab: () => void;
+  onTabChange: (tab: MaTabHoSo) => void;
 }) {
-  const [tabHienTai, setTabHienTai] = useState('tong-quan');
+  const [tabHienTai, setTabHienTai] = useState<MaTabHoSo>('tong-quan');
   const choGhimSauDoiTabRef = useRef(false);
 
-  const xuLyChuyenTab = useCallback((nextTab: string) => {
-    choGhimSauDoiTabRef.current = true;
-    setTabHienTai(nextTab);
-  }, []);
+  const xuLyChuyenTab = useCallback(
+    (nextTab: string) => {
+      if (!laMaTabHoSo(nextTab)) return;
+      choGhimSauDoiTabRef.current = true;
+      setTabHienTai(nextTab);
+      onTabChange(nextTab);
+    },
+    [onTabChange],
+  );
 
   // Chạy đồng pha ngay trong useLayoutEffect (cùng khung hình 0ms với WAAPI nội dung và viên thuốc trượt)
   useLayoutEffect(() => {
@@ -178,7 +365,7 @@ const MayTinhChiTietDialogTabs = memo(function MayTinhChiTietDialogTabs({
   }, [tabHienTai, onCuonGhimThanhTab]);
 
   const xuLyBamTabDangChon = useCallback(
-    (value: string) => (e: MouseEvent<HTMLButtonElement>) => {
+    (value: MaTabHoSo) => (e: MouseEvent<HTMLButtonElement>) => {
       // Nếu bấm lại chính tab đang chọn (ví dụ bấm Tổng quan khi đang ở đầu trang) thì cuộn ghim ngay lúc nhấn
       if (e.button === 0 && !e.ctrlKey && value === tabHienTai) {
         onCuonGhimThanhTab();
@@ -194,7 +381,7 @@ const MayTinhChiTietDialogTabs = memo(function MayTinhChiTietDialogTabs({
       onValueChange={xuLyChuyenTab}
       className="-mx-4 flex-1 overflow-x-visible px-4"
     >
-      <div className="sticky top-0 z-10 pb-2.5 pt-1.5">
+      <div className="mac-sticky-tab-bar sticky top-0 z-10 -mx-4 px-4 py-3">
         <TabsList className="w-full">
           <TabsTrigger value="tong-quan" onMouseDown={xuLyBamTabDangChon('tong-quan')}>
             Tổng quan
@@ -220,19 +407,19 @@ const MayTinhChiTietDialogTabs = memo(function MayTinhChiTietDialogTabs({
         </TabsList>
       </div>
 
-      <TabsContent value="tong-quan" className="space-y-4">
-        <NhomTheChiTiet tieuDe="Thông tin định danh & quản lý" coMuc asDl>
+      <TabsContent value="tong-quan" className="mt-0 space-y-[var(--seg-section-gap)]">
+        <NhomTheChiTiet ariaLabel={TIEU_DE_TAB_HO_SO['tong-quan']} coMuc asDl>
           <div className={theChiTietClass('grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2')}>
             <DongThongTinChiTiet nhan="Mã tài sản" giaTri={m.maTaiSan} mono />
             <DongThongTinChiTiet nhan="Mã máy tính" giaTri={m.maMayTinh} mono />
           </div>
           <div className={theChiTietClass('grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2')}>
-            <DongThongTinChiTiet nhan="Tên mạng (Hostname)" giaTri={m.hostname} mono />
+            <DongThongTinChiTiet nhan="Tên mạng" giaTri={m.hostname} mono />
             <DongThongTinChiTiet nhan="Loại máy" giaTri={NHAN_LOAI_MAY_TINH_HIEN_THI[m.loaiMay]} />
           </div>
           <div className={theChiTietClass('grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2')}>
             <DongThongTinChiTiet nhan="Số sê-ri" giaTri={m.serialNumber ?? '—'} mono />
-            <DongThongTinChiTiet nhan="Hãng & dòng máy (Model)" giaTri={hangVaModel} />
+            <DongThongTinChiTiet nhan="Hãng & dòng máy" giaTri={hangVaModel} />
           </div>
           <div className={theChiTietClass('grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2')}>
             <DongThongTinChiTiet nhan="Ngày mua" giaTri={dinhDangNgay(m.ngayMua)} />
@@ -295,19 +482,19 @@ const MayTinhChiTietDialogTabs = memo(function MayTinhChiTietDialogTabs({
         </NhomTheChiTiet>
       </TabsContent>
 
-      <TabsContent value="phan-cung" className="space-y-4">
-        <NhomTheChiTiet tieuDe="Bộ xử lý & bo mạch" coMuc asDl>
+      <TabsContent value="phan-cung" className="mt-0 space-y-[var(--seg-section-gap)]">
+        <NhomTheChiTiet ariaLabel={TIEU_DE_TAB_HO_SO['phan-cung']} coMuc asDl>
           <div className={theChiTietClass()}>
-            <DongThongTinChiTiet nhan="Bộ xử lý (CPU)" giaTri={cpuThongSo} />
+            <DongThongTinChiTiet nhan="Bộ xử lý" giaTri={cpuThongSo} />
           </div>
           <div className={theChiTietClass()}>
             <DongThongTinChiTiet
-              nhan="Bo mạch chủ (Mainboard)"
+              nhan="Bo mạch chủ"
               giaTri={m.cauHinh?.mainboard ?? '—'}
             />
           </div>
           <div className={theChiTietClass()}>
-            <DongThongTinChiTiet nhan="Card đồ họa (GPU)" giaTri={m.cauHinh?.gpu ?? '—'} />
+            <DongThongTinChiTiet nhan="Card đồ họa" giaTri={m.cauHinh?.gpu ?? '—'} />
           </div>
           <div className={theChiTietClass('grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2')}>
             <DongThongTinChiTiet
@@ -325,7 +512,7 @@ const MayTinhChiTietDialogTabs = memo(function MayTinhChiTietDialogTabs({
           <div className={theChiTietClass('grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2')}>
             <DongThongTinChiTiet nhan="TPM" giaTri={m.cauHinh?.tpmPhienBan ?? '—'} />
             <DongThongTinChiTiet
-              nhan="Khởi động an toàn (Secure Boot)"
+              nhan="Khởi động an toàn"
               giaTri={
                 m.cauHinh?.secureBoot == null
                   ? '—'
@@ -368,8 +555,8 @@ const MayTinhChiTietDialogTabs = memo(function MayTinhChiTietDialogTabs({
         </NhomTheChiTiet>
       </TabsContent>
 
-      <TabsContent value="phan-mem">
-        <NhomTheChiTiet tieuDe="Hệ điều hành & bảo mật" coMuc asDl>
+      <TabsContent value="phan-mem" className="mt-0">
+        <NhomTheChiTiet ariaLabel={TIEU_DE_TAB_HO_SO['phan-mem']} coMuc asDl>
           <div className={theChiTietClass('grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2')}>
             <DongThongTinChiTiet nhan="Hệ điều hành" giaTri={m.cauHinh?.heDieuHanh ?? '—'} />
             <DongThongTinChiTiet
@@ -412,10 +599,10 @@ const MayTinhChiTietDialogTabs = memo(function MayTinhChiTietDialogTabs({
         </NhomTheChiTiet>
       </TabsContent>
 
-      <TabsContent value="mang" className="space-y-4">
+      <TabsContent value="mang" className="mt-0 space-y-[var(--seg-section-gap)]">
         {m.cardMang.length === 0 ? (
           <NhomTheChiTiet
-            tieuDe="Card mạng & địa chỉ IP"
+            ariaLabel={TIEU_DE_TAB_HO_SO.mang}
             coMuc={false}
             noiDungRong="Chưa có thông tin card mạng."
           />
@@ -423,7 +610,8 @@ const MayTinhChiTietDialogTabs = memo(function MayTinhChiTietDialogTabs({
           m.cardMang.map((c, i) => (
             <NhomTheChiTiet
               key={c.id ?? i}
-              tieuDe={m.cardMang.length === 1 ? 'Card mạng & địa chỉ IP' : `Card mạng ${i + 1}`}
+              tieuDe={m.cardMang.length > 1 ? `Card mạng ${i + 1}` : undefined}
+              ariaLabel={m.cardMang.length === 1 ? TIEU_DE_TAB_HO_SO.mang : undefined}
               coMuc
               asDl
             >
@@ -452,7 +640,7 @@ const MayTinhChiTietDialogTabs = memo(function MayTinhChiTietDialogTabs({
               </div>
               <div className={theChiTietClass()}>
                 <DongThongTinChiTiet
-                  nhan="VLAN / Cổng mạng (Gateway)"
+                  nhan="VLAN / Cổng mạng"
                   giaTri={
                     [
                       c.vlan ? c.vlan.replace(/\s*\|\s*/g, ' · ') : null,
@@ -468,9 +656,9 @@ const MayTinhChiTietDialogTabs = memo(function MayTinhChiTietDialogTabs({
         )}
       </TabsContent>
 
-      <TabsContent value="ngoai-vi">
+      <TabsContent value="ngoai-vi" className="mt-0">
         <NhomTheChiTiet
-          tieuDe="Thiết bị ngoại vi"
+          ariaLabel={TIEU_DE_TAB_HO_SO['ngoai-vi']}
           coMuc={m.thietBiNgoaiVi.length > 0}
           noiDungRong="Chưa ghi nhận thiết bị ngoại vi đính kèm."
         >
@@ -496,9 +684,9 @@ const MayTinhChiTietDialogTabs = memo(function MayTinhChiTietDialogTabs({
         </NhomTheChiTiet>
       </TabsContent>
 
-      <TabsContent value="bao-hanh">
+      <TabsContent value="bao-hanh" className="mt-0">
         <NhomTheChiTiet
-          tieuDe="Hợp đồng bảo hành"
+          ariaLabel={TIEU_DE_TAB_HO_SO['bao-hanh']}
           coMuc={m.baoHanh.length > 0}
           noiDungRong="Chưa có thông tin hợp đồng bảo hành."
         >
@@ -549,9 +737,9 @@ const MayTinhChiTietDialogTabs = memo(function MayTinhChiTietDialogTabs({
         </NhomTheChiTiet>
       </TabsContent>
 
-      <TabsContent value="lich-su">
+      <TabsContent value="lich-su" className="mt-0">
         <NhomTheChiTiet
-          tieuDe="Nhật ký thao tác gần đây"
+          ariaLabel={TIEU_DE_TAB_HO_SO['lich-su']}
           coMuc={m.nhatKyGanDay.length > 0}
           noiDungRong="Chưa có nhật ký thao tác gần đây."
         >
@@ -584,6 +772,7 @@ const MayTinhChiTietBody = memo(function MayTinhChiTietBody({
   khoaPhongList,
   viTriList,
   onGhimTabChange,
+  onTabChange,
   dangKyQuayVeDau,
   onDong,
   onSua,
@@ -594,6 +783,7 @@ const MayTinhChiTietBody = memo(function MayTinhChiTietBody({
   khoaPhongList?: KhoaPhongNode[];
   viTriList?: ViTriLuaChon[];
   onGhimTabChange: (daGhim: boolean) => void;
+  onTabChange: (tab: MaTabHoSo) => void;
   dangKyQuayVeDau: (fn: (() => void) | null) => void;
   onDong: () => void;
   onSua?: (may: MayTinhChiTiet) => void;
@@ -1036,12 +1226,12 @@ const MayTinhChiTietBody = memo(function MayTinhChiTietBody({
         className={cn(
           'mac-scroll-clean relative mt-[60px] min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 !pt-0 !scroll-pt-0 [overflow-anchor:none]',
           hienNutSua
-            ? 'pb-[84px] [scroll-padding-bottom:84px] ![mask-image:linear-gradient(to_bottom,#000_0%,#000_calc(100%-64px),rgba(0,0,0,0.42)_calc(100%-26px),transparent_100%)] ![-webkit-mask-image:linear-gradient(to_bottom,#000_0%,#000_calc(100%-64px),rgba(0,0,0,0.42)_calc(100%-26px),transparent_100%)] [[data-ui-panel-mode=right]_&]:![mask-image:none] [[data-ui-panel-mode=right]_&]:![-webkit-mask-image:none]'
-            : 'pb-6 [scroll-padding-bottom:24px] ![mask-image:none] ![-webkit-mask-image:none]',
+            ? 'pb-[var(--right-sheet-body-pb-footer)] [scroll-padding-bottom:calc(var(--right-sheet-body-pb-footer)+8px)] ![mask-image:linear-gradient(to_bottom,#000_0%,#000_calc(100%-64px),rgba(0,0,0,0.42)_calc(100%-26px),transparent_100%)] ![-webkit-mask-image:linear-gradient(to_bottom,#000_0%,#000_calc(100%-64px),rgba(0,0,0,0.42)_calc(100%-26px),transparent_100%)] [[data-ui-panel-mode=right]_&]:![mask-image:none] [[data-ui-panel-mode=right]_&]:![-webkit-mask-image:none]'
+            : 'pb-[var(--right-sheet-body-pb)] [scroll-padding-bottom:calc(var(--right-sheet-body-pb)+8px)] ![mask-image:none] ![-webkit-mask-image:none]',
           canRevealSauTaiLanh && 'mac-content-reveal',
         )}
       >
-        <div ref={khoiTomTatRef} className="space-y-3 pb-3 pt-1 will-change-[opacity]">
+        <div ref={khoiTomTatRef} className="space-y-3 pb-0 pt-1.5 will-change-[opacity]">
           {/* Thẻ hồ sơ đầu bảng trắng nổi trên nền kính mờ */}
           <section className="rounded-[var(--radius-card-sheet)] bg-[var(--right-sheet-card-bg)] p-4 shadow-[var(--right-sheet-card-shadow)]">
             <div className="flex items-center gap-3">
@@ -1061,7 +1251,7 @@ const MayTinhChiTietBody = memo(function MayTinhChiTietBody({
                         │
                       </span>
                       <span
-                        title={`Tên mạng (Hostname): ${m.hostname}`}
+                        title={`Tên mạng: ${m.hostname}`}
                         className="truncate font-mono"
                       >
                         {m.hostname}
@@ -1185,6 +1375,7 @@ const MayTinhChiTietBody = memo(function MayTinhChiTietBody({
             hanBaoHanhInfo={hanBaoHanhInfo}
             cpuThongSo={cpuThongSo}
             onCuonGhimThanhTab={cuonGhimThanhTab}
+            onTabChange={onTabChange}
           />
         </div>
       </div>
@@ -1192,7 +1383,7 @@ const MayTinhChiTietBody = memo(function MayTinhChiTietBody({
       {/* Thanh hành động ghim chân bảng: giữ duy nhất nút Chỉnh sửa chính */}
       {hienNutSua ? (
         <>
-          <DialogScrollEdge viTri="bottom" className="!h-[70px]" />
+          <DialogScrollEdge viTri="bottom" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 py-3.5 sm:px-4">
             <div className="pointer-events-auto flex items-center justify-end">
               <ChucNangTheoQuyen
@@ -1254,6 +1445,7 @@ function MayTinhChiTietDialogShell({
   onSaved?: () => void;
 }) {
   const [daGhimTab, setDaGhimTab] = useState(false);
+  const [tabHienTai, setTabHienTai] = useState<MaTabHoSo>('tong-quan');
   const quayVeDauRef = useRef<(() => void) | null>(null);
 
   const dangKyQuayVeDau = useCallback((fn: (() => void) | null) => {
@@ -1292,8 +1484,8 @@ function MayTinhChiTietDialogShell({
           )}
         />
       </button>
-      <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 !pr-[180px] sm:px-4 sm:pt-3.5 sm:!pr-[222px] [[data-ui-panel-mode=right]_&]:md:!pr-[178px]">
-        <DialogTitle className="truncate">Hồ sơ máy tính</DialogTitle>
+      <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 !pr-[180px] sm:px-4 sm:pt-3.5 sm:!pr-[222px] [[data-ui-panel-mode=right]_&]:md:!pr-[186px]">
+        <TieuDeHoSoMayTinh daGhimTab={daGhimTab} tabHienTai={tabHienTai} />
         <DialogDescription className="sr-only">
           Xem nhanh cấu hình phần cứng, phần mềm, mạng, bảo hành và lịch sử máy tính.
         </DialogDescription>
@@ -1304,6 +1496,7 @@ function MayTinhChiTietDialogShell({
         khoaPhongList={khoaPhongList}
         viTriList={viTriList}
         onGhimTabChange={setDaGhimTab}
+        onTabChange={setTabHienTai}
         dangKyQuayVeDau={dangKyQuayVeDau}
         onDong={onDong}
         onSua={onSua}
@@ -1342,7 +1535,7 @@ export const MayTinhChiTietDialog = memo(function MayTinhChiTietDialog({
       <DialogContent
         anNutDong
         cheDoMobile="full"
-        className="relative flex max-w-[560px] flex-col overflow-hidden p-0"
+        className="relative flex max-w-[var(--popup-w-md)] flex-col overflow-hidden p-0"
         onPointerDownOutside={(e) => {
           const target = e.target instanceof Element ? e.target : null;
           if (target?.closest('[data-radix-popper-content-wrapper]')) {

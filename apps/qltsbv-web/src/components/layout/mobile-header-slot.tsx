@@ -513,7 +513,7 @@ export const MobileTopPillButton = forwardRef<HTMLButtonElement, MobileTopPillBu
         title={title ?? ariaLabel}
         aria-pressed={active || undefined}
         className={cn(
-          'relative inline-flex h-[40px] w-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-transparent text-[var(--text-primary)] transition-transform duration-[110ms] ease-[var(--ease-out)] active:scale-[0.9] after:absolute after:-inset-0.5 after:content-[""] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+          'relative inline-flex h-[40px] w-[40px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-transparent text-[var(--text-primary)] transition-transform duration-[var(--duration-press)] ease-[var(--ease-out)] active:scale-[0.9] after:absolute after:-inset-0.5 after:content-[""] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
           className,
         )}
         {...rest}

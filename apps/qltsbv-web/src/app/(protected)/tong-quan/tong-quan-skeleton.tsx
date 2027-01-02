@@ -32,7 +32,7 @@ const DESKTOP_BAR_ROWS = [
   { labelPx: 118, barPct: 22 },
 ] as const;
 
-const DONUT_LEGEND_ROWS = [68, 54, 46, 58] as const;
+const DONUT_LEGEND_ROWS = [58, 46] as const;
 
 export type CheDoTongQuanSkeleton = 'mo-hinh-3d' | 'so-do' | 'thong-ke';
 
@@ -89,8 +89,11 @@ export function TongQuanSuspenseSkeleton({
         <SoDoCayTangSkeleton treHienThi={false} />
       ) : cheDo === 'thong-ke' ? (
         <>
-          <div className="hidden items-center justify-end md:flex" aria-hidden="true">
-            <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] rounded-full" />
+          <div className="flex items-center justify-between gap-2 md:justify-end" aria-hidden="true">
+            <div className="flex h-[21px] min-w-0 flex-1 items-center px-0.5 md:hidden">
+              <Skeleton className="h-3.5 w-28 rounded-[var(--radius-4)]" />
+            </div>
+            <Skeleton className="hidden h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] rounded-full md:block" />
           </div>
           <TongQuanThongKeSkeleton />
         </>
@@ -173,7 +176,7 @@ export function TongQuanThongKeSkeleton() {
                   </div>
                   <div className="flex flex-1 items-center border-l border-[var(--border)] pl-2 pr-4">
                     <Skeleton
-                      className="h-[14px] rounded-l-none rounded-r-[6px]"
+                      className="h-[14px] rounded-l-none rounded-r-[var(--radius-seg-inner)]"
                       style={{ width: `${row.barPct}%` }}
                     />
                   </div>
@@ -200,7 +203,7 @@ export function TongQuanThongKeSkeleton() {
             {DONUT_LEGEND_ROWS.map((pct, idx) => (
               <li key={idx} className="flex h-[21px] items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
-                  <Skeleton className="h-2.5 w-2.5 shrink-0 rounded-[3px]" />
+                  <Skeleton className="h-2.5 w-2.5 shrink-0 rounded-[var(--radius-2)]" />
                   <Skeleton
                     className="h-3.5 rounded-[var(--radius-4)]"
                     style={{ width: `${pct}%` }}

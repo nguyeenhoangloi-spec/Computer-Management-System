@@ -792,7 +792,7 @@ function TongQuanNoiDung() {
                         <li key={s.trangThai} className="flex items-center justify-between gap-2">
                           <span className="flex min-w-0 items-center gap-2 text-[var(--text-primary)]">
                             <span
-                              className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+                              className="h-2.5 w-2.5 shrink-0 rounded-[var(--radius-2)]"
                               style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }}
                             />
                             <span className="truncate" title={s.nhan}>
@@ -914,7 +914,7 @@ function TongQuanNoiDung() {
                     onClick={() => setMoChiTietCauHinhMobile((v) => !v)}
                     className="mac-card flex min-h-[44px] w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-[length:var(--text-caption)] font-medium text-[var(--text-primary)] transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
                   >
-                    <span>Chi tiết cấu hình (CPU, RAM, Hệ điều hành)</span>
+                    <span>Chi tiết cấu hình</span>
                     <ChevronRight
                       className={cn(
                         'h-4 w-4 shrink-0 transition-transform duration-[var(--duration-normal)] ease-[var(--ease-out)]',

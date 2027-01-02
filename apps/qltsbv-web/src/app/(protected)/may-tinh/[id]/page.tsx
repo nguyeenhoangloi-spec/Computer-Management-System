@@ -95,7 +95,7 @@ function rutGonTenPhong(tenPhong: string | null | undefined): string | null {
 }
 
 const LOP_THE_HO_SO =
-  'khoi-tranh-cat-in rounded-[var(--radius-mobile-card)] bg-[var(--tg-mobile-card)] p-4 shadow-[var(--tg-card-shadow)] md:rounded-[var(--radius-8)] md:border md:border-[color-mix(in_srgb,var(--border-strong)_72%,transparent)] md:bg-[var(--bg-canvas)] md:p-5 md:shadow-none dark:md:border-[var(--border)] dark:md:bg-[var(--bg-surface)] print:border print:border-[var(--border)] print:bg-white';
+  'khoi-tranh-cat-in rounded-[var(--radius-mobile-card)] bg-[var(--tg-mobile-card)] p-4 shadow-[var(--tg-card-shadow)] md:rounded-[var(--radius-8)] md:border md:border-[color-mix(in_srgb,var(--border-strong)_72%,transparent)] md:bg-[var(--bg-canvas)] md:p-5 md:shadow-none dark:md:border-[var(--border)] dark:md:bg-[var(--bg-surface)] print:border print:border-[var(--border)] print:bg-[var(--preview-paper-bg)]';
 
 const LOP_TIEU_DE_THE =
   'border-b border-[var(--tg-mobile-hairline)] pb-3 text-[length:var(--text-section-title)] font-semibold leading-snug text-[var(--text-primary)] md:border-b-0 md:pb-0';
@@ -135,7 +135,7 @@ function DongThongTin({
 }) {
   return (
     <div className={cn('min-w-0 py-2.5 first:pt-0 last:pb-0 sm:py-0', className)}>
-      <dt className="text-[13px] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
+      <dt className="text-[length:var(--text-caption-sm)] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
         {nhan}
       </dt>
       <dd
@@ -226,10 +226,10 @@ const MayTinhChiTietTabs = memo(function MayTinhChiTietTabs({
               <dl className="grid grid-cols-1 divide-y divide-[var(--tg-mobile-hairline)] pt-3 sm:grid-cols-2 sm:divide-y-0 sm:gap-x-6 sm:gap-y-5 md:pt-0 lg:grid-cols-3">
                 <DongThongTin nhan="Mã tài sản" giaTri={m.maTaiSan} mono />
                 <DongThongTin nhan="Mã máy tính" giaTri={m.maMayTinh} mono />
-                <DongThongTin nhan="Tên mạng (Hostname)" giaTri={m.hostname} mono />
+                <DongThongTin nhan="Tên mạng" giaTri={m.hostname} mono />
                 <DongThongTin nhan="Loại máy" giaTri={NHAN_LOAI_MAY_TINH[m.loaiMay]} />
                 <DongThongTin nhan="Số sê-ri" giaTri={m.serialNumber ?? '—'} mono />
-                <DongThongTin nhan="Hãng & dòng máy (Model)" giaTri={hangVaModel} />
+                <DongThongTin nhan="Hãng & dòng máy" giaTri={hangVaModel} />
                 <DongThongTin nhan="Ngày mua" giaTri={dinhDangNgay(m.ngayMua)} />
                 <DongThongTin nhan="Giá trị mua" giaTri={dinhDangTienVnd(m.giaTriMua)} />
                 <DongThongTin
@@ -322,17 +322,17 @@ const MayTinhChiTietTabs = memo(function MayTinhChiTietTabs({
               <h2 className={LOP_TIEU_DE_THE}>Bộ xử lý & bo mạch</h2>
               <dl className="grid grid-cols-1 divide-y divide-[var(--tg-mobile-hairline)] pt-3 sm:grid-cols-2 sm:divide-y-0 sm:gap-x-6 sm:gap-y-5 md:pt-0">
                 <DongThongTin
-                  nhan="Bộ xử lý (CPU)"
+                  nhan="Bộ xử lý"
                   giaTri={cpuThongSo}
                   className="sm:col-span-2"
                 />
                 <DongThongTin
-                  nhan="Bo mạch chủ (Mainboard)"
+                  nhan="Bo mạch chủ"
                   giaTri={m.cauHinh?.mainboard ?? '—'}
                   className="sm:col-span-2"
                 />
                 <DongThongTin
-                  nhan="Card đồ họa (GPU)"
+                  nhan="Card đồ họa"
                   giaTri={m.cauHinh?.gpu ?? '—'}
                   className="sm:col-span-2"
                 />
@@ -349,7 +349,7 @@ const MayTinhChiTietTabs = memo(function MayTinhChiTietTabs({
                 <DongThongTin nhan="BIOS / UEFI" giaTri={m.cauHinh?.biosUefi ?? '—'} />
                 <DongThongTin nhan="TPM" giaTri={m.cauHinh?.tpmPhienBan ?? '—'} />
                 <DongThongTin
-                  nhan="Khởi động an toàn (Secure Boot)"
+                  nhan="Khởi động an toàn"
                   giaTri={
                     m.cauHinh?.secureBoot == null
                       ? '—'
@@ -489,7 +489,7 @@ const MayTinhChiTietTabs = memo(function MayTinhChiTietTabs({
                     </div>
                     <div className="min-w-0">
                       <p className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75">
-                        VLAN / Cổng mạng (Gateway)
+                        VLAN / Cổng mạng
                       </p>
                       <p className="mt-1 text-[length:var(--text-body)] font-semibold tabular-nums text-[var(--text-primary)] [overflow-wrap:anywhere]">
                         {[
@@ -970,7 +970,7 @@ function ChiTietMayTinhNoiDung() {
                       │
                     </span>
                     <span
-                      title={`Tên mạng (Hostname): ${m.hostname}`}
+                      title={`Tên mạng: ${m.hostname}`}
                       className="font-mono [overflow-wrap:anywhere]"
                     >
                       {m.hostname}
@@ -1087,7 +1087,7 @@ function ChiTietMayTinhNoiDung() {
       <section className="khoi-tranh-cat-in rounded-[var(--radius-mobile-card)] bg-[var(--tg-mobile-card)] p-4 shadow-[var(--tg-card-shadow)] md:rounded-none md:border-y md:border-[var(--border)] md:bg-transparent md:px-0 md:py-4 md:shadow-none">
         <dl className="grid grid-cols-2 gap-x-0 gap-y-0 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-3.5 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,0.85fr)_minmax(0,1.25fr)_minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,1.05fr)] xl:gap-x-0 xl:gap-y-0">
           <div className="min-w-0 pb-3 pr-2.5 sm:p-0 xl:pr-5">
-            <dt className="text-[13px] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
+            <dt className="text-[length:var(--text-caption-sm)] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
               CPU
             </dt>
             <dd
@@ -1099,7 +1099,7 @@ function ChiTietMayTinhNoiDung() {
           </div>
 
           <div className="relative min-w-0 pb-3 pl-2.5 sm:p-0 xl:px-5 xl:before:absolute xl:before:bottom-0.5 xl:before:left-0 xl:before:top-0.5 xl:before:w-px xl:before:bg-[var(--border)]">
-            <dt className="text-[13px] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
+            <dt className="text-[length:var(--text-caption-sm)] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
               RAM
             </dt>
             <dd
@@ -1111,7 +1111,7 @@ function ChiTietMayTinhNoiDung() {
           </div>
 
           <div className="relative min-w-0 border-t border-[var(--tg-mobile-hairline)] py-3 pr-2.5 sm:border-t-0 sm:p-0 xl:px-5 xl:before:absolute xl:before:bottom-0.5 xl:before:left-0 xl:before:top-0.5 xl:before:w-px xl:before:bg-[var(--border)]">
-            <dt className="text-[13px] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
+            <dt className="text-[length:var(--text-caption-sm)] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
               Ổ cứng
             </dt>
             <dd
@@ -1123,7 +1123,7 @@ function ChiTietMayTinhNoiDung() {
           </div>
 
           <div className="relative min-w-0 border-t border-[var(--tg-mobile-hairline)] py-3 pl-2.5 sm:border-t-0 sm:p-0 xl:px-5 xl:before:absolute xl:before:bottom-0.5 xl:before:left-0 xl:before:top-0.5 xl:before:w-px xl:before:bg-[var(--border)]">
-            <dt className="text-[13px] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
+            <dt className="text-[length:var(--text-caption-sm)] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
               Hệ điều hành
             </dt>
             <dd
@@ -1135,7 +1135,7 @@ function ChiTietMayTinhNoiDung() {
           </div>
 
           <div className="relative min-w-0 border-t border-[var(--tg-mobile-hairline)] pr-2.5 pt-3 sm:border-t-0 sm:p-0 xl:px-5 xl:before:absolute xl:before:bottom-0.5 xl:before:left-0 xl:before:top-0.5 xl:before:w-px xl:before:bg-[var(--border)]">
-            <dt className="text-[13px] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
+            <dt className="text-[length:var(--text-caption-sm)] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
               Địa chỉ IP
             </dt>
             <dd
@@ -1150,7 +1150,7 @@ function ChiTietMayTinhNoiDung() {
           </div>
 
           <div className="relative min-w-0 border-t border-[var(--tg-mobile-hairline)] pl-2.5 pt-3 sm:border-t-0 sm:p-0 xl:pl-5 xl:before:absolute xl:before:bottom-0.5 xl:before:left-0 xl:before:top-0.5 xl:before:w-px xl:before:bg-[var(--border)]">
-            <dt className="text-[13px] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
+            <dt className="text-[length:var(--text-caption-sm)] font-normal leading-snug text-[var(--text-primary)] opacity-70 md:text-[length:var(--text-caption)] md:opacity-75">
               Đánh giá cấu hình
             </dt>
             <dd

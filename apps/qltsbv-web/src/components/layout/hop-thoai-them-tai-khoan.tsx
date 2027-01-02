@@ -68,7 +68,7 @@ function ThongBaoTruongThemTaiKhoan({
           role={laTrangThai ? 'status' : 'alert'}
           aria-live={laTrangThai ? 'polite' : 'assertive'}
           className={cn(
-            'text-[13px] font-medium leading-[1.4]',
+            'text-[length:var(--text-caption-sm)] font-medium leading-[1.4]',
             laTrangThai ? 'text-[var(--primary)]' : 'text-[var(--error)]',
           )}
         >

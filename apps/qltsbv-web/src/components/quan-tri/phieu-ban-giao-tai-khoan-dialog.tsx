@@ -110,11 +110,11 @@ export function PhieuBanGiaoTaiKhoanDialog({
             <DialogHeader className="mb-5 grid grid-cols-[48px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 pr-0 sm:mb-6 sm:grid-cols-[56px_minmax(0,1fr)] sm:gap-x-3.5 sm:gap-y-0.5">
               <AppDialogIcon
                 icon="xac-nhan"
-                className="!h-12 !w-12 rounded-[14px] sm:row-span-2 sm:!h-14 sm:!w-14 sm:rounded-[16px]"
+                className="!h-12 !w-12 rounded-[var(--radius-item)] sm:row-span-2 sm:!h-14 sm:!w-14 sm:rounded-[var(--radius-8)]"
               />
               <DialogTitle
                 title={tieuDeHienThi}
-                className="pr-9 text-[19px] leading-[1.28] tracking-[-0.02em] sm:pr-10 sm:text-[length:var(--popup-title-size)]"
+                className="pr-9 text-[length:var(--text-otp)] leading-[1.28] tracking-[-0.02em] sm:pr-10 sm:text-[length:var(--popup-title-size)]"
               >
                 {tieuDeHienThi}
               </DialogTitle>

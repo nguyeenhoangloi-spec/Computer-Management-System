@@ -241,13 +241,12 @@ const KhoiLichNhacTuDong = memo(function KhoiLichNhacTuDong({
   return (
     <section
       aria-labelledby={`${formId}-schedule-title`}
-      data-disclosure-card="true"
-      className="rounded-[var(--radius-card-sheet)] bg-[var(--bg-inset)] p-4 shadow-[var(--right-sheet-card-shadow)] [--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
+      className="mac-form-section flex flex-col gap-[var(--seg-heading-gap)]"
     >
-      <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
+      <div className="mac-form-section-head flex items-center justify-between gap-3 px-[var(--seg-heading-px)]">
         <h3
           id={`${formId}-schedule-title`}
-          className="min-w-0 truncate text-[length:var(--text-subheading)] font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
+          className="min-w-0 truncate text-[length:var(--seg-heading-size)] font-semibold leading-snug tracking-[-0.015em] text-[var(--primary)]"
         >
           Lịch nhắc tự động
         </h3>
@@ -259,7 +258,10 @@ const KhoiLichNhacTuDong = memo(function KhoiLichNhacTuDong({
         />
       </div>
 
-      <div className="space-y-3.5 pt-3.5">
+      <div
+        data-disclosure-card="true"
+        className="space-y-3.5 rounded-[var(--radius-card-sheet)] bg-[var(--bg-inset)] p-4 shadow-[var(--right-sheet-card-shadow)] [--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
+      >
         <div className="flex items-center justify-between gap-3">
           <span className="min-w-0 text-[length:var(--text-field)] font-normal leading-snug text-[var(--text-primary)]">
             Gửi tới Gmail được cấp của nhân viên
@@ -273,7 +275,7 @@ const KhoiLichNhacTuDong = memo(function KhoiLichNhacTuDong({
         </div>
 
         <FormField
-          nhan="Email nhận mặc định (dự phòng)"
+          nhan="Email nhận mặc định"
           htmlFor={`${formId}-email`}
           loi={loiEmailMacDinh}
           loiId={`${formId}-email-err`}
@@ -287,9 +289,10 @@ const KhoiLichNhacTuDong = memo(function KhoiLichNhacTuDong({
             }}
             aria-invalid={coLoiEmail || undefined}
             className={cn(
-              'flex min-h-[var(--control-h-field)] w-full flex-wrap items-center gap-1.5 rounded-[var(--radius-field)] border-0 bg-[var(--bg-input)] px-3 py-1.5 text-[length:var(--text-field)] text-[var(--text-primary)] shadow-[var(--shadow-input-rest)] transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-within:shadow-[var(--shadow-input-focus)]',
-              coQuyenCauHinh ? 'cursor-text' : 'cursor-not-allowed border-[1.5px] border-dashed border-[var(--border-control-disabled)] bg-[var(--bg-control-disabled)] shadow-none opacity-70',
-              coLoiEmail && 'shadow-[var(--shadow-input-error)] focus-within:shadow-[var(--shadow-input-error-focus)]',
+              'flex min-h-[var(--control-h-field)] w-full flex-wrap items-center gap-1.5 rounded-[var(--radius-field)] border-0 bg-[var(--bg-input)] px-3 py-1.5 text-[length:var(--text-field)] text-[var(--text-primary)] motion-reduce:transition-none',
+              coQuyenCauHinh
+                ? 'mac-field-ring mac-field-ring-within cursor-text'
+                : 'cursor-not-allowed border-[1.5px] border-dashed border-[var(--border-control-disabled)] bg-[var(--bg-control-disabled)] shadow-none opacity-70',
             )}
           >
             {emailList.map((email) => {
@@ -419,7 +422,7 @@ const KhoiLichNhacTuDong = memo(function KhoiLichNhacTuDong({
                 aria-invalid={Boolean(loiGioGui) || undefined}
                 aria-describedby={loiGioGui ? `${formId}-gio-err` : undefined}
                 onChange={onChangeGioGui}
-                className="w-[118px] sm:w-[126px] shrink-0 !min-h-[40px] !rounded-[14px] !px-3.5 !py-2"
+                className="w-[118px] sm:w-[126px] shrink-0 !min-h-[40px] !rounded-[var(--radius-item)] !px-3.5 !py-2"
               />
             </div>
             <InlineFieldError id={`${formId}-gio-err`} loi={loiGioGui} />
@@ -432,6 +435,7 @@ const KhoiLichNhacTuDong = memo(function KhoiLichNhacTuDong({
 
 const MocCanhBaoRow = memo(function MocCanhBaoRow({
   moc,
+  laDau,
   laCuoi,
   dangSua,
   coQuyenCauHinh,
@@ -441,6 +445,7 @@ const MocCanhBaoRow = memo(function MocCanhBaoRow({
   onYeuCauXoaMoc,
 }: {
   moc: MocCanhBaoHan;
+  laDau: boolean;
   laCuoi: boolean;
   dangSua: boolean;
   coQuyenCauHinh: boolean;
@@ -454,7 +459,13 @@ const MocCanhBaoRow = memo(function MocCanhBaoRow({
       data-disclosure-card="true"
       className={cn(
         'bg-[var(--bg-inset)] px-4 py-2.5 shadow-[var(--right-sheet-card-shadow)]',
-        laCuoi ? 'rounded-t-[var(--radius-seg-inner)] rounded-b-[var(--radius-card-sheet)]' : 'rounded-[var(--radius-seg-inner)]',
+        laDau && laCuoi
+          ? 'rounded-[var(--radius-card-sheet)]'
+          : laDau
+            ? 'rounded-t-[var(--radius-card-sheet)] rounded-b-[var(--radius-seg-inner)]'
+            : laCuoi
+              ? 'rounded-t-[var(--radius-seg-inner)] rounded-b-[var(--radius-card-sheet)]'
+              : 'rounded-[var(--radius-seg-inner)]',
       )}
     >
       <div className="flex min-h-[36px] items-center justify-between gap-2">
@@ -545,7 +556,7 @@ const MocCanhBaoRow = memo(function MocCanhBaoRow({
         clipRadius="var(--radius-field)"
       >
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-[88px_minmax(0,1fr)_156px]">
-          <FormField nhan="Số ngày (≤)">
+          <FormField nhan="Số ngày">
             <Input
               kieuNhap="so-nguyen"
               maxLength={4}
@@ -610,75 +621,71 @@ const KhoiMocCanhBao = memo(function KhoiMocCanhBao({
   return (
     <section
       aria-labelledby={`${formId}-moc-title`}
-      className="space-y-[var(--seg-gap)] [--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
+      className="mac-form-section flex flex-col gap-[var(--seg-heading-gap)] [--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
     >
-      <div
-        className={cn(
-          'bg-[var(--bg-inset)] px-4 py-2.5 shadow-[var(--right-sheet-card-shadow)]',
-          mocList.length > 0 ? 'rounded-t-[var(--radius-card-sheet)] rounded-b-[var(--radius-seg-inner)]' : 'rounded-[var(--radius-card-sheet)]',
-        )}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3
-            id={`${formId}-moc-title`}
-            className="text-[length:var(--text-subheading)] font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
-          >
-            Mốc cảnh báo
-          </h3>
-          {coQuyenCauHinh ? (
-            <div className="flex items-center gap-0.5">
-              {dangDungMocMacDinh ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="inline-flex">
-                      <button
-                        type="button"
-                        disabled
-                        aria-label="Đang dùng 5 mốc cảnh báo mặc định"
-                        className={tableActionIconClass('neutral', true)}
-                      >
-                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent side="top" sideOffset={6} size="sm">
-                    <span className="truncate">Đang dùng 5 mốc mặc định</span>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <TableActionIconButton
-                  tooltip="Khôi phục 5 mốc mặc định"
-                  nhan="Khôi phục 5 mốc cảnh báo mặc định"
-                  onClick={onYeuCauKhoiPhuc}
-                  className="text-[var(--primary)]"
-                  icon={<RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
-                />
-              )}
+      <div className="mac-form-section-head flex flex-wrap items-center justify-between gap-2 px-[var(--seg-heading-px)]">
+        <h3
+          id={`${formId}-moc-title`}
+          className="text-[length:var(--seg-heading-size)] font-semibold leading-snug tracking-[-0.015em] text-[var(--primary)]"
+        >
+          Mốc cảnh báo
+        </h3>
+        {coQuyenCauHinh ? (
+          <div className="flex items-center gap-0.5">
+            {dangDungMocMacDinh ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex">
+                    <button
+                      type="button"
+                      disabled
+                      aria-label="Đang dùng 5 mốc cảnh báo mặc định"
+                      className={tableActionIconClass('neutral', true)}
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="top" sideOffset={6} size="sm">
+                  <span className="truncate">Đang dùng 5 mốc mặc định</span>
+                </TooltipContent>
+              </Tooltip>
+            ) : (
               <TableActionIconButton
-                tooltip="Thêm mốc cảnh báo"
-                onClick={onThemMoc}
-                icon={<Plus className="h-4 w-4" aria-hidden="true" />}
+                tooltip="Khôi phục 5 mốc mặc định"
+                nhan="Khôi phục 5 mốc cảnh báo mặc định"
+                onClick={onYeuCauKhoiPhuc}
+                className="text-[var(--primary)]"
+                icon={<RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
               />
-            </div>
-          ) : null}
-        </div>
-
-        <InlineFieldError loi={loiMoc ?? undefined} />
+            )}
+            <TableActionIconButton
+              tooltip="Thêm mốc cảnh báo"
+              onClick={onThemMoc}
+              icon={<Plus className="h-4 w-4" aria-hidden="true" />}
+            />
+          </div>
+        ) : null}
       </div>
 
-      {mocList.map((moc, idx) => (
-        <MocCanhBaoRow
-          key={moc.id}
-          moc={moc}
-          laCuoi={idx === mocList.length - 1}
-          dangSua={dangSuaMocId === moc.id}
-          coQuyenCauHinh={coQuyenCauHinh}
-          choPhepXoa={mocList.length > 1}
-          onCapNhatMoc={onCapNhatMoc}
-          onToggleSuaMoc={onToggleSuaMoc}
-          onYeuCauXoaMoc={onYeuCauXoaMoc}
-        />
-      ))}
+      <InlineFieldError loi={loiMoc ?? undefined} className="px-[var(--seg-heading-px)]" />
+
+      <div className="flex flex-col gap-[var(--seg-gap)]">
+        {mocList.map((moc, idx) => (
+          <MocCanhBaoRow
+            key={moc.id}
+            moc={moc}
+            laDau={idx === 0}
+            laCuoi={idx === mocList.length - 1}
+            dangSua={dangSuaMocId === moc.id}
+            coQuyenCauHinh={coQuyenCauHinh}
+            choPhepXoa={mocList.length > 1}
+            onCapNhatMoc={onCapNhatMoc}
+            onToggleSuaMoc={onToggleSuaMoc}
+            onYeuCauXoaMoc={onYeuCauXoaMoc}
+          />
+        ))}
+      </div>
     </section>
   );
 });
@@ -1111,15 +1118,53 @@ function CauHinhNhacHanNoiDung({
       >
       <div
         ref={scrollRef}
-        className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[76px] pt-[56px] [scroll-padding-bottom:84px] [scroll-padding-top:64px] sm:px-4"
+        className="mac-scroll-clean min-h-0 flex-1 space-y-[var(--seg-section-gap)] overflow-y-auto overscroll-contain px-3.5 pb-[76px] pt-[56px] [scroll-padding-bottom:84px] [scroll-padding-top:64px] sm:px-4"
       >
         <AnimatedErrorBanner loi={loiChung ?? loiServer} />
 
-        {/* Phần 1: Tài khoản Gmail (dạng nhóm thẻ tách có khoảng hở khi mở phần nâng cao / gửi thử) */}
+        {/* Phần 1: Tài khoản Gmail (tiêu đề xanh ở ngoài + thẻ trắng phân đoạn khi mở phần nâng cao) */}
         <section
           aria-labelledby={`${formId}-gmail-title`}
-          className="[--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
+          className="mac-form-section flex flex-col gap-[var(--seg-heading-gap)] [--bg-control:var(--bg-control-dialog)] [--bg-control-hover:var(--bg-control-dialog-hover)] [--shadow-control:none]"
         >
+          <div className="mac-form-section-head flex flex-wrap items-center justify-between gap-2 px-[var(--seg-heading-px)]">
+            <h3
+              id={`${formId}-gmail-title`}
+              className="text-[length:var(--seg-heading-size)] font-semibold leading-snug tracking-[-0.015em] text-[var(--primary)]"
+            >
+              Tài khoản Gmail
+            </h3>
+            {coQuyenCauHinh ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={hienMayChu ? 'Ẩn cấu hình máy chủ SMTP' : 'Cấu hình máy chủ SMTP'}
+                    aria-expanded={hienMayChu}
+                    onClick={() => setHienMayChu((v) => !v)}
+                    className={tableActionIconClass(
+                      'neutral',
+                      false,
+                      hienMayChu
+                        ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
+                        : undefined,
+                    )}
+                  >
+                    <SlidersHorizontal
+                      filled={hienMayChu}
+                      className="h-4 w-4"
+                      aria-hidden="true"
+                    />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="top" sideOffset={6} size="sm">
+                  <span className="truncate">Máy chủ SMTP</span>
+                </TooltipContent>
+              </Tooltip>
+            ) : null}
+          </div>
+
+          <div>
           <div
             data-disclosure-card="true"
             className={cn(
@@ -1127,42 +1172,6 @@ function CauHinhNhacHanNoiDung({
               coPhanMoRongGmail ? 'rounded-t-[var(--radius-card-sheet)] rounded-b-[var(--radius-seg-inner)]' : 'rounded-[var(--radius-card-sheet)]',
             )}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3
-                id={`${formId}-gmail-title`}
-                className="text-[length:var(--text-subheading)] font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
-              >
-                Tài khoản Gmail
-              </h3>
-              {coQuyenCauHinh ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      aria-label={hienMayChu ? 'Ẩn cấu hình máy chủ SMTP' : 'Cấu hình máy chủ SMTP'}
-                      aria-expanded={hienMayChu}
-                      onClick={() => setHienMayChu((v) => !v)}
-                      className={tableActionIconClass(
-                        'neutral',
-                        false,
-                        hienMayChu
-                          ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
-                          : undefined,
-                      )}
-                    >
-                      <SlidersHorizontal
-                        filled={hienMayChu}
-                        className="h-4 w-4"
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="top" sideOffset={6} size="sm">
-                    <span className="truncate">Máy chủ SMTP</span>
-                  </TooltipContent>
-                </Tooltip>
-              ) : null}
-            </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <FormField
@@ -1333,6 +1342,7 @@ function CauHinhNhacHanNoiDung({
               </label>
             </div>
           </MacFluidDisclosure>
+          </div>
         </section>
 
         {/* Phần 2: Lịch nhắc tự động (chip email + giờ gửi cùng hàng) */}
@@ -1356,20 +1366,23 @@ function CauHinhNhacHanNoiDung({
           onChangeGioGui={xuLyDoiGioGui}
         />
 
-        {/* Phần 3: Gửi email thử (thẻ tách riêng với nút gửi tròn xanh nổi bên trong ô nhập) */}
+        {/* Phần 3: Gửi email thử (tiêu đề xanh ở ngoài + thẻ trắng với nút gửi tròn xanh nổi bên trong ô nhập) */}
         {coQuyenCauHinh ? (
           <section
             aria-labelledby={`${formId}-test-email-title`}
-            data-disclosure-card="true"
-            className="rounded-[var(--radius-card-sheet)] bg-[var(--bg-inset)] p-4 shadow-[var(--right-sheet-card-shadow)]"
+            className="mac-form-section flex flex-col gap-[var(--seg-heading-gap)]"
           >
             <h3
               id={`${formId}-test-email-title`}
-              className="mb-3 truncate text-[length:var(--text-subheading)] font-semibold tracking-[-0.015em] text-[var(--text-primary)]"
+              className="mac-form-section-head truncate px-[var(--seg-heading-px)] text-[length:var(--seg-heading-size)] font-semibold leading-snug tracking-[-0.015em] text-[var(--primary)]"
             >
               Gửi email thử
             </h3>
 
+            <div
+              data-disclosure-card="true"
+              className="rounded-[var(--radius-card-sheet)] bg-[var(--bg-inset)] p-4 shadow-[var(--right-sheet-card-shadow)]"
+            >
             <div className="relative">
               <Input
                 ref={testEmailRef}
@@ -1445,6 +1458,7 @@ function CauHinhNhacHanNoiDung({
                 </div>
               ) : null}
             </MacFluidDisclosure>
+            </div>
           </section>
         ) : null}
 
@@ -2622,7 +2636,7 @@ export function DichVuHeThongDialog({
           e.preventDefault();
           (e.currentTarget as HTMLElement).focus();
         }}
-        className="flex max-w-[600px] flex-col overflow-hidden p-0"
+        className="flex max-w-[var(--popup-w-form-md)] flex-col overflow-hidden p-0"
       >
         <DialogScrollEdge viTri="top" />
         <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
@@ -2678,7 +2692,7 @@ const IconTrangThaiGuiEmail = memo(function IconTrangThaiGuiEmail({
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 40 40"
       aria-hidden="true"
-      className={cn('h-10 w-10 shrink-0 text-[#535554] dark:text-[#c4cecb]', className)}
+      className={cn('h-10 w-10 shrink-0 text-[var(--mail-status-glyph)]', className)}
     >
       <defs>
         <clipPath id={clipId}>
@@ -2706,22 +2720,22 @@ const IconTrangThaiGuiEmail = memo(function IconTrangThaiGuiEmail({
       {trangThai === 'THANH_CONG' ? (
         <g transform="translate(31 28.2) scale(1.35) translate(-17.143 -16.804)">
           <path
-            className="fill-[#106d52] dark:fill-[#1f9d6e]"
+            className="fill-[var(--mail-status-success)]"
             d="M17.143 22.161C20.102 22.161 22.5 19.763 22.5 16.804C22.5 13.846 20.102 11.448 17.143 11.448C14.185 11.448 11.787 13.846 11.787 16.804C11.787 19.763 14.185 22.161 17.143 22.161Z"
           />
           <path
-            fill="#ffffff"
+            fill="var(--text-on-primary)"
             d="M16.058 17.9L19.974 14.004Q20.027 13.952 20.088 13.911Q20.15 13.87 20.218 13.842Q20.286 13.814 20.358 13.8Q20.431 13.785 20.505 13.786Q20.578 13.786 20.651 13.8Q20.723 13.815 20.791 13.843Q20.859 13.872 20.92 13.913Q20.982 13.954 21.034 14.006Q21.086 14.059 21.126 14.12Q21.167 14.182 21.195 14.25Q21.223 14.318 21.238 14.39Q21.252 14.463 21.252 14.537Q21.251 14.61 21.237 14.683Q21.222 14.755 21.194 14.823Q21.165 14.891 21.124 14.952Q21.083 15.014 21.031 15.066L16.582 19.492L16.581 19.493Q16.475 19.598 16.337 19.654Q16.199 19.711 16.05 19.71Q15.901 19.709 15.763 19.651Q15.626 19.593 15.521 19.487L13.433 17.377Q13.381 17.324 13.341 17.263Q13.3 17.201 13.272 17.133Q13.244 17.064 13.23 16.992Q13.216 16.92 13.217 16.846Q13.217 16.772 13.232 16.7Q13.247 16.627 13.275 16.559Q13.304 16.491 13.345 16.43Q13.386 16.369 13.439 16.317Q13.545 16.213 13.683 16.156Q13.821 16.1 13.97 16.101Q14.119 16.102 14.256 16.159Q14.393 16.217 14.498 16.323L16.058 17.9Z"
           />
         </g>
       ) : trangThai === 'DANG_CHO' ? (
         <g transform="translate(31 28.2) scale(1.35) translate(-16.167 -17.155)">
           <path
-            className="fill-[#767976] dark:fill-[#868e8b]"
+            className="fill-[var(--mail-status-pending)]"
             d="M16.167 22.5C19.119 22.5 21.511 20.107 21.511 17.155C21.511 14.204 19.119 11.811 16.167 11.811C13.215 11.811 10.822 14.204 10.822 17.155C10.822 20.107 13.215 22.5 16.167 22.5Z"
           />
           <path
-            fill="#ffffff"
+            fill="var(--text-on-primary)"
             d="M16.846 16.75L18.754 17.781Q18.873 17.845 18.959 17.95Q19.044 18.054 19.083 18.184Q19.121 18.313 19.107 18.448Q19.094 18.582 19.029 18.701Q18.998 18.76 18.955 18.812Q18.912 18.863 18.86 18.905Q18.808 18.948 18.749 18.979Q18.69 19.01 18.626 19.029Q18.562 19.048 18.495 19.055Q18.429 19.061 18.362 19.054Q18.296 19.047 18.232 19.028Q18.168 19.008 18.109 18.976L15.844 17.753Q15.763 17.71 15.697 17.646Q15.63 17.582 15.583 17.503Q15.536 17.425 15.512 17.336Q15.487 17.247 15.487 17.155L15.487 13.894Q15.487 13.827 15.501 13.762Q15.514 13.696 15.539 13.634Q15.565 13.572 15.602 13.517Q15.639 13.461 15.686 13.414Q15.734 13.367 15.789 13.329Q15.845 13.292 15.907 13.267Q15.969 13.241 16.034 13.228Q16.1 13.215 16.167 13.215Q16.234 13.215 16.299 13.228Q16.365 13.241 16.427 13.267Q16.489 13.292 16.544 13.329Q16.6 13.367 16.647 13.414Q16.695 13.461 16.732 13.517Q16.769 13.572 16.795 13.634Q16.82 13.696 16.833 13.762Q16.846 13.827 16.846 13.894L16.846 16.75Z"
           />
         </g>
@@ -2732,7 +2746,7 @@ const IconTrangThaiGuiEmail = memo(function IconTrangThaiGuiEmail({
             d="M16.167 22.5C19.119 22.5 21.511 20.107 21.511 17.155C21.511 14.204 19.119 11.811 16.167 11.811C13.215 11.811 10.822 14.204 10.822 17.155C10.822 20.107 13.215 22.5 16.167 22.5Z"
           />
           <path
-            fill="#ffffff"
+            fill="var(--text-on-primary)"
             d="M17.352 17.155L18.777 18.581Q18.895 18.698 18.959 18.852Q19.023 19.006 19.023 19.173Q19.023 19.34 18.959 19.494Q18.895 19.648 18.777 19.766Q18.659 19.883 18.505 19.947Q18.351 20.011 18.185 20.011Q18.018 20.011 17.864 19.947Q17.71 19.883 17.592 19.766L16.167 18.34L14.742 19.766Q14.624 19.883 14.47 19.947Q14.316 20.011 14.149 20.011Q13.983 20.011 13.829 19.947Q13.675 19.883 13.557 19.766Q13.439 19.648 13.375 19.494Q13.311 19.34 13.311 19.173Q13.311 19.006 13.375 18.852Q13.439 18.698 13.557 18.581L14.982 17.155L13.557 15.73Q13.498 15.672 13.452 15.603Q13.407 15.535 13.375 15.458Q13.343 15.382 13.327 15.301Q13.311 15.22 13.311 15.138Q13.311 15.055 13.327 14.974Q13.343 14.893 13.375 14.817Q13.407 14.741 13.452 14.672Q13.498 14.604 13.557 14.545Q13.615 14.487 13.684 14.441Q13.752 14.395 13.829 14.364Q13.905 14.332 13.986 14.316Q14.067 14.3 14.149 14.3Q14.232 14.3 14.313 14.316Q14.394 14.332 14.47 14.364Q14.546 14.395 14.615 14.441Q14.683 14.487 14.742 14.545L16.167 15.97L17.592 14.545Q17.71 14.427 17.864 14.364Q18.018 14.3 18.185 14.3Q18.351 14.3 18.505 14.364Q18.659 14.427 18.777 14.545Q18.895 14.663 18.959 14.817Q19.023 14.971 19.023 15.138Q19.023 15.304 18.959 15.458Q18.895 15.612 18.777 15.73L17.352 17.155Z"
           />
         </g>
@@ -2754,7 +2768,7 @@ export function LichSuGuiGmailDialog({
 }: LichSuGuiGmailDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="mac-grouped-modal flex max-w-[560px] flex-col overflow-hidden p-0">
+      <DialogContent className="mac-grouped-modal flex max-w-[var(--popup-w-md)] flex-col overflow-hidden p-0">
         <DialogScrollEdge viTri="top" />
         <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
           <DialogTitle className="truncate pr-12">
@@ -2780,7 +2794,7 @@ export function LichSuGuiGmailDialog({
                 return (
                   <article
                     key={log.id}
-                    className="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-3.5 rounded-[18px] bg-[var(--right-sheet-card-bg)] px-4 py-3 text-left"
+                    className="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-3.5 rounded-[var(--radius-field)] bg-[var(--right-sheet-card-bg)] px-4 py-3 text-left"
                   >
                     <IconTrangThaiGuiEmail trangThai={log.trangThaiGui} />
                     <div className="min-w-0 space-y-1.5">
@@ -2797,7 +2811,7 @@ export function LichSuGuiGmailDialog({
                       <p className="text-[length:var(--text-body)] leading-snug text-[var(--text-primary)] opacity-80 [overflow-wrap:anywhere]">
                         Đến: <bdi>{log.emailNhan.join(', ')}</bdi>
                       </p>
-                      <p className="flex flex-wrap items-center gap-x-1.5 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-65 sm:text-[13px]">
+                      <p className="flex flex-wrap items-center gap-x-1.5 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] opacity-65 sm:text-[length:var(--text-caption-sm)]">
                         <time dateTime={log.thoiGianGuiIso}>
                           {dinhDangNgayGio(log.thoiGianGuiIso)}
                         </time>

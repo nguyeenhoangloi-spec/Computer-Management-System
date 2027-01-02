@@ -7,12 +7,12 @@ import { TEN_TRANG } from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 
 const TAB_WIDTHS = [68, 62, 46, 98] as const;
-const SYS_HOST_WIDTHS = [96, 84, 92, 88] as const;
-const DISK_HOST_WIDTHS = [96, 84, 92, 88] as const;
+const SYS_HOST_WIDTHS = [104, 72, 98] as const;
+const DISK_HOST_WIDTHS = [104, 72, 98] as const;
 const PROBLEM_ROWS = [
-  { hostW: 92, probW: '96%', durW: 64, tags: [74, 58] },
-  { hostW: 76, probW: '82%', durW: 54, tags: [68, 52] },
-  { hostW: 88, probW: '90%', durW: 70, tags: [80, 62] },
+  { hostW: 96, probW: '96%', durW: 72, tags: [64, 108] },
+  { hostW: 96, probW: '86%', durW: 72, tags: [64, 108] },
+  { hostW: 96, probW: '90%', durW: 72, tags: [64, 108] },
 ] as const;
 
 /** Mô phỏng chính xác cặp thanh LED 16 vạch + nhãn % của `ZabbixLedBar` */
@@ -22,7 +22,7 @@ function LedBarSkeleton({ className }: { className?: string }) {
       className={cn('inline-flex w-full max-w-[164px] items-center gap-1 2xl:gap-1.5', className)}
       aria-hidden="true"
     >
-      <Skeleton className="h-[16px] min-w-[44px] flex-1 rounded-[2px] 2xl:min-w-[56px]" />
+      <Skeleton className="h-[16px] min-w-[44px] flex-1 rounded-[var(--radius-1)] 2xl:min-w-[56px]" />
       <Skeleton className="h-3.5 w-[44px] shrink-0 rounded-[var(--radius-4)] 2xl:w-[48px]" />
     </div>
   );
@@ -479,9 +479,15 @@ export function GiamSatPageSuspenseSkeleton({
             <Skeleton className="hidden h-4 w-24 rounded-[var(--radius-4)] sm:inline-block" />
           </span>
           <div className="flex items-center gap-1.5">
-            <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] rounded-full" />
-            <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] rounded-full" />
-            <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] rounded-full" />
+            <span className="inline-flex h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] items-center justify-center">
+              <Skeleton className="h-4 w-4 rounded-[var(--radius-2)]" />
+            </span>
+            <span className="inline-flex h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] items-center justify-center">
+              <Skeleton className="h-4 w-4 rounded-[var(--radius-2)]" />
+            </span>
+            <span className="inline-flex h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] items-center justify-center">
+              <Skeleton className="h-4 w-4 rounded-[var(--radius-2)]" />
+            </span>
             <Skeleton className="h-[var(--control-h-toolbar)] w-[112px] rounded-full" />
           </div>
         </div>

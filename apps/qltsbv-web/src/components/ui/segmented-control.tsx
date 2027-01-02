@@ -108,6 +108,8 @@ export function MacSegmentedControl<T extends string>({
 
   useLayoutEffect(() => {
     giaTriRef.current = giaTri;
+    // Nhánh nút nhóm không cuộn ngang không cần đo DOM (tránh forced synchronous layout khi mở hộp thoại)
+    if (!laTablist && !cuonNgang) return;
     const container = containerRef.current;
     const activeBtn = btnRefs.current[giaTri];
     if (!container || !activeBtn) return;
@@ -579,7 +581,7 @@ export function MacSegmentedControl<T extends string>({
                     : 'min-w-0 px-3.5 sm:px-4',
               dangChon
                 ? cn(
-                    'bg-[var(--primary-solid)] text-[var(--text-on-primary)] focus-visible:!shadow-[inset_0_0_0_2px_var(--primary-solid),inset_0_0_0_4px_var(--text-on-primary)]',
+                    'bg-[var(--primary-solid)] text-[var(--text-on-primary)] focus-visible:!shadow-[var(--shadow-focus-ring-inset)]',
                     laHudKinh && 'shadow-[var(--shadow-glass)]',
                   )
                 : laHudKinh

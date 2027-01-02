@@ -135,7 +135,7 @@ const SIZE_CLASS_MAP: Record<AppDialogSize, string> = {
   alert: 'max-w-[var(--popup-w-alert)]',
   'form-sm': 'max-w-[var(--popup-w-form-sm)]',
   'form-lg': 'max-w-[var(--popup-w-form-lg)]',
-  detail: 'max-w-[780px]',
+  detail: 'max-w-[var(--popup-w-detail)]',
   auto: 'max-w-[var(--dialog-max-w)]',
 };
 

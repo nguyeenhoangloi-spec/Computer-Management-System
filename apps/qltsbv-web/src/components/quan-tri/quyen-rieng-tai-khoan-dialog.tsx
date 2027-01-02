@@ -84,7 +84,7 @@ export function QuyenRiengTaiKhoanDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !khoaDongRef.current && onDong()}>
-      <DialogContent className="relative flex max-w-[560px] flex-col overflow-hidden p-0">
+      <DialogContent className="relative flex max-w-[var(--popup-w-md)] flex-col overflow-hidden p-0">
         {taiKhoanHienThi ? (
           <QuyenRiengTaiKhoanDialogNoiDung
             key={sessionKey}
@@ -299,7 +299,7 @@ function QuyenRiengTaiKhoanDialogNoiDung({
         <div className="space-y-2.5">
           <MacSearchInput
             className="w-full sm:w-full"
-            inputClassName="bg-[var(--bg-inset)] shadow-none focus-visible:bg-[var(--bg-inset)] [[data-ui-panel-mode=right]_&]:bg-[var(--right-sheet-card-bg)] [[data-ui-panel-mode=right]_&]:focus-visible:bg-[var(--right-sheet-card-bg)]"
+            inputClassName="mac-field-ring-borderless bg-[var(--bg-inset)] focus-visible:bg-[var(--bg-inset)] [[data-ui-panel-mode=right]_&]:bg-[var(--right-sheet-card-bg)] [[data-ui-panel-mode=right]_&]:focus-visible:bg-[var(--right-sheet-card-bg)]"
             phimTatTimKiem={false}
             placeholder="Tìm quyền hoặc phân hệ..."
             aria-label="Tìm kiếm quyền hoặc phân hệ"
@@ -487,8 +487,9 @@ function QuyenRiengTaiKhoanDialogNoiDung({
           <div className="flex min-h-[var(--seg-card-min-h)] items-center bg-[var(--bg-inset)] px-[var(--seg-card-px)] py-2.5 [[data-ui-panel-mode=right]_&]:bg-[var(--right-sheet-card-bg)]">
             <input
               type="text"
+              data-inline-field="true"
               aria-label="Lý do điều chỉnh quyền riêng"
-              placeholder="Lý do điều chỉnh (tùy chọn)..."
+              placeholder="Lý do điều chỉnh..."
               value={lyDoChung}
               disabled={taiKhoanLaRoot}
               onChange={(e) => setLyDoChung(e.target.value)}

@@ -4,20 +4,17 @@ import { Skeleton } from '@/components/ui/empty-error-state';
 import { SkeletonRegion } from '@/components/ui/skeleton-patterns';
 
 const MOBILE_GROUP_ROWS = [
-  { namePct: 62, codeW: 86, countW: 68 },
-  { namePct: 74, codeW: 102, countW: 62 },
-  { namePct: 54, codeW: 78, countW: 66 },
-  { namePct: 68, codeW: 94, countW: 58 },
-  { namePct: 58, codeW: 88, countW: 64 },
+  { namePct: 62, codeW: 72, countW: 60 },
+  { namePct: 76, codeW: 58, countW: 60 },
+  { namePct: 48, codeW: 70, countW: 68 },
+  { namePct: 72, codeW: 94, countW: 60 },
 ] as const;
 
 const DESKTOP_GROUP_CARDS = [
-  { codeW: 88, countW: 72, namePct: 66, descPct: 92 },
-  { codeW: 104, countW: 68, namePct: 74, descPct: 84 },
-  { codeW: 80, countW: 64, namePct: 58, descPct: 88 },
-  { codeW: 96, countW: 70, namePct: 70, descPct: 80 },
-  { codeW: 84, countW: 62, namePct: 62, descPct: 90 },
-  { codeW: 92, countW: 66, namePct: 68, descPct: 76 },
+  { codeW: 68, countW: 54, namePct: 48 },
+  { codeW: 54, countW: 54, namePct: 58 },
+  { codeW: 66, countW: 62, namePct: 32 },
+  { codeW: 94, countW: 54, namePct: 52 },
 ] as const;
 
 /**
@@ -39,7 +36,7 @@ export function NhomTaiSanListSkeleton({
             key={idx}
             className="tg-list-row flex items-center gap-3.5 px-[var(--tg-row-px)] py-[var(--tg-row-py)]"
           >
-            <Skeleton className="h-[34px] w-[34px] shrink-0 rounded-[10px]" />
+            <Skeleton className="h-[34px] w-[34px] shrink-0 rounded-[var(--radius-4)]" />
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex h-[21px] items-center">
                 <Skeleton
@@ -62,14 +59,14 @@ export function NhomTaiSanListSkeleton({
         ))}
       </div>
 
-      {/* Desktop & Tablet (>= 768px) */}
+      {/* Desktop & Tablet (>= 768px): khớp 1:1 4 thẻ gọn 2 dòng (mã + số lượng / tên nhóm) + padding p-4 space-y-2 */}
       <div
         aria-hidden="true"
         className="hidden grid-cols-1 gap-3 md:grid md:grid-cols-2 lg:grid-cols-3"
       >
         {DESKTOP_GROUP_CARDS.map((card, idx) => (
-          <div key={idx} className="mac-card min-w-0 space-y-2 p-4">
-            <div className="flex h-[21px] items-center justify-between gap-2">
+          <div key={idx} className="mac-card relative min-w-0 space-y-2 overflow-hidden p-4">
+            <div className="flex h-[18px] items-center justify-between gap-2">
               <Skeleton
                 className="h-3.5 rounded-[var(--radius-4)]"
                 style={{ width: card.codeW }}
@@ -83,12 +80,6 @@ export function NhomTaiSanListSkeleton({
               <Skeleton
                 className="h-4 rounded-[var(--radius-4)]"
                 style={{ width: `${card.namePct}%` }}
-              />
-            </div>
-            <div className="flex h-[21px] items-center">
-              <Skeleton
-                className="h-3.5 rounded-[var(--radius-4)]"
-                style={{ width: `${card.descPct}%` }}
               />
             </div>
           </div>

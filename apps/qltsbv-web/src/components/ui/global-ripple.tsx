@@ -109,9 +109,12 @@ function resolveRippleTarget(event: PointerEvent): ResolvedTarget | null {
         : null;
   if (!originEl) return null;
 
-  if (originEl.closest(EXCLUDED_TARGET_SELECTOR)) return null;
+  const delegateEl = originEl.closest<HTMLElement>('[data-ripple-delegate="parent"]');
+  if (!delegateEl && originEl.closest(EXCLUDED_TARGET_SELECTOR)) return null;
 
-  const host = originEl.closest<HTMLElement>(RIPPLE_TARGET_SELECTOR);
+  const host = delegateEl
+    ? delegateEl.parentElement?.closest<HTMLElement>(RIPPLE_TARGET_SELECTOR) ?? null
+    : originEl.closest<HTMLElement>(RIPPLE_TARGET_SELECTOR);
   if (!host) return null;
   if (host.closest('[data-no-ripple], [data-ripple="false"]')) {
     return null;
@@ -160,6 +163,9 @@ export function GlobalRipple() {
     );
 
     const spawnRipple = (event: PointerEvent) => {
+      if (document.documentElement.dataset.inputModality !== 'pointer') {
+        document.documentElement.dataset.inputModality = 'pointer';
+      }
       if (document.documentElement.dataset.uiLevel === '0') return;
 
       const resolved = resolveRippleTarget(event);
@@ -338,10 +344,25 @@ export function GlobalRipple() {
       waveCleanupMap.set(wave, cleanup);
     };
 
+    const clearPointerModality = (event: KeyboardEvent) => {
+      if (
+        event.key === 'Tab' ||
+        event.key.startsWith('Arrow') ||
+        event.key === 'Home' ||
+        event.key === 'End'
+      ) {
+        if (document.documentElement.dataset.inputModality) {
+          delete document.documentElement.dataset.inputModality;
+        }
+      }
+    };
+
     document.addEventListener('pointerdown', spawnRipple, { passive: true, capture: true });
+    document.addEventListener('keydown', clearPointerModality, { passive: true, capture: true });
 
     return () => {
       document.removeEventListener('pointerdown', spawnRipple, true);
+      document.removeEventListener('keydown', clearPointerModality, true);
       for (const cleanup of Array.from(activeCleanups)) {
         cleanup();
       }

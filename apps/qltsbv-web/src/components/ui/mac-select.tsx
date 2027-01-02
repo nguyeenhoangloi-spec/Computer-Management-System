@@ -13,7 +13,7 @@ import {
   type MutableRefObject,
   type RefObject,
 } from 'react';
-import { Check, ChevronDown, Search, X } from '@/components/icons/qltsbv-icons';
+import { ChevronDown, Search, X } from '@/components/icons/qltsbv-icons';
 import { MobileBottomSheet, useIsInsideSheet } from '@/components/ui/mobile-bottom-sheet';
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useIsMobile } from '@/hooks/use-mobile-viewport';
@@ -159,8 +159,8 @@ export function MacSelectDropdownBody({
     const list = listboxRef.current;
     if (!list) return;
     const selectedIdx = options.findIndex((o) => o.value === value);
-    if (selectedIdx < 0) {
-      list.scrollTop = 0;
+    if (selectedIdx <= 0) {
+      if (list.scrollTop !== 0) list.scrollTop = 0;
       return;
     }
     const el = itemRefs.current[selectedIdx];
@@ -299,7 +299,7 @@ export function MacSelectDropdownBody({
             placeholder={searchPlaceholder}
             aria-label={searchPlaceholder}
             className={cn(
-              'h-[var(--control-h-touch)] md:h-[var(--control-h-item)] w-full overflow-hidden rounded-[var(--radius-field)] border-0 bg-[var(--bg-input)] pl-9 text-[length:var(--text-body)] text-ellipsis text-[var(--text-primary)] shadow-[var(--shadow-input-rest)] placeholder:text-ellipsis placeholder:text-[var(--text-primary)] placeholder:opacity-65 outline-none transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-visible:bg-[var(--bg-input)] focus-visible:shadow-[var(--shadow-input-focus)]',
+              'mac-field-ring h-[var(--control-h-touch)] md:h-[var(--control-h-item)] w-full overflow-hidden rounded-[var(--radius-field)] border-0 bg-[var(--bg-input)] pl-9 text-[length:var(--text-body)] text-ellipsis text-[var(--text-primary)] placeholder:text-ellipsis placeholder:text-[var(--text-primary)] placeholder:opacity-65 motion-reduce:transition-none focus-visible:bg-[var(--bg-input)]',
               query ? 'pr-9' : 'pr-3',
             )}
           />
@@ -397,13 +397,6 @@ export function MacSelectDropdownBody({
                   <span title={opt.label} className="min-w-0 flex-1 truncate">
                     {opt.label}
                   </span>
-                  {isSelected ? (
-                    <Check
-                      className="h-[var(--icon-sm)] w-[var(--icon-sm)] shrink-0 text-[var(--primary)]"
-                      strokeWidth={2.4}
-                      aria-hidden="true"
-                    />
-                  ) : null}
                 </button>
               </div>
             );
@@ -479,6 +472,7 @@ export const MacSelect = memo(function MacSelect({
   const dongVaTraFocus = useCallback(() => {
     closedByOutsidePointerRef.current = false;
     setOpen(false);
+    setInlineQuery('');
     requestAnimationFrame(() => {
       triggerBtnRef.current?.focus({ preventScroll: true });
     });
@@ -494,6 +488,7 @@ export const MacSelect = memo(function MacSelect({
     const dongTuBenNgoai = closedByOutsidePointerRef.current;
     closedByOutsidePointerRef.current = false;
     setOpen(false);
+    setInlineQuery('');
     if (!dongTuBenNgoai) {
       requestAnimationFrame(() => {
         triggerBtnRef.current?.focus({ preventScroll: true });
@@ -506,6 +501,7 @@ export const MacSelect = memo(function MacSelect({
       closedByOutsidePointerRef.current = false;
       onChange(val);
       setOpen(false);
+      setInlineQuery('');
       if (dungTimKiemTrenNut) {
         requestAnimationFrame(() => {
           triggerBtnRef.current?.focus({ preventScroll: true });
@@ -525,26 +521,51 @@ export const MacSelect = memo(function MacSelect({
   }, [dungTimKiemTrenNut, open]);
 
   const baseTriggerClassName = cn(
-    'mac-btn-glass-press inline-flex min-w-0 max-w-full items-center justify-between gap-2 border-0 text-left text-[var(--text-primary)] focus-visible:outline-none disabled:cursor-not-allowed disabled:border-[1.5px] disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:shadow-none disabled:hover:bg-[var(--bg-control-disabled)] disabled:opacity-70 cursor-pointer',
+    'mac-btn-glass-press inline-flex min-w-0 max-w-full items-center justify-between gap-2 border-0 text-left text-[var(--text-primary)] disabled:cursor-not-allowed disabled:border-[1.5px] disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:shadow-none disabled:hover:bg-[var(--bg-control-disabled)] disabled:opacity-70 cursor-pointer',
     size === 'sm'
       ? cn(
-          'min-h-[var(--control-h-touch)] md:h-[var(--control-h-toolbar)] md:min-h-[var(--control-h-toolbar)] rounded-[var(--radius-pill)] bg-[var(--tg-mobile-field-bg)] md:bg-[var(--bg-control)] px-4 text-[length:var(--text-control)] font-normal md:font-medium shadow-none md:shadow-[var(--shadow-control)] transition-[background-color,box-shadow] duration-[var(--duration-normal)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] focus-visible:shadow-[var(--shadow-focus-inset)]',
+          'min-h-[var(--control-h-touch)] md:h-[var(--control-h-toolbar)] md:min-h-[var(--control-h-toolbar)] rounded-[var(--radius-pill)] bg-[var(--tg-mobile-field-bg)] md:bg-[var(--bg-control)] px-4 text-[length:var(--text-control)] font-normal md:font-medium shadow-none md:shadow-[var(--shadow-control)] transition-[background-color,box-shadow] duration-[var(--duration-normal)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-inset)]',
           !isMobile &&
             active &&
             'bg-[var(--primary-soft)] font-semibold text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)]',
         )
         : cn(
-            'min-h-[var(--control-h-field)] rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4 py-0 text-[length:var(--text-field)] leading-snug shadow-[var(--shadow-input-rest)] transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-visible:bg-[var(--bg-input)] focus-visible:shadow-[var(--shadow-input-focus)]',
-            open && 'shadow-[var(--shadow-input-focus)]',
+            'mac-field-ring min-h-[var(--control-h-field)] rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4 py-0 text-[length:var(--text-field)] leading-snug motion-reduce:transition-none focus-visible:bg-[var(--bg-input)]',
+            open && 'mac-field-ring-active',
           ),
   );
   const triggerClassName = cn(baseTriggerClassName, className);
 
   const inlineSearchTriggerClassName = cn(
-    'inline-flex min-w-0 w-full items-center justify-between gap-2 border-0 text-left text-[var(--text-primary)] cursor-text',
+    'relative inline-flex min-w-0 w-full items-center justify-between gap-2 border-0 text-left text-[var(--text-primary)] motion-reduce:transition-none',
+    disabled
+      ? 'cursor-not-allowed border-[1.5px] border-dashed border-[var(--border-control-disabled)] bg-[var(--bg-control-disabled)] shadow-none opacity-70'
+      : open && inlineQuery
+        ? 'cursor-text'
+        : 'mac-btn-glass-press cursor-pointer',
     size === 'sm'
-      ? 'min-h-[var(--control-h-touch)] md:h-[var(--control-h-toolbar)] md:min-h-[var(--control-h-toolbar)] rounded-[var(--radius-pill)] bg-[var(--bg-input)] px-4 py-0 text-[length:var(--text-control)] font-normal md:font-medium shadow-[var(--shadow-input-focus)] transition-[background-color,box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none'
-      : 'h-[var(--control-h-field)] min-h-[var(--control-h-field)] rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4 py-0 text-[length:var(--text-field)] leading-normal shadow-[var(--shadow-input-focus)] transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none',
+      ? cn(
+          'min-h-[var(--control-h-touch)] md:h-[var(--control-h-toolbar)] md:min-h-[var(--control-h-toolbar)] rounded-[var(--radius-pill)] px-4 py-0 text-[length:var(--text-control)] font-normal md:font-medium transition-[background-color,box-shadow] duration-[var(--duration-normal)] ease-[var(--ease-out)]',
+          !disabled &&
+            (open
+              ? 'mac-field-ring mac-field-ring-active bg-[var(--bg-input)]'
+              : cn(
+                  'bg-[var(--tg-mobile-field-bg)] md:bg-[var(--bg-control)] shadow-none md:shadow-[var(--shadow-control)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--bg-control-hover)]',
+                  !isMobile &&
+                    active &&
+                    'bg-[var(--primary-soft)] font-semibold text-[var(--primary)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--primary-soft-hover)]',
+                  'has-[button:focus-visible]:shadow-[var(--shadow-focus-inset)] [[data-input-modality=pointer]_&]:has-[button:focus-visible]:shadow-none md:[[data-input-modality=pointer]_&]:has-[button:focus-visible]:shadow-[var(--shadow-control)]',
+                )),
+        )
+      : cn(
+          'h-[var(--control-h-field)] min-h-[var(--control-h-field)] rounded-[var(--radius-field)] px-4 py-0 text-[length:var(--text-field)] leading-snug',
+          !disabled &&
+            cn(
+              'mac-field-ring bg-[var(--bg-input)]',
+              open && 'mac-field-ring-active',
+              'has-[button:focus-visible]:shadow-[0_0_0_var(--border-focus-width)_var(--primary)] [[data-input-modality=pointer]_&]:has-[button:focus-visible]:shadow-[0_0_0_var(--border-input-width)_var(--border-input)]',
+            ),
+        ),
   );
 
   if (dungBottomSheet) {
@@ -553,6 +574,7 @@ export const MacSelect = memo(function MacSelect({
         <button
           type="button"
           role="combobox"
+          data-compact={size === 'sm' ? 'true' : undefined}
           aria-expanded={open}
           aria-controls={listboxId}
           aria-label={ariaLabel}
@@ -569,7 +591,7 @@ export const MacSelect = memo(function MacSelect({
           <ChevronDown
             aria-hidden="true"
             className={cn(
-              'h-[var(--icon-sm)] w-[var(--icon-sm)] shrink-0 text-current transition-transform duration-[var(--duration-panel)] ease-[var(--ease-out)] motion-reduce:transition-none',
+              'h-[var(--icon-sm)] w-[var(--icon-sm)] shrink-0 text-current transition-transform duration-[var(--duration-popover)] ease-[var(--ease-out)] motion-reduce:transition-none',
               open && 'rotate-180',
             )}
           />
@@ -614,21 +636,39 @@ export const MacSelect = memo(function MacSelect({
             }}
             className={cn('inline-flex min-w-0 max-w-full', className)}
           >
-            {open ? (
-              <div
-                data-mac-select-trigger="true"
-                data-compact={size === 'sm' ? 'true' : undefined}
-                aria-expanded="true"
-                onClick={(e) => {
-                  const target = e.target as HTMLElement | null;
-                  if (target?.closest('button')) return;
-                  searchInputRef.current?.focus({ preventScroll: true });
-                }}
-                className={inlineSearchTriggerClassName}
-              >
+            <div
+              data-mac-select-trigger="true"
+              data-compact={size === 'sm' ? 'true' : undefined}
+              data-open={open ? 'true' : 'false'}
+              data-ripple={!disabled && (!open || !inlineQuery) ? 'true' : undefined}
+              aria-disabled={disabled || undefined}
+              onMouseDown={(e) => {
+                if (disabled) return;
+                if (open && !inlineQuery) {
+                  e.preventDefault();
+                }
+              }}
+              onClick={(e) => {
+                if (disabled) return;
+                const target = e.target as HTMLElement | null;
+                if (target?.closest('button')) return;
+                if (!open) {
+                  moVaResetTimKiem('');
+                  return;
+                }
+                if (!inlineQuery) {
+                  dongVaTraFocus();
+                  return;
+                }
+                searchInputRef.current?.focus({ preventScroll: true });
+              }}
+              className={inlineSearchTriggerClassName}
+            >
+              {open ? (
                 <input
                   ref={searchInputRef}
                   data-mac-select-inline-input="true"
+                  data-ripple-delegate={!inlineQuery ? 'parent' : undefined}
                   type="text"
                   role="combobox"
                   aria-expanded="true"
@@ -653,93 +693,115 @@ export const MacSelect = memo(function MacSelect({
                     if (e.key === 'Tab') {
                       closedByOutsidePointerRef.current = true;
                       setOpen(false);
+                      setInlineQuery('');
                       return;
                     }
                     keyDownHandlerRef.current?.(e);
                   }}
                   className={cn(
-                    'h-full min-w-0 flex-1 border-0 bg-transparent p-0 [font:inherit] leading-normal text-[var(--text-primary)] shadow-none outline-none placeholder:text-ellipsis placeholder:text-[var(--text-primary)]',
+                    'h-full min-w-0 flex-1 self-stretch border-0 bg-transparent p-0 [font:inherit] leading-snug text-[var(--text-primary)] shadow-none outline-none placeholder:text-ellipsis placeholder:text-[var(--text-primary)]',
                     selectedOption ? 'placeholder:opacity-100' : 'placeholder:opacity-75',
-                    !inlineQuery && 'caret-transparent',
+                    !inlineQuery && 'caret-transparent cursor-pointer',
                   )}
                 />
-                {inlineQuery ? (
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    aria-label="Xóa từ khóa tìm kiếm"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      setInlineQuery('');
-                      searchInputRef.current?.focus({ preventScroll: true });
-                    }}
-                    className="inline-flex h-6 w-6 -mr-1 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] opacity-70 transition-[background-color,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--icon-ghost-hover)] [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100"
+              ) : (
+                <button
+                  ref={triggerBtnRef}
+                  type="button"
+                  role="combobox"
+                  data-mac-select-inline-btn="true"
+                  data-ripple-delegate="parent"
+                  data-compact={size === 'sm' ? 'true' : undefined}
+                  aria-expanded="false"
+                  aria-controls={listboxId}
+                  aria-label={ariaLabel}
+                  disabled={disabled}
+                  onClick={() => moVaResetTimKiem('')}
+                  onKeyDown={(e) => {
+                    if (disabled) return;
+                    if (
+                      e.key === 'ArrowDown' ||
+                      e.key === 'ArrowUp' ||
+                      e.key === 'Enter' ||
+                      e.key === ' '
+                    ) {
+                      e.preventDefault();
+                      moVaResetTimKiem('');
+                      return;
+                    }
+                    if (
+                      !e.ctrlKey &&
+                      !e.metaKey &&
+                      !e.altKey &&
+                      e.key.length === 1
+                    ) {
+                      e.preventDefault();
+                      moVaResetTimKiem(e.key);
+                    }
+                  }}
+                  className="flex h-full min-w-0 flex-1 self-stretch cursor-pointer items-center bg-transparent p-0 text-left [font:inherit] leading-snug outline-none disabled:cursor-not-allowed"
+                >
+                  <span
+                    title={selectedOption ? triggerText : undefined}
+                    className={cn('truncate', !selectedOption && 'opacity-75')}
                   >
-                    <X className="h-[var(--icon-sm)] w-[var(--icon-sm)] shrink-0" aria-hidden="true" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    aria-label="Đóng danh sách"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={dongVaTraFocus}
-                    className="inline-flex h-6 w-6 -mr-1 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] transition-[background-color,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--icon-ghost-hover)]"
-                  >
-                    <ChevronDown
-                      aria-hidden="true"
-                      className="h-[var(--icon-sm)] w-[var(--icon-sm)] shrink-0 rotate-180 text-current transition-transform duration-[var(--duration-panel)] ease-[var(--ease-out)] motion-reduce:transition-none"
-                    />
-                  </button>
-                )}
-              </div>
-            ) : (
+                    {triggerText}
+                  </span>
+                </button>
+              )}
+
+              {/* Giữ cố định 1 nút + 1 mũi tên duy nhất suốt chu kỳ mở/đóng để xoay 0° ↔ 180° mượt đồng pha với danh sách */}
               <button
-                ref={triggerBtnRef}
                 type="button"
-                role="combobox"
-                data-compact={size === 'sm' ? 'true' : undefined}
-                aria-expanded="false"
-                aria-controls={listboxId}
-                aria-label={ariaLabel}
+                tabIndex={-1}
                 disabled={disabled}
-                onClick={() => moVaResetTimKiem('')}
-                onKeyDown={(e) => {
+                aria-label={
+                  !open
+                    ? 'Mở danh sách'
+                    : inlineQuery
+                      ? 'Xóa từ khóa tìm kiếm'
+                      : 'Đóng danh sách'
+                }
+                onMouseDown={(e) => {
+                  if (open) e.preventDefault();
+                }}
+                onClick={() => {
                   if (disabled) return;
-                  if (
-                    e.key === 'ArrowDown' ||
-                    e.key === 'ArrowUp' ||
-                    e.key === 'Enter' ||
-                    e.key === ' '
-                  ) {
-                    e.preventDefault();
+                  if (!open) {
                     moVaResetTimKiem('');
                     return;
                   }
-                  if (
-                    !e.ctrlKey &&
-                    !e.metaKey &&
-                    !e.altKey &&
-                    e.key.length === 1
-                  ) {
-                    e.preventDefault();
-                    moVaResetTimKiem(e.key);
+                  if (inlineQuery) {
+                    setInlineQuery('');
+                    searchInputRef.current?.focus({ preventScroll: true });
+                    return;
                   }
+                  dongVaTraFocus();
                 }}
-                className={cn(baseTriggerClassName, 'w-full')}
+                className={cn(
+                  'relative -mr-[calc((1.5rem-var(--icon-sm))/2)] inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-current transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] disabled:cursor-not-allowed',
+                  open && inlineQuery
+                    ? 'cursor-pointer [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--icon-ghost-hover)]'
+                    : 'pointer-events-none',
+                )}
               >
-                <span
-                  title={selectedOption ? triggerText : undefined}
-                  className={cn('truncate', !selectedOption && 'opacity-75')}
-                >
-                  {triggerText}
-                </span>
                 <ChevronDown
                   aria-hidden="true"
-                  className="h-[var(--icon-sm)] w-[var(--icon-sm)] shrink-0 text-current transition-transform duration-[var(--duration-panel)] ease-[var(--ease-out)] motion-reduce:transition-none"
+                  className={cn(
+                    'h-[var(--icon-sm)] w-[var(--icon-sm)] shrink-0 text-current transition-[transform,rotate,scale,opacity] duration-[var(--duration-popover)] ease-[var(--ease-out)] motion-reduce:transition-none',
+                    open ? 'rotate-180' : 'rotate-0',
+                    open && inlineQuery ? 'scale-75 opacity-0' : 'scale-100 opacity-100',
+                  )}
+                />
+                <X
+                  aria-hidden="true"
+                  className={cn(
+                    'pointer-events-none absolute h-[var(--icon-sm)] w-[var(--icon-sm)] shrink-0 text-current transition-[transform,scale,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] motion-reduce:transition-none',
+                    open && inlineQuery ? 'scale-100 opacity-75' : 'scale-75 opacity-0',
+                  )}
                 />
               </button>
-            )}
+            </div>
           </div>
         </PopoverAnchor>
 
@@ -846,7 +908,7 @@ export const MacSelect = memo(function MacSelect({
           <ChevronDown
             aria-hidden="true"
             className={cn(
-              'h-[var(--icon-sm)] w-[var(--icon-sm)] shrink-0 text-current transition-transform duration-[var(--duration-panel)] ease-[var(--ease-out)] motion-reduce:transition-none',
+              'h-[var(--icon-sm)] w-[var(--icon-sm)] shrink-0 text-current transition-transform duration-[var(--duration-popover)] ease-[var(--ease-out)] motion-reduce:transition-none',
               open && 'rotate-180',
             )}
           />

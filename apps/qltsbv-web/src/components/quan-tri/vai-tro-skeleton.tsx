@@ -43,7 +43,7 @@ export function VaiTroGridSkeleton({
           <div className="min-w-0">
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                <Skeleton className="h-7 w-7 shrink-0 rounded-[8px]" />
+                <Skeleton className="h-7 w-7 shrink-0 rounded-[var(--radius-3)]" />
                 <Skeleton
                   className="h-6 min-w-0 flex-1 rounded-[var(--radius-4)]"
                   style={{ maxWidth: spec.titleWidth }}
@@ -55,22 +55,40 @@ export function VaiTroGridSkeleton({
               />
             </div>
 
-            <div className="mt-3 space-y-2">
-              <div className="flex h-[22px] items-center">
+            <div className="mt-3 space-y-1.5 md:space-y-0.5">
+              <div className="flex h-[21px] items-center">
                 <Skeleton
-                  className="h-3.5 w-full rounded-[var(--radius-4)] md:hidden"
+                  className={cn(
+                    'h-3.5 rounded-[var(--radius-4)]',
+                    idx === 1 ? 'w-full' : 'w-full md:hidden',
+                  )}
                 />
+                {idx === 0 ? (
+                  <Skeleton
+                    className="hidden h-3.5 rounded-[var(--radius-4)] md:block"
+                    style={{ width: spec.descLine2Width }}
+                  />
+                ) : null}
+              </div>
+              <div
+                className={cn(
+                  'flex h-[20px] items-center',
+                  idx === 0 && 'md:hidden',
+                )}
+              >
                 <Skeleton
-                  className="hidden h-3.5 rounded-[var(--radius-4)] md:block"
+                  className={cn(
+                    'h-3.5 rounded-[var(--radius-4)]',
+                    idx === 1 && 'md:w-[68%]!',
+                  )}
                   style={{ width: spec.descLine2Width }}
                 />
               </div>
-              <div className="flex h-[20px] items-center md:hidden">
-                <Skeleton
-                  className="h-3.5 rounded-[var(--radius-4)]"
-                  style={{ width: spec.descLine2Width }}
-                />
-              </div>
+              {idx === 1 ? (
+                <div className="flex h-[20px] items-center md:hidden">
+                  <Skeleton className="h-3.5 w-3/5 rounded-[var(--radius-4)]" />
+                </div>
+              ) : null}
             </div>
           </div>
 
@@ -80,7 +98,10 @@ export function VaiTroGridSkeleton({
               <Skeleton className="h-5 w-[78px] rounded-[var(--radius-4)]" />
             </div>
             {spec.hasDelete ? (
-              <Skeleton className="h-[44px] w-[70px] shrink-0 rounded-full md:h-[28px] md:w-[68px]" />
+              <span className="inline-flex h-[44px] items-center gap-1.5 px-3 md:h-[28px] md:px-2.5">
+                <Skeleton className="h-4 w-4 shrink-0 rounded-[var(--radius-2)]" />
+                <Skeleton className="h-3.5 w-7 rounded-[var(--radius-4)]" />
+              </span>
             ) : null}
           </div>
         </div>
@@ -110,10 +131,12 @@ export function VaiTroPageSkeleton({
       </div>
 
       <div className="hidden min-h-[var(--control-h-toolbar)] items-center justify-between gap-3 md:flex">
-        <Skeleton className="hidden h-7 w-28 rounded-[var(--radius-6)] lg:block" />
+        <Skeleton className="hidden h-7 w-24 rounded-[var(--radius-6)] lg:block" />
         <div className="flex shrink-0 items-center gap-2">
-          <Skeleton className="h-[var(--control-h-toolbar)] w-[104px] rounded-[var(--radius-pill)]" />
-          <Skeleton className="h-[var(--control-h-toolbar)] w-[116px] rounded-[var(--radius-pill)]" />
+          <span className="inline-flex h-[var(--control-h-toolbar)] items-center px-3">
+            <Skeleton className="h-3.5 w-[68px] rounded-[var(--radius-4)]" />
+          </span>
+          <Skeleton className="h-[var(--control-h-toolbar)] w-[112px] rounded-[var(--radius-pill)]" />
         </div>
       </div>
 

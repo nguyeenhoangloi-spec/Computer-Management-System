@@ -14,6 +14,8 @@ import {
   type MacIconProps,
 } from '@/components/icons/qltsbv-icons';
 import { AvatarNguoiDung } from '@/components/layout/ngan-cai-dat-tai-khoan';
+import { useThongBaoHeThong } from '@/hooks/use-thong-bao-he-thong';
+import { dinhDangSo } from '@/lib/format';
 import { coOverlayDangMo } from '@/lib/keyboard-shortcuts';
 import { layThongTinQuyenHienThi } from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
@@ -215,7 +217,7 @@ export function MobileFloatingDock({
                 onClick={() => onStartNavigate(tab1.href, tinhHuongToiSlot('tab-1'))}
                 aria-current={activeSlot === 'tab-1' ? 'page' : undefined}
                 className={cn(
-                  'relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-center transition-[color,transform] duration-[110ms] ease-[var(--ease-out)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                  'relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-center transition-[color,transform] duration-[var(--duration-press)] ease-[var(--ease-out)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                   activeSlot === 'tab-1'
                     ? 'font-semibold text-[var(--primary)]'
                     : 'font-medium text-[var(--text-primary)] opacity-80',
@@ -223,10 +225,10 @@ export function MobileFloatingDock({
               >
                 <Tab1Icon
                   filled={activeSlot === 'tab-1'}
-                  className="h-[21px] w-[21px] shrink-0"
+                  className="h-[22px] w-[22px] shrink-0"
                   aria-hidden="true"
                 />
-                <span className="max-w-full truncate text-[12px] leading-none tracking-[-0.01em]">
+                <span className="max-w-full truncate text-[length:var(--text-micro)] leading-none tracking-[-0.01em]">
                   {tab1.nhan}
                 </span>
               </Link>
@@ -239,7 +241,7 @@ export function MobileFloatingDock({
                 onClick={() => onStartNavigate(tab2.href, tinhHuongToiSlot('tab-2'))}
                 aria-current={activeSlot === 'tab-2' ? 'page' : undefined}
                 className={cn(
-                  'relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-center transition-[color,transform] duration-[110ms] ease-[var(--ease-out)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                  'relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-center transition-[color,transform] duration-[var(--duration-press)] ease-[var(--ease-out)] active:scale-[0.94] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                   activeSlot === 'tab-2'
                     ? 'font-semibold text-[var(--primary)]'
                     : 'font-medium text-[var(--text-primary)] opacity-80',
@@ -247,10 +249,10 @@ export function MobileFloatingDock({
               >
                 <Tab2Icon
                   filled={activeSlot === 'tab-2'}
-                  className="h-[21px] w-[21px] shrink-0"
+                  className="h-[22px] w-[22px] shrink-0"
                   aria-hidden="true"
                 />
-                <span className="max-w-full truncate text-[12px] leading-none tracking-[-0.01em]">
+                <span className="max-w-full truncate text-[length:var(--text-micro)] leading-none tracking-[-0.01em]">
                   {tab2.nhan}
                 </span>
               </Link>
@@ -262,7 +264,7 @@ export function MobileFloatingDock({
               aria-expanded={hubOpen}
               aria-controls="tg-push-nav-sidebar"
               className={cn(
-                'relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-center transition-[color,transform] duration-[110ms] ease-[var(--ease-out)] active:scale-[0.94] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                'relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-center transition-[color,transform] duration-[var(--duration-press)] ease-[var(--ease-out)] active:scale-[0.94] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                 activeSlot === 'hub'
                   ? 'font-semibold text-[var(--primary)]'
                   : 'font-medium text-[var(--text-primary)] opacity-80',
@@ -270,10 +272,10 @@ export function MobileFloatingDock({
             >
               <LayoutGrid
                 filled={activeSlot === 'hub'}
-                className="h-[21px] w-[21px] shrink-0"
+                className="h-[22px] w-[22px] shrink-0"
                 aria-hidden="true"
               />
-              <span className="max-w-full truncate text-[12px] leading-none tracking-[-0.01em]">
+              <span className="max-w-full truncate text-[length:var(--text-micro)] leading-none tracking-[-0.01em]">
                 Danh mục
               </span>
             </button>
@@ -284,7 +286,7 @@ export function MobileFloatingDock({
               aria-expanded={caiDatOpen}
               aria-label={`Tài khoản ${nguoiDung.hoTen}`}
               className={cn(
-                'relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-center transition-[color,transform] duration-[110ms] ease-[var(--ease-out)] active:scale-[0.94] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
+                'relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-center transition-[color,transform] duration-[var(--duration-press)] ease-[var(--ease-out)] active:scale-[0.94] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)]',
                 activeSlot === 'account'
                   ? 'font-semibold text-[var(--primary)]'
                   : 'font-medium text-[var(--text-primary)] opacity-80',
@@ -303,7 +305,7 @@ export function MobileFloatingDock({
                   className="h-[24px] w-[24px] text-[length:var(--text-caption)]"
                 />
               </span>
-              <span className="max-w-full truncate text-[12px] leading-none tracking-[-0.01em]">
+              <span className="max-w-full truncate text-[length:var(--text-micro)] leading-none tracking-[-0.01em]">
                 Tài khoản
               </span>
             </button>
@@ -334,6 +336,20 @@ export interface MobilePushSidebarProps {
   onPrefetch: (href: string) => void;
   onNavigate: (href: string) => void;
   onLockedClick: (quyen: string, tenChucNang: string, href: string) => void;
+}
+
+function BadgeThongBaoMobile() {
+  const { soChuaDoc, coItNhatMotNguon } = useThongBaoHeThong();
+  if (!coItNhatMotNguon || soChuaDoc <= 0) return null;
+
+  return (
+    <span
+      aria-label={`${dinhDangSo(soChuaDoc)} thông báo chưa đọc`}
+      className="inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[var(--error)] px-1.5 text-[length:var(--text-micro)] font-semibold leading-none text-[var(--text-on-primary)] tabular-nums"
+    >
+      {soChuaDoc > 99 ? '99+' : dinhDangSo(soChuaDoc)}
+    </span>
+  );
 }
 
 /**
@@ -402,23 +418,23 @@ export function MobilePushSidebar({
           className="mac-scroll-clean min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 pt-5"
         >
           {/* Khối hồ sơ trên đầu Sidebar kiểu Telegram 2026 × MyDNC: Avatar giữa + Tên + @handle + 3 ô thao tác trắng bo tròn */}
-          <div className="mb-5 flex flex-col items-center text-center">
+          <div className="mb-4 flex flex-col items-center text-center">
             <button
               type="button"
               onClick={onOpenProfile}
               aria-label={`Chỉnh sửa hồ sơ ${nguoiDung.hoTen}`}
-              className="inline-flex cursor-pointer rounded-full transition-transform duration-[110ms] ease-[var(--ease-out)] active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[var(--primary)]"
+              className="inline-flex cursor-pointer rounded-full transition-transform duration-[var(--duration-press)] ease-[var(--ease-out)] active:scale-[0.95] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[var(--primary)]"
             >
               <AvatarNguoiDung
                 hoTen={nguoiDung.hoTen}
                 anhDaiDien={nguoiDung.anhDaiDien}
-                className="h-[74px] w-[74px] text-[26px]"
+                className="h-[74px] w-[74px] text-[length:var(--text-display-sm)]"
               />
             </button>
 
             <p
               title={nguoiDung.hoTen}
-              className="mt-2.5 max-w-full truncate px-2 text-[17px] font-semibold leading-snug tracking-[-0.015em] text-[var(--text-primary)]"
+              className="mt-2.5 max-w-full truncate px-2 text-[length:var(--text-lead)] font-semibold leading-snug tracking-[-0.015em] text-[var(--text-primary)]"
             >
               {nguoiDung.hoTen}
             </p>
@@ -431,10 +447,10 @@ export function MobilePushSidebar({
               <button
                 type="button"
                 onClick={onOpenProfile}
-                className="flex min-h-[62px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[var(--radius-card-sheet)] bg-[var(--tg-mobile-card)] px-1.5 py-2.5 text-center text-[var(--text-primary)] shadow-[var(--tg-card-shadow)] transition-[background-color,transform] duration-[110ms] ease-[var(--ease-out)] active:scale-[0.96] active:bg-[var(--tg-mobile-card-active)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                className="flex min-h-[62px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[var(--radius-card-sheet)] bg-[var(--tg-mobile-card)] px-1.5 py-2.5 text-center text-[var(--text-primary)] shadow-[var(--tg-card-shadow)] transition-[background-color,transform] duration-[var(--duration-press)] ease-[var(--ease-out)] active:scale-[0.96] active:bg-[var(--tg-mobile-card-active)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
               >
                 <Pencil className="h-[19px] w-[19px] shrink-0" aria-hidden="true" />
-                <span className="max-w-full truncate text-[12px] font-medium leading-[1.3] tracking-[-0.01em]">
+                <span className="max-w-full truncate text-[length:var(--text-micro)] font-medium leading-[1.3] tracking-[-0.01em]">
                   Hồ sơ
                 </span>
               </button>
@@ -442,10 +458,10 @@ export function MobilePushSidebar({
               <button
                 type="button"
                 onClick={onOpenAccount}
-                className="flex min-h-[62px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[var(--radius-card-sheet)] bg-[var(--tg-mobile-card)] px-1.5 py-2.5 text-center text-[var(--text-primary)] shadow-[var(--tg-card-shadow)] transition-[background-color,transform] duration-[110ms] ease-[var(--ease-out)] active:scale-[0.96] active:bg-[var(--tg-mobile-card-active)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                className="flex min-h-[62px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[var(--radius-card-sheet)] bg-[var(--tg-mobile-card)] px-1.5 py-2.5 text-center text-[var(--text-primary)] shadow-[var(--tg-card-shadow)] transition-[background-color,transform] duration-[var(--duration-press)] ease-[var(--ease-out)] active:scale-[0.96] active:bg-[var(--tg-mobile-card-active)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
               >
                 <Settings2 className="h-[19px] w-[19px] shrink-0" aria-hidden="true" />
-                <span className="max-w-full truncate text-[12px] font-medium leading-[1.3] tracking-[-0.01em]">
+                <span className="max-w-full truncate text-[length:var(--text-micro)] font-medium leading-[1.3] tracking-[-0.01em]">
                   Cài đặt
                 </span>
               </button>
@@ -456,22 +472,19 @@ export function MobilePushSidebar({
                   dongNgan();
                   onLogout();
                 }}
-                className="flex min-h-[62px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[var(--radius-card-sheet)] bg-[var(--tg-mobile-card)] px-1.5 py-2.5 text-center text-[var(--text-primary)] shadow-[var(--tg-card-shadow)] transition-[background-color,transform] duration-[110ms] ease-[var(--ease-out)] active:scale-[0.96] active:bg-[var(--tg-mobile-card-active)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                className="flex min-h-[62px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[var(--radius-card-sheet)] bg-[var(--tg-mobile-card)] px-1.5 py-2.5 text-center text-[var(--error)] shadow-[var(--tg-card-shadow)] transition-[background-color,transform] duration-[var(--duration-press)] ease-[var(--ease-out)] active:scale-[0.96] active:bg-[var(--error-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
               >
                 <LogOut className="h-[19px] w-[19px] shrink-0" aria-hidden="true" />
-                <span className="max-w-full truncate text-[12px] font-medium leading-[1.3] tracking-[-0.01em]">
+                <span className="max-w-full truncate text-[length:var(--text-micro)] font-medium leading-[1.3] tracking-[-0.01em]">
                   Đăng xuất
                 </span>
               </button>
             </div>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3">
           {nhomHienThi.map((group) => (
             <section key={group.nhom} aria-label={group.nhom}>
-              <p className="px-3.5 pb-1.5 text-[13px] font-medium leading-snug text-[var(--text-primary)] opacity-70">
-                {group.nhom}
-              </p>
               <div className="overflow-hidden rounded-[var(--radius-mobile-card)] bg-[var(--tg-mobile-card)] shadow-[var(--tg-card-shadow)]">
                 {group.muc.map((muc, idx) => {
                   const Icon = muc.icon;
@@ -496,13 +509,13 @@ export function MobilePushSidebar({
                             : 'Chưa được cấp quyền'
                         }
                         className={cn(
-                          'relative flex min-h-[50px] w-full cursor-pointer items-center gap-3 px-4 py-2.5 text-left text-[var(--text-primary)] opacity-45 transition-colors active:bg-[var(--tg-mobile-card-active)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-inset)]',
+                          'relative flex min-h-[50px] w-full cursor-pointer items-center gap-3.5 px-4 py-2.5 text-left text-[var(--text-primary)] opacity-45 transition-colors active:bg-[var(--tg-mobile-card-active)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-inset)]',
                           coDuongKeDuoi &&
-                            'after:pointer-events-none after:absolute after:bottom-0 after:left-[48px] after:right-4 after:h-px after:bg-[var(--tg-mobile-hairline)]',
+                            'after:pointer-events-none after:absolute after:bottom-0 after:left-[52px] after:right-4 after:h-px after:bg-[var(--tg-mobile-hairline)]',
                         )}
                       >
-                        <Icon className="h-[19px] w-[19px] shrink-0" aria-hidden="true" />
-                        <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
+                        <Icon className="h-[22px] w-[22px] shrink-0" aria-hidden="true" />
+                        <span className="min-w-0 flex-1 truncate text-[length:var(--text-body)] font-medium">
                           {muc.nhan}
                         </span>
                         <Lock className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
@@ -521,27 +534,28 @@ export function MobilePushSidebar({
                       }}
                       aria-current={active ? 'page' : undefined}
                       className={cn(
-                        'relative flex min-h-[50px] w-full items-center gap-3 bg-transparent px-4 py-2.5 text-left text-[var(--text-primary)] transition-colors active:bg-[var(--tg-mobile-card-active)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-inset)]',
+                        'relative flex min-h-[50px] w-full items-center gap-3.5 bg-transparent px-4 py-2.5 text-left text-[var(--text-primary)] transition-colors active:bg-[var(--tg-mobile-card-active)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-inset)]',
                         coDuongKeDuoi &&
-                          'after:pointer-events-none after:absolute after:bottom-0 after:left-[48px] after:right-4 after:h-px after:bg-[var(--tg-mobile-hairline)]',
+                          'after:pointer-events-none after:absolute after:bottom-0 after:left-[52px] after:right-4 after:h-px after:bg-[var(--tg-mobile-hairline)]',
                       )}
                     >
                       <Icon
                         filled={active}
                         className={cn(
-                          'h-[19px] w-[19px] shrink-0 text-[var(--text-primary)]',
-                          active ? 'opacity-100' : 'opacity-85',
+                          'h-[22px] w-[22px] shrink-0',
+                          active ? 'text-[var(--primary)]' : 'text-[var(--text-primary)]',
                         )}
                         aria-hidden="true"
                       />
                       <span
                         className={cn(
-                          'min-w-0 flex-1 truncate text-[15px] leading-snug text-[var(--text-primary)]',
+                          'min-w-0 flex-1 truncate text-[length:var(--text-body)] leading-snug text-[var(--text-primary)]',
                           active ? 'font-semibold' : 'font-medium',
                         )}
                       >
                         {muc.nhan}
                       </span>
+                      {muc.href === '/thong-bao' ? <BadgeThongBaoMobile /> : null}
                     </Link>
                   );
                 })}
@@ -550,9 +564,6 @@ export function MobilePushSidebar({
           ))}
           {(coQuyenXuatBaoCao && onOpenExportReport) || (coQuyenCauHinh && onOpenSystemSettings) ? (
             <section aria-label="Hệ thống">
-              <p className="px-3.5 pb-1.5 text-[13px] font-medium leading-snug text-[var(--text-primary)] opacity-70">
-                Hệ thống
-              </p>
               <div className="overflow-hidden rounded-[var(--radius-mobile-card)] bg-[var(--tg-mobile-card)] shadow-[var(--tg-card-shadow)]">
                 {coQuyenXuatBaoCao && onOpenExportReport ? (
                   <button
@@ -562,18 +573,18 @@ export function MobilePushSidebar({
                       onOpenExportReport();
                     }}
                     className={cn(
-                      'relative flex min-h-[50px] w-full cursor-pointer items-center gap-3 bg-transparent px-4 py-2.5 text-left text-[var(--text-primary)] transition-colors active:bg-[var(--tg-mobile-card-active)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-inset)]',
+                      'relative flex min-h-[50px] w-full cursor-pointer items-center gap-3.5 bg-transparent px-4 py-2.5 text-left text-[var(--text-primary)] transition-colors active:bg-[var(--tg-mobile-card-active)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-inset)]',
                       coQuyenCauHinh &&
                         onOpenSystemSettings &&
-                        'after:pointer-events-none after:absolute after:bottom-0 after:left-[48px] after:right-4 after:h-px after:bg-[var(--tg-mobile-hairline)]',
+                        'after:pointer-events-none after:absolute after:bottom-0 after:left-[52px] after:right-4 after:h-px after:bg-[var(--tg-mobile-hairline)]',
                     )}
                   >
                     <FileSpreadsheet
-                      className="h-[19px] w-[19px] shrink-0 text-[var(--text-primary)] opacity-85"
+                      className="h-[22px] w-[22px] shrink-0 text-[var(--text-primary)]"
                       aria-hidden="true"
                     />
-                    <span className="min-w-0 flex-1 truncate text-[15px] font-medium leading-snug text-[var(--text-primary)]">
-                      Xuất báo cáo (.xlsx)
+                    <span className="min-w-0 flex-1 truncate text-[length:var(--text-body)] font-medium leading-snug text-[var(--text-primary)]">
+                      Xuất báo cáo
                     </span>
                   </button>
                 ) : null}
@@ -585,13 +596,13 @@ export function MobilePushSidebar({
                       dongNgan();
                       onOpenSystemSettings();
                     }}
-                    className="relative flex min-h-[50px] w-full cursor-pointer items-center gap-3 bg-transparent px-4 py-2.5 text-left text-[var(--text-primary)] transition-colors active:bg-[var(--tg-mobile-card-active)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-inset)]"
+                    className="relative flex min-h-[50px] w-full cursor-pointer items-center gap-3.5 bg-transparent px-4 py-2.5 text-left text-[var(--text-primary)] transition-colors active:bg-[var(--tg-mobile-card-active)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-inset)]"
                   >
                     <Settings2
-                      className="h-[19px] w-[19px] shrink-0 text-[var(--text-primary)] opacity-85"
+                      className="h-[22px] w-[22px] shrink-0 text-[var(--text-primary)]"
                       aria-hidden="true"
                     />
-                    <span className="min-w-0 flex-1 truncate text-[15px] font-medium leading-snug text-[var(--text-primary)]">
+                    <span className="min-w-0 flex-1 truncate text-[length:var(--text-body)] font-medium leading-snug text-[var(--text-primary)]">
                       Cấu hình hệ thống
                     </span>
                   </button>

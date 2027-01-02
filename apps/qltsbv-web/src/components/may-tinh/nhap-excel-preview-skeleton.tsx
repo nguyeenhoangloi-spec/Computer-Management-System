@@ -166,11 +166,15 @@ export function NhapExcelMayTinhPageSkeleton({
         <div className="hidden lg:block">
           <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] rounded-full" />
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-0.5">
           <Skeleton className="hidden h-8 w-40 rounded-[var(--radius-6)] lg:block" />
-          <div className="space-y-1.5 px-1 lg:px-0">
-            <Skeleton className="h-4 w-[520px] max-w-full rounded-[var(--radius-4)]" />
-            <Skeleton className="h-4 w-56 max-w-[76%] rounded-[var(--radius-4)] sm:hidden" />
+          <div className="space-y-1 px-1 lg:px-0">
+            <div className="flex h-[18px] items-center">
+              <Skeleton className="h-3.5 w-[520px] max-w-full rounded-[var(--radius-4)]" />
+            </div>
+            <div className="flex h-[18px] items-center sm:hidden">
+              <Skeleton className="h-3.5 w-56 max-w-[76%] rounded-[var(--radius-4)]" />
+            </div>
           </div>
         </div>
       </div>
@@ -184,7 +188,7 @@ export function NhapExcelMayTinhPageSkeleton({
             <rect />
           </svg>
           <div className="relative z-[1] flex w-full flex-col items-center">
-            <Skeleton className="mb-3 h-[72px] w-[72px] rounded-[18px]" />
+            <Skeleton className="mb-3 h-[72px] w-[72px] rounded-[var(--radius-field)]" />
             <Skeleton className="h-5 w-60 max-w-full rounded-[var(--radius-4)]" />
             <Skeleton className="mt-2 h-3.5 w-72 max-w-[90%] rounded-[var(--radius-4)]" />
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">

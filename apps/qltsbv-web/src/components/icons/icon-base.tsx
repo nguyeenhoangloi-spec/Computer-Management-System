@@ -170,7 +170,7 @@ const TILE_TONE: Record<'emerald' | 'blue' | 'amber' | 'red' | 'neutral', string
 };
 
 const TILE_SIZE: Record<'sm' | 'md' | 'lg', string> = {
-  sm: 'h-9 w-9 rounded-[11px]',
+  sm: 'h-9 w-9 rounded-[var(--radius-4)]',
   md: 'h-11 w-11 rounded-[var(--radius-item)]',
   lg: 'h-14 w-14 rounded-[var(--radius-card-sheet)]',
 };

@@ -519,7 +519,7 @@ function QuetQrCccdNoiDung({
             className={cn(
               'inline-flex max-w-full items-center gap-2 justify-self-center rounded-full px-3.5 py-1.5 text-[length:var(--text-caption)] font-normal',
               cameraLoi && !dangDocAnh
-                ? 'bg-[var(--qr-error-bg)] text-[var(--qr-error-text)] backdrop-blur-xl'
+                ? 'mac-qr-error-pill'
                 : 'mac-qr-glass-dock text-[var(--qr-text)]',
             )}
           >
@@ -536,7 +536,7 @@ function QuetQrCccdNoiDung({
             ) : (
               <span
                 aria-hidden="true"
-                className="h-2 w-2 shrink-0 rounded-full bg-[var(--qr-beam)] shadow-[0_0_8px_var(--qr-beam)]"
+                className="h-2 w-2 shrink-0 rounded-full bg-[var(--qr-beam)] shadow-[var(--qr-beam-dot-shadow)]"
               />
             )}
             <span className="truncate">{nhanTrangThaiDinh}</span>
@@ -573,11 +573,11 @@ function QuetQrCccdNoiDung({
         <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-5 py-4">
           <DialogTitle
             id="tieu-de-quet-qr-cccd"
-            className="relative z-20 text-center text-[22px] font-medium leading-tight tracking-[-0.02em] text-[var(--qr-text)] text-balance drop-shadow-[0_1px_12px_rgba(0,0,0,0.55)] sm:text-[25px]"
+            className="relative z-20 text-center text-[length:var(--text-kpi)] font-medium leading-tight tracking-[-0.02em] text-[var(--qr-text)] text-balance drop-shadow-[var(--qr-title-shadow)] sm:text-[length:var(--text-page-title)]"
           >
             Quét mã QR CCCD
           </DialogTitle>
-          <DialogDescription className="relative z-20 mt-1.5 mb-6 max-w-[460px] text-center text-[length:var(--text-label)] leading-relaxed text-[var(--qr-text)] opacity-75 text-balance sm:mb-7 sm:text-[14px]">
+          <DialogDescription className="relative z-20 mt-1.5 mb-6 max-w-[460px] text-center text-[length:var(--text-label)] leading-relaxed text-[var(--qr-text)] opacity-75 text-balance sm:mb-7">
             Đặt mã QR góc phải mặt trước thẻ CCCD vào khung ngắm
           </DialogDescription>
 
@@ -586,46 +586,46 @@ function QuetQrCccdNoiDung({
             {trangThaiCamera === 'hoat-dong' ? (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-[22px] shadow-[0_0_0_9999px_var(--qr-scrim)]"
+                className="pointer-events-none absolute inset-0 rounded-[var(--radius-popover)] shadow-[var(--qr-aperture-scrim)]"
               />
             ) : (
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-[2px] rounded-[20px] bg-[var(--qr-aperture-bg)]"
+                className="pointer-events-none absolute inset-[2px] rounded-[var(--radius-12)] bg-[var(--qr-aperture-bg)]"
               />
             )}
 
             <span
               aria-hidden="true"
               className={cn(
-                'pointer-events-none absolute left-0 top-0 h-9 w-9 rounded-tl-[20px] border-l-[3px] border-t-[3px] transition-colors duration-[var(--duration-fast)]',
+                'pointer-events-none absolute left-0 top-0 h-9 w-9 rounded-tl-[var(--radius-12)] border-l-[3px] border-t-[3px] transition-colors duration-[var(--duration-fast)]',
                 dangKeoTha ? 'border-[var(--qr-beam)]' : 'border-[var(--qr-text)]',
               )}
             />
             <span
               aria-hidden="true"
               className={cn(
-                'pointer-events-none absolute right-0 top-0 h-9 w-9 rounded-tr-[20px] border-r-[3px] border-t-[3px] transition-colors duration-[var(--duration-fast)]',
+                'pointer-events-none absolute right-0 top-0 h-9 w-9 rounded-tr-[var(--radius-12)] border-r-[3px] border-t-[3px] transition-colors duration-[var(--duration-fast)]',
                 dangKeoTha ? 'border-[var(--qr-beam)]' : 'border-[var(--qr-text)]',
               )}
             />
             <span
               aria-hidden="true"
               className={cn(
-                'pointer-events-none absolute bottom-0 left-0 h-9 w-9 rounded-bl-[20px] border-b-[3px] border-l-[3px] transition-colors duration-[var(--duration-fast)]',
+                'pointer-events-none absolute bottom-0 left-0 h-9 w-9 rounded-bl-[var(--radius-12)] border-b-[3px] border-l-[3px] transition-colors duration-[var(--duration-fast)]',
                 dangKeoTha ? 'border-[var(--qr-beam)]' : 'border-[var(--qr-text)]',
               )}
             />
             <span
               aria-hidden="true"
               className={cn(
-                'pointer-events-none absolute bottom-0 right-0 h-9 w-9 rounded-br-[20px] border-b-[3px] border-r-[3px] transition-colors duration-[var(--duration-fast)]',
+                'pointer-events-none absolute bottom-0 right-0 h-9 w-9 rounded-br-[var(--radius-12)] border-b-[3px] border-r-[3px] transition-colors duration-[var(--duration-fast)]',
                 dangKeoTha ? 'border-[var(--qr-beam)]' : 'border-[var(--qr-text)]',
               )}
             />
 
             {dangKeoTha ? (
-              <div className="absolute inset-3 flex flex-col items-center justify-center gap-2 rounded-[14px] bg-[var(--primary-solid)]/35 px-4 text-center backdrop-blur-sm">
+              <div className="mac-qr-drop-overlay absolute inset-3 flex flex-col items-center justify-center gap-2 rounded-[var(--radius-item)] px-4 text-center">
                 <ImagePhoto className="h-6 w-6 text-[var(--qr-beam)]" aria-hidden="true" />
                 <p className="text-[length:var(--text-label)] font-medium text-[var(--qr-text)]">
                   Thả ảnh mã QR vào đây
@@ -647,7 +647,7 @@ function QuetQrCccdNoiDung({
                 {/* Tia laser xanh lục thương hiệu QLTSBV quét mượt liên tục lên-xuống (tự dừng khi reduced-motion / mức 0) */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-3 overflow-hidden rounded-[12px]"
+                  className="pointer-events-none absolute inset-3 overflow-hidden rounded-[var(--radius-6)]"
                 >
                   <div className="mac-qr-scan-line absolute inset-x-0 top-0 h-full">
                     <div className="relative h-7 w-full">
@@ -672,7 +672,7 @@ function QuetQrCccdNoiDung({
 
         {/* Cụm điều khiển nổi dạng Kính lỏng không viền (chuẩn Button QLTSBV) */}
         <footer className="relative z-20 flex shrink-0 flex-col items-center gap-3 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">
-          <div className="mac-qr-glass-dock inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-[28px] p-1.5">
+          <div className="mac-qr-glass-dock inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-[var(--radius-window)] p-1.5">
             <Button
               type="button"
               variant="ghost"

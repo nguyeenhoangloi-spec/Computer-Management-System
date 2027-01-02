@@ -97,6 +97,7 @@ export interface ThanhTimKiemThuGon3DProps {
   activeOptionId?: string;
   onFocus?: React.FocusEventHandler<HTMLInputElement>;
   onBlur?: React.FocusEventHandler<HTMLInputElement>;
+  onInputClick?: React.MouseEventHandler<HTMLInputElement>;
   onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>;
   /** Dải breadcrumb (› Tầng X › Khoa) đặt kế bên — tự động trượt đẩy mượt 1:1 theo mép ô tìm kiếm */
   breadcrumb?: React.ReactNode;
@@ -130,6 +131,7 @@ export function ThanhTimKiemThuGon3D({
   activeOptionId,
   onFocus,
   onBlur,
+  onInputClick,
   onKeyDown,
   breadcrumb,
   children,
@@ -140,6 +142,7 @@ export function ThanhTimKiemThuGon3D({
   const visualRef = React.useRef<HTMLDivElement | null>(null);
   const doorRef = React.useRef<HTMLDivElement | null>(null);
   const inputWrapRef = React.useRef<HTMLDivElement | null>(null);
+  const popupAnchorRef = React.useRef<HTMLDivElement | null>(null);
   const inputRef = React.useRef<HTMLInputElement | null>(null);
   const triggerRef = React.useRef<HTMLButtonElement | null>(null);
   const breadcrumbRef = React.useRef<HTMLDivElement | null>(null);
@@ -177,6 +180,7 @@ export function ThanhTimKiemThuGon3D({
       const visualEl = visualRef.current;
       const doorEl = doorRef.current;
       const inputWrapEl = inputWrapRef.current;
+      const popupAnchorEl = popupAnchorRef.current;
       if (!slotEl || !visualEl || !doorEl) return;
       if (doorAnimRef.current && doorAnimRef.current.playState === 'running') return;
 
@@ -192,6 +196,9 @@ export function ThanhTimKiemThuGon3D({
       if (inputWrapEl) {
         inputWrapEl.style.width = `${fullW}px`;
         inputWrapEl.style.clipPath = taoClipRong(-targetDoorX);
+      }
+      if (popupAnchorEl) {
+        popupAnchorEl.style.width = `${fullW}px`;
       }
       prevRef.current.fullW = fullW;
       prevRef.current.slotH = slotH;
@@ -219,6 +226,7 @@ export function ThanhTimKiemThuGon3D({
     const visualEl = visualRef.current;
     const doorEl = doorRef.current;
     const inputWrapEl = inputWrapRef.current;
+    const popupAnchorEl = popupAnchorRef.current;
     const crumbEl = breadcrumbRef.current;
     if (!groupEl || !slotEl || !visualEl || !doorEl) return;
 
@@ -243,6 +251,9 @@ export function ThanhTimKiemThuGon3D({
         inputWrapEl.style.width = `${nextFullW}px`;
         inputWrapEl.style.clipPath = taoClipRong(-targetDoorX);
         inputWrapEl.style.opacity = expanded ? '1' : '0';
+      }
+      if (popupAnchorEl) {
+        popupAnchorEl.style.width = `${nextFullW}px`;
       }
       prevRef.current = {
         initialized: true,
@@ -294,6 +305,9 @@ export function ThanhTimKiemThuGon3D({
     visualEl.style.width = `${nextFullW}px`;
     if (inputWrapEl) {
       inputWrapEl.style.width = `${nextFullW}px`;
+    }
+    if (popupAnchorEl) {
+      popupAnchorEl.style.width = `${nextFullW}px`;
     }
 
     if (giamChuyenDong) {
@@ -643,6 +657,7 @@ export function ThanhTimKiemThuGon3D({
             placeholder={placeholder}
             value={value}
             onChange={(e) => onValueChange(e.target.value)}
+            onClick={(e) => onInputClick?.(e)}
             onKeyDown={xuLyKeyDown}
             onFocus={(e) => {
               setDangFocus(true);
@@ -659,7 +674,7 @@ export function ThanhTimKiemThuGon3D({
               }
             }}
             className={cn(
-              'h-full w-full bg-transparent py-2 pl-[38px] md:pl-9 text-[15px] leading-[22px] md:text-[14px] md:leading-5 text-ellipsis text-[var(--text-primary)] placeholder:text-ellipsis placeholder:text-[var(--text-primary)] placeholder:opacity-65 focus:outline-none',
+              'h-full w-full bg-transparent py-2 pl-[38px] md:pl-9 text-[length:var(--text-body)] leading-[22px] md:text-[length:var(--text-caption)] md:leading-5 text-ellipsis text-[var(--text-primary)] placeholder:text-ellipsis placeholder:text-[var(--text-primary)] placeholder:opacity-65 focus:outline-none',
               value ? (dangTai ? 'pr-16 md:pr-14' : 'pr-10') : 'pr-4',
             )}
           />
@@ -667,7 +682,7 @@ export function ThanhTimKiemThuGon3D({
           <span
             aria-hidden="true"
             className={cn(
-              'pointer-events-none absolute right-9 md:right-8 top-1/2 inline-flex -translate-y-1/2 items-center justify-center text-[var(--primary)] transition-opacity duration-150',
+              'pointer-events-none absolute right-9 md:right-8 top-1/2 inline-flex -translate-y-1/2 items-center justify-center text-[var(--primary)] transition-opacity duration-[var(--duration-fast)]',
               expanded && dangTai ? 'delay-100 opacity-80' : 'delay-0 opacity-0',
             )}
           >
@@ -692,7 +707,16 @@ export function ThanhTimKiemThuGon3D({
           </button>
         </div>
 
-        {children}
+        {/* Neo độ rộng toàn phần cố định theo fullW để khung gợi ý đóng/mở không bao giờ bị ép về 40px khi thanh tìm kiếm thu gọn */}
+        {children ? (
+          <div
+            ref={popupAnchorRef}
+            data-bv3d-search-popup-anchor="true"
+            className="pointer-events-none absolute top-[calc(100%+6px)] left-0 z-[var(--z-popover)] w-[min(calc(100vw-2rem),350px)] sm:w-[280px] lg:w-[320px] xl:w-[var(--control-w-search)]"
+          >
+            {children}
+          </div>
+        ) : null}
       </div>
 
       {/* Dải breadcrumb bên cạnh icon tìm kiếm (chỉ hiện khi đi sâu vào tầng / khoa phòng) */}

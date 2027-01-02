@@ -7,6 +7,7 @@ import { Providers } from '../components/providers';
 import { TEN_HE_THONG_NGAN } from '../lib/thuat-ngu';
 import '@qltsbv/ui/tokens.css';
 import './globals.css';
+import './retro-icons.css';
 
 const roboto = Roboto({
   subsets: ['vietnamese', 'latin', 'latin-ext'],
@@ -28,10 +29,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: {
-    default: TEN_HE_THONG_NGAN,
-    template: `%s | ${TEN_HE_THONG_NGAN}`,
-  },
+  title: TEN_HE_THONG_NGAN,
   description:
     'Hệ thống Quản lý Hạ tầng CNTT Bệnh viện (QLHT-IT) — Quản trị tập trung máy tính, thiết bị, dịch vụ và giám sát hạ tầng.',
   icons: {

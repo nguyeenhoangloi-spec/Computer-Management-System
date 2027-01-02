@@ -3,9 +3,10 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { GlassPanel } from '@/components/ui/surface';
+import { TEN_HE_THONG_NGAN } from '@/lib/thuat-ngu';
 
 export const metadata: Metadata = {
-  title: 'Khôi phục truy cập',
+  title: TEN_HE_THONG_NGAN,
 };
 
 export default function QuenMatKhauPage() {

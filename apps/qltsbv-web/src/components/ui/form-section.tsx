@@ -8,6 +8,7 @@ export function FormSection({
   tieuDe,
   batBuoc = false,
   hanhDong,
+  wrapperClassName,
   className,
   children,
   ...props
@@ -15,30 +16,50 @@ export function FormSection({
   tieuDe?: string;
   batBuoc?: boolean;
   hanhDong?: React.ReactNode;
+  wrapperClassName?: string;
 }) {
+  if (!tieuDe && !hanhDong) {
+    return (
+      <section
+        data-form-section="true"
+        data-disclosure-card="true"
+        className={cn('mac-form-section mac-inset p-4 space-y-4', wrapperClassName, className)}
+        {...props}
+      >
+        {children}
+      </section>
+    );
+  }
+
+  const anKhiIn = typeof className === 'string' && /\bkhong-in\b/.test(className);
+
   return (
     <section
-      data-disclosure-card="true"
+      data-form-section="true"
       className={cn(
-        'mac-inset p-4 space-y-4',
-        className,
+        'mac-form-section flex flex-col gap-[var(--seg-heading-gap)]',
+        anKhiIn && 'khong-in',
+        wrapperClassName,
       )}
-      {...props}
     >
-      {tieuDe || hanhDong ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {tieuDe ? (
-            <h3 className="text-[length:var(--text-subheading)] font-semibold text-[var(--text-primary)]">
-              {tieuDe}
-              {batBuoc ? <span className="text-[var(--error)]"> *</span> : null}
-            </h3>
-          ) : (
-            <span />
-          )}
-          {hanhDong}
-        </div>
-      ) : null}
-      {children}
+      <div className="mac-form-section-head flex flex-wrap items-center justify-between gap-2 px-[var(--seg-heading-px)]">
+        {tieuDe ? (
+          <h3 className="text-[length:var(--seg-heading-size)] font-semibold leading-snug tracking-[-0.015em] text-[var(--primary)]">
+            {tieuDe}
+            {batBuoc ? <span className="text-[var(--error)]"> *</span> : null}
+          </h3>
+        ) : (
+          <span />
+        )}
+        {hanhDong}
+      </div>
+      <div
+        data-disclosure-card="true"
+        className={cn('mac-inset p-4 space-y-4', className)}
+        {...props}
+      >
+        {children}
+      </div>
     </section>
   );
 }
@@ -215,7 +236,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       <textarea
         ref={ref}
         className={cn(
-          'flex w-full resize-none rounded-[var(--radius-field)] border-0 bg-[var(--bg-input)] px-4 py-[var(--field-pad-y)] text-[length:var(--text-field)] leading-relaxed text-[var(--text-primary)] shadow-[var(--shadow-input-rest)] placeholder:text-[var(--text-primary)] placeholder:opacity-65 transition-[box-shadow] duration-[var(--duration-focus)] ease-[var(--ease-out)] motion-reduce:transition-none focus-visible:bg-[var(--bg-input)] focus-visible:outline-none focus-visible:shadow-[var(--shadow-input-focus)] disabled:cursor-not-allowed disabled:border-[1.5px] disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:shadow-none disabled:hover:bg-[var(--bg-control-disabled)] disabled:opacity-70 read-only:cursor-default read-only:border-[1.5px] read-only:border-dashed read-only:border-[var(--border-control-disabled)] read-only:bg-[var(--bg-control-disabled)] read-only:shadow-none read-only:hover:bg-[var(--bg-control-disabled)] read-only:opacity-80 aria-[invalid=true]:shadow-[var(--shadow-input-error)] aria-[invalid=true]:focus-visible:shadow-[var(--shadow-input-error-focus)]',
+          'mac-field-ring flex w-full resize-none rounded-[var(--radius-field)] border-0 bg-[var(--bg-input)] px-4 py-[var(--field-pad-y)] text-[length:var(--text-field)] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-primary)] placeholder:opacity-65 motion-reduce:transition-none focus-visible:bg-[var(--bg-input)] disabled:cursor-not-allowed disabled:border-[1.5px] disabled:border-dashed disabled:border-[var(--border-control-disabled)] disabled:bg-[var(--bg-control-disabled)] disabled:hover:bg-[var(--bg-control-disabled)] disabled:opacity-70 read-only:cursor-default read-only:border-[1.5px] read-only:border-dashed read-only:border-[var(--border-control-disabled)] read-only:bg-[var(--bg-control-disabled)] read-only:hover:bg-[var(--bg-control-disabled)] read-only:opacity-80',
           className,
         )}
         {...props}

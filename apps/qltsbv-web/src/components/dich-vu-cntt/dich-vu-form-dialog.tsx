@@ -618,7 +618,7 @@ function DichVuFormNoiDung({
         </div>
 
         <FormSection data-disclosure-card="true" tieuDe="Thông tin cấp phát & sử dụng" className="space-y-0">
-          <div className="pt-4">
+          <div>
           {dangCapLanDau ? (
             <FormField nhan="Trạng thái kích hoạt">
               <MacSelect
@@ -926,7 +926,7 @@ function DichVuFormNoiDung({
           <FormSection
             tieuDe="Thời hạn & phụ trách"
             hanhDong={
-              <div className="flex flex-wrap items-center gap-0.5">
+              <div className="-mr-2 flex flex-wrap items-center gap-0.5">
                 <Button
                   type="button"
                   variant="ghost"

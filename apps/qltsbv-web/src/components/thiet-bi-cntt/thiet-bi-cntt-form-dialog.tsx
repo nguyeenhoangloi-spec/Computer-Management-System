@@ -301,7 +301,7 @@ function ThietBiCnttFormBody({
         <AnimatedErrorBanner loi={loiMayChu} />
 
         {/* Phần 1: Phòng QTTB - VTYT bàn giao */}
-        <FormSection tieuDe="Thông tin bàn giao (Phòng QTTB – VTYT)">
+        <FormSection tieuDe="Thông tin bàn giao">
           <FormField
             nhan="Tên thiết bị"
             htmlFor={`${uid}-ten`}
@@ -338,7 +338,7 @@ function ThietBiCnttFormBody({
             </FormField>
 
             <FormField
-              nhan="Số thứ tự (STT)"
+              nhan="Số thứ tự"
               htmlFor={`${uid}-stt`}
               loi={errors.thuTu}
               loiId={`${uid}-stt-err`}
@@ -362,7 +362,7 @@ function ThietBiCnttFormBody({
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField nhan="Chủng loại (Model)" htmlFor={`${uid}-model`}>
+            <FormField nhan="Chủng loại" htmlFor={`${uid}-model`}>
               <Input
                 id={`${uid}-model`}
                 maxLength={160}
@@ -431,7 +431,7 @@ function ThietBiCnttFormBody({
         </FormSection>
 
         {/* Phần 2: Đơn vị sử dụng (Phòng CNTT) kiểm kê & theo dõi */}
-        <FormSection tieuDe="Kiểm kê & sử dụng (Phòng CNTT)">
+        <FormSection tieuDe="Kiểm kê & sử dụng">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <FormField
               nhan="Số lượng bàn giao"
@@ -596,7 +596,7 @@ export function ThietBiCnttFormDialog({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="relative flex max-w-[600px] flex-col overflow-hidden p-0">
+      <DialogContent className="relative flex max-w-[var(--popup-w-form-md)] flex-col overflow-hidden p-0">
         <DialogScrollEdge viTri="top" />
         <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
           <DialogTitle>{tieuDe}</DialogTitle>

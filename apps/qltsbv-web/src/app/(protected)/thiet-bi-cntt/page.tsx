@@ -6,8 +6,12 @@ import {
   NHAN_TAN_SUAT_SU_DUNG,
   NHOM_THIET_BI_CNTT,
   TAN_SUAT_SU_DUNG,
+  TRANG_THAI_MUON_THIET_BI_CNTT,
+  type DanhSachPhieuMuonThietBiCnttResponse,
   type DanhSachThietBiCnttResponse,
   type KetQuaNhapThietBiCntt,
+  type KetQuaTraThietBiCntt,
+  type PhieuMuonThietBiCnttItem,
   type TanSuatSuDung,
   type ThietBiPhongCnttItem,
 } from '@qltsbv/types';
@@ -17,9 +21,11 @@ import {
   useReactTable,
   type ColumnDef,
 } from '@tanstack/react-table';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { thongBao } from '@/lib/thong-bao';
 import {
+  ArrowLeftRight,
   CheckCircle2,
   Download,
   Edit,
@@ -48,6 +54,21 @@ import {
   ThietBiCnttFormDialog,
   type ThietBiCnttFormPayload,
 } from '@/components/thiet-bi-cntt/thiet-bi-cntt-form-dialog';
+import { ThietBiCnttMuonDetailDialog } from '@/components/thiet-bi-cntt/thiet-bi-cntt-muon-detail-dialog';
+import {
+  ThietBiCnttMuonFormDialog,
+  type CapNhatPhieuMuonFormPayload,
+  type TaoPhieuMuonFormPayload,
+} from '@/components/thiet-bi-cntt/thiet-bi-cntt-muon-form-dialog';
+import {
+  ThietBiCnttMuonPanel,
+  type LoaiHanLoc,
+  type TrangThaiLoc,
+} from '@/components/thiet-bi-cntt/thiet-bi-cntt-muon-panel';
+import {
+  ThietBiCnttTraDialog,
+  type TraThietBiFormPayload,
+} from '@/components/thiet-bi-cntt/thiet-bi-cntt-tra-dialog';
 import {
   BaoVeTrang,
   ChucNangTheoQuyen,
@@ -89,7 +110,7 @@ import { AnimatedErrorBanner, FormField, FormSection } from '@/components/ui/for
 import { MacFluidDisclosure } from '@/components/ui/mac-fluid-disclosure';
 import { MacSearchInput } from '@/components/ui/mac-search-input';
 import { MacSelect } from '@/components/ui/mac-select';
-import { PageHeader } from '@/components/ui/page-header';
+import { MacSegmentedControl, MacTabStage } from '@/components/ui/segmented-control';
 import { TableActionIconButton } from '@/components/ui/table-action-button';
 import {
   TableClearFilterButton,
@@ -103,6 +124,8 @@ import { useIsMobile } from '@/hooks/use-mobile-viewport';
 import { useNhanTimKiemOmni } from '@/hooks/use-tim-kiem-omni';
 import { useNguoiDungHienTai } from '@/hooks/use-nguoi-dung-hien-tai';
 import { ApiClientError, goiApi, taiXuongFile } from '@/lib/api-client';
+import { useKhoaPhongListQuery } from '@/lib/dich-vu-cntt/api';
+import { dinhDangNgayIso } from '@/lib/dich-vu-cntt/types';
 import { dinhDangSo } from '@/lib/format';
 import {
   NHAN_TAN_SUAT_SU_DUNG_HIEN_THI,
@@ -110,7 +133,11 @@ import {
 } from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 
+type TabThietBiCntt = 'DANH_MUC' | 'CHO_MUON';
+
+const THU_TU_TAB: readonly TabThietBiCntt[] = ['DANH_MUC', 'CHO_MUON'];
 const THIET_BI_CNTT_QUERY_KEY = ['thiet-bi-cntt'] as const;
+const PHIEU_MUON_QUERY_KEY = ['thiet-bi-cntt-cho-muon'] as const;
 const MAX_THIET_BI_IMPORT_BYTES = 5 * 1024 * 1024;
 
 const TAN_SUAT_FILTER_OPTIONS = [
@@ -177,6 +204,10 @@ function TrangThietBiCnttNoiDung() {
   const coQuyenXem = coQuyen(MA_QUYEN.THIET_BI_CNTT_XEM);
   const coQuyenQuanLy = coQuyen(MA_QUYEN.THIET_BI_CNTT_QUAN_LY);
 
+  const searchParams = useSearchParams();
+  const [tabHienTai, setTabHienTai] = useState<TabThietBiCntt>(() =>
+    searchParams.get('tab') === 'cho-muon' ? 'CHO_MUON' : 'DANH_MUC',
+  );
   const [timKiemInput, setTimKiemInput] = useState('');
   const [timKiem, setTimKiem] = useState('');
   const [nhomThietBi, setNhomThietBi] = useState('');
@@ -185,22 +216,43 @@ function TrangThietBiCnttNoiDung() {
   const [moLocMobile, setMoLocMobile] = useState(false);
   const [trang, setTrang] = useState(1);
 
+  // Bộ lọc & trạng thái hộp thoại Cho mượn
+  const [timKiemMuonInput, setTimKiemMuonInput] = useState('');
+  const [timKiemMuon, setTimKiemMuon] = useState('');
+  const [trangThaiMuon, setTrangThaiMuon] = useState<TrangThaiLoc>('');
+  const [loaiHanMuon, setLoaiHanMuon] = useState<LoaiHanLoc>('');
+  const [thietBiLocMuonId, setThietBiLocMuonId] = useState('');
+  const [moMuonFormDialog, setMoMuonFormDialog] = useState(false);
+  const [phieuMuonDangSua, setPhieuMuonDangSua] = useState<PhieuMuonThietBiCnttItem | null>(null);
+  const [thietBiMacDinhChoMuonId, setThietBiMacDinhChoMuonId] = useState<string | null>(null);
+  const [loiMuonForm, setLoiMuonForm] = useState<string | null>(null);
+  const [phieuXemChiTiet, setPhieuXemChiTiet] = useState<PhieuMuonThietBiCnttItem | null>(null);
+  const [phieuCanTra, setPhieuCanTra] = useState<PhieuMuonThietBiCnttItem | null>(null);
+  const [loiTraForm, setLoiTraForm] = useState<string | null>(null);
+  const [phieuCanXoa, setPhieuCanXoa] = useState<PhieuMuonThietBiCnttItem | null>(null);
+  const daCanhBaoQuaHanRef = useRef(false);
+
   useNhanTimKiemOmni('/thiet-bi-cntt', (q) => {
+    setTabHienTai('DANH_MUC');
     setTimKiemInput(q);
     setTimKiem(q);
     setTrang(1);
   });
 
-  const { openSearch: moTimKiemHeader } = useMobileHeaderSearch({
-    value: timKiemInput,
-    placeholder: 'Tìm tên thiết bị, chủng loại, hãng, số Serial...',
-    ariaLabel: 'Tìm kiếm thiết bị CNTT',
-    onValueChange: setTimKiemInput,
-    onClear: () => {
-      setTimKiemInput('');
-      setTimKiem('');
-    },
-  });
+  const { openSearch: moTimKiemHeader } = useMobileHeaderSearch(
+    tabHienTai === 'DANH_MUC'
+      ? {
+          value: timKiemInput,
+          placeholder: 'Tìm tên thiết bị, chủng loại, hãng, số Serial...',
+          ariaLabel: 'Tìm kiếm thiết bị CNTT',
+          onValueChange: setTimKiemInput,
+          onClear: () => {
+            setTimKiemInput('');
+            setTimKiem('');
+          },
+        }
+      : null,
+  );
   const [kichThuocTrang, setKichThuocTrang] = useState(25);
   const [dangChuanBiIn, setDangChuanBiIn] = useState(false);
 
@@ -260,6 +312,13 @@ function TrangThietBiCnttNoiDung() {
   }, [timKiemInput]);
 
   useEffect(() => {
+    const t = setTimeout(() => {
+      setTimKiemMuon(timKiemMuonInput.trim());
+    }, 220);
+    return () => clearTimeout(t);
+  }, [timKiemMuonInput]);
+
+  useEffect(() => {
     const onBeforePrint = () => setDangChuanBiIn(true);
     const onAfterPrint = () => setDangChuanBiIn(false);
     window.addEventListener('beforeprint', onBeforePrint);
@@ -286,6 +345,65 @@ function TrangThietBiCnttNoiDung() {
     enabled: coQuyenXem,
     placeholderData: keepPreviousData,
   });
+
+  const queryParamsMuon = useMemo(() => {
+    const sp = new URLSearchParams();
+    if (timKiemMuon) sp.set('timKiem', timKiemMuon);
+    if (trangThaiMuon) sp.set('trangThai', trangThaiMuon);
+    if (loaiHanMuon) sp.set('loaiHan', loaiHanMuon);
+    if (thietBiLocMuonId) sp.set('thietBiId', thietBiLocMuonId);
+    const qs = sp.toString();
+    return qs ? `?${qs}` : '';
+  }, [timKiemMuon, trangThaiMuon, loaiHanMuon, thietBiLocMuonId]);
+
+  const {
+    data: dataMuon,
+    isLoading: isLoadingMuon,
+    isPlaceholderData: isPlaceholderDataMuon,
+    isError: isErrorMuon,
+    error: errorMuon,
+    refetch: refetchMuon,
+  } = useQuery<DanhSachPhieuMuonThietBiCnttResponse>({
+    queryKey: [
+      ...PHIEU_MUON_QUERY_KEY,
+      timKiemMuon,
+      trangThaiMuon,
+      loaiHanMuon,
+      thietBiLocMuonId,
+    ],
+    queryFn: () =>
+      goiApi<DanhSachPhieuMuonThietBiCnttResponse>(
+        `/thiet-bi-cntt/cho-muon${queryParamsMuon}`,
+      ),
+    enabled: coQuyenXem && tabHienTai === 'CHO_MUON',
+    placeholderData: keepPreviousData,
+  });
+
+  // Tải danh sách đầy đủ thiết bị (không áp bộ lọc) khi mở hộp thoại cho mượn
+  const { data: dataThietBiToanBo } = useQuery<DanhSachThietBiCnttResponse>({
+    queryKey: [...THIET_BI_CNTT_QUERY_KEY, '', '', '', ''],
+    queryFn: () => goiApi<DanhSachThietBiCnttResponse>('/thiet-bi-cntt'),
+    enabled: coQuyenXem && (moMuonFormDialog || Boolean(thietBiLocMuonId)),
+    staleTime: 30_000,
+  });
+
+  const { data: danhSachKhoaPhong = [] } = useKhoaPhongListQuery({
+    enabled: coQuyenQuanLy && moMuonFormDialog,
+  });
+
+  // Nhắc 1 lần khi mở trang nếu có phiếu cho mượn đã quá hạn thu hồi
+  useEffect(() => {
+    const soQuaHan = data?.thongKe?.soPhieuQuaHan ?? 0;
+    if (soQuaHan > 0 && !daCanhBaoQuaHanRef.current) {
+      daCanhBaoQuaHanRef.current = true;
+      thongBao.canhBao(
+        `Có ${dinhDangSo(soQuaHan)} phiếu đã quá hạn thu hồi thiết bị.`,
+        {
+          description: 'Chuyển sang mục Cho mượn để kiểm tra và xác nhận thu hồi.',
+        },
+      );
+    }
+  }, [data?.thongKe?.soPhieuQuaHan]);
 
   const canRevealSauTaiLanh = useHienSauTaiLanh(isLoading);
 
@@ -328,10 +446,125 @@ function TrangThietBiCnttNoiDung() {
       const tenDaXoa = itemCanXoa?.tenThietBi.split('\n')[0] ?? 'thiết bị';
       setItemCanXoa(null);
       void queryClient.invalidateQueries({ queryKey: THIET_BI_CNTT_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: PHIEU_MUON_QUERY_KEY });
       thongBao.thanhCong(`Đã xóa "${tenDaXoa}" khỏi danh mục thiết bị CNTT.`);
     },
     onError: (err) => {
       thongBao.loiApi(err, 'Không thể xóa thiết bị.\nVui lòng thử lại.');
+    },
+  });
+
+  const taoHoacSuaMuonMutation = useMutation({
+    mutationFn: async (
+      payload: TaoPhieuMuonFormPayload | CapNhatPhieuMuonFormPayload,
+    ) => {
+      if (phieuMuonDangSua) {
+        return goiApi<PhieuMuonThietBiCnttItem>(
+          `/thiet-bi-cntt/cho-muon/${phieuMuonDangSua.id}`,
+          {
+            method: 'PATCH',
+            body: JSON.stringify(payload),
+          },
+        );
+      }
+      return goiApi<PhieuMuonThietBiCnttItem>('/thiet-bi-cntt/cho-muon', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+    onSuccess: (res) => {
+      const dangSua = Boolean(phieuMuonDangSua);
+      const tenNgan = res.tenThietBi.split('\n')[0] ?? res.tenThietBi;
+      setLoiMuonForm(null);
+      setMoMuonFormDialog(false);
+      setPhieuMuonDangSua(null);
+      setThietBiMacDinhChoMuonId(null);
+      void queryClient.invalidateQueries({ queryKey: THIET_BI_CNTT_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: PHIEU_MUON_QUERY_KEY });
+      if (dangSua) {
+        thongBao.thanhCong('Đã lưu điều chỉnh phiếu cho mượn.', {
+          description: `${tenNgan} · ${res.donViMuon}`,
+        });
+      } else {
+        const hanMoTa = res.denNgay
+          ? `Hẹn thu hồi ${dinhDangNgayIso(res.denNgay)}`
+          : 'Hỗ trợ không kỳ hạn';
+        thongBao.thanhCong('Đã lập phiếu bàn giao cho mượn.', {
+          description: `${tenNgan} (SL ${dinhDangSo(res.soLuong)}) → ${res.donViMuon} · ${hanMoTa}`,
+        });
+      }
+    },
+    onError: (err) => {
+      const msg =
+        err instanceof ApiClientError
+          ? err.message
+          : 'Không thể lưu phiếu cho mượn.\nVui lòng thử lại.';
+      setLoiMuonForm(msg);
+      thongBao.loi(msg);
+    },
+  });
+
+  const traThietBiMutation = useMutation({
+    mutationFn: async ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: TraThietBiFormPayload;
+    }) =>
+      goiApi<KetQuaTraThietBiCntt>(`/thiet-bi-cntt/cho-muon/${id}/tra`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: (res) => {
+      const tenNgan =
+        res.phieuDaTra.tenThietBi.split('\n')[0] ?? res.phieuDaTra.tenThietBi;
+      setLoiTraForm(null);
+      setPhieuCanTra(null);
+      void queryClient.invalidateQueries({ queryKey: THIET_BI_CNTT_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: PHIEU_MUON_QUERY_KEY });
+      if (res.phieuConLai) {
+        thongBao.thanhCong(
+          `Đã thu hồi một phần (${dinhDangSo(res.phieuDaTra.soLuong)} thiết bị).`,
+          {
+            description: `Còn ${dinhDangSo(res.phieuConLai.soLuong)} thiết bị đang lưu hành tại ${res.phieuDaTra.donViMuon}.`,
+          },
+        );
+      } else {
+        const thoiLuong =
+          res.phieuDaTra.soNgayDaMuon === 0
+            ? 'Thu hồi trong ngày'
+            : `Lưu hành ${dinhDangSo(res.phieuDaTra.soNgayDaMuon)} ngày`;
+        thongBao.thanhCong('Đã xác nhận thu hồi thiết bị về kho.', {
+          description: `${tenNgan} · ${thoiLuong}`,
+        });
+      }
+    },
+    onError: (err) => {
+      const msg =
+        err instanceof ApiClientError
+          ? err.message
+          : 'Không thể xác nhận trả thiết bị.\nVui lòng thử lại.';
+      setLoiTraForm(msg);
+      thongBao.loi(msg);
+    },
+  });
+
+  const xoaPhieuMuonMutation = useMutation({
+    mutationFn: async (id: string) =>
+      goiApi<{ thanhCong: true; id: string }>(`/thiet-bi-cntt/cho-muon/${id}`, {
+        method: 'DELETE',
+      }),
+    onSuccess: () => {
+      const tenNgan =
+        phieuCanXoa?.tenThietBi.split('\n')[0] ?? 'thiết bị';
+      setPhieuCanXoa(null);
+      void queryClient.invalidateQueries({ queryKey: THIET_BI_CNTT_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: PHIEU_MUON_QUERY_KEY });
+      thongBao.thanhCong(`Đã xóa phiếu cho mượn "${tenNgan}".`);
+    },
+    onError: (err) => {
+      thongBao.loiApi(err, 'Không thể xóa phiếu cho mượn.\nVui lòng thử lại.');
     },
   });
 
@@ -446,7 +679,9 @@ function TrangThietBiCnttNoiDung() {
         ? 'Hoạt động tốt'
         : tinhTrang === 'hong'
           ? 'Có hư hỏng'
-          : 'Cần kiểm kê';
+          : tinhTrang === 'dang_muon'
+            ? 'Đang cho mượn'
+            : 'Cần kiểm kê';
     chipBoLoc.push({
       id: 'tinh-trang',
       nhan: 'Tình trạng',
@@ -470,6 +705,56 @@ function TrangThietBiCnttNoiDung() {
     setLoiForm(null);
     setMoFormDialog(true);
   }, []);
+
+  const moChoMuonMoi = useCallback((thietBiId?: string | null) => {
+    setPhieuMuonDangSua(null);
+    setThietBiMacDinhChoMuonId(thietBiId ?? null);
+    setLoiMuonForm(null);
+    setMoMuonFormDialog(true);
+  }, []);
+
+  const moSuaPhieuMuon = useCallback((item: PhieuMuonThietBiCnttItem) => {
+    setPhieuMuonDangSua(item);
+    setThietBiMacDinhChoMuonId(null);
+    setLoiMuonForm(null);
+    setMoMuonFormDialog(true);
+  }, []);
+
+  const moXacNhanTraPhieu = useCallback((item: PhieuMuonThietBiCnttItem) => {
+    setLoiTraForm(null);
+    setPhieuCanTra(item);
+  }, []);
+
+  const moXemPhieuDangMuonCuaThietBi = useCallback((thietBiId: string) => {
+    setThietBiLocMuonId(thietBiId);
+    setTrangThaiMuon(TRANG_THAI_MUON_THIET_BI_CNTT.DANG_MUON);
+    setLoaiHanMuon('');
+    setTimKiemMuonInput('');
+    setTimKiemMuon('');
+    setTabHienTai('CHO_MUON');
+  }, []);
+
+  function datLaiBoLocMuon() {
+    setTimKiemMuonInput('');
+    setTimKiemMuon('');
+    setTrangThaiMuon('');
+    setLoaiHanMuon('');
+    setThietBiLocMuonId('');
+  }
+
+  const danhSachThietBiChoForm = useMemo(
+    () => dataThietBiToanBo?.danhSach ?? danhSach,
+    [dataThietBiToanBo?.danhSach, danhSach],
+  );
+
+  const tenThietBiLocMuon = useMemo(() => {
+    if (!thietBiLocMuonId) return null;
+    const found = danhSachThietBiChoForm.find((tb) => tb.id === thietBiLocMuonId);
+    return found ? (found.tenThietBi.split('\n')[0] ?? found.tenThietBi) : null;
+  }, [danhSachThietBiChoForm, thietBiLocMuonId]);
+
+  const soPhieuDangMuonHienThi =
+    dataMuon?.thongKe?.soPhieuDangMuon ?? thongKe?.soPhieuDangMuon ?? 0;
 
   const gridLayout = useNocoGridLayout({
     storageKey: 'thiet-bi-cntt',
@@ -505,10 +790,10 @@ function TrangThietBiCnttNoiDung() {
       },
       {
         accessorKey: 'model',
-        header: 'Chủng loại (Model)',
+        header: 'Chủng loại',
         size: 196,
         minSize: 150,
-        meta: { headerLabel: 'Chủng loại (Model)' } satisfies NocoColumnMeta,
+        meta: { headerLabel: 'Chủng loại' } satisfies NocoColumnMeta,
         cell: ({ row }) =>
           row.original.model ? (
             <span
@@ -650,6 +935,54 @@ function TrangThietBiCnttNoiDung() {
         },
       },
       {
+        accessorKey: 'soLuongDangMuon',
+        header: 'Đang cho mượn',
+        size: 164,
+        minSize: 136,
+        meta: {
+          align: 'center',
+          headerLabel: 'Đang cho mượn',
+          fieldType: 'status',
+        } satisfies NocoColumnMeta,
+        cell: ({ row }) => {
+          const item = row.original;
+          if (item.soLuongDangMuon <= 0) {
+            return (
+              <span className="text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-50">
+                —
+              </span>
+            );
+          }
+          const coQuaHan = item.soPhieuQuaHan > 0;
+          return (
+            <button
+              type="button"
+              onClick={() => moXemPhieuDangMuonCuaThietBi(item.id)}
+              title={
+                coQuaHan
+                  ? `Có ${dinhDangSo(item.soPhieuQuaHan)} phiếu quá hạn — nhấn để xem`
+                  : 'Nhấn để xem danh sách đang mượn'
+              }
+              className={cn(
+                'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[length:var(--text-caption)] font-normal tabular-nums whitespace-nowrap transition-opacity duration-[var(--duration-fast)] hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]',
+                coQuaHan
+                  ? 'bg-[var(--error-soft)] text-[var(--error)]'
+                  : 'bg-[var(--info-soft)] text-[var(--info)]',
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'h-1.5 w-1.5 shrink-0 rounded-full',
+                  coQuaHan ? 'bg-[var(--error)]' : 'bg-[var(--info)]',
+                )}
+              />
+              {dinhDangSo(item.soLuongDangMuon)}
+            </button>
+          );
+        },
+      },
+      {
         accessorKey: 'tanSuatSuDung',
         header: 'Tần suất sử dụng',
         size: 186,
@@ -710,8 +1043,8 @@ function TrangThietBiCnttNoiDung() {
             {
               id: 'thaoTac',
               header: 'Thao tác',
-              size: 116,
-              minSize: 108,
+              size: 144,
+              minSize: 132,
               enableResizing: false,
               enableHiding: false,
               meta: {
@@ -724,8 +1057,19 @@ function TrangThietBiCnttNoiDung() {
               cell: ({ row }) => {
                 const item = row.original;
                 const tenNgan = item.tenThietBi.split('\n')[0] ?? item.tenThietBi;
+                const hetKhaDung = item.soLuongKhaDung <= 0;
                 return (
                   <div className="inline-flex items-center justify-end gap-1">
+                    <TableActionIconButton
+                      onClick={() => moChoMuonMoi(item.id)}
+                      disabled={hetKhaDung}
+                      nhan={`Bàn giao cho mượn ${tenNgan}`}
+                      tooltip={
+                        hetKhaDung ? 'Hết tồn khả dụng' : 'Bàn giao cho mượn'
+                      }
+                      tone="primary"
+                      icon={<ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />}
+                    />
                     <TableActionIconButton
                       onClick={() => moChinhSua(item)}
                       nhan={`Chỉnh sửa ${tenNgan}`}
@@ -747,7 +1091,7 @@ function TrangThietBiCnttNoiDung() {
           ]
         : []),
     ],
-    [coQuyenQuanLy, moChinhSua],
+    [coQuyenQuanLy, moChinhSua, moChoMuonMoi, moXemPhieuDangMuonCuaThietBi],
   );
 
   const table = useReactTable({
@@ -827,28 +1171,41 @@ function TrangThietBiCnttNoiDung() {
                   />
 
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <h2
-                        title={item.tenThietBi}
-                        className="min-w-0 flex-1 line-clamp-2 text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
-                      >
-                        {tenNgan}
-                      </h2>
-                      {(hong || lech) ? (
-                        <div className="flex shrink-0 flex-wrap justify-end gap-1">
-                          {hong ? (
-                            <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-normal text-[var(--error)] tabular-nums">
-                              Hỏng {dinhDangSo(item.soLuongHong)}
-                            </span>
-                          ) : null}
-                          {lech ? (
-                            <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-normal text-[var(--warning)]">
-                              {item.soLuongThucTe === null ? 'Chưa kiểm kê' : 'Lệch SL'}
-                            </span>
-                          ) : null}
-                        </div>
-                      ) : null}
-                    </div>
+                    <h2
+                      title={item.tenThietBi}
+                      className="line-clamp-2 text-[length:var(--text-body)] font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]"
+                    >
+                      {tenNgan}
+                    </h2>
+
+                    {(hong || lech || item.soLuongDangMuon > 0) ? (
+                      <div className="flex flex-wrap items-center gap-1">
+                        {item.soLuongDangMuon > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => moXemPhieuDangMuonCuaThietBi(item.id)}
+                            className={cn(
+                              'inline-flex cursor-pointer items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[length:var(--text-caption)] font-normal tabular-nums',
+                              item.soPhieuQuaHan > 0
+                                ? 'bg-[var(--error-soft)] text-[var(--error)]'
+                                : 'bg-[var(--info-soft)] text-[var(--info)]',
+                            )}
+                          >
+                            Mượn {dinhDangSo(item.soLuongDangMuon)}
+                          </button>
+                        ) : null}
+                        {hong ? (
+                          <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[var(--error-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-normal text-[var(--error)] tabular-nums">
+                            Hỏng {dinhDangSo(item.soLuongHong)}
+                          </span>
+                        ) : null}
+                        {lech ? (
+                          <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[length:var(--text-caption)] font-normal text-[var(--warning)]">
+                            {item.soLuongThucTe === null ? 'Chưa kiểm kê' : 'Lệch SL'}
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
 
                     {tenModel ? (
                       <p
@@ -947,6 +1304,7 @@ function TrangThietBiCnttNoiDung() {
       isPlaceholderData,
       kichThuocTrang,
       moChinhSua,
+      moXemPhieuDangMuonCuaThietBi,
       table,
       tongTrang,
       trangHienTai,
@@ -994,32 +1352,44 @@ function TrangThietBiCnttNoiDung() {
   }
 
   return (
-    <div className="vung-in-ngang flex flex-col gap-4 lg:h-[calc(100dvh-84px)] lg:min-h-[540px]">
-      {/* Mobile (< 1024px): Gom Tìm kiếm + Bộ lọc lên viên thuốc góc trên phải chuẩn Telegram 2026 */}
-      <MobileTopPillActions>
-        <MobileTopPillButton
-          ariaLabel="Tìm kiếm thiết bị CNTT"
-          onClick={moTimKiemHeader}
-        >
-          <Search className="h-[19px] w-[19px]" aria-hidden="true" />
-        </MobileTopPillButton>
-        <MobileTopPillButton
-          ariaLabel="Bộ lọc thiết bị CNTT"
-          active={moLocMobile || soBoLocDangBat > 0}
-          badgeCount={soBoLocDangBat}
-          onClick={() => setMoLocMobile(true)}
-        >
-          <Filter filled={soBoLocDangBat > 0} className="h-[19px] w-[19px]" aria-hidden="true" />
-        </MobileTopPillButton>
-      </MobileTopPillActions>
+    <div className="vung-in-ngang flex flex-col gap-3.5 lg:h-[calc(100dvh-84px)] lg:min-h-[540px]">
+      {/* Mobile (< 1024px) tab Danh mục: Gom Tìm kiếm + Bộ lọc lên viên thuốc góc trên phải */}
+      {tabHienTai === 'DANH_MUC' ? (
+        <MobileTopPillActions>
+          <MobileTopPillButton
+            ariaLabel="Tìm kiếm thiết bị CNTT"
+            onClick={moTimKiemHeader}
+          >
+            <Search className="h-[19px] w-[19px]" aria-hidden="true" />
+          </MobileTopPillButton>
+          <MobileTopPillButton
+            ariaLabel="Bộ lọc thiết bị CNTT"
+            active={moLocMobile || soBoLocDangBat > 0}
+            badgeCount={soBoLocDangBat}
+            onClick={() => setMoLocMobile(true)}
+          >
+            <Filter filled={soBoLocDangBat > 0} className="h-[19px] w-[19px]" aria-hidden="true" />
+          </MobileTopPillButton>
+        </MobileTopPillActions>
+      ) : null}
 
-      {/* Mobile (< 1024px): Nút FAB (+) tròn nổi góc dưới phải phía trên Bottom Dock */}
+      {/* Mobile (< 1024px): Nút FAB (+) tròn nổi tự chuyển theo tab hiện tại */}
       {coQuyenQuanLy ? (
         <MobileFloatingFab>
           <button
             type="button"
-            aria-label="Thêm thiết bị CNTT mới"
-            onClick={moThemMoi}
+            aria-label={
+              tabHienTai === 'CHO_MUON'
+                ? 'Lập phiếu cho mượn thiết bị CNTT'
+                : 'Thêm thiết bị CNTT mới'
+            }
+            onClick={() => {
+              if (tabHienTai === 'CHO_MUON') {
+                moChoMuonMoi(null);
+              } else {
+                moThemMoi();
+              }
+            }}
             className="tg-primary-fab inline-flex h-[52px] w-[52px] cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
           >
             <Plus className="h-6 w-6" strokeWidth={2.2} aria-hidden="true" />
@@ -1027,140 +1397,129 @@ function TrangThietBiCnttNoiDung() {
         </MobileFloatingFab>
       ) : null}
 
-      {/* Mobile: 1 dòng tóm tắt gọn + nút Thao tác phụ (Nhập / Xuất / In) */}
-      <div className="khong-in flex items-center justify-between gap-2 px-1 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] md:hidden">
-        <span className="font-medium opacity-75">
-          {thongKe ? `${dinhDangSo(thongKe.tongDanhMuc)} mục thiết bị` : 'Danh mục thiết bị'}
-        </span>
-        <div className="flex shrink-0 items-center gap-2">
-          {soBoLocDangBat > 0 ? (
-            <button
-              type="button"
-              onClick={datLaiChiBoLoc}
-              className="-my-2 inline-flex min-h-[44px] cursor-pointer items-center px-1 font-medium text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
-            >
-              Xóa lọc ({soBoLocDangBat})
-            </button>
-          ) : null}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label="Thao tác"
-                title="Thao tác"
-                className="-my-2 -mr-1.5 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] opacity-75 transition-[background-color,opacity] duration-[var(--duration-fast)] active:bg-[var(--tg-mobile-pill-active)] active:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
-              >
-                <MoreHorizontal className="h-[19px] w-[19px]" aria-hidden="true" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={6}>
-              {coQuyenQuanLy ? (
-                <>
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      setTepNhap(null);
-                      setLoiTepNhap(null);
-                      setKetQuaNhap(null);
-                      setGhiDeTrungTen(false);
-                      setMoDialogNhap(true);
-                    }}
-                  >
-                    <Upload className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                    Nhập dữ liệu
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setMoDialogXuat(true)}>
-                    <Download className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                    Xuất báo cáo
-                  </DropdownMenuItem>
-                </>
-              ) : null}
-              <DropdownMenuItem onSelect={xuLyInPhieu}>
-                <Printer className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                In phiếu
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+      {/* Thanh tiêu đề thống nhất + 2 tab Danh mục | Cho mượn & nút thao tác */}
+      <div className="khong-in flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2.5">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-2">
+          <h1
+            title={TEN_TRANG.THIET_BI_CNTT}
+            className="sr-only min-w-0 whitespace-nowrap text-[length:var(--text-page-title)] font-semibold leading-snug tracking-tight text-[var(--text-primary)] lg:not-sr-only"
+          >
+            {TEN_TRANG.THIET_BI_CNTT}
+          </h1>
+          <MacSegmentedControl<TabThietBiCntt>
+            vaiTro="tablist"
+            nhanAria="Chuyển mục quản lý thiết bị Phòng CNTT"
+            cuonNgang
+            className="max-w-full"
+            giaTri={tabHienTai}
+            onChange={setTabHienTai}
+            danhSach={[
+              { giaTri: 'DANH_MUC', nhan: 'Danh mục' },
+              {
+                giaTri: 'CHO_MUON',
+                nhan:
+                  soPhieuDangMuonHienThi > 0
+                    ? `Cho mượn (${dinhDangSo(soPhieuDangMuonHienThi)})`
+                    : 'Cho mượn',
+              },
+            ]}
+          />
         </div>
-      </div>
 
-      {/* Header màn hình — Desktop & Tablet >= 768px giữ nguyên */}
-      <PageHeader
-        title={TEN_TRANG.THIET_BI_CNTT}
-        className="khong-in hidden md:flex"
-        actionsClassName="w-auto shrink-0 gap-1.5 sm:gap-2"
-        actions={
-          <>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+        <div className="hidden flex-wrap items-center justify-end gap-1.5 sm:gap-2 md:flex">
+          {tabHienTai === 'DANH_MUC' ? (
+            <>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label="Thao tác"
+                    className="w-11 rounded-full px-0 sm:w-auto sm:px-3.5"
+                  >
+                    <MoreHorizontal className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">Thao tác</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {coQuyenQuanLy ? (
+                    <>
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          setTepNhap(null);
+                          setKetQuaNhap(null);
+                          setGhiDeTrungTen(false);
+                          setMoDialogNhap(true);
+                        }}
+                      >
+                        <Upload className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+                        Nhập dữ liệu
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => setMoDialogXuat(true)}>
+                        <Download className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+                        Xuất báo cáo
+                      </DropdownMenuItem>
+                    </>
+                  ) : laCheDoHienKhoa ? (
+                    <>
+                      <DropdownMenuItem
+                        onSelect={() =>
+                          baoCaoThieuQuyen(
+                            MA_QUYEN.THIET_BI_CNTT_QUAN_LY,
+                            'Nhập danh mục thiết bị CNTT từ Excel / CSV',
+                          )
+                        }
+                        className="text-[var(--text-primary)]"
+                      >
+                        <Lock className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+                        Nhập dữ liệu (chưa có quyền)
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() =>
+                          baoCaoThieuQuyen(
+                            MA_QUYEN.THIET_BI_CNTT_QUAN_LY,
+                            'Xuất phiếu báo cáo thiết bị CNTT',
+                          )
+                        }
+                        className="text-[var(--text-primary)]"
+                      >
+                        <Lock className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+                        Xuất báo cáo (chưa có quyền)
+                      </DropdownMenuItem>
+                    </>
+                  ) : null}
+                  <DropdownMenuItem onSelect={xuLyInPhieu}>
+                    <Printer className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+                    In phiếu
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <ChucNangTheoQuyen
+                quyen={MA_QUYEN.THIET_BI_CNTT_QUAN_LY}
+                tenChucNang="Thêm thiết bị CNTT mới"
+                nhanKhiKhoa="Thêm thiết bị"
+                classNameNutKhoa="shrink-0 rounded-full"
+              >
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="primary"
                   size="sm"
-                  aria-label="Thao tác"
-                  className="w-11 rounded-full px-0 sm:w-auto sm:px-3.5"
+                  className="shrink-0 rounded-full"
+                  onClick={moThemMoi}
                 >
-                  <MoreHorizontal className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">Thao tác</span>
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="sm:hidden">Thêm</span>
+                  <span className="hidden sm:inline">Thêm thiết bị</span>
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {coQuyenQuanLy ? (
-                  <>
-                    <DropdownMenuItem
-                      onSelect={() => {
-                        setTepNhap(null);
-                        setKetQuaNhap(null);
-                        setGhiDeTrungTen(false);
-                        setMoDialogNhap(true);
-                      }}
-                    >
-                      <Upload className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                      Nhập dữ liệu
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => setMoDialogXuat(true)}>
-                      <Download className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                      Xuất báo cáo
-                    </DropdownMenuItem>
-                  </>
-                ) : laCheDoHienKhoa ? (
-                  <>
-                    <DropdownMenuItem
-                      onSelect={() =>
-                        baoCaoThieuQuyen(
-                          MA_QUYEN.THIET_BI_CNTT_QUAN_LY,
-                          'Nhập danh mục thiết bị CNTT từ Excel / CSV',
-                        )
-                      }
-                      className="text-[var(--text-primary)]"
-                    >
-                      <Lock className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                      Nhập dữ liệu (chưa có quyền)
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onSelect={() =>
-                        baoCaoThieuQuyen(
-                          MA_QUYEN.THIET_BI_CNTT_QUAN_LY,
-                          'Xuất phiếu báo cáo thiết bị CNTT',
-                        )
-                      }
-                      className="text-[var(--text-primary)]"
-                    >
-                      <Lock className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                      Xuất báo cáo (chưa có quyền)
-                    </DropdownMenuItem>
-                  </>
-                ) : null}
-                <DropdownMenuItem onSelect={xuLyInPhieu}>
-                  <Printer className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
-                  In phiếu
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
+              </ChucNangTheoQuyen>
+            </>
+          ) : (
             <ChucNangTheoQuyen
               quyen={MA_QUYEN.THIET_BI_CNTT_QUAN_LY}
-              tenChucNang="Thêm thiết bị CNTT mới"
-              nhanKhiKhoa="Thêm thiết bị"
+              tenChucNang="Lập phiếu bàn giao cho mượn thiết bị CNTT"
+              nhanKhiKhoa="Lập phiếu mượn"
               classNameNutKhoa="shrink-0 rounded-full"
             >
               <Button
@@ -1168,18 +1527,115 @@ function TrangThietBiCnttNoiDung() {
                 variant="primary"
                 size="sm"
                 className="shrink-0 rounded-full"
-                onClick={moThemMoi}
+                onClick={() => moChoMuonMoi(null)}
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="sm:hidden">Thêm</span>
-                <span className="hidden sm:inline">Thêm thiết bị</span>
+                <span>Lập phiếu mượn</span>
               </Button>
             </ChucNangTheoQuyen>
-          </>
-        }
-      />
+          )}
+        </div>
+      </div>
 
-      {/* 4 KPI Cards — hiển thị trên Tablet & Desktop, nhấn để lọc nhanh */}
+      <MacTabStage<TabThietBiCntt>
+        activeKey={tabHienTai}
+        order={THU_TU_TAB}
+        keepAliveKeys={THU_TU_TAB}
+        fillHeight
+        panelRole="tabpanel"
+        panelClassName="gap-3.5"
+        renderPanel={(panelTab, { isActive }) => {
+          if (panelTab === 'CHO_MUON') {
+            return (
+              <ThietBiCnttMuonPanel
+                isActive={isActive}
+                data={dataMuon}
+                isLoading={isLoadingMuon}
+                isPlaceholderData={isPlaceholderDataMuon}
+                isError={isErrorMuon}
+                error={errorMuon}
+                onRefetch={() => {
+                  void refetchMuon();
+                }}
+                coQuyenQuanLy={coQuyenQuanLy}
+                timKiemInput={timKiemMuonInput}
+                onTimKiemInputChange={setTimKiemMuonInput}
+                trangThai={trangThaiMuon}
+                onTrangThaiChange={setTrangThaiMuon}
+                loaiHan={loaiHanMuon}
+                onLoaiHanChange={setLoaiHanMuon}
+                thietBiLocId={thietBiLocMuonId}
+                tenThietBiLoc={tenThietBiLocMuon}
+                onXoaLocThietBi={() => setThietBiLocMuonId('')}
+                onDatLaiBoLoc={datLaiBoLocMuon}
+                onMoChoMuon={() => moChoMuonMoi(null)}
+                onMoChiTiet={setPhieuXemChiTiet}
+                onMoChinhSua={moSuaPhieuMuon}
+                onMoXacNhanTra={moXacNhanTraPhieu}
+                onChonXoa={setPhieuCanXoa}
+              />
+            );
+          }
+
+          return (
+            <>
+              {/* Mobile: 1 dòng tóm tắt gọn + nút Thao tác phụ (Nhập / Xuất / In) */}
+              <div className="khong-in flex items-center justify-between gap-2 px-1 text-[length:var(--text-caption)] tabular-nums text-[var(--text-primary)] md:hidden">
+                <span className="font-medium opacity-75">
+                  {thongKe ? `${dinhDangSo(thongKe.tongDanhMuc)} mục thiết bị` : 'Danh mục thiết bị'}
+                </span>
+                <div className="flex shrink-0 items-center gap-2">
+                  {soBoLocDangBat > 0 ? (
+                    <button
+                      type="button"
+                      onClick={datLaiChiBoLoc}
+                      className="-my-2 inline-flex min-h-[44px] cursor-pointer items-center px-1 font-medium text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+                    >
+                      Xóa lọc ({soBoLocDangBat})
+                    </button>
+                  ) : null}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        type="button"
+                        aria-label="Thao tác"
+                        title="Thao tác"
+                        className="-my-2 -mr-1.5 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-primary)] opacity-75 transition-[background-color,opacity] duration-[var(--duration-fast)] active:bg-[var(--tg-mobile-pill-active)] active:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]"
+                      >
+                        <MoreHorizontal className="h-[19px] w-[19px]" aria-hidden="true" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" sideOffset={6}>
+                      {coQuyenQuanLy ? (
+                        <>
+                          <DropdownMenuItem
+                            onSelect={() => {
+                              setTepNhap(null);
+                              setLoiTepNhap(null);
+                              setKetQuaNhap(null);
+                              setGhiDeTrungTen(false);
+                              setMoDialogNhap(true);
+                            }}
+                          >
+                            <Upload className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+                            Nhập dữ liệu
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => setMoDialogXuat(true)}>
+                            <Download className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+                            Xuất báo cáo
+                          </DropdownMenuItem>
+                        </>
+                      ) : null}
+                      <DropdownMenuItem onSelect={xuLyInPhieu}>
+                        <Printer className="h-4 w-4 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+                        In phiếu
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </div>
+
+              {/* 4 KPI Cards — hiển thị trên Tablet & Desktop, nhấn để lọc nhanh */}
       <div className="khong-in hidden shrink-0 grid-cols-2 gap-3 md:grid lg:grid-cols-4">
         <button
           type="button"
@@ -1378,12 +1834,15 @@ function TrangThietBiCnttNoiDung() {
                     searchable={false}
                     value={tinhTrang}
                     onChange={(val) => {
-                      setTinhTrang(val as '' | 'binh_thuong' | 'hong' | 'chenh_lech');
+                      setTinhTrang(
+                        val as '' | 'binh_thuong' | 'hong' | 'chenh_lech' | 'dang_muon',
+                      );
                       setTrang(1);
                     }}
                     options={[
                       { value: '', label: 'Tất cả', triggerLabel: 'Tình trạng' },
                       { value: 'binh_thuong', label: 'Hoạt động tốt' },
+                      { value: 'dang_muon', label: 'Đang cho mượn' },
                       { value: 'hong', label: 'Có hư hỏng' },
                       { value: 'chenh_lech', label: 'Cần kiểm kê' },
                     ]}
@@ -1478,7 +1937,7 @@ function TrangThietBiCnttNoiDung() {
               <p className="text-[length:var(--text-caption)] italic">
                 168, đường song hành QL 1A, KDC Hồng Loan, Phường Cái Răng, TP. Cần Thơ
               </p>
-              <h2 className="mt-2 text-center text-base font-semibold uppercase">
+              <h2 className="mt-2 text-center text-[length:var(--text-subheading)] font-semibold uppercase">
                 Phiếu báo cáo tình trạng tài sản tháng {thangStr}/{namBaoCao}
               </h2>
               <p className="text-center text-[length:var(--text-caption)] italic">Số phiếu: ...............................</p>
@@ -1563,6 +2022,10 @@ function TrangThietBiCnttNoiDung() {
           ) : null}
         </>
       )}
+            </>
+          );
+        }}
+      />
 
       {/* Dialog Thêm / Sửa thiết bị */}
       <ThietBiCnttFormDialog
@@ -1582,6 +2045,59 @@ function TrangThietBiCnttNoiDung() {
         }}
       />
 
+      {/* Dialog Lập / Chỉnh sửa phiếu cho mượn */}
+      <ThietBiCnttMuonFormDialog
+        open={moMuonFormDialog}
+        onOpenChange={(nextOpen) => {
+          setMoMuonFormDialog(nextOpen);
+          if (!nextOpen) {
+            setPhieuMuonDangSua(null);
+            setThietBiMacDinhChoMuonId(null);
+            setLoiMuonForm(null);
+          }
+        }}
+        phieuDangSua={phieuMuonDangSua}
+        thietBiMacDinhId={thietBiMacDinhChoMuonId}
+        danhSachThietBi={danhSachThietBiChoForm}
+        danhSachKhoaPhong={danhSachKhoaPhong}
+        dangLuu={taoHoacSuaMuonMutation.isPending}
+        loiMayChu={loiMuonForm}
+        onSubmit={(payload) => {
+          void taoHoacSuaMuonMutation.mutateAsync(payload);
+        }}
+      />
+
+      {/* Dialog Hồ sơ chi tiết phiếu cho mượn */}
+      <ThietBiCnttMuonDetailDialog
+        open={Boolean(phieuXemChiTiet)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setPhieuXemChiTiet(null);
+        }}
+        phieu={phieuXemChiTiet}
+        coQuyenQuanLy={coQuyenQuanLy}
+        onThuHoi={moXacNhanTraPhieu}
+        onDieuChinh={moSuaPhieuMuon}
+        onXoa={setPhieuCanXoa}
+      />
+
+      {/* Dialog Xác nhận thu hồi thiết bị */}
+      <ThietBiCnttTraDialog
+        open={Boolean(phieuCanTra)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setPhieuCanTra(null);
+            setLoiTraForm(null);
+          }
+        }}
+        phieu={phieuCanTra}
+        dangLuu={traThietBiMutation.isPending}
+        loiMayChu={loiTraForm}
+        onSubmit={(payload) => {
+          if (!phieuCanTra) return;
+          void traThietBiMutation.mutateAsync({ id: phieuCanTra.id, payload });
+        }}
+      />
+
       {/* Dialog Xuất phiếu báo cáo định kỳ */}
       <Dialog open={moDialogXuat} onOpenChange={setMoDialogXuat}>
         <DialogContent
@@ -1592,9 +2108,9 @@ function TrangThietBiCnttNoiDung() {
           <DialogHeader className="mb-5 grid grid-cols-[48px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 pr-0 sm:mb-6 sm:grid-cols-[56px_minmax(0,1fr)] sm:gap-x-3.5 sm:gap-y-0.5">
             <AppDialogIcon
               icon="xac-nhan-ban-giao"
-              className="!h-12 !w-12 rounded-[14px] sm:row-span-2 sm:!h-14 sm:!w-14 sm:rounded-[16px]"
+              className="!h-12 !w-12 rounded-[var(--radius-item)] sm:row-span-2 sm:!h-14 sm:!w-14 sm:rounded-[var(--radius-8)]"
             />
-            <DialogTitle className="pr-9 text-[19px] leading-[1.28] tracking-[-0.02em] sm:pr-10 sm:text-[length:var(--popup-title-size)]">
+            <DialogTitle className="pr-9 text-[length:var(--text-otp)] leading-[1.28] tracking-[-0.02em] sm:pr-10 sm:text-[length:var(--popup-title-size)]">
               Xuất phiếu báo cáo
             </DialogTitle>
             <DialogDescription className="col-span-2 text-[length:var(--text-body)] font-normal leading-[1.45] opacity-80 sm:col-span-1 sm:col-start-2">
@@ -1875,6 +2391,28 @@ function TrangThietBiCnttNoiDung() {
           void xoaMutation.mutateAsync(itemCanXoa.id);
         }}
       />
+
+      {/* Xác nhận xóa phiếu cho mượn */}
+      <ConfirmDestructiveDialog
+        open={Boolean(phieuCanXoa)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setPhieuCanXoa(null);
+        }}
+        bieuTuong="xoa-ho-so"
+        tieuDe={`Xóa phiếu mượn "${phieuCanXoa?.tenThietBi.split('\n')[0] ?? ''}"?`}
+        moTa={
+          phieuCanXoa?.trangThai === TRANG_THAI_MUON_THIET_BI_CNTT.DANG_MUON
+            ? `Phiếu bàn giao cho ${phieuCanXoa.donViMuon} (${phieuCanXoa.nguoiMuon}) sẽ bị gỡ bỏ và tồn khả dụng sẽ được hoàn lại.`
+            : `Hồ sơ thu hồi của ${phieuCanXoa?.donViMuon ?? ''} (${phieuCanXoa?.nguoiMuon ?? ''}) sẽ bị gỡ khỏi lịch sử.`
+        }
+        nhanXacNhan="Xóa phiếu"
+        bienThe="destructive"
+        dangXuLy={xoaPhieuMuonMutation.isPending}
+        onConfirm={() => {
+          if (!phieuCanXoa) return;
+          void xoaPhieuMuonMutation.mutateAsync(phieuCanXoa.id);
+        }}
+      />
     </div>
   );
 }
@@ -1886,7 +2424,9 @@ export default function TrangThietBiCntt() {
       tenChucNang="Xem danh mục thiết bị CNTT"
       fallback={<ThietBiCnttPageSkeleton />}
     >
-      <TrangThietBiCnttNoiDung />
+      <Suspense fallback={<ThietBiCnttPageSkeleton />}>
+        <TrangThietBiCnttNoiDung />
+      </Suspense>
     </BaoVeTrang>
   );
 }

@@ -17,7 +17,13 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags } from '@nestjs/swagger';
 import { MA_QUYEN } from '@qltsbv/types';
-import { capNhatThietBiCnttSchema, taoThietBiCnttSchema } from '@qltsbv/validation';
+import {
+  capNhatPhieuMuonThietBiCnttSchema,
+  capNhatThietBiCnttSchema,
+  taoPhieuMuonThietBiCnttSchema,
+  taoThietBiCnttSchema,
+  traThietBiCnttSchema,
+} from '@qltsbv/validation';
 import type { Request, Response } from 'express';
 import type { z } from 'zod';
 import {
@@ -134,6 +140,81 @@ export class ThietBiCnttController {
         requestId: req.requestId ?? null,
       },
     );
+  }
+
+  @RequirePermissions(MA_QUYEN.THIET_BI_CNTT_XEM)
+  @Get('cho-muon')
+  danhSachPhieuMuon(
+    @Query('timKiem') timKiem: string | undefined,
+    @Query('trangThai') trangThai: string | undefined,
+    @Query('thietBiId') thietBiId: string | undefined,
+    @Query('khoaPhongId') khoaPhongId: string | undefined,
+    @Query('loaiHan') loaiHan: string | undefined,
+  ) {
+    return this.service.danhSachPhieuMuon({
+      timKiem,
+      trangThai,
+      thietBiId,
+      khoaPhongId,
+      loaiHan,
+    });
+  }
+
+  @RequirePermissions(MA_QUYEN.THIET_BI_CNTT_QUAN_LY)
+  @Post('cho-muon')
+  taoPhieuMuon(
+    @Body(new ZodValidationPipe(taoPhieuMuonThietBiCnttSchema))
+    body: z.infer<typeof taoPhieuMuonThietBiCnttSchema>,
+    @CurrentUser() actor: NguoiDungXacThuc,
+    @Req() req: Request & { requestId?: string },
+  ) {
+    return this.service.taoPhieuMuon(body, actor, {
+      ip: req.ip ?? null,
+      requestId: req.requestId ?? null,
+    });
+  }
+
+  @RequirePermissions(MA_QUYEN.THIET_BI_CNTT_QUAN_LY)
+  @Patch('cho-muon/:id')
+  capNhatPhieuMuon(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(capNhatPhieuMuonThietBiCnttSchema))
+    body: z.infer<typeof capNhatPhieuMuonThietBiCnttSchema>,
+    @CurrentUser() actor: NguoiDungXacThuc,
+    @Req() req: Request & { requestId?: string },
+  ) {
+    return this.service.capNhatPhieuMuon(id, body, actor, {
+      ip: req.ip ?? null,
+      requestId: req.requestId ?? null,
+    });
+  }
+
+  @RequirePermissions(MA_QUYEN.THIET_BI_CNTT_QUAN_LY)
+  @Post('cho-muon/:id/tra')
+  traThietBi(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(traThietBiCnttSchema))
+    body: z.infer<typeof traThietBiCnttSchema>,
+    @CurrentUser() actor: NguoiDungXacThuc,
+    @Req() req: Request & { requestId?: string },
+  ) {
+    return this.service.traThietBi(id, body, actor, {
+      ip: req.ip ?? null,
+      requestId: req.requestId ?? null,
+    });
+  }
+
+  @RequirePermissions(MA_QUYEN.THIET_BI_CNTT_QUAN_LY)
+  @Delete('cho-muon/:id')
+  xoaPhieuMuon(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() actor: NguoiDungXacThuc,
+    @Req() req: Request & { requestId?: string },
+  ) {
+    return this.service.xoaPhieuMuon(id, actor, {
+      ip: req.ip ?? null,
+      requestId: req.requestId ?? null,
+    });
   }
 
   @RequirePermissions(MA_QUYEN.THIET_BI_CNTT_QUAN_LY)

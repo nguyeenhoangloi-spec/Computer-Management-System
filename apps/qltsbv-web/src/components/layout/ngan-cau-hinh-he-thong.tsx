@@ -153,15 +153,15 @@ function sapXepCauHinh(items: CauHinhHeThongItem[]): CauHinhHeThongItem[] {
 const THONG_TIN_HIEN_THI_CAU_HINH: Record<string, { tieuDe: string; moTa: string }> = {
   [KHOA_CAU_HINH_PHAN_QUYEN.BUOC_DOI_MAT_KHAU_LAN_DAU]: {
     tieuDe: 'Bắt buộc đổi mật khẩu lần đầu',
-    moTa: 'Yêu cầu đổi mật khẩu (tối thiểu 12 ký tự) khi đăng nhập lần đầu.',
+    moTa: 'Yêu cầu đổi mật khẩu khi đăng nhập lần đầu.',
   },
   KHOA_TAI_KHOAN_SO_LAN_SAI: {
     tieuDe: 'Giới hạn nhập sai mật khẩu (lần)',
-    moTa: 'Tạm khóa tài khoản sau số lần nhập sai liên tiếp (3–50 lần).',
+    moTa: 'Tạm khóa tài khoản sau số lần nhập sai liên tiếp.',
   },
   [KHOA_CAU_HINH_PHAN_QUYEN.MAT_KHAU_MAC_DINH_TAI_KHOAN]: {
     tieuDe: 'Mật khẩu mặc định',
-    moTa: 'Dùng khi tạo mới hoặc đặt lại tài khoản (6–64 ký tự).',
+    moTa: 'Dùng khi tạo mới hoặc đặt lại tài khoản.',
   },
   CANH_BAO_BAO_HANH_NGAY: {
     tieuDe: 'Nhắc sắp hết bảo hành (ngày)',
@@ -208,8 +208,8 @@ const THONG_TIN_HIEN_THI_CAU_HINH: Record<string, { tieuDe: string; moTa: string
     moTa: 'Bật hoặc tắt lịch gửi email nhắc gia hạn tự động hằng ngày.',
   },
   [KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_TIME_HHMM]: {
-    tieuDe: 'Giờ gửi nhắc hạn hằng ngày (HH:mm)',
-    moTa: 'Khung giờ tự động quét và gửi thư theo giờ Việt Nam (VD: 08:00).',
+    tieuDe: 'Giờ gửi nhắc hạn hằng ngày',
+    moTa: 'Khung giờ tự động quét và gửi thư theo giờ Việt Nam.',
   },
   [KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_DEFAULT_EMAILS]: {
     tieuDe: 'Email nhận nhắc hạn mặc định',
@@ -217,15 +217,15 @@ const THONG_TIN_HIEN_THI_CAU_HINH: Record<string, { tieuDe: string; moTa: string
   },
   [KHOA_CAU_HINH_DICH_VU_CNTT.REMINDER_MILESTONES_JSON]: {
     tieuDe: 'Mốc ngày cảnh báo thời hạn',
-    moTa: 'Danh sách mốc số ngày báo trước hạn (30, 15, 7, 3, 0 ngày).',
+    moTa: 'Danh sách mốc số ngày báo trước hạn.',
   },
   [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_HOST]: {
     tieuDe: 'Máy chủ SMTP',
-    moTa: 'Địa chỉ máy chủ gửi email (VD: smtp.gmail.com).',
+    moTa: 'Địa chỉ máy chủ gửi email.',
   },
   [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_PORT]: {
     tieuDe: 'Cổng SMTP',
-    moTa: 'Cổng kết nối SMTP (465 cho TLS hoặc 587 cho STARTTLS).',
+    moTa: 'Cổng kết nối SMTP.',
   },
   [KHOA_CAU_HINH_DICH_VU_CNTT.SMTP_SECURE]: {
     tieuDe: 'Kết nối TLS trực tiếp',
@@ -472,7 +472,7 @@ function MucNhomBam({
       ) : Icon ? (
         <span
           aria-hidden="true"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[var(--primary-soft)] text-[var(--primary)]"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-4)] bg-[var(--primary-soft)] text-[var(--primary)]"
         >
           <Icon className="h-[19px] w-[19px]" />
         </span>
@@ -555,14 +555,14 @@ function TheThamSoCauHinh({
             {thongTin.tieuDe}
           </p>
           {hienNhanNhom ? (
-            <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--text-primary)] opacity-80">
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[length:var(--text-micro)] font-medium text-[var(--text-primary)] opacity-80">
               {TIEU_DE_MAN[nhomChiTiet]}
             </span>
           ) : null}
           {laDangPhatTrien ? (
             <span
               title="Tính năng giám sát tín hiệu thiết bị đang phát triển; giá trị đã lưu sẽ tự động áp dụng khi tính năng ra mắt."
-              className="shrink-0 whitespace-nowrap rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-xs font-medium text-[var(--warning)]"
+              className="shrink-0 whitespace-nowrap rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[length:var(--text-micro)] font-medium text-[var(--warning)]"
             >
               Đang phát triển
             </span>
@@ -652,7 +652,7 @@ function TheThamSoCauHinh({
                 { value: CHE_DO_HIEN_THI_KHONG_CO_QUYEN.AN, label: 'Ẩn' },
                 {
                   value: CHE_DO_HIEN_THI_KHONG_CO_QUYEN.HIEN_KHOA,
-                  label: 'Hiện (có khóa)',
+                  label: 'Hiện kèm ổ khóa',
                 },
               ]}
             />
@@ -776,8 +776,6 @@ function NganCauHinhHeThongView({
   onMoTrangGiamSat,
   onRegisterInput,
 }: NganViewProps) {
-  const [daCuonDinh, setDaCuonDinh] = useState(false);
-
   const ketQuaTimKiem = useMemo(() => {
     if (man !== 'goc') return [];
     const q = chuanHoaTimKiem(tuKhoa);
@@ -816,7 +814,7 @@ function NganCauHinhHeThongView({
   const renderTrangThai = (dangBat: boolean) => (
     <span
       className={cn(
-        'whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium',
+        'whitespace-nowrap rounded-full px-2 py-0.5 text-[length:var(--text-micro)] font-medium',
         dangBat
           ? 'bg-[var(--primary-soft)] text-[var(--primary)]'
           : 'bg-[var(--bg-subtle)] text-[var(--text-primary)] opacity-75',
@@ -835,7 +833,7 @@ function NganCauHinhHeThongView({
   return (
     <div
       data-system-settings-view="true"
-      data-scrolled-top={daCuonDinh ? 'true' : 'false'}
+      data-scrolled-top="false"
       className="relative flex h-full w-full flex-col overflow-hidden"
     >
       <div aria-hidden="true" className="mac-system-sheet-edge-top" />
@@ -891,10 +889,14 @@ function NganCauHinhHeThongView({
       {/* Vùng cuộn dọc nội dung — khóa lề ngang chuẩn 1 trục theo token --right-sheet-body-px */}
       <div
         onScroll={(e) => {
-          const daCuon = e.currentTarget.scrollTop > 4;
-          setDaCuonDinh((prev) => (prev === daCuon ? prev : daCuon));
+          const root = e.currentTarget.closest<HTMLElement>('[data-system-settings-view="true"]');
+          if (!root) return;
+          const next = e.currentTarget.scrollTop > 4 ? 'true' : 'false';
+          if (root.dataset.scrolledTop !== next) {
+            root.dataset.scrolledTop = next;
+          }
         }}
-        className="mac-scroll-clean min-h-0 w-full flex-1 space-y-[var(--seg-section-gap)] overflow-y-auto overscroll-contain px-[var(--right-sheet-body-px)] pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[calc(var(--right-sheet-body-pt)+env(safe-area-inset-top))] [scroll-padding-top:calc(var(--right-sheet-body-pt)+6px)]"
+        className="mac-scroll-clean min-h-0 w-full flex-1 space-y-[var(--seg-section-gap)] overflow-y-auto overscroll-contain px-[var(--right-sheet-body-px)] pb-[max(var(--right-sheet-body-pb),env(safe-area-inset-bottom))] pt-[calc(var(--right-sheet-body-pt)+env(safe-area-inset-top))] [scroll-padding-top:calc(var(--right-sheet-body-pt)+8px)]"
       >
         {dangTai ? (
           <SkeletonRegion
@@ -936,7 +938,7 @@ function NganCauHinhHeThongView({
                         key={rIdx}
                         className="flex min-h-[60px] items-center gap-3 bg-[var(--right-sheet-card-bg)] px-[var(--seg-card-px)] py-[var(--seg-card-py)]"
                       >
-                        <Skeleton surface="canvas" className="h-9 w-9 shrink-0 rounded-[11px]" />
+                        <Skeleton surface="canvas" className="h-9 w-9 shrink-0 rounded-[var(--radius-4)]" />
                         <div className="min-w-0 flex-1 space-y-1.5">
                           <Skeleton
                             surface="canvas"
@@ -962,16 +964,64 @@ function NganCauHinhHeThongView({
                   </NhomTheCauHinh>
                 ))}
               </>
+            ) : man === 'dich-vu-cntt' ? (
+              /* Khung skeleton màn tổng quan Nhắc hạn & Gmail SMTP khớp 1:1 (1 thẻ bật/tắt + nhóm 3 dòng điều hướng + thẻ lối tắt cuối) */
+              <>
+                <div className="flex min-h-[60px] items-center justify-between gap-3 rounded-[var(--radius-card-sheet)] bg-[var(--right-sheet-card-bg)] px-[var(--seg-card-px)] py-[var(--seg-card-py)]">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <Skeleton surface="canvas" className="h-[19px] w-44 rounded-[var(--radius-4)]" />
+                    <Skeleton surface="canvas" className="h-[16px] w-56 max-w-full rounded-[var(--radius-4)]" />
+                  </div>
+                  <Skeleton surface="canvas" className="h-[var(--switch-h)] w-[var(--switch-w)] shrink-0 rounded-full" />
+                </div>
+
+                <NhomTheCauHinh tieuDe="Thiết lập nhắc hạn">
+                  {[
+                    { titleW: '56%', descW: '76%', badgeW: 46, isPill: false },
+                    { titleW: '46%', descW: '68%', badgeW: 66, isPill: true },
+                    { titleW: '42%', descW: '74%', badgeW: 72, isPill: true },
+                  ].map((row, rIdx) => (
+                    <div
+                      key={rIdx}
+                      className="flex min-h-[60px] items-center gap-3 bg-[var(--right-sheet-card-bg)] px-[var(--seg-card-px)] py-[var(--seg-card-py)]"
+                    >
+                      <Skeleton surface="canvas" className="h-9 w-9 shrink-0 rounded-[var(--radius-4)]" />
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <Skeleton
+                          surface="canvas"
+                          className="h-[19px] rounded-[var(--radius-4)]"
+                          style={{ width: row.titleW }}
+                        />
+                        <Skeleton
+                          surface="canvas"
+                          className="h-[16px] rounded-[var(--radius-4)]"
+                          style={{ width: row.descW }}
+                        />
+                      </div>
+                      <span className="inline-flex shrink-0 items-center gap-1.5">
+                        <Skeleton
+                          surface="canvas"
+                          className={row.isPill ? 'h-5 rounded-full' : 'h-4 rounded-[var(--radius-4)]'}
+                          style={{ width: row.badgeW }}
+                        />
+                        <Skeleton surface="canvas" className="h-4 w-4 shrink-0 rounded-full" />
+                      </span>
+                    </div>
+                  ))}
+                </NhomTheCauHinh>
+
+                <div className="flex items-center justify-between gap-3 rounded-[var(--radius-card-sheet)] bg-[var(--right-sheet-card-bg)] px-[var(--seg-card-px)] py-[var(--seg-card-py)]">
+                  <Skeleton surface="canvas" className="h-4 w-36 rounded-[var(--radius-4)]" />
+                  <Skeleton
+                    surface="canvas"
+                    className="h-[var(--control-h-touch)] w-[108px] shrink-0 rounded-full md:h-[var(--control-h-toolbar)]"
+                  />
+                </div>
+              </>
             ) : (
               /* Khung skeleton cho màn chi tiết nhóm cấu hình khớp 1:1 TheThamSoCauHinh */
               <>
-                {(man === 'dich-vu-cntt'
-                  ? [
-                      { tieuDe: 'Lịch nhắc gia hạn', count: 3 },
-                      { tieuDe: 'Máy chủ Gmail SMTP', count: 3 },
-                    ]
-                  : [{ tieuDe: 'Tham số áp dụng toàn hệ thống', count: 4 }]
-                ).map((grp) => (
+                {[{ tieuDe: 'Tham số áp dụng toàn hệ thống', count: man === 'canh-bao' ? 3 : 4 }].map((grp) => (
                   <NhomTheCauHinh key={grp.tieuDe} tieuDe={grp.tieuDe}>
                     {Array.from({ length: grp.count }).map((_, rIdx) => (
                       <div
@@ -1046,7 +1096,7 @@ function NganCauHinhHeThongView({
               placeholder="Tìm cấu hình, mật khẩu, Zabbix, SMTP..."
               aria-label="Tìm kiếm cấu hình hệ thống"
               className="w-full sm:w-full"
-              inputClassName="bg-[var(--right-sheet-card-bg)] shadow-none focus-visible:bg-[var(--right-sheet-card-bg)]"
+              inputClassName="mac-field-ring-borderless bg-[var(--right-sheet-card-bg)] focus-visible:bg-[var(--right-sheet-card-bg)]"
             />
 
             {tuKhoa.trim() ? (
@@ -1295,7 +1345,7 @@ export function BangCauHinhHeThongSheet({
     if (panelEl && !isLevel0) {
       panelEl.addEventListener('transitionend', onTransitionEnd);
     }
-    const fallbackMs = isLevel0 ? 0 : isReduced ? 180 : 380;
+    const fallbackMs = isLevel0 ? 0 : isReduced ? 150 : 280;
     const timer = window.setTimeout(hoanTatDong, fallbackMs);
 
     return () => {

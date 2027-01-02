@@ -29,6 +29,7 @@ export function lopThePhanDoan(nen: NenThePhanDoan = 'sheet', className?: string
 
 export function SegmentedCardGroup({
   tieuDe,
+  ariaLabel,
   phuDePhai,
   asDl = false,
   role,
@@ -39,6 +40,7 @@ export function SegmentedCardGroup({
   children,
 }: {
   tieuDe?: string;
+  ariaLabel?: string;
   phuDePhai?: ReactNode;
   asDl?: boolean;
   role?: 'radiogroup';
@@ -49,10 +51,11 @@ export function SegmentedCardGroup({
   children: ReactNode;
 }) {
   const khungClass = cn(LOP_NHOM_THE_PHAN_DOAN, listClassName);
+  const nhanAria = ariaLabel ?? tieuDe;
 
   return (
     <section
-      aria-label={tieuDe}
+      aria-label={nhanAria}
       className={cn('flex flex-col gap-[var(--seg-heading-gap)]', className)}
     >
       {tieuDe ? (

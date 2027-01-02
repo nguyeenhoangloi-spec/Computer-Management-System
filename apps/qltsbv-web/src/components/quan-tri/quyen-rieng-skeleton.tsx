@@ -5,9 +5,9 @@ import { LOP_NHOM_THE_PHAN_DOAN } from '@/components/ui/segmented-card-group';
 import { SkeletonRegion } from '@/components/ui/skeleton-patterns';
 
 const QUYEN_RIENG_GROUP_SPECS = [
-  { headingWidth: '108px', rowWidths: [64, 56, 70] },
-  { headingWidth: '132px', rowWidths: [58, 72, 52, 66] },
-  { headingWidth: '120px', rowWidths: [62, 54, 68] },
+  { headingWidth: '124px', rowWidths: [54] },
+  { headingWidth: '58px', rowWidths: [64, 58] },
+  { headingWidth: '56px', rowWidths: [66, 52, 56, 48] },
 ] as const;
 
 /**

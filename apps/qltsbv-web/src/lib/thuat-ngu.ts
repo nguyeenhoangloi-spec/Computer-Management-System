@@ -28,8 +28,9 @@ import { dinhDangNgay, dinhDangNgayGio, dinhDangSo } from './format';
 export const TEN_HE_THONG = 'Quản lý Hạ tầng CNTT';
 export const TEN_HE_THONG_NGAN = 'QLHT-IT';
 
-export function taoTieuDeTab(tieuDeTrang: string): string {
-  return `${tieuDeTrang} | ${TEN_HE_THONG_NGAN}`;
+export function taoTieuDeTab(tieuDeTrang?: string): string {
+  void tieuDeTrang;
+  return TEN_HE_THONG_NGAN;
 }
 
 export const NHOM_DIEU_HUONG = {
@@ -57,6 +58,7 @@ export const TEN_TRANG = {
   NHAT_KY_DAY_DU: 'Nhật ký hoạt động',
   CAU_HINH: 'Cấu hình',
   CAU_HINH_DAY_DU: 'Cấu hình hệ thống',
+  THONG_BAO: 'Thông báo',
   HO_SO: 'Hồ sơ cá nhân',
 } as const;
 
@@ -299,6 +301,10 @@ export const NHAN_HANH_DONG_NHAT_KY: Record<string, string> = {
   XOA_THIET_BI_CNTT: 'Xóa thiết bị CNTT',
   NHAP_FILE_THIET_BI_CNTT: 'Nhập danh sách thiết bị CNTT từ tệp',
   XUAT_PHIEU_THIET_BI_CNTT: 'Xuất phiếu thiết bị CNTT',
+  CHO_MUON_THIET_BI_CNTT: 'Lập phiếu cho mượn thiết bị CNTT',
+  CAP_NHAT_MUON_THIET_BI_CNTT: 'Cập nhật phiếu cho mượn thiết bị CNTT',
+  TRA_THIET_BI_CNTT: 'Xác nhận trả thiết bị CNTT',
+  XOA_PHIEU_MUON_THIET_BI_CNTT: 'Xóa phiếu cho mượn thiết bị CNTT',
   TAO_DANH_MUC_DICH_VU: 'Thêm danh mục dịch vụ CNTT',
   CAP_NHAT_DANH_MUC_DICH_VU: 'Cập nhật danh mục dịch vụ CNTT',
   BAT_DANH_MUC_DICH_VU: 'Bật sử dụng danh mục dịch vụ CNTT',
@@ -352,6 +358,7 @@ export const NHAN_DOI_TUONG_NHAT_KY: Record<string, string> = {
   TAI_SAN: 'Tài sản',
   NHOM_TAI_SAN: 'Nhóm tài sản',
   THIET_BI_PHONG_CNTT: 'Thiết bị CNTT',
+  PHIEU_MUON_THIET_BI_CNTT: 'Phiếu cho mượn thiết bị CNTT',
   KHOA_PHONG: 'Khoa phòng',
   PHONG_LAM_VIEC: 'Phòng làm việc',
   BO_TRI_SO_DO: 'Sơ đồ bố trí',
@@ -687,7 +694,7 @@ const NHAN_GIA_TRI_ENUM_NHAT_KY: Record<string, string> = {
   THIEU_QUYEN: 'Chưa được cấp quyền thực hiện chức năng',
   NGOAI_PHAM_VI: 'Ngoài phạm vi khoa phòng / cơ sở được phân công',
   NGOAI_PHAM_VI_DU_LIEU: 'Ngoài phạm vi dữ liệu được phân công',
-  API_TOKEN: 'Mã truy cập (API token)',
+  API_TOKEN: 'API token',
   USER_PASSWORD: 'Tài khoản và mật khẩu',
   AN: 'Ẩn hoàn toàn',
   HIEN_KHOA: 'Hiện kèm biểu tượng ổ khóa',
@@ -697,7 +704,7 @@ const NHAN_GIA_TRI_ENUM_NHAT_KY: Record<string, string> = {
   TUY_CHINH: 'Mật khẩu tùy chỉnh',
   CAP_THEM: 'Cấp thêm',
   THU_HOI: 'Thu hồi',
-  CA_NHAN: 'Cá nhân (nhân viên)',
+  CA_NHAN: 'Cá nhân',
   HE_THONG: 'Đơn vị / Hệ thống',
   DON_VI_HE_THONG: 'Đơn vị / Hệ thống',
   HIEU_LUC: 'Còn hiệu lực',

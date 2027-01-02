@@ -10,6 +10,7 @@ import type { NocoRowHeight } from '@/components/ui/noco-data-grid';
 import {
   DataTableSkeleton,
   MobileListSkeleton,
+  SearchInputSkeleton,
   SkeletonRegion,
   type DataTableSkeletonColumn,
 } from '@/components/ui/skeleton-patterns';
@@ -85,7 +86,7 @@ function renderTaiSanMobileRow(rowIdx: number) {
 
   return (
     <div className="flex w-full min-w-0 items-center gap-3.5">
-      <Skeleton className="h-9 w-9 shrink-0 rounded-[10px]" />
+      <Skeleton className="h-9 w-9 shrink-0 rounded-[var(--radius-4)]" />
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex h-[21px] items-center">
           <Skeleton
@@ -138,7 +139,7 @@ export function TaiSanListSkeleton({
     <>
       <DataTableSkeleton
         columns={columns}
-        rows={12}
+        rows={14}
         hasIndexGutter
         hasExpand
         selectable={false}
@@ -184,7 +185,7 @@ export function TaiSanPageSkeleton() {
 
       <div className="mac-table-toolbar hidden min-w-0 shrink-0 md:block" aria-hidden="true">
         <div className="flex items-center justify-between gap-2">
-          <Skeleton className="h-[var(--control-h-toolbar)] w-full max-w-[var(--control-w-search)] rounded-full" />
+          <SearchInputSkeleton placeholderWidth={186} />
           <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] shrink-0 rounded-full" />
         </div>
       </div>

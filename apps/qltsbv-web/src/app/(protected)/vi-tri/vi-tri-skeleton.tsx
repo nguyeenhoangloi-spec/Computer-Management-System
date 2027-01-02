@@ -16,7 +16,7 @@ import {
   LOP_NHOM_THE_PHAN_DOAN,
   lopThePhanDoan,
 } from '@/components/ui/segmented-card-group';
-import { SkeletonRegion } from '@/components/ui/skeleton-patterns';
+import { SearchInputSkeleton, SkeletonRegion } from '@/components/ui/skeleton-patterns';
 import { TEN_TRANG } from '@/lib/thuat-ngu';
 import { cn } from '@/lib/utils';
 
@@ -141,7 +141,7 @@ export function ViTriTableSkeleton({
                   <DataTableBody key={gIdx} data-group-body="true">
                     <tr data-group-row="true" className="bg-[var(--bg-table-group)]">
                       <td colSpan={5} className="p-0" data-skeleton-surface="surface">
-                        <div className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 shadow-[inset_0_1px_0_var(--border)] sm:px-4 lg:px-6">
+                        <div className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 shadow-[var(--shadow-hairline-top)] sm:px-4 lg:px-6">
                           <span className="inline-flex h-[21px] items-center gap-2">
                             <Skeleton className="h-3.5 w-3.5 shrink-0 rounded-[var(--radius-4)]" />
                             <Skeleton
@@ -167,19 +167,11 @@ export function ViTriTableSkeleton({
                             />
                           </DataTableTd>
                           <DataTableTd>
-                            <div className="min-w-0 space-y-0.5">
-                              <div className="flex h-[20px] items-center">
-                                <Skeleton
-                                  className="h-3.5 rounded-[var(--radius-4)]"
-                                  style={{ width: ROOM_WIDTHS[idx % ROOM_WIDTHS.length] }}
-                                />
-                              </div>
-                              <div className="flex h-[18px] items-center">
-                                <Skeleton
-                                  className="h-3 rounded-[var(--radius-4)]"
-                                  style={{ width: DEPT_WIDTHS[(idx + 1) % DEPT_WIDTHS.length] }}
-                                />
-                              </div>
+                            <div className="flex h-[20px] items-center">
+                              <Skeleton
+                                className="h-3.5 rounded-[var(--radius-4)]"
+                                style={{ width: ROOM_WIDTHS[idx % ROOM_WIDTHS.length] }}
+                              />
                             </div>
                           </DataTableTd>
                           <DataTableTd>
@@ -193,8 +185,12 @@ export function ViTriTableSkeleton({
                           </DataTableTd>
                           <DataTableTd className="whitespace-nowrap text-right">
                             <div className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
-                              <Skeleton className="h-8 w-8 rounded-full" />
-                              <Skeleton className="h-8 w-8 rounded-full" />
+                              <span className="inline-flex h-[var(--control-h-action-sm)] w-[var(--control-h-action-sm)] items-center justify-center">
+                                <Skeleton className="h-4 w-4 rounded-[var(--radius-4)]" />
+                              </span>
+                              <span className="inline-flex h-[var(--control-h-action-sm)] w-[var(--control-h-action-sm)] items-center justify-center">
+                                <Skeleton className="h-4 w-4 rounded-[var(--radius-4)]" />
+                              </span>
                             </div>
                           </DataTableTd>
                         </DataTableRow>
@@ -213,23 +209,15 @@ export function ViTriTableSkeleton({
                         />
                       </DataTableTd>
                       <DataTableTd>
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="flex h-[20px] items-center">
-                            <Skeleton
-                              className="h-3.5 rounded-[var(--radius-4)]"
-                              style={{ width: ROOM_WIDTHS[idx % ROOM_WIDTHS.length] }}
-                            />
-                          </div>
-                          <div className="flex h-[18px] items-center">
-                            <Skeleton
-                              className="h-3 rounded-[var(--radius-4)]"
-                              style={{ width: DEPT_WIDTHS[(idx + 1) % DEPT_WIDTHS.length] }}
-                            />
-                          </div>
+                        <div className="flex h-[20px] items-center">
+                          <Skeleton
+                            className="h-3.5 rounded-[var(--radius-4)]"
+                            style={{ width: ROOM_WIDTHS[idx % ROOM_WIDTHS.length] }}
+                          />
                         </div>
                       </DataTableTd>
                       <DataTableTd>
-                        <Skeleton className="h-3.5 w-14 rounded-[var(--radius-4)]" />
+                        <Skeleton className="h-[22px] w-16 rounded-full" />
                       </DataTableTd>
                       <DataTableTd>
                         <Skeleton
@@ -242,8 +230,12 @@ export function ViTriTableSkeleton({
                       </DataTableTd>
                       <DataTableTd className="whitespace-nowrap text-right">
                         <div className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
-                          <Skeleton className="h-8 w-8 rounded-full" />
-                          <Skeleton className="h-8 w-8 rounded-full" />
+                          <span className="inline-flex h-[var(--control-h-action-sm)] w-[var(--control-h-action-sm)] items-center justify-center">
+                            <Skeleton className="h-4 w-4 rounded-[var(--radius-4)]" />
+                          </span>
+                          <span className="inline-flex h-[var(--control-h-action-sm)] w-[var(--control-h-action-sm)] items-center justify-center">
+                            <Skeleton className="h-4 w-4 rounded-[var(--radius-4)]" />
+                          </span>
                         </div>
                       </DataTableTd>
                     </DataTableRow>
@@ -281,7 +273,7 @@ export function ViTriTableSkeleton({
                 {Array.from({ length: itemCount }).map((_, rIdx) => (
                   <div key={rIdx} className="space-y-3 px-[var(--tg-row-px)] py-3.5">
                     <div className="flex items-start gap-3.5">
-                      <Skeleton className="mt-0.5 h-9 w-9 shrink-0 rounded-[10px]" />
+                      <Skeleton className="mt-0.5 h-9 w-9 shrink-0 rounded-[var(--radius-4)]" />
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex h-[19px] items-center justify-between gap-2">
                           <Skeleton className="h-3.5 w-24 rounded-[var(--radius-4)]" />
@@ -296,12 +288,6 @@ export function ViTriTableSkeleton({
                         <div className="flex h-[19px] items-center">
                           <Skeleton
                             className="h-3.5 rounded-[var(--radius-4)]"
-                            style={{ width: ROOM_WIDTHS[(floorIdx * 2 + rIdx + 2) % ROOM_WIDTHS.length] }}
-                          />
-                        </div>
-                        <div className="flex h-[19px] items-center">
-                          <Skeleton
-                            className="h-3.5 rounded-[var(--radius-4)]"
                             style={{ width: DEPT_WIDTHS[(floorIdx * 2 + rIdx) % DEPT_WIDTHS.length] }}
                           />
                         </div>
@@ -310,11 +296,11 @@ export function ViTriTableSkeleton({
 
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-1 pl-1">
                       <div className="inline-flex min-h-[44px] -my-1.5 items-center gap-2 px-1">
-                        <Skeleton className="h-5 w-5 shrink-0 rounded-[6px]" />
+                        <Skeleton className="h-5 w-5 shrink-0 rounded-[var(--radius-seg-inner)]" />
                         <Skeleton className="h-3.5 w-20 rounded-[var(--radius-4)]" />
                       </div>
                       <div className="inline-flex min-h-[44px] -my-1.5 items-center gap-2 px-1">
-                        <Skeleton className="h-5 w-5 shrink-0 rounded-[6px]" />
+                        <Skeleton className="h-5 w-5 shrink-0 rounded-[var(--radius-seg-inner)]" />
                         <Skeleton className="h-3.5 w-20 rounded-[var(--radius-4)]" />
                       </div>
                     </div>
@@ -394,13 +380,15 @@ export function ViTriPageSuspenseSkeleton({
       </div>
 
       {/* Desktop (>= md) TableToolbar */}
-      <div className="hidden items-center justify-between gap-2 md:flex" aria-hidden="true">
-        <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-w-search)] max-w-full rounded-full" />
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] shrink-0 rounded-full" />
-          {cheDo === 'theo-tang' ? (
+      <div className="mac-table-toolbar hidden min-w-0 shrink-0 md:block" aria-hidden="true">
+        <div className="flex items-center justify-between gap-2">
+          <SearchInputSkeleton placeholderWidth={182} />
+          <div className="flex items-center gap-2">
             <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] shrink-0 rounded-full" />
-          ) : null}
+            {cheDo === 'theo-tang' ? (
+              <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] shrink-0 rounded-full" />
+            ) : null}
+          </div>
         </div>
       </div>
 
@@ -446,7 +434,7 @@ export function ViTriMayTinhDialogSkeleton({
             aria-hidden="true"
             className={lopThePhanDoan('sheet', 'flex min-h-[var(--seg-card-min-h)] items-center gap-3.5')}
           >
-            <Skeleton className="h-10 w-10 shrink-0 rounded-xl" />
+            <Skeleton className="h-10 w-10 shrink-0 rounded-[var(--radius-6)]" />
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex h-[22px] items-center">
                 <Skeleton

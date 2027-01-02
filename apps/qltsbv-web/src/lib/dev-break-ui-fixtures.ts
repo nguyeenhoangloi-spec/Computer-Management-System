@@ -7,14 +7,18 @@ import {
   LOAI_O_CUNG,
   MA_QUYEN,
   MUC_DO_QUAN_TRONG,
+  MUC_THOI_GIAN_MUON,
   NHAN_TRANG_THAI_TAI_SAN,
   NHOM_THIET_BI_CNTT,
   PHAM_VI_DU_LIEU,
   TAN_SUAT_SU_DUNG,
   THONG_TIN_QUYEN,
+  TINH_TRANG_TRA_THIET_BI,
+  TRANG_THAI_MUON_THIET_BI_CNTT,
   TRANG_THAI_TAI_SAN,
   type CauHinhHeThongItem,
   type CauHinhZabbixTrangThai,
+  type DanhSachPhieuMuonThietBiCnttResponse,
   type DanhSachTaiKhoanPhienResponse,
   type DanhSachThietBiCnttResponse,
   type DashboardTongQuanResponse,
@@ -1025,6 +1029,10 @@ function makeItEquipment(mode: Exclude<BreakUiDatasetMode, 'real'>): DanhSachThi
         tongSoLuongHong: 0,
         soMucHong: 0,
         soMucChenhLech: 0,
+        soPhieuDangMuon: 0,
+        tongSoLuongDangMuon: 0,
+        soPhieuSapDenHan: 0,
+        soPhieuQuaHan: 0,
         theoNhom: [],
       },
     };
@@ -1046,6 +1054,9 @@ function makeItEquipment(mode: Exclude<BreakUiDatasetMode, 'real'>): DanhSachThi
         soLuongBanGiao: 1,
         soLuongThucTe: 1,
         soLuongHong: 0,
+        soLuongDangMuon: 0,
+        soLuongKhaDung: 1,
+        soPhieuQuaHan: 0,
         tanSuatSuDung: TAN_SUAT_SU_DUNG.THUONG_XUYEN,
         nguoiPhuTrach: 'Nguyễn Minh Quân',
         ghiChu: 'Tủ Rack tầng 2',
@@ -1069,6 +1080,9 @@ function makeItEquipment(mode: Exclude<BreakUiDatasetMode, 'real'>): DanhSachThi
         soLuongBanGiao: 100000,
         soLuongThucTe: 98765,
         soLuongHong: 1235,
+        soLuongDangMuon: 12,
+        soLuongKhaDung: 97518,
+        soPhieuQuaHan: 2,
         tanSuatSuDung: TAN_SUAT_SU_DUNG.THUONG_XUYEN,
         nguoiPhuTrach: 'Aleksandra Wiśniewska-Kowalczyk',
         ghiChu:
@@ -1089,6 +1103,9 @@ function makeItEquipment(mode: Exclude<BreakUiDatasetMode, 'real'>): DanhSachThi
         soLuongBanGiao: 0,
         soLuongThucTe: null,
         soLuongHong: 0,
+        soLuongDangMuon: 0,
+        soLuongKhaDung: 0,
+        soPhieuQuaHan: 0,
         tanSuatSuDung: null,
         nguoiPhuTrach: null,
         ghiChu: null,
@@ -1108,6 +1125,9 @@ function makeItEquipment(mode: Exclude<BreakUiDatasetMode, 'real'>): DanhSachThi
         soLuongBanGiao: 1284,
         soLuongThucTe: 1284,
         soLuongHong: 1,
+        soLuongDangMuon: 3,
+        soLuongKhaDung: 1280,
+        soPhieuQuaHan: 0,
         tanSuatSuDung: TAN_SUAT_SU_DUNG.IT_SU_DUNG,
         nguoiPhuTrach: 'Christopher Alexander Montgomery III',
         ghiChu: 'Đang chờ thay cụm sấy',
@@ -1118,25 +1138,32 @@ function makeItEquipment(mode: Exclude<BreakUiDatasetMode, 'real'>): DanhSachThi
   } else if (mode === 'huge') {
     const groups = Object.values(NHOM_THIET_BI_CNTT);
     const freqs = Object.values(TAN_SUAT_SU_DUNG);
-    items = Array.from({ length: 1050 }, (_, idx) => ({
-      id: `tb-${idx + 1}`,
-      thuTu: idx + 1,
-      tenThietBi: `Thiết bị hạ tầng Phòng CNTT #${idx + 1}`,
-      nhomThietBi: groups[idx % groups.length]!,
-      model: `MOD-${String(idx + 1).padStart(4, '0')}`,
-      serialNumber: `SN-CNTT-${String(idx + 1).padStart(5, '0')}`,
-      hangSanXuat: idx % 2 === 0 ? 'Cisco' : 'Dell',
-      xuatXu: 'Việt Nam',
-      namSanXuat: 2023 + (idx % 4),
-      soLuongBanGiao: 2,
-      soLuongThucTe: idx % 15 === 0 ? null : 2,
-      soLuongHong: idx % 20 === 0 ? 1 : 0,
-      tanSuatSuDung: freqs[idx % freqs.length]!,
-      nguoiPhuTrach: 'Nguyễn Minh Quân',
-      ghiChu: idx % 10 === 0 ? 'Cần bảo dưỡng định kỳ quý IV' : null,
-      ngayTao: '2026-01-10T00:00:00.000Z',
-      ngayCapNhat: '2026-12-06T00:00:00.000Z',
-    }));
+    items = Array.from({ length: 1050 }, (_, idx) => {
+      const hong = idx % 20 === 0 ? 1 : 0;
+      const dangMuon = idx % 12 === 0 && hong === 0 ? 1 : 0;
+      return {
+        id: `tb-${idx + 1}`,
+        thuTu: idx + 1,
+        tenThietBi: `Thiết bị hạ tầng Phòng CNTT #${idx + 1}`,
+        nhomThietBi: groups[idx % groups.length]!,
+        model: `MOD-${String(idx + 1).padStart(4, '0')}`,
+        serialNumber: `SN-CNTT-${String(idx + 1).padStart(5, '0')}`,
+        hangSanXuat: idx % 2 === 0 ? 'Cisco' : 'Dell',
+        xuatXu: 'Việt Nam',
+        namSanXuat: 2023 + (idx % 4),
+        soLuongBanGiao: 2,
+        soLuongThucTe: idx % 15 === 0 ? null : 2,
+        soLuongHong: hong,
+        soLuongDangMuon: dangMuon,
+        soLuongKhaDung: Math.max(0, 2 - hong - dangMuon),
+        soPhieuQuaHan: 0,
+        tanSuatSuDung: freqs[idx % freqs.length]!,
+        nguoiPhuTrach: 'Nguyễn Minh Quân',
+        ghiChu: idx % 10 === 0 ? 'Cần bảo dưỡng định kỳ quý IV' : null,
+        ngayTao: '2026-01-10T00:00:00.000Z',
+        ngayCapNhat: '2026-12-06T00:00:00.000Z',
+      };
+    });
   } else {
     items = [
       {
@@ -1152,6 +1179,9 @@ function makeItEquipment(mode: Exclude<BreakUiDatasetMode, 'real'>): DanhSachThi
         soLuongBanGiao: 2,
         soLuongThucTe: 2,
         soLuongHong: 0,
+        soLuongDangMuon: 0,
+        soLuongKhaDung: 2,
+        soPhieuQuaHan: 0,
         tanSuatSuDung: TAN_SUAT_SU_DUNG.THUONG_XUYEN,
         nguoiPhuTrach: 'Nguyễn Minh Quân',
         ghiChu: 'Cụm ảo hóa HIS/LIS',
@@ -1171,6 +1201,9 @@ function makeItEquipment(mode: Exclude<BreakUiDatasetMode, 'real'>): DanhSachThi
         soLuongBanGiao: 4,
         soLuongThucTe: 3,
         soLuongHong: 1,
+        soLuongDangMuon: 1,
+        soLuongKhaDung: 1,
+        soPhieuQuaHan: 0,
         tanSuatSuDung: TAN_SUAT_SU_DUNG.IT_SU_DUNG,
         nguoiPhuTrach: 'Trần Hữu Nghĩa',
         ghiChu: '1 máy lỗi khay giấy đang bảo hành',
@@ -1191,6 +1224,10 @@ function makeItEquipment(mode: Exclude<BreakUiDatasetMode, 'real'>): DanhSachThi
       soMucChenhLech: items.filter(
         (i) => i.soLuongThucTe === null || i.soLuongThucTe !== i.soLuongBanGiao,
       ).length,
+      soPhieuDangMuon: items.filter((i) => i.soLuongDangMuon > 0).length,
+      tongSoLuongDangMuon: items.reduce((s, i) => s + i.soLuongDangMuon, 0),
+      soPhieuSapDenHan: 0,
+      soPhieuQuaHan: items.reduce((s, i) => s + i.soPhieuQuaHan, 0),
       theoNhom: Object.values(NHOM_THIET_BI_CNTT).map((nhom) => {
         const subset = items.filter((i) => i.nhomThietBi === nhom);
         return {
@@ -1950,6 +1987,122 @@ export function resolveBreakUiFixture(path: string, method: string): unknown | u
   ) {
     const id = pathname.slice('/may-tinh/'.length);
     return makeComputerDetail(mode, id);
+  }
+
+  if (pathname === '/thiet-bi-cntt/cho-muon') {
+    const emptyRes: DanhSachPhieuMuonThietBiCnttResponse = {
+      danhSach: [],
+      thongKe: {
+        tongPhieu: 0,
+        soPhieuDangMuon: 0,
+        tongSoLuongDangMuon: 0,
+        soPhieuKhongGioiHan: 0,
+        soPhieuCoHan: 0,
+        soPhieuSapDenHan: 0,
+        soPhieuQuaHan: 0,
+        soPhieuDaTra: 0,
+      },
+    };
+    if (mode === 'empty') return emptyRes;
+    const sample: DanhSachPhieuMuonThietBiCnttResponse['danhSach'] = [
+      {
+        id: 'pm-1',
+        thietBiId: 'tb-1',
+        tenThietBi: 'Đầu đọc vân tay',
+        nhomThietBi: NHOM_THIET_BI_CNTT.MAY_IN_NGOAI_VI,
+        model: 'ZK9500',
+        serialNumber: null,
+        soLuong: 1,
+        khoaPhongId: null,
+        donViMuon: 'Phòng Kế toán',
+        nguoiMuon: 'Nguyễn Thị Lan',
+        soDienThoai: '0912345678',
+        tuNgay: '2026-12-20',
+        denNgay: null,
+        ngayTraThucTe: null,
+        trangThai: TRANG_THAI_MUON_THIET_BI_CNTT.DANG_MUON,
+        tinhTrangLucTra: null,
+        nguoiChoMuon: 'Huỳnh Hoa An Ninh',
+        nguoiNhanTra: null,
+        ghiChu: 'Hỗ trợ quét vân tay khi thiếu thiết bị',
+        ghiChuTra: null,
+        mucThoiGian: MUC_THOI_GIAN_MUON.KHONG_GIOI_HAN,
+        soNgayDaMuon: 11,
+        soNgayConLai: null,
+        ngayTao: '2026-12-20T01:00:00.000Z',
+        ngayCapNhat: '2026-12-20T01:00:00.000Z',
+      },
+      {
+        id: 'pm-2',
+        thietBiId: 'tb-2',
+        tenThietBi: 'Loa GONSIN',
+        nhomThietBi: NHOM_THIET_BI_CNTT.HA_TANG_CNTT,
+        model: 'GONSIN-A1',
+        serialNumber: 'GS-001',
+        soLuong: 1,
+        khoaPhongId: null,
+        donViMuon: 'Phòng Hành chính quản trị',
+        nguoiMuon: 'Trần Văn Minh',
+        soDienThoai: null,
+        tuNgay: '2026-12-26',
+        denNgay: '2026-12-29',
+        ngayTraThucTe: null,
+        trangThai: TRANG_THAI_MUON_THIET_BI_CNTT.DANG_MUON,
+        tinhTrangLucTra: null,
+        nguoiChoMuon: 'Huỳnh Hoa An Ninh',
+        nguoiNhanTra: null,
+        ghiChu: 'Hỗ trợ hội nghị cuối năm',
+        ghiChuTra: null,
+        mucThoiGian: MUC_THOI_GIAN_MUON.QUA_HAN,
+        soNgayDaMuon: 5,
+        soNgayConLai: -2,
+        ngayTao: '2026-12-26T01:00:00.000Z',
+        ngayCapNhat: '2026-12-26T01:00:00.000Z',
+      },
+      {
+        id: 'pm-3',
+        thietBiId: 'tb-2',
+        tenThietBi: 'Webcam Logitech',
+        nhomThietBi: NHOM_THIET_BI_CNTT.MAY_IN_NGOAI_VI,
+        model: 'C270',
+        serialNumber: null,
+        soLuong: 1,
+        khoaPhongId: null,
+        donViMuon: 'Khoa Khám bệnh',
+        nguoiMuon: 'Lê Thị Hoa',
+        soDienThoai: null,
+        tuNgay: '2026-12-10',
+        denNgay: '2026-12-15',
+        ngayTraThucTe: '2026-12-14',
+        trangThai: TRANG_THAI_MUON_THIET_BI_CNTT.DA_TRA,
+        tinhTrangLucTra: TINH_TRANG_TRA_THIET_BI.BINH_THUONG,
+        nguoiChoMuon: 'Huỳnh Hoa An Ninh',
+        nguoiNhanTra: 'Huỳnh Hoa An Ninh',
+        ghiChu: 'Họp trực tuyến',
+        ghiChuTra: 'Đầy đủ cáp kết nối',
+        mucThoiGian: MUC_THOI_GIAN_MUON.DA_TRA,
+        soNgayDaMuon: 4,
+        soNgayConLai: null,
+        ngayTao: '2026-12-10T01:00:00.000Z',
+        ngayCapNhat: '2026-12-14T08:00:00.000Z',
+      },
+    ];
+    const list = mode === 'one' ? sample.slice(0, 1) : sample;
+    return {
+      danhSach: list,
+      thongKe: {
+        tongPhieu: list.length,
+        soPhieuDangMuon: list.filter((x) => x.trangThai === TRANG_THAI_MUON_THIET_BI_CNTT.DANG_MUON).length,
+        tongSoLuongDangMuon: list
+          .filter((x) => x.trangThai === TRANG_THAI_MUON_THIET_BI_CNTT.DANG_MUON)
+          .reduce((s, x) => s + x.soLuong, 0),
+        soPhieuKhongGioiHan: list.filter((x) => x.mucThoiGian === MUC_THOI_GIAN_MUON.KHONG_GIOI_HAN).length,
+        soPhieuCoHan: list.filter((x) => x.trangThai === TRANG_THAI_MUON_THIET_BI_CNTT.DANG_MUON && x.denNgay !== null).length,
+        soPhieuSapDenHan: list.filter((x) => x.mucThoiGian === MUC_THOI_GIAN_MUON.SAP_DEN_HAN).length,
+        soPhieuQuaHan: list.filter((x) => x.mucThoiGian === MUC_THOI_GIAN_MUON.QUA_HAN).length,
+        soPhieuDaTra: list.filter((x) => x.trangThai === TRANG_THAI_MUON_THIET_BI_CNTT.DA_TRA).length,
+      },
+    };
   }
 
   if (pathname === '/thiet-bi-cntt') {

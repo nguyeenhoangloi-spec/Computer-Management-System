@@ -8,7 +8,8 @@ import {
   type ZabbixHostItem,
 } from '@qltsbv/types';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { thongBao } from '@/lib/thong-bao';
 import { ZabbixCauHinhDialog } from '@/components/giam-sat/zabbix-cau-hinh-dialog';
 import {
@@ -112,7 +113,14 @@ function NoiDungGiamSat() {
   const { coQuyen } = useNguoiDungHienTai();
   const coQuyenCauHinh = coQuyen(MA_QUYEN.CAU_HINH_QUAN_LY);
 
-  const [tab, setTab] = useState<TabGiamSat>('tong-quan');
+  const searchParams = useSearchParams();
+  const [tab, setTab] = useState<TabGiamSat>(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam === 'su-co' || tabParam === 'may-chu' || tabParam === 'nhom') {
+      return tabParam;
+    }
+    return 'tong-quan';
+  });
 
   const [moCauHinh, setMoCauHinh] = useState(false);
   const [hostDangXem, setHostDangXem] = useState<ZabbixHostItem | null>(null);
@@ -1097,7 +1105,7 @@ function NoiDungGiamSat() {
                               </div>
                               <span
                                 className={cn(
-                                  'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap pt-0.5 text-[12px] font-medium',
+                                  'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap pt-0.5 text-[length:var(--text-micro)] font-medium',
                                   host.trangThai === 'MAT_KET_NOI'
                                     ? 'text-[var(--error)]'
                                     : host.trangThai === 'HOAT_DONG'
@@ -1388,7 +1396,7 @@ function NoiDungGiamSat() {
                           setTuKhoaHost('');
                           setTab('may-chu');
                         }}
-                        className="apple-store-card flex cursor-pointer flex-col gap-3 p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                        className="apple-store-card flex cursor-pointer flex-col gap-3 p-4 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--primary)] [[data-input-modality=pointer]_&]:focus-visible:!outline-none"
                       >
                         <div className="flex w-full items-start justify-between gap-2">
                           <div className="min-w-0">
@@ -1477,7 +1485,9 @@ export default function GiamSatPage() {
       tenChucNang="Giám sát"
       fallback={<GiamSatPageSuspenseSkeleton />}
     >
-      <NoiDungGiamSat />
+      <Suspense fallback={<GiamSatPageSuspenseSkeleton />}>
+        <NoiDungGiamSat />
+      </Suspense>
     </BaoVeTrang>
   );
 }

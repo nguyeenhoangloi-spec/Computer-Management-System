@@ -10,6 +10,7 @@ import type { NocoRowHeight } from '@/components/ui/noco-data-grid';
 import {
   DataTableSkeleton,
   MobileListSkeleton,
+  SearchInputSkeleton,
   SkeletonRegion,
   type DataTableSkeletonColumn,
 } from '@/components/ui/skeleton-patterns';
@@ -97,7 +98,7 @@ function renderMayTinhMobileRow(rowIdx: number) {
 
   return (
     <div className="flex w-full min-w-0 items-center gap-3.5">
-      <Skeleton className="h-9 w-9 shrink-0 rounded-[10px]" />
+      <Skeleton className="h-9 w-9 shrink-0 rounded-[var(--radius-4)]" />
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex h-[21px] items-center">
           <Skeleton
@@ -154,7 +155,7 @@ export function MayTinhListSkeleton({
     <>
       <DataTableSkeleton
         columns={columns}
-        rows={12}
+        rows={14}
         hasIndexGutter
         hasExpand
         selectable={selectable}
@@ -200,17 +201,20 @@ export function MayTinhPageSuspenseSkeleton() {
 
       {/* Desktop & Tablet (>= 768px): PageHeader */}
       <div className="hidden min-h-9 shrink-0 flex-wrap items-center justify-between gap-2 md:flex" aria-hidden="true">
-        <Skeleton className="hidden h-8 w-36 rounded-[var(--radius-6)] lg:block" />
+        <Skeleton className="hidden h-8 w-28 rounded-[var(--radius-6)] lg:block" />
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:ml-auto">
-          <Skeleton className="h-[var(--control-h-toolbar)] w-11 rounded-full sm:w-[106px]" />
-          <Skeleton className="h-[var(--control-h-toolbar)] w-[144px] rounded-full" />
+          <span className="inline-flex h-[var(--control-h-toolbar)] items-center gap-1.5 px-3">
+            <Skeleton className="h-3.5 w-3.5 rounded-full" />
+            <Skeleton className="hidden h-3.5 w-14 rounded-[var(--radius-4)] sm:block" />
+          </span>
+          <Skeleton className="h-[var(--control-h-toolbar)] w-[140px] rounded-full" />
         </div>
       </div>
 
       {/* Desktop & Tablet (>= 768px): TableToolbar */}
       <div className="mac-table-toolbar hidden min-w-0 shrink-0 md:block" aria-hidden="true">
         <div className="flex items-center justify-between gap-2">
-          <Skeleton className="h-[var(--control-h-toolbar)] w-full max-w-[var(--control-w-search)] rounded-full" />
+          <SearchInputSkeleton placeholderWidth={172} />
           <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] shrink-0 rounded-full" />
         </div>
       </div>

@@ -15,6 +15,7 @@ import { NhapExcelMayTinhPageSkeleton } from '@/components/may-tinh/nhap-excel-p
 import { NhomTaiSanPageSkeleton } from '@/app/(protected)/nhom-tai-san/nhom-tai-san-skeleton';
 import { TaiSanPageSkeleton } from '@/app/(protected)/tai-san/tai-san-skeleton';
 import { ThietBiCnttPageSkeleton } from '@/app/(protected)/thiet-bi-cntt/thiet-bi-cntt-skeleton';
+import { ThongBaoPageSkeleton } from '@/app/(protected)/thong-bao/thong-bao-skeleton';
 import {
   TongQuanSuspenseSkeleton,
   type CheDoTongQuanSkeleton,
@@ -24,6 +25,7 @@ import { Skeleton } from '@/components/ui/empty-error-state';
 import {
   DataTableSkeleton,
   MobileListSkeleton,
+  SearchInputSkeleton,
   SkeletonRegion,
   type DataTableSkeletonColumn,
 } from '@/components/ui/skeleton-patterns';
@@ -31,15 +33,14 @@ import { cn } from '@/lib/utils';
 
 const SIDEBAR_GROUPS_SKELETON = [
   {
-    headingW: 52,
     items: [
       { href: '/tong-quan', w: 68 },
+      { href: '/thong-bao', w: 66 },
       { href: '/giam-sat', w: 58 },
       { href: '/dich-vu-cntt', w: 52 },
     ],
   },
   {
-    headingW: 48,
     items: [
       { href: '/tai-san', w: 62 },
       { href: '/may-tinh', w: 64 },
@@ -49,7 +50,6 @@ const SIDEBAR_GROUPS_SKELETON = [
     ],
   },
   {
-    headingW: 56,
     items: [
       { href: '/khoa-phong', w: 72 },
       { href: '/quan-tri/nguoi-dung', w: 64 },
@@ -70,7 +70,15 @@ function layTabDockMobileActive(pathname: string): 0 | 1 | 2 | 3 {
 
 function laySoNutVienThuocPhaiMobile(pathname: string, search: string): 1 | 2 | 3 {
   if (pathname.startsWith('/dich-vu-cntt')) return 3;
-  if (pathname.startsWith('/may-tinh/nhap-excel')) return 1;
+  if (
+    pathname.startsWith('/may-tinh/nhap-excel') ||
+    pathname.startsWith('/thong-bao') ||
+    pathname.startsWith('/quan-tri/vai-tro') ||
+    pathname.startsWith('/quan-tri/phan-quyen') ||
+    pathname.startsWith('/quan-tri/nhat-ky')
+  ) {
+    return 1;
+  }
   if ((pathname === '/' || pathname.startsWith('/tong-quan')) && search.includes('cheDo=thong-ke')) {
     return 1;
   }
@@ -166,6 +174,10 @@ export function NoiDungTrangSkeleton({
     return <DichVuCnttPageSkeleton treHienThi={treHienThi} hienTieuDeThat={false} />;
   }
 
+  if (pathname.startsWith('/thong-bao')) {
+    return <ThongBaoPageSkeleton treHienThi={treHienThi} />;
+  }
+
   if (pathname.startsWith('/quan-tri/nguoi-dung')) {
     return <NguoiDungPageSkeleton treHienThi={treHienThi} />;
   }
@@ -208,9 +220,11 @@ export function NoiDungTrangSkeleton({
       </div>
 
       {/* Desktop & Tablet (>= 768px): TableToolbar */}
-      <div className="hidden shrink-0 items-center justify-between gap-2 md:flex" aria-hidden="true">
-        <Skeleton className="h-[var(--control-h-toolbar)] w-full max-w-[var(--control-w-search)] rounded-full" />
-        <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] shrink-0 rounded-full" />
+      <div className="mac-table-toolbar hidden min-w-0 shrink-0 md:block" aria-hidden="true">
+        <div className="flex items-center justify-between gap-2">
+          <SearchInputSkeleton placeholderWidth={156} />
+          <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] shrink-0 rounded-full" />
+        </div>
       </div>
 
       <DataTableSkeleton
@@ -261,7 +275,7 @@ export function KhungUngDungSkeleton({
         <div className="relative z-10 flex h-[44px] w-full items-center justify-between gap-2.5">
           {/* Nút trái tròn 44px nổi */}
           <div className="tg-glass-top-pill inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full">
-            <Skeleton surface="canvas" className="h-[18px] w-[18px] rounded-[4px]" />
+            <Skeleton surface="canvas" className="h-[18px] w-[18px] rounded-[var(--radius-2)]" />
           </div>
 
           {/* Tiêu đề trang căn giữa khớp inset-x-[96px] sm:inset-x-[136px] */}
@@ -280,7 +294,7 @@ export function KhungUngDungSkeleton({
         </div>
       </header>
 
-      {/* Desktop Full-Width Top Bar (>= 1024px) — khớp 1:1 h-12, cụm trái 5 nút, tiêu đề căn giữa, nút phải */}
+      {/* Desktop Full-Width Top Bar (>= 1024px) — khớp 1:1 h-12, cụm trái (Logo + 4 icon ghost), tiêu đề căn giữa, cụm phải (2 icon ghost + avatar) */}
       <header
         aria-hidden="true"
         className="mac-docked-toolbar sticky top-0 z-40 hidden shrink-0 pt-[env(safe-area-inset-top)] lg:block"
@@ -288,19 +302,24 @@ export function KhungUngDungSkeleton({
         <div className="relative flex h-12 items-center justify-between gap-2 overflow-x-clip px-3.5">
           <div className="relative z-10 flex shrink-0 items-center gap-0.5">
             <Skeleton surface="surface" className="mr-1 h-8 w-8 rounded-full" />
-            <Skeleton surface="surface" className="h-8 w-8 rounded-full" />
-            <Skeleton surface="surface" className="h-8 w-8 rounded-full" />
-            <Skeleton surface="surface" className="h-8 w-8 rounded-full" />
-            <Skeleton surface="surface" className="h-8 w-8 rounded-full" />
+            {[0, 1, 2, 3].map((idx) => (
+              <span key={idx} className="inline-flex h-8 w-8 items-center justify-center">
+                <Skeleton surface="surface" className="h-[18px] w-[18px] rounded-[var(--radius-4)]" />
+              </span>
+            ))}
           </div>
 
           <div className="pointer-events-none absolute inset-y-0 left-[228px] right-[228px] z-0 flex items-center justify-center">
-            <Skeleton surface="surface" className="h-5 w-36 rounded-full" />
+            <Skeleton surface="surface" className="h-4 w-28 rounded-[var(--radius-4)]" />
           </div>
 
           <div className="relative z-10 flex shrink-0 items-center gap-0.5">
-            <Skeleton surface="surface" className="h-8 w-8 rounded-full" />
-            <Skeleton surface="surface" className="h-8 w-8 rounded-full" />
+            {[0, 1, 2].map((idx) => (
+              <span key={idx} className="inline-flex h-8 w-8 items-center justify-center">
+                <Skeleton surface="surface" className="h-[18px] w-[18px] rounded-[var(--radius-4)]" />
+              </span>
+            ))}
+            <Skeleton surface="surface" className="ml-1.5 h-8 w-8 rounded-full" />
           </div>
         </div>
       </header>
@@ -314,30 +333,23 @@ export function KhungUngDungSkeleton({
         <aside aria-hidden="true" className="mac-desktop-sidebar-track hidden lg:flex">
           <div className="mac-desktop-sidebar-inner h-full overflow-hidden">
             <div className="flex h-full flex-col bg-[var(--bg-shell)]">
-              <div className="flex-1 space-y-3 overflow-hidden px-2.5 pb-2 pt-1">
+              <div className="flex flex-1 flex-col gap-1.5 overflow-hidden p-3">
                 {SIDEBAR_GROUPS_SKELETON.map((group, gIdx) => (
                   <div key={gIdx}>
-                    <div className="flex h-6 items-center px-3">
-                      <Skeleton
-                        surface="surface"
-                        className="h-3 rounded-[var(--radius-4)]"
-                        style={{ width: group.headingW }}
-                      />
-                    </div>
-                    <div className="space-y-0.5">
+                    <div className="space-y-1.5">
                       {group.items.map((item, iIdx) => {
                         const isActive = khopMucSidebar(pathname, item.href);
                         return (
                           <div
                             key={iIdx}
                             className={cn(
-                              'flex h-9 items-center gap-2.5 rounded-full px-3',
+                              'flex h-[38px] items-center gap-3 rounded-full px-3',
                               isActive && 'bg-[var(--sidebar-item-active)]',
                             )}
                           >
                             <Skeleton
                               surface="surface"
-                              className="h-[17px] w-[17px] shrink-0 rounded-[5px]"
+                              className="h-[21px] w-[21px] shrink-0 rounded-[var(--radius-2)]"
                             />
                             <Skeleton
                               surface="surface"
@@ -350,18 +362,6 @@ export function KhungUngDungSkeleton({
                     </div>
                   </div>
                 ))}
-              </div>
-
-              {/* Khối tài khoản dưới đáy sidebar */}
-              <div className="shrink-0 p-2.5">
-                <div className="flex items-center gap-2.5 rounded-full px-2 py-1.5">
-                  <Skeleton surface="surface" className="h-8 w-8 shrink-0 rounded-full" />
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <Skeleton surface="surface" className="h-3.5 w-28 rounded-[var(--radius-4)]" />
-                    <Skeleton surface="surface" className="h-3 w-20 rounded-[var(--radius-4)]" />
-                  </div>
-                  <Skeleton surface="surface" className="h-4 w-4 shrink-0 rounded-full" />
-                </div>
               </div>
             </div>
           </div>
@@ -401,7 +401,7 @@ export function KhungUngDungSkeleton({
                     className={
                       slotIdx === 3
                         ? 'h-[24px] w-[24px] shrink-0 rounded-full'
-                        : 'h-[20px] w-[20px] shrink-0 rounded-[6px]'
+                        : 'h-[20px] w-[20px] shrink-0 rounded-[var(--radius-seg-inner)]'
                     }
                   />
                   <Skeleton surface="canvas" className="h-2.5 w-11 max-w-full rounded-full" />
@@ -462,7 +462,7 @@ export function TimKiemToanCucSkeleton({
             className="flex min-h-[48px] w-full items-center justify-between gap-3 rounded-[var(--radius-8)] px-3.5 py-1.5"
           >
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
-              <Skeleton className="h-4 w-4 shrink-0 rounded-[4px]" />
+              <Skeleton className="h-4 w-4 shrink-0 rounded-[var(--radius-2)]" />
               <div className="min-w-0 flex-1 space-y-1.5">
                 <Skeleton
                   className="h-4 rounded-[var(--radius-4)]"

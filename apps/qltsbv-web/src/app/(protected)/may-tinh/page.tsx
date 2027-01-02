@@ -683,7 +683,7 @@ function DanhSachMayTinhNoiDung() {
                 {tenMayHienThi}
               </Link>
               <p
-                title={`Tên mạng (Hostname): ${row.original.hostname}`}
+                title={`Tên mạng: ${row.original.hostname}`}
                 className="truncate font-mono text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-75"
               >
                 {row.original.hostname}
@@ -1377,7 +1377,7 @@ function DanhSachMayTinhNoiDung() {
       {/* Tiêu đề trang in chuẩn báo cáo, chỉ hiển thị khi in */}
       <div className="chi-hien-khi-in tieu-de-in">
         <div className="flex items-baseline justify-between gap-4">
-          <h1 className="text-base font-semibold uppercase tracking-tight text-[var(--text-primary)]">
+          <h1 className="text-[length:var(--text-subheading)] font-semibold uppercase tracking-tight text-[var(--text-primary)]">
             Danh sách máy tính — Bệnh viện Đại học Nam Cần Thơ
           </h1>
           <span className="text-[length:var(--text-caption)] font-medium tabular-nums text-[var(--text-primary)]">
@@ -1774,10 +1774,9 @@ function DanhSachMayTinhNoiDung() {
               </TableFilterGroup>
 
               <TableFilterGroup
-                coDuongKeTieuDe
                 title={
-                  <span className="inline-flex items-center gap-2">
-                    <Bookmark className="h-[var(--icon-md)] w-[var(--icon-md)] shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+                  <span className="inline-flex items-center gap-1.5">
+                    <Bookmark className="h-[var(--icon-sm)] w-[var(--icon-sm)] shrink-0 text-[var(--primary)]" aria-hidden="true" />
                     <span>Bộ lọc đã lưu</span>
                   </span>
                 }
@@ -2079,9 +2078,9 @@ function DanhSachMayTinhNoiDung() {
           <DialogHeader className="mb-5 grid grid-cols-[48px_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 pr-0 sm:mb-6 sm:grid-cols-[56px_minmax(0,1fr)] sm:gap-x-3.5 sm:gap-y-0.5">
             <AppDialogIcon
               icon="dieu-chuyen"
-              className="!h-12 !w-12 rounded-[14px] sm:row-span-2 sm:!h-14 sm:!w-14 sm:rounded-[16px]"
+              className="!h-12 !w-12 rounded-[var(--radius-item)] sm:row-span-2 sm:!h-14 sm:!w-14 sm:rounded-[var(--radius-8)]"
             />
-            <DialogTitle className="pr-9 text-[19px] leading-[1.28] tracking-[-0.02em] sm:pr-10 sm:text-[length:var(--popup-title-size)]">
+            <DialogTitle className="pr-9 text-[length:var(--text-otp)] leading-[1.28] tracking-[-0.02em] sm:pr-10 sm:text-[length:var(--popup-title-size)]">
               Cập nhật hàng loạt
             </DialogTitle>
             <DialogDescription className="col-span-2 text-[length:var(--text-body)] font-normal leading-[1.45] opacity-80 sm:col-span-1 sm:col-start-2">

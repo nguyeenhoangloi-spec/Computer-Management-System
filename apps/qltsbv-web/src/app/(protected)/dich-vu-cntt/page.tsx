@@ -1,7 +1,8 @@
 'use client';
 
 import { MA_QUYEN } from '@qltsbv/types';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { thongBao } from '@/lib/thong-bao';
 import { DichVuCnttPageSkeleton } from '@/components/dich-vu-cntt/dich-vu-cntt-skeleton';
 import { DanhMucDichVuPanel, type LuuDanhMucDichVuPayload } from '@/components/dich-vu-cntt/danh-muc-dich-vu-panel';
@@ -383,7 +384,12 @@ function TrangDichVuCnttNoiDung({
   const kiemTraSmtpMutation = useKiemTraSmtpMutation({ imLangLoi: true });
   const guiNhacGmailMutation = useGuiNhacGmailMutation();
 
-  const [tabHienTai, setTabHienTai] = useState<TabDichVuCntt>('NHAN_VIEN');
+  const searchParams = useSearchParams();
+  const [tabHienTai, setTabHienTai] = useState<TabDichVuCntt>(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam === 'thoi-han') return 'NHAC_HAN';
+    return 'NHAN_VIEN';
+  });
 
   const [tuKhoa, setTuKhoa] = useState('');
   const [boLoc, setBoLoc] = useState<BoLocNhanVien>('TAT_CA');
@@ -1392,7 +1398,7 @@ function TrangDichVuCnttNoiDung({
                 }
               >
                 <FileSpreadsheet className="h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
-                <span>Xuất báo cáo tổng hợp (.xlsx)</span>
+                <span>Xuất báo cáo</span>
               </DropdownMenuItem>
             ) : null}
             {coQuyenQuanLy ? (
@@ -2098,7 +2104,7 @@ function TrangDichVuCnttNoiDung({
                       </div>
 
                       {/* Khối thông tin phụ gọn sạch: mỗi trường 1 hàng rõ nhãn-giá trị, không vỡ dấu | */}
-                      <div className="divide-y divide-[var(--tg-mobile-hairline)] rounded-[16px] bg-[var(--tg-mobile-inset-bg)] px-3.5 text-[length:var(--text-caption)] text-[var(--text-primary)]">
+                      <div className="divide-y divide-[var(--tg-mobile-hairline)] rounded-[var(--radius-8)] bg-[var(--tg-mobile-inset-bg)] px-3.5 text-[length:var(--text-caption)] text-[var(--text-primary)]">
                         <div className="flex min-h-[42px] items-center justify-between gap-2 py-1.5">
                           <span className="shrink-0 opacity-65">CCCD</span>
                           <div className="flex min-w-0 items-center">
@@ -2163,7 +2169,7 @@ function TrangDichVuCnttNoiDung({
                               <PopoverTrigger asChild>
                                 <button
                                   type="button"
-                                  className="inline-flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--primary-soft)] px-2.5 text-[length:var(--text-label)] font-semibold text-[var(--primary)] transition-[background-color,transform] duration-[110ms] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] min-[360px]:px-3.5"
+                                  className="inline-flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--primary-soft)] px-2.5 text-[length:var(--text-label)] font-semibold text-[var(--primary)] transition-[background-color,transform] duration-[var(--duration-press)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] min-[360px]:px-3.5"
                                 >
                                   <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                                   <span className="truncate">Cấp dịch vụ</span>
@@ -2236,7 +2242,7 @@ function TrangDichVuCnttNoiDung({
                               setLoiNghiViec(null);
                               setMoNghiViecDialog(true);
                             }}
-                            className="inline-flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--error-soft)] px-2.5 text-[length:var(--text-label)] font-semibold text-[var(--error)] transition-[background-color,transform] duration-[110ms] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)] min-[360px]:px-3.5"
+                            className="inline-flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--error-soft)] px-2.5 text-[length:var(--text-label)] font-semibold text-[var(--error)] transition-[background-color,transform] duration-[var(--duration-press)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--error)] min-[360px]:px-3.5"
                           >
                             <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                             <span className="truncate">Báo nghỉ việc</span>
@@ -3349,11 +3355,13 @@ function TrangDichVuCnttTaiDuLieu() {
   }
 
   return (
-    <TrangDichVuCnttNoiDung
-      store={storeHienThi}
-      khoaPhongList={khoaPhongHienThi}
-      canRevealSauTaiLanh={canRevealSauTaiLanh}
-    />
+    <Suspense fallback={<DichVuCnttPageSkeleton />}>
+      <TrangDichVuCnttNoiDung
+        store={storeHienThi}
+        khoaPhongList={khoaPhongHienThi}
+        canRevealSauTaiLanh={canRevealSauTaiLanh}
+      />
+    </Suspense>
   );
 }
 

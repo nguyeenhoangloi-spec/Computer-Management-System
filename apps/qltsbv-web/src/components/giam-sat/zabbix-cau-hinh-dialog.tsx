@@ -313,6 +313,7 @@ function ZabbixCauHinhForm({
 
           <MacFluidSwap<ZabbixAuthMode>
             activeKey={cheDoXacThuc}
+            order={['API_TOKEN', 'USER_PASSWORD']}
             clipRadius="var(--radius-field)"
             renderView={(modeKey, { isActive }) => {
               const coTheGiuChoMode = Boolean(
@@ -538,7 +539,7 @@ export function ZabbixCauHinhDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="relative flex max-w-[560px] flex-col overflow-hidden p-0">
+      <DialogContent className="relative flex max-w-[var(--popup-w-md)] flex-col overflow-hidden p-0">
         <DialogScrollEdge viTri="top" />
         <DialogHeader className="pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
           <DialogTitle className="truncate">Cấu hình kết nối Zabbix</DialogTitle>
@@ -557,88 +558,92 @@ export function ZabbixCauHinhDialog({
               aria-hidden="true"
               className="mac-scroll-clean min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3.5 pb-[76px] pt-[54px] sm:px-4"
             >
-              {/* Section 1: Máy chủ Zabbix — khớp FormSection + tiêu đề tự xuống dòng trên mobile + grid 1fr | 124px + Input 48px */}
-              <section
-                data-skeleton-surface="surface"
-                className="mac-inset space-y-4 p-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex h-[22px] items-center">
-                    <Skeleton className="h-4 w-32 rounded-[var(--radius-4)]" />
+              {/* Section 1: Máy chủ Zabbix — khớp FormSection (tiêu đề ngoài thẻ + grid 1fr | 124px + Input 48px) */}
+              <section className="mac-form-section flex flex-col gap-[var(--seg-heading-gap)]">
+                <div className="mac-form-section-head flex flex-wrap items-center justify-between gap-2 px-[var(--seg-heading-px)]">
+                  <div className="flex h-[20px] items-center">
+                    <Skeleton className="h-3.5 w-28 rounded-[var(--radius-4)]" />
                   </div>
                   <div className="flex h-[18px] items-center">
                     <Skeleton className="h-3.5 w-[224px] max-w-full rounded-[var(--radius-4)]" />
                   </div>
                 </div>
-                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-[minmax(0,1fr)_124px]">
+                <div
+                  data-skeleton-surface="surface"
+                  className="mac-inset space-y-4 p-4"
+                >
+                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-[minmax(0,1fr)_124px]">
+                    <div className="space-y-2">
+                      <div className="flex h-[20px] items-center">
+                        <Skeleton className="h-3.5 w-32 rounded-[var(--radius-4)]" />
+                      </div>
+                      <div
+                        data-skeleton-surface="canvas"
+                        className="mac-field-ring flex h-[var(--control-h-field)] min-h-[var(--control-h-field)] w-full items-center rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4"
+                      >
+                        <Skeleton className="h-3.5 w-44 max-w-full rounded-[var(--radius-4)]" />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex h-[20px] items-center">
+                        <Skeleton className="h-3.5 w-24 rounded-[var(--radius-4)]" />
+                      </div>
+                      <div
+                        data-skeleton-surface="canvas"
+                        className="mac-field-ring flex h-[var(--control-h-field)] min-h-[var(--control-h-field)] w-full items-center rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4"
+                      >
+                        <Skeleton className="h-3.5 w-6 rounded-[var(--radius-4)]" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* Section 2: Phương thức xác thực — khớp FormSection (tiêu đề ngoài thẻ + MacSegmentedControl + 2 trường + ghi chú) */}
+              <section className="mac-form-section flex flex-col gap-[var(--seg-heading-gap)]">
+                <div className="mac-form-section-head flex h-[20px] items-center px-[var(--seg-heading-px)]">
+                  <Skeleton className="h-3.5 w-36 rounded-[var(--radius-4)]" />
+                </div>
+                <div
+                  data-skeleton-surface="surface"
+                  className="mac-inset space-y-4 p-4"
+                >
+                  <div className="flex w-full items-center gap-[var(--seg-group-gap)]">
+                    <span className="inline-flex min-h-[var(--control-h-toolbar)] flex-1 items-center justify-center rounded-l-[var(--seg-group-radius-outer-mobile)] rounded-r-[var(--seg-group-radius-inner)] bg-[var(--bg-track)] px-2 sm:px-3.5 md:h-[var(--control-h-toolbar)] md:rounded-l-[var(--seg-group-radius-outer)] md:rounded-r-[var(--seg-group-radius-inner)]">
+                      <Skeleton className="h-3.5 w-16 rounded-[var(--radius-4)]" />
+                    </span>
+                    <span className="inline-flex min-h-[var(--control-h-toolbar)] flex-1 items-center justify-center rounded-[var(--seg-group-radius-outer-mobile)] bg-[var(--bg-track)] px-2 sm:px-3.5 md:h-[var(--control-h-toolbar)] md:rounded-[var(--seg-group-radius-outer)]">
+                      <Skeleton className="h-3.5 w-28 max-w-full rounded-[var(--radius-4)]" />
+                    </span>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex h-[20px] items-center">
+                      <Skeleton className="h-3.5 w-36 rounded-[var(--radius-4)]" />
+                    </div>
+                    <div
+                      data-skeleton-surface="canvas"
+                      className="mac-field-ring flex h-[var(--control-h-field)] min-h-[var(--control-h-field)] w-full items-center rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4"
+                    >
+                      <Skeleton className="h-3.5 w-24 rounded-[var(--radius-4)]" />
+                    </div>
+                  </div>
                   <div className="space-y-2">
                     <div className="flex h-[20px] items-center">
                       <Skeleton className="h-3.5 w-32 rounded-[var(--radius-4)]" />
                     </div>
                     <div
                       data-skeleton-surface="canvas"
-                      className="flex h-[var(--control-h-field)] min-h-[var(--control-h-field)] w-full items-center rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4 shadow-[var(--shadow-input-rest)]"
+                      className="mac-field-ring flex h-[var(--control-h-field)] min-h-[var(--control-h-field)] w-full items-center justify-between gap-2 rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4"
                     >
-                      <Skeleton className="h-3.5 w-44 max-w-full rounded-[var(--radius-4)]" />
+                      <Skeleton className="h-3.5 w-52 max-w-[80%] rounded-[var(--radius-4)]" />
+                      <Skeleton className="h-4 w-4 shrink-0 rounded-full" />
                     </div>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex h-[20px] items-center">
-                      <Skeleton className="h-3.5 w-24 rounded-[var(--radius-4)]" />
-                    </div>
-                    <div
-                      data-skeleton-surface="canvas"
-                      className="flex h-[var(--control-h-field)] min-h-[var(--control-h-field)] w-full items-center rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4 shadow-[var(--shadow-input-rest)]"
-                    >
-                      <Skeleton className="h-3.5 w-6 rounded-[var(--radius-4)]" />
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              {/* Section 2: Phương thức xác thực — khớp FormSection + MacSegmentedControl group (2 nút nối liền khe 3px) + 2 trường xác thực + ghi chú */}
-              <section
-                data-skeleton-surface="surface"
-                className="mac-inset space-y-4 p-4"
-              >
-                <div className="flex h-[22px] items-center">
-                  <Skeleton className="h-4 w-40 rounded-[var(--radius-4)]" />
-                </div>
-                <div className="flex w-full items-center gap-[var(--seg-group-gap)]">
-                  <span className="inline-flex min-h-[var(--control-h-toolbar)] flex-1 items-center justify-center rounded-l-[var(--seg-group-radius-outer-mobile)] rounded-r-[var(--seg-group-radius-inner)] bg-[var(--bg-track)] px-2 sm:px-3.5 md:h-[var(--control-h-toolbar)] md:rounded-l-[var(--seg-group-radius-outer)] md:rounded-r-[var(--seg-group-radius-inner)]">
-                    <Skeleton className="h-3.5 w-16 rounded-[var(--radius-4)]" />
-                  </span>
-                  <span className="inline-flex min-h-[var(--control-h-toolbar)] flex-1 items-center justify-center rounded-[var(--seg-group-radius-outer-mobile)] bg-[var(--bg-track)] px-2 sm:px-3.5 md:h-[var(--control-h-toolbar)] md:rounded-[var(--seg-group-radius-outer)]">
-                    <Skeleton className="h-3.5 w-28 max-w-full rounded-[var(--radius-4)]" />
-                  </span>
-                </div>
-                <div className="space-y-2">
-                  <div className="flex h-[20px] items-center">
-                    <Skeleton className="h-3.5 w-36 rounded-[var(--radius-4)]" />
-                  </div>
-                  <div
-                    data-skeleton-surface="canvas"
-                    className="flex h-[var(--control-h-field)] min-h-[var(--control-h-field)] w-full items-center rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4 shadow-[var(--shadow-input-rest)]"
-                  >
-                    <Skeleton className="h-3.5 w-24 rounded-[var(--radius-4)]" />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <div className="flex h-[20px] items-center">
-                    <Skeleton className="h-3.5 w-32 rounded-[var(--radius-4)]" />
-                  </div>
-                  <div
-                    data-skeleton-surface="canvas"
-                    className="flex h-[var(--control-h-field)] min-h-[var(--control-h-field)] w-full items-center justify-between gap-2 rounded-[var(--radius-field)] bg-[var(--bg-input)] px-4 shadow-[var(--shadow-input-rest)]"
-                  >
-                    <Skeleton className="h-3.5 w-52 max-w-[80%] rounded-[var(--radius-4)]" />
-                    <Skeleton className="h-4 w-4 shrink-0 rounded-full" />
-                  </div>
-                  <div className="flex items-start gap-1.5 pt-1">
-                    <Skeleton className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded-[var(--radius-4)]" />
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <Skeleton className="h-3.5 w-full rounded-[var(--radius-4)]" />
-                      <Skeleton className="h-3.5 w-2/3 sm:w-1/3 rounded-[var(--radius-4)]" />
+                    <div className="flex items-start gap-1.5 pt-1">
+                      <Skeleton className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded-[var(--radius-4)]" />
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <Skeleton className="h-3.5 w-full rounded-[var(--radius-4)]" />
+                        <Skeleton className="h-3.5 w-2/3 sm:w-1/3 rounded-[var(--radius-4)]" />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -651,7 +656,9 @@ export function ZabbixCauHinhDialog({
               className="pointer-events-none absolute inset-x-0 bottom-0 z-20 px-3.5 pb-3.5 pt-4 sm:px-4"
             >
               <FormActions className="flex-wrap justify-between gap-2 pt-0 sm:flex-nowrap">
-                <Skeleton className="h-[var(--control-h-button)] w-[114px] rounded-[var(--radius-pill)]" />
+                <span className="inline-flex h-[var(--control-h-button)] items-center px-3.5">
+                  <Skeleton className="h-3.5 w-[72px] rounded-[var(--radius-4)]" />
+                </span>
                 <div className="flex items-center gap-2">
                   <Skeleton className="h-[var(--control-h-button)] w-[68px] rounded-[var(--radius-pill)] sm:w-[80px]" />
                   <Skeleton className="h-[var(--control-h-button)] w-[124px] rounded-[var(--radius-pill)]" />

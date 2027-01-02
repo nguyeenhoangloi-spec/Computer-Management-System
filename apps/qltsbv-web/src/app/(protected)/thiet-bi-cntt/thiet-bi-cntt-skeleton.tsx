@@ -10,6 +10,7 @@ import type { NocoRowHeight } from '@/components/ui/noco-data-grid';
 import {
   DataTableSkeleton,
   MobileListSkeleton,
+  SearchInputSkeleton,
   SkeletonRegion,
   type DataTableSkeletonColumn,
 } from '@/components/ui/skeleton-patterns';
@@ -32,11 +33,27 @@ const THIET_BI_COLUMN_SPECS: readonly ThietBiColumnSpec[] = [
   { id: 'soLuongBanGiao', size: 196, variant: 'number', headerWidth: '114px', align: 'center' },
   { id: 'soLuongThucTe', size: 184, variant: 'number', headerWidth: '104px', align: 'center' },
   { id: 'soLuongHong', size: 168, variant: 'number', headerWidth: '92px', align: 'center' },
+  { id: 'soLuongDangMuon', size: 164, variant: 'badge', headerWidth: '96px', align: 'center' },
   { id: 'tanSuatSuDung', size: 186, variant: 'badge', headerWidth: '108px' },
   { id: 'nguoiPhuTrach', size: 224, variant: 'text', headerWidth: '120px' },
   { id: 'ghiChu', size: 196, variant: 'text', headerWidth: '56px' },
-  { id: 'thaoTac', size: 116, variant: 'actions', headerWidth: '56px', align: 'right' },
+  { id: 'thaoTac', size: 144, variant: 'actions', headerWidth: '56px', align: 'right' },
 ];
+
+const PHIEU_MUON_COLUMN_SPECS: readonly ThietBiColumnSpec[] = [
+  { id: 'tenThietBi', size: 210, variant: 'primary', headerWidth: '96px' },
+  { id: 'soLuong', size: 128, variant: 'number', headerWidth: '60px', align: 'center' },
+  { id: 'donViMuon', size: 200, variant: 'text', headerWidth: '104px' },
+  { id: 'thoiGian', size: 194, variant: 'text', headerWidth: '112px' },
+  { id: 'trangThai', size: 166, variant: 'badge', headerWidth: '68px' },
+  { id: 'ghiChu', size: 184, variant: 'text', headerWidth: '52px' },
+  { id: 'thaoTac', size: 132, variant: 'actions', headerWidth: '56px', align: 'right' },
+];
+
+const DEFAULT_PINNING_PHIEU_MUON: ColumnPinningState = {
+  left: ['__noco_index__', 'tenThietBi'],
+  right: ['thaoTac'],
+};
 
 const DEFAULT_PINNING_THIET_BI: ColumnPinningState = {
   left: ['__noco_index__', 'tenThietBi'],
@@ -44,12 +61,13 @@ const DEFAULT_PINNING_THIET_BI: ColumnPinningState = {
 };
 
 const MOBILE_DEVICE_ROWS = [
-  { namePct: 78, twoLineName: true, modelPct: 58, qtyW: 84, ownerPct: 44, hasBadge: false },
-  { namePct: 62, twoLineName: true, modelPct: 46, qtyW: 80, ownerPct: 48, hasBadge: true },
-  { namePct: 82, twoLineName: false, modelPct: 54, qtyW: 84, ownerPct: 42, hasBadge: false },
-  { namePct: 74, twoLineName: true, modelPct: 50, qtyW: 82, ownerPct: 44, hasBadge: false },
-  { namePct: 68, twoLineName: false, modelPct: 48, qtyW: 86, ownerPct: 46, hasBadge: false },
-  { namePct: 76, twoLineName: false, modelPct: 52, qtyW: 82, ownerPct: 42, hasBadge: false },
+  { namePct: 68, twoLineName: false, hasModel: false, qtyW: 72, ownerPct: 44 },
+  { namePct: 64, twoLineName: false, hasModel: false, qtyW: 70, ownerPct: 44 },
+  { namePct: 82, twoLineName: false, hasModel: false, qtyW: 70, ownerPct: 44 },
+  { namePct: 72, twoLineName: true, hasModel: true, qtyW: 70, ownerPct: 44 },
+  { namePct: 76, twoLineName: false, hasModel: false, qtyW: 70, ownerPct: 44 },
+  { namePct: 74, twoLineName: true, hasModel: true, qtyW: 70, ownerPct: 44 },
+  { namePct: 68, twoLineName: false, hasModel: false, qtyW: 70, ownerPct: 44 },
 ] as const;
 
 export function taoCotSkeletonThietBiCntt({
@@ -87,7 +105,46 @@ export function taoCotSkeletonThietBiCntt({
     variant: spec.variant,
     headerWidth: spec.headerWidth,
     align: spec.align,
-    ...(spec.variant === 'actions' ? { actionCount: 2, hasHeaderIcon: true } : {}),
+    ...(spec.variant === 'actions' ? { actionCount: 3, hasHeaderIcon: true } : {}),
+  }));
+}
+
+export function taoCotSkeletonPhieuMuonThietBi({
+  columnVisibility = {},
+  columnPinning = DEFAULT_PINNING_PHIEU_MUON,
+  columnSizing = {},
+  coQuyenQuanLy = true,
+}: {
+  columnVisibility?: VisibilityState;
+  columnPinning?: ColumnPinningState;
+  columnSizing?: ColumnSizingState;
+  coQuyenQuanLy?: boolean;
+} = {}): DataTableSkeletonColumn[] {
+  const leftPinned = new Set(columnPinning.left ?? []);
+  const rightPinned = new Set(columnPinning.right ?? []);
+
+  const visibleSpecs = PHIEU_MUON_COLUMN_SPECS.filter((spec) => {
+    if (spec.id === 'thaoTac' && !coQuyenQuanLy) return false;
+    return columnVisibility[spec.id] !== false;
+  });
+
+  const orderedSpecs = [
+    ...visibleSpecs.filter((s) => leftPinned.has(s.id)),
+    ...visibleSpecs.filter((s) => !leftPinned.has(s.id) && !rightPinned.has(s.id)),
+    ...visibleSpecs.filter((s) => rightPinned.has(s.id)),
+  ];
+
+  return orderedSpecs.map((spec) => ({
+    size: columnSizing[spec.id] ?? spec.size,
+    pinned: leftPinned.has(spec.id)
+      ? 'left'
+      : rightPinned.has(spec.id)
+        ? 'right'
+        : undefined,
+    variant: spec.variant,
+    headerWidth: spec.headerWidth,
+    align: spec.align,
+    ...(spec.variant === 'actions' ? { actionCount: 3, hasHeaderIcon: true } : {}),
   }));
 }
 
@@ -135,7 +192,7 @@ export function ThietBiCnttListSkeleton({
         className="khong-in hidden md:flex"
       />
       <MobileListSkeleton
-        rows={6}
+        rows={7}
         hasPagination
         hasPageSize
         treHienThi={treHienThi}
@@ -145,37 +202,28 @@ export function ThietBiCnttListSkeleton({
           const row = MOBILE_DEVICE_ROWS[rowIdx % MOBILE_DEVICE_ROWS.length]!;
           return (
             <div className="flex w-full min-w-0 items-center gap-3.5">
-              <Skeleton className="h-9 w-9 shrink-0 rounded-[10px]" />
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="space-y-0.5">
-                  <div className="flex h-[20px] items-center justify-between gap-2">
-                    <Skeleton
-                      className="h-4 rounded-[var(--radius-4)]"
-                      style={{ width: `${row.namePct}%` }}
-                    />
-                    {row.hasBadge ? (
-                      <div className="flex shrink-0 items-center gap-1">
-                        <Skeleton className="h-5 w-12 rounded-full" />
-                        <Skeleton className="h-5 w-12 rounded-full" />
-                      </div>
-                    ) : null}
-                  </div>
-                  {row.twoLineName ? (
-                    <div className="flex h-[19px] items-center">
-                      <Skeleton
-                        className="h-4 rounded-[var(--radius-4)]"
-                        style={{ width: `${Math.max(40, row.namePct - 24)}%` }}
-                      />
-                    </div>
-                  ) : null}
-                </div>
-                <div className="flex h-[19px] items-center">
+              <Skeleton className="h-9 w-9 shrink-0 rounded-[var(--radius-4)]" />
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="flex h-[21px] items-center">
                   <Skeleton
-                    className="h-3.5 rounded-[var(--radius-4)]"
-                    style={{ width: `${row.modelPct}%` }}
+                    className="h-4 rounded-[var(--radius-4)]"
+                    style={{ width: `${row.namePct}%` }}
                   />
                 </div>
-                <div className="flex h-[20px] min-w-0 items-center gap-1.5 overflow-hidden">
+                {row.twoLineName ? (
+                  <div className="flex h-[20px] items-center">
+                    <Skeleton
+                      className="h-4 rounded-[var(--radius-4)]"
+                      style={{ width: `${Math.max(38, row.namePct - 20)}%` }}
+                    />
+                  </div>
+                ) : null}
+                {row.hasModel ? (
+                  <div className="flex h-[18px] items-center">
+                    <Skeleton className="h-3.5 w-16 rounded-[var(--radius-4)]" />
+                  </div>
+                ) : null}
+                <div className="flex h-[19px] min-w-0 items-center gap-1.5 overflow-hidden">
                   <Skeleton
                     className="h-3.5 max-w-[56%] shrink-0 rounded-[var(--radius-4)]"
                     style={{ width: row.qtyW }}
@@ -183,7 +231,7 @@ export function ThietBiCnttListSkeleton({
                   <div className="min-w-0 flex-1">
                     <Skeleton
                       className="h-3.5 rounded-[var(--radius-4)]"
-                      style={{ width: `${row.ownerPct + 28}%` }}
+                      style={{ width: `${row.ownerPct + 24}%` }}
                     />
                   </div>
                 </div>
@@ -191,10 +239,10 @@ export function ThietBiCnttListSkeleton({
               {coQuyenQuanLy ? (
                 <div className="-mr-2 flex shrink-0 items-center">
                   <span className="inline-flex h-11 w-11 items-center justify-center">
-                    <Skeleton className="h-5 w-5 rounded-full" />
+                    <Skeleton className="h-5 w-5 rounded-[var(--radius-4)]" />
                   </span>
                   <span className="inline-flex h-11 w-11 items-center justify-center">
-                    <Skeleton className="h-5 w-5 rounded-full" />
+                    <Skeleton className="h-5 w-5 rounded-[var(--radius-4)]" />
                   </span>
                 </div>
               ) : null}
@@ -226,7 +274,10 @@ export function ThietBiCnttPageSkeleton() {
       <div className="hidden min-h-9 shrink-0 items-center justify-between gap-2 md:flex" aria-hidden="true">
         <Skeleton className="hidden h-8 w-44 rounded-[var(--radius-6)] lg:block" />
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:ml-auto">
-          <Skeleton className="h-[var(--control-h-toolbar)] w-11 rounded-full sm:w-[106px]" />
+          <span className="inline-flex h-[var(--control-h-toolbar)] items-center gap-1.5 px-3">
+            <Skeleton className="h-3.5 w-3.5 rounded-full" />
+            <Skeleton className="hidden h-3.5 w-14 rounded-[var(--radius-4)] sm:block" />
+          </span>
           <Skeleton className="h-[var(--control-h-toolbar)] w-[138px] rounded-full" />
         </div>
       </div>
@@ -262,12 +313,92 @@ export function ThietBiCnttPageSkeleton() {
       {/* Desktop & Tablet (>= 768px): TableToolbar */}
       <div className="mac-table-toolbar hidden min-w-0 shrink-0 md:block" aria-hidden="true">
         <div className="flex items-center justify-between gap-2">
-          <Skeleton className="h-[var(--control-h-toolbar)] w-full max-w-[var(--control-w-search)] rounded-full" />
+          <SearchInputSkeleton placeholderWidth={184} />
           <Skeleton className="h-[var(--control-h-toolbar)] w-[var(--control-h-toolbar)] shrink-0 rounded-full" />
         </div>
       </div>
 
       <ThietBiCnttListSkeleton treHienThi={false} />
     </SkeletonRegion>
+  );
+}
+
+/**
+ * Skeleton danh sách phiếu cho mượn thiết bị CNTT (Desktop `NocoDataGrid` + Mobile `tg-list-card`).
+ */
+export function PhieuMuonThietBiListSkeleton({
+  columnVisibility,
+  columnPinning,
+  columnSizing,
+  rowHeight,
+  coQuyenQuanLy = true,
+  treHienThi = true,
+}: {
+  columnVisibility?: VisibilityState;
+  columnPinning?: ColumnPinningState;
+  columnSizing?: ColumnSizingState;
+  rowHeight?: NocoRowHeight;
+  coQuyenQuanLy?: boolean;
+  treHienThi?: boolean;
+}) {
+  const columns = taoCotSkeletonPhieuMuonThietBi({
+    columnVisibility,
+    columnPinning,
+    columnSizing,
+    coQuyenQuanLy,
+  });
+
+  return (
+    <>
+      <DataTableSkeleton
+        columns={columns}
+        rows={8}
+        hasIndexGutter
+        hasExpand={coQuyenQuanLy}
+        selectable={false}
+        rowHeight={rowHeight}
+        hasFooter
+        hasPageSize
+        showSubbar
+        treHienThi={treHienThi}
+        scrollClassName="max-h-[calc(100dvh-320px)] lg:max-h-none"
+        ariaLabel="Đang tải danh sách phiếu cho mượn thiết bị CNTT"
+        className="khong-in hidden md:flex"
+      />
+      <MobileListSkeleton
+        rows={6}
+        hasPagination
+        hasPageSize
+        treHienThi={treHienThi}
+        ariaLabel="Đang tải danh sách phiếu cho mượn thiết bị CNTT"
+        className="khong-in space-y-2.5 md:hidden"
+        renderRow={(rowIdx) => {
+          const row = MOBILE_DEVICE_ROWS[rowIdx % MOBILE_DEVICE_ROWS.length]!;
+          return (
+            <div className="flex w-full min-w-0 items-center gap-3.5">
+              <Skeleton className="h-9 w-9 shrink-0 rounded-[var(--radius-4)]" />
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <Skeleton
+                    className="h-4 rounded-[var(--radius-4)]"
+                    style={{ width: `${row.namePct}%` }}
+                  />
+                  <Skeleton className="h-5 w-16 shrink-0 rounded-full" />
+                </div>
+                <Skeleton className="h-3.5 w-36 rounded-[var(--radius-4)]" />
+                <Skeleton className="h-3.5 w-44 rounded-[var(--radius-4)]" />
+              </div>
+              {coQuyenQuanLy ? (
+                <div className="-mr-2 flex shrink-0 items-center">
+                  <span className="inline-flex h-11 w-11 items-center justify-center">
+                    <Skeleton className="h-5 w-5 rounded-[var(--radius-4)]" />
+                  </span>
+                </div>
+              ) : null}
+            </div>
+          );
+        }}
+      />
+    </>
   );
 }

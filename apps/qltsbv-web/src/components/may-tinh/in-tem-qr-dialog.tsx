@@ -80,10 +80,10 @@ const CAU_HINH_TEM_QR: Record<
     gridClass: 'grid-cols-1 gap-2.5 sm:grid-cols-2',
     singleCardMaxWClass: 'max-w-[280px]',
     cardClass: 'gap-2.5 p-3',
-    unitClass: 'text-[12px] tracking-[0.015em] leading-tight opacity-65 line-clamp-2',
+    unitClass: 'text-[length:var(--text-micro)] tracking-[0.015em] leading-tight opacity-65 line-clamp-2',
     codeClass: 'text-[length:var(--text-caption)] font-semibold leading-snug',
-    nameClass: 'text-[13px] font-medium leading-snug line-clamp-2',
-    deptClass: 'text-[12px] leading-snug opacity-75 line-clamp-2',
+    nameClass: 'text-[length:var(--text-caption-sm)] font-medium leading-snug line-clamp-2',
+    deptClass: 'text-[length:var(--text-micro)] leading-snug opacity-75 line-clamp-2',
   },
   vua: {
     qrDisplayPx: 84,
@@ -92,10 +92,10 @@ const CAU_HINH_TEM_QR: Record<
     gridClass: 'grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3',
     singleCardMaxWClass: 'max-w-[364px]',
     cardClass: 'gap-3 p-3.5',
-    unitClass: 'text-[12px] tracking-[0.015em] leading-tight opacity-65 line-clamp-2',
+    unitClass: 'text-[length:var(--text-micro)] tracking-[0.015em] leading-tight opacity-65 line-clamp-2',
     codeClass: 'text-[length:var(--text-body)] font-semibold leading-snug',
     nameClass: 'text-[length:var(--text-caption)] font-medium leading-snug line-clamp-2',
-    deptClass: 'text-[13px] leading-snug opacity-75 line-clamp-2',
+    deptClass: 'text-[length:var(--text-caption-sm)] leading-snug opacity-75 line-clamp-2',
   },
   lon: {
     qrDisplayPx: 112,
@@ -104,7 +104,7 @@ const CAU_HINH_TEM_QR: Record<
     gridClass: 'grid-cols-1 gap-3',
     singleCardMaxWClass: 'max-w-[456px]',
     cardClass: 'gap-3.5 p-4',
-    unitClass: 'text-[12px] tracking-[0.03em] leading-snug opacity-65 line-clamp-2',
+    unitClass: 'text-[length:var(--text-micro)] tracking-[0.03em] leading-snug opacity-65 line-clamp-2',
     codeClass: 'text-[length:var(--text-subheading)] font-semibold leading-snug',
     nameClass: 'text-[length:var(--text-body)] font-medium leading-snug line-clamp-2',
     deptClass: 'text-[length:var(--text-caption)] leading-snug opacity-75 line-clamp-2',
@@ -681,7 +681,7 @@ export function InTemQrDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         cheDoMobile="full"
-        className="khung-in-tem-qr relative flex max-w-[640px] flex-col overflow-hidden p-0 print:static print:translate-x-0 print:translate-y-0"
+        className="khung-in-tem-qr relative flex max-w-[var(--popup-w-form)] flex-col overflow-hidden p-0 print:static print:translate-x-0 print:translate-y-0"
       >
         <DialogScrollEdge viTri="top" />
         <DialogHeader className="khong-in pointer-events-none absolute inset-x-0 top-0 z-20 mb-0 px-4 pb-2 pt-3.5 pr-12 sm:px-4 sm:pt-3.5 sm:pr-12">
@@ -725,16 +725,18 @@ export function InTemQrDialog({
           {/* Khối 2: Xem trước tem in thực tế với đường cắt nét đứt (khi in A4 tự gỡ vỏ khối) */}
           <section
             ref={previewSectionRef}
-            className="mac-inset space-y-3.5 p-4 print:m-0 print:bg-transparent print:p-0"
+            className="mac-form-section flex flex-col gap-[var(--seg-heading-gap)] print:m-0 print:block"
           >
-            <div className="khong-in flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-[length:var(--text-subheading)] font-semibold text-[var(--text-primary)]">
+            <div className="khong-in mac-form-section-head flex flex-wrap items-center justify-between gap-2 px-[var(--seg-heading-px)]">
+              <h3 className="text-[length:var(--seg-heading-size)] font-semibold leading-snug tracking-[-0.015em] text-[var(--primary)]">
                 Xem trước bản in
               </h3>
               <span className="text-[length:var(--text-caption)] font-medium tabular-nums text-[var(--text-primary)] opacity-75">
                 {dinhDangSo(temList.length)}&nbsp;tem
               </span>
             </div>
+
+            <div className="mac-inset space-y-3.5 p-4 print:m-0 print:bg-transparent print:p-0">
 
             {temList.length === 0 ? (
               <p className="khong-in py-6 text-center text-[length:var(--text-caption)] text-[var(--text-primary)] opacity-65">
@@ -756,7 +758,7 @@ export function InTemQrDialog({
                       else cardRefs.current.delete(t.maTaiSan);
                     }}
                     className={cn(
-                      'the-tem-qr relative flex min-w-0 w-full items-center rounded-[var(--radius-12)] text-[var(--text-primary)] print:bg-white',
+                      'the-tem-qr relative flex min-w-0 w-full items-center rounded-[var(--radius-12)] text-[var(--text-primary)] print:bg-[var(--preview-paper-bg)]',
                       laDonLe && cauHinh.singleCardMaxWClass,
                       cauHinh.cardClass,
                     )}
@@ -768,7 +770,7 @@ export function InTemQrDialog({
                     />
                     <span
                       data-qr-box="true"
-                      className="relative z-[1] shrink-0 overflow-hidden rounded-[8px] bg-white p-1.5 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.06)] print:rounded-none print:p-0 print:shadow-none"
+                      className="relative z-[1] shrink-0 overflow-hidden rounded-[var(--radius-3)] bg-[var(--preview-paper-bg)] p-1.5 shadow-[var(--shadow-qr-frame)] print:rounded-none print:p-0 print:shadow-none"
                     >
                       <svg
                         role="img"
@@ -824,6 +826,7 @@ export function InTemQrDialog({
                 ))}
               </div>
             )}
+            </div>
           </section>
         </div>
 

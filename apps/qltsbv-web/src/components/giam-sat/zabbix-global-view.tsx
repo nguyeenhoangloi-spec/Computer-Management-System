@@ -73,7 +73,7 @@ function ZabbixClockWidget({
             <TooltipContent side="bottom">Làm mới dữ liệu</TooltipContent>
           </Tooltip>
         ) : (
-          <span className="shrink-0 text-[12px] font-normal tabular-nums text-[var(--text-primary)] opacity-70">
+          <span className="shrink-0 text-[length:var(--text-micro)] font-normal tabular-nums text-[var(--text-primary)] opacity-70">
             UTC+7
           </span>
         )}
@@ -85,14 +85,14 @@ function ZabbixClockWidget({
       >
         {gioHienTai}
       </div>
-      <div className="mt-3 text-[14px] font-normal leading-snug text-[var(--text-primary)] opacity-75 xl:text-[15px]">
+      <div className="mt-3 text-[length:var(--text-caption)] font-normal leading-snug text-[var(--text-primary)] opacity-75 xl:text-[length:var(--text-body)]">
         TP. Hồ Chí Minh
       </div>
 
       {ngayHienTai && (
         <div
           aria-hidden="true"
-          className="zbx-clock-meta pointer-events-none absolute inset-x-3 bottom-3.5 truncate text-[12px] font-normal leading-snug tabular-nums text-[var(--text-primary)]"
+          className="zbx-clock-meta pointer-events-none absolute inset-x-3 bottom-3.5 truncate text-[length:var(--text-micro)] font-normal leading-snug tabular-nums text-[var(--text-primary)]"
         >
           {ngayHienTai}
         </div>
@@ -153,7 +153,7 @@ export const ZabbixGlobalView = memo(function ZabbixGlobalView({
             <div className="hidden overflow-x-auto sm:block">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[var(--zbx-widget-divider)] text-[13px] font-normal text-[var(--text-primary)] opacity-65 2xl:text-[length:var(--text-caption)]">
+                  <tr className="border-b border-[var(--zbx-widget-divider)] text-[length:var(--text-caption-sm)] font-normal text-[var(--text-primary)] opacity-65 2xl:text-[length:var(--text-caption)]">
                     <th className="py-2 pl-3.5 pr-1.5 font-normal 2xl:pl-4 2xl:pr-2.5">Máy chủ</th>
                     <th className="px-1.5 py-2 font-normal 2xl:px-2.5">CPU</th>
                     <th className="py-2 pl-1.5 pr-3.5 font-normal 2xl:pl-2.5 2xl:pr-4">RAM</th>
@@ -176,7 +176,7 @@ export const ZabbixGlobalView = memo(function ZabbixGlobalView({
                           <button
                             type="button"
                             onClick={() => onChonHost(host)}
-                            className="max-w-[116px] cursor-pointer truncate text-left text-[13px] leading-snug text-[var(--text-primary)] underline decoration-[var(--border-strong)] decoration-dotted underline-offset-[3px] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--info)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] 2xl:max-w-[172px] 2xl:text-[length:var(--text-caption)]"
+                            className="max-w-[116px] cursor-pointer truncate text-left text-[length:var(--text-caption-sm)] leading-snug text-[var(--text-primary)] underline decoration-[var(--border-strong)] decoration-dotted underline-offset-[3px] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--info)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] 2xl:max-w-[172px] 2xl:text-[length:var(--text-caption)]"
                             title={
                               host.ip
                                 ? `Xem chi tiết ${host.ten} (${host.ip})`
@@ -250,7 +250,7 @@ export const ZabbixGlobalView = memo(function ZabbixGlobalView({
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[var(--zbx-widget-divider)] text-[13px] font-normal text-[var(--text-primary)] opacity-65 2xl:text-[length:var(--text-caption)]">
+                  <tr className="border-b border-[var(--zbx-widget-divider)] text-[length:var(--text-caption-sm)] font-normal text-[var(--text-primary)] opacity-65 2xl:text-[length:var(--text-caption)]">
                     <th className="py-2 pl-3.5 pr-1.5 font-normal 2xl:pl-4 2xl:pr-2.5">Máy chủ</th>
                     {DISK_COLUMNS.map((col, idx) => (
                       <th
@@ -277,7 +277,7 @@ export const ZabbixGlobalView = memo(function ZabbixGlobalView({
                         <button
                           type="button"
                           onClick={() => onChonHost(host)}
-                          className="max-w-[112px] cursor-pointer truncate text-left text-[13px] leading-snug text-[var(--text-primary)] underline decoration-[var(--border-strong)] decoration-dotted underline-offset-[3px] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--info)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] 2xl:max-w-[172px] 2xl:text-[length:var(--text-caption)]"
+                          className="max-w-[112px] cursor-pointer truncate text-left text-[length:var(--text-caption-sm)] leading-snug text-[var(--text-primary)] underline decoration-[var(--border-strong)] decoration-dotted underline-offset-[3px] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--info)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] 2xl:max-w-[172px] 2xl:text-[length:var(--text-caption)]"
                         >
                           {host.ten}
                         </button>
@@ -370,34 +370,34 @@ export const ZabbixGlobalView = memo(function ZabbixGlobalView({
           <ZabbixWidgetCard title="Tình trạng máy chủ" bodyClassName="p-0">
             <div className="grid flex-1 grid-cols-2 border-t border-[var(--zbx-widget-divider)] sm:grid-cols-5">
               <div className="flex min-h-[104px] flex-col items-center justify-center bg-[var(--zbx-avail-ok)] px-1 py-5 text-center text-[var(--zbx-ink)] sm:min-h-[144px] xl:min-h-[164px] 2xl:min-h-[184px] 2xl:px-2">
-                <span className="text-[22px] font-medium leading-tight tabular-nums xl:text-[24px]">
+                <span className="text-[length:var(--text-kpi)] font-medium leading-tight tabular-nums xl:text-[length:var(--text-page-title)]">
                   {dinhDangSo(chiSo.hostHoatDong)}
                 </span>
-                <span className="mt-1.5 text-[13px] font-normal leading-snug 2xl:text-[length:var(--text-caption)]">Trực tuyến</span>
+                <span className="mt-1.5 text-[length:var(--text-caption-sm)] font-normal leading-snug 2xl:text-[length:var(--text-caption)]">Trực tuyến</span>
               </div>
               <div className="flex min-h-[104px] flex-col items-center justify-center bg-[var(--zbx-avail-err)] px-1 py-5 text-center text-[var(--zbx-ink)] sm:min-h-[144px] xl:min-h-[164px] 2xl:min-h-[184px] 2xl:px-2">
-                <span className="text-[22px] font-medium leading-tight tabular-nums xl:text-[24px]">
+                <span className="text-[length:var(--text-kpi)] font-medium leading-tight tabular-nums xl:text-[length:var(--text-page-title)]">
                   {dinhDangSo(chiSo.hostMatKetNoi)}
                 </span>
-                <span className="mt-1.5 text-[13px] font-normal leading-snug 2xl:text-[length:var(--text-caption)]">Mất kết nối</span>
+                <span className="mt-1.5 text-[length:var(--text-caption-sm)] font-normal leading-snug 2xl:text-[length:var(--text-caption)]">Mất kết nối</span>
               </div>
               <div className="flex min-h-[104px] flex-col items-center justify-center bg-[var(--zbx-avail-mixed)] px-1 py-5 text-center text-[var(--zbx-ink)] sm:min-h-[144px] xl:min-h-[164px] 2xl:min-h-[184px] 2xl:px-2">
-                <span className="text-[22px] font-medium leading-tight tabular-nums xl:text-[24px]">
+                <span className="text-[length:var(--text-kpi)] font-medium leading-tight tabular-nums xl:text-[length:var(--text-page-title)]">
                   {dinhDangSo(chiSo.hostMixed)}
                 </span>
-                <span className="mt-1.5 text-[13px] font-normal leading-snug 2xl:text-[length:var(--text-caption)]">Hỗn hợp</span>
+                <span className="mt-1.5 text-[length:var(--text-caption-sm)] font-normal leading-snug 2xl:text-[length:var(--text-caption)]">Hỗn hợp</span>
               </div>
               <div className="flex min-h-[104px] flex-col items-center justify-center bg-[var(--zbx-avail-unknown)] px-1 py-5 text-center text-[var(--zbx-ink)] sm:min-h-[144px] xl:min-h-[164px] 2xl:min-h-[184px] 2xl:px-2">
-                <span className="text-[22px] font-medium leading-tight tabular-nums xl:text-[24px]">
+                <span className="text-[length:var(--text-kpi)] font-medium leading-tight tabular-nums xl:text-[length:var(--text-page-title)]">
                   {dinhDangSo(chiSo.hostKhongRo)}
                 </span>
-                <span className="mt-1.5 text-[13px] font-normal leading-snug 2xl:text-[length:var(--text-caption)]">Không rõ</span>
+                <span className="mt-1.5 text-[length:var(--text-caption-sm)] font-normal leading-snug 2xl:text-[length:var(--text-caption)]">Không rõ</span>
               </div>
               <div className="col-span-2 flex min-h-[84px] flex-col items-center justify-center bg-[var(--zbx-avail-total-bg)] px-1 py-5 text-center text-[var(--text-primary)] sm:col-span-1 sm:min-h-[144px] xl:min-h-[164px] 2xl:min-h-[184px] 2xl:px-2">
-                <span className="text-[22px] font-medium leading-tight tabular-nums xl:text-[24px]">
+                <span className="text-[length:var(--text-kpi)] font-medium leading-tight tabular-nums xl:text-[length:var(--text-page-title)]">
                   {dinhDangSo(chiSo.tongHost)}
                 </span>
-                <span className="mt-1.5 text-[13px] font-normal leading-snug 2xl:text-[length:var(--text-caption)]">Tổng cộng</span>
+                <span className="mt-1.5 text-[length:var(--text-caption-sm)] font-normal leading-snug 2xl:text-[length:var(--text-caption)]">Tổng cộng</span>
               </div>
             </div>
           </ZabbixWidgetCard>
@@ -426,7 +426,7 @@ export const ZabbixGlobalView = memo(function ZabbixGlobalView({
                   >
                     <span
                       className={cn(
-                        'text-[22px] font-medium leading-tight tabular-nums xl:text-[24px]',
+                        'text-[length:var(--text-kpi)] font-medium leading-tight tabular-nums xl:text-[length:var(--text-page-title)]',
                         count > 0 && 'underline decoration-dotted underline-offset-[4px]',
                       )}
                     >
@@ -529,7 +529,7 @@ export const ZabbixGlobalView = memo(function ZabbixGlobalView({
                               <TooltipTrigger asChild>
                                 <button
                                   type="button"
-                                  className="cursor-default rounded-[2px] text-right tabular-nums text-[var(--info)] underline-offset-[3px] [@media(hover:hover)_and_(pointer:fine)]:hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                                  className="cursor-default rounded-[var(--radius-1)] text-right tabular-nums text-[var(--info)] underline-offset-[3px] [@media(hover:hover)_and_(pointer:fine)]:hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                                 >
                                   {dt.chuoi}
                                 </button>
@@ -577,7 +577,7 @@ export const ZabbixGlobalView = memo(function ZabbixGlobalView({
                               <TooltipTrigger asChild>
                                 <button
                                   type="button"
-                                  className="cursor-default rounded-[2px] text-left tabular-nums text-[var(--text-primary)] underline decoration-transparent decoration-dotted underline-offset-[3px] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--info)] [@media(hover:hover)_and_(pointer:fine)]:hover:decoration-[var(--info)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                                  className="cursor-default rounded-[var(--radius-1)] text-left tabular-nums text-[var(--text-primary)] underline decoration-transparent decoration-dotted underline-offset-[3px] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--info)] [@media(hover:hover)_and_(pointer:fine)]:hover:decoration-[var(--info)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
                                 >
                                   {thoiLuong}
                                 </button>

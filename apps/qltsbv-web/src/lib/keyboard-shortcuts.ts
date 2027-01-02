@@ -191,7 +191,7 @@ export function layDanhSachPhimTat(phimDieuKhien: string): NhomPhimTat[] {
       ],
     },
     {
-      tieuDe: 'Thoát & Đóng nhanh (Esc)',
+      tieuDe: 'Thoát & Đóng nhanh',
       muc: [
         {
           phim: ['Esc'],
@@ -224,9 +224,10 @@ export function layDanhSachPhimTat(phimDieuKhien: string): NhomPhimTat[] {
       ],
     },
     {
-      tieuDe: 'Chuyển nhanh trang (nhấn G rồi nhấn tiếp)',
+      tieuDe: 'Chuyển nhanh trang',
       muc: [
         { phim: ['G', 'T'], moTa: `Đi tới ${TEN_TRANG.TONG_QUAN}`, kieuKetNoi: 'chuoi', quyen: MA_QUYEN.TONG_QUAN_XEM },
+        { phim: ['G', 'B'], moTa: `Đi tới ${TEN_TRANG.THONG_BAO}`, kieuKetNoi: 'chuoi' },
         { phim: ['G', 'S'], moTa: `Đi tới ${TEN_TRANG.GIAM_SAT}`, kieuKetNoi: 'chuoi', quyen: MA_QUYEN.TONG_QUAN_XEM },
         { phim: ['G', 'D'], moTa: `Đi tới ${TEN_TRANG.DICH_VU}`, kieuKetNoi: 'chuoi', quyen: MA_QUYEN.DICH_VU_CNTT_XEM },
         { phim: ['G', 'A'], moTa: `Đi tới ${TEN_TRANG.TAI_SAN}`, kieuKetNoi: 'chuoi', quyen: MA_QUYEN.TAI_SAN_XEM },
